@@ -8,11 +8,12 @@ import type { Tune } from './music';
 import { phraseSeconds, planVoices, startVoices, type Hum, type SceneVoice, type VoiceTurn } from './sceneVoices';
 
 /**
- * `AX-3 provisional:` how many phrases are heard, over which tune and with what luck: of 67 tried, one where every dial turned
- * from end to end does what it says and most steps of a dial change a note, for the characters there were. A step that
- * changes none (`soundsAlike`) is said on the page: a phrase of a tune takes a dial's next value only here and there.
+ * `AX-3 provisional:` how many phrases are heard, over which tune and with what luck: one where every dial turned from end to
+ * end does what it says and most steps of a dial change a note, for every character who hums; a new one may need another (the
+ * test says so). A step that changes none (`soundsAlike`) is said on the page: a phrase of a tune takes a dial's next value
+ * only here and there.
  */
-export const AUDITION = { phrases: 3, tune: 'easy-afternoon', seed: 21 } as const;
+export const AUDITION = { phrases: 3, tune: 'easy-afternoon', seed: 10 } as const;
 
 export interface AuditionPlan {
   /** The tune for the piano, begun at the chord the first phrase is played over. */

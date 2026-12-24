@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "scholar",
+  "template": {
+    "features": {
+      "skin": "fair",
+      "hair": "curly",
+      "hairColour": "auburn",
+      "nose": "button",
+      "top": "sweater",
+      "topColour": "moss",
+      "bottom": "trousers",
+      "bottomColour": "denim",
+      "feet": "boots",
+      "feetColour": "black",
+      "neckwear": "scarf",
+      "trimColour": "mustard",
+      "build": "thin"
+    }
+  },
+  "size": {
+    "w": 72,
+    "h": 104
+  },
+  "anchor": {
+    "x": 34,
+    "y": 101
+  },
+  "states": {
+    "idle": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "talk": {
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    },
+    "listen": {
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "play": {
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

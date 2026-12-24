@@ -52,6 +52,22 @@ test.describe('the six skills (ft_1_79)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_79.AC6 by keyboard: right on a skill\'s row opens it and stands on its train button, left goes back to the row', async ({ page }) => {
+    const errors = await openRoom(page);
+    await openCard(page);
+    const focused = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { focusedButton?: { labelText: string } }).focusedButton?.labelText);
+    await page.keyboard.press('ArrowDown'); // the first key only shows the focus
+    for (const skill of ['Reading', 'Ear']) {
+      for (let i = 0; i < 6 && (await focused()) !== skill; i++) await page.keyboard.press('ArrowDown');
+      expect(await focused()).toBe(skill);
+      await page.keyboard.press('ArrowRight');
+      expect(await focused()).toBe(`Train: ${skill}`);
+      await page.keyboard.press('ArrowLeft');
+      expect(await focused()).toBe(skill);
+    }
+    expectNoErrors(errors);
+  });
+
   test('ft_1_79.AC6 the pressed skill\'s button opens what trains it: the ear trainer for the ear', async ({ page }) => {
     const errors = await openRoom(page);
     await openCard(page);
