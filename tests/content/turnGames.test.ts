@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Ladder } from '../../src/core/concepts';
 import { GENERATOR_LADDERS } from '../../src/game/generatorContent';
 import { tuneRequest } from '../../src/core/boatround';
 import { leftHand } from '../../src/core/lastword';
 
-const ladders = GENERATOR_LADDERS as readonly Ladder[];
+const ladders = GENERATOR_LADDERS;
 /** Reads C4 to C5 on the treble staff. */
 const TREBLE = { 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1 };
 const BOTH = { ...TREBLE, 'reading-c4': 7, 'reading-c3': 5, hands: 2 };
