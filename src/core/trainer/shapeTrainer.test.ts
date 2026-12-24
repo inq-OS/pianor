@@ -236,3 +236,18 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
     expect(round.press(off(60)).verdict).toBe('ignored');
   });
 });
+
+describe('a scale with lit keys (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC25 goes on with no life lost, but a lit note is not one played right, and the round is not clean', () => {
+    const answers: ExerciseAnswer[] = [];
+    const round = new ShapeRound(shapeChart(C_MAJOR), 'shape', (_, answer) => { answers.push(answer); return 1; });
+    stepKeys(C_MAJOR).forEach(([key], i) => {
+      expect(round.press(on(key!), i === 3)).toEqual({ verdict: 'correct', firstTry: i !== 3 });
+      round.press(off(key!));
+    });
+    expect(round.state()).toMatchObject({ outcome: 'won', lives: SHAPE_LIVES, right: 14 });
+    expect(round.clean).toBe(false);
+    round.settle();
+    expect(answers[0]).toMatchObject({ how: 'missed', counts: 2 });
+  });
+});
