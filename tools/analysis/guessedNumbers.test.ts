@@ -96,6 +96,7 @@ const PLANTED: Record<string, (truth: number, random: Dealt) => RealPlay> = {
     const bars = Array.from({ length: DAYS }, (_, day) => chart.bars.map((b) => bar(day + 1, b.index, random.chance(truth) ? {} : { firstTry: 3 }))).flat();
     return backup({ ...learning({ step: plan.length, medals: plan.map(() => 'gold' as const), medalDays: plan.map(() => dayOf(at(0))) }), bars });
   },
+  'learn.tries': (truth, random) => backup(learning({ rows: days(1, (day) => ({ kind: 'grow' as const, first: day, last: day, most: Math.max(1, Math.round(truth) + random.int(-1, 1)), now: 0, day: dayOf(at(day)) })) })),
   'learn.even': (truth, random) => backup(learning({ tests: days(2, (day) => ({ day: dayOf(at(day)), step: 1, bpm: 80, sd: 10, mad: 8, drift: 0, halts: 0, steady: random.chance(truth) })) })),
   'learn.pulse': (truth, random) => backup(learning({ pulse: { ...START_PULSE, tests: days(2, (day) => ({ day: dayOf(at(day)), step: 1, kind: 'confirm' as const, firstBar: 0, bpm: 80, spread: 8, drift: 0, stops: 0, counts: random.chance(truth), bars: [] })) } })),
   'learn.tempo-step': (truth, random) => backup({ profile: { learning: Object.fromEntries(['a', 'b', 'c', 'd'].map((piece) => {

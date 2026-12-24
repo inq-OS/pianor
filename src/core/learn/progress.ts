@@ -12,6 +12,7 @@ import { performanceProgressSchema, type PerformanceProgress } from './performan
 import { lapSettingsSchema } from '../transport/lapStreak';
 import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
+import { rowsAfter, stepRowSchema, type StepRow } from './stepRows';
 import { mendProgressSchema, type MendProgress } from './mendProgress';
 import { slipProgressSchema, type SlipProgress } from './slipProgress';
 import { touchProgressSchema, type TouchProgress } from './touchQuest';
@@ -105,6 +106,8 @@ export interface LearnProgress {
    */
   missed?: MissedNote[];
   loop?: NoteLoop;
+  /** The runs in a row that did not count, per step that had one, the step missed last at the end (ft_1_64 rule 18). Absent: none; no version bump (d069.3). */
+  rows?: StepRow[];
 }
 
 /** The measures of one measured run, as kept: whole numbers, the shares in percent. */
@@ -185,6 +188,7 @@ export const learnProgressSchema = z.object({
   paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
+  rows: z.array(stepRowSchema).exactOptional(),
 });
 
 /**
@@ -522,6 +526,16 @@ export function sitDown(plan: readonly LearnStep[], progress: LearnProgress, tod
  * `at` (ISO 8601, on `today`) is kept as `learnedAt` when the run finishes the piece.
  */
 export function afterRun(plan: readonly LearnStep[], progress: LearnProgress, outcome: RunOutcome, today: DayString, bpm?: number, at: string = today): LearnProgress {
+  const next = movedByRun(plan, progress, outcome, today, bpm, at);
+  const run = currentRun(plan, progress);
+  if (run === null) return next;
+  // the run counted when it moved something on: the recall check done, a step of several runs one further, or the next step
+  const ended = next.step !== progress.step ? 'movedOn' : next.recall !== progress.recall || next.wholeStreak !== progress.wholeStreak ? 'counted' : 'missed';
+  const rows = rowsAfter(progress, run.step, ended, today);
+  return rows === undefined ? next : { ...next, rows };
+}
+
+function movedByRun(plan: readonly LearnStep[], progress: LearnProgress, outcome: RunOutcome, today: DayString, bpm: number | undefined, at: string): LearnProgress {
   const next = { ...progress, lastDay: today };
   if (isLearned(plan, progress)) return next;
   // the notes were right enough, only the pace wobbled: nothing is lost and nothing counts; the run is asked for again, slower
@@ -722,6 +736,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.paid ? { paid: progress.paid } : {}),
     // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)
     ...(progress.spots ? { spots: progress.spots } : {}),
+    // so are the runs in a row at each step; none of them goes on
+    ...(progress.rows ? { rows: progress.rows.map((r) => ({ ...r, now: 0 })) } : {}),
   };
 }
 
