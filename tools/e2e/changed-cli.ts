@@ -4,7 +4,7 @@
  * passes one run in two and is red for everyone after the merge (docs/testing.md section 10).
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { changedLines, touchedTests } from './changedTests.ts';
 
@@ -31,7 +31,7 @@ const read = (suite: Suite): void => {
 };
 for (const suite of listed.suites) read(suite);
 
-const picked = [...changed].flatMap(([file, lines]) => touchedTests(starts.get(file) ?? [], lines).map((line) => `${file}:${line}`));
+const picked = [...changed].flatMap(([file, lines]) => touchedTests(existsSync(file) ? readFileSync(file, 'utf8') : '', starts.get(file) ?? [], lines).map((line) => `${file}:${line}`));
 const times = picked.length > MOST_THRICE ? 1 : 3;
 console.log(picked.length === 0 ? 'No test is left in the changed files.' : `${picked.length} browser tests written or changed, played ${times === 1 ? 'once' : 'three times'} each:\n  ${picked.join('\n  ')}`);
 if (picked.length === 0) process.exit(0);

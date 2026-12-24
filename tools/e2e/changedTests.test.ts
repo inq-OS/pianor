@@ -7,13 +7,34 @@ describe('the browser tests a branch wrote or changed', () => {
     expect([...changedLines(diff)]).toEqual([['tests/e2e/a.spec.ts', [3, 4, 10]]]);
   });
 
-  it('are those whose own lines changed', () => {
-    expect(touchedTests([10, 20, 30], [22, 23])).toEqual([20]);
-    expect(touchedTests([30, 10, 20], [19, 300])).toEqual([10, 30]);
-    expect(touchedTests([10], [])).toEqual([]);
+  const source = [
+    "import { test } from './fixtures';", // 1
+    '', // 2
+    "test.describe('a talk', () => {", // 3
+    "  test('one', async ({ page }) => {", // 4
+    '    if (page) {', // 5
+    '    }', // 6
+    '  });', // 7
+    '', // 8
+    '  const readTalk = () => 1;', // 9
+    "  test('two', async () => {", // 10
+    '    readTalk();', // 11
+    '  });', // 12
+    "  for (const n of [1, 2]) test(`three ${n}`, () => {});", // 13
+    '});', // 14
+  ].join('\n');
+  const starts = [10, 4, 13, 13];
+
+  it('are those whose own lines changed, to their closing line', () => {
+    expect(touchedTests(source, starts, [6])).toEqual([4]);
+    expect(touchedTests(source, starts, [7, 11])).toEqual([4, 10]);
+    expect(touchedTests(source, starts, [13])).toEqual([13]);
+    expect(touchedTests(source, starts, [])).toEqual([]);
+    expect(touchedTests(source, starts, [8])).toEqual([]);
   });
 
-  it('are all of a file when what they share changed above the first', () => {
-    expect(touchedTests([10, 20], [2])).toEqual([10, 20]);
+  it('are all of a file when something outside the tests changed, above the first or between two', () => {
+    expect(touchedTests(source, starts, [1])).toEqual([4, 10, 13]);
+    expect(touchedTests(source, starts, [9])).toEqual([4, 10, 13]);
   });
 });
