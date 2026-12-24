@@ -126,8 +126,8 @@ export class Noticing {
     }
     const of = people.get(look.of);
     if (!of || (look.left !== null && look.left <= 0)) {
-      // from a passer-by straight to the one heard meanwhile
-      if (hears && look.of !== heard) this.turnTo(id, heard, this.some('listen'), true);
+      // from one who came by straight to the one heard meanwhile, who may be the same
+      if (hears) this.turnTo(id, heard, this.some('listen'), true);
       else this.looks.delete(id);
       return;
     }

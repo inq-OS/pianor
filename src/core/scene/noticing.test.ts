@@ -114,6 +114,13 @@ describe('those in a scene notice each other (ft_1_24.AC12)', () => {
     expect(seen.at(-1)).toBe('left');
   });
 
+  it('ft_1_24.AC12 one who is greeted and then heard is looked at without a break', () => {
+    const noticing = new Noticing('on'), stands = at(300, { facing: 'left' }), seen: (string | null)[] = [];
+    walks(noticing, 'w', 600, 360, { stands });
+    run(noticing, 20_000, { stands, w: at(360) }, 'w', () => seen.push(noticing.facing('stands')));
+    expect(new Set(seen.slice(seen.indexOf('right')))).toEqual(new Set(['right']));
+  });
+
   it.each(grounds.map((s) => [s.id, s] as const))('ft_1_24.AC12 %s: some of its places are near enough for two to greet', (_id, scene) => {
     const places = walkedPlaces(scene);
     expect(places.some((a) => places.some((b) => a !== b && distance(a, b) <= NOTICE.near * (a.scale ?? 1)))).toBe(true);
