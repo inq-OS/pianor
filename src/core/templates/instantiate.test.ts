@@ -9,14 +9,15 @@ import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import styleFiguresJson from '../../../content/templates/style-figures.json';
-import { levelsFileSchema, type Chart } from '../chart';
+import { levelsFileSchema, sliceChart, type Chart } from '../chart';
 import { NOTE_TICKS } from '../chart/time';
 import type { Ladder } from '../concepts';
+import { profileOf } from '../difficulty';
 import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { cellWeight, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { cellWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -60,6 +61,23 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       }
     }
   }, 180_000);
+
+  it('core_21.AC40 the answer, which the student plays, shows the level on its own: its new note, step, length, rest or mark', () => {
+    for (const ladder of ladders.filter((l) => l.kind === 'reading' || l.kind === 'values' || l.kind === 'intervals')) {
+      for (const { level } of ladder.levels) {
+        for (const { chart, pair, abc } of poolFor({ ladder: ladder.id, level, count: 3, seed: 'ac40' }, context).pairs) {
+          const answer = profileOf(sliceChart(chart, pair.answer.bars.from, pair.answer.bars.to), ladders);
+          expect(answer.demand[ladder.id], `${ladder.id} ${level}\n${abc}`).toBe(level);
+        }
+      }
+    }
+  }, 180_000);
+
+  it('core_21.AC40 forms of two and of four bars drawn for one pool keep their own chances, so every pool fills', () => {
+    for (const [level, seed] of [[10, 'a'], [11, 'a'], [12, 'b']] as const) {
+      expect(poolFor({ ladder: 'intervals', level, count: 12, seed }, context).pairs, `intervals ${level}, ${seed}`).toHaveLength(12);
+    }
+  }, 60_000);
 
   /** The level's new notes as spelled ("G#4") or its new lengths and rests in ticks ("rest 720"). */
   const newThings = (rule: Ladder['levels'][number]['rule']): string[] => {
@@ -656,7 +674,8 @@ describe('style figures (ft_1_58)', () => {
       const seventh = LETTERS[(home + 6) % 7]!;
       const sevenths = made.chart.notes.filter((n) => n.spelling.step === seventh);
       for (const n of sevenths) expect(n.spelling.alter, made.abc).toBe(sig(seventh) + 1);
-      const last = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track).at(-1)!;
+      // the hands may take turns: the tune's last note is the highest of those that sound last
+      const last = [...made.chart.notes].sort((a, b) => a.tick - b.tick || a.midi - b.midi).at(-1)!;
       expect(last.spelling.step, made.abc).toBe(LETTERS[home]);
     }
   }, 90_000);
@@ -685,4 +704,10 @@ describe('style figures (ft_1_58)', () => {
       }
     }
   }, 90_000);
+
+  it('core_22.AC25 the student\'s hands level is taken from the company\'s up: a low or missing one never takes the second hand away', () => {
+    expect(companyOf({ values: 2 })).toEqual({ values: 2, hands: 5 });
+    expect(companyOf({ values: 2, hands: 1 })).toEqual({ values: 2, hands: 5 });
+    expect(companyOf({ hands: 8 })).toEqual({ hands: 8 });
+  });
 });

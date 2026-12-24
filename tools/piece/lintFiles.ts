@@ -4,6 +4,7 @@ import type { Difficulty } from '../../src/core/difficulty';
 import type { Diagnostic } from '../../src/core/piece/diagnostics';
 import { dirname, join } from 'node:path';
 import { pieceFactsOf, type PieceFacts } from '../../src/core/song/resolve';
+import { checkBandTune, listBandTunes } from './band';
 import { checkPieceFolder, listPieceFolders } from './folder';
 import { loadLadders } from './ladders';
 import { lintSongs } from './songs';
@@ -34,6 +35,7 @@ export interface LintReport {
 /**
  * Compile and lint every `<piecesDir>/<id>/piece.abc` against the level named in its meta file.
  * A piece that does not compile is reported but not linted; a piece whose level is missing from the table is an error.
+ * The parts of every tune of the band in `band` beside the pieces folder too, held against each other (ft_1_83).
  * Then every song in `songsDir` (by default `songs` beside the pieces folder) is checked against the pieces that compiled.
  * Each piece's demand on the concept ladders in `laddersDir` (by default `ladders` beside the pieces folder) is given too.
  */
@@ -54,6 +56,14 @@ export function lintPieces(piecesDir: string, levels: readonly LevelDefinition[]
       id: compiled.meta.id, level: compiled.meta.level, difficulty, ...(confirmed === undefined ? {} : { confirmedDifficulty: confirmed }), fitsLevels: check.fitsLevels,
       ...(profile ? { demand: { demand: profile.demand, beyond: profile.beyond.map((b) => ({ ...b, bar: printedBar(compiled.chart!, b.bar) })) } } : {}), diagnostics: check.lint,
     });
+  }
+  // the band's tunes (ft_1_83) stand beside the pieces: each of their parts is a piece
+  const bandDir = join(dirname(piecesDir), 'band');
+  for (const tune of listBandTunes(bandDir)) {
+    const { pieces, diagnostics } = checkBandTune(bandDir, tune, levels);
+    report.pieces += pieces.length;
+    report.diagnostics.push(...diagnostics);
+    report.linted.push(...pieces.map(({ meta, check }) => ({ id: meta.id, level: meta.level, difficulty: check.difficulty!, fitsLevels: check.fitsLevels, diagnostics: [] })));
   }
   const songs = lintSongs(songsDir, (id) => facts.get(id));
   report.songs = songs.songs.length;

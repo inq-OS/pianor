@@ -1,0 +1,60 @@
+{
+  "id": "rose-room",
+  "title": "Rose Room",
+  "composer": "Art Hickman",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "C7 | F7 | Bbmaj7 | Bb6 | Bb7 | Bb7 | Ebmaj7 | Eb6 | Ebm6 | Ebm6 | Bbmaj7 | G7 | C7 | C7 | Cm7 | F7 | C7 | F7 | Bbmaj7 | Bb6 | Bb7 | Bb7 | Ebmaj7 | Eb6 | Ebm6 | Ebm6 | Bbmaj7 | G7 | C7 | F7 | Bb6 Ebm6 | Bb6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "jazz"
+  ],
+  "tags": [
+    "two-hands",
+    "standard",
+    "arrangement",
+    "guide-tones"
+  ],
+  "source": "Art Hickman (1886-1930), words by Harry Williams (1879-1922) not used; published 1917, checked against a later printing of the 1917 edition (Miller Music), public domain. The tune as printed; the chords and the left hand are ours. Moved from A flat to B flat.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

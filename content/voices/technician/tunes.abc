@@ -1,0 +1,317 @@
+X:1
+T:Taps
+R:taps
+S:a bugle call, given its form by Daniel Butterfield (died 1901), set down by Truman Seymour (died 1891); published 1874; its call written once; an open score file from the PDMX dataset (QmWVrmTtGxMXosAnvskATMs23osZi1mFDXNr7zxjsk7ebd)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=52
+K:C
+V:RH clef=treble
+V:RH
+G3/2 G/2 | c6 G3/2 c/2 | e6 G c | e2 G c e2 G c |
+e6 c3/2 e/2 | g4 e2 c2 | G6 G3/2 G/2 | c6 |]
+
+X:2
+T:Silent Night
+R:silent-night
+S:Franz Xaver Gruber (died 1863); published 1833; an open score file from the PDMX dataset (QmVypKE9kJxvEm44K1Z8DZeeQNQBepxgdiVn8C2DW6G4Ds)
+Z:CC0-1.0
+M:6/8
+L:1/8
+Q:1/4=52
+K:Bb
+V:RH clef=treble
+V:RH
+F3/2 G/2 F D3 | F3/2 G/2 F D3 | c2 c A3 | B2 B F3 |
+G2 G B3/2 A/2 G | F3/2 G/2 F D3 | G2 G B3/2 A/2 G | F3/2 G/2 F D3 |
+c2 c e3/2 c/2 A | B3 d3 | B3/2 F/2 D F3/2 E/2 C | B,6 |]
+
+X:3
+T:Evening Prayer
+R:evening-prayer
+S:Engelbert Humperdinck (died 1921); published 1894; its first part and its close, without the middle; an open score file from the PDMX dataset (QmeigMNaWZUF8HYU5gzj4RNyPnZpc4uhULWgU58udKaXey)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=72
+K:G
+V:RH clef=treble
+V:RH
+G2 B2 B2 d2 | e2 d2 d4 | g2 d2 d2 B2 | B2 A G A3 B |
+c2 c2 B2 B2 | A4 G A B c | d2 d2 d2 c2 | c3 B A4 |
+G2 B2 B2 d2 | e2 d2 d4 | g2 d2 d2 B2 | B2 A G A2 G A |
+B2 A G A2 E F | G6 z2 |]
+
+X:4
+T:Abide with Me
+R:abide-with-me
+S:William Henry Monk (died 1889); published 1861; an open score file from the PDMX dataset (QmSzMTdDidpQfBsdi4WsKBwL2S8mxdaMgN9ZwBD3Heg1a5)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=76
+K:Eb
+V:RH clef=treble
+V:RH
+G4 G2 F2 | E4 B4 | c2 B2 B2 A2 | G8 |
+G4 A2 B2 | c4 B4 | A2 F2 G2 =A2 | B8 |
+G4 G2 F2 | E4 B4 | B2 A2 A2 G2 | F8 |
+F4 G2 A2 | G2 F2 E2 A2 | G4 F4 | E8 |]
+
+X:5
+T:Largo from the New World Symphony
+R:new-world-largo
+S:Antonín Dvořák (died 1904); published 1894; an open score file from the PDMX dataset (QmZZhWgCpx8dLhzTDA3C4eZ3p8jReuDX7zVQ9UWQbn9oYK)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=52
+K:Bb
+V:RH clef=treble
+V:RH
+D3/2 F/2 F2 D3/2 C/2 B,2 | C3/2 D/2 F3/2 D/2 C4 | D3/2 F/2 F2 D3/2 C/2 B,2 | C D C3/2 B,/2 B,4 |
+G3/2 B/2 B2 A F G2 | G B A F G4 | G3/2 B/2 B2 A F G2 | G B A F G4 |
+D3/2 F/2 F2 D3/2 C/2 B,2 | C3/2 D/2 F3/2 D/2 C4 | D3/2 F/2 F2 B3/2 c/2 d2 | c3/2 B/2 c G B4 |]
+
+X:6
+T:Cradle Song
+R:schubert-cradle-song
+S:Franz Schubert (died 1828); published 1829; in notes twice as long, without its ornament; an open score file from the PDMX dataset (QmdJPx91UDKmbrFXhMcnCMGonwyCnZBqr5pL9bdTqyCe3F)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=84
+K:Ab
+V:RH clef=treble
+V:RH
+c3 c e4 | B3 c d4 | c2 c2 B A G A | B4 E4 |
+c3 c e4 | B3 c d4 | c2 c2 B c d B | A4 z4 |
+B6 B2 | c3 B A4 | e4 d2 c2 | B4 E4 |
+c4 e4 | B3 c d4 | c2 c2 B c d B | A4 z4 |]
+
+X:7
+T:Do You Know How Many Stars
+R:how-many-stars
+S:traditional, joined to words by Wilhelm Hey (died 1854); published 1837; an open score file from the PDMX dataset (QmeVi4FCboqWyPy5fQmyCziK3t3KQ8CPPh7jeESKYmaLwG)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=88
+K:D
+V:RH clef=treble
+V:RH
+D E | F2 F2 G E | B A A2 F A | A G G2 A G | F4 D E |
+F2 F2 G E | B A A2 F A | A G G2 A G | F4 A F |
+F E E2 B G | G F F2 A F | F E E2 B G | G F F2 D E |
+F2 F2 G E | B2 A2 F A | A G G2 A G | F4 |]
+
+X:8
+T:Golden Slumbers
+R:golden-slumbers
+S:traditional, set down by William Chappell (died 1888); published 1859; an open score file from the PDMX dataset (QmUJ8XrvhfqTCcSGGXaVeTQo6tGkr5CB7Nm1bQ5r1HjGGC)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=88
+K:Bb
+V:RH clef=treble
+V:RH
+F2 D2 E2 | F4 d2 | c4 B2 | G6 | F2 D2 E2 | F4 d2 | c4 B2 | c6 |
+c2 d2 e2 | f2 e2 d2 | e2 d2 c2 | B2 A2 F2 | B2 d4 | G4 c2 | F2 A4 | B6 |]
+
+X:9
+T:Sleep, My Little Prince
+R:sleep-my-little-prince
+S:Johann Friedrich Anton Fleischmann (died 1798), long said to be by Mozart (died 1791) or Bernhard Flies (death not known); published about 1799; without its close; an open score file from the PDMX dataset (QmUAqiXfac6dowjb2J3EGHmzFCtGaQfLAuJEZY2t6KFNBr)
+Z:CC0-1.0
+M:6/8
+L:1/8
+Q:1/4=60
+K:F
+V:RH clef=treble
+V:RH
+A B A G F G | F4 z2 | F B B B c d | c4 z2 |
+G ^F G G F G | B4 z2 | A A A B A B | c4 z2 |
+d d d d ^c d | f4 z2 | c c c c =B c | f4 z2 |
+B c B A B c | G4 z2 | A B A G F G | F4 z2 |]
+
+X:10
+T:The Day Thou Gavest
+R:the-day-thou-gavest
+S:Clement Cotterill Scholefield (died 1904); published 1874; its last line mended from a second file; an open score file from the PDMX dataset (QmeAjLperGaM5WvB8eVEzGFMcrz4ciRZ4X1umUQ95jcf3s)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=88
+K:G
+V:RH clef=treble
+V:RH
+D2 | B2 c2 B2 | d2 B2 A2 | G2 A2 E2 | G2 F2 E2 | D4 D2 | G2 A2 B2 | A4 G2 | F4 D2 |
+B2 c2 B2 | d2 B2 A2 | G2 A2 E2 | G2 F2 E2 | D2 E2 F2 | G2 B2 A2 | E2 G2 F2 | G4 |]
+
+X:11
+T:Au clair de la lune
+R:au-clair-de-la-lune
+S:traditional, set down by Théophile Marion Dumersan (died 1849); published 1846; an open score file from the PDMX dataset (QmU7vb4U4rfoG9rJxDbeXDXL1DhLd8k5DoMBANdj4QcyxP)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=88
+K:G
+V:RH clef=treble
+V:RH
+G2 G2 G2 A2 | B4 A4 | G2 B2 A2 A2 | G8 | G2 G2 G2 A2 | B4 A4 | G2 B2 A2 A2 | G8 |
+A2 A2 A2 A2 | E4 E4 | A2 G2 F2 E2 | D8 | G2 G2 G2 A2 | B4 A4 | G2 B2 A2 A2 | G8 |]
+
+X:12
+T:Solveig's Song
+R:solveigs-song
+S:Edvard Grieg (died 1907); published 1876; its sung verse without the ornaments and the major part; an open score file from the PDMX dataset (QmPTeYt9dnXgT46L4sadVLXZmqnXeQBtck5RY3MvfnSwqH)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=72
+K:Em
+V:RH clef=treble
+V:RH
+B,2 | E2 F G A2 B c | c B B G E2 E G | G F F ^D D B,3 | B,4 z2 B,2 |
+E E F G A2 B c | c B B G E2 E G | G F F D D B,3 | B,4 z3 B, |
+B, ^D F G E2 B ^A | F2 A ^G E3 E | G F F E B2 z B, |
+B, ^D F G E B B ^A | F F A ^G E3 E | G3 F F3 E | E6 |]
+
+X:13
+T:Sweet and Low
+R:sweet-and-low
+S:Joseph Barnby (died 1896); published 1865; an open score file from the PDMX dataset (QmYAsrmXHkamiUYphrhbiW8p49zRPEdFAw3XDeNJbNKSbS)
+Z:CC0-1.0
+M:6/8
+L:1/8
+Q:1/4=56
+K:Bb
+V:RH clef=treble
+V:RH
+D2 D G3 | F2 F B3 | B A G F2 =E | G3 F2 z | D3 G3 | F2 D G3 | c A B G2 A | G3 F2 z |
+F A G F G F | F B G F3 | F A G F G F | F B =E F3 |
+B B B B2 A | G3 _G3 | F2 F F3/2 G/2 F | F2 F F3/2 G/2 F | B6- | B3 z3 |]
+
+X:14
+T:Steal Away
+R:steal-away
+S:a spiritual, set down by Theodore F. Seward (died 1902); published 1872; an open score file from the PDMX dataset (QmcrnJ2b9XrAey8CPrVRj5xn55Tvy4dfZe1aFr6FVTHBBs)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=72
+K:F
+V:RH clef=treble
+V:RH
+F3 F F4 | A3 A A4 | c3 c c3 d | G2 A6 | F3 F F4 | d c A2 c3 F | F2 F2 A3 A | G2 F6 |
+d4 d3 c | d2 c4 A2 | c3 A c3 A | c2 A4 F2 | A c3 c3 c | d c A2 c3 F | F2 F2 A3 A | G2 F6 |]
+
+X:15
+T:Nocturne from A Midsummer Night's Dream
+R:midsummer-nocturne
+S:Felix Mendelssohn (died 1847); published 1844; the melody of its first part; an open score file from the PDMX dataset (QmU2EyQVNR9xaMEQmbrb7mkbrm7qcXp7PBEi4g3Efyca4N)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=72
+K:F
+V:RH clef=treble
+V:RH
+C2 | F3 C F G | G2 A2 c2 | B2 A2 G2 | c4 A2 | F2 E2 F2 | F2 G2 A2 | B3 A G F | F2 E2 C2 |
+F3 C F G | G2 A2 c2 | B2 A2 G2 | c4 A2 | F2 E2 F2 | F2 G3 A | B3 G F E | F4 |]
+
+X:16
+T:Gymnopédie No. 1
+R:gymnopedie-1
+S:Erik Satie (died 1925); published 1888; to its first close, its longest held notes shortened; an open score file from the PDMX dataset (QmTf8HrAHSEujZsbJngMNUHwSs1hc2thT7kftUpuU6Q3tK)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=72
+K:D
+V:RH clef=treble
+V:RH
+z2 f2 a2 | g2 f2 c2 | B2 c2 d2 | A6 | F6- | F6 | z6 | z6 |
+z2 f2 a2 | g2 f2 c2 | B2 c2 d2 | A6 | c6 | f6 | E6- | E6 |
+A2 B2 =c2 | e2 d2 B2 | d2 =c2 B2 | d6- | d4 d2 | e2 =f2 g2 | a2 =c2 d2 | e2 d2 B2 | d6- | d4 d2 |
+g6 | f6 | B2 A2 B2 | c2 d2 e2 | c2 d2 e2 | F6 | =c6 | d6 |]
+
+X:17
+T:The Little Sandman
+R:little-sandman
+S:traditional, set down by Anton Wilhelm von Zuccalmaglio (died 1869); published 1840; as Johannes Brahms (died 1897) set it; an open score file from the PDMX dataset (QmcFwAnrT7LkbLT5SaAefRyKy3n6FcVJXma9zPEKLFFBP1)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=84
+K:G
+V:RH clef=treble
+V:RH
+D2 | G3 A B2 A2 | G4 F2 G2 | A B c2 B A G2 | A4 z2 D2 |
+G3 A B2 A2 | G4 F2 G2 | A B c2 B A G2 | A4 z2 B c |
+d2 B2 c2 d2 | e3 d c2 A B | c2 c2 B2 d2 | A6 z2 |
+d3 B A4 | B3 A G A B c | d2 G A B2 A2 | G6 |]
+
+X:18
+T:Sleep, Baby, Sleep
+R:sleep-baby-sleep
+S:Johann Friedrich Reichardt (died 1814), after a folk tune; published 1781; an open score file from the PDMX dataset (QmWMdryQv2J2nXADXQ3g2ZNnCxTQjJ4X1jhrau5FxeDE8b)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=80
+K:F
+V:RH clef=treble
+V:RH
+A4 G2 G2 | F6 C2 | A2 A2 G2 G2 | F6 C2 | B2 B2 G2 G2 | c2 c2 A2 A2 |
+B2 B2 G2 G2 | c2 c2 A4 | A4 G2 G2 | F6 z2 | A4 G2 G2 | F8 |]
+
+X:19
+T:Twinkle, Twinkle, Little Star
+R:twinkle-twinkle
+S:traditional, set by Wolfgang Amadeus Mozart (died 1791); published 1785; its first part put back at the end; an open score file from the PDMX dataset (QmPinqY1oto3v4qQZjnQ6Rmocg9PmKgtQE7774TYcXXytJ)
+Z:CC0-1.0
+M:2/4
+L:1/8
+Q:1/4=72
+K:A
+V:RH clef=treble
+V:RH
+A2 A2 | e2 e2 | f2 f2 | e4 | d2 d2 | c2 c2 | B2 B2 | A4 |
+e2 e2 | d2 d2 | c2 c2 | B4 | e2 e2 | d2 d2 | c2 c2 | B4 |
+A2 A2 | e2 e2 | f2 f2 | e4 | d2 d2 | c2 c2 | B2 B2 | A4 |]
+
+X:20
+T:The Power of Love
+R:the-power-of-love
+S:Dmytro Bortniansky (died 1825); published 1825; a lost bar put back from its repeat; an open score file from the PDMX dataset (Qma6HQfjEQdzeJoWHcYYa5ZyRvnSeJhs6dHX4t1L37f8im)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=84
+K:C
+V:RH clef=treble
+V:RH
+G2 | E4 F2 | G4 c2 | d2 c2 B2 | c4 G2 | A2 c2 A2 | G4 E2 | G2 F2 E2 | D4 G2 |
+E4 F2 | G4 c2 | d2 c2 B2 | c4 G2 | A2 c2 A2 | G4 E2 | G2 F2 E2 | D4 G2 |
+B4 G2 | c4 G2 | e2 d2 c2 | c2 B2 B2 | c2 B2 A2 | G4 F2 | E4 D2 | C4 |]
+
+X:21
+T:Raisins and Almonds
+R:raisins-and-almonds
+S:Abraham Goldfaden (died 1908), after a folk tune; published 1918; without its close, repeated notes put back from a second file; an open score file from the PDMX dataset (QmScEFxfFHKB1wtEHXnnqgo1WNLvNyDTtomyffup9k8d7b)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=88
+K:Em
+V:RH clef=treble
+V:RH
+B2 | e4 B2 | e4 B2 | d3 ^c d2 | e2 B4 | d3 d d2 | f2 e2 d2 | e2 d2 ^c2 | B4 B2 |
+d3 d d2 | d2 d2 d2 | d2 G2 A2 | B2 D3 D | D2 G2 A2 | B3 A G2 | A2 G2 F2 | E4 E G |
+B6- | B3 A G A | B2 E4 | E4 G A | B3 ^A B2 | c2 ^d2 e2 | B6- | B4 G2 |
+F3 G A2 | A2 G2 F2 | G2 E4- | E6 | c3 c c2 | c2 ^d2 e2 | B6- | B4 G2 |
+F3 G A2 | A2 G2 F2 | G2 E4- | E4 |]

@@ -5,6 +5,7 @@
  */
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
 import { musicGain, type MusicVolume } from '../core/sound/music';
+import type { BirdNote } from '../core/sound/kiurSong';
 import type { SceneLook } from '../core/sky/sceneLook';
 import type { AmbienceSound, MusicSound } from '../io/audio';
 
@@ -27,6 +28,9 @@ export class PlaceSounds {
   private place: ReturnType<typeof ambientPlace> = null;
   private playing = false;
   private hushed = false;
+  private present: (() => readonly string[] | null) | null = null;
+  /** Stops the song Kiur sings now. */
+  private stopSong: () => void = () => undefined;
   private hushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly sound: AmbienceSound, private readonly options: PlaceSoundsOptions) {}
@@ -36,31 +40,75 @@ export class PlaceSounds {
     return this.playing || this.hushed;
   }
 
+  /** Whether Kiur may sing now (ft_1_66 rule 9): the place's sounds are on, and nobody plays. */
+  get birdMaySing(): boolean {
+    return !this.quiet && this.options.volume() > 0;
+  }
+
+  /** Kiur sings `notes` from this side of the room; let go, not kept for later, while he may not. */
+  kiurSings(notes: readonly BirdNote[], pan: number): void {
+    this.stopSong();
+    if (this.birdMaySing) this.stopSong = this.sound.sing(notes, pan);
+  }
+
+  /** Kiur stops in the middle of his song. */
+  kiurStops(): void {
+    this.stopSong();
+    this.stopSong = () => undefined;
+  }
+
+  /** Whose voice the music lets be heard at this moment (ft_1_24.AC12), if anyone's. */
+  get playingNow(): string | null {
+    return this.quiet ? null : (this.options.music?.playingNow ?? null);
+  }
+
   /** A screen opened: its place's sounds fade in, or silence on a screen without any. */
   enter(sceneKey: string): void {
     const place = ambientPlace(sceneKey);
     // a browsing screen (the book, the road) lets the sounds of the place before go on; only a playing screen fades them
     if (!place && this.place && keepsPlaceSounds(sceneKey)) return;
+    if (place !== 'room') this.kiurStops();
     // back to the same place from an overlay keeps a tug or a teaching silent; another place starts afresh
     if (place !== this.place) this.playing = false;
     this.place = place;
     const look = this.options.look();
     this.sound.play(this.place ? ambienceOf(this.place, look.wind, look.phase) : SILENCE);
     // the hour is read as each tune begins, so a long stay on one screen hears the next hour's tunes
-    this.options.music?.play(this.place ? () => this.options.look().phase : null);
+    this.options.music?.play(this.place ? this.options.look : null);
     this.apply();
+  }
+
+  /**
+   * A scene tells who stands in it, each adding a voice to its music (ft_1_41.AC6): `present` is read as the music goes, null
+   * while somebody talks. Returns what the scene calls as it closes; a scene opened since keeps its own.
+   */
+  peopled(present: () => readonly string[] | null): () => void {
+    this.present = present;
+    this.options.music?.setPresent(present);
+    return () => {
+      if (this.present !== present) return;
+      this.present = null;
+      this.options.music?.setPresent(() => []);
+    };
+  }
+
+  /** The tune of its own a character of the scene was heard playing just now (ft_1_82.AC13), by id; null when none was, or the music is off. */
+  tuneOf(character: string): string | null {
+    return this.options.musicVolume?.() ? this.options.music?.tuneOf(character) ?? null : null;
   }
 
   /** A tug or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */
   setPlaying(on: boolean): void {
     if (this.playing === on) return;
     this.playing = on;
+    if (on) this.kiurStops();
     this.apply(on ? AT_ONCE_S : RETURN_S);
   }
 
   /** A note on the piano: the sounds step down at once and come back once the playing has stopped a while. */
   noteHeard(): void {
     if (this.hushTimer !== null) clearTimeout(this.hushTimer);
+    this.kiurStops();
     if (!this.hushed) {
       this.hushed = true;
       this.apply(AT_ONCE_S);

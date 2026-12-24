@@ -40,8 +40,10 @@ src/
                          noteLengthOf, ticksPerBar/buildBars, tieLinks/tieChain)
     judge/               Wait mode and Tempo mode (PlayMode), steps, wrong-note reasons, result tracker, timing windows, play settings
     transport/           Song time for Tempo mode: count-in, tempo percent, tick <-> clock
+    backing/, band/      A song's chords and backing tracks; what a band plays under the student, by job (tune, chords, bass)
     layout/              Staff layout (pure), pages, pixel view, staff settings, playhead, score colours; the plans of the painted
                          screens (room.ts, keriMap.ts, knoll.ts: where things stand, in layout cells of 2 x 2 fine pixels, d110)
+    story/               The adventure's story in parts (ft_1_84): the .story text format, who meets what when, the check that nobody gets stuck
     world/               The world model of Keri (content/world/keri.json, d108): schema, loadWorld, geometry
     sky/                 The hour of the sky from the real sun (skyPhase, sceneLook, wind; ft_1_14, d097)
     scoring/             Stars, the two-hands bonus, the session lines of the looping play (ft_1_12)
@@ -79,6 +81,7 @@ src/
     ui/staff/            StaffView: draws a StaffLayout and the play state
     results/             OutcomeScene: base of Results (XP line, level, what opened up)
     practice/, profile/, editor/, preview/, menu/   small helpers per scene (PracticeController, ProfileService and PlayerKeeper, the one writer of saves, OwnPieces, ...)
+    backing/, band/      BackingPlayer (a track round and round) and BandPlayer (a band on the clock of the student's own play)
     practice/PlaySession  what every screen where a piece is played shares (Practice, the tug):
                          the staff for the player's settings, the PracticeController (Wait or Tempo, hints, the per-frame
                          advance and playhead), Kiur's bubble with its timers and the wrong-note flash, and one destroy()
@@ -86,7 +89,7 @@ src/
   home/                  the parent's phone page of errands from home (ft_Y_17), plain DOM, built on its own into the build's home/
                          folder by tools/home/vitePlugin.ts, served by the home port (tools/home/, pianor.ps1)
   spike/                 the hardware spike page (spike.html)
-content/                 JSON/ABC data: pieces, curriculum, the tug's rules, characters, conversations, the world model of Keri (world/), the quiet music's tunes (music/)
+content/                 JSON/ABC data: pieces, curriculum, the tug's rules, characters, conversations, the world model of Keri (world/), the quiet music's tunes (music/), the adventure's parts (story/)
 tools/                   CLI and build: piece compile/lint/build, generators, the Vite pieces plugin; vite-keri.ts paints
                          Keri's pictures when the game is built (module virtual:keri-pictures, one file per picture
                          and hour, loaded per scene, d143); art/ paints one to a PNG file

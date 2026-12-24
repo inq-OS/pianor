@@ -2,13 +2,19 @@ import { EFFECTS } from '../core/sound/effects';
 import { fullAccess } from './fullAccess';
 import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
+import { PARTNER_STEPS, firstPartnerStep, hasPartner, nextPartnerTurn, partnerChart, type PartnerTurn } from '../core/backing/accompany';
+import { trackAt } from '../core/backing/book';
+import { chordText } from '../core/backing/chordNames';
+import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
+import type { BackingTrack } from '../core/backing/track';
+import type { NamedChord } from '../core/layout/chordLine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
+import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
 import { PressSettle } from '../core/learn/pressSettle';
@@ -25,6 +31,9 @@ import { meterAt } from '../core/chart/time';
 import { takesInHand } from '../core/learn/pieceMap';
 import { onlySuggested } from '../core/suggest';
 import { baselinePercent } from '../core/learn/tempo';
+import type { BandPlayer } from './band/BandPlayer';
+import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
+import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
 import { CHARACTER_BOX } from './adventure/tugView';
@@ -49,6 +58,8 @@ import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layo
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { mergeOutcomes } from './profile/sessionOutcome';
+import { endsFirstSight, pieceSight, startsFirstSight, type PieceSight } from '../core/sight/firstPlay';
+import { localDay } from '../core/sight/log';
 import { teacherMay } from './adminGuard';
 import { contextOf, MIDI_CHANGED } from './context';
 import { BarRecorder } from './practice/BarRecorder';
@@ -79,7 +90,7 @@ import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
-import { goBackFrom, type SongReturn } from './songReturn';
+import { bandOf, goBackFrom, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
@@ -265,6 +276,15 @@ export interface TempoProbe {
   going: boolean;
 }
 
+/** One pass of the whole piece that somebody asked to hear, and who. */
+interface Checkup {
+  since: string;
+  wanderer?: { id: string; scene: KeriScreen };
+  /** A musician of the student's band hears its own part (ft_1_83.AC1), in the scene it stands in. */
+  musician?: { id: string; scene: KeriScreen };
+  errand?: string;
+}
+
 /** What the scene is started with; a restart (a new tempo, a section, the next lap) passes it on with a change. */
 export interface PracticeData {
   chartId?: string;
@@ -278,9 +298,10 @@ export interface PracticeData {
    * tempo buttons; at the end of the first pass (saved as any pass) back to the room, which hears the play from the log
    * after `since` (an ISO time, when she asked for it). Back returns to the room with nothing heard. With `wanderer` it is
    * a wanderer's ask (ft_1_37.AC7): the same one pass, heard back in the wanderer's scene instead of the room.
+   * With `musician` a character hears its part of a band's tune (ft_1_83.AC1), in its scene too.
    * With `errand` (a list id) it is the carrier of errands from home asking (ft_Y_17.AC3), heard back in the room.
    */
-  checkup?: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string };
+  checkup?: Checkup;
   /** Learning bar by bar (ft_1_32): this start is the next run after one that ended; Kiur says nothing between runs. */
   learnNext?: true;
   /** The key-light sanctuary's wrong presses so far in this visit (ft_Y_06 rule 6), carried from one run to the next. */
@@ -324,9 +345,10 @@ export interface PracticeData {
   tempoOpened?: true;
   /**
    * A character teaches this piece (ft_1_32.AC15): it opens in learning with `learn`, and Back, or the piece learned, goes
-   * back to the character's scene of Keri, which keeps the learned piece as taught.
+   * back to the character's scene of Keri, which keeps the learned piece as taught. A `musician` of the student's band shows
+   * its own part so (ft_1_83.AC1), and speaks of it as the student comes back.
    */
-  teacher?: { scene: KeriScreen; character?: string };
+  teacher?: { scene: KeriScreen; character?: string; musician?: true };
   /**
    * One play of the first-run intro (ft_1_31.AC3, AC4): the lesson's bars as a section in Wait mode, with only Listen and
    * Start over; Kiur's spotlight shows the screen before the first lap (`shown` once it was); after `passes` laps back to
@@ -348,20 +370,29 @@ export interface PracticeData {
   percent?: number;
   /** The metronome click: on by default in Tempo mode, off in Wait mode. */
   click?: boolean;
+  /** The song's band plays under the student in Tempo mode (ft_1_81 rule 16). Kept through the restarts of this visit, never saved. */
+  band?: boolean;
+  /**
+   * Accompany, then swap (ft_1_81 rule 18): the left hand is written from the song's chords, at `step` of `PARTNER_STEPS`, and
+   * the student and the band swap parts each lap; `hand` is whose turn it is. `alone`: the band was off before, and is again after.
+   */
+  turns?: PartnerTurn & { alone: boolean };
   /** The click speed in BPM on top of the tempo percent (Wait mode only; core/transport/practiceSpeed.ts). */
   clickOffset?: number;
   /** Laps of a section done so far. */
   lap?: number;
   /**
    * Back from the settings (Wait mode): the keys of the pass left there and the notes it was played on (`chartNotes`), so
-   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. `wrong`: something in it was wrong. Tempo mode keeps no keys, so it starts the pass again.
+   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. `wrong`: something in it was wrong; `firstSight`: it may be the piece's first sight (ft_1_49). Tempo mode keeps no keys, so it starts the pass again.
    */
-  resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean };
+  resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean; firstSight?: boolean };
   /**
    * A section's next lap wraps on without a pause: at clock time `atMs` its first bar begins (Tempo mode: no count-in),
-   * and the click that was running keeps running.
+   * and the click or the band that was running keeps running.
    */
   wrap?: { atMs: number; keys: readonly NoteEvent[] };
+  /** The band that still plays as the screen starts again: into the next lap, or the last bars of a pass that is over (ft_1_81 rule 16). */
+  bandPlaying?: BandPlayer | null;
   /** The pass before ran to its end with no note played right (core_01 rule 22): five empty stars and ↻ over bar 1 show it, once, and nothing is scored. */
   emptyPass?: boolean;
   /** A section's tempo ramp (core_03.AC5) and the laps counted towards its next step. Not saved: it lasts while the piece is open. */
@@ -431,6 +462,15 @@ export interface PracticeData {
   missedBars?: number;
 }
 
+/** The piece as it was practised before student and band took turns: both hands, and the band only where it played already. */
+function withoutTurns(data: PracticeData): PracticeData {
+  const { turns, ...rest } = data;
+  if (!turns) return data;
+  delete rest.hand;
+  if (turns.alone) delete rest.band;
+  return rest;
+}
+
 /** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
 const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
 const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
@@ -493,6 +533,9 @@ export class PracticeScene extends PixelScene {
   /** The run after one with note names: the names button shows a lock a while when pressed (ft_1_32.AC3, d312). */
   private namesLocked = false;
   private metronomeOn = false;
+  /** The song's band while it plays under the student (ft_1_81 rule 16), and whether it has this lap's notes. */
+  private band: BandPlayer | null = null;
+  private bandLaid = false;
   private lastBeat = -1;
   /** The count-in's grace note (d121), handed to the piano only just before its beat. */
   private countInGrace = new CountInGrace();
@@ -507,7 +550,7 @@ export class PracticeScene extends PixelScene {
   private preview = false;
   private returnTo: 'preview' | 'editor' = 'preview';
   /** `PracticeData.checkup` of this start; null for any other play. */
-  private checkup: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string } | null = null;
+  private checkup: Checkup | null = null;
   /**
    * Learning the piece bar by bar (ft_1_32 slice 2): a new piece is learned before it is practised. The staff shows only the
    * run's bars in Wait mode, the first wrong key ends the run and the same step starts again; null for any other play.
@@ -529,6 +572,8 @@ export class PracticeScene extends PixelScene {
   private helperSaved: Promise<unknown> = Promise.resolve();
   /** The looping play (ft_1_12): the session so far, the passes saved, and the pause while a pass's score shows (Back may still leave then). */
   private passes: CompletionOutcome[] = [];
+  /** The judge's events of a play that may be the first sight of the piece (ft_1_49 rule 9), else null. */
+  private sightEvents: JudgeEvent[] | null = null;
   /** The save of the pass whose score is showing; leaving waits for it. */
   private pendingPass: Promise<CompletionOutcome | undefined> | null = null;
   private lastResult: PieceResult | null = null;
@@ -698,7 +743,8 @@ export class PracticeScene extends PixelScene {
   /** The pass left for the settings, to be picked up in `create` (`PracticeData.resume`); null on any other start. */
   private resume: PracticeData['resume'] | null = null;
 
-  init(data: PracticeData): void {
+  init(start: PracticeData): void {
+    let data = start;
     this.startData = data;
     this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
@@ -716,6 +762,7 @@ export class PracticeScene extends PixelScene {
       this.fullChart = piece.chart;
     }
     this.takeLearning(data);
+    data = this.takeTurns(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
     this.chart = this.learn ? this.learn.chart
       : data.snippet ? snippetChart(this.fullChart, data.snippet.snippet)
@@ -769,8 +816,7 @@ export class PracticeScene extends PixelScene {
     // the summary is said once, not again after a later restart
     // the wrap, the step-up note and the summary belong to this start only: a later restart (a tempo change, Whole
     // piece) must not wrap on from an old time or say them again
-    this.wrap = data.wrap ?? null;
-    this.wrapKeys = [];
+    this.takeWrap(data);
     // a restart between learning runs: the piece was open already, so it never asks to go on (ft_1_32.AC16)
     this.startData = { ...data, ...(data.learnNext ? { resumeAsked: true } : {}) };
     // the Tempo layer sat down once on this visit: no restart sits down again (ft_1_35 rules 10, 14)
@@ -785,6 +831,7 @@ export class PracticeScene extends PixelScene {
     delete this.startData.passScore;
     delete this.startData.emptyPass;
     delete this.startData.wrap;
+    delete this.startData.bandPlaying;
     delete this.startData.rampedUp;
     delete this.startData.reset;
     delete this.startData.waitForStart;
@@ -792,6 +839,14 @@ export class PracticeScene extends PixelScene {
     this.takeResume(data);
     // any other restart (a tempo change, the mode, a section) ends the listening
     delete this.startData.listen;
+  }
+
+  private takeWrap({ wrap, bandPlaying = null }: PracticeData): void {
+    this.wrap = wrap ?? null;
+    this.wrapKeys = [];
+    // the band goes on, and gets this lap's notes once the clock runs
+    this.band = bandPlaying;
+    this.bandLaid = false;
   }
 
   /**
@@ -807,7 +862,7 @@ export class PracticeScene extends PixelScene {
 
   /** The mistake markers over the bars shown (ft_1_32.AC5); none in a draft preview, which has no practice log. */
   private markersShown(section: { first: number } | undefined): ReadonlyMap<number, number> {
-    return this.preview ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
+    return this.preview || this.playsPartner ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
   }
 
   /** The piece a start names; a superuser also plays a draft from the book's Drafts bookmark before approving it (ft_0_11 rule 5). */
@@ -912,12 +967,63 @@ export class PracticeScene extends PixelScene {
     const grind = this.learn instanceof GrindSession ? { grind: this.learn.next } : {};
     return { ...this.startData, ...this.carry(), ...grind, 
       // picked up, the lap goes on with what was wrong in it; only a lap that cannot be is started over (`takeLapUp`)
-      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong }, lapStreak: this.lapStreak } : {}) };
+      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong, firstSight: this.unhelpedSight() }, lapStreak: this.lapStreak } : {}) };
   }
 
   /** The check-up, the intro and learning play the piece as given: Wait mode, no mode, tempo or section buttons. */
   private get locked(): boolean {
     return this.asWritten || this.learn !== null;
+  }
+
+  /** The song as written while its left hand is another, written from its chords (ft_1_81 rule 18): what the band plays by. */
+  private song!: Chart;
+
+  /**
+   * The left hand written from the song's chords in place of its own, while student and band take turns; the start without
+   * them where the band is not offered any more (a microphone switched on, the teacher's switch).
+   */
+  private takeTurns(data: PracticeData): PracticeData {
+    this.song = this.fullChart;
+    if (!data.turns) return data;
+    const made = this.turnsOffered ? partnerChart(this.song, this.keptBacking, data.turns.step) : null;
+    if (!made) return withoutTurns(data);
+    this.fullChart = made;
+    return data;
+  }
+
+  /** The student plays the left hand made from the chords, which is not the piece's own: nothing of it is kept as the piece's. */
+  private get playsPartner(): boolean {
+    return this.startData.turns !== undefined && handsOf(this.chart).includes('LH');
+  }
+
+  /** The parts swap as the lap ends: not in bars that hold notes for one hand only. */
+  private get swapsParts(): boolean {
+    return this.startData.turns !== undefined && this.handNow !== undefined;
+  }
+
+  private get turnsOffered(): boolean {
+    // the student's own musicians have a part each, and none of them the left hand made for the turns
+    return this.musicians === null && this.bandOffered && hasPartner(this.song);
+  }
+
+  /** Accompany, then swap: on, the student has the left hand first; off, the piece is as it was before. */
+  private toggleTurns(): void {
+    if (this.leaving) return;
+    this.stopMetronome();
+    this.loopTimer?.remove();
+    const { turns } = this.startData;
+    const data: PracticeData = { ...withoutTurns(this.startData), ...this.carry(), clickOffset: 0, lap: 0, lapStreak: NO_LAPS };
+    delete data.click;
+    if (!turns) Object.assign(data, { band: true, hand: 'LH', turns: { step: firstPartnerStep(this.song.level), missed: 0, alone: !this.bandOn } } satisfies PracticeData);
+    restartScene(this, data);
+  }
+
+  /** The next lap's part: the band's and the student's swapped where both have one, the left hand harder or easier by how it went. */
+  private swapped(clean: boolean): Pick<PracticeData, 'hand' | 'turns' | 'lapStreak'> {
+    const { turns, hand } = this.startData;
+    if (!turns) return {};
+    const next = this.playsPartner ? { ...turns, ...nextPartnerTurn(turns, clean) } : turns;
+    return { ...(this.swapsParts ? { hand: hand === 'LH' ? 'RH' : 'LH' } : {}), turns: next, lapStreak: NO_LAPS };
   }
 
   /** The other hand's tracks while one hand plays (ft_0_15 rule 6); none with both hands. */
@@ -938,10 +1044,10 @@ export class PracticeScene extends PixelScene {
 
   /** Play from now on with `hand` alone, or both hands (undefined): the pass starts again from its first bar. */
   private setHand(hand: Hand | undefined): void {
-    if (!this.handOffered || this.startData.hand === hand) return;
+    if (!this.handOffered || (!this.startData.turns && this.startData.hand === hand)) return;
     this.stopMetronome();
     this.loopTimer?.remove();
-    const data: PracticeData = { ...this.startData, ...this.carry(), lap: 0, lapStreak: NO_LAPS };
+    const data: PracticeData = { ...withoutTurns(this.startData), ...this.carry(), lap: 0, lapStreak: NO_LAPS };
     if (hand) data.hand = hand;
     else delete data.hand;
     restartScene(this, data);
@@ -949,8 +1055,8 @@ export class PracticeScene extends PixelScene {
 
   /** The hand choices, lit on the one that plays now. */
   private handChoices(): MenuItem[] {
-    const now = this.startData.hand;
-    return HAND_CHOICES.map(({ hand, icon, tip }) => ({ label: t(tip), icon: TOOL_ICONS[icon], tooltip: t(tip), active: hand === now, onPick: () => this.setHand(hand) }));
+    const { hand: now, turns } = this.startData;
+    return HAND_CHOICES.map(({ hand, icon, tip }) => ({ label: t(tip), icon: TOOL_ICONS[icon], tooltip: t(tip), active: !turns && hand === now, onPick: () => this.setHand(hand) }));
   }
 
   /** Tempo mode's options for the session: the percent, the score view, a section's loop and wrap, the hold grading and the start. */
@@ -1060,7 +1166,7 @@ export class PracticeScene extends PixelScene {
       this.playSession?.relightKeys();
       // a young player reads the colour staff (ft_1_61 rule 10), and the on-screen keys wear its colours
       const look = colourLookOf(this.young);
-      this.playSession?.setColourLook(look);
+      if (this.playSession?.setColourLook(look)) this.redraw();
       showKeyStickers(contextOf(this), look?.set ?? null);
     }).catch(() => undefined);
   }
@@ -1074,12 +1180,19 @@ export class PracticeScene extends PixelScene {
     return { lapStreak: lapsAfterBreak(this.lapStreak, this.lapWrong), ...carryOver({ clickOn: this.clickOn, clickOffset: this.clickOffset, session: this.session, passes: this.passes }), ...(this.lastResult ? { lastResult: this.lastResult } : {}), ...intro, ...(pace !== null ? { learnPaceBpm: pace } : {}), ...(this.playSession ? { sanctuary: this.playSession.sanctuaryNow } : {}), ...(this.waitRun ? { waitRun: this.waitRun } : {}), ...(this.playSession ? { touch: this.playSession.touch ?? 'off', touchHelp: this.playSession.touchHelp } : {}) };
   }
 
+  /** Whether the click begins on: as the student left it, else in Tempo mode, where the band keeps the time instead when it plays. */
+  private clickWanted(play: PlaySettings): boolean {
+    if (this.learn instanceof PerformanceSession) return true;
+    return !followsPlayer(play) && (this.startData.click ?? (play.mode === 'tempo' && !this.bandOn));
+  }
+
   override create(): void {
     const context = contextOf(this);
     this.readKeyLightPolicy();
     const play = this.playSettings();
     // the click keeps one beat and the following clock does not: no click while the clock follows (core_01.AC13)
-    this.clickOn = this.learn instanceof PerformanceSession || (!followsPlayer(play) && (this.startData.click ?? play.mode === 'tempo'));
+    this.clickOn = this.clickWanted(play);
+    this.fetchBand();
     this.clickOffset = this.startData.clickOffset ?? 0;
     // a learning run is drawn like a section, at the size of the whole piece
     const { section, logged } = this.playedBars();
@@ -1090,6 +1203,7 @@ export class PracticeScene extends PixelScene {
       chart: this.chart,
       ...(section ? { section: { whole: this.fullChart, first: section.first } } : {}),
       ...this.songMarks(section),
+      chordLine: () => this.chordLine(section?.first ?? 0),
       keyboard: this.guarded,
       hints: this.hints,
       chordFingers: contextOf(this).profiles.chordFingers,
@@ -1112,6 +1226,7 @@ export class PracticeScene extends PixelScene {
         onJudged: (event, state) => this.onJudged(event, state),
         onCompleted: (result) => this.onCompleted(result),
         onEvents: (events) => {
+          this.sightEvents?.push(...events);
           this.recordBars(events);
           this.lapWrong ||= events.some((e) => e.type === 'NoteMissed' || (e.type === 'NoteJudged' && e.verdict === 'wrong'));
           this.watchMissedBars(events);
@@ -1125,11 +1240,13 @@ export class PracticeScene extends PixelScene {
     this.markers = this.markersShown(section);
     // every bar played is logged for the practice analysis (core_10); a draft preview is not
     this.playBars = [];
+    this.watchFirstSight();
     this.onsets = [];
     this.takeLapUp();
     this.wasAway = false;
     this.autoSinceLogged = false;
-    this.barRecorder = this.preview ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
+    // a left hand written from the chords is not the piece's own: its bars say nothing about the piece
+    this.barRecorder = this.preview || this.playsPartner ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
     // note, and the auto reset, wait for the start instead (core_01.AC10, AC11)
     if (this.resetStart && !this.waitForStart && !this.listening && play.tempoStart !== 'firstNote') this.transport?.start(context.audio.clock.nowMs());
@@ -1367,7 +1484,13 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof PerformanceSession) return { ...own, mode: 'tempo', tempoClock: 'strict', tempoStart: 'anyKey', autoReset: false };
     if (this.locked || this.startData.helper) return { ...own, mode: 'wait' };
     // a snippet's goal is in BPM: the clock keeps its tempo (ft_Y_21 rule 1)
-    return this.startData.snippet ? { ...own, mode: 'tempo', tempoClock: 'strict' } : own;
+    // so does the band, for as long as it plays: what the player chose for themselves stays saved (ft_1_81 rule 16)
+    return this.startData.snippet || this.bandOn ? { ...own, mode: 'tempo', tempoClock: 'strict' } : own;
+  }
+
+  /** The way to play the mode cell shows and steps on from: the player's own, or the band's Tempo mode. */
+  private get modeShown(): PlaySettings {
+    return this.bandOn ? this.playSettings() : contextOf(this).profiles.playSettings;
   }
 
   /**
@@ -1469,6 +1592,7 @@ export class PracticeScene extends PixelScene {
   private startListening(): void {
     const context = contextOf(this);
     this.playSession.stop();
+    this.heardPiece();
     this.listenAlong = new ListenAlong(context.audio.piano, context.audio.clock);
     // with one touch asked over the piece, Listen plays every note with it (ft_1_60.AC13); the piece's own marks otherwise
     const touch = this.playSession.touch;
@@ -1544,6 +1668,7 @@ export class PracticeScene extends PixelScene {
 
   private takeTeacherPlays(): void {
     this.teacherPlays = true;
+    this.heardPiece();
     this.teacherSince = contextOf(this).audio.clock.nowMs();
     this.guarded.setMuted(true);
     this.stopMetronome();
@@ -1611,9 +1736,10 @@ export class PracticeScene extends PixelScene {
     return this.playSession.transport;
   }
 
-  /** The check-up's pass is kept: the teacher hears it in the room, a wanderer in its scene (ft_1_27.AC2, ft_1_37.AC7). */
-  private heardBack(checkup: { since: string; wanderer?: { id: string; scene: KeriScreen }; errand?: string }): void {
+  /** The check-up's pass is kept: the teacher hears it in the room, a wanderer or a musician in its scene (ft_1_27.AC2, ft_1_37.AC7, ft_1_83.AC1). */
+  private heardBack(checkup: Checkup): void {
     if (checkup.wanderer) startScene(this, checkup.wanderer.scene, { wanderer: { id: checkup.wanderer.id, piece: this.fullChart.id, since: checkup.since } });
+    else if (checkup.musician) startScene(this, checkup.musician.scene, { band: { character: checkup.musician.id, played: true } });
     // a carrier of errands from home hears it in the room's doorway (ft_Y_17.AC3)
     else if (checkup.errand !== undefined) startScene(this, 'profile', { errand: { list: checkup.errand, piece: this.fullChart.id, since: checkup.since } });
     else startScene(this, 'profile', { checkup: { piece: this.fullChart.id, since: checkup.since } });
@@ -1765,7 +1891,8 @@ export class PracticeScene extends PixelScene {
       // bars are kept; before that the teacher still waits for the piece
       const pending = this.pendingPass;
       if (pending === null && this.lastResult === null) {
-        if (checkup.wanderer) startScene(this, checkup.wanderer.scene, {});
+        const asked = checkup.wanderer ?? checkup.musician;
+        if (asked) startScene(this, asked.scene, {});
         else startScene(this, 'profile');
         return;
       }
@@ -1775,7 +1902,7 @@ export class PracticeScene extends PixelScene {
     const teacher = this.startData.teacher;
     if (teacher) {
       // a character's teaching: back to its scene once the run's bars and a whole run's pass are kept (ft_1_32.AC15)
-      void allSettled([this.pendingPass, this.barsSaved]).then(() => startScene(this, teacher.scene, {}));
+      void allSettled([this.pendingPass, this.barsSaved]).then(() => this.backToTeacher(teacher));
       return;
     }
     if (this.learn || this.hearing) {
@@ -1859,15 +1986,7 @@ export class PracticeScene extends PixelScene {
     this.playSession.advance(this.guarded.judgeClock(keysUntil));
     if (!transport.started || this.leaving) return;
     this.countInGrace.update(transport, context.audio.piano, now); // the first note's grace takes the count-in's last beat
-    if (!this.metronomeOn && this.clickOn) {
-      // a piece started by its first note began at that press, a moment ago: the click joins on the next beat (core_01.AC10)
-      // Performance's click counts the run in and then is silent (ft_1_67 rule 3)
-      const plan = transport.countInBars === 0 ? transport.metronomeFrom(now) : transport.metronome(this.learn instanceof PerformanceSession ? { countInOnly: true } : {});
-      if (plan) {
-        context.audio.metronome.start(plan);
-        this.metronomeOn = true;
-      }
-    }
+    this.keepTime(transport, now);
     const beat = transport.countIn(now);
     if (beat !== null && beat.beat !== this.lastBeat) {
       this.lastBeat = beat.beat;
@@ -1882,7 +2001,131 @@ export class PracticeScene extends PixelScene {
     this.playSession.movePlayhead(now);
   }
 
+  /** What the student hears the time from while the clock runs: the click, or the song's band after a counted bar (ft_1_81 rule 16). */
+  private keepTime(transport: Transport, now: number): void {
+    // the band comes in with the first bar, or at once where the student switches it on while playing
+    if (this.bandOn && !this.bandLaid) this.bandUnder(transport);
+    if (this.metronomeOn || !(this.clickOn || (this.bandOn && transport.countIn(now)))) return;
+    // Performance's click counts the run in and then is silent (ft_1_67 rule 3), as it is before the band
+    const countInOnly = this.learn instanceof PerformanceSession || !this.clickOn;
+    // a piece started by its first note began at that press, a moment ago: the click joins on the next beat (core_01.AC10)
+    const plan = transport.countInBars === 0 ? transport.metronomeFrom(now) : transport.metronome(countInOnly ? { countInOnly } : {});
+    if (!plan) return;
+    contextOf(this).audio.metronome.start(plan);
+    this.metronomeOn = true;
+  }
+
+  /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys. */
+  private get bandOffered(): boolean {
+    if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || this.backingOffered);
+  }
+
+  private get backingOffered(): boolean {
+    return hasBacking(this.fullChart) && backingOn(contextOf(this).profiles.learnSettings);
+  }
+
+  /** Whether the song's chord names can stand over the staff (rule 19): free practice of a piece with a backing. */
+  private get chordLineOffered(): boolean {
+    return !this.locked && !this.preview && !this.startData.snippet && this.backingOffered;
+  }
+
+  /** The chord names of the song by the ticks of what is on the staff, which begins with bar `first`; a guess with its "?" as on the backing's screen. */
+  private chordLine(first: number): NamedChord[] {
+    const { profiles } = contextOf(this);
+    if (profiles.staffSettings.chords !== true || !this.chordLineOffered) return [];
+    const { song, keptBacking: kept } = this;
+    if (this.songChords?.song !== song || this.songChords.kept !== kept) this.songChords = { song, kept, read: songChords(song, kept) };
+    const { read } = this.songChords;
+    const from = song.bars[first]!.startTick;
+    return read?.chords.map(({ tick, chord, sure }) => ({ tick: tick - from, name: `${chordText(read.key, chord, profiles.noteNaming)}${sure ? '' : '?'}` })) ?? [];
+  }
+  /** The song's chords as last read, for every staff drawn again. */
+  private songChords: { song: Chart; kept: BackingTrack | null; read: ReturnType<typeof songChords> } | null = null;
+
+  private get bandOn(): boolean {
+    return (this.musicians ? !bandOf(this.startData.fromSong)?.out : this.startData.band === true) && this.bandOffered;
+  }
+
+  /** Who plays under the student from now on: the song's band for this visit, the student's own for as long as they come from its page. */
+  private setBand(on: boolean): void {
+    const own = this.musicians && bandOf(this.startData.fromSong);
+    if (own) this.startData.fromSong = { ...own, out: !on };
+    else this.startData.band = on;
+  }
+
+  /** The musicians on the other parts of the tune, when it is played with the student's band (ft_1_83, slice 2); null for any other piece, and with nobody on them. */
+  private get musicians(): readonly PartTaken[] | null {
+    const band = bandOf(this.startData.fromSong), parts = band ? partsTaken(this, band.bandTune, band.seats) : [];
+    return parts.length > 0 ? parts : null;
+  }
+
+  private get keptBacking(): BackingTrack | null {
+    return trackAt(contextOf(this).profiles.backings, { song: this.fullChart.id });
+  }
+
+  private fetchBand(): void {
+    if (!this.bandOn) return;
+    const { audio } = contextOf(this), { musicians } = this;
+    if (musicians) void loadMusicians(musicians, audio);
+    else loadBand(this.keptBacking, audio);
+  }
+
+  private bandUnder(transport: Transport): void {
+    const { musicians, percent } = this, { audio } = contextOf(this), { section } = this.startData, loops = section !== undefined || this.handNow !== undefined;
+    this.band = musicians ? playTogether({ parts: musicians, section, percent, loops }, transport, audio, this.band) : playUnder({
+      piece: this.song, kept: this.keptBacking, swaps: this.swapsParts, play: this.playSession.play, firstBar: section?.first ?? 0,
+      hand: this.playsPartner ? 'LH' : this.handNow, percent, loops,
+    }, transport, audio, this.band);
+    this.bandLaid = true;
+  }
+
+  /**
+   * The band's switch. A band keeps time and waits for nobody, so where the student's own mode waits, the piece starts over in
+   * Tempo mode with it and in their mode without it (`AX-3 provisional`); in Tempo mode it joins on the spot, and takes the
+   * click's place, or gives it back.
+   */
+  private toggleBand(): void {
+    if (this.leaving) return;
+    // the band is the partner of the turns: without it there are none
+    if (this.startData.turns) {
+      this.startData.turns = { ...this.startData.turns, alone: true };
+      this.toggleTurns();
+      return;
+    }
+    const on = !this.bandOn;
+    this.setBand(on);
+    const own = contextOf(this).profiles.playSettings;
+    if (own.mode !== 'tempo' || followsPlayer(own)) {
+      this.stopMetronome();
+      this.loopTimer?.remove();
+      restartScene(this, { ...this.startData, ...this.carry(), click: undefined, clickOffset: 0, lap: 0, lapStreak: NO_LAPS });
+      return;
+    }
+    // while the bar is counted in, the play starts over, so the count is whole
+    if (this.transport?.countIn(contextOf(this).audio.clock.nowMs())) {
+      this.stopMetronome();
+      restartScene(this, { ...this.startData, ...this.carry(), click: undefined, reset: true });
+      return;
+    }
+    if (on) this.fetchBand();
+    else this.stopBand();
+    if (this.clickOn === on) this.toggleClick();
+    else this.redraw();
+  }
+
   private stopMetronome(): void {
+    this.stopBand();
+    this.stopClick();
+  }
+
+  private stopBand(): void {
+    this.band?.stop();
+    this.band = null;
+    this.bandLaid = false;
+  }
+
+  private stopClick(): void {
     this.heardBeat = null;
     if (!this.metronomeOn) return;
     this.metronomeOn = false;
@@ -1957,10 +2200,50 @@ export class PracticeScene extends PixelScene {
    */
   private keepPlayEvidence(result: PieceResult): void {
     // one hand alone read half of each bar: no evidence (ft_0_15 rule 6)
-    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined) return;
+    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined || this.playsPartner) return;
     const bars = this.playBars;
     this.playBars = [];
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
+  }
+
+  /** Keeps the judge's events where a play from here may be the student's first sight of the piece (`startsFirstSight`, ft_1_49 rule 9). */
+  private watchFirstSight(): void {
+    const { profiles, pieces } = contextOf(this);
+    const id = this.fullChart.id;
+    const may = startsFirstSight({
+      // a pass picked up after the settings goes on as what it was: its own bars are in the save by now
+      unseen: this.playSession.resumed ? this.resume?.firstSight === true : profiles.isUnseen(id),
+      inBook: pieces.find(id) !== undefined && !this.preview,
+      asGiven: this.learn !== null || this.intro !== null,
+      section: isSection(this.chart),
+      hand: this.handNow,
+    });
+    this.sightEvents = may ? [] : null;
+  }
+
+  /** Whether the pass so far may still be a first sight: what helped it is not known to the pass picked up after the settings. */
+  private unhelpedSight(): boolean {
+    const events = this.sightEvents;
+    const noteNames = events?.filter((e) => e.type === 'NoteJudged' && e.hints.noteNames).length ?? 0;
+    return events !== null && endsFirstSight({ whole: true, autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames, keyLight: this.playSession.keyWasLit });
+  }
+
+  /** The piece was played to the student (Listen, the teacher's hat): from now on no first sight of it (ft_1_49 rule 9). */
+  private heardPiece(): void {
+    this.sightEvents = null;
+    void contextOf(this).profiles.markHeard(this.fullChart.id).catch((error: unknown) => console.error('markHeard failed', error));
+  }
+
+  /** A play that was the first sight of the piece, kept in the log (ft_1_49 rule 9); null for any other play. */
+  private keepFirstSight(result: PieceResult): PieceSight | null {
+    const events = this.sightEvents;
+    this.sightEvents = null;
+    if (!events || !endsFirstSight({ whole: playedToTheEnd(result), autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames: result.hints.noteNames, keyLight: this.playSession.keyWasLit })) return null;
+    const strict = this.transport !== null && !followsPlayer(this.playSettings()) && this.missedBars === null;
+    const at = new Date();
+    const record = pieceSight({ at, day: localDay(at), tempoPercent: this.percent, chart: this.playSession.chart, result, strict: strict ? events : null });
+    void contextOf(this).profiles.keepPieceSight(record).catch((error: unknown) => console.error('keepPieceSight failed', error));
+    return record;
   }
 
   /** Learning (ft_1_32): the first wrong key ends a run that may have none (`slipsAllowed`) at once. */
@@ -2144,13 +2427,23 @@ export class PracticeScene extends PixelScene {
       startScene(this, 'profile', { intro: afterPlay('learn', true) });
       return;
     }
+    // a part of a tune of the student's band has no card in the book: back to the band, where its ✓ now stands
+    if (bandOf(this.startData.fromSong)) {
+      goBackFrom(this, this.startData.fromSong);
+      return;
+    }
     const teacher = this.startData.teacher;
     // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character or the room
     const then = teacher ? teacher.scene : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
-    if (this.clefFlight) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
-    else if (teacher) startScene(this, teacher.scene, {});
+    // a musician's part has no card in the book to drop the clef onto
+    if (this.clefFlight && !teacher?.musician) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
+    else if (teacher) this.backToTeacher(teacher);
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
     else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true });
+  }
+
+  private backToTeacher({ scene, character, musician }: NonNullable<PracticeData['teacher']>): void {
+    startScene(this, scene, musician && character !== undefined ? { band: { character } } : {});
   }
 
   /** With the following clock a pass counts at the pace really played (core_01.AC14), else at the tempo chosen. */
@@ -2175,7 +2468,7 @@ export class PracticeScene extends PixelScene {
       // (ft_0_15 rule 6): only both hands play the piece. `AX-3 provisional:` no XP or score for one hand
       // `keys` goes on filling until the scene has started again: the keys pressed meanwhile are the next lap's
       const wrap = { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), this.transport?.endMs ?? null), keys: this.playSession.controller.keysAfterEnd };
-      this.wrapping = this.metronomeOn;
+      this.wrapping = true;
       const base = this.chart.tempoMap[0]!.bpm;
       const clean = cleanLap(result);
       const mission = this.startData.snippet;
@@ -2214,15 +2507,18 @@ export class PracticeScene extends PixelScene {
         return;
       }
       restartScene(this, {
-        ...this.startData, ...this.carry(), lap, wrap, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
+        ...this.startData, ...this.carry(), lap, wrap, bandPlaying: this.band, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
         lapStreak: streakAfterLap(this.lapStreak, clean),
+        ...this.swapped(clean),
         ...(mission && progress ? { snippet: { ...mission, progress } } : {}),
         ...(asked ? { helper: { ...asked, clean: made } } : {}),
         ...(this.missedBars ? { missedBars: this.missedBars.missed } : {}),
       });
       return;
     }
-    this.stopMetronome();
+    // the band plays its last bars out, also while the next pass is drawn; Back and all that leaves the piece stop it
+    this.stopClick();
+    this.wrapping = true;
     if (this.preview) {
       // A play-along of a draft earns nothing and is not saved: back to the preview with what happened.
       this.time.delayedCall(RESULTS_DELAY_MS, () => (this.returnTo === 'editor' ? startScene(this, 'editor', {}) : startScene(this, 'preview', { result })));
@@ -2230,7 +2526,7 @@ export class PracticeScene extends PixelScene {
     }
     // the clock ran to the end with no note played right: no pass, nothing saved or scored, the piece starts again
     if (!playedToTheEnd(result)) {
-      restartScene(this, { ...this.startData, ...this.carry(), emptyPass: true });
+      restartScene(this, { ...this.startData, ...this.carry(), emptyPass: true, bandPlaying: this.band });
       return;
     }
     // The piece loops (ft_1_12.AC3): the pass is saved (XP as before; ft_1_13 moves it to the piece), its score shows past
@@ -2238,8 +2534,10 @@ export class PracticeScene extends PixelScene {
     const { percentPlayed, saved: tempo } = this.pacePlayed();
     this.session = recordFreePlayRound(this.session, result, percentPlayed);
     this.lastResult = result;
+    const sight = this.keepFirstSight(result);
     // A failed save still reports `saved: false`; a rejection is a bug, and the loop goes on.
     const saved = contextOf(this).profiles.completePiece(result, { mode: this.transport ? 'tempo' : 'wait', ...tempo }, this.playSession.keyLightUse, playMeasure(this.playSession.chart, this.onsets), this.playSession.chart)
+      .then((outcome) => (sight ? { ...outcome, sight } : outcome))
       .catch((error: unknown) => { console.error('completePiece failed', error); return undefined; });
     this.pendingPass = saved;
     // the grade and its numbers past the last bar: no sentence (d312)
@@ -2258,7 +2556,7 @@ export class PracticeScene extends PixelScene {
           void this.barsSaved.then(() => { if (this.scene.isActive()) this.heardBack(checkup); });
           return;
         }
-        restartScene(this, { ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore });
+        restartScene(this, { ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore, bandPlaying: this.band });
       });
     });
   }
@@ -2301,8 +2599,9 @@ export class PracticeScene extends PixelScene {
     const chart = contextOf(this).pieces.find(this.fullChart.id)?.chart;
     if (!section || snippet || helper || this.preview || this.locked || !chart || chart.bars.length < HELPER_RULES.barsMin) return null;
     const hands = handChoices(chart.tracks.filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
-    const hand = this.handNow === undefined ? undefined : this.handNow === 'LH' ? 'left' : 'right';
-    const alone = this.handNow;
+    // in turns with the band both parts are played, and the left one is not the piece's own
+    const alone = this.startData.turns ? undefined : this.handNow;
+    const hand = alone === undefined ? undefined : alone === 'LH' ? 'left' : 'right';
     const plays = (first: number, last: number) => (alone === undefined ? sectionHasNotes(chart, first, last) : handsIn(chart, first, last).includes(alone));
     const draft = draftFromPractice(chart.id, chart.bars.length, section, hand, hands, plays);
     return { draft, cut: draft.bars?.first !== section.first || draft.bars.last !== section.last };
@@ -2780,7 +3079,7 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof GrindSession) return [this.listenAction(), ...this.teacherPlaysAction(), restart, ...this.grindActions(this.learn), focus];
     if (this.learn instanceof TouchSession) return [this.listenAction(), ...this.teacherPlaysAction(), restart, this.touchAction(this.learn), focus];
     if (this.learn) return [this.listenAction(), ...this.teacherPlaysAction(), restart, focus];
-    const choice = playChoiceOf(contextOf(this).profiles.playSettings);
+    const choice = playChoiceOf(this.modeShown);
     const bpm = stripBpmLabel(this.chart.tempoMap[0]!.bpm, { tempoMode: this.transport !== null, percent: this.percent, clickOn: this.clickOn, offset: this.clickOffset, beatQuarters: this.beatQuarters });
     // the wheel over the tempo's cells steps it as - and + do: up is faster
     const tempoWheel = (direction: 1 | -1) => this.setPercent(this.percent + direction * TEMPO_PERCENT.step);
@@ -2789,7 +3088,8 @@ export class PracticeScene extends PixelScene {
       ...this.teacherPlaysAction(),
       restart,
       {
-        label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), onClick: () => this.switchMode(),
+        // turns with the band stand over the mode they need, lit, so what is on and the way out are in sight
+        ...(this.startData.turns ? { label: t('practice.turns'), icon: TOOL_ICONS.trade, tooltip: t('practice.turnsTip'), active: true } : { label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice) }), onClick: () => this.switchMode(),
         // a stray scroll never changes how the student plays: the wheel leaves the mode alone
         menu: { items: () => this.modeChoices(), cell: { w: 22, h: 22 }, columns: MODE_COLUMNS }, wheel: false,
       },
@@ -2802,16 +3102,19 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The mode cell's choices: the four ways to play in the order the button cycles them, and in Tempo mode the auto restart
-   * (core_01.AC11), lit while on; on a two-hand piece a second row of the hands, left alone, both, right alone (ft_0_15 rule 6).
+   * (core_01.AC11), lit while on; on a two-hand piece a second row of the hands, left alone, both, right alone (ft_0_15 rule 6),
+   * and student and band in turns (ft_1_81 rule 18).
    */
   private modeChoices(): (MenuItem | null)[] {
-    const play = contextOf(this).profiles.playSettings;
+    const play = this.modeShown;
     const now = playChoiceOf(play);
     const choices: MenuItem[] = PLAY_CHOICES.map((choice) => ({ label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], tooltip: modeTooltip(choice), active: choice === now, onPick: () => this.setMode(choice) }));
     if (play.mode === 'tempo') choices.push({ label: t('practice.autoReset'), icon: TOOL_ICONS.autoReset, active: play.autoReset === true, onPick: () => this.toggleAutoReset() });
     const rows: (MenuItem | null)[] = [...choices, ...Array<null>(MODE_COLUMNS - choices.length).fill(null)];
     // the hands on a row of their own, under the middle of the modes' row (a row is MODE_COLUMNS wide)
-    if (this.handOffered) rows.push(null, ...this.handChoices(), null);
+    const turns: MenuItem | null = this.turnsOffered ? { label: t('practice.turns'), icon: TOOL_ICONS.trade, tooltip: t('practice.turnsTip'), active: this.startData.turns !== undefined, onPick: () => this.toggleTurns() } : null;
+    if (this.handOffered) rows.push(null, ...this.handChoices(), turns);
+    else if (turns) rows.push(turns, ...Array<null>(MODE_COLUMNS - 1).fill(null));
     // the touch asked over the piece on the last row (ft_1_60): how the keys come up is part of how the piece is played
     // an empty row apart from the ways to play, so the touches read as a setting of their own (ergonomics review)
     if (this.touchOffered) {
@@ -2877,19 +3180,25 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
     if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
     const click: MenuItem = { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, stay: true, tooltip: this.clickTooltip(), onPick: () => this.toggleClick() };
-    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...(lanes ? [lanes] : [])]);
-    return [this.clickOn ? { ...beat, active: true } : beat, hints, staff];
+    const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }] : [];
+    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes] : [])]);
+    // lit while either keeps the time; with the band alone the button wears the band's picture, not a click nobody hears
+    const heard = this.clickOn ? { ...beat, active: true } : this.bandOn ? { ...beat, icon: TOOL_ICONS.band, active: true } : beat;
+    return [heard, hints, staff];
   }
 
   /** The hints on the staff a student switches while playing (ft_1_20.AC31): note names and fingers; the group is lit while one is on. */
   private hintsGroup(): ToolbarItem {
+    const { profiles } = contextOf(this);
+    const chords = profiles.staffSettings.chords === true;
     const fingered = this.fullChart.notes.some((n) => n.finger !== undefined);
     const items: MenuItem[] = [
       { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, stay: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onPick: () => this.toggle('noteNames') },
       // a piece whose notes carry no finger numbers has nothing to show: dim, never a switch that does nothing
       { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers && fingered, disabled: !fingered, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
+      ...(this.chordLineOffered ? [{ label: t('ui.hint.chords'), icon: TOOL_ICONS.chordLine, active: chords, stay: true, tooltip: t('ui.hint.chordsTip'), onPick: () => { void profiles.updateStaffSettings({ chords: !chords }).then(() => this.redraw()); } }] : []),
     ];
-    const on = this.hints.noteNames || (this.hints.fingers && fingered);
+    const on = this.hints.noteNames || (this.hints.fingers && fingered) || (chords && this.chordLineOffered);
     return { ...this.groupItem(t('practice.hintsGroup'), TOOL_ICONS.noteNames, items), ...(on ? { active: true } : {}) };
   }
 
@@ -2912,7 +3221,7 @@ export class PracticeScene extends PixelScene {
     const tools: MenuItem[] = this.preview ? [] : [
       { label: t('practice.statsPane'), icon: TOOL_ICONS.statsPane, active: this.paneShown, onPick: () => this.toggleStatsPane() },
       { label: t('analyze.button'), icon: TOOL_ICONS.analyse, onPick: () => this.openAnalysis() },
-      ...(hasBacking(this.fullChart) ? [{ label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() }] : []),
+      ...(this.backingOffered ? [{ label: t('backing.open'), icon: TOOL_ICONS.guitar, onPick: () => this.openBacking() }] : []),
     ];
     return [
       { label: sectionName, icon: TOOL_ICONS.section, shortcut: HOTKEYS.section.letter, tooltip: hotkeyLabel(sectionName, 'section'), active: this.picking !== null || section !== undefined, onClick: () => (section ? this.backToWhole() : this.startPicking()) },
@@ -3767,7 +4076,7 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
-    const { section, hand, ramp, fromSong } = this.startData;
+    const { section, hand, ramp, fromSong } = withoutTurns(this.startData);
     startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
   }
 
@@ -3797,7 +4106,7 @@ export class PracticeScene extends PixelScene {
     // Pictures, not words: each button's name and key are its label (read by tests) and its tooltip.
     // Wait (a fermata) or Tempo (a running note); a press switches and starts the piece over in the other mode
     // a third press starts Tempo mode on the first note with no count-in (core_01.AC10)
-    const play = contextOf(this).profiles.playSettings;
+    const play = this.modeShown;
     const choice = playChoiceOf(play);
     this.button({
       x: place(ICON_WIDTH), y, width: ICON_WIDTH, height: h, label: t(MODE_LABEL[choice]), icon: TOOL_ICONS[choice], iconOnly: true, tooltip: modeTooltip(choice),
@@ -3840,14 +4149,19 @@ export class PracticeScene extends PixelScene {
    * click starts as that mode's default (on in Tempo, off in Wait), not as it was.
    */
   private switchMode(): void {
-    this.setMode(PLAY_CHOICES[(PLAY_CHOICES.indexOf(playChoiceOf(contextOf(this).profiles.playSettings)) + 1) % PLAY_CHOICES.length]!);
+    this.setMode(PLAY_CHOICES[(PLAY_CHOICES.indexOf(playChoiceOf(this.modeShown)) + 1) % PLAY_CHOICES.length]!);
   }
 
   /** Play from now on in `choice` (a pick in the mode menu, or the next one on a press of the cell or its key). */
   private setMode(choice: PlayChoice): void {
     if (this.locked) return; // the check-up, the intro and learning play as given (ft_1_27.AC2, ft_1_31.AC3, ft_1_32)
     const profiles = contextOf(this).profiles;
-    if (playChoiceOf(profiles.playSettings) === choice) return;
+    if (playChoiceOf(this.modeShown) === choice) return;
+    // a mode that waits has no band, and nobody to take turns with (ft_1_81 rules 16, 18)
+    if (choice === 'wait' || choice === 'follow') {
+      this.startData = withoutTurns(this.startData);
+      this.setBand(false);
+    }
     this.stopMetronome();
     this.loopTimer?.remove();
     void profiles.updatePlaySettings(choiceSettings(choice)).then(() => {
@@ -3872,7 +4186,7 @@ export class PracticeScene extends PixelScene {
     const context = contextOf(this);
     const metronome = context.audio.metronome;
     if (!this.clickOn) {
-      this.stopMetronome();
+      this.stopClick();
     } else if (this.transport) {
       // Tempo mode: join the beat grid of the count-in on its next beat (the update loop starts it before the first key only after the start)
       const plan = this.transport.metronomeFrom(context.audio.clock.nowMs());
@@ -3931,6 +4245,15 @@ export class PracticeScene extends PixelScene {
 
   /** The marks of the section, the start mark or the start over, with no bar pressed once. */
   private plainSectionMarks(): SectionMarks | null {
+    const marks = this.ownSectionMarks();
+    const { turns } = this.startData;
+    if (!turns || this.picking !== null) return marks;
+    // the steps the left hand has climbed, and over the last bar the swap that comes as it ends (ft_1_81 rule 18)
+    const climbed = this.playsPartner ? [{ bar: 0, text: helperTicks(turns.step, PARTNER_STEPS.length - 1) }] : [];
+    return { tint: [], ...marks, letters: [...(marks?.letters ?? []), ...climbed, ...(this.swapsParts ? [{ bar: this.chart.bars.length - 1, text: MARK.swap }] : [])] };
+  }
+
+  private ownSectionMarks(): SectionMarks | null {
     if (this.learn instanceof AutotrainSession) return this.tempoRunMarks(this.learn);
     // the grind's loop framed (ft_1_67 rule 11); while its ends are marked, the marks of a section
     if (this.learn instanceof GrindSession && this.picking === null) return { tint: [], letters: [], run: { first: this.learn.tempoRun.firstBar, last: this.learn.tempoRun.lastBar, text: '' } };
@@ -3949,7 +4272,7 @@ export class PracticeScene extends PixelScene {
       // a helper's ticks to earn: ✓ for each clean play made, then the plays still to make (d312)
       const asked = this.startData.helper;
       // the student's own marked bars count the clean laps in a row, or name a slower tempo (rule 11)
-      const laps = this.lapGoal();
+      const laps = this.startData.turns ? null : this.lapGoal();
       const goal = mission ? snippetGoalMark(mission.snippet, mission.progress, this.beatQuarters) : asked ? helperTicks(asked.clean, asked.plays) : (laps?.text ?? '');
       const gold = mission !== undefined ? goalReached(mission.snippet, mission.progress) : laps?.reached === true;
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
@@ -4181,9 +4504,11 @@ export class PracticeScene extends PixelScene {
   private watchMissedBars(events: readonly JudgeEvent[]): void {
     if (!this.missedBars?.push(events) || this.leaving || this.listening || this.atDoor) return;
     this.leaving = true; // the same batch may finish the piece: that pass is not scored
+    // a left hand made for the student that they could not keep up with counts as a turn not clean (ft_1_81 rule 18)
+    const { turns } = this.startData;
     this.stopMetronome();
     this.loopTimer?.remove();
-    restartScene(this, { ...this.startData, ...this.carry(), reset: true, waitForStart: true, lapStreak: lapsAfterBreak(this.lapStreak, true) });
+    restartScene(this, { ...this.startData, ...this.carry(), reset: true, waitForStart: true, lapStreak: lapsAfterBreak(this.lapStreak, true), ...(this.playsPartner && turns ? { turns: { ...turns, ...nextPartnerTurn(turns, false) } } : {}) });
   }
 
   /** The Tempo-mode switch "start over after 2 missed bars", saved for the player (core_01.AC11); no restart needed. */

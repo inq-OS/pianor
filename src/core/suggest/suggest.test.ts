@@ -66,7 +66,15 @@ describe('the choice of the next piece (core_26)', () => {
     expect(stepTo(LIBRARY[3]!, at)).toBe(2);
     expect(distanceTo(LIBRARY[1]!, at)).toBe(SUGGEST_RULES.nothingNew + 6 * SUGGEST_RULES.perPointBelow);
     const right = (known: string[]) => stepTo(piece('bass', 4, { c3: 5 }), standingOf({ levels: {}, levelled: LEVELLED, offered: LIBRARY.map((p) => ({ ...p, demand: { c4: 4 }, points: 4 })), known: new Set(known) }));
-    expect([right(['first']), right(['first', 'right']), right(['first', 'right', 'left', 'chords', 'both'])]).toEqual([4, 3, 2]);
+    expect([right(['first']), right(['first', 'right']), right(['first', 'right', 'left', 'chords', 'both'])]).toEqual([3, 1, 1]);
+  });
+
+  it('core_26.AC1 the left hand comes within the first four pieces, however many easy right-hand tunes are left', () => {
+    const tunes = Array.from({ length: 12 }, (_, i) => piece(`tune-${String(i).padStart(2, '0')}`, 2 + Math.floor(i / 3), { c4: 2 + Math.floor(i / 4), values: 3, hands: 1 }));
+    const offered = [...tunes, piece('left', 4, { c3: 5, values: 3, hands: 2 })];
+    const known: string[] = [];
+    while (!known.includes('left')) known.push(shown({ offered, known: new Set(known) })!);
+    expect(known).toEqual(['tune-00', 'tune-03', 'tune-04', 'left']);
   });
 });
 

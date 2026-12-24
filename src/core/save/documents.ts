@@ -5,13 +5,16 @@
  * key each, through `KeyValueStore`. Pure: no storage here.
  */
 import { z } from 'zod';
+import { natureSchema } from '../character/nature';
 import { storedDaySchema } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
+import { JOBS } from '../band/tune';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
+import { sightTaskSchema } from '../sight/assigned';
 import { helperRecordSchema } from '../plans/helper';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
@@ -222,12 +225,18 @@ const worldStateSchema = z.object({
   })),
   // `at` added without a version step (d069.3); absent, the visit is older than any `setAt` of the curriculum
   teacherVisits: z.array(z.object({ day, piece: z.string().min(1), result: z.enum(['passed', 'notYet']), at: z.string().min(1).exactOptional() })),
-  // ft_1_37: added without a version step (d069.3)
-  wandererGifts: z.array(z.object({ day, wanderer: z.string().min(1), item: z.string().min(1) })).exactOptional(),
+  // ft_1_37: added without a version step (d069.3), and so was `piece` (ft_1_22.AC16)
+  wandererGifts: z.array(z.object({ day, wanderer: z.string().min(1), item: z.string().min(1), piece: z.string().min(1).exactOptional() })).exactOptional(),
   // ft_1_22.AC12: added without a version step (d069.3)
   pairs: z.record(z.string().min(1), z.object({ heardOn: day, mineOn: day.exactOptional() })).exactOptional(),
-  // ft_1_73: added without a version step (d069.3)
-  helped: z.record(z.string().min(1), z.object({ rounds: z.int().min(0), wellOn: day.exactOptional(), of: z.string().min(1).exactOptional() })).exactOptional(),
+  // ft_1_73: added without a version step (d069.3), and so was `on`
+  helped: z.record(z.string().min(1), z.object({ rounds: z.int().min(0), on: day.exactOptional(), wellOn: day.exactOptional(), of: z.string().min(1).exactOptional() })).exactOptional(),
+  // ft_1_83: added without a version step (d069.3)
+  band: z.object({
+    musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
+    evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
+    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional() }).exactOptional(),
+  }).exactOptional(),
 });
 
 /** The world document: `WorldState` (ft_1_25; contract A.8). */
@@ -249,6 +258,8 @@ export const castSettingSchema = z.object({
   // ft_1_50.AC8, AC9: added without a version step (d069.3); absent, the whole of each of its days, no variance
   hours: z.partialRecord(z.enum(['0', '1', '2', '3', '4', '5', '6']), z.array(z.tuple([z.int().min(0).max(23), z.int().min(1).max(24)]).refine(([from, to]) => from < to))).exactOptional(),
   jitter: z.int().min(0).max(180).exactOptional(),
+  // ft_1_82 rule 3: added without a version step (d069.3); absent, the content's own dials
+  nature: natureSchema.exactOptional(),
 });
 
 const curriculumSchema = z.object({
@@ -295,20 +306,26 @@ const curriculumSchema = z.object({
     grows: z.literal(false).exactOptional(), ring: z.literal(false).exactOptional(), prizes: z.literal(false).exactOptional(),
     // ft_1_61 slice 3: absent, the staff, the classroom colours, letters on, three colours to a tune of the row; holds off
     // (rule 11: notes first; `true` asks for holding, an older `false` still reads as off)
-    stage: z.enum(['row', 'staff']).exactOptional(), colours: z.literal('blind').exactOptional(),
+    stage: z.enum(['row', 'steps', 'staff']).exactOptional(), colours: z.literal('blind').exactOptional(),
     letters: z.literal(false).exactOptional(), holds: z.boolean().exactOptional(), rowColours: z.int().min(2).max(7).exactOptional(),
     // ft_1_61 slice 4: absent, the staff's notes coloured and its lines and spaces tinted
-    staffColours: z.literal(false).exactOptional(), tint: z.literal(false).exactOptional(),
+    staffColours: z.literal(false).exactOptional(), tint: z.literal(false).exactOptional(), tintAll: z.literal(true).exactOptional(),
     // ft_1_61 rule 11: absent, the shine and the shimmer on and the marks off
     shine: z.literal(false).exactOptional(), shimmer: z.literal(false).exactOptional(), marks: z.literal(true).exactOptional(),
     // ft_1_61: absent, Kiur hops on the colour row
     kiur: z.literal(false).exactOptional(),
+    // ft_1_61 rule 12: absent, the game plays each phrase of a song first
+    hear: z.literal(false).exactOptional(),
+    stripes: z.literal(true).exactOptional(),
+    steady: z.literal(false).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),
   assignments: z.array(assignmentSchema).exactOptional(),
   // ft_1_55: added without a version step (d069.3); absent, no helper
   helpers: z.record(z.string().min(1), helperRecordSchema).exactOptional(),
+  // ft_1_49 rule 13: added without a version step (d069.3); absent, nothing asked of First sight
+  sight: sightTaskSchema.exactOptional(),
 });
 
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */

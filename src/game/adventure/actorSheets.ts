@@ -44,6 +44,9 @@ export function castSize(actor: ActorDef, scale: number): number {
 const poses = new Map<string, ActorPose>();
 const poseKey = (actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast: number, seen: Seen, seat?: Seat) => [actor.id, state, hour, frame, cast, seen, seat].join();
 
+/** Seated on a log by the fire one roasts a herring on a stick there, in place of the rod it carries (ft_1_24.AC11; AX-3 provisional). */
+const byTheFire = (features: Readonly<Record<string, string>>) => (features.held === 'rod' ? { ...features, held: 'fish' } : features);
+
 /**
  * Frame `frame` of an actor in `state` at `hour`, on the fine grid and facing right: its sheet's, or the template
  * character's cast from its features (d142, `figureFrames`), lit by the hour as the pictures are. Null when the game has no
@@ -59,19 +62,20 @@ export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, fr
   const key = poseKey(actor, state, hour, frame, cast, seen, seat);
   let pose = poses.get(key);
   if (pose === undefined) {
-    const { w, h, rgba, anchor } = figureFrames(actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat && { seat }) })[0]!;
+    const { w, h, rgba, anchor } = figureFrames(seat === 'log' ? byTheFire(actor.template.features) : actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat && { seat }) })[0]!;
     pose = { art: { width: w, height: h, rgba }, anchor };
     poses.set(key, pose);
   }
   return pose;
 }
 
-/** Casts one walking frame of `actor` not cast yet, up to the size `largest`; false once it has them all. A scene calls it now and then before one walks. */
+/** Casts one frame of `actor` walking, listening or playing not cast yet, up to the size `largest`; false once it has them all. A scene calls it now and then before one walks. */
 export function castAhead(actor: ActorDef, hour: SkyPhase, largest: number): boolean {
   if (actor.template === undefined) return false;
-  for (let cast = 1; cast <= castSize(actor, largest); cast += 0.5) for (const seen of ['side', 'toward', 'away'] as const) for (let frame = 0; frame < actor.states.walk!.frames; frame++) {
-    if (poses.has(poseKey(actor, 'walk', hour, frame, cast, seen))) continue;
-    actorPose(actor, 'walk', hour, frame, cast, seen);
+  const wanted = [['walk', 'side'], ['walk', 'toward'], ['walk', 'away'], ['listen', 'side'], ['play', 'side']] as const;
+  for (let cast = 1; cast <= castSize(actor, largest); cast += 0.5) for (const [state, seen] of wanted) for (let frame = 0; frame < (actor.states[state]?.frames ?? 0); frame++) {
+    if (poses.has(poseKey(actor, state, hour, frame, cast, seen))) continue;
+    actorPose(actor, state, hour, frame, cast, seen);
     return true;
   }
   return false;

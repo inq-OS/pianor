@@ -2,8 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { curriculumDocument } from '../../core/save/documents';
-import { LIGHT_AFTER_SECONDS } from '../../core/young/youngPlayer';
-import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, youngOf } from './youngForm';
+import { COLOUR_SWITCHES, LIGHT_AFTER_SECONDS, YOUNG_SWITCHES } from '../../core/young/youngPlayer';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setTint, setYoung, stepLightAfter, stepRowColours, youngChanged, youngOf, youngPages } from './youngForm';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 
@@ -66,10 +66,13 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
   });
 
   it('ft_1_61.AC10 the colour staff and the tint are each the teacher\'s, saved and read back unchanged', () => {
-    const c = setHelp(setHelp(setYoung(plain, true), 'staffColours', false), 'tint', false);
+    const c = setTint(setHelp(setYoung(plain, true), 'staffColours', false), false);
     expect(youngOf(c)).toEqual({ lightAfterS: 5, staffColours: false, tint: false });
     expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
-    expect(youngOf(setHelp(setHelp(c, 'staffColours', true), 'tint', true))).toEqual({ lightAfterS: 5 });
+    expect(youngOf(setTint(setHelp(c, 'staffColours', true), 'used'))).toEqual({ lightAfterS: 5 });
+    const all = setTint(c, 'all');
+    expect(youngOf(all)).toEqual({ lightAfterS: 5, staffColours: false, tintAll: true });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(all))).toEqual(all);
   });
 
   it('ft_1_61.AC8 the colours of a tune step from 2 to 7, 3 to start, held at the ends', () => {
@@ -86,10 +89,37 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
     expect(setStage(plain, 'row')).toBe(plain);
   });
 
+  it('ft_1_61.AC18 the first page holds what every grown-up sets, the progress and the stickers; every help is on a page after it', () => {
+    const [main, ...rest] = youngPages(true, true);
+    expect(main).toEqual({ group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', 'lightAfter'] });
+    expect(rest.map((p) => p.group)).toEqual(['songs', 'notes', 'light']);
+    const lines = youngPages(true, true).flatMap((p) => p.lines);
+    expect(new Set(lines).size).toBe(lines.length);
+    for (const line of [...COLOUR_SWITCHES, ...YOUNG_SWITCHES, 'tint', 'rowColours'] as const) expect(lines).toContain(line);
+  });
+
   it('ft_1_61.AC8 the colour lines show on every device; the light\'s lines only where keys light', () => {
-    const colour = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur'];
-    expect(youngLines(false)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours']);
-    expect(youngLines(true)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes']);
+    const lines = youngPages(true, false).flatMap((p) => p.lines);
+    for (const line of COLOUR_SWITCHES) expect(lines).toContain(line);
+    for (const line of ['lightAfter', ...YOUNG_SWITCHES] as const) expect(lines).not.toContain(line);
+  });
+
+  it('ft_1_61.AC20 and AC21 the star is on to start and the stripes off; each is kept once switched', () => {
+    let c = setYoung(plain, true);
+    c = setHelp(setHelp(c, 'stripes', true), 'steady', false);
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, stripes: true, steady: false });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
+    expect(youngOf(setHelp(setHelp(c, 'stripes', false), 'steady', true))).toEqual({ lightAfterS: 5 });
+  });
+
+  it('ft_1_61.AC18 a player not young has the one question alone', () => {
+    expect(youngPages(false, true)).toEqual([{ group: 'main', lines: ['young'] }]);
+  });
+
+  it('ft_1_61.AC18 a page too short for its group goes on over the next, no line lost', () => {
+    const pages = youngPages(true, true, 5);
+    expect(pages.map((p) => [p.group, p.lines.length])).toEqual([['main', 5], ['main', 2], ['songs', 5], ['notes', 5], ['notes', 1], ['light', 3]]);
+    expect(pages.flatMap((p) => p.lines)).toEqual(youngPages(true, true).flatMap((p) => p.lines));
   });
 
   it('ft_1_61.AC12 the holds and the marks start off: switched on they are saved as on, switched off again left out; the shine and shimmer the other way', () => {

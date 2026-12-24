@@ -117,7 +117,7 @@ interface SceneData {
   readonly musicTie?: StringKey;                  // what the place has to do with music (d132), shown on looking
 }
 interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId }
-interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; readonly scale?: number /* default 1 */ }
+interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; readonly scale?: number /* default 1 */; readonly seat?: 'log' }
 interface Exit { readonly id: string; readonly area: Rect; readonly to: SceneId | 'map' | 'room'; readonly name: StringKey }
 ```
 
@@ -251,7 +251,7 @@ interface WorldState {
   readonly items: readonly ItemId[];
   readonly met: Readonly<Record<CharacterId, MetRecord>>;
   readonly teacherVisits: readonly { readonly day: DayString; readonly piece: PieceId; readonly result: 'passed' | 'notYet'; readonly at?: string }[];  // at: the time, kept since ft_1_27's renewed deadlines
-  readonly wandererGifts?: readonly { readonly day: DayString; readonly wanderer: string; readonly item: ItemId }[];  // ft_1_37, d298: one keepsake a wanderer a day
+  readonly wandererGifts?: readonly { readonly day: DayString; readonly wanderer: string; readonly item: ItemId; readonly piece?: PieceId }[];  // ft_1_37, d298: one keepsake a wanderer a day, and the piece it was for (ft_1_22.AC16)
 }
 interface MetRecord {
   readonly firstDay: DayString;

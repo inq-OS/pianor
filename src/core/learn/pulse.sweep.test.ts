@@ -2,12 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { humanPerformance, seeded, STEADY, type HumanStyle } from '../../../tests/helpers/humanPlay';
-import { tickToMs, type Chart } from '../chart';
+import { swingOf, tickToMs, type Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { buildSteps } from '../judge/steps';
 import type { JudgeEvent, NoteEvent } from '../judge/types';
 import { WaitMode } from '../judge/wait';
 import { pulseRun } from './pulse';
+import { runTempo } from './tempo';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
@@ -112,6 +113,20 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     const beatMs = 3 * (60000 / chart.tempoMap[0]!.bpm / 2);
     expect(Math.abs(run.notes[3]!.deviation!)).toBeCloseTo(75 / beatMs, 2);
     expect(run.counts).toBe(true);
+  });
+
+  it('ft_1_64.AC6 a swing piece played in time counts at any pace, its eighths swung or even', () => {
+    const chart: Chart = { ...chartFromAbc('C D E D E F G A | c2 G2 E F G2 | A G F E D E F D | C8 |', { length: '1/8' }), swing: true };
+    const heard = swingOf(chart)!;
+    const steps = buildSteps(chart);
+    for (const speed of [0.7, 1, 1.3, 1.45]) {
+      for (const swung of [true, false]) {
+        const at = (ms: number, i: number) => (swung ? tickToMs(chart.tempoMap, heard(steps[i]!.tick), chart.ppq) : ms) / speed;
+        const run = pulseRun(chart, play(chart, at), chart.tempoMap[0]!.bpm);
+        expect([speed, swung, run.counts, run.medal, run.bpm]).toEqual([speed, swung, true, 'gold', Math.round(chart.tempoMap[0]!.bpm * speed)]);
+        expect(runTempo(chart, play(chart, at))!.bpm).toBe(Math.round(chart.tempoMap[0]!.bpm * speed));
+      }
+    }
   });
 
   it('ft_1_64.AC2 a fermata held as long as the student likes still counts', () => {

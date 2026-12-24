@@ -24,7 +24,7 @@ export interface SceneData {
   readonly musicTie?: StringKey;
 }
 /** @public */
-export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId }
+export interface Hotspot { readonly id: string; readonly area: Rect; readonly name: StringKey; readonly look: StringKey; readonly place?: PlaceId; /** The game it opens while a character is there (ft_1_87). */ readonly game?: 'ember' }
 /** @public */
 export interface StandingPlace { readonly id: PlaceId; readonly x: number; readonly y: number; readonly facing: Facing; /** default 1 */ readonly scale?: number; /** who is here sits: on a log, or on a ledge with the legs over it, seen from the side */ readonly seat?: Seat; /** who is here is seen through the picture: all that stands before its sky covers them */ readonly beyond?: true }
 /** The ground of a scene as its picture shows it: the lines one walks on, how large one is at a height of the picture, and where the ways out leave it. */
@@ -61,6 +61,7 @@ const hotspotSchema = z.strictObject({
   name: stringKeySchema,
   look: stringKeySchema,
   place: z.exactOptional(idSchema),
+  game: z.exactOptional(z.literal('ember')),
 });
 
 const standingPlaceSchema = z.strictObject({

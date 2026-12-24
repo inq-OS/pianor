@@ -1,4 +1,6 @@
+import { bandMembers } from '../core/band/persuade';
 import { firstPrintedBar } from '../core/chart';
+import { playsSongs } from '../core/young/youngPlayer';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
@@ -11,7 +13,8 @@ import { panelBitmap } from './ui/pixel/frames';
 import { C, PALETTE } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT, drawnText, measure, wrap } from './ui/pixel/font';
 import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
-import { RoomPictureScene } from './room/RoomPictureScene';
+import { RoomPictureScene, type LivingKiur } from './room/RoomPictureScene';
+import type { PerchId } from '../core/room/kiurPerches';
 import { keepRoom, roomLeft, type RoomErrands, type RoomShown } from './room/roomShown';
 import { playerStats } from '../core/progression/playerStats';
 import { SKILL_AXES } from '../core/progression/skillChart';
@@ -20,8 +23,7 @@ import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
-import { type Overlay } from './ui/pixel/pack';
-import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
+import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
 import { tunePieces } from './pieceList';
 import { startScene } from './scenes';
@@ -33,6 +35,7 @@ import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel } from '../core/layout/sta
 import { pieceLearned } from '../core/learn/route';
 import { gameBlock } from '../core/errands/block';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
+import { printedSpan } from '../core/errands/printedBars';
 import { goalReached, snippetGoalMark, snippetPractice, type Snippet, type SnippetProgress } from '../core/errands/snippet';
 import { DOOR_CARRIERS, byPhone, phoneCall, phoneRings, ringNotes, ringingSeconds, type RingPattern } from '../core/errands/phoneRing';
 import { askToCashIn, carrierCall, errandPiece, errandsInBackpack, errandVerdict, type CarrierCall } from '../core/errands/visit';
@@ -79,6 +82,8 @@ import { TUG_RULES } from './adventure/scenesData';
 import { TugView } from './adventure/tugView';
 import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
+import { sightToday } from '../core/sight/assigned';
+import { localDay } from '../core/sight/log';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import type { PieceStatus } from '../core/curriculum/play';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
@@ -249,6 +254,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** The skill whose detail the player's card shows (ft_1_79). */
   private cardSkill: Skill = 'reading';
   private cardButtons: PixelButton[] = [];
+  /** Of them, the skills' rows and the open skill's train button, null while nothing trains it. */
+  private cardRows: readonly PixelButton[] = [];
+  private cardTrain: PixelButton | null = null;
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
   private standButtons: PixelButton[] = [];
@@ -442,6 +450,25 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (!this.leaveOpen) this.showLeave(true);
   }
 
+  /**
+   * On the card the right arrow opens a skill's row and goes to the button that trains it (or stays on the row while
+   * nothing does), and the left arrow goes back to that row.
+   */
+  protected override screenKey(e: KeyboardEvent): boolean {
+    const { focusedButton } = this;
+    if (!this.cardOpen || !focusedButton) return false;
+    if (e.key === 'ArrowLeft' && focusedButton === this.cardTrain) {
+      this.focusOn(this.cardRows[SKILL_AXES.indexOf(this.cardSkill)]);
+      return true;
+    }
+    const row = this.cardRows.indexOf(focusedButton);
+    if (e.key !== 'ArrowRight' || row < 0) return false;
+    const skill = SKILL_AXES[row]!;
+    if (skill !== this.cardSkill) this.openSkill(skill);
+    this.focusOn(this.cardTrain ?? this.cardRows[row]);
+    return true;
+  }
+
   private showLeave(open: boolean): void {
     this.leaveOpen = open;
     this.redraw();
@@ -632,8 +659,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     }
     // the shield opens the player's card; under the band alone the player's name is written into it (ft_1_20.AC13)
     const shield = { x: at.x + Math.floor(plan.shield.x / ART_DETAIL), y: at.y + Math.floor(plan.shield.y / ART_DETAIL), w: Math.ceil(plan.shield.w / ART_DETAIL), h: Math.ceil(plan.shield.h / ART_DETAIL) };
-    this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
-    this.kiur(at, room.kiur.place, room.kiur.wake);
+    const last = this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
+    this.kiur(room.kiur, last);
     // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7);
     // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
     this.deskButton(at, plan.desk);
@@ -643,16 +670,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.teacherHead = teacher;
     // the carrier of errands from home waits in the doorway after the teacher (ft_Y_17.AC3)
     this.carrierButtons = !room.teacher && !this.introStage ? this.carrier(at, room.door) : [];
-    const kiurPlace = room.kiur.place, kiurFrame = kiurPlace.frames[0]!;
     this.spots = {
       piano: box(plan.objects.piano), door: box(plan.objects.door), stand: box(plan.objects.easel), shield,
-      kiur: { x: at.x + Math.floor(kiurPlace.x / ART_DETAIL), y: at.y + Math.floor(kiurPlace.y / ART_DETAIL), w: Math.ceil(kiurFrame.width / ART_DETAIL), h: Math.ceil(kiurFrame.height / ART_DETAIL) },
+      kiur: room.kiur.box(),
     };
     if (this.talk && !this.tug) {
       this.talkLayer = this.overlayLayer();
       this.talk.drawIn(this.talkLayer, {
         area: { w: this.px.width, h: this.mainRows },
-        heads: { kiur: this.kiurHead(at, kiurPlace), teacher: teacher ?? this.kiurHead(at, kiurPlace) },
+        heads: { kiur: room.kiur.head(), teacher: teacher ?? room.kiur.head() },
         ...(this.phoneTop ? { things: { phone: this.phoneTop } } : {}),
         top: this.cornerStrip.rows,
       });
@@ -834,9 +860,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return new Date(this.opened.at + Date.now() - this.opened.real);
   }
 
-  /** A young player the teacher starts on the colour row plays it at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
-  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourRow' {
-    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourRow' : target;
+  /** A young player the teacher starts on the colour row, or on its songs on the big staff, finds its songs at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
+  private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourShelf' {
+    return target === 'menu' && playsSongs(this.curriculum?.young) ? 'colourShelf' : target;
   }
 
   /**
@@ -1114,12 +1140,6 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.talk?.press();
   }
 
-  /** Kiur's head on the bed, in art pixels of the main area: where his lines are said. */
-  private kiurHead(at: Rect, overlay: Overlay): { x: number; y: number } {
-    const frame = overlay.frames[0]!;
-    return { x: at.x + Math.floor(overlay.x / ART_DETAIL) + Math.round(frame.width / ART_DETAIL / 2), y: at.y + Math.floor(overlay.y / ART_DETAIL) };
-  }
-
   /** The teacher in the doorway (ft_1_27.AC2), standing at `r` as the room painted her. Returns her head, where her lines are said. */
   private teacher(r: Rect): { x: number; y: number } {
     // while her check-up waits, pressing her starts it (after Esc on a line, or back from the map)
@@ -1129,24 +1149,40 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return { x: r.x + Math.round(r.w / 2), y: r.y };
   }
 
+  /** He keeps still, turned to the student, while he speaks, is asked or tugs, and while a board lies over the room. */
+  protected override get kiurHeld(): boolean {
+    return !this.roomFree;
+  }
+
+  /** The desk's button lies over its chair, so he does not sit there once the desk is the student's board. */
+  protected override get kiurWithout(): readonly PerchId[] {
+    return fullAccess(this) || this.boardHere() ? ['chair'] : [];
+  }
+
   /**
-   * Kiur on the bed is pressed to teach or to train (ft_1_32 rule 14, ft_1_21.AC14): he asks whether to learn a song bar by
-   * bar or to tug one (`kiurAsks`); the piece book opens for that, and a piece picked to tug comes back here for his tug. A clear box over the sleeping bird; under the
-   * pointer he wakes into his second look (`wake`: head up, eyes open, a gold note over him), as the room's objects do.
+   * Kiur is pressed to teach or to train, wherever he sits or flies (ft_1_32 rule 14, ft_1_21.AC14, ft_1_66): he asks whether to learn a
+   * song bar by bar or to tug one (`kiurAsks`); the piece book opens for that, and a piece picked to tug comes back here for his tug. A
+   * clear box that goes with him; under the pointer he looks up and stays (`wake`), and wakes if he slept. Sitting he takes the press
+   * before the thing he sits on (`last`, the button made before his); in flight the room's things take theirs first, so none meant for
+   * the piano is lost to a bird passing.
    */
-  private kiur(at: Rect, overlay: Overlay, wake: (over: boolean) => void): void {
+  private kiur({ box, head, wake, follow, picture }: LivingKiur, last: PixelButton): void {
     // while someone speaks he can still be pressed (the line closes, `pressThrough`)
     if (this.tug || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
-    const frame = overlay.frames[0]!;
-    const x = at.x + Math.floor(overlay.x / ART_DETAIL), y = at.y + Math.floor(overlay.y / ART_DETAIL);
-    const r = { x, y, w: Math.ceil(frame.width / ART_DETAIL), h: Math.ceil(frame.height / ART_DETAIL) };
-    const head = { x: x + Math.round(r.w / 2), y };
-    this.button({ ...rectCentre(r), label: t('room.kiur'), picture: createBitmap(r.w, r.h), onHover: wake, onClick: () => { wake(false); this.showKiur(true); } });
+    const r = box();
+    const button = this.button({ ...rectCentre(r), label: t('room.kiur'), picture: createBitmap(r.w, r.h), onHover: wake, onClick: () => { wake(false); this.showKiur(true); } });
+    let passing = false;
+    follow((to, flying) => {
+      button.setArea(to);
+      if (flying === passing) return;
+      passing = flying;
+      button.layOver(flying ? picture : last.objects[0]!);
+    });
     // back from the piece book with a piece: his tug opens once the room is drawn
     const piece = this.kiurPiece;
     if (piece === null) return;
     this.kiurPiece = null;
-    this.time.delayedCall(0, () => { if (this.sys.isActive() && !this.tug && !this.talk) this.kiurTug(head, piece); });
+    this.time.delayedCall(0, () => { if (this.sys.isActive() && !this.tug && !this.talk) this.kiurTug(head(), piece); });
   }
 
   /**
@@ -2077,9 +2113,12 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const goal = mission ? this.goalMark(mission.snippet, mission.progress) : '';
       // the parent's words start with a capital, as the game's own lines do, however they were typed
       const words = parentText(e.words);
-      const shown = mission ? `${words} ${mission.snippet.from}-${mission.snippet.to} ${goal}` : words;
+      const chart = mission && contextOf(this).pieces.find(mission.snippet.piece)?.chart;
+      const bars = mission && printedSpan(mission.snippet, chart ? firstPrintedBar(chart) : 1);
+      const named = bars ? `${words} ${bars.from}-${bars.to}` : words;
+      const shown = mission ? `${named} ${goal}` : words;
       const plateW = mission ? measure(drawnText(goal)) + 8 : 0;
-      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, mission ? `${words} ${mission.snippet.from}-${mission.snippet.to}` : words, C.ink, { maxWidth: room - (mission ? plateW + 4 : 0), shadow: false });
+      this.label(x + SHEET.pad + SHEET.picture + 4, top + 3, named, C.ink, { maxWidth: room - (mission ? plateW + 4 : 0), shadow: false });
       if (mission) {
         const reached = goalReached(mission.snippet, mission.progress);
         const px = x + w - SHEET.pad - SHEET.box - 4 - plateW;
@@ -2622,6 +2661,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.tug?.endPhrase();
   }
 
+  /** Whether a musician has joined the student's band (ft_1_83): then the stand has the band's page. */
+  private get hasBand(): boolean {
+    return this.world !== null && bandMembers(this.world).length > 0;
+  }
+
   /**
    * The stand's panel over the room (ft_1_08.AC11; clicking it gives a choice of all
    * available options there, as pictures, not text): a board with one picture per trainer from `standChoicesFor`, each a
@@ -2629,7 +2673,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * beside the board closes it. Returns its buttons. Placement is `core/layout/standPanel.ts`.
    */
   private stand(at: Rect): PixelButton[] {
-    const choices = standChoicesFor(contextOf(this).profiles.learnSettings);
+    const choices = standChoicesFor(contextOf(this).profiles.learnSettings, this.hasBand);
     const { panel, cells } = standPanel(at, choices.length, STAND_GAP, STAND_ROW);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     outside.on('pointerup', () => this.showStand(false));
@@ -2642,8 +2686,22 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const light = this.brassMark(cell);
       const art = choice.picture();
       this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`stand:${choice.id}`);
+      if (choice.id === 'sight') this.sightAsked(cell);
       return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => startScene(this, choice.scene) });
     });
+  }
+
+  /** The day's First sight passages read of those the teacher asks, under its picture (ft_1_49 rule 13); nothing when none are asked. */
+  private sightAsked(cell: Rect): void {
+    const task = this.curriculum?.sight;
+    if (!task) return;
+    const { done, of } = sightToday(task, contextOf(this).profiles.sightLog, localDay(new Date()));
+    // the teacher's sheet, as beside the trainer's own count
+    const count = t('sight.count', { n: done, of });
+    const sheet = recolor(TOOL_ICONS.homework, { [C.white]: C.ink, [C.gold]: C.redDark });
+    const x = Math.round(cell.x + (cell.w - sheet.width - 2 - this.textWidth(count)) / 2);
+    this.iconImage(x, cell.y + cell.h - 1, sheet);
+    this.label(x + sheet.width + 2, cell.y + cell.h, count, done >= of ? C.goldDark : C.ink, { shadow: false });
   }
 
   /**
@@ -2729,9 +2787,17 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
     const skills = SKILL_AXES.map((skill, i) => this.skillRow(skill, x, skillsTop + CARD_SKILL.row * i));
     const feeders = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
+    this.cardRows = skills;
+    this.cardTrain = feeders.at(-1) ?? null;
     // left of the backpack, which stays over the card's corner and may be opened from here
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close, ...skills, ...feeders];
+  }
+
+  /** Shows `skill`'s detail on the card. */
+  private openSkill(skill: Skill): void {
+    this.cardSkill = skill;
+    this.redraw();
   }
 
   /** One skill's row on the card: its symbol, name and level, and the bar and XP toward the next level. A press shows its detail. */
@@ -2759,10 +2825,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return this.button({
       x: x + CARD_WIDTH / 2, y: middle, width: w, height: CARD_SKILL.row, label: t(`skill.${skill}`), sharp: true, picture: createBitmap(w, CARD_SKILL.row), tooltip: '',
       onHover: (over) => lit.active && lit.setVisible(over),
-      onClick: () => {
-        this.cardSkill = skill;
-        this.redraw();
-      },
+      onClick: () => this.openSkill(skill),
     });
   }
 
@@ -2806,7 +2869,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
     const opens = KNOWLEDGE_RULES.skills.axes.find((axis) => axis.id === skill)?.opens;
     // a trainer the teacher took off the stand is not opened from here either: the pieces then
-    const onStand = opens === 'piano' || standChoicesFor(profiles.learnSettings).some((c) => c.id === opens);
+    const onStand = opens === 'piano' || standChoicesFor(profiles.learnSettings, this.hasBand).some((c) => c.id === opens);
     const feeder = feederScene(onStand ? opens : 'piano');
     const scene = feeder === 'menu' ? this.pianoOpens(feeder) : feeder;
     const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, skill, c.topic));

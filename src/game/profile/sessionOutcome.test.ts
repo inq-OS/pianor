@@ -27,6 +27,12 @@ describe('mergeOutcomes (ft_1_12.AC4)', () => {
     expect(merged.saved).toBe(true);
   });
 
+  it('ft_1_49.AC10 keeps the first sight of the pass that was one', () => {
+    const sight = { piece: 'p', at: '2000-01-05T10:00:00.000Z', day: '2000-01-05', tempoPercent: 100, notes: 8, right: 7 };
+    expect(mergeOutcomes([{ ...pass([award(10)], 0, 10), sight }, pass([award(10)], 10, 20)])!.sight).toEqual(sight);
+    expect(mergeOutcomes([pass([award(10)], 0, 10)])!.sight).toBeUndefined();
+  });
+
   it('is not saved when any pass failed to save', () => {
     expect(mergeOutcomes([pass([award(10)], 0, 10), pass([award(10)], 10, 20, false)])!.saved).toBe(false);
   });

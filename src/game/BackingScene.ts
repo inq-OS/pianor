@@ -1,25 +1,25 @@
 import progressionsJson from '../../content/backing/progressions.json';
 import { trackAt, withTrack, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
-import { chordChoices, chordInKey, numeralOf, type DegreeChord } from '../core/backing/degree';
-import { addTurn, barsOf, beatsOf, fillSection, removeTurn, setChord, setFeel, setTempo, toKey, trackFrom } from '../core/backing/edit';
+import { chordText } from '../core/backing/chordNames';
+import { chordChoices, numeralOf, type DegreeChord } from '../core/backing/degree';
+import { addBar, addTurn, barsOf, beatsOf, fillSection, removeChord, removeTurn, setChord, setFeel, setTempo, splitChord, toKey, trackFrom } from '../core/backing/edit';
 import { canSwing } from '../core/backing/feel';
 import { fittingNotes } from '../core/backing/fittingNotes';
 import { roundOf, shownNow, type BackingTune, type Round } from '../core/backing/round';
 import { TRADE_BARS } from '../core/backing/phrase';
 import { Trade, blankLine, canTrade, soundingAt } from '../core/backing/trade';
 import { SURE_FROM, openSong, shapeOf, type SongBacking } from '../core/backing/songBacking';
-import { FEELS, type Feel, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
+import { FEELS, GUITARS, guitarOf, type Feel, type Guitar, loadProgressions, parseBars, playedBars, type BackingTrack, type PlayedBar, type Progression } from '../core/backing/track';
 import { pitchClass } from '../core/chart/pitch';
 import type { Chart } from '../core/chart';
 import { beatQuarters, PPQ } from '../core/chart/time';
 import { keyName } from '../core/editor/key';
-import { backingLayout } from '../core/layout/backing';
+import { PAGE_BARS, backingLayout } from '../core/layout/backing';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { CIRCLE_SCALE_BARS } from '../core/layout/circleOfFifths';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { tempoNote } from '../core/text/marks';
-import { noteLabel } from '../core/text/noteName';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { answerLineLayout, chordStaffLayout } from '../core/trainer/staffFrame';
@@ -29,7 +29,7 @@ import { contextOf } from './context';
 import type { PracticeData } from './PracticeScene';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { ICONS } from './ui/pixel/iconArt';
-import { recolor } from './ui/pixel/bitmap';
+import { recolor, type Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT } from './ui/pixel/font';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -61,6 +61,8 @@ const DOUBT_ROOM = 30;
 const FEEL_CELL = { w: 96, h: 15 };
 const CHORD_CELL = { w: 32, h: 15 };
 const PROGRESSION_CELL = { w: 150, h: 14 };
+/** What plays the chords of a track. */
+const soundNow = (track: BackingTrack): Guitar | 'piano' => (track.sound === 'piano' ? 'piano' : guitarOf(track));
 
 /** The two lines of a trade, top to bottom: the game's four bars, listened to, and the player's own. */
 const LINES = [{ who: 'game', icon: ICONS.ear }, { who: 'player', icon: recolor(TOOL_ICONS.handRight, { [C.white]: C.ink }) }] as const;
@@ -109,6 +111,8 @@ export class BackingScene extends PixelScene {
   /** The turn of the form that is open, and the bar of its section shown. */
   turn = 0;
   private bar = 0;
+  /** The bar of the open section looked at in silence: the first, one of the lines turned to, the one just changed or the one the music stopped at. */
+  private looked = 0;
   private player!: BackingPlayer;
   private round!: Round;
   private staff: StaffView | null = null;
@@ -118,7 +122,7 @@ export class BackingScene extends PixelScene {
   private shownChord: DegreeChord | null = null;
   private held = new Set<number>();
   /** What the screen held before each change of this visit, for undo; the last one is taken back first. */
-  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; read: SongBacking | null }[] = [];
+  private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; looked: number; moved: boolean; read: SongBacking | null }[] = [];
   private boxes: readonly { bar: number; box: Rect }[] = [];
   private nowBox: Phaser.GameObjects.Graphics | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
@@ -165,9 +169,9 @@ export class BackingScene extends PixelScene {
     this.song = song?.own ?? null;
     this.place = piece && song ? { song: piece.chartId } : { own: book.last };
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
-    this.player = new BackingPlayer({ guitar: audio.band.guitar, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
+    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
     this.compose();
-    void audio.band.load();
+    void audio.band.load(guitarOf(this.track));
     const unsubscribe = keyboard.onNote((event) => {
       const at = this.player.barOf(event.timeMs);
       if (event.kind === 'on' && event.velocity > 0) {
@@ -247,8 +251,10 @@ export class BackingScene extends PixelScene {
     const { clock, metronome } = contextOf(this).audio;
     const beats = beatsOf(this.track);
     const at = clock.nowMs() + LEAD_IN_MS;
-    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats });
+    // from the computer, where the band plays, not from the student's keyboard: the two would sound apart
+    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer: true });
     this.bar = 0;
+    this.looked = 0;
     this.newTrade();
     this.player.start(this.round, at + this.round.barMs, this.firstBarOf(this.turn));
   }
@@ -257,6 +263,8 @@ export class BackingScene extends PixelScene {
     if (!this.playing) return;
     contextOf(this).audio.metronome.stop();
     this.player.stop();
+    // the lines stay where the music stopped
+    this.looked = this.bar;
   }
 
   private firstBarOf(turn: number): number {
@@ -264,16 +272,20 @@ export class BackingScene extends PixelScene {
   }
 
   /** The track changed: heard from the next bar while it plays, kept, and drawn. */
-  private change(track: BackingTrack, turn = this.turn): void {
-    this.remember();
-    this.show(track, turn, turn !== this.turn);
+  private change(track: BackingTrack, turn = this.turn, looked = turn === this.turn ? this.looked : 0): void {
+    const moved = turn !== this.turn;
+    this.remember(moved);
+    this.show(track, turn, moved, looked);
     void this.keep(withTrack(contextOf(this).profiles.backings, this.place, track));
   }
 
   /** Puts `track` on the screen and in the band's hands, from the next bar on and, with `jump`, from its open section. */
-  private show(track: BackingTrack, turn: number, jump: boolean): void {
+  private show(track: BackingTrack, turn: number, jump: boolean, looked = 0): void {
     this.track = track;
+    void contextOf(this).audio.band.load(guitarOf(track));
     this.turn = Math.min(turn, track.form.length - 1);
+    this.looked = Math.min(looked, barsOf(track, track.form[this.turn]!).length - 1);
+    if (!this.playing) this.bar = this.looked;
     this.compose();
     this.player.change(this.round, jump ? this.firstBarOf(this.turn) : undefined);
     this.redraw();
@@ -283,17 +295,20 @@ export class BackingScene extends PixelScene {
     return this.watchSave('backing', contextOf(this).profiles.saveBackings(book));
   }
 
-  private remember(): void {
-    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn, read: this.read }];
+  /** Keeps what stands now for `undo`; `moved` when the change goes to another section or track. */
+  private remember(moved = true): void {
+    this.past = [...this.past.slice(1 - UNDO_STEPS), { book: contextOf(this).profiles.backings, place: this.place, track: this.track, turn: this.turn, looked: this.looked, moved, read: this.read }];
   }
 
   /** Takes the last change back, whatever it was: a chord, a section or a whole track taken out. */
   undo(): void {
     const before = this.past.pop();
     if (!before) return;
+    // a chord's change is taken back from the next bar on, as it was made; another section or track is gone to
+    const jump = before.moved || JSON.stringify(before.place) !== JSON.stringify(this.place);
     this.place = before.place;
     this.read = before.read;
-    this.show(before.track, before.turn, true);
+    this.show(before.track, this.playing && !jump ? this.turn : before.turn, jump, before.looked);
     void this.keep(before.book);
   }
 
@@ -347,10 +362,11 @@ export class BackingScene extends PixelScene {
     const { track } = this;
     const swings = canSwing(track);
     let feel: MenuAnchor | null = null;
+    let sound: MenuAnchor | null = null;
     return [
       { label: t('backing.feel', { feel: t(`backing.feel.${track.feel}`) }), icon: TOOL_ICONS[FEEL_ICONS[track.feel]], ref: (button) => { feel = button; }, onClick: () => { if (feel) this.openFeels(feel); } },
       { label: t('backing.swingOn'), icon: TOOL_ICONS.swing, active: track.swing && swings, disabled: !swings, onClick: () => this.change({ ...this.track, swing: !this.track.swing }) },
-      { label: t('backing.sound', { sound: t(`backing.sound.${track.sound}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, onClick: () => this.change({ ...this.track, sound: this.track.sound === 'guitar' ? 'piano' : 'guitar' }) },
+      { label: t('backing.sound', { sound: t(`backing.sound.${soundNow(track)}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, ref: (button) => { sound = button; }, onClick: () => { if (sound) this.openSounds(sound); } },
       ...(this.tune ? [{ label: t('backing.tune'), icon: TOOL_ICONS.songs, active: this.tuneOn, onClick: () => this.toggleTune() }] : []),
       { label: t('backing.trade'), icon: TOOL_ICONS.trade, active: this.trade !== null, disabled: !this.trades, onClick: () => this.toggleTrade() },
     ];
@@ -359,6 +375,15 @@ export class BackingScene extends PixelScene {
   /** The ways of playing by name: their pictures alone are too alike to choose from. */
   private openFeels(anchor: MenuAnchor): void {
     this.openMenu(anchor, FEELS.map((feel) => ({ label: t(`backing.feel.${feel}`), active: feel === this.track.feel, onPick: () => this.change(setFeel(this.track, feel)) })), { cell: FEEL_CELL, columns: 1, open: 'above' });
+  }
+
+  /** What plays the chords, by name: the guitars, and the piano. */
+  private openSounds(anchor: MenuAnchor): void {
+    const now = soundNow(this.track);
+    this.openMenu(anchor, [...GUITARS, 'piano' as const].map((sound) => ({
+      label: t(`backing.sound.${sound}`), active: sound === now,
+      onPick: () => this.change(sound === 'piano' ? { ...this.track, sound } : { ...this.track, sound: 'guitar', guitar: sound }),
+    })), { cell: FEEL_CELL, columns: 1, open: 'above' });
   }
 
   /** The player's own tracks: one opens, a new one begins, the open one goes. */
@@ -439,9 +464,10 @@ export class BackingScene extends PixelScene {
       button.setActive(i === this.turn);
     });
     const add = this.button({ ...rectCentre(layout.add), label: t('backing.addSection'), icon: TOOL_ICONS.add, iconOnly: true, tooltip: t('backing.addSection'), onClick: () => this.openAdd(add) });
-    if (track.form.length > 1) this.button({ ...rectCentre(layout.remove), label: t('backing.removeSection'), icon: TOOL_ICONS.trash, iconOnly: true, tooltip: t('backing.removeSection'), onClick: () => this.change(removeTurn(this.track, this.turn)!, Math.max(0, this.turn - 1)) });
+    if (track.form.length > 1) this.button({ ...rectCentre(layout.remove), label: t('backing.removeSection'), icon: TOOL_ICONS.trash, iconOnly: true, tooltip: t('backing.removeSection'), onClick: () => this.change(removeTurn(this.track, this.turn)!, Math.max(0, this.turn - 1), 0) });
     const chords = this.button({ ...rectCentre(layout.chords), label: 'I IV V', keepCase: true, tooltip: t('backing.chords', { name }), onClick: () => this.openProgressions(chords, name) });
 
+    if (layout.pages) this.drawPages(layout.pages, bars.length);
     const undo = this.button({ ...rectCentre(layout.undo), label: t('backing.undo'), icon: TOOL_ICONS.undo, iconOnly: true, tooltip: t('backing.undo'), onClick: () => this.undo() });
     undo.setDisabled(this.past.length === 0);
 
@@ -456,6 +482,17 @@ export class BackingScene extends PixelScene {
     this.lines = layout.trade.map(() => ({ chart: null, drawn: '', view: null, lit: '', mark: null, over: null, number: null, marked: '', layout: null }));
     this.rings = this.add.graphics().setDepth(STAFF_OVER);
     this.follow(true);
+  }
+
+  /** The arrows to the other lines of a long section; while it plays the lines turn with the music. */
+  private drawPages({ previous, next }: { previous: Rect; next: Rect }, bars: number): void {
+    const page = Math.floor(Math.min(this.bar, bars - 1) / PAGE_BARS);
+    const turn = (to: number) => () => {
+      this.bar = this.looked = to * PAGE_BARS;
+      this.redraw();
+    };
+    this.button({ ...rectCentre(previous), label: t('practice.pagePrevious'), icon: TOOL_ICONS.pageUp, iconOnly: true, tooltip: t('practice.pagePrevious'), onClick: turn(page - 1) }).setDisabled(this.playing || page === 0);
+    this.button({ ...rectCentre(next), label: t('practice.pageNext'), icon: TOOL_ICONS.pageDown, iconOnly: true, tooltip: t('practice.pageNext'), onClick: turn(page + 1) }).setDisabled(this.playing || (page + 1) * PAGE_BARS >= bars);
   }
 
   private drawBars(boxes: readonly { bar: number; box: Rect }[], bars: ReturnType<typeof barsOf>, name: string): void {
@@ -489,6 +526,7 @@ export class BackingScene extends PixelScene {
     if (turn === this.turn) return;
     this.turn = turn;
     this.bar = 0;
+    this.looked = 0;
     this.player.change(this.round, this.firstBarOf(turn));
     this.redraw();
   }
@@ -509,17 +547,31 @@ export class BackingScene extends PixelScene {
     const changed = this.read !== null && trackAt(contextOf(this).profiles.backings, this.place) !== null;
     const read: MenuItem[] = changed ? [{ label: t('backing.asRead'), onPick: () => this.asRead() }] : [];
     this.openMenu(anchor, [...read, ...PROGRESSIONS.filter((p) => p.mode === this.track.mode && parseBars(p.bars, beats)).map((p) => ({
-      label: progressionLabel(p), keepCase: true, active: p.id === from, onPick: () => this.change(fillSection(this.track, name, p)),
+      label: progressionLabel(p), keepCase: true, active: p.id === from, onPick: () => this.change(fillSection(this.track, name, p), this.turn, 0),
     }))], { cell: PROGRESSION_CELL, columns: 1, open: 'below' });
   }
 
   private openChords(anchor: MenuAnchor, name: string, bar: number, place: number, now: DegreeChord): void {
-    this.openMenu(anchor, chordChoices(this.track.mode).flat().map((chord) => {
-      return {
-        label: this.chordLabel(chord), keepCase: true, tooltip: numeralOf(chord),
-        active: numeralOf(chord) === numeralOf(now), onPick: () => this.change(setChord(this.track, name, bar, place, chord)),
-      };
-    }), { cell: CHORD_CELL, columns: 7 });
+    const { track } = this;
+    const chords = chordChoices(track.mode).flat().map((chord): MenuItem => ({
+      label: this.chordLabel(chord), keepCase: true, tooltip: numeralOf(chord),
+      active: numeralOf(chord) === numeralOf(now), onPick: () => this.changeBar(setChord(this.track, name, bar, place, chord), name, bar),
+    }));
+    // under the chords, what is done with this one and its bar
+    const does = (label: string, icon: Bitmap, next: BackingTrack | null, look = bar): MenuItem => ({ label, icon, tooltip: label, disabled: next === null, onPick: () => next && this.changeBar(next, name, look) });
+    const alone = barsOf(track, name)[bar]!.length === 1;
+    this.openMenu(anchor, [
+      ...chords,
+      does(t('backing.splitChord'), TOOL_ICONS.halves, splitChord(track, name, bar, place)),
+      does(t('backing.addBar'), TOOL_ICONS.add, addBar(track, name, bar), bar + 1),
+      does(t(alone ? 'backing.removeBar' : 'backing.removeChord'), TOOL_ICONS.trash, removeChord(track, name, bar, place)),
+    ], { cell: CHORD_CELL, columns: 7 });
+  }
+
+  /** A bar of the section changed: it stays in sight, with the notes that fit it. */
+  private changeBar(track: BackingTrack, name: string, bar: number): void {
+    this.looked = bar;
+    this.change(track);
   }
 
   // what sounds now
@@ -529,11 +581,11 @@ export class BackingScene extends PixelScene {
     this.follow(false);
   }
 
-  /** Shows the bar and the chord that sound now (`shownNow`), or, in silence and while the clicks count in, the first of the open section. */
+  /** Shows the bar and the chord that sound now (`shownNow`), or, in silence and while the clicks count in, the one looked at. */
   private follow(drawn: boolean): void {
     const where = this.player.where();
     if (where?.begun) this.tradeAt = where.bar;
-    const { bar: now, chord, lit: place } = shownNow(this.track, this.turn, where);
+    const { bar: now, chord, lit: place } = shownNow(this.track, this.turn, where, this.looked);
     const turned = now.turn !== this.turn;
     const moved = now.bar !== this.bar;
     this.bar = now.bar;
@@ -662,8 +714,7 @@ export class BackingScene extends PixelScene {
   }
 
   private chordLabel(chord: DegreeChord): string {
-    const { root, suffix } = chordInKey(this.track, chord);
-    return noteLabel({ ...root, octave: 4 }, contextOf(this).profiles.noteNaming).replace('b', '♭') + suffix.replace('b', '♭');
+    return chordText(this.track, chord, contextOf(this).profiles.noteNaming);
   }
 
   /** A ring on the note of every key held, whatever its octave: what is played, not whether it is right. */

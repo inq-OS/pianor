@@ -1,0 +1,61 @@
+{
+  "id": "my-buddy",
+  "title": "My Buddy",
+  "composer": "Walter Donaldson",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Gmaj7 | G#dim7 | Am7 | D7 | G/B | A#dim7 | Am7 | D7 | G6 | G6 | E7 | E7 | Am7 | A7 | Am7 | D7 | Gmaj7 | G#dim7 | Am7 | D7 | G/B | A#dim7 | Am7 | D7 | G6 | G6 | E7 | E7 | Am7 | D7 | G6 | G6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "jazz"
+  ],
+  "tags": [
+    "two-hands",
+    "three-four",
+    "standard",
+    "arrangement",
+    "guide-tones"
+  ],
+  "source": "Walter Donaldson (1893-1947), words by Gus Kahn (1886-1941) not used; published 1922 (Jerome H. Remick, New York and Detroit), checked against that print, public domain. The tune as printed; the chords and the left hand are ours.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

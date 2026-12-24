@@ -4,6 +4,8 @@
  * branch that does not reach playing or leaving within 4 presses) are the linter's.
  */
 import { ailmentPictureSchema, type AilmentPicture } from '../ailment/ailment';
+import { BAND_MOMENTS, type BandMoment } from '../band/evening';
+import { JOBS, type Job } from '../band/tune';
 import { z } from 'zod';
 import {
   idSchema, pieceIdSchema, stringKeySchema,
@@ -54,6 +56,8 @@ export type Condition =
   | { readonly helped: boolean }
   /** What the character is unwell with today, or was just made well of, by its picture (ft_1_73). */
   | { readonly ails: AilmentPicture }
+  /** Where the student stands with the character as a musician of their band (ft_1_83), see `BandMoment`. */
+  | { readonly band: BandMoment }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
 
 export type Effect =
@@ -65,8 +69,16 @@ export type Effect =
   | { readonly tug: 1 | 2 | 3 }
   /** Starts the exchange of question and answer (ft_1_21.AC26). */
   | { readonly exchange: true }
+  /** Starts the last word, a song sung line by line in turns (ft_1_85). */
+  | { readonly lastWord: true }
+  /** Starts the round both play from one page (ft_1_86). */
+  | { readonly boatRound: true }
+  /** Starts the tune that goes round the fire (ft_1_87). */
+  | { readonly ember: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
+  | { readonly band: 'beat' | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
   /** Opens a knowledge topic. */
@@ -87,6 +99,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ unwell: z.boolean() }),
     z.strictObject({ helped: z.boolean() }),
     z.strictObject({ ails: ailmentPictureSchema }),
+    z.strictObject({ band: z.enum(BAND_MOMENTS) }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
   ]),
@@ -100,7 +113,11 @@ const effectSchema = z.union([
   z.strictObject({ teach: pieceIdSchema }),
   z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
+  z.strictObject({ lastWord: z.literal(true) }),
+  z.strictObject({ boatRound: z.literal(true) }),
+  z.strictObject({ ember: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
+  z.strictObject({ band: z.enum(['beat', ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening']) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),
   z.strictObject({ leave: z.literal(true) }),

@@ -45,7 +45,7 @@ export class SceneFigure {
     if (!stance) return;
     const { actor, stage: { area, hour, layer } } = this;
     const frame = motionAllowed() ? actorFrame(actor, state, time) : 0, cast = castSize(actor, stance.scale);
-    const seen = state === 'walk' ? stance.seen : 'side', of = actorStateOf(actor, state), seat = stance.seat, key = [of, frame, cast, seen, seat].join();
+    const seen = state === 'walk' ? stance.seen : 'side', of = actorStateOf(actor, state), seat = state === 'walk' ? undefined : stance.seat, key = [of, frame, cast, seen, seat].join();
     const pose = actorPose(actor, of, hour, frame, cast, seen, seat) ?? { art: this.stage.box(actor), anchor: actor.anchor };
     let image = this.images.get(key);
     if (!image) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOARD_ROWS } from './frame';
-import { TALK, choiceLayout, lineSpot, TALK_CORNERS, studentHead, talkPages, thoughtSpot } from './talk';
+import { TALK, choiceLayout, lineSpot, studentHead, talkPages, thoughtSpot } from './talk';
 
 /** A stand-in for the game's font: every letter 6 cells wide, words split at spaces. */
 const wrapBy = (perRow: number) => (text: string, width: number): string[] => {
@@ -93,17 +93,6 @@ describe('where the line floats: over the speaker\'s head, in the main area (MI2
     expect(far.x + 120).toBeLessThan(280);
   });
 
-  it('keeps a line in the top rows between the door and the backpack, and lets a lower one reach the margin', () => {
-    const size = { w: 200, h: 20 }, over = lineSpot({ head: { x: 300, y: 34 }, size, area: AREA, corners: TALK_CORNERS });
-    expect(over.y).toBeLessThan(TALK_CORNERS.h);
-    expect(over.x + size.w).toBe(AREA.w - TALK_CORNERS.right);
-    const beside = lineSpot({ head: { x: 300, y: 14 }, size, area: AREA, corners: TALK_CORNERS });
-    expect(beside.y).toBeLessThan(TALK_CORNERS.h);
-    expect(beside.x + size.w).toBe(AREA.w - TALK_CORNERS.right);
-    expect(lineSpot({ head: { x: 60, y: 34 }, size, area: AREA, corners: TALK_CORNERS }).x).toBe(TALK_CORNERS.left);
-    expect(lineSpot({ head: { x: 300, y: 60 }, size, area: AREA, corners: TALK_CORNERS }).x + size.w).toBe(AREA.w - TALK.margin);
-  });
-
   it('a line keeps clear of the other actors\' heads in the scene (art review 1: Kiur\'s line hid the man\'s face)', () => {
     const size = { w: 180, h: 20 };
     const other = { x: 195, y: 28 };
@@ -115,6 +104,18 @@ describe('where the line floats: over the speaker\'s head, in the main area (MI2
   it('with no way round another head, the line still goes over its own speaker', () => {
     const spot = lineSpot({ head: { x: 160, y: 60 }, size: { w: 300, h: 20 }, area: AREA, avoid: [{ x: 160, y: 40 }] });
     expect(spot.y + 20).toBe(60 - TALK.aboveHead);
+  });
+
+  it('a line as high as the buttons in the top corners stands between them, so no letter is under a button', () => {
+    const area = { ...AREA, corners: { rows: 18, left: 28, right: 260 } }, size = { w: 195, h: 20 };
+    expect(lineSpot({ head: { x: 98, y: 39 }, size, area })).toEqual({ x: 28, y: 15 });
+    expect(lineSpot({ head: { x: 240, y: 39 }, size, area })).toEqual({ x: 65, y: 15 });
+    // lower than the buttons, or too wide to go between them, it stands as without them
+    expect(lineSpot({ head: { x: 98, y: 60 }, size, area })).toEqual({ x: TALK.margin, y: 36 });
+    expect(lineSpot({ head: { x: 98, y: 39 }, size: { w: 240, h: 20 }, area })).toEqual({ x: TALK.margin, y: 15 });
+    // with no room over the head nor between the buttons beside it, it goes under a button before it covers the face
+    const beside = lineSpot({ head: { x: 98, y: 20 }, size, area });
+    expect(beside.x).toBe(98 + TALK.besideHead);
   });
 
   it('the student has no figure: their line rises from the band, centred at the foot of the picture', () => {

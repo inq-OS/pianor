@@ -49,6 +49,9 @@ export const MADE_LADDERS = ['reading', 'values', 'intervals', 'hands'] as const
  */
 export const DEFAULT_COMPANY: Readonly<Record<string, number>> = { 'reading-c4': 4, values: 3, intervals: 3, hands: 5 };
 
+/** The student's levels as a made pair takes them: two hands from the first pair on (core_21 rule 9), so a hands level below the company's is not read. */
+export const companyOf = (levels: Readonly<Record<string, number>>): Record<string, number> => ({ ...levels, hands: Math.max(DEFAULT_COMPANY['hands']!, levels['hands'] ?? 0) });
+
 /** AX-3 provisional: a made phrase is played at this tempo. */
 export const MADE_BPM = 72;
 
@@ -1216,6 +1219,8 @@ interface Move {
   /** After a last move that leaps, its direction. */
   readonly pend: number;
   readonly flags: number;
+  /** The new step is shown by the move in alone, not inside it. */
+  readonly onlyIn: boolean;
 }
 /** The placements of a list that may follow a note, with their chances; `any` whether one fits before the checks inside it. */
 interface ValidMoves {
@@ -1308,10 +1313,12 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const move = before === null ? 0 : first - before;
     if (before !== null && k >= 2 && !leapGoesOn(move, o.notes[1]! - first)) return null;
     const leap = Math.abs(move) >= 3 ? Math.sign(move) : 0;
-    const shows = needShown && (o.shows || (before !== null && fresh.steps.has(Math.abs(move))));
+    const byStepIn = before !== null && fresh.steps.has(Math.abs(move));
+    const shows = needShown && (o.shows || byStepIn);
     return {
       last: o.notes.at(-1)!, leap, lead: before !== null && move === 0 ? o.lead : 0, all: o.lead === k, run: o.tail,
       pend: k >= 2 ? o.pendTail : leap, flags: (o.altered ? ALTERED : 0) | (o.styled ? STYLED : 0) | (shows ? SHOWN : 0),
+      onlyIn: shows && !o.shows,
     };
   };
   // the end of a bar: the question's end away from home (and off the major's home note in minor), and what the next bar needs
@@ -1328,9 +1335,11 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const lead = m.lead > 0 ? s.run + m.lead : 0;
     if (lead >= 4) return FAILED;
     const run = lead > 0 && m.all ? lead : m.run;
-    if (!ends) return encodeOf(shape, s.flags | m.flags, run, m.pend, m.last);
+    // the student plays the answer: the new note or step counts there, and a step in from the question's last note does not
+    const flags = bar < half || (bar === half && s.shape < 0 && m.onlyIn) ? m.flags & ~SHOWN : m.flags;
+    if (!ends) return encodeOf(shape, s.flags | flags, run, m.pend, m.last);
     if (bar === half - 1 && badEnd(m.last)) return FAILED;
-    return encodeOf(-1, ((s.flags | m.flags) & KEPT) | endFlags[shape]!, run, m.pend, m.last);
+    return encodeOf(-1, ((s.flags | flags) & KEPT) | endFlags[shape]!, run, m.pend, m.last);
   };
   // a bar leads on the same for every cell with these alike: the sums read one shape for all of them
   const alikeBy = new Map<string, number>();
@@ -1342,7 +1351,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
   // the shapes a bar may take, with the first pass's chances: by whether it is tied in, each shape or the ones alike together
   const cellChances = Array.from({ length: 2 * half }, (_, bar) => {
     const closing = bar % half === half - 1;
-    const fitting = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
+    const fitting = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar % half !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
     const settled = taste && closing ? fitting.filter(([, c]) => settles(c)) : [];
     const options = settled.length > 0 ? settled : fitting;
     const weights = options.map(([i, c]) => [i, closing ? piecesOf(c) * (endsLong(c) ? FIT_WEIGHT * (taste?.rest ?? 1) : 1) : cellWeight(c) * (flowsOn(c) ? FIT_WEIGHT : 1)] as const);
@@ -1522,18 +1531,18 @@ interface ChainCache {
 /**
  * What the steps of a chain from a bar to its end depend on, so chains that differ only before that bar share their sums:
  * a repeated opening changes the bars up to its second playing and nothing after, a question's cadence nothing past the
- * question, and the bar that shows the new value nothing past itself. The answer is counted from the end, so forms of
- * another length share it too.
+ * question, and the bars that show the new value nothing past themselves. The answer is counted from the end, so forms of
+ * another length share it too, all but its first bar, where a step in from the question does not count as shown.
  */
 function layerKey(bar: number, left: number, half: number, c: { base: string; question: string; answer: string; showAt: number; opening: string }): string {
-  const shown = c.showAt >= bar ? 2 * half - c.showAt : 0;
-  return [c.base, left, c.answer, shown, ...(bar < half ? [half, c.question] : []), bar <= half ? c.opening : ''].join('/');
+  const shown = c.showAt < 0 ? 0 : (c.showAt >= bar ? 2 * half - c.showAt : 0) * 100 + (half + c.showAt >= bar ? half - c.showAt : 0);
+  return [c.base, left, c.answer, shown, ...(bar < half ? [half, c.question] : []), ...(bar === half ? ['first'] : []), bar <= half ? c.opening : ''].join('/');
 }
 
 /**
  * One draw as the constrained chain of rule 22: the first pass's meter, form, cadences and the bar that shows the new value
- * as `draw` takes them, then the cells and pitches of every bar drawn at once from the chain, so the checks it holds never
- * refuse. `random` picks what the chain is made for, `tuneRandom` the tune. A repeated opening draws the question's first
+ * (the same one in question and answer, rule 39) as `draw` takes them, then the cells and pitches of every bar drawn at
+ * once from the chain, so the checks it holds never refuse. `random` picks what the chain is made for, `tuneRandom` the tune. A repeated opening draws the question's first
  * bar first, then the rest with that bar fixed in both places.
  */
 function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: string, style?: StyleName): Draw | string {

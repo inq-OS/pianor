@@ -20,8 +20,8 @@ export type SharpPart =
   | { kind: 'ellipse'; cx: number; cy: number; rx: number; ry: number; fill?: number; stroke?: number; width?: number }
   /** Part of a circle's outline from angle `from` to `to` (radians, clockwise from three o'clock, as the canvas). */
   | { kind: 'arc'; cx: number; cy: number; r: number; from: number; to: number; width: number; stroke: number }
-  /** Letters or digits in the shipped font, bold (and `italic`, as the staff writes a dynamic): their capitals `cap` tall from `top`, centred on `x` (or starting at it). */
-  | { kind: 'text'; text: string; x: number; top: number; cap: number; fill: number; align?: 'center' | 'left'; italic?: boolean };
+  /** Letters or digits in the shipped font, bold (and `italic`, as the staff writes a dynamic): their capitals `cap` tall from `top`, centred on `x` (or starting at it); `cut` cuts them out of what is drawn under them. */
+  | { kind: 'text'; text: string; x: number; top: number; cap: number; fill: number; align?: 'center' | 'left'; italic?: boolean; cut?: boolean };
 
 export interface SharpIcon {
   readonly width: number;

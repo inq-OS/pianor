@@ -1,10 +1,10 @@
-// Covers ft_1_24.AC10: characters walk inside a scene: one strolls to another place, waits while the pointer is on it, is
+// Covers ft_1_24.AC10 to AC12: characters walk inside a scene: one strolls to another place, waits while the pointer is on it, is
 // spoken to where it stands and goes on after; with reduced motion everybody stays.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
 
-interface Stance { x: number; y: number; walking: boolean }
+interface Stance { x: number; y: number; facing: string; walking: boolean; seat?: string }
 interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
 
 const him = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman')!);
@@ -23,6 +23,8 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   const home = await him(page);
   expect(home).toMatchObject({ x: 400, y: 296, walking: false });
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
+  // he walks by his own nature, not as is usual (ft_1_24.AC13)
+  expect(await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as { bearingNow(id: string): { home: number } }).bearingNow('fisherman').home)).toBeGreaterThan(1.1);
   // his rest passes at once
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
@@ -81,6 +83,52 @@ test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be 
   expectNoErrors(errors);
 });
 
+test('ft_1_25.AC2 a scene left open overnight has the next day\'s cast once nothing is open over it: yesterday\'s visitor walks off', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('plaza'); });
+  await waitForScene(page, 'plaza');
+  type Night = Scene & { today: object | null; castDay: string; menuOpen: boolean; wanderersHere: { ids: string[] }; pressWanderer(id: string): boolean; closeWanderer(): void; redraw(): void; followHours(): void };
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Night).today !== null);
+  const seen = () => page.evaluate(() => { const s = window.__game.scene.getScene('plaza') as unknown as Night; return { day: s.castDay, ids: s.wanderersHere.ids }; });
+  // the traveler came yesterday, and asks for its piece as the day turns
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Night;
+    scene.castDay = 'yesterday';
+    scene.today = { picked: {}, characters: {}, wanderers: { traveller: { scene: 'plaza', piece: 'little-steps' } }, helper: null };
+    scene.redraw();
+    scene.pressWanderer('traveller');
+    scene.followHours();
+  });
+  await letGameRun(page, 5, 200);
+  expect(await seen()).toEqual({ day: 'yesterday', ids: ['traveller'] });
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Night;
+    scene.closeWanderer();
+  });
+  // a read that fails changes nothing, and the next look reads again
+  await page.evaluate(async () => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Night, { profiles } = window.__game.registry.get('context');
+    const read = profiles.curriculumOf;
+    profiles.curriculumOf = () => Promise.reject(new Error('not read'));
+    scene.followHours();
+    await new Promise((done) => { setTimeout(done, 200); });
+    profiles.curriculumOf = read;
+  });
+  expect(await seen()).toEqual({ day: 'yesterday', ids: ['traveller'] });
+  await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Night).followHours());
+  await expect.poll(seen).toEqual({ day: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), ids: [] });
+  await expect.poll(() => sceneButton(page, 'plaza', 'Traveler')).toBe(-1);
+  const him = () => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('traveller'));
+  expect(await him()).not.toBeNull();
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('traveller'));
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
+    for (let t = 0; t < 90_000 && scene.stanceOf('traveller'); t += 50) scene.walkers.tick(50);
+  });
+  await expect.poll(him).toBeNull();
+  expectNoErrors(errors);
+});
+
 test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and of two that overlap the one in front takes the press', async ({ page }) => {
   const errors = await openGame(page);
   await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('crossroads'); });
@@ -92,7 +140,7 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
     const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
     scene.walkers.stand('other', scene.sceneData.places.find((p) => p.id === 'spot-2')!);
     scene.coming.set('fisherman', 'plaza');
-    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: {} };
+    scene.today = { picked: { fisherman: 'crossroads' }, characters: { fisherman: 'crossroads' }, wanderers: {} };
     scene.redraw();
   });
   const stance = () => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).stanceOf('fisherman'));
@@ -102,7 +150,7 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
   // the traveler, drawn after him, stands just behind him
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
-    scene.today = { picked: {}, characters: { fisherman: 'crossroads' }, wanderers: { traveller: { scene: 'crossroads', piece: 'little-steps' } } };
+    scene.today = { picked: { fisherman: 'crossroads' }, characters: { fisherman: 'crossroads' }, wanderers: { traveller: { scene: 'crossroads', piece: 'little-steps' } } };
     scene.redraw();
     const at = scene.walkers.walkers.get('traveller')!;
     at.place = { id: 'behind', x: 390, y: 190, facing: 'left', scale: 0.4 };
@@ -114,10 +162,58 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
   expectNoErrors(errors);
 });
 
+test('ft_1_24.AC11 on the knoll one sits down on a log and talks sitting', async ({ page }) => {
+  const errors = await openGame(page, '?actors=1');
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('knoll'); });
+  await waitForScene(page, 'knoll');
+  await page.waitForFunction(() => (window.__game.scene.getScene('knoll') as unknown as Scene).warm.has('fisherman'));
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('knoll') as unknown as Scene;
+    for (let t = 0; t < 3_600_000 && !scene.stanceOf('fisherman')!.seat; t += 50) scene.walkers.tick(50);
+  });
+  const seated = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Scene).stanceOf('fisherman'));
+  expect(await seated()).toMatchObject({ walking: false, seat: 'log' });
+  await letGameRun(page, 3, 100);
+  // the press area is as high as he sits, not as he walked
+  const high = await page.evaluate((i) => (window.__game.scene.getScene('knoll') as unknown as { buttons: { rect: { height: number } }[] }).buttons[i]!.rect.height, await sceneButton(page, 'knoll', '???'));
+  expect(high).toBeLessThan(48);
+  await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???'));
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Scene).talkState !== null)).toBe(true);
+  expect(await seated()).toMatchObject({ seat: 'log' });
+  expectNoErrors(errors);
+});
+
 test('ft_1_24.AC10 with reduced motion a character stays on its place', async ({ page }) => {
   const errors = await openPlaza(page, '&motion=still');
   await letGameRun(page, 10, 1000);
   expect(await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.size)).toBe(0);
   expect(await him(page)).toMatchObject({ x: 400, y: 296, walking: false });
+  expectNoErrors(errors);
+});
+
+test('ft_1_24.AC12 while the student talks with one the others turn to it and listen, and look their own way after', async ({ page }) => {
+  const errors = await openPlaza(page);
+  type Company = Scene & { today: { wanderers: object }; redraw(): void; poseOf(id: string): string; };
+  // the day's cast is read, or it would take the traveler out again
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
+  // the traveler stands to the right of the fisherman, looking away from him
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Company & { today: object; walkers: { walkers: Map<string, { place: object; walk: null }> } };
+    scene.today = { ...scene.today, wanderers: { traveller: { scene: 'plaza', piece: 'little-steps' } } };
+    scene.redraw();
+    const { x, y } = scene.stanceOf('fisherman')!;
+    Object.assign(scene.walkers.walkers.get('traveller')!, { place: { id: 'beside', x: x + 60, y, facing: 'right' }, walk: null });
+  });
+  const traveler = () => page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Company;
+    return [scene.stanceOf('traveller')!.facing, scene.poseOf('traveller')];
+  });
+  expect(await traveler()).toEqual(['right', 'idle']);
+  await clickButton(page, 'plaza', await sceneButton(page, 'plaza', '???'));
+  await expect.poll(traveler).toEqual(['left', 'listen']);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/listens.png` });
+  await page.mouse.move(5, 5);
+  await page.keyboard.press('Escape');
+  await expect.poll(traveler, { timeout: 15_000 }).toEqual(['right', 'idle']);
   expectNoErrors(errors);
 });

@@ -11,7 +11,7 @@ const world = (page: Page) => page.evaluate(async () => {
 });
 
 test.describe('a wanderer the teacher sends (ft_1_37)', () => {
-  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
+  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 ft_1_25.AC10 ft_1_41.AC6 ft_1_22.AC16 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -32,8 +32,12 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     }
     expect(key).not.toBe('');
     expect((await here(page, key)).ids).toEqual(['traveller']);
+    // its guitar joins the music of the place, and is silent while it speaks (ft_1_41.AC6, ft_1_41.AC8)
+    const heard = () => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null);
+    await expect.poll(heard).toContain('traveller');
     expect(await press(page, key)).toBe(true);
     expect(await here(page, key)).toMatchObject({ saying: 'Would you play me Little Steps?', asking: true });
+    await expect.poll(heard).toBeNull();
     // a double tap on the wanderer never answers: another press while it asks does nothing
     expect(await press(page, key)).toBe(false);
     await page.screenshot({ path: 'test-results/wanderer-asks.png' });
@@ -61,9 +65,33 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     const after = await world(page);
     expect(after.items).toHaveLength(1);
     expect(after.wandererGifts).toHaveLength(1);
-    // one keepsake a day: a press says so and asks nothing more
+    // one keepsake a day: a press asks nothing more, it hears first what the traveler waits for (ft_1_25.AC10), then that
+    // but first, once, which tune it was playing (ft_1_82.AC13)
+    await page.evaluate(() => { window.__game.registry.get('context').audio.music.tuneOf = () => 'auld-lang-syne'; });
+    expect(await press(page, key)).toBe(true);
+    expect(await here(page, key)).toMatchObject({ saying: 'That was "Auld Lang Syne". It is in your book.', asking: false });
+    expect(await press(page, key)).toBe(true);
+    expect(await here(page, key)).toMatchObject({ saying: 'Learn 3 more tunes, and I will come to the bonfire place more often.', asking: false });
+    // the line covers no button in the top corners, wherever the traveler has walked to
+    const under = await page.evaluate((k) => {
+      const scene = window.__game.scene.getScene(k) as unknown as { root: { list: { name: string; x: number; y: number; width: number }[] }; cornerStrip: { rows: number; left: number; right: number } };
+      const line = scene.root.list.find((o) => o.name === 'wandererLine')!, { rows, left, right } = scene.cornerStrip;
+      return line.y < rows && (line.x < left || line.x + line.width > right);
+    }, key);
+    expect(under).toBe(false);
+    await page.screenshot({ path: 'test-results/wanderer-waits.png' });
     await press(page, key);
     expect((await here(page, key)).saying).toBe('I gave you something already today. Come again another day.');
+    // on a later day it remembers what was played for it (ft_1_22.AC16)
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      const kept = await profiles.worldOf(id);
+      await profiles.saveWorld(id, { ...kept, wandererGifts: kept.wandererGifts.map((g: object) => ({ ...g, day: '1998-11-18' })) });
+    });
+    await page.evaluate((k) => { window.__game.scene.stop(k); window.__game.scene.start(k, {}); }, key);
+    await waitForScene(page, key);
+    await expect.poll(async () => (await press(page, key), (await here(page, key)).saying)).toBe('I remember Little Steps. Would you play it again?');
+    await page.screenshot({ path: 'test-results/wanderer-remembers.png' });
     expectNoErrors(errors);
   });
 

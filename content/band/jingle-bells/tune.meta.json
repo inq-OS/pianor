@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "jingle-bells",
+  "title": "Jingle Bells",
+  "titles": {
+    "et": "Aisakell"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 5,
+    "tune-full": 5,
+    "second": 3,
+    "second-full": 5,
+    "chords": 4,
+    "chords-full": 4,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "F | F | F | F | Bb | Bb:1 F:3 | F:1 G7:3 | C7 | F | F | F | F | Bb | Bb:1 F:3 | C7 | F",
+  "styles": [
+    "folk"
+  ],
+  "source": "James Pierpont (died 1893), \"One Horse Open Sleigh\", 1857; the chorus in its later common form (arranger unknown, known by 1898), public domain; the setting in parts ours",
+  "license": "public-domain"
+}

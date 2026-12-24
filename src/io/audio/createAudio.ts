@@ -1,8 +1,12 @@
 import type { GameAudio } from '../audio';
+import { AUDITION } from '../../core/sound/audition';
 import { AmbiencePlayer } from './ambience/AmbiencePlayer';
+import { Audition } from './music/Audition';
 import { MusicPlayer } from './music/MusicPlayer';
+import { Musicians } from './music/Musicians';
 import { sampleName } from './mapping';
 import type { Tune } from '../../core/sound/music';
+import { voiceFile, type Hum, type SceneVoice, type VoiceInstrument } from '../../core/sound/sceneVoices';
 import { Band } from './Band';
 import { Metronome } from './Metronome';
 import { SamplerPiano } from './SamplerPiano';
@@ -19,6 +23,7 @@ export interface AudioInfo {
 }
 
 export interface AudioSystem extends GameAudio {
+  clock: AudioSongClock;
   piano: SamplerPiano;
   metronome: Metronome;
   ambience: AmbiencePlayer;
@@ -41,6 +46,10 @@ export interface CreateAudioOptions {
   bandUrl?: string;
   /** The quiet music's tunes (ft_1_41), played on the piano's samples; none, no music. */
   tunes?: readonly Tune[];
+  /** The voices the characters add to it (ft_1_41.AC6), their recordings in `harmonica/`, `harp/` and `nylon/` of the band's folder. */
+  voices?: readonly SceneVoice[];
+  /** Makes up the figures of those with tunes of their own (ft_1_82). */
+  hum?: Hum;
 }
 
 /** Composition root for sound: one `AudioContext`, one song clock, a sampled piano and a metronome on a shared bus, and the place sounds. */
@@ -58,9 +67,16 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
 
   // the music fetches the piano's samples itself, the first time a tune is to play, so it plays whatever sound the piano has
   const fetchBytes = (url: string) => fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status} ${url}`))));
-  const music = new MusicPlayer(context, { tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`) });
+  const bandUrl = options.bandUrl ?? '/audio/';
+  const voiceSample = (instrument: VoiceInstrument, midi: number) => fetchBytes(`${bandUrl}${voiceFile(instrument, midi)}`);
+  const music = new MusicPlayer(context, {
+    tunes: options.tunes ?? [], sample: (midi) => fetchBytes(`${options.baseUrl}${sampleName(midi)}.mp3`),
+    voices: options.voices ?? [], voiceSample, hum: options.hum,
+  });
+  const audition = new Audition(context, { tune: options.tunes?.find((tune) => tune.id === AUDITION.tune), voices: options.voices ?? [], hum: options.hum, piano: () => music.ready(), voiceSample });
 
-  const band = new Band(context, { baseUrl: options.bandUrl ?? '/audio/', pianoUrl: options.baseUrl, output: bus });
+  const band = new Band(context, { baseUrl: bandUrl, pianoUrl: options.baseUrl, output: bus });
+  const musicians = new Musicians(context, bus, voiceSample);
 
   const unlock = (target: Window): void => {
     const events = ['pointerdown', 'keydown', 'touchend'] as const;
@@ -81,5 +97,5 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
     outputLatencyMs: Math.round(((context as AudioContext & { outputLatency?: number }).outputLatency ?? 0) * MS_PER_SECOND * 10) / 10,
   });
 
-  return { clock, piano, metronome, ambience, music, band, context, unlock, info };
+  return { clock, piano, metronome, ambience, music, audition, band, musicians, context, unlock, info };
 }

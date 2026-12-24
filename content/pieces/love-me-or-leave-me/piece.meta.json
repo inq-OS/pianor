@@ -1,0 +1,61 @@
+{
+  "id": "love-me-or-leave-me",
+  "title": "Love Me or Leave Me",
+  "composer": "Walter Donaldson",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Gm7 | A7 D7 | Gm7 | A7 D7 | Bbmaj7 | Cm7 F7 | Bb6 | D7 | Gm7 | A7 D7 | Gm7 | A7 D7 | Bbmaj7 | Cm7 F7 | Bb6 Gm7 | Bb6 | G7 | Dm7 G7 | Cm7 G7 | Cm7 | F7 | Cm7 F7 | Dm7 C#dim7 | Cm7 D7 | Gm7 | A7 D7 | Gm7 | A7 D7 | Bbmaj7 | Cm7 F7 | Bb6 Gm7 | Bb6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Second part",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Third part",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "jazz"
+  ],
+  "tags": [
+    "two-hands",
+    "minor",
+    "standard",
+    "arrangement",
+    "guide-tones"
+  ],
+  "source": "Walter Donaldson (1893-1947), words by Gus Kahn (1886-1941) not used; published 1928, checked against a later print of the song (Bregman, Vocco & Conn) and the OpenEWLD lead sheet, public domain. The tune as printed, its first rhythm kept in every verse; the chords and the left hand are ours. Moved from F minor to G minor.",
+  "license": "public-domain",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

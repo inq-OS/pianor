@@ -1,0 +1,58 @@
+{
+  "id": "johnny-comes-marching-home",
+  "title": "When Johnny Comes Marching Home",
+  "titles": {
+    "et": "Kui Johnny koju marsib"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Marching home",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Hurrah",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The town turns out",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "six-eight",
+    "a-minor",
+    "two-hands",
+    "pick-up",
+    "loud-and-soft"
+  ],
+  "source": "Traditional melody, published 1863 in the USA by Patrick Gilmore (1829-1892) as Louis Lambert, public domain; the left hand and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -4,7 +4,7 @@
 import { type Page } from '@playwright/test';
 import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
 
 interface ExchangeView { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null; made: 'level' | 'next' | null; level: number | null; warmUp: 'plain' | 'changed' | 'echo' | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -209,11 +209,13 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     await turn(page, 0);
     await turn(page, 0);
     await expect.poll(() => exchange(page)).toBeNull();
-    const kept = await page.evaluate(async () => {
+    const kept = await page.evaluate(async (k) => {
       const { profiles } = window.__game.registry.get('context');
+      // the record is saved first, the prize and the pairs after it: the scene waits for both before it closes, so does the test
+      await (window.__game.scene.getScene(k) as unknown as { keeping: Promise<void> }).keeping;
       const world = await profiles.worldOf(profiles.profile.id);
       return { exchanges: (profiles.profile.exchanges ?? []) as { outcome: string; xp: number }[], items: world.items as string[], pairs: Object.keys(world.pairs ?? {}).length };
-    });
+    }, knoll);
     expect(kept.exchanges.map((e) => e.outcome)).toEqual(['lost', 'won']);
     expect(kept.exchanges.every((e) => e.xp > 0)).toBe(true);
     // the won exchange gives the first rung of Puuvaim's ladder
@@ -373,7 +375,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_70.AC9 the fisherman met on the knoll asks note values in his own voice: made questions at the level of the student and the next one, won and kept', async ({ page }) => {
+  test('ft_1_70.AC9 the fisherman met on the knoll asks note values in his own voice, with a shape to them (ft_1_82.AC15): made questions at the level of the student and the next one, won and kept', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await openGame(page, '?device=virtual&actors=1');
     await seedStudent(page, true, LEARNED, { intervals: 4, 'reading-c4': 4, 'reading-g4': 2, values: 3 }, 'fisherman');
@@ -391,6 +393,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
       await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
       const { made, level, pair } = (await exchange(page))!;
       expect(level).toBe(3);
+      expect(await loudnessesOf(page, knoll, 'exchange')).toBeGreaterThan(1);
       expect(made !== null).toBe(pair!.startsWith('made-values-'));
       seen.push(made);
       await turn(page, wrong);

@@ -76,9 +76,10 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
       }
     });
 
-    it('ft_1_73.AC7 helped in part it comes every day until it is well, stays that day, and then is away for some days', () => {
-      const begun = helpRound(empty, 'traveller', true, first, 'far-home');
-      for (const day of DAYS) expect(comes(day, { world: begun })).toBe(true);
+    it('ft_1_73.AC7 ft_1_73.AC9 helped in part it comes every day for some days, then on its share of days again; made well it stays that day, and then is away', () => {
+      const begun = helpRound(empty, 'traveller', true, DAYS[0]!, 'far-home'), came = DAYS.map((day) => comes(day, { world: begun }));
+      expect(came.slice(0, AILMENT_RULES.waitDays)).toEqual(Array.from({ length: AILMENT_RULES.waitDays }, () => true));
+      expect(came.slice(AILMENT_RULES.waitDays)).toEqual(DAYS.slice(AILMENT_RULES.waitDays).map((day) => comes(day)));
       const well = Array.from({ length: AILMENT_RULES.rounds }).reduce<WorldState>((w) => helpRound(w, 'traveller', true, first, 'far-home'), empty);
       const after = DAYS.slice(DAYS.indexOf(first));
       expect(after.slice(0, AILMENT_RULES.wellDays).map((day) => comes(day, { world: well }))).toEqual([true, ...Array.from({ length: AILMENT_RULES.wellDays - 1 }, () => false)]);
@@ -142,6 +143,15 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(['knoll', 'port']).toContain(today['traveller']?.scene);
     expect(castToday(input({ curriculum: sent, learned: [] }), rules).wanderers).toEqual({});
     expect(castToday(input({ curriculum: sent, day: '1998-11-19' }), rules).wanderers).toEqual({});
+  });
+
+  it('ft_1_22.AC16 a wanderer asks for another piece than it was last played on an earlier day, and what it hears today changes nothing today', () => {
+    for (const day of Array.from({ length: 12 }, (_, i) => `1998-11-${String(i + 10)}`)) {
+      const piece = (gifts: WorldState['wandererGifts']) => castToday(input({ day, curriculum: sendWanderer(plain, 'traveller', day), learned: ['a', 'b'], world: { ...empty, ...(gifts ? { wandererGifts: gifts } : {}) } }), rules).wanderers.traveller?.piece;
+      const gift = (on: string) => [{ day: on, wanderer: 'traveller', item: 'copper-coin', piece: 'b' }];
+      expect(piece(gift('1998-11-01'))).toBe('a');
+      expect(piece(gift(day))).toBe(piece(undefined));
+    }
   });
 });
 

@@ -100,6 +100,8 @@ Plain text level (ft_1_23's MVP), shown in capitals by the game (the rule for ga
 | Student (choice) | Mis viise sa kuulnud oled? | the music tie, then back |
 | Student (choice) | Ma tulen hiljem. | leave |
 | Puuvaim (after teaching) | Nüüd oskad sa minu viisi. Harjuta seda, ja kui tuul jälle vaikseks jääb, tule tagasi. | leave |
+| Puuvaim (asked to play) | Mida me mängime? | the turns or the song |
+| Puuvaim (the song, ft_1_85) | Mina laulan ühe rea. Sinu oma on see kaart, mis algab minu kolme viimase noodiga. Mängi see, ja laul läheb edasi. | the last word |
 | Puuvaim (on a later visit, practised) | Mina mängin ette, sina mängid järele. No näita, mida sa oskad! | tug |
 | Puuvaim (won) | Sinu read läksid kõik paika. Võta see kuldne leht, seda ei saa iga mööduja. | give the item |
 | Puuvaim (lost) | {right} rida {total}-st läks paika. Harjuta veel, siis mängime uuesti. | leave |
@@ -123,4 +125,4 @@ Plain text level (ft_1_23's MVP), shown in capitals by the game (the rule for ga
 
 ## TODO
 
-- TODO(R3): ft_1_22 the maintainer reads the lines of section 5 (on the weekly list, rule 11); Puuvaim's final lines go to ft_1_22, the other two's to ft_1_22.
+- NEEDS-HUMAN: the maintainer reads the lines of section 5; the final ones go to ft_1_22.

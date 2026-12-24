@@ -1,12 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { actorDefSchema, type ActorDef } from '../../core/scene/actor';
-import { templateActorNumbers } from '../ui/pixel/actors/figure';
+import { figureFrames, templateActorNumbers } from '../ui/pixel/actors/figure';
 import { unknownFeatures } from '../ui/pixel/actors/features';
 import { actorFrames, actorPose, castAhead, castSize } from './actorSheets';
 import { placeActor } from '../../core/scene/actorRuntime';
 import { PUUVAIM_SPRITE } from '../ui/pixel/keri/puuvaim';
-import { SEATS } from '../../core/scene/scene';
+import { sceneDataSchema, SEATS } from '../../core/scene/scene';
 import knollScene from '../../../content/scenes/knoll.json';
 
 const dir = new URL('../../../content/actors/', import.meta.url);
@@ -51,14 +51,24 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     expect(size.h).toBeGreaterThan(1.5 * villager.size.h);
   });
 
+  it('ft_1_24.AC11 the fisherman by the fire roasts a herring, his rod laid away', () => {
+    const fisherman = templates.find((a) => a.id === 'fisherman')!, features = fisherman.template!.features;
+    const { rgba } = figureFrames({ ...features, held: 'fish' }, 'idle', { hour: 'day', seat: 'log' })[0]!;
+    expect(features.held).toBe('rod');
+    expect(actorPose(fisherman, 'idle', 'day', 0, 1, 'side', 'log')!.art).toMatchObject({ rgba });
+  });
+
   it('ft_1_24.AC10 a walk is seen from the side, from the front and from behind, each frame its own, and is cast ahead frame by frame', () => {
     const villager = templates.find((a) => a.id === 'villager')!, puuvaim = actors.find((a) => a.id === 'puuvaim')!;
     const rgba = (seen: 'side' | 'toward' | 'away') => { const { art } = actorPose(villager, 'walk', 'dawn', 1, 1, seen)!; return 'rgba' in art ? art.rgba : null; };
     expect(rgba('side')).not.toEqual(rgba('toward'));
     expect(rgba('away')).not.toEqual(rgba('toward'));
+    const sits = actorPose(villager, 'idle', 'dawn', 0, 1, 'side', 'log')!.art;
+    expect(sits).not.toEqual(actorPose(villager, 'idle', 'dawn', 0)!.art);
     let cast = 0;
     while (castAhead(villager, 'dusk', 1)) cast += 1;
-    expect(cast).toBe(3 * villager.states.walk!.frames);
+    // and the listening and playing frames, so nobody stands still for one who turns to another (ft_1_24.AC12)
+    expect(cast).toBe(3 * villager.states.walk!.frames + villager.states.listen!.frames + villager.states.play!.frames);
     expect(castAhead(puuvaim, 'dusk', 2)).toBe(false);
   });
 
@@ -85,7 +95,7 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
       for (const frame of frames) expect([frame.width, frame.height]).toEqual([puuvaim.size.w, puuvaim.size.h]);
     }
     // standing on the knoll's place in the tree, the frame lies exactly over the face the picture paints
-    const place = knollScene.places.find((p) => p.id === 'in-the-tree')!;
+    const place = sceneDataSchema.parse(knollScene).places.find((p) => p.id === 'in-the-tree')!;
     const at = placeActor(puuvaim, { ...place, facing: 'right' });
     expect({ x: at.x, y: at.y }).toEqual({ x: PUUVAIM_SPRITE.x, y: PUUVAIM_SPRITE.y });
   });
