@@ -32,6 +32,7 @@ import { ICONS } from './ui/pixel/iconArt';
 import { recolor, type Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT } from './ui/pixel/font';
 import { C, PALETTE } from './ui/pixel/palette';
+import type { PixelButton } from './ui/pixel/PixelObjects';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { SharpText, type SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -57,9 +58,15 @@ const STAFF_OVER = 11;
 const UNDO_STEPS = 50;
 /** A chord with less room than this has its `?` close by, so that it stays on one line. */
 const DOUBT_ROOM = 30;
+/** In a lower bar than this (three rows of them on a small screen) the degree under the chord's name would run into the next row: it is in the tooltip. */
+const DEGREE_ROOM = 20;
 /** One look at the chord wheel of choices: seven chords a row. */
 const FEEL_CELL = { w: 96, h: 15 };
 const CHORD_CELL = { w: 32, h: 15 };
+/** On a small screen lower, so that the menu fits under the last of three rows of bars and the chord it changes stays in sight. */
+const CHORD_CELL_LEAST = 11;
+/** The first rows of chords stand on the key's own steps; those after them are from outside it (`chordChoices`). */
+const OWN_ROWS = 3;
 const PROGRESSION_CELL = { w: 150, h: 14 };
 /** What plays the chords of a track. */
 const soundNow = (track: BackingTrack): Guitar | 'piano' => (track.sound === 'piano' ? 'piano' : guitarOf(track));
@@ -512,9 +519,10 @@ export class BackingScene extends PixelScene {
         const guessed = read && numeralOf(read.chord) === numeralOf(chord) && this.read!.sure[name]![bar]![place]! < SURE_FROM;
         const label = this.chordLabel(chord);
         // a trade is played from the names alone, not looked into: no doubt and no degree beside them
+        const named = this.trade !== null || box.h < DEGREE_ROOM;
         const doubt = !guessed || this.trade ? '' : w < DOUBT_ROOM ? '?' : ' ?';
         const button = this.button({
-          x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: `${label}${doubt}`, ...(this.trade ? { tooltip: numeralOf(chord) } : { sublabel: numeralOf(chord) }), keepCase: true, look: 'ink',
+          x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: `${label}${doubt}`, ...(named ? { tooltip: numeralOf(chord) } : { sublabel: numeralOf(chord) }), keepCase: true, look: 'ink',
           big: w > 60 && box.h > 26, onClick: () => this.openChords(button, name, bar, place, chord),
         });
         x += w;
@@ -551,21 +559,22 @@ export class BackingScene extends PixelScene {
     }))], { cell: PROGRESSION_CELL, columns: 1, open: 'below' });
   }
 
-  private openChords(anchor: MenuAnchor, name: string, bar: number, place: number, now: DegreeChord): void {
+  private openChords(pressed: PixelButton, name: string, bar: number, place: number, now: DegreeChord): void {
     const { track } = this;
-    const chords = chordChoices(track.mode).flat().map((chord): MenuItem => ({
+    const choices = chordChoices(track.mode);
+    const chords = choices.flat().map((chord): MenuItem => ({
       label: this.chordLabel(chord), keepCase: true, tooltip: numeralOf(chord),
       active: numeralOf(chord) === numeralOf(now), onPick: () => this.changeBar(setChord(this.track, name, bar, place, chord), name, bar),
     }));
     // under the chords, what is done with this one and its bar
     const does = (label: string, icon: Bitmap, next: BackingTrack | null, look = bar): MenuItem => ({ label, icon, tooltip: label, disabled: next === null, onPick: () => next && this.changeBar(next, name, look) });
     const alone = barsOf(track, name)[bar]!.length === 1;
-    this.openMenu(anchor, [
+    this.openMenu(pressed, [
       ...chords,
       does(t('backing.splitChord'), TOOL_ICONS.halves, splitChord(track, name, bar, place)),
       does(t('backing.addBar'), TOOL_ICONS.add, addBar(track, name, bar), bar + 1),
       does(t(alone ? 'backing.removeBar' : 'backing.removeChord'), TOOL_ICONS.trash, removeChord(track, name, bar, place)),
-    ], { cell: CHORD_CELL, columns: 7 });
+    ], { cell: CHORD_CELL, least: CHORD_CELL_LEAST, columns: 7, groups: [OWN_ROWS, choices.length], lights: pressed });
   }
 
   /** A bar of the section changed: it stays in sight, with the notes that fit it. */

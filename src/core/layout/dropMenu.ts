@@ -9,6 +9,8 @@ export interface DropMenuSpec {
   anchor: Rect;
   /** Every cell has this size; a menu of choices reads as a grid of equal buttons. */
   cell: { w: number; h: number };
+  /** How low a cell may be made on a small screen, where the menu fits on neither side of its button otherwise. */
+  least?: number;
   /** Cells, empty ones included (a gap in a grid keeps a column lined up). */
   count: number;
   /** Cells per row; rows fill left to right, top to bottom. */
@@ -16,6 +18,8 @@ export interface DropMenuSpec {
   /** Between cells, and from the panel's frame to the cells. */
   gap: number;
   pad: number;
+  /** The rows (from 0) that begin a group of their own: a little more room stands over them (`GROUP`). */
+  groups?: readonly number[];
   /** The screen the panel must stay on. */
   bounds: Rect;
   /** Which side of the button the menu opens on when it fits there (default below); a band item's opens above, toward the staff. */
@@ -29,26 +33,35 @@ export interface DropMenuLayout {
 
 /** Space between the button and its menu. */
 const DROP = 1;
+/** Space over a row that begins a group, besides the gap between rows. */
+const GROUP = 3;
 
 /**
  * Where the menu and each cell go: under the button (or above it, with `open: 'above'`) from its left edge, moved left to
- * stay on the screen, or on the other side when there is no room on the first. The panel never covers its button, so the choice it opened from stays in view.
+ * stay on the screen, or on the other side when there is no room on the first. The panel never covers its button, so the choice it opened from stays in view;
+ * a menu too tall for either side makes its cells lower, down to `least`, before it does.
  */
 export function dropMenuLayout(spec: DropMenuSpec): DropMenuLayout {
-  const { anchor, cell, count, gap, pad, bounds } = spec;
+  const { anchor, count, gap, pad, bounds } = spec;
   const columns = Math.max(1, Math.min(spec.columns, count));
   const rows = Math.max(1, Math.ceil(count / columns));
-  const w = columns * cell.w + (columns - 1) * gap + 2 * pad;
-  const h = rows * cell.h + (rows - 1) * gap + 2 * pad;
+  const apart = (row: number): number => GROUP * (spec.groups ?? []).filter((first) => first > 0 && first <= row).length;
   const right = bounds.x + bounds.w;
   const bottom = bounds.y + bounds.h;
+  const between = (rows - 1) * gap + apart(rows - 1) + 2 * pad;
+  // the most room on one side of the button
+  const room = Math.max(bottom - (anchor.y + anchor.h + DROP), anchor.y - DROP - bounds.y);
+  const fitting = Math.floor((room - between) / rows);
+  const cell = { w: spec.cell.w, h: fitting < (spec.least ?? spec.cell.h) ? spec.cell.h : Math.min(spec.cell.h, fitting) };
+  const w = columns * cell.w + (columns - 1) * gap + 2 * pad;
+  const h = rows * cell.h + between;
   const x = Math.max(bounds.x, Math.min(right - w, anchor.x));
   const below = anchor.y + anchor.h + DROP;
   const above = anchor.y - DROP - h;
   const y = spec.open === 'above' ? (above >= bounds.y ? above : below) : below + h <= bottom ? below : Math.max(bounds.y, above);
   const cells = Array.from({ length: count }, (_, i) => ({
     x: x + pad + (i % columns) * (cell.w + gap),
-    y: y + pad + Math.floor(i / columns) * (cell.h + gap),
+    y: y + pad + Math.floor(i / columns) * (cell.h + gap) + apart(Math.floor(i / columns)),
     w: cell.w,
     h: cell.h,
   }));
