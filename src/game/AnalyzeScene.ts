@@ -11,6 +11,7 @@ import { t } from '../core/text/strings';
 import { piecePlays, type BarPlay } from '../core/progression';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { contextOf } from './context';
+import type { RecordWindow } from '../core/trainer/practiceRecord';
 import type { PracticeData } from './PracticeScene';
 import { startScene, type SceneData } from './scenes';
 import { giving } from './teacher/giving';
@@ -28,6 +29,8 @@ export interface AnalyzeData {
   from?: Pick<PracticeData, 'section' | 'hand' | 'percent' | 'ramp' | 'fromSong' | 'lap'>;
   /** Opened by the teacher from This week (ft_1_26.AC12) for this player, who need not be the active one: Back goes there. */
   teacher?: string;
+  /** Opened from a note on the teacher's Notes page (ft_1_26.AC14): the staff opens at this bar, and Back goes to that note. */
+  note?: { midi: number; bar: number; window: RecordWindow };
 }
 
 /**
@@ -46,6 +49,7 @@ export class AnalyzeScene extends PixelScene {
   private page: number | null = null;
   private from: AnalyzeData['from'];
   private teacher: string | undefined;
+  private noteAt: AnalyzeData['note'];
   /** The bar plays of the player looked at; null while another player's are read. */
   private plays: BarPlay[] | null = null;
   /** Why another player's plays are not shown or cannot be added to, said in the title's place. */
@@ -63,6 +67,7 @@ export class AnalyzeScene extends PixelScene {
     this.page = null;
     this.from = data.from;
     this.teacher = data.teacher;
+    this.noteAt = data.note;
     this.plays = null;
     this.notice = null;
     // the gear opens the active player's settings: not beside another player's name
@@ -85,6 +90,7 @@ export class AnalyzeScene extends PixelScene {
 
   protected override back(): void {
     if (this.teacher === undefined) startScene(this, 'practice', { ...this.from, chartId: this.chartId });
+    else if (this.noteAt) startScene(this, 'teacherNotes', { player: this.teacher, window: this.noteAt.window, midi: this.noteAt.midi });
     else startScene(this, 'teacher', { player: this.teacher, view: 'week' });
   }
 
@@ -143,8 +149,9 @@ export class AnalyzeScene extends PixelScene {
     let staffLayout = layoutForSettings(chart, options, { lines: 'all', barsPerLine: 'auto' });
     if (!staffLayout.fits) staffLayout = layoutForSettings(chart, options, { lines: 1, barsPerLine: 'auto' });
     const pages = staffLayout.pageCount;
-    // it opens on the page of the chosen section, the weakest first; choosing another turns to its page
-    const page = Math.min(this.page ?? pageOfBar(staffLayout.systems, sections[this.selected]?.first ?? 0), pages - 1);
+    // it opens on the page of the chosen section, the weakest first (or of the note's bar); choosing another turns to its page
+    const opensAt = this.noteAt?.bar;
+    const page = Math.min(this.page ?? pageOfBar(staffLayout.systems, opensAt ?? sections[this.selected]?.first ?? 0), pages - 1);
     const count = pages > 1 ? `${page + 1}/${pages}` : null;
     // the page buttons stand left of the gear in the corner, never under it
     const nextX = width - 40, previousX = nextX - 18;
@@ -180,7 +187,7 @@ export class AnalyzeScene extends PixelScene {
       const barsWidth = Math.max(40, measure(drawnText(bars)) + 10);
       const practise = t('analyze.practise', { percent: plan.startPercent });
       const practiseWidth = Math.min(card.w - barsWidth - 4, Math.max(40, measure(drawnText(practise)) + 10));
-      this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.page = null; this.redraw(); } }).setActive(i === this.selected);
+      this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.page = pageOfBar(staffLayout.systems, section.first); this.redraw(); } }).setActive(i === this.selected);
       this.button({
         x: card.x + card.w - practiseWidth / 2, y: card.y + card.h / 2, width: practiseWidth, height: card.h, label: practise,
         onClick: () => void this.practise({ chartId: this.chartId, section: { first: plan.first, last: plan.last }, percent: plan.startPercent, ramp: plan.ramp }),
