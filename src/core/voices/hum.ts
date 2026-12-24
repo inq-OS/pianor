@@ -3,16 +3,23 @@
  * character's turn, answered from its tunes, its nature and its instrument. Pure.
  */
 import { Random } from '../random.ts';
-import { VOICE_SAMPLES, type Hum } from '../sound/sceneVoices.ts';
+import { VOICE_SAMPLES, type Hum, type SceneVoice } from '../sound/sceneVoices.ts';
 import { makeFigure, type FigureRequest } from './figure.ts';
 import { mannerNow } from './manner.ts';
 import { movesIn } from './sayings.ts';
+import { makeSecond } from './second.ts';
 
 /** What a voice hums with: the lines of its tunes and its nature. */
 export type Repertoire = Pick<FigureRequest, 'sayings' | 'manner'>;
 
 /** How far from a recorded note one still sounds like the instrument, in half steps. */
 const STRETCH = 3;
+
+/** The notes a voice's instrument can play, and whether they ring on. */
+function playing({ instrument }: SceneVoice): Pick<FigureRequest, 'range' | 'rings'> {
+  const recorded = VOICE_SAMPLES[instrument];
+  return { range: { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH }, rings: instrument !== 'harmonica' };
+}
 
 /** Figures for the scene's voices that name a repertoire, by id; one without gets none and plays what is written for it. */
 export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
@@ -21,9 +28,14 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
     const id = voice.tunes;
     const own = id === undefined ? undefined : repertoires.get(id);
     if (id === undefined || !own) return null;
-    const recorded = VOICE_SAMPLES[voice.instrument];
-    const range = { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH };
-    const figure = makeFigure({ ...own, manner: now ? mannerNow(own.manner, now) : own.manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after, answers }, new Random(rng()));
-    return figure && { ...figure, quotes: figure.way !== 'new' && figure.way !== 'answer' };
+    const { range, rings } = playing(voice);
+    const felt = ({ manner }: Repertoire) => (now ? mannerNow(manner, now) : manner);
+    const figure = makeFigure({ ...own, manner: felt(own), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, after, answers }, new Random(rng()));
+    if (!figure) return null;
+    const second = (other: SceneVoice) => {
+      const theirs = other.tunes === undefined ? undefined : repertoires.get(other.tunes);
+      return theirs ? makeSecond({ melody: figure.melody, sounding: figure.notes, manner: felt(theirs), chord, chords, ...playing(other), seconds }) : null;
+    };
+    return { ...figure, quotes: figure.way !== 'new' && figure.way !== 'answer', second };
   };
 }

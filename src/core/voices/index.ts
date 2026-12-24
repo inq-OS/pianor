@@ -6,4 +6,5 @@ export * from './pack.ts';
 export * from './playing.ts';
 export * from './rules.ts';
 export * from './sayings.ts';
+export * from './second.ts';
 export * from './voiced.ts';
