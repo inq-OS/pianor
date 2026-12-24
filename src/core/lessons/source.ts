@@ -144,7 +144,7 @@ export function lessonFromSource(source: LessonSource): Format1 {
     ...(source.letters === undefined ? {} : { letters: source.letters }),
     ...(source.encompasses === undefined ? {} : { encompasses: source.encompasses }),
     show: { ...(showLine === undefined ? {} : { line: showLine }), ...staff(show) },
-    pitfall: { ...pitfallLine(source.id, line(pitfall), pitfall.first('staff')?.rhythm !== undefined), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
+    pitfall: { ...pitfallLine(source.id, line(pitfall), pitfall.first('staff')?.rhythm !== undefined || tried.need('task').items?.kind === 'read'), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
     try: asks(source.id, 'try', line(tried), tried.need('task').items),
     playAlong: { line: needLine(source.id, 'playAlong', line(along)), ...staff(along) },
     check: {
@@ -154,9 +154,9 @@ export function lessonFromSource(source: LessonSource): Format1 {
   };
 }
 
-/** The pitfall's mark, which a bar of rhythm does without: the numbers under it say it all. */
-function pitfallLine(id: string, line: string | undefined, rhythm: boolean): { line?: string } {
-  return rhythm && line === undefined ? {} : { line: needLine(id, 'pitfall', line) };
+/** The pitfall's mark, which a bar of rhythm and notes to read may do without: the staff says it all. */
+function pitfallLine(id: string, line: string | undefined, bare: boolean): { line?: string } {
+  return bare && line === undefined ? {} : { line: needLine(id, 'pitfall', line) };
 }
 
 /** A step that asks items: notes to read and a rhythm may stand with no line (their icon says it), any other item needs its mark. */

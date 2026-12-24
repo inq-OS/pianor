@@ -10,10 +10,17 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third by its half steps; and on a chord its kind. */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'major', 'minor'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
+
+/** The triads a chord's mark and the triad items know. */
+export const TRIAD_KINDS = ['major', 'minor', 'diminished', 'augmented'] as const;
+export type TriadKind = (typeof TRIAD_KINDS)[number];
+export const isTriad = (kind: MarkKind): kind is TriadKind => (TRIAD_KINDS as readonly MarkKind[]).includes(kind);
+/** What a chord's symbol writes after its root's letter. */
+export const TRIAD_SYMBOL: Readonly<Record<TriadKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+' };
 
 /** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step and for a sign. */
 export function intervalOf(kind: MarkKind): number | null {
@@ -68,8 +75,10 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('finger'), hands: z.array(z.enum(['R', 'L'])).min(1) }),
   /** The major (4 half steps) or minor (3) third over a white key. */
   z.object({ kind: z.literal('third') }),
-  /** The major or minor triad on the white key shown, its three notes in any order: the item's sign is the chord's symbol. */
-  z.object({ kind: z.literal('triad') }),
+  /** The perfect fourth (5 half steps) or fifth (7) over a white key: the item's sign is its number. */
+  z.object({ kind: z.literal('perfect') }),
+  /** A triad on the white key shown, its three notes in any order, major or minor or of the `kinds` named: the item's sign is the chord's symbol. */
+  z.object({ kind: z.literal('triad'), kinds: z.array(z.enum(TRIAD_KINDS)).min(1).exactOptional() }),
   /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */
   z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),
 ]);
