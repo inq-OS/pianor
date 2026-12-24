@@ -16,7 +16,7 @@ import { lanternPalette, lanternRuns, paintLantern } from '../../src/game/ui/pix
 import { APART, scenePalette } from '../../src/game/ui/pixel/keri/keriPalette.ts';
 import { crossroadsPalette, crossroadsRuns, paintCrossroads } from '../../src/game/ui/pixel/keri/crossroadsPicture.ts';
 import { paintAbove } from '../../src/game/ui/pixel/keri/deepAbove.ts';
-import { deepPalette, deepRuns, paintDeep, type DeepPicture } from '../../src/game/ui/pixel/keri/deepPicture.ts';
+import { deepPalette, deepRuns, type DeepPicture } from '../../src/game/ui/pixel/keri/deepInks.ts';
 import { knollPalette, paintKnoll } from '../../src/game/ui/pixel/keri/knollPicture.ts';
 import { paintPlaza, plazaPalette, plazaRuns } from '../../src/game/ui/pixel/keri/plazaPicture.ts';
 import { hutFireBox, layHutFire } from '../../src/game/ui/pixel/keri/hutFire.ts';
@@ -193,8 +193,7 @@ export const PICTURES: Record<string, (phase: SkyPhase) => ToolPicture> = {
     return hut(picture, DOCKS_HUT_HORIZON, [{ bitmap: fire, x: box.x, y: box.y }]);
   },
   'docks-hut-inside': (phase) => hut(paintHutInside(phase), DOCKS_HUT_INSIDE_HORIZON, []),
-  'under-water-above': (phase) => deep(paintAbove(phase)),
-  'under-water-cavern': (phase) => deep(paintDeep(phase)),
+  'under-water': (phase) => deep(paintAbove(phase)),
   plaza(phase) {
     const plan = plazaPlan();
     const picture = paintPlaza(world(), plan, phase);

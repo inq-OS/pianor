@@ -162,6 +162,7 @@ export interface SceneData {
   'docks-hut': VisitData | undefined;
   'docks-hut-inside': VisitData | undefined;
   'plaza': VisitData | undefined;
+  'under-water': VisitData | undefined;
 }
 
 export type SceneKey = keyof SceneData;

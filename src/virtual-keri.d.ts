@@ -1,6 +1,6 @@
 /**
  * Provided by `tools/vite-keri.ts`: the painted pictures of Keri (d111), the warden's room (ft_1_18.AC3) and the map of
- * the island (ft_1_18.AC2) and the scenes (the grassy knoll, ft_1_19.AC9; the docks and their hut from the sea and from inside, ft_1_19; the crossroads; the village plaza; the lantern over Keri, the main menu's, ft_1_07), each for every hour of the sky, packed (`roomPack.ts`, `mapPack.ts`, `knollPack.ts`, `docksPack.ts`, `hutPack.ts`, `crossroadsPack.ts`, `plazaPack.ts`, and `lanternPack.ts` in
+ * the island (ft_1_18.AC2) and the scenes (the grassy knoll, ft_1_19.AC9; the docks and their hut from the sea and from inside, ft_1_19; the crossroads; the village plaza; the view down into the water; the lantern over Keri, the main menu's, ft_1_07), each for every hour of the sky, packed (`roomPack.ts`, `mapPack.ts`, `knollPack.ts`, `docksPack.ts`, `hutPack.ts`, `crossroadsPack.ts`, `plazaPack.ts`, `deepPack.ts`, and `lanternPack.ts` in
  * `src/game/ui/pixel/keri/` unpack them). Each picture at each hour is a loader of its own module, fetched when a scene
  * shows it (d143, ft_1_24.AC7); `src/game/ui/pixel/keri/keriPictures.ts` keeps them.
  */
@@ -16,7 +16,8 @@ declare module 'virtual:keri-pictures' {
   type PackedHutOutside = import('./game/ui/pixel/keri/hutPack').PackedHutOutside;
   type PackedCrossroads = import('./game/ui/pixel/keri/crossroadsPack').PackedCrossroads;
   type PackedPlaza = import('./game/ui/pixel/keri/plazaPack').PackedPlaza;
+  type PackedDeep = import('./game/ui/pixel/keri/deepPack').PackedDeep;
   type PackedLantern = import('./game/ui/pixel/keri/lanternPack').PackedLantern;
-  const pictures: { room: Loaders<PackedRoom>; map: Loaders<PackedMap>; knoll: Loaders<PackedKnoll>; docks: Loaders<PackedDocks>; 'docks-hut': Loaders<PackedHutOutside>; 'docks-hut-inside': Loaders<PackedHut>; crossroads: Loaders<PackedCrossroads>; plaza: Loaders<PackedPlaza>; lantern: Loaders<PackedLantern> };
+  const pictures: { room: Loaders<PackedRoom>; map: Loaders<PackedMap>; knoll: Loaders<PackedKnoll>; docks: Loaders<PackedDocks>; 'docks-hut': Loaders<PackedHutOutside>; 'docks-hut-inside': Loaders<PackedHut>; crossroads: Loaders<PackedCrossroads>; plaza: Loaders<PackedPlaza>; 'under-water': Loaders<PackedDeep>; lantern: Loaders<PackedLantern> };
   export default pictures;
 }

@@ -3,7 +3,7 @@ import { hash2, noise2 } from '../paint/noise.ts';
 import { F, of } from './deepInks.ts';
 import type { Point, Put } from './deepRock.ts';
 
-/** The things on the bed under water: the crab, the anchor, the fish, the figure with the hose. */
+/** The things on the bed before the cavern (`deepPicture.ts`): the crab, the anchor, the figure with the hose. */
 
 /** Whether a place lies in a polygon. */
 export function inside(at: readonly Point[], x: number, y: number): boolean {
@@ -54,15 +54,6 @@ export function anchor(put: Put, x: number, y: number): void {
   for (let a = 0; a < 6.3; a += 0.06) for (const r of [3.6, 4.4, 5.2]) { const [px, py] = at(r * Math.cos(a), 46 + r * Math.sin(a)); put(px, py, of(F.reef, r < 4 ? 0.02 : Math.sin(a) > 0 ? 0.7 : 0.34)); }
   // the heap it stands in
   for (let a = -29; a <= 12; a++) { const heap = 11 * Math.exp(-(((a + 13) / 9) ** 2)) + 2.5 * noise2(a / 4, 1, 922); for (let b = 0; b < heap; b++) put(x + a, y + 5 - heap + b, of(F.deep, b < 1.5 ? 0.86 : 0.66 + 0.1 * (noise2(a / 5, b / 1.4, 923) - 0.5))); }
-}
-
-/** A fish seen from its side, blunt head to forked tail; `g` 1 swims right. */
-export function fish(put: Put, x: number, y: number, long: number, g: number, tone: number): void {
-  for (let i = 0; i <= long; i++) {
-    const f = i / long, w = f < 0.76 ? long * 0.19 * Math.sin(Math.PI * Math.min(1, 0.12 + f * 1.13)) ** 0.8 : long * 0.62 * (f - 0.76);
-    for (let j = -Math.round(w); j <= Math.round(w); j++) if (!(f > 0.92 && Math.abs(j) < 1)) put(x - g * i, y + j, of(F.reef, clamp01(j < -w * 0.3 ? tone * 0.42 : j < w * 0.4 ? tone : tone * 0.8)));
-  }
-  put(x - g * Math.max(1, Math.round(long * 0.14)), y - (long > 11 ? 1 : 0), of(F.reef, 0));
 }
 
 /** The one who has come down: a copper helmet too big for the shoulders, a canvas suit, lead shoes. `x`, `y`: between the feet. */

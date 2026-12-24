@@ -1,30 +1,18 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
-import type { Bitmap } from '../bitmap.ts';
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
-import { cup, cups, fan, fingers, fringe, kelp, star, tube } from './deepGrowth.ts';
-import { brushed, F, INKS, of } from './deepInks.ts';
+import { cup, cups, fan, fingers, fish, fringe, kelp, star, tube } from './deepGrowth.ts';
+import { brushed, deepPalette, F, of, type DeepPicture } from './deepInks.ts';
 import { along, DEEP_H, DEEP_W, hewnStair, paintSlab, type Hewn, type Point, type Put, type Slab } from './deepRock.ts';
-import { anchor, crab, fill, fish, helmeted } from './deepThings.ts';
+import { anchor, crab, fill, helmeted } from './deepThings.ts';
 import { sand, shade, shafts, water, type Pool, type Shaft } from './deepWater.ts';
 
 /**
- * Under water at the statue's rock (`shelf/docs/keri/scene-port.md`): one looks down between dark rocks at a pool of light on
+ * Under water at the statue's rock (`docs/keri/scene-under-water.md`): one looks down between dark rocks at a pool of light on
  * the bed, where the platform's stair goes on down to a dark mouth in the foot of the boulder. What is worth finding lies in
  * the cavern behind it, never out here. It is for later play; until then the water shows `deepAbove.ts`.
  */
-
-/** The colours at an hour. Down here dawn is no second dusk: the light that comes in low is pale and a little gold, and the violet is left to the evening. */
-export function deepPalette(phase: SkyPhase): readonly number[] {
-  if (phase !== 'dawn') return INKS.at(phase);
-  const day = INKS.at('day');
-  return INKS.at('dawn').map((c, i) => [16, 8, 0].reduce((sum, at, k) => {
-    const a = (c >> at) & 255, b = (day[i]! >> at) & 255, light = ((day[i]! >> 8) & 255) / 255, v = 0.42 * a + 0.52 * b + [34, 16, -26][k]! * light ** 2;
-    return sum | (Math.max(0, Math.min(255, Math.round(v))) << at);
-  }, 0));
-}
-export const deepRuns = (): typeof F => F;
 
 const POOL: Pool = { x: 308, y: 226, wide: 214, high: 134, hollows: [[214, 252, 24, 6], [278, 296, 30, 7], [420, 262, 22, 6], [352, 268, 15, 4], [250, 176, 17, 4], [404, 184, 15, 4], [246, 222, 13, 3]] };
 const SHAFTS: readonly Shaft[] = [[300, 26, 1], [350, 13, 0.7], [420, 34, 1], [470, 12, 0.6], [246, 12, 0.6]];
@@ -127,8 +115,6 @@ const RIGHT_FRONT: readonly Slab[] = [
 
 /** The fish that pass in the dark, one of them the wrong way: where, how long, how light. */
 const SCHOOL = [[42, 8, 14], [62, 12, 13], [16, 13, 12], [50, 20, 15], [30, 22, 13], [70, 25, 12], [14, 29, 14], [44, 33, 12]] as const;
-
-export interface DeepPicture { bitmap: Bitmap; palette: readonly number[] }
 
 /** The picture; `with` the one who has come down, who is a figure of its own in the game. */
 export function paintDeep(phase: SkyPhase, figure = true): DeepPicture {

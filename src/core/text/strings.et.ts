@@ -34,6 +34,8 @@ export const stringsEt: Record<StringKey, string> = {
   'map.scene.knoll': 'Rohune küngas',
   'map.scene.crossroads': 'Teelahe',
   'map.scene.plaza': 'Külaplats',
+  'map.scene.pier': 'Kai',
+  'map.scene.under-water': 'Vee all',
   'map.scene.docks': 'Paadisild',
   'map.scene.docks-hut': 'Rookatusega onn',
   'map.scene.docks-hut-inside': 'Onni sees',

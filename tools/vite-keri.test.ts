@@ -27,8 +27,8 @@ describe('a release build leaves out the closed scenes', () => {
     const scenes = [{ id: 'knoll' }, { id: 'docks', closed: true }];
     expect(closedPictures(false, scenes)).toEqual([]);
     expect(closedPictures(true, scenes)).toEqual(['docks']);
-    // every scene of the island as shipped is open
-    expect(closedPictures(true)).toEqual([]);
+    // every scene of the island as shipped is open but the view under the water, which waits for the pier it is entered from
+    expect(closedPictures(true)).toEqual(['under-water']);
   });
 });
 

@@ -3,7 +3,7 @@ import { hash2, noise2 } from '../paint/noise.ts';
 import { brushed, F, of } from './deepInks.ts';
 import { DEEP_H, DEEP_W, type Put } from './deepRock.ts';
 
-/** The water, the sand and the light under water, shared by the pictures there (`deepPicture.ts`, `deepAbove.ts`). */
+/** The water, the sand and the light under water, shared by the pictures there (`deepAbove.ts`). */
 
 /** A pool of light on the sand: its middle and how far it reaches, in fine pixels, the soft hollows in the sand (where, how wide and how high), and how bright it is (1 at noon). */
 export interface Pool { x: number; y: number; wide: number; high: number; hollows: readonly (readonly [number, number, number, number])[]; glow?: number }

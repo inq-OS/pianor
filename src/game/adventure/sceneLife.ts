@@ -4,9 +4,11 @@ import { docksPlan, docksView } from '../../core/layout/docks';
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON, DOCKS_HUT_MOON, DOCKS_HUT_WAY, docksHutView } from '../../core/layout/docksHut';
 import { KNOLL_MOON, knollPlan, knollView } from '../../core/layout/knoll';
 import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan, plazaView } from '../../core/layout/plaza';
+import { UNDER_WATER_FINE, underWaterView } from '../../core/layout/underWater';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
+import { layDeepLife } from '../ui/pixel/keri/deepLife';
 import { DOCKS_WAY } from '../ui/pixel/keri/docksPicture';
 import type { Lamp } from '../ui/pixel/keri/fireLight';
 import { PAN } from '../ui/pixel/keri/hutFairy';
@@ -276,6 +278,18 @@ const PLAZA_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.plaza.ready>>>
   gulls: { n: 4, span: 3, box: { x: 60, y: 52, w: 270, h: 46 } },
 };
 
+/** Down into the water beside the statue (ft_1_19): no sky and no wind; everything that moves is drawn live over the still picture. */
+const UNDER_WATER_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['under-water']['ready']>>> = {
+  pictures: PAINTED['under-water'],
+  living: SCENE_LIVING['under-water']!,
+  view: underWaterView,
+  horizon: 1,
+  way: -1,
+  leastClouds: 0,
+  layers: () => [],
+  live: ({ still }, look) => [{ x: 0, y: 0, ...UNDER_WATER_FINE, draw: (time, out) => layDeepLife(out, still, look.phase, time) }],
+};
+
 /** Each painted place's life by its picture id (`SceneData.picture`). */
 export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   knoll: KNOLL_LIFE,
@@ -284,4 +298,5 @@ export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   'docks-hut-inside': DOCKS_HUT_INSIDE_LIFE,
   crossroads: CROSSROADS_LIFE,
   plaza: PLAZA_LIFE,
+  'under-water': UNDER_WATER_LIFE,
 };

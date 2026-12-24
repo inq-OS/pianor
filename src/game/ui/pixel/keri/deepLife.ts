@@ -1,10 +1,9 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { clamp01, smoothstep } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
-import { kelp } from './deepGrowth.ts';
+import { fish, kelp } from './deepGrowth.ts';
 import { F, of } from './deepInks.ts';
 import { DEEP_H, DEEP_W, type Point, type Put } from './deepRock.ts';
-import { fish } from './deepThings.ts';
 import { lightAt, shade, type Pool } from './deepWater.ts';
 
 /**
@@ -30,13 +29,29 @@ function net(x: number, y: number, s: number): number {
   const bend = 9 * noise2(x / 40 + 0.13 * s, y / 17, 1131), a = Math.abs(noise2((x + bend) / 23 - 0.16 * s, y / 9.5 + 0.09 * s, 1132) - 0.5), b = Math.abs(noise2((x - bend) / 31 + 0.12 * s, y / 12 - 0.1 * s, 1133) - 0.5);
   return Math.max(smoothstep(0.055, 0.012, a), 0.8 * smoothstep(0.045, 0.01, b));
 }
-function playOfLight(out: Uint8Array, still: DeepStill, play: number, s: number): void {
-  const { x: mx, y: my, wide, high } = still.pool;
+/** The places of a still picture the light can play on, and how strongly each takes it: worked out once, since every look asks. */
+const lit = new WeakMap<DeepStill, { at: Uint32Array; takes: Float32Array }>();
+function litPlaces(still: DeepStill): { at: Uint32Array; takes: Float32Array } {
+  const known = lit.get(still);
+  if (known) return known;
+  const { x: mx, y: my, wide, high } = still.pool, at: number[] = [], takes: number[] = [];
   for (let y = Math.max(0, Math.floor(my - high)); y < Math.min(DEEP_H, my + high); y++) for (let x = Math.max(0, Math.floor(mx - wide)); x < Math.min(DEEP_W, mx + wide); x++) {
-    const i = y * DEEP_W + x, p = PLACES.get(out[i]!);
-    if (still.near[i] === 1 || !p || p[1] < 0.4 * p[0].length) continue;
-    const lift = Math.round(play * 2.3 * net(x, y, s) * smoothstep(0.05, 0.4, lightAt(still.pool, x, y)));
-    if (lift > 0) out[i] = p[0][Math.min(p[0].length - 1, p[1] + lift)]!;
+    const i = y * DEEP_W + x, p = PLACES.get(still.pixels[i]!), take = smoothstep(0.05, 0.4, lightAt(still.pool, x, y));
+    // a place that takes less than this never comes up to a whole tone
+    if (still.near[i] === 1 || !p || p[1] < 0.4 * p[0].length || take < 0.22) continue;
+    at.push(i); takes.push(take);
+  }
+  const found = { at: Uint32Array.from(at), takes: Float32Array.from(takes) };
+  lit.set(still, found);
+  return found;
+}
+function playOfLight(out: Uint8Array, still: DeepStill, play: number, s: number): void {
+  const { at, takes } = litPlaces(still);
+  for (let n = 0; n < at.length; n++) {
+    const i = at[n]!, lift = Math.round(play * 2.3 * net(i % DEEP_W, Math.floor(i / DEEP_W), s) * takes[n]!);
+    if (lift < 1) continue;
+    const p = PLACES.get(out[i]!)!;
+    out[i] = p[0][Math.min(p[0].length - 1, p[1] + lift)]!;
   }
 }
 
@@ -76,9 +91,9 @@ export function layDeepLife(out: Uint8Array, still: DeepStill, phase: SkyPhase, 
   const s = t / 1000, hour = HOURS[phase];
   const hidden = (x: number, y: number): boolean => { const i = Math.round(x), j = Math.round(y); return i < 0 || j < 0 || i >= DEEP_W || j >= DEEP_H || still.near[j * DEEP_W + i] === 1; };
   const put: Put = (x, y, c) => { if (!hidden(x, y)) out[Math.round(y) * DEEP_W + Math.round(x)] = c; };
+  playOfLight(out, still, hour.play, s);
   // the kelp leans with the swell, its foot still
   for (const [x, tall, k] of [[112, 62, 1], [96, 78, 2], [122, 40, 3]] as const) kelp((a, b, c) => put(a + Math.round(6 * clamp01((74 - b) / tall) ** 1.4 * Math.sin(s * 0.8 + k - (74 - b) / 34)), b, c), x, 74, tall, k, 0.13);
-  playOfLight(out, still, hour.play, s);
   breath(put, t);
   // on the far half of its way the school swims behind the boulder
   const behind = Math.sin(s / 7) < 0.1, lost = (x: number, y: number): boolean => hidden(x, y) || (behind && still.near[Math.round(y) * DEEP_W + Math.round(x)] === 2);

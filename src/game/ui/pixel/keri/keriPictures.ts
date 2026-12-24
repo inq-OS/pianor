@@ -1,6 +1,7 @@
 import pictures from 'virtual:keri-pictures';
 import { loadedOnce } from '../pack';
 import { unpackCrossroads } from './crossroadsPack';
+import { unpackDeep } from './deepPack';
 import { unpackDocks } from './docksPack';
 import { unpackHut, unpackHutOutside } from './hutPack';
 import { unpackKnoll } from './knollPack';
@@ -23,5 +24,6 @@ export const PAINTED = {
   'docks-hut-inside': loadedOnce(pictures['docks-hut-inside'], unpackHut),
   crossroads: loadedOnce(pictures.crossroads, unpackCrossroads),
   plaza: loadedOnce(pictures.plaza, unpackPlaza),
+  'under-water': loadedOnce(pictures['under-water'], unpackDeep),
   lantern: loadedOnce(pictures.lantern, unpackLantern),
 };

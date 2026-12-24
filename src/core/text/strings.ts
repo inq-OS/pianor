@@ -36,6 +36,8 @@ export const strings = {
   'map.scene.knoll': 'Grassy knoll',
   'map.scene.crossroads': 'Crossroads',
   'map.scene.plaza': 'Village plaza',
+  'map.scene.pier': 'The pier',
+  'map.scene.under-water': 'Under the water',
   'map.scene.docks': 'The jetty',
   'map.scene.docks-hut': 'The thatched hut',
   'map.scene.docks-hut-inside': 'Inside the hut',

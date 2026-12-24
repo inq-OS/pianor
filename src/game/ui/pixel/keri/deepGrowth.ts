@@ -109,3 +109,12 @@ export function kelp(put: Put, x: number, y: number, tall: number, seed: number,
     }
   }
 }
+
+/** A fish seen from its side, blunt head to forked tail; `g` 1 swims right. */
+export function fish(put: Put, x: number, y: number, long: number, g: number, tone: number): void {
+  for (let i = 0; i <= long; i++) {
+    const f = i / long, w = f < 0.76 ? long * 0.19 * Math.sin(Math.PI * Math.min(1, 0.12 + f * 1.13)) ** 0.8 : long * 0.62 * (f - 0.76);
+    for (let j = -Math.round(w); j <= Math.round(w); j++) if (!(f > 0.92 && Math.abs(j) < 1)) put(x - g * i, y + j, of(F.reef, clamp01(j < -w * 0.3 ? tone * 0.42 : j < w * 0.4 ? tone : tone * 0.8)));
+  }
+  put(x - g * Math.max(1, Math.round(long * 0.14)), y - (long > 11 ? 1 : 0), of(F.reef, 0));
+}
