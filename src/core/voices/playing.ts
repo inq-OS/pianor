@@ -60,7 +60,7 @@ export function playsAs({ pace, firm }: Pick<Manner, 'pace' | 'firm'>, { keepsTi
         ...n,
         startMs: when(n.startMs),
         endMs: when(n.endMs),
-        // an accent stays as much louder than its neighbours as it was
+        // an accent stays the louder one, by less where a firm player nears the loudest there is
         velocity: Math.min(127, Math.max(1, Math.round((n.velocity * loudness(n)) / PLAYBACK_VELOCITY))),
       })),
       lengthMs: when(length),

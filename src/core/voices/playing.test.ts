@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartWith } from '../../../tests/helpers/charts';
+import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { playbackLengthMs, playbackNotes, type Chart } from '../chart';
 import { playsAs, playsPlainly } from './index.ts';
 
@@ -59,6 +59,17 @@ describe('a character playing written music by its nature (ft_1_82.AC14)', () =>
     expect(notes[5]!.velocity).toBeGreaterThan(notes[4]!.velocity);
     expect(notes[5]!.velocity).toBeGreaterThan(notes[6]!.velocity + 5);
     expect(notes[6]!.endMs - notes[6]!.startMs).toBeLessThan(0.7 * (notes[3]!.endMs - notes[3]!.startMs));
+  });
+
+  it('asks a question of one bar in order, with a grace note before it and an accent the loudest even from the firmest', () => {
+    const plain = chartWith([0, 1, 2, 3].map((beat) => ({ tick: beat * 480, dur: 480, midi: 60 + beat })), { graces: [graceAt(0, 59)] });
+    const one = { ...plain, notes: plain.notes.map((n, i) => (i === 1 ? { ...n, articulations: ['accent' as const] } : n)) };
+    const { notes, lengthMs } = playsAs({ pace: 0, firm: 1 })(one);
+    expect(notes.map((n) => n.midi)).toEqual([59, 60, 61, 62, 63]);
+    expect(notes[0]!.startMs).toBeLessThan(0);
+    for (const [i, n] of notes.entries()) expect(n.startMs).toBeLessThan(notes[i + 1]?.startMs ?? lengthMs);
+    expect(Math.max(...notes.map((n) => n.velocity))).toBe(notes[2]!.velocity);
+    expect(notes[2]!.velocity).toBeGreaterThan(notes[1]!.velocity);
   });
 
   it('gives a pick-up no weight of a first beat', () => {
