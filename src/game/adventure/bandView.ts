@@ -256,7 +256,6 @@ export class BandView {
     const { chart, place: { area }, door, staff } = this.input;
     overlayCatcher(this.scene, (o) => this.add(o), area, door, () => this.goOn());
     this.staff = staff(chart);
-    this.staff.view.followPlayhead(true);
     this.counted = null;
     this.showJudged();
     // "…" until the count-in; then which time round it is, the next one from the last bar on; at the end the notes that came in time

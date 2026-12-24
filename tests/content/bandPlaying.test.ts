@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { octaveFor, playedPart } from '../../src/core/band/playing';
 import { playbackLengthMs, playbackNotes } from '../../src/core/chart';
+import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
+import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
 import { BAND_DIR, checkBandTune, listBandTunes } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
@@ -31,5 +33,19 @@ describe('a musician playing its part', () => {
     expect(octaveFor('harmonica', [60, 62, 64])).toBe(12);
     expect(octaveFor('harmonica', [67, 72, 76])).toBe(0);
     expect(octaveFor('nylon', [60, 62, 74])).toBe(0);
+  });
+});
+
+describe('the band at the staff', () => {
+  it.each(tunes)('ft_1_83.AC4 every part of %s stands on one page whatever lines the student has, so its beginning is in view when it goes round', (_, charts) => {
+    const options = { viewport: { width: 1920, height: 345 }, minStaffSpace: MIN_STAFF_SPACE, maxStaffSpace: MAX_STAFF_SPACE };
+    for (const [id, chart] of charts) {
+      for (const lines of [1, 2, 4, 'all'] as const) {
+        for (const barsPerLine of ['auto', 2, 4] as const) {
+          const { fits, pageCount } = layoutOnOnePage(chart, options, { lines, barsPerLine });
+          expect({ fits, pageCount }, `${id} ${lines} lines ${barsPerLine} bars`).toEqual({ fits: true, pageCount: 1 });
+        }
+      }
+    }
   });
 });

@@ -382,14 +382,18 @@ export class AdventureScene extends PixelScene {
     const visit = this.talkVisit;
     void this.worldRead.then(async () => {
       if (visit === this.talkVisit && this.helped && this.sys.isActive()) await this.thankedBy(this.helped);
+      // the scene may have been opened anew meanwhile: what it was opened for is that visit's own
+      if (visit !== this.talkVisit) return;
       this.helped = null;
       const { bandBack } = this;
       // the night of an evening may not be loaded yet, and nobody stands in a picture that is not there
       if (bandBack?.evening) await this.life.pictures.load('night').catch(() => null);
-      if (visit === this.talkVisit && bandBack && !this.bandTold && this.sys.isActive()) {
+      if (visit !== this.talkVisit) return;
+      if (bandBack && !this.bandTold && this.sys.isActive()) {
         const { character, evening } = bandBack;
         if (!evening || !this.openEvening(character, 'evening')) await this.talkTo(character);
       }
+      if (visit !== this.talkVisit) return;
       this.bandTold = true;
       void this.askOnShoulder(visit);
     });
