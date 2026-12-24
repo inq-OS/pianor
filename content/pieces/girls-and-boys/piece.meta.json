@@ -4,8 +4,8 @@
   "titles": {
     "et": "Tüdrukud ja poisid"
   },
-  "level": 5,
-  "status": "draft",
+  "level": 6,
+  "status": "approved",
   "hands": [
     "LH"
   ],
@@ -18,7 +18,7 @@
       ]
     },
     {
-      "name": "The moon is bright",
+      "name": "Leave your supper",
       "bars": [
         5,
         8

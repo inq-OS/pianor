@@ -5,27 +5,27 @@
     "et": "Keldritrepp"
   },
   "level": 5,
-  "status": "draft",
+  "status": "approved",
   "hands": [
     "LH"
   ],
   "phrases": [
     {
-      "name": "Down one flight",
+      "name": "Up one flight",
       "bars": [
         1,
         4
       ]
     },
     {
-      "name": "And the next",
+      "name": "And down",
       "bars": [
         5,
         8
       ]
     },
     {
-      "name": "An echo",
+      "name": "A call",
       "bars": [
         9,
         12

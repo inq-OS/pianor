@@ -6,6 +6,6 @@ Q:1/4=63
 K:Am
 % Slow and low: a long note, a short one, then on. Each curve is one breath.
 V:LH clef=bass
-!p!!3!(A,3 B, C2) | B,2 G,4 | (!1!A,3 G, F,2) | E,6 |
-(!3!F,3 G, A,2) | G,2 !4!E,4 | D,2 E,2 F,2 | E,6 |
-!f!(!4!A,3 !3!B, C2) | D2 B,4 | !p!C2 A,2 ^G,2 | A,6 |]
+!p!!3!(A,3 B, C2 | B,2 G,4) | (!1!A,3 G, F,2 | E,6) |
+(!3!F,3 G, A,2 | G,2 !4!E,4) | (D,2 E,2 F,2 | E,6) |
+!f!(!4!A,3 !3!B, C2 | D2 B,4) | !p!(C2 A,2 ^G,2 | A,6) |]

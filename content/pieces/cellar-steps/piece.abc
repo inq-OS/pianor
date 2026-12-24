@@ -4,7 +4,7 @@ M:3/4
 L:1/8
 Q:1/4=76
 K:G
-% Two quick notes under a curve on every step of the stairs.
+% Two quick notes and a long one under a curve: up the stairs and down again.
 V:LH clef=bass
 !p!!5!(G,A, B,2) A,2 | (A,B, C2) B,2 | (DC B,2) C2 | A,6 |
 (!5!G,A, B,2) A,2 | (A,B, C2) B,2 | (DC B,2) A,2 | G,6 |
