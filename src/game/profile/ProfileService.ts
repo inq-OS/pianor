@@ -67,10 +67,10 @@ import { MAX_PLAYERS, playerNameProblem, type PlayerNameProblem } from '../../co
 import { stretch } from '../../core/difficulty';
 import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, ladderRows, type Ladder, type LadderRow } from '../../core/concepts';
-import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
+import { EAR_LADDER, HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
-const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER, HANDS_LADDER];
 /** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
 const NO_SUGGESTIONS: readonly Suggested[] = [];
 const NO_EXERCISES: readonly SuggestedExercise[] = [];

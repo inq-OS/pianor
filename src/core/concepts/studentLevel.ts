@@ -5,7 +5,7 @@
  * for the ear ladder the ear trainer's notes and intervals (`ear:60`, `ear:up7`). And how a piece's pay weighs its
  * demand against the level (`gapFactor`, d356, ft_0_10.AC12). Pure: no DOM, no engine.
  *
- * AX-3 provisional: every number of `LEVEL_RISE` and `GAP_RULE`; the record keeps no clef, so a level that adds a note on
+ * AX-3 provisional: a level of the hands ladder hardly any piece asks is passed over (`seldomAsked`); every number of `LEVEL_RISE` and `GAP_RULE`; the record keeps no clef, so a level that adds a note on
  * the other staff (a MIDI key already met) is passed by the key's answers (TODO(R3) in core_22: the clef in the item key).
  */
 import { median } from '../median.ts';
@@ -138,12 +138,30 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   return fastEnough(record, added, known);
 }
 
-/** The level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. */
+/**
+ * Whether a level of the hands ladder may be passed over: its new thing is asked too seldom to be judged (the hands by turns
+ * stand in one piece in ten, a few places each) and is not mostly missed. On every other ladder no level is.
+ */
+function seldomAsked(ladder: Ladder, record: PracticeRecord, level: number): boolean {
+  if (ladder.kind !== 'hands') return false;
+  const added = addedItems(ladder, level);
+  return added.reduce((sum, item) => sum + answersOf(record, item), 0) < LEVEL_RISE.newAnswers && !added.some((item) => mostlyMissed(record, item));
+}
+
+/**
+ * The level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. On the
+ * hands ladder one level hardly any piece asks is passed over where the level after it passes, never two in a row: a right
+ * hand alone that plays two notes at once is still a right hand alone.
+ */
 export function riseLevel(ladder: Ladder, record: PracticeRecord, from: number, ladders: readonly Ladder[] = []): number {
   const top = Math.max(0, ...ladder.levels.map((l) => l.level));
+  const passes = (level: number) => level <= top && passesLevel(ladder, record, level, ladders);
   let level = Math.max(0, from);
-  while (level < top && passesLevel(ladder, record, level + 1, ladders)) level += 1;
-  return level;
+  for (;;) {
+    if (passes(level + 1)) level += 1;
+    else if (seldomAsked(ladder, record, level + 1) && passes(level + 2)) level += 2;
+    else return level;
+  }
 }
 
 export const GAP_RULE = {
