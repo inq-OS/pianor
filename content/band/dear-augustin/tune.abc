@@ -1,0 +1,54 @@
+X:1
+T:O Dear Augustin
+M:3/4
+L:1/8
+Q:1/4=132
+K:C
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+g3 a gf | e2 c2 c2 | d2 G2 G2 | e2 c2 c2 |
+g3 a gf | e2 c2 c2 | d2 G2 G2 | c6 |
+d2 G2 G2 | e2 c2 c2 | d2 G2 G2 | e2 c2 c2 |
+g3 a gf | e2 c2 c2 | d2 G2 G2 | c6 |]
+V:tune-full
+g3 a gf | ef ec c2 | de dG G2 | ef ec c2 |
+g3 a gf | ef ec c2 | dc BA G2 | c4 c2 |
+d2 GA G2 | e2 cd c2 | d2 GA G2 | e2 cd ef |
+g3 a gf | ef ec c2 | dc BA G2 | c4 c2 |]
+V:second
+C2 E2 G2 | G4 E2 | F4 D2 | E4 C2 |
+C2 E2 G2 | G4 E2 | F4 D2 | E2 D2 E2 |
+F2 F2 D2 | E2 E2 G2 | F2 F2 D2 | E4 C2 |
+C2 E2 G2 | G4 E2 | F4 D2 | E6 |]
+V:second-full
+e3 f ed | c2 G2 E2 | F2 D2 F2 | G2 E2 G2 |
+e3 f ed | c2 GF E2 | F2 FE D2 | EF G2 E2 |
+F2 DE F2 | G2 EF G2 | F2 DE F2 | G2 E2 G2 |
+e3 f ed | c2 GF E2 | F2 FE D2 | E2 G2 E2 |]
+V:chords
+[E,G,C]6 | [E,G,C]6 | [D,F,B,]6 | [E,G,C]6 |
+[E,G,C]6 | [E,G,C]6 | [D,F,B,]6 | [E,G,C]6 |
+[D,F,B,]6 | [E,G,C]6 | [D,F,B,]6 | [E,G,C]6 |
+[E,G,C]6 | [E,G,C]6 | [D,F,B,]6 | [E,G,C]6 |]
+V:chords-full
+z2 [E,G,C]2 [E,G,C]2 | z2 [E,G,C]2 [E,G,C]2 | z2 [D,F,B,]2 [D,F,B,]2 | z2 [E,G,C]2 [E,G,C]2 |
+z2 [E,G,C]2 [E,G,C]2 | z2 [E,G,C]2 [E,G,C]2 | z2 [D,F,B,]2 [D,F,B,]2 | z2 [E,G,C]2 [E,G,C]2 |
+z2 [D,F,B,]2 [D,F,B,]2 | z2 [E,G,C]2 [E,G,C]2 | z2 [D,F,B,]2 [D,F,B,]2 | z2 [E,G,C]2 [E,G,C]2 |
+z2 [E,G,C]2 [E,G,C]2 | z2 [E,G,C]2 [E,G,C]2 | z2 [D,F,B,]2 [D,F,B,]2 | z2 [E,G,C]2 [E,G,C]2 |]
+V:bass
+C,6 | E,6 | G,,6 | C,6 |
+C,6 | E,6 | G,,4 B,,2 | C,4 G,,2 |
+G,,6 | C,6 | G,,6 | C,4 G,,2 |
+C,6 | E,6 | G,,4 B,,2 | C,4 C,2 |]
+V:bass-full
+C,2 G,,2 C,2 | E,2 G,,2 E,2 | D,2 B,,2 G,,2 | C,2 E,2 G,,2 |
+C,2 G,,2 C,2 | E,2 G,,2 C,2 | G,,2 B,,2 D,2 | C,2 G,,2 C,2 |
+G,,2 D,2 B,,2 | E,2 G,,2 E,2 | D,2 B,,2 G,,2 | C,2 E,2 G,,2 |
+C,2 G,,2 C,2 | E,2 G,,2 C,2 | G,,2 B,,2 D,2 | C,2 G,,2 C,2 |]

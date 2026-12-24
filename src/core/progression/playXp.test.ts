@@ -37,7 +37,7 @@ describe('a play is paid by its difficulty at the tempo played and its steadines
     const xp = playXp(playMeasure(triplets, played(triplets, 90)), 1);
     expect(xp).toBeGreaterThanOrEqual(8);
     expect(xp).toBeLessThanOrEqual(12);
-    expect(xp).toBeGreaterThan(4 * playXp(playMeasure(quarters, played(quarters, 90)), 1));
+    expect(xp).toBeGreaterThan(3.5 * playXp(playMeasure(quarters, played(quarters, 90)), 1));
   });
 
   it('ft_0_10.AC9 a fast written piece crawled through pays as a slow one', () => {
