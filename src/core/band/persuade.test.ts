@@ -28,6 +28,10 @@ describe('winning a musician', () => {
     expect(persuasion(him, met(['fisherman-1']), '2000-01-02', plays({}), true)).toEqual({ stage: 'part' });
   });
 
+  it('ft_1_83.AC1 each asks for its own kind of music first', () => {
+    expect(persuasion({ ...him, asks: 'dance' }, met(['fisherman-1']), '2000-01-02', plays({}))).toEqual({ stage: 'dance' });
+  });
+
   it('ft_1_83.AC1 a part begun and left is the one it speaks of, the one of the later day where both were', () => {
     const world = hauled(PERSUADE_RULES.rounds), begun = (lastOn: string): PartPlay => ({ ...NEVER, lastOn });
     expect(persuasion(him, world, '2000-01-05', plays({ 'shanty-second': begun('2000-01-03') }))).toEqual({ stage: 'begun', job: 'second' });
