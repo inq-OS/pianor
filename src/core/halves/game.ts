@@ -6,7 +6,7 @@
  */
 import { PPQ } from '../chart/index.ts';
 import type { HalfHeld } from './held.ts';
-import { pageNotes, soundOf, TURN_BAR, type PageNote, type TurnGame, type TurnRound, type TurnTune } from '../turns/index.ts';
+import { inLeftHand, OCTAVE, pageNotes, soundOf, TURN_BAR, type PageNote, type TurnGame, type TurnRest, type TurnRound, type TurnTune } from '../turns/index.ts';
 
 export interface HalvesStep {
   readonly id: string;
@@ -14,6 +14,8 @@ export interface HalvesStep {
   readonly every: 'half-bar' | 'beat';
   /** Where the halves meet, the other's notes are written too. */
   readonly whole: boolean;
+  /** The other half is the left hand's, from the bass staff, and at last the student plays both alone. */
+  readonly hands?: 2;
 }
 
 /** From the easiest. The names are kept in the round log. */
@@ -21,11 +23,12 @@ export const HALVES_STEPS: readonly HalvesStep[] = [
   { id: 'half-bars', every: 'half-bar', whole: true },
   { id: 'beats', every: 'beat', whole: true },
   { id: 'own-part', every: 'beat', whole: false },
+  { id: 'two-hands', every: 'half-bar', whole: true, hands: 2 },
 ];
 
 /** `AX-3 provisional:` bars of a coin, the coins that hold a half (of 8) and that make the tune whole (of 12), the first pace, how strongly the other plays. */
 export const HALVES_RULES = { coinBars: 2, holds: 5, toMoveOn: 8, pace: 60, loud: { with: 56, other: 74 } } as const;
-const BARS = 8, OCTAVE = 7;
+const BARS = 8;
 
 /** The names of its two kinds of round in the round log (core_24 rule 6). */
 export const FIRST_HALF = 'first-half', TWO_HALVES = 'two-halves';
@@ -66,18 +69,23 @@ export function firstHalfGame(tune: TurnTune, step: HalvesStep): TurnGame {
   };
 }
 
-/** Both halves, with the character who knows the other: the student has the first half, then the other one, then all of it with the character an octave lower. */
+/**
+ * Both halves, with the character who knows the other: the student has the first half, then the other one, then all of it with
+ * the character an octave lower. In two hands the other half is the left hand's, both staves have their rests, and the whole is the student's alone.
+ */
 export function twoHalvesGame(tune: TurnTune, step: HalvesStep): TurnGame {
-  const notes = pageNotes(tune), halves = halvesOf(notes, step);
-  // a part read alone has its rests
-  const rests = step.whole ? [] : [0, 1].flatMap((part) => restsOf(notes.filter((_, i) => halves[i] === part), BARS).map((rest) => ({ ...rest, part })));
+  const all = pageNotes(tune), halves = halvesOf(all, step), two = step.hands === 2;
+  const notes = two ? all.map((n, i) => (halves[i] === 1 ? inLeftHand([n])[0]! : n)) : all;
+  // a part read alone has its rests, and so has a hand
+  const rests: TurnRest[] = step.whole && !two ? [] : [0, 1].flatMap((part) => restsOf(notes.filter((_, i) => halves[i] === part), BARS).map((rest) => ({ ...rest, ...(two ? part === 1 && { left: true as const } : { part }) })));
   const part = (mine: 0 | 1): TurnRound => ({
     page: 'tune', notes, bars: BARS, rests, part: mine, whose: (i) => (halves[i] === mine ? null : 0),
     others: soundOf(notes.filter((_, i) => halves[i] !== mine)), whoSounds: () => 0, loud: HALVES_RULES.loud.other,
   });
+  const together = { page: 'tune', notes, bars: BARS, rests, whose: () => null } as const;
   return {
     kind: TWO_HALVES, step: step.id, coinBars: HALVES_RULES.coinBars, toMoveOn: HALVES_RULES.toMoveOn, pace: HALVES_RULES.pace, guided: true, whole: step.whole, ember: false, lead: 'beat',
-    rounds: [part(0), part(1), { page: 'tune', notes, bars: BARS, rests, whose: () => null, others: soundOf(notes, OCTAVE), whoSounds: () => 0, loud: HALVES_RULES.loud.with }],
+    rounds: [part(0), part(1), two ? { ...together, ...NOBODY } : { ...together, others: soundOf(notes, OCTAVE), whoSounds: () => 0, loud: HALVES_RULES.loud.with }],
   };
 }
 
@@ -106,10 +114,11 @@ export function heldHalf(rounds: readonly Kept[]): HeldHalf | null {
   return tune && step ? { by: last.by, tune, text: last.asked, step } : null;
 }
 
-/** The step to ask now: the first, and one further after each tune made whole with enough coins; no round moves back. */
-export function halvesStepAfter(rounds: readonly Kept[]): HalvesStep {
+/** The step to ask now: the first, and one further after each tune made whole with enough coins; no round moves back. The one for `twoHands` waits until the student plays by turns in both. */
+export function halvesStepAfter(rounds: readonly Kept[], twoHands = false): HalvesStep {
   const done = rounds.filter((r) => r.kind === TWO_HALVES && r.counted).map((r) => HALVES_STEPS.findIndex((s) => s.id === r.step));
-  return HALVES_STEPS[Math.min(HALVES_STEPS.length - 1, Math.max(-1, ...done) + 1)]!;
+  const steps = HALVES_STEPS.filter((s) => twoHands || s.hands === undefined);
+  return steps[Math.min(steps.length - 1, Math.max(-1, ...done) + 1)]!;
 }
 
 /** The half carried now as `character` sees it. */

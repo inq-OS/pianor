@@ -1,6 +1,7 @@
 import type { KeyValueStore } from '../../core/progression';
 import { DRUMS, NO_PIANOS, parsePianoSetups, PIANO_SETUPS_KEY, pianoKey, serializePianoSetups, withPiano, type PianoSetup, type PianoSetups } from '../../core/piano/pianoSetup';
 import type { AttachedPiano, PianoSetupDesk, Unsubscribe } from '../keyboard';
+import { PIANO_SHIFT } from '../../core/piano/shiftWatch';
 import { PIANO_KEYS } from '../../core/piano/standIn';
 import { PIANO_DELAY } from '../../core/transport/latency';
 import { Emitter } from '../emitter';
@@ -65,10 +66,16 @@ export class PianoSetupRecord implements PianoSetupDesk {
     this.changes.emit();
   }
 
+  /** The piano used now: what was noticed of its Transpose (rule 9) goes with it. */
+  private usedKey: string | null = null;
+
   /** The attached piano's delay comes off its keys (core_01) and its size says which keys there are (rule 7); another piano's never do. */
   private usePiano(): void {
     const port = this.keyboard?.port();
     const setup = port ? this.setups.pianos[pianoKey(port)] : undefined;
+    const key = port ? pianoKey(port) : null;
+    if (key !== this.usedKey) PIANO_SHIFT.reset();
+    this.usedKey = key;
     const delay = setup?.delay;
     PIANO_KEYS.now = setup ? { low: setup.low, high: setup.high } : null;
     PIANO_DELAY.keyboardClick = delay?.click === 'piano' ? delay.lateMs : null;

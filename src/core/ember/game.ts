@@ -5,7 +5,7 @@
  */
 import { tuneInSteps, type RoundTune, type TuneRequest } from '../boatround/index.ts';
 import type { Random } from '../random.ts';
-import { pageNotes, soundOf, TURN_BAR, type TurnGame, type TurnRound } from '../turns/index.ts';
+import { inLeftHand, OCTAVE, pageNotes, soundOf, TURN_BAR, type TurnGame, type TurnRound } from '../turns/index.ts';
 
 /** How much the student is told. */
 export interface EmberStep {
@@ -51,25 +51,30 @@ export const isStudents = (bar: number, round: number): boolean => (bar + round)
 /** Which of the characters by the fire plays a bar that is not the student's: by turns. */
 export const whoPlays = (bar: number, round: number, characters: number): number => Math.floor((bar + round) / TURN + round) % characters;
 
-/** The game for a tune, with so many characters by the fire: its rounds, then the last bar over and over, all together. */
-export function emberGame(tune: RoundTune, step: EmberStep, characters: number): TurnGame {
-  const page = pageNotes(tune);
-  const rounds = Array.from({ length: EMBER_RULES.rounds }, (_, round): TurnRound => ({
-    page: 'tune', notes: page, bars: EMBER_BARS, loud: EMBER_RULES.loud.alone,
-    whose: (note) => (isStudents(page[note]!.bar, round) ? null : whoPlays(page[note]!.bar, round, characters)),
-    others: soundOf(page.filter((n) => !isStudents(n.bar, round))),
-    whoSounds: (bar) => (isStudents(bar, round) ? null : whoPlays(bar, round, characters)),
-  }));
-  const from = (EMBER_BARS - 1) * TURN_BAR, last = page.filter((n) => n.tick >= from);
+/**
+ * The game for a tune, with so many characters by the fire: its rounds, then the last bar over and over, all together. `left`:
+ * the later half of the rounds and the end are the left hand's, from the bass staff. Somebody else ends the round before and
+ * begins the one after, so there are two bars to change hands in; and in either hand every bar is played as often.
+ */
+export function emberGame(tune: RoundTune, step: EmberStep, characters: number, left = false): TurnGame {
+  const right = pageNotes(tune), lower = left ? inLeftHand(right) : right;
+  const rounds = Array.from({ length: EMBER_RULES.rounds }, (_, round): TurnRound => {
+    const later = left && round >= EMBER_RULES.rounds / 2, page = later ? lower : right;
+    return {
+      page: later ? 'left' : 'tune', notes: page, bars: EMBER_BARS, loud: EMBER_RULES.loud.alone,
+      whose: (note) => (isStudents(page[note]!.bar, round) ? null : whoPlays(page[note]!.bar, round, characters)),
+      others: soundOf(page.filter((n) => !isStudents(n.bar, round))),
+      whoSounds: (bar) => (isStudents(bar, round) ? null : whoPlays(bar, round, characters)),
+    };
+  });
+  const from = (EMBER_BARS - 1) * TURN_BAR, last = lower.filter((n) => n.tick >= from);
   const end = Array.from({ length: EMBER_RULES.together }, (_, k) => last.map((n) => ({ ...n, tick: n.tick - from + k * TURN_BAR, bar: k }))).flat();
   rounds.push({
-    page: 'end', notes: end, bars: EMBER_RULES.together, loud: EMBER_RULES.loud.together, whose: () => null, others: soundOf(end, OCTAVE),
+    page: 'end', notes: end, bars: EMBER_RULES.together, loud: EMBER_RULES.loud.together, whose: () => null, others: soundOf(end, left ? -OCTAVE : OCTAVE),
     whoSounds: (bar) => whoPlays(bar, EMBER_RULES.rounds, characters),
   });
   return { kind: EMBER, step: step.id, rounds, coinBars: EMBER_BARS, toMoveOn: EMBER_RULES.toMoveOn, pace: EMBER_RULES.pace, guided: step.ember, whole: step.page === 'whole', ember: step.ember, lead: 'bar' };
 }
-/** In white keys. */
-const OCTAVE = 7;
 
 /** The ember after a bar of the student's: a clean one feeds it, one with something amiss dims it, but it never goes out. */
 export const glowAfter = (glow: number, clean: boolean): number => Math.min(EMBER_RULES.glow.most, Math.max(EMBER_RULES.glow.least, glow + (clean ? 1 : -1)));
