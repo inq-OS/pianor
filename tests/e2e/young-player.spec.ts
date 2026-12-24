@@ -535,7 +535,9 @@ test.describe('young player (ft_1_61)', () => {
         await profiles.saveCurriculum(profiles.profile.id, { ...now!, young: { lightAfterS: 5, stage: 'row', hear: false, hand: 'left' } });
         (window.__game.scene.getScene('colourRow') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('colourRow', { song: id });
       }, song);
-      await expect.poll(() => rowView(page, (v) => (v.rowView && !('staff' in v.rowView.layout) ? v.kiurShown?.pointsAt ?? null : null))).toBeGreaterThanOrEqual(48);
+      // a song has turns, the mix has none: the screen before is not read by mistake
+      await expect.poll(() => rowView(page, (v) => (v.rowView && !('staff' in v.rowView.layout) && v.kiurShown?.pointsAt ? (v.turn ? 'song' : 'mix') : null))).toBe(song ? 'song' : 'mix');
+      expect(await rowView(page, (v) => v.kiurShown!.pointsAt!)).toBeGreaterThanOrEqual(48);
       expect(await rowView(page, (v) => v.kiurShown!.pointsAt!)).toBeLessThan(60);
       expect(await handShown()).toBe(true);
     }

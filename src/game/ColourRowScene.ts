@@ -258,7 +258,7 @@ export class ColourRowScene extends PixelScene {
     const layout = this.placeDots(at, room);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
     this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}) }, sheet);
-    if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height });
+    if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, 'row');
     this.showRow(now);
     // Kiur stands on the awaited bubble in place of the arrow and hops on as each is played; at the end, on the last one
     const place = layout.dots[at.dot - layout.first];

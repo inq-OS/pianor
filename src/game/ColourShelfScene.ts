@@ -250,7 +250,7 @@ export class ColourShelfScene extends PixelScene {
       this.card(g, i, area, lifted, card === 'mix' ? MIX_PICTURE : songPicture(card.picture), mark, card === 'mix' ? t('young.shelf.mix') : this.title(card), () => this.open(i));
     });
     if (this.pages.length > 1) this.card(g, SHELF_KEYS.length, area, this.lifted === SHELF_TURN, TURN_PICTURE, null, t('young.shelf.turn'), () => this.turn());
-    if (this.hand === 'left') this.keep(leftHandSign(this, wall));
+    if (this.hand === 'left') this.keep(leftHandSign(this, wall, 'shelf'));
     this.ring = this.keep(this.add.graphics());
     this.placeKiur(area);
   }
