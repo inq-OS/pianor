@@ -5,7 +5,7 @@
  * for the ear ladder the ear trainer's notes and intervals (`ear:60`, `ear:up7`). And how a piece's pay weighs its
  * demand against the level (`gapFactor`, d356, ft_0_10.AC12). Pure: no DOM, no engine.
  *
- * AX-3 provisional: every number of `LEVEL_RISE` and `GAP_RULE`; the record keeps no clef, so a level that adds a note on
+ * AX-3 provisional: a level of the hands ladder hardly any piece asks is passed over (`seldomAsked`); every number of `LEVEL_RISE` and `GAP_RULE`; the record keeps no clef, so a level that adds a note on
  * the other staff (a MIDI key already met) is passed by the key's answers (TODO(R3) in core_22: the clef in the item key).
  */
 import { median } from '../median.ts';
@@ -54,15 +54,15 @@ export function itemDemand(ladder: Ladder, item: string): number | null {
   return null;
 }
 
-/** Asked and right at the first try, over the given items, on the given days. */
-function count(record: PracticeRecord, items: ReadonlySet<string>, days: ReadonlySet<string>): { asked: number; right: number; days: Set<string> } {
+/** Asked and right at the first try, over the given items, on the given days (null: every day). */
+function count(record: PracticeRecord, items: ReadonlySet<string>, days: ReadonlySet<string> | null): { asked: number; right: number; days: Set<string> } {
   let asked = 0, right = 0;
   const seen = new Set<string>();
   for (const item of items) {
     const stat = record.items[item];
     if (!stat) continue;
     for (const [day, [n, missed]] of Object.entries(stat.days)) {
-      if (!days.has(day) || n === 0) continue;
+      if ((days && !days.has(day)) || n === 0) continue;
       asked += n;
       right += Math.max(0, n - missed);
       seen.add(day);
@@ -138,12 +138,34 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
   return fastEnough(record, added, known);
 }
 
-/** The level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. */
+/**
+ * Whether a level of the hands ladder is asked too seldom to be judged: the hands by turns stand in one piece in ten, a few
+ * places each. A level that passes by itself has the answers. On every other ladder no level is.
+ */
+export const seldomAsked = (ladder: Ladder, record: PracticeRecord, level: number): boolean =>
+  ladder.kind === 'hands' && count(record, new Set(addedItems(ladder, level)), null).asked < LEVEL_RISE.newAnswers;
+
+/** Whether such a level may be passed over: its few answers are right too, one slip allowed. */
+function mayPassOver(ladder: Ladder, record: PracticeRecord, level: number): boolean {
+  if (!seldomAsked(ladder, record, level)) return false;
+  const { asked, right } = count(record, new Set(addedItems(ladder, level)), null);
+  return asked - right <= Math.max(1, (1 - LEVEL_RISE.newFirstTry) * asked) && right >= LEVEL_RISE.itemFirstTry * asked;
+}
+
+/**
+ * The level after the record: from `from` up, one level at a time while the next one passes; never lower than `from`. On the
+ * hands ladder one level hardly any piece asks is passed over where the level after it passes, never two in a row: a right
+ * hand alone that plays two notes at once is still a right hand alone.
+ */
 export function riseLevel(ladder: Ladder, record: PracticeRecord, from: number, ladders: readonly Ladder[] = []): number {
   const top = Math.max(0, ...ladder.levels.map((l) => l.level));
+  const passes = (level: number) => level <= top && passesLevel(ladder, record, level, ladders);
   let level = Math.max(0, from);
-  while (level < top && passesLevel(ladder, record, level + 1, ladders)) level += 1;
-  return level;
+  for (;;) {
+    if (passes(level + 1)) level += 1;
+    else if (mayPassOver(ladder, record, level + 1) && passes(level + 2)) level += 2;
+    else return level;
+  }
 }
 
 export const GAP_RULE = {

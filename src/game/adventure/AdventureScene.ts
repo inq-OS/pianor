@@ -80,6 +80,7 @@ import { madeQuestionsHere } from './madeQuestions';
 import { LAST_WORD_RULES, roundOf, songRequest, stepAfter } from '../../core/lastword';
 import { LastWordView } from './lastWordView';
 import { SongMaker } from './songMaker';
+import { companyOf } from '../../core/templates';
 import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
 import { bandStaff, tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
@@ -2122,7 +2123,7 @@ export class AdventureScene extends PixelScene {
     const ladder = GENERATOR_LADDERS.find((l) => l.id === concept?.ladder);
     if (!concept || !ladder || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
     const voice = CHARACTERS.get(visitor)?.voice;
-    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: profiles.ladderLevels };
+    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
   }
 
   /** The day's warm-up with a concept character (ft_1_52 rule 4); none after today's first answered exchange, or while Kiur shows the exchange. */

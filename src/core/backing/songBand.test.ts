@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import { JOBS, jobsWithout, type BandScore } from '../band/score';
 import { sliceChart, unrollRepeats, type Chart } from '../chart';
+import { chordText } from './chordNames';
 import { toKey } from './edit';
 import { songBacking } from './songBacking';
-import { bandScore, songBand, type PlayedOf } from './songBand';
+import { bandScore, songBand, songChords, type PlayedOf } from './songBand';
+import type { BackingTrack } from './track';
 
 const whole = (chart: Chart, loops = false): PlayedOf => {
   const play = unrollRepeats(chart);
@@ -12,6 +14,34 @@ const whole = (chart: Chart, loops = false): PlayedOf => {
 };
 const inBar = (score: BandScore, played: PlayedOf, bar: number) => score.filter((n) => n.tick >= played.bars[bar]!.startTick && n.tick < played.bars[bar]!.endTick);
 const TWINKLE = 'V:RH\nc c g g | a a g2 | f f e e | d d c2 |]\nV:LH\nC4 | F,2 C2 | F,2 C2 | G,2 C2 |]';
+
+describe('the chords of a song along its page (ft_1_81 rule 19)', () => {
+  const names = (chart: Chart, kept: BackingTrack | null = null) => {
+    const { key, chords } = songChords(chart, kept)!;
+    return chords.map((c) => `${c.tick}:${chordText(key, c.chord, 'B')}${c.sure ? '' : '?'}`);
+  };
+
+  it('ft_1_81.AC19 written chords stand on their beats, after a pick-up too, and are sure', () => {
+    expect(names({ ...chartFromAbc(TWINKLE), chords: 'C | F C | F C | G7:3 C:1' })).toEqual(['0:C', '1920:F', '2880:C', '3840:F', '4800:C', '5760:G7', '7200:C']);
+    const waltz = chartFromAbc('G | c2 e c | g3 e | d2 B G | c3 |]');
+    const full = waltz.bars[1]!.startTick;
+    expect(names({ ...waltz, chords: 'C | C | G7 | C' })[0]).toBe(`${full}:C`);
+  });
+
+  it('ft_1_81.AC19 a chord read from the notes is a guess where the reading is unsure, one the player set never', () => {
+    const chart = chartFromAbc('c d e f | g a b c | d c B A | c4 |]');
+    const own = songBacking(chart)!;
+    const guesses = songChords(chart, null)!.chords.filter((c) => !c.sure);
+    expect(guesses.length).toBeGreaterThan(0);
+    const { fifths, mode } = own.track;
+    const set = { ...own.track, fifths, mode, sections: own.track.sections.map((s) => ({ ...s, bars: s.bars.split(' | ').map(() => 'iiø7').join(' | ') })) };
+    expect(songChords(chart, set)!.chords.every((c) => c.sure)).toBe(true);
+  });
+
+  it('ft_1_81.AC19 a piece that has no backing has none', () => {
+    expect(songChords(chartFromAbc('C D E F |\nM:3/4\nC D E |]'), null)).toBeNull();
+  });
+});
 
 describe('the band under a song (ft_1_81 rule 16)', () => {
   it('ft_1_81.AC15 plays the song\'s chords in the bars of the piece, inside them', () => {
