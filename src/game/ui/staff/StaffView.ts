@@ -1949,6 +1949,14 @@ export class StaffView {
   private hatScale = 1;
   private nod: Phaser.Time.TimerEvent | null = null;
 
+  /** Labels stand over the staves (a lesson's marks): the upper staff's arrow would stand on them, so its cursor is the box alone. */
+  setLabelled(on: boolean): void {
+    if (this.labelled === on) return;
+    this.labelled = on;
+    this.drawNotes();
+  }
+  private labelled = false;
+
   /** The cursor's box fill and arrow in their own colours (the note the visitor plays), or the theme's with null. */
   setCursorInk(ink: { box: number; arrow: number } | null): void {
     this.cursorInk = ink;
@@ -2178,7 +2186,7 @@ export class StaffView {
       const color = this.noteColor(slot);
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
-        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : 'arrow');
+        this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : this.labelled && layout.systems[n.system]!.staves[n.staff]!.arrow.direction === 'down' ? 'none' : 'arrow');
       }
       g.lineStyle(this.lineWidth(), theme.ink, 1);
       for (const ledger of n.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);

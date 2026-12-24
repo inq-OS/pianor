@@ -3,8 +3,8 @@
  * of them each strike holds. The keys of a chord may go down in any order: a key that is not the first one awaited is brought
  * forward, so what is played is always the front of the list. Pure: no DOM, no engine. Never saved.
  */
-import type { Spelling } from '../chart/pitch';
 import type { LessonItem } from './lesson';
+import { KEY_RANGE } from './parts';
 
 /** The places of `count` notes by strike, a chord's together; with no `chords`, or ones that do not add up, each note alone. */
 export function strikesOf(count: number, chords?: readonly number[]): number[][] {
@@ -29,31 +29,53 @@ const moved = <T>(list: readonly T[], from: number, to: number): T[] => {
   return out;
 };
 
+/** Whether what is asked begins with the note shown, struck alone (a scale's tonic, a figure's first note, not a chord's root): it is one note, drawn once. */
+export const startsShown = ({ shown, answer, chords }: Pick<LessonItem, 'shown' | 'answer' | 'chords'>): boolean => (chords?.[0] ?? 1) === 1 && answer[0] === shown[0];
+
 /** The notes as they are written, whatever order a chord's keys were struck in: each strike from its lowest up. */
 export function asWritten(notes: readonly number[], chords?: readonly number[]): number[] {
   return strikesOf(notes.length, chords).flatMap((strike) => strike.map((i) => notes[i]!).sort((a, b) => a - b));
 }
 
-const OCTAVES = [0, 1, -1] as const;
+/** `AX-3 provisional:` the lowest key of a slash chord's right hand (G3). */
+const OVER_BASS_FROM = 55;
+/** Every octave of a key on the keyboard. */
+const octavesOf = (key: number): number[] => Array.from({ length: 11 }, (_, i) => (key % 12) + 12 * i).filter((midi) => midi >= KEY_RANGE.low && midi <= KEY_RANGE.high);
+
+/** Whether a chord's keys, its bass first when it is a slash chord, stand as the item lets them turn. */
+function mayStand(keys: readonly number[], turns: LessonItem['turns'], low: number): boolean {
+  // a slash chord's bass is a hand of its own: any octave under the chord
+  const over = turns === 'overBass' ? keys.slice(1) : keys, lowest = Math.min(...over);
+  if (Math.max(...over) - lowest >= 12) return false;
+  if (turns === 'overBass') return keys[0]! < lowest && lowest >= OVER_BASS_FROM;
+  return turns === 'anywhere' || (turns === 'overRoot' ? lowest === low : lowest >= low);
+}
 
 /**
- * The chord struck now turned to an inversion that holds `midi` and every key of it struck so far, all within an octave and none
- * under the shown note, the item's other chords as they are; the one that moves the fewest notes, or null when there is none.
+ * The chord struck now turned to a voicing that holds `midi` and every key of it struck so far, whichever of its notes each
+ * turns out to be (the C of Am/C may be the bass or the chord's own), the item's other chords as they are; the one that keeps
+ * the most keys and moves the others least, or null when there is none.
  */
 function turnedTo(item: LessonItem, played: number, midi: number): LessonItem | null {
-  const low = item.shown[0]!, now = strikesOf(item.answer.length, item.chords).find((strike) => strike.includes(played)) ?? [];
+  const now = strikesOf(item.answer.length, item.chords).find((strike) => strike.includes(played)) ?? [];
+  const before = now.filter((i) => i < played).map((i) => item.answer[i]!), struck = [...before, midi];
+  if (before.includes(midi)) return null;
+  // the notes from the lowest up: a slash chord's bass comes first
+  const notes = [...now].sort((a, b) => item.answer[a]! - item.answer[b]!);
   let ways: (readonly number[])[] = [[]];
-  for (let i = 0; i < item.answer.length; i++) ways = ways.flatMap((way) => (i < played || !now.includes(i) ? [0] : OCTAVES).map((by) => [...way, by]));
-  const moves = (way: readonly number[]) => way.filter((by) => by !== 0).length;
-  const [best] = ways.filter((way) => {
-    const keys = item.answer.map((key, i) => key + 12 * way[i]!);
-    const struck = now.map((i) => keys[i]!);
-    return struck.some((key, i) => key === midi && now[i]! >= played) && (item.turns === 'overRoot' ? Math.min(...struck) === low : Math.min(...struck) >= low) && Math.max(...struck) - Math.min(...struck) < 12;
-  }).sort((a, b) => moves(a) - moves(b));
+  for (const i of notes) ways = ways.flatMap((way) => octavesOf(item.answer[i]!).map((key) => [...way, key]));
+  const moves = (way: readonly number[]) => way.reduce((sum, key, i) => sum + (key === item.answer[notes[i]!] ? 0 : 100 + Math.abs(key - item.answer[notes[i]!]!)), 0);
+  const [best] = ways.filter((way) => struck.every((key) => way.includes(key)) && mayStand(way, item.turns, item.shown[0]!)).sort((a, b) => moves(a) - moves(b));
   if (!best) return null;
+  // the keys struck keep their places, the others follow
+  const order = [...struck.map((key) => best.indexOf(key)), ...best.flatMap((key, i) => (struck.includes(key) ? [] : [i]))];
+  const placed = <T>(list: readonly T[], at: (from: number, key: number) => T): T[] => list.map((value, i) => (now.includes(i) ? at(notes[order[now.indexOf(i)]!]!, best[order[now.indexOf(i)]!]!) : value));
   const { spelled } = item;
-  const shift = (note: Spelling, i: number): Spelling => ({ ...note, octave: note.octave + best[i]! });
-  return { ...item, answer: item.answer.map((key, i) => key + 12 * best[i]!), ...(spelled ? { spelled: { ...spelled, answer: spelled.answer.map(shift) } } : {}) };
+  return {
+    ...item,
+    answer: placed(item.answer, (_, key) => key),
+    ...(spelled ? { spelled: { ...spelled, answer: placed(spelled.answer, (from, key) => ({ ...spelled.answer[from]!, octave: spelled.answer[from]!.octave + (key - item.answer[from]!) / 12 })) } } : {}),
+  };
 }
 
 /** The item once `midi` is struck as its next key, or null when that key is not awaited: a chord's later key comes to the front, and a chord that may turn takes the inversion the key belongs to. */

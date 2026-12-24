@@ -1,6 +1,6 @@
 # A solo joined from phrases
 
-How a character could improvise over a beat by joining phrases from a library: what real solos do, a trial of ours, and what readers made of it. Read it before changing the saxophone or building the border guard's jazz ([ft_1_82](../features/ft_1_82-characters-hum.md) slice 4), a partner who trades bars ([ft_1_81](../features/ft_1_81-backing-tracks.md)) or any music that makes itself up over chords in time. **Built from it:** the saxophone over the backing tracks (`src/core/solo/`, ft_1_81 rule 20), whose engine is the trial's; in the scenes and in the student's band nothing of it is heard yet. The trial's clips are in the project's files, `phrase-map/`. The sources are in the [research library](research-library.md), "Solos joined from phrases".
+How a character could improvise over a beat by joining phrases from a library: what real solos do, a trial of ours, and what readers made of it. Read it before changing the saxophone or building the border guard's jazz ([ft_1_82](../features/ft_1_82-characters-hum.md) slice 4), a partner who trades bars ([ft_1_81](../features/ft_1_81-backing-tracks.md)) or any music that makes itself up over chords in time. **Built from it:** the saxophone over the backing tracks (`src/core/solo/`, ft_1_81 rule 20), whose engine is the trial's; and the lines the border guard makes up in the quiet music of a scene (`src/core/voices/jazz.ts`, ft_1_82 rule 18); in the student's band nothing of it is heard yet. The trial's clips are in the project's files, `phrase-map/`. The sources are in the [research library](research-library.md), "Solos joined from phrases".
 
 **How sure it is.** The measures are counted from written-out solos. The marks come from reviewer agents who read notes and heard nothing. Nobody has judged the clips by ear.
 
@@ -79,7 +79,7 @@ Three rounds before, on progressions of our own, while the engine was being mend
 
 ## 5. What comes next
 
-- Next for the border guard: his part in the student's band and on the island (ft_1_82 slice 4, ft_1_83).
+- Next for the border guard: his part in the student's band (ft_1_83).
 - Another style is another library: a manouche one needs its own cells and measures, and no free set of manouche solos was found.
 - In the repository only phrases we write, or ones free in both the United States and the European Union (d365).
 - NEEDS-HUMAN: listen to the four clips and say whether the joined ones please, and whether the three skills can be heard.

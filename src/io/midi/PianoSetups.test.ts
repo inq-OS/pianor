@@ -61,6 +61,20 @@ describe('the pianos set up on this computer', () => {
     expect(profileOfSetup(same, EZ220_PROFILE)).toEqual(EZ220_PROFILE);
   });
 
+  it('ft_1_90 rule 13: the end keys are those found in the setup, an EZ-220 by its name, and nobody\'s guess', async () => {
+    const keysOf = async (port: PortName | null, setup?: PianoSetup) => {
+      const record = new PianoSetupRecord();
+      record.follow(played(port).keyboard);
+      await record.load(new MemoryStore());
+      if (setup) await record.save(record.attached()!.key, setup);
+      return record.keys();
+    };
+    expect(await keysOf({ name: 'Digital Keyboard', manufacturer: 'Yamaha Corp.' })).toEqual({ low: 36, high: 96 });
+    expect(await keysOf(SYNTH, SETUP)).toEqual({ low: 21, high: 108 });
+    expect(await keysOf(SYNTH)).toBeNull();
+    expect(await keysOf(null)).toBeNull();
+  });
+
   it('ft_1_89.AC4 a piano that gave no sound gets no notes and no click by itself', () => {
     expect(profileOfSetup({ ...SETUP, light: null, sound: null, drums: false }, EZ220_PROFILE)).toMatchObject({ lightsKeys: false, light: null, drumChannel: null, autoSound: false, voice: null });
   });
