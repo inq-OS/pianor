@@ -324,6 +324,28 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC12 the twelve-bar blues turns its page with the cursor and asks a bar by its number, and a slash chord is asked on both staves', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      await press(page, 60); // a key ends the show
+    };
+    const texts = () => sceneTexts(page, 'lesson');
+    const numerals = async () => (await texts()).filter((text) => /^(I|IV|V)$/.test(text));
+    await open('twelve-bar-blues');
+    await expect.poll(numerals).toEqual(['I', 'I', 'I', 'I', 'IV', 'IV', 'I', 'I']);
+    for (let bar = 0; bar < 8; bar++) for (const midi of (await run(page)).current!.answer.slice(3 * bar, 3 * bar + 3)) await press(page, midi);
+    await expect.poll(numerals).toEqual(['V', 'IV', 'I', 'I']);
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(async () => (await texts()).find((text) => /^[A-G]♭? blues: bar ([1345678]|9|10|11)$/.test(text))).toBeTruthy();
+    await open('slash-chords');
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(async () => (await texts()).find((text) => /^[A-G]m?\/[A-G]♯?$/.test(text))).toBeTruthy();
+    expect(await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { staff: { layout: { systems: { staves: unknown[] }[] } } }).staff.layout.systems[0]!.staves.length)).toBe(2);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });

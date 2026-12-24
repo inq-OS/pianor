@@ -4,7 +4,8 @@ import littleSteps from '../fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../helpers/charts';
 import { chartSchema, sliceChart } from '../../src/core/chart';
 import { defaultLaneLook } from '../../src/core/layout/beatLane';
-import type { NoteJudged, PieceResult } from '../../src/core/judge';
+import type { NoteEvent, NoteJudged, PieceResult } from '../../src/core/judge';
+import { PIANO_SHIFT } from '../../src/core/piano/shiftWatch';
 import { PIANO_KEYS } from '../../src/core/piano/standIn';
 import { composePerformance } from '../../src/io/mock/performance';
 import { ScriptedKeyboard } from '../../src/io/mock/ScriptedKeyboard';
@@ -32,6 +33,8 @@ class FakeStaff {
   durationMarks: { bands: unknown[]; ghosts: unknown[] }[] = [];
   standIns: readonly number[] = [];
   setStandIns(octaves: readonly number[]) { this.standIns = octaves; }
+  pianoShiftShown = 0;
+  setPianoShift(semitones: number) { this.pianoShiftShown = semitones; }
   setDurationMarks(marks: { bands: unknown[]; ghosts: unknown[] }) { this.durationMarks.push(marks); }
   handShifts: ReadonlyMap<number, 'up' | 'down'>[] = [];
   setHandShifts(shifts: ReadonlyMap<number, 'up' | 'down'>) { this.handShifts.push(shifts); }
@@ -179,6 +182,38 @@ describe('PlaySession', () => {
       expect(views.at(-1)!.standIns).toEqual([1, 0, -1]);
     } finally {
       PIANO_KEYS.now = null;
+    }
+  });
+
+  it('ft_1_89.AC11 a piano on Transpose is shown on the staff, also on the next one drawn; not to a quest that asks for other keys, nor through the microphone', () => {
+    const shiftShown = (options: { asWritten?: boolean }, source: string) => {
+      PIANO_SHIFT.reset();
+      const keys: ((event: NoteEvent) => void)[] = [];
+      const keyboard = { id: 'k', getStatus: () => ({ state: 'connected' as const, name: null }), onStatus: () => () => undefined, dispose: () => undefined, onNote: (l: (event: NoteEvent) => void) => { keys.push(l); return () => undefined; } };
+      const session = new PlaySession(fakeScene().scene, { chart, keyboard, ...options, callbacks: { onJudged: () => undefined, onCompleted: () => undefined } });
+      session.drawStaff(area, prefs);
+      let timeMs = 0;
+      const press = (midi: number) => {
+        timeMs += 600;
+        for (const l of keys) l({ kind: 'on', midi, velocity: 80, timeMs, source });
+        for (const l of keys) l({ kind: 'off', midi, velocity: 0, timeMs: timeMs + 100, source });
+      };
+      for (const note of chart.notes.slice(0, 5)) { press(note.midi + 1); press(note.midi); }
+      const shown = views.at(-1)!.pianoShiftShown;
+      session.drawStaff(area, prefs);
+      expect(views.at(-1)!.pianoShiftShown).toBe(shown);
+      // the piano goes while the staff stays: the next key takes the sign away
+      PIANO_SHIFT.reset();
+      press(chart.notes[5]!.midi);
+      expect(views.at(-1)!.pianoShiftShown).toBe(0);
+      return shown;
+    };
+    try {
+      expect(shiftShown({}, 'midi')).toBe(1);
+      expect(shiftShown({ asWritten: true }, 'midi')).toBe(0);
+      expect(shiftShown({}, 'microphone')).toBe(0);
+    } finally {
+      PIANO_SHIFT.reset();
     }
   });
 
