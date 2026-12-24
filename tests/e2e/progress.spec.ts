@@ -19,17 +19,13 @@ async function finish(page: Page, title: string, midis: number[]): Promise<void>
 }
 
 
-/**
- * The piece's level is written on its card only when the title's line has room for it (ft_1_12 TODO), and which cards have room
- * changes with the page a piece falls on. So a level that is written must be the right one, and the record always holds it.
- */
+/** The played piece's level stands on its card, whichever page of the book the card is on. */
 async function levelOnCard(page: Page): Promise<void> {
-  const seen = await page.evaluate(() => {
+  const written = await page.evaluate(() => {
     const menu = window.__game.scene.getScene('menu') as unknown as { root: { list: { name: string; text?: string }[] } };
-    return { written: menu.root.list.filter((o) => o.name === 'pieceLevel').map((o) => o.text), level: window.__game.registry.get('context').profiles.recordFor('little-steps').level.level as number };
+    return menu.root.list.filter((o) => o.name === 'pieceLevel').map((o) => o.text);
   });
-  expect(seen.level).toBe(2);
-  expect(['', 'Level 2']).toContain(seen.written.join());
+  expect(written).toEqual(['Level 2']);
 }
 
 test.describe('earning XP and levels', () => {
