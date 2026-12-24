@@ -102,4 +102,16 @@ describe('Kiur points at the key (ft_1_61.AC14)', () => {
     expect(sceneXOfPage(150, { left: 50, width: 480 }, 960)).toBe(200);
     expect(sceneXOfPage(150, { left: 50, width: 0 }, 960)).toBe(0);
   });
+
+  it('ft_1_61.AC24 in a song with two notes at once the second bubble hangs under the first, touching it, and all fits with Kiur\'s room over it', () => {
+    const area = { x: 70, y: 100, width: 1760, height: 660 };
+    for (const count of [3, 5, 8]) {
+      const { dots, radius, lineY, markY } = colourRowLayout(count, 0, area, undefined, Array.from({ length: count }, (_, i) => i === 1));
+      expect(dots.map((d) => d.y)).toEqual(dots.map(() => lineY));
+      expect(dots.map((d) => d.under)).toEqual(dots.map((_, i) => (i === 1 ? lineY + 2 * radius : undefined)));
+      expect(lineY - 2.2 * radius).toBeGreaterThan(area.y);
+      // a pair's tick goes one bubble lower
+      expect(markY + 2.5 * radius).toBeLessThan(area.y + area.height * 0.9);
+    }
+  });
 });

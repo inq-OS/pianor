@@ -10,7 +10,7 @@ import { Random } from '../random';
 import { alongWay, wayLength } from '../world/ways';
 import { distance, type WorldPoint } from '../world/world';
 import { groundWay, sizeAt, placesInstead, walkedPlaces } from './ground';
-import type { SceneData, StandingPlace } from './scene';
+import type { SceneData, Seat, StandingPlace } from './scene';
 
 export const STROLL = {
   /** Fine pixels a second at life size: the painted step (14 pixels each, two in 0.75 s) covers this much ground. */
@@ -31,7 +31,7 @@ export const STROLL = {
 export type Seen = 'side' | 'toward' | 'away';
 
 /** Where a figure is and how it looks there. */
-export interface Stance { readonly x: number; readonly y: number; readonly scale: number; readonly facing: Facing; readonly seen: Seen; readonly walking: boolean; /** It sits here. */ readonly seat?: NonNullable<StandingPlace['seat']> }
+export interface Stance { readonly x: number; readonly y: number; readonly scale: number; readonly facing: Facing; readonly seen: Seen; readonly walking: boolean; /** What it sits on, resting on a place with a seat. */ readonly seat?: Seat }
 
 interface Walk { readonly way: readonly WorldPoint[]; readonly long: number; /** Null when it leaves. */ readonly to: StandingPlace | null; gone: number }
 
@@ -121,7 +121,7 @@ export class SceneWalkers {
     const walker = this.walkers.get(id);
     if (!walker) return null;
     const { place, walk, look: { facing, seen } } = walker;
-    if (!walk || !this.scene.ground) return { x: place.x, y: place.y, scale: place.scale ?? 1, facing: place.facing, seen: 'side', walking: false, ...(place.seat ? { seat: place.seat } : {}) };
+    if (!walk || !this.scene.ground) return { x: place.x, y: place.y, scale: place.scale ?? 1, facing: place.facing, seen: 'side', walking: false, ...(place.seat && { seat: place.seat }) };
     const { at } = alongWay(walk.way, walk.gone);
     return { x: Math.round(at.x), y: Math.round(at.y), scale: sizeAt(this.scene.ground, at.y), facing, seen, walking: true };
   }

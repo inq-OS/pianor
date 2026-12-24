@@ -47,6 +47,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Ear levels | `content/trainer/ear-levels.json` | 1 | `earLevelsSchema` in `src/core/trainer/earLevels.ts` | none yet | none yet |
 | Songs of the colour row | `content/young/songs.json` | 1 | `songsFileSchema` in `src/core/young/songs.ts` | none yet | none yet |
 | Backing progressions | `content/backing/progressions.json` | 1 | `progressionsSchema` in `src/core/backing/track.ts` | none yet | none yet |
+| Solo phrases | `content/solo/jazz-cells.json` | 1 | `cellsSchema` in `src/core/solo/cells.ts` | none yet | none yet |
 | Backing track | the player's profile (`backings`) | 1 | `backingTrackSchema` in `src/core/backing/track.ts` | none yet | none yet |
 | Band tune meta | `content/band/*/tune.meta.json` | 1 | `bandTuneMetaSchema` in `src/core/band/tune.ts` | none yet | none yet |
 | Band musicians | `content/band/musicians.json` | 1 | `musiciansSchema` in `src/core/band/persuade.ts` | none yet | none yet |

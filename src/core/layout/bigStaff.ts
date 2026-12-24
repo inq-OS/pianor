@@ -5,7 +5,7 @@
  */
 import { ledgerLinePositions, midiToSpelling, naturalAtPosition, staffPosition, type Clef } from '../chart/pitch';
 import type { Letter } from '../young/colours';
-import type { RowDot } from '../young/rowTunes';
+import { rowNotes, type RowDot } from '../young/rowTunes';
 import { noteCells, onLine, rowPage, type ColourRowLayout, type Stripes } from './colourRow';
 import { COLOUR_STAFF } from './colourStaff';
 
@@ -45,15 +45,21 @@ export function bigStaffLayout(
   const yOf = (position: number): number => area.y + area.height / 2 + ((high + low) / 2 - position / 2) * space;
   const start = area.x + BIG_STAFF.clef * space;
   const radius = COLOUR_STAFF.bubble * space;
-  const places = onLine(cells, stripes !== undefined, start, area.x + area.width - start, radius).map((place, i) => ({ ...place, y: yOf(positionOf(page[i]!, clef)) }));
-  const tinted = tint === false ? [] : tint === 'all' ? Array.from({ length: COLOUR_STAFF.highest - COLOUR_STAFF.lowest + 1 }, (_, i) => COLOUR_STAFF.lowest + i) : [...new Set(dots.map((dot) => positionOf(dot, clef)))].sort((a, b) => a - b);
+  const places = onLine(cells, stripes !== undefined, start, area.x + area.width - start, radius).map((place, i) => {
+    const y = yOf(positionOf(page[i]!, clef));
+    const second = page[i]!.under;
+    if (!second) return { ...place, y };
+    const under = yOf(positionOf(second, clef));
+    return { ...place, y, under, r: Math.min(radius, (under - y) / 2) };
+  });
+  const tinted = tint === false ? [] : tint === 'all' ? Array.from({ length: COLOUR_STAFF.highest - COLOUR_STAFF.lowest + 1 }, (_, i) => COLOUR_STAFF.lowest + i) : [...new Set(rowNotes(dots).map((note) => positionOf(note, clef)))].sort((a, b) => a - b);
   return {
     radius, first, count, dots: places, lineY: yOf(4), left: area.x, right: area.x + area.width, markY: yOf(Math.min(0, range.low)) + radius + space * 0.45,
     staff: {
       space, left: area.x, right: area.x + area.width, lines: [0, 2, 4, 6, 8].map(yOf),
       // as on the practice staff: the treble's loop round the G line, the bass's from the top line
       clef: { kind: clef, x: area.x + 0.35 * space, y: yOf(8) - (clef === 'treble' ? 1.5 * space : 0) },
-      ledgers: page.flatMap((dot, i) => ledgerLinePositions(positionOf(dot, clef)).map((p) => ({ x1: places[i]!.x - space * 1.05, x2: places[i]!.x + space * 1.05, y: yOf(p) }))),
+      ledgers: page.flatMap((dot, i) => [...new Set(rowNotes([dot]).flatMap((note) => ledgerLinePositions(positionOf(note, clef))))].map((p) => ({ x1: places[i]!.x - space * 1.05, x2: places[i]!.x + space * 1.05, y: yOf(p) }))),
       bands: tinted.map((position) => {
         const height = (position % 2 === 0 ? COLOUR_STAFF.lineBand : 1 - COLOUR_STAFF.lineBand) * space;
         return { top: yOf(position) - height / 2, height, letter: naturalAtPosition(position, clef).step };
@@ -63,7 +69,7 @@ export function bigStaffLayout(
 }
 
 /** What a song (or a tune) needs of the staff: its lowest and highest place, so its phrases all stand on the same staff. */
-export function staffNeeds(dots: readonly Pick<RowDot, 'midi'>[], clef: Clef): { low: number; high: number } {
-  const positions = dots.map((dot) => positionOf(dot, clef));
+export function staffNeeds(dots: readonly RowDot[], clef: Clef): { low: number; high: number } {
+  const positions = rowNotes(dots).map((dot) => positionOf(dot, clef));
   return { low: Math.min(...positions), high: Math.max(...positions) };
 }

@@ -100,6 +100,8 @@ export class KeyboardPiano {
     this.channel = profile.soundChannel;
     this.sounding.clear();
     if (!output) return;
+    // a cable pulled while the keyboard stayed on: what rang then never heard its release
+    this.send([CONTROL | this.channel, CC_ALL_NOTES_OFF, 0]);
     if (profile.voice) {
       this.send([CONTROL | this.channel, CC_BANK_MSB, profile.voice.msb]);
       this.send([CONTROL | this.channel, CC_BANK_LSB, profile.voice.lsb]);

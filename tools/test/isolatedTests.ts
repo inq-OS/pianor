@@ -6,6 +6,7 @@
  * equal to the files that do.
  */
 export const ISOLATED_TESTS = [
+  'src/core/solo/saxLead.test.ts',
   'src/game/errandTakeover.test.ts',
   'src/game/pieceCatalogue.test.ts',
   'tests/practice/play-session.test.ts',

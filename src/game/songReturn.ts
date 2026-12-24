@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { startScene } from './scenes';
+import type { Rests } from '../core/band/rounds';
 import type { Seats } from '../core/band/seats';
 import type { SongData } from './SongScene';
 
@@ -7,6 +8,8 @@ import type { SongData } from './SongScene';
 export interface BandReturn {
   readonly bandTune: string;
   readonly seats: Seats;
+  /** The rounds in which a job rests; none left out. */
+  readonly rests?: Rests;
   /** The student sent the musicians out on the practice screen; kept with the way back, so it holds through its details and results. */
   readonly out?: boolean;
 }

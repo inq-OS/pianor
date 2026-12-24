@@ -3,29 +3,29 @@
   "id": "ties",
   "version": 1,
   "topic": "C6",
-  "needs": ["C4"],
-  "encompasses": [{"from": "C6", "to": "C2", "weight": 0.5}, {"from": "C6", "to": "C4", "weight": 0.5}],
+  "needs": ["C4", "C8"],
+  "encompasses": [{"from": "C6", "to": "C8", "weight": 0.25}, {"from": "C6", "to": "C2", "weight": 0.5}, {"from": "C6", "to": "C4", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 | 4 4~ 4 4 | 4. 8 2 | 4~ 8 8 2"}
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 2 4 | 4 4~ 4 4 | 4. 8 2 | 4~ 8 8 2 | 4 4 4 4~ + 4 4 2"}
     ] },
     { "kind": "copy", "blocks": [
       { "type": "task" }
     ] },
     { "kind": "pitfall", "blocks": [
-      {"type": "staff", "notes": [71, 71], "marks": [], "rhythm": "2~ 4 4"},
+      {"type": "staff", "notes": [71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 2~ + 4 4 2"},
       { "type": "task", "reason": "length" }
     ] },
     { "kind": "try", "blocks": [
-      { "type": "task", "items": {"kind": "rhythm", "bars": ["2~ 4 4", "4 4~ 4 4", "4 4~ 2", "4~ 8 8 2", "4~ 8 8 4 4", "2 4~ 8 8"]} }
+      { "type": "task", "items": {"kind": "rhythm", "bars": ["4 4~ 4 4", "4 4~ 2", "4~ 8 8 2", "2 4~ 8 8", "4 4 2~ + 4 4 2", "2 4 4~ + 4 4 2"]} }
     ] },
     { "kind": "playAlong", "blocks": [
       { "type": "say", "text": "lessons.line.playAlong" },
-      {"type": "staff", "notes": [60, 62, 64, 65, 64, 62, 64, 65, 64, 62, 60], "marks": [], "rhythm": "4 4 4~ 4 | 4~ 8 8 2 | 4 4 4 4 | 1"},
+      {"type": "staff", "notes": [60, 62, 64, 65, 64, 62, 64, 65, 64, 62, 60], "marks": [], "rhythm": "4 4 2~ + 4 8 8 2 | 4 4 2~ + 4 4 2"},
       { "type": "task" }
     ] },
     { "kind": "check", "blocks": [
-      { "type": "task", "items": {"kind": "rhythm", "bars": ["2~ 4 4", "4 4~ 4 4", "4 4~ 2", "4~ 8 8 2", "4~ 8 8 4 4", "2 4~ 8 8"]}, "count": 5 }
+      { "type": "task", "items": {"kind": "rhythm", "bars": ["4 4~ 4 4", "4 4~ 2", "4~ 8 8 2", "2 4~ 8 8", "4 4 2~ + 4 4 2", "2 4 4~ + 4 4 2"]}, "count": 5 }
     ] }
   ]
 }

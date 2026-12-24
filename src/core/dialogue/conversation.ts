@@ -62,6 +62,10 @@ export type Condition =
   | { readonly ails: AilmentPicture }
   /** Which half of a tune the student carries (ft_1_88): none, this character's own, or the other one's. */
   | { readonly half: HalfHeld }
+  /** A tune the character taught has not been played for some days (ft_1_22.AC17). */
+  | { readonly tuneMissed: boolean }
+  /** The student comes back from playing it: every note right the first time, or not. */
+  | { readonly tunePlayed: 'whole' | 'slips' }
   /** Where the student stands with the character as a musician of their band (ft_1_83), see `BandMoment`. */
   | { readonly band: BandMoment }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
@@ -85,6 +89,8 @@ export type Effect =
   | { readonly halves: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
+  /** The tune the character taught, played whole from the staff (ft_1_22.AC17). */
+  | { readonly playTune: true }
   /** What wins the character for the student's band (ft_1_83): the rounds of its beat or of the chords under its dance, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
   | { readonly band: Asking | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' }
   /** The teacher's check-up (ft_1_27). */
@@ -109,6 +115,8 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ helped: z.boolean() }),
     z.strictObject({ ails: ailmentPictureSchema }),
     z.strictObject({ half: z.enum(HALF_HELD) }),
+    z.strictObject({ tuneMissed: z.boolean() }),
+    z.strictObject({ tunePlayed: z.enum(['whole', 'slips']) }),
     z.strictObject({ band: z.enum(BAND_MOMENTS) }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
@@ -128,6 +136,7 @@ const effectSchema = z.union([
   z.strictObject({ ember: z.literal(true) }),
   z.strictObject({ halves: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
+  z.strictObject({ playTune: z.literal(true) }),
   z.strictObject({ band: z.enum([...ASKINGS, ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening']) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),

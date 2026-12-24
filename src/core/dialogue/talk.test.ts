@@ -418,6 +418,32 @@ describe('The fisherman under a grey sky (ft_1_73)', async () => {
   });
 });
 
+describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
+  const talks = await Promise.all((['puuvaim', 'fisherman'] as const).map(async (id) => ({ id, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
+  const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1'] });
+
+  it('ft_1_22.AC17 missing a tune it asks first; playing it opens the piano, something else is its menu, and missing none it says nothing of it', () => {
+    for (const { id, conv } of talks) {
+      const asks = startTalk(conv, { ...knows(id), tuneMissed: 'both-hands' })!;
+      expect(asks).toMatchObject({ node: 'tune', line: `talk.${id}.tuneAgain` });
+      expect(continueTalk(conv, asks, 0)!.outcome).toEqual({ playTune: true });
+      expect(continueTalk(conv, asks, 1)!.node).toBe('menu');
+      expect(startTalk(conv, knows(id))!.node).toBe('menu');
+    }
+  });
+
+  it('ft_1_22.AC17 after the play it says how many notes were right first try, and the talk ends', () => {
+    for (const { id, conv } of talks) {
+      expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 9, total: 12 } })).toMatchObject({ line: `talk.${id}.tuneSlips`, words: { right: 9, total: 12 }, end: true });
+      expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 12, total: 12 } })).toMatchObject({ line: `talk.${id}.tuneWhole`, words: { total: 12 }, end: true });
+    }
+  });
+
+  it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
+    for (const { id, conv } of talks) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
+  });
+});
+
 describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
   const fisherman = conversationSchema.parse((await import('../../../content/conversations/fisherman.json')).default);
   const known: TalkFacts = { ...facts, flags: ['met-fisherman', 'known-fisherman', 'fisherman-taught-said'], met: ['fisherman'] };
