@@ -110,6 +110,11 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
 
   it('ft_1_78.AC2 taps along with the count before the bar are free, and so is the key that starts it', () => {
     expect(tapped(bar(FOUR), { extra: [-4, -3, -2, -1] }).counts).toBe(true);
+    // the count's "and" of four too, at any tempo
+    for (const bpm of [50, 60, 90, 120]) {
+      const run = tapped(atTempo(bar(FOUR), bpm), { extra: [-1, -0.5] });
+      expect([run.counts, run.lane().length], `${bpm}`).toEqual([true, 4]);
+    }
   });
 
   it('ft_1_78.AC2 a key sent twice by the keyboard is one tap, and fingers that overlap are two', () => {
@@ -124,6 +129,32 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
     }
     run.advance(run.transport.timeOfTick(1920)! + 1);
     expect([run.counts, run.lane().length]).toEqual([true, 4]);
+  });
+
+  it.each(['read', 'play'] as const)('ft_1_78.AC2 a long note whose key bounces as it is struck is held on (%s)', (step) => {
+    const q = bar(HALVES, step), run = new RhythmRun(q), key = (kind: 'on' | 'off', midi: number, timeMs: number) => run.key({ kind, midi, timeMs, velocity: 80, source: 'usb' });
+    key('on', 48, 0);
+    q.chart.notes.forEach((n) => {
+      const at = run.transport.timeOfTick(n.tick)!;
+      key('on', n.midi, at);
+      key('off', n.midi, at + 20);
+      key('on', n.midi, at + 45);
+      key('off', n.midi, at + 1900);
+    });
+    run.advance(run.transport.timeOfTick(1920)! + 1);
+    expect([run.counts, run.marks()]).toEqual([true, ['right', 'right']]);
+  });
+
+  it('ft_1_78.AC2 the last note has its whole on-time band, and left out it is missed', () => {
+    for (const b of RHYTHM_BARS) {
+      for (const bpm of [60, 80, 120]) {
+        const q = atTempo(bar(b.id), bpm), asked = new RhythmRun(q).asked(), last = asked.length - 1, gap = (1920 - asked[last]!.from) * (60_000 / bpm / 480);
+        const held = (i: number) => (asked[i]!.to - asked[i]!.from > 480 ? 0.95 : 0.2);
+        expect(tapped(q, { late: (i) => (i === last ? null : 0) }).marks()[last], `${b.id} at ${bpm}`).toBe('missed');
+        // a sound a sixteenth before the bar's end at a quick tempo has less than the band left in the bar
+        if (gap > 150) expect(tapped(q, { late: (i) => (i === last ? 145 : 0), held }).marks()[last], `${b.id} at ${bpm}, late`).toBe('right');
+      }
+    }
   });
 
   it('ft_1_78.AC2 played with its notes, a wrong key keeps the bar from counting and says nothing of the rhythm', () => {
@@ -211,7 +242,7 @@ describe('a round (ft_1_78 rules 8 to 10)', () => {
     expect(new Set(missing)).toEqual(new Set([LEVELS[0]]));
   });
 
-  it('ft_1_78.AC5 the round pays by its level and the share right at the first try, and a round all missed still pays', () => {
+  it('ft_1_78.AC5 the round pays by its level and the bars that counted, and a round all missed still pays', () => {
     const paid = (how: Tapping, on: number) => {
       const round = new RhythmRound(RHYTHM_BARS, askOf(4));
       play(round, (at, returned) => (!returned && at < on ? how : {}));
@@ -219,8 +250,13 @@ describe('a round (ft_1_78 rules 8 to 10)', () => {
       return [answer.how, answer.share, new ExerciseSitting('2000-01-01').answer('rhythm:4', answer, null, emptyRecord()) * answer.full];
     };
     expect(paid({}, 0)).toEqual(['right', 1, 2]);
-    expect(paid({ late: () => null }, 1)).toEqual(['right', 5 / 6, expect.closeTo(2 * 5 / 6)]);
+    expect(paid({ late: () => null }, 1)).toEqual(['right', 5.5 / 6, expect.closeTo(2 * 5.5 / 6)]);
     expect(paid({ late: () => null }, 2)[0]).toBe('missed');
+    // every bar missed at the first try, right on its return; and missed both times
+    expect(paid({ late: () => null }, 6)).toEqual(['missed', 0.5, expect.closeTo(1)]);
+    const lost = new RhythmRound(RHYTHM_BARS, askOf(4));
+    play(lost, () => ({ late: () => null }));
+    expect(lost.payAnswer(false)).toMatchObject({ how: 'missed', share: 0.5 / 6 });
   });
 
   it('ft_1_78.AC5 the round leaves one record: its bars, and each press as its time and how long it was held', () => {
@@ -230,8 +266,8 @@ describe('a round (ft_1_78 rules 8 to 10)', () => {
     expect(roundSchema.safeParse({ at: '2000-01-01T10:00:00.000Z', ...logged }).success).toBe(true);
     expect([logged.kind, logged.step, logged.counted, logged.right === logged.of]).toEqual(['rhythm', '2', true, true]);
     const parts = logged.asked!.split('; ');
-    expect([parts[0], parts.length]).toEqual(['60', 7]);
-    expect(parts[1]).toMatch(/^hear \S+ 0\/\d+/u);
+    expect(parts).toHaveLength(6);
+    expect(parts[0]).toMatch(/^hear \S+@60 0\/\d+/u);
   });
 });
 

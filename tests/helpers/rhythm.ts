@@ -35,7 +35,9 @@ export function tap(run: RhythmRun, { late = () => 0, held = () => 0.9, keys, ex
     const down = at(from) + off, up = down + (at(to) - at(from)) * held(i);
     return (keys?.(i) ?? [midi]).flatMap((m, k) => [key('on', m, down + 12 * k), key('off', m, up)]);
   });
-  for (const beat of extra) events.push(key('on', 90, at(beat * 480)), key('off', 90, at(beat * 480) + 60));
+  // by the beat's own length: the transport's times end at the bar's start
+  const beatMs = at(480) - at(0), beatAt = (beat: number) => at(0) + beat * beatMs;
+  for (const beat of extra) events.push(key('on', 90, beatAt(beat)), key('off', 90, beatAt(beat) + 60));
   for (const event of events.sort((a, b) => a.timeMs - b.timeMs || (a.kind === 'off' ? -1 : 1))) run.key(event);
   run.advance(at(4 * 480) + 1);
 }
