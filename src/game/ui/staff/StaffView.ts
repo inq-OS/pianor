@@ -34,6 +34,7 @@ import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
 import type { SpotStage } from '../../../core/learn/spots';
 import type { Dynamic } from '../../../core/chart/dynamics';
 import { ACCIDENTAL_STROKES, ORNAMENT_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, QUARTER_REST_STROKE, TREBLE_CLEF_STROKE, type Pt } from './glyphs';
+import { drawOctaveTag, OCTAVE_TAG } from './octaveTag';
 import { STAFF_FONT } from './staffFont';
 import { CAP_HEIGHT, drawnText, renderMarks } from '../pixel/font';
 import { C, PALETTE } from '../pixel/palette';
@@ -238,8 +239,8 @@ const STRIPE_STEPS = 60;
 /** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on a tug's low sheet. */
 const RING = { centre: 0.45, radius: 0.95 } as const;
 
-/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
-const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
+const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, tag: OCTAVE_TAG.height, gap: 0.6, half: 1.3 };
 
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
@@ -803,7 +804,11 @@ export class StaffView {
         const side = off > 0 ? 1 : -1;
         const outside = off > 0 ? Math.max(n.y + STAND_IN.away * S, bottomLineY + STAND_IN.clear * S) : Math.min(n.y - STAND_IN.away * S, topLineY - STAND_IN.clear * S);
         const onName = n.label !== '' && Math.abs(n.labelY - outside) < STAND_IN.name * S;
-        this.drawStandIn(n.system, n.x - n.headRx, onName ? n.labelY + side * STAND_IN.name * S : outside, off);
+        const y = onName ? n.labelY + side * STAND_IN.name * S : outside;
+        // past the cursor's arrow, which stands under or over the column when the note is awaited
+        const { tipY, direction } = this.layout.systems[n.system]!.staves[n.staff]!.arrow, way = direction === 'up' ? 1 : -1;
+        const onArrow = way === side && Math.abs(y - (tipY - (way * 0.45) * S)) < (STAND_IN.tag / 2 + 0.5) * S;
+        this.drawStandIn(n.system, n.x - STAND_IN.half * S, onArrow ? tipY + way * (STAND_IN.tag / 2 + 0.2) * S : y, off);
       }
     }
     for (const o of this.standInObjects) o.object.setVisible(this.onPage(o.system));
@@ -811,15 +816,8 @@ export class StaffView {
 
   /** One octave sign in its tag, from `left` on around `y`: an instruction, so never bare as the 8 beside a wrong key is. */
   private drawStandIn(system: number, left: number, y: number, octaves: number): void {
-    const S = this.layout.staffSpace;
-    const x0 = this.origin.x + left, cy = this.origin.y + y, h = STAND_IN.tag * S, pad = 0.3 * S, a = STAND_IN.arrow * S;
-    const text = this.own(this.scene.add.text(x0 + pad, cy, String(7 * Math.abs(octaves) + 1), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.3)}px`, color: this.theme.sectionInk }).setOrigin(0, 0.5).setDepth(1));
-    const g = this.own(this.scene.add.graphics());
-    const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
-    const ax = x0 + pad + text.width + 0.25 * S + a, tip = octaves > 0 ? -a : a;
-    g.lineStyle(this.lineWidth(), ink, 1).strokeRoundedRect(x0, cy - h / 2, ax + a + pad - x0, h, 0.35 * S);
-    g.fillStyle(ink, 1).fillTriangle(ax - a, cy - tip, ax + a, cy - tip, ax, cy + tip);
-    this.standInObjects.push({ object: text, system }, { object: g, system });
+    const { text, tag } = drawOctaveTag(this.scene, this.origin.x + left, this.origin.y + y, octaves, { space: this.layout.staffSpace, ink: this.theme.sectionInk, paper: this.theme.paper, line: this.lineWidth() });
+    this.standInObjects.push({ object: this.own(text), system }, { object: this.own(tag), system });
   }
 
   /**
@@ -837,7 +835,8 @@ export class StaffView {
     const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
     for (const c of this.layout.clefs) {
       if (c.staff !== 0) continue;
-      const x0 = this.origin.x + c.x + c.w + STAND_IN.gap * S;
+      // from over the clef on, so it ends before the first note's column
+      const x0 = this.origin.x + c.x + c.w / 2;
       const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - (STAND_IN.clear + STAND_IN.over) * S;
       const g = this.own(this.scene.add.graphics());
       const top = cy - h * 0.3, tall = h * 0.6;

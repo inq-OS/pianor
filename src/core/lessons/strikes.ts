@@ -23,6 +23,11 @@ export function strikeLeft(count: number, chords: readonly number[] | undefined,
   return (strikesOf(count, chords).find((strike) => strike.includes(played)) ?? []).filter((at) => at >= played);
 }
 
+/** The other keys of the chord awaited that may come first, for the keys of a short piano that stand in for them (ft_1_89 rule 7). */
+export function strikeOthers({ answer, chords, played }: Pick<LessonItem, 'answer' | 'chords'> & { played: number }): number[] {
+  return strikeLeft(answer.length, chords, played).filter((at) => at !== played).map((at) => answer[at]!);
+}
+
 /** Whether some but not all keys of the chord awaited are down: its "?" then stands at the notes already struck, not in a column of its own. */
 export function strikeBegun({ answer, chords, played }: Pick<LessonItem, 'answer' | 'chords'> & { played: number }): boolean {
   return strikesOf(answer.length, chords).some((strike) => strike[0]! < played && strike.at(-1)! >= played);

@@ -7,7 +7,7 @@ import type { ExerciseAnswer } from '../progression/exercisePay.ts';
 import { EXERCISE_PAY } from '../progression/exercisePay.ts';
 import type { Round } from '../progression/roundLog.ts';
 import { Random } from '../random';
-import type { ItemAnswer } from '../trainer/noteBook';
+import type { ItemAnswer, NoteAnswer } from '../trainer/noteBook';
 import { barsIn, levelBefore, type RhythmBar } from './bars.ts';
 import { askBoth, partnerOf, runOf, type BarRun } from './hands.ts';
 import type { RhythmMeter } from './meters.ts';
@@ -99,6 +99,7 @@ export class RhythmRound {
   private queue: number[];
   private runNow: BarRun;
   private readonly heardAnswers: ItemAnswer[] = [];
+  private readonly readNotes: NoteAnswer[] = [];
   private readonly told: string[] = [];
   private readonly sums = { of: 0, right: 0, wrong: 0 };
 
@@ -143,6 +144,7 @@ export class RhythmRound {
       this.results[at] = { first: counts };
       if (!counts) this.queue.push(at);
       if (run.question.step !== 'hear' && !this.ask.piece) this.heardAnswers.push(...run.answers());
+      this.readNotes.push(...run.notesRead());
       const { of, right, wrong } = run.tally();
       this.sums.of += of;
       this.sums.right += right;
@@ -182,6 +184,11 @@ export class RhythmRound {
   /** The answers of the bars so far to the student's level (rule 9), taken out, each kept once. */
   takeAnswers(): ItemAnswer[] {
     return this.heardAnswers.splice(0);
+  }
+
+  /** The notes read in `play` so far, at the first try, of both hands and of a piece too; taken out, each kept once. */
+  takeNotes(): NoteAnswer[] {
+    return this.readNotes.splice(0);
   }
 
   /**
