@@ -3,9 +3,15 @@
  * held key where the teacher switched holding on (rule 8, `hold.ts`). Pure.
  */
 import type { Chart } from '../chart/schema';
+import { msPerBeat } from '../chart/time';
 import { tieChain, tieLinks } from '../chart/ties';
 import type { JudgeEvent, NoteEvent, NoteProgress } from '../judge/types';
 import { bubbleFill, HOLD_RULES } from './hold';
+
+/** The beat (ms) the stripes of a run fill at: its clock's tempo (`clock`, beats a minute) where it has one, else the click's beat (ms) while it sounds; none, null. */
+export function stripeBeat({ clock, click }: { clock: number | null; click: number | null }): number | null {
+  return clock === null ? click : msPerBeat(clock);
+}
 
 /** A key as played: when it went down, when it came up (null while down), and the beat (ms) the run was played to then, or null with none. */
 export interface HeldKey {

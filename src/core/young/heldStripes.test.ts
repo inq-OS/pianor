@@ -3,7 +3,7 @@ import { chartWith } from '../../../tests/helpers/charts';
 import { sliceChart } from '../chart';
 import type { JudgeEvent } from '../judge/types';
 import { HOLD_RULES } from './hold';
-import { HeldKeys, stripeFills } from './heldStripes';
+import { HeldKeys, stripeBeat, stripeFills } from './heldStripes';
 
 const chart = chartWith([{ tick: 0, dur: 960, midi: 60 }, { tick: 960, dur: 480, midi: 62 }, { tick: 1440, dur: 480, midi: 64 }]);
 const on = (midi: number, timeMs: number) => ({ midi, kind: 'on' as const, velocity: 80, timeMs });
@@ -63,5 +63,12 @@ describe('the stripes of the pieces\' staff (ft_1_61 rule 16)', () => {
     const piece = chartWith([{ tick: 0, dur: 1920, midi: 60, tieNext: true }, { tick: 1920, dur: 960, midi: 60 }, { tick: 2880, dur: 960, midi: 62 }]);
     const run = sliceChart(piece, 1, 1);
     expect(stripeFills(run, run.notes.map(() => 'correct'), null)).toEqual([1, 1]);
+  });
+
+  it('ft_1_61.AC29 fill at the clock of the run, a silent one\'s too, else at the click, else at no set beat', () => {
+    expect(stripeBeat({ clock: 100, click: null })).toBe(600);
+    expect(stripeBeat({ clock: 100, click: 900 })).toBe(600);
+    expect(stripeBeat({ clock: null, click: 900 })).toBe(900);
+    expect(stripeBeat({ clock: null, click: null })).toBeNull();
   });
 });

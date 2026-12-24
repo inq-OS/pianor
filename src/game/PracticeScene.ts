@@ -90,6 +90,7 @@ import { TRAINER_TOUCHES, type TrainerTouch } from '../core/trainer/touchTrainer
 import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
+import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
 import { bandOf, goBackFrom, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
@@ -3635,9 +3636,12 @@ export class PracticeScene extends PixelScene {
 
   /** The beat (ms a quarter) a young player's stripes fill at (ft_1_61 rule 16): the tempo's or the click's, in a learning run too; none, null. */
   private get stripeBeatMs(): number | null {
-    if (!this.learn) return this.touchBeatMs;
-    if (this.learn instanceof LapSession) return msPerBeat(clickPlan(this.chart, this.learn.tempoRun.percent, 0).bpm);
-    return this.metronomeOn ? this.learn.pace?.beatMs ?? null : null;
+    const { learn } = this, bpm = (percent: number, offset: number) => clickPlan(this.chart, percent, offset).bpm;
+    return stripeBeat({
+      // a lap run has its own tempo; every other clocked run (Tempo mode, Performance) goes at the screen's
+      clock: learn instanceof LapSession ? bpm(learn.tempoRun.percent, 0) : this.transport ? bpm(this.percent, this.clickOffset) : null,
+      click: !this.metronomeOn ? null : learn ? learn.pace?.beatMs ?? null : msPerBeat(bpm(this.percent, this.clickOffset)),
+    });
   }
 
   /** The student's own pace on the latest key: the learning run's, or this Wait-mode pass's; null in Tempo mode. */
