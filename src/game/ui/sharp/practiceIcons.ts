@@ -15,11 +15,26 @@ const G = C.gold;
 const LINE = 1.1;
 /** A thin line: a staff line, a line of writing. */
 const THIN = 0.9;
+/**
+ * A shape as wide as its half widths say on both sides of a straight axis, from `at` along `towards` (radians): each step is
+ * how far along the axis and how far out to a side, joined by smooth curves.
+ */
+function turned(at: Pt, towards: number, steps: readonly (readonly [number, number])[]): Pt[] {
+  const [dx, dy] = [Math.cos(towards), Math.sin(towards)];
+  const side = smoothPath(steps.map(([along, out]) => pt(along, out)), 6);
+  const place = (along: number, out: number) => pt(at.x + along * dx - out * dy, at.y + along * dy + out * dx);
+  return [...side.map((p) => place(p.x, p.y)), ...side.map((p) => place(p.x, -p.y)).reverse()];
+}
+const GUITAR_TAIL = pt(1.2, 8.8), GUITAR_LEAN = -0.25 * Math.PI;
+/** A guitar lying aslant: the body of one piece with its waist, the sound hole and the bridge cut out of it, a thin neck and the head. */
 const GUITAR: readonly SharpPart[] = [
-  ellipse(3, 7, 2.3, 2.2, { stroke: W, width: 1.4 }),
-  ellipse(5.1, 5.1, 1.7, 1.6, { fill: W }),
-  line([pt(5.2, 5), pt(8.4, 1.6)], 1.3, W, 'butt'),
-  line([pt(7.9, 0.7), pt(9.4, 2.1)], 1.5, W, 'butt'),
+  {
+    kind: 'polygon', fill: W,
+    points: turned(GUITAR_TAIL, GUITAR_LEAN, [[0, 0], [0.15, 1.5], [1, 2.55], [2.3, 2.7], [3.6, 2.2], [4.5, 1.75], [5.4, 1.95], [6.4, 2], [7.2, 1.4], [7.5, 0]]),
+    holes: [turned(GUITAR_TAIL, GUITAR_LEAN, [[4.1, 0], [4.35, 0.75], [5, 1], [5.65, 0.75], [5.9, 0]]), turned(GUITAR_TAIL, GUITAR_LEAN, [[1.5, 0], [1.5, 1.3], [2.2, 1.3], [2.2, 0]])],
+  },
+  line([pt(6.2, 3.8), pt(8.6, 1.4)], 1, W, 'butt'),
+  line([pt(8.2, 1.8), pt(9.4, 0.6)], 1.7, W, 'butt'),
 ];
 
 type Parts = SharpPart[];
@@ -221,7 +236,7 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   ]),
   'tool.guitar': () => icon(10, 10, [...GUITAR]),
   // the same guitar, sounding: the song's band
-  'tool.band': () => icon(14, 10, [...GUITAR, arc(8.4, 5.5, 2, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W), arc(8.4, 5.5, 4.4, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W)]),
+  'tool.band': () => icon(14, 10, [...GUITAR, arc(5, 5, 5, -0.06 * Math.PI, 0.24 * Math.PI, LINE, W), arc(5, 5, 7.7, -0.06 * Math.PI, 0.18 * Math.PI, LINE, W)]),
   'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
   'tool.volume1': () => icon(12, 10, volume(1)),
   'tool.volume2': () => icon(12, 10, volume(2)),
@@ -249,11 +264,14 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
   'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
   'tool.trade': () => icon(12, 10, [line([pt(0.4, 2.3), pt(9, 2.3)], 1.4, G, 'butt'), polygon([pt(8, 0), pt(12, 2.3), pt(8, 4.6)], G), line([pt(3, 7.7), pt(11.6, 7.7)], 1.4, W, 'butt'), polygon([pt(4, 5.4), pt(0, 7.7), pt(4, 10)], W)]),
-  // a saxophone: mouthpiece and neck, the body growing wider, the bell turned up, two keys
+  // a saxophone: mouthpiece and neck, the body growing wider down to its bow, the bell turned up and flared, two keys beside it
   'tool.saxophone': () => icon(10, 10, [
-    line(smoothPath([pt(0.7, 1.8), pt(1.8, 0.8), pt(3.4, 0.9), pt(4, 2.2)], 4), 1.1, W),
-    polygon([pt(3.4, 2), pt(4.6, 2), pt(5.6, 6.2), pt(6.4, 7.2), pt(7.2, 6.4), pt(7.2, 4.4), pt(6.6, 3.4), pt(9.8, 3.4), pt(9.2, 4.4), pt(9.2, 7), pt(7.8, 9.4), pt(5.4, 9.6), pt(3.8, 8)], W),
-    ellipse(2.4, 4.4, 0.7, 0.7, { fill: G }), ellipse(2.6, 6.6, 0.7, 0.7, { fill: G }),
+    line(smoothPath([pt(0.6, 1.9), pt(1.7, 1.1), pt(3, 0.75), pt(3.8, 1.3), pt(4.05, 2.6)], 5), 1.1, W),
+    polygon(smoothPath([
+      pt(3.5, 2.4), pt(3.35, 4.6), pt(3.2, 6.8), pt(3.5, 8.6), pt(5, 9.8), pt(7, 9.6), pt(8.3, 8.2), pt(8.7, 6), pt(9, 4.4), pt(9.9, 3.1),
+      pt(8.2, 3.3), pt(6.2, 3.1), pt(6.9, 4.5), pt(6.75, 6.2), pt(6.2, 7), pt(5.6, 6.8), pt(5.2, 5.2), pt(4.6, 2.4), pt(3.5, 2.4),
+    ], 4), W),
+    ellipse(1.9, 4.6, 0.75, 0.75, { fill: G }), ellipse(1.7, 6.9, 0.75, 0.75, { fill: G }),
   ]),
   'tool.slower': () => icon(10, 2, [rect(0, 0, 10, 2, W, 0.4)]),
   'tool.faster': () => icon(10, 10, [rect(4, 0, 2, 10, W, 0.4), rect(0, 4, 10, 2, W, 0.4)]),

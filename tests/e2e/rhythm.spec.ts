@@ -326,6 +326,52 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_78.AC6 ft_1_90.AC10 the two lowest white keys begin a bar with its whole count, one alone or both held; let go together they call the notes and begin nothing', async ({ page }) => {
+    const errors = await openRhythm(page);
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    const piano = (what: 'press' | 'release', ...keys: number[]) => page.evaluate(([w, midis]) => { for (const m of midis) { if (w === 'press') window.__virtualDevice!.press(m, 70); else window.__virtualDevice!.release(m); } }, [what, keys] as const);
+    const open = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { pianoNavigator: { now: { open: boolean } } }).pianoNavigator.now.open, SCENE);
+    /** How long the count was, from the moment the bar is seen to begin: ms to its first beat (a count of 4 at 120, and the game's bar). */
+    const begins = () => page.evaluate((key) => new Promise<number>((done) => {
+      const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } }, scene = window.__game.scene.getScene(key) as unknown as View;
+      const look = () => { const { transport } = scene.round!.run; if (transport.started) done(transport.timeOfTick(0) - audio.clock.nowMs()); else setTimeout(look, 5); };
+      look();
+    }), SCENE);
+    const fresh = async () => {
+      await press(page, SCENE, 'This rhythm again');
+      await expect.poll(() => snap(page).then((s) => s?.started)).toBe(false);
+      await page.waitForTimeout(800);
+    };
+    await page.waitForTimeout(800);
+    for (const keys of [[36], [38], [36, 38]]) {
+      const begun = begins();
+      await piano('press', ...keys);
+      expect(await begun, keys.join()).toBeGreaterThan(3_850);
+      await piano('release', ...keys);
+      expect(await open()).toBe(false);
+      await fresh();
+    }
+    await piano('press', 36, 38);
+    await piano('release', 38, 36);
+    await expect.poll(open).toBe(true);
+    expect((await snap(page))!.started).toBe(false);
+    // the lowest key goes on with the play, and the bar still waits for the key that begins it
+    await page.waitForTimeout(400);
+    await piano('press', 36);
+    await page.waitForTimeout(60);
+    await piano('release', 36);
+    await expect.poll(open).toBe(false);
+    expect((await snap(page))!.started).toBe(false);
+    await page.waitForTimeout(800);
+    const begun = begins();
+    await piano('press', 36);
+    expect(await begun).toBeGreaterThan(3_850);
+    await piano('release', 36);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_78.AC11 while a level\'s value is new its lesson is one press away, and leaving it leads back at the level picked', async ({ page }) => {
     const errors = await openRhythm(page);
     await openFromStand(page, NAME);

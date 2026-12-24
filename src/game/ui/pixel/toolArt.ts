@@ -226,9 +226,9 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   /** Write a part in the piece maker (slot 5 and a blank row's button): a note with a pen across its stem, unlike Name's pencil. */
   write: art(['...w....ww', '...w...ww.', '...w..ww..', '...w.ww...', '...www....', '.wwww.....', 'wwwww.....', '.www......']),
   meter: art(['www', '..w', '.ww', '..w', 'www', 'w.w', 'w.w', 'www', '..w', '..w']),
-  /** A song's chords and backing track (ft_1_81): a guitar. AX-3 provisional, TODO(painter, R2) in ft_1_81. */
+  /** A song's chords and backing track (ft_1_81): a guitar; the screens show the sharp one of `practiceIcons.ts`. */
   guitar: art(['.......www', '.......ww.', '......w...', '.....w....', '.wwww.....', 'wwwww.....', 'ww..www...', 'ww..www...', 'wwwwww....', '.wwww.....']),
-  /** The song's band under the student (ft_1_81): the guitar of its backing, sounding. AX-3 provisional, TODO(painter, R2) in ft_1_81. */
+  /** The song's band under the student (ft_1_81): the guitar of its backing, sounding. */
   band: art(['.......www....', '.......ww.....', '......w.......', '.....w......w.', '.wwww....w...w', 'wwwww.....w..w', 'ww..www...w..w', 'ww..www...w..w', 'wwwwww...w...w', '.wwww.......w.']),
   /** The backing's chords on the piano (ft_1_81): three white keys and their black ones. */
   pianoKeys: art(['wwwwwwwwwww', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w.ww.w.ww.w', 'w...w.w...w', 'w...w.w...w', 'w...w.w...w', 'wwwwwwwwwww']),

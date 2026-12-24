@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boxLines, boxRow, centredOffset, fitScale, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from './fitText';
+import { boxRow, centredOffset, fitScale, noteLines, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from './fitText';
 
 const chars = (line: string) => line.length * 6;
 
@@ -41,18 +41,5 @@ describe('a row of choices in boxes', () => {
       if (words.reduce((a, b) => a + b, 0) < 130) row.widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(words[i]! + 4));
     }
     expect(boxRow([], 150)).toEqual({ widths: [], gap: 6 });
-  });
-});
-
-describe('boxLines', () => {
-  it('ft_Y_06.AC14 puts as many words on a line as stand whole, and one where nothing else fits', () => {
-    expect(boxLines([20, 20, 20], 200)).toBe(3);
-    // seven names: four on a line are too wide, three fit
-    expect(boxLines([50, 50, 50, 50, 50, 50, 50], 170)).toBe(3);
-    // a later, wider line counts too
-    expect(boxLines([20, 20, 20, 90, 90], 170)).toBe(2);
-    expect(boxLines([300, 300], 170)).toBe(1);
-    const lines = [[50, 50, 50], [50, 50, 50], [50]];
-    for (const line of lines) boxRow(line, 170).widths.forEach((w, i) => expect(w).toBeGreaterThanOrEqual(line[i]!));
   });
 });

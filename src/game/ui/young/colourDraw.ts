@@ -41,7 +41,7 @@ export function drawColourMark(g: Phaser.GameObjects.Graphics, mark: ColourMark,
   if (mark === 'cross') crossOut(g, x, y, s * 0.8, Math.max(2, s * 0.29));
   if (mark === 'early' || mark === 'late') {
     // the sign of the beat lane's own dots, in ink: a colour would name a note
-    const r = s * 0.55;
+    const r = s * 0.8;
     const [a, tip, b] = laneArrow({ side: mark, far: false, arrow: true }, x, y, r)!;
     g.fillStyle(YOUNG_INK.ink, 1).fillCircle(x, y, r).fillTriangle(a!.x, a!.y, tip!.x, tip!.y, b!.x, b!.y);
   }

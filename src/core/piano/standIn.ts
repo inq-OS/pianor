@@ -78,6 +78,9 @@ export function noteOfKey(midi: number, awaited: number, keys: PianoKeys | null 
   return keyFor(awaited, keys) === midi ? awaited : midi;
 }
 
+/** The octaves from each of these notes, asked as written, to its key, for the marks: 1 when it is played an octave higher. */
+export const octavesTo = (midis: readonly number[], keys: PianoKeys | null = PIANO_KEYS.now): number[] => midis.map((midi) => (keyFor(midi, keys) - midi) / 12);
+
 /**
  * Per chart note, the octaves from it to its key, for the marks on the staff: 1 when it is played an octave higher than
  * written, 0 too for a note not pressed (a tied one, the hand of a track in `resting`).
