@@ -49,7 +49,7 @@ const STEP = { w: 22, gap: 2 } as const;
 /** The road on the left page is laid out this many times larger and drawn smaller, so a whole plan fits as on the wall chart. */
 const PREVIEW_ZOOM = 2;
 /** The most a long plan's road is made smaller to stand on the page whole; a longer one shows the page of its next step. */
-const SMALLEST_PREVIEW_ZOOM = 4;
+const SMALLEST_PREVIEW_ZOOM = 5;
 /** A grading button: two a row, so each word fits whole. */
 const GRADE = { w: 50, gap: 2 } as const;
 

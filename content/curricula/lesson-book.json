@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
-  "version": 9,
+  "version": 10,
   "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
@@ -49,13 +49,23 @@
     { "id": "relative-minor", "kind": "lesson", "ref": "relative-minor", "group": "stage-6" },
     { "id": "natural-minor", "kind": "lesson", "ref": "natural-minor", "group": "stage-6" },
     { "id": "harmonic-minor", "kind": "lesson", "ref": "harmonic-minor", "group": "stage-6" },
+    { "id": "melodic-minor", "kind": "lesson", "ref": "melodic-minor", "group": "stage-6" },
     { "id": "scale-degrees", "kind": "lesson", "ref": "scale-degrees", "group": "stage-4" },
     { "id": "chords-one-four-five", "kind": "lesson", "ref": "chords-one-four-five", "group": "stage-5" },
+    { "id": "chords-of-a-key", "kind": "lesson", "ref": "chords-of-a-key", "group": "stage-5" },
     { "id": "dominant-seventh", "kind": "lesson", "ref": "dominant-seventh", "group": "stage-6" },
     { "id": "major-seventh", "kind": "lesson", "ref": "major-seventh", "group": "stage-6" },
-    { "id": "minor-seventh", "kind": "lesson", "ref": "minor-seventh", "group": "stage-6" }
+    { "id": "minor-seventh", "kind": "lesson", "ref": "minor-seventh", "group": "stage-6" },
+    { "id": "half-diminished-seventh", "kind": "lesson", "ref": "half-diminished-seventh", "group": "stage-6" },
+    { "id": "diminished-seventh", "kind": "lesson", "ref": "diminished-seventh", "group": "stage-6" }
   ],
   "links": [
+    { "from": "chords-one-four-five", "to": "chords-of-a-key", "kind": "needs" },
+    { "from": "diminished-augmented", "to": "chords-of-a-key", "kind": "needs" },
+    { "from": "harmonic-minor", "to": "melodic-minor", "kind": "needs" },
+    { "from": "minor-seventh", "to": "half-diminished-seventh", "kind": "needs" },
+    { "from": "diminished-augmented", "to": "half-diminished-seventh", "kind": "needs" },
+    { "from": "half-diminished-seventh", "to": "diminished-seventh", "kind": "needs" },
     { "from": "treble-staff", "to": "pulse", "kind": "needs" },
     { "from": "pulse", "to": "note-values", "kind": "needs" },
     { "from": "note-values", "to": "time-signatures", "kind": "needs" },

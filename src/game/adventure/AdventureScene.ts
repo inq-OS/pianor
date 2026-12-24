@@ -14,7 +14,7 @@ import { dialsNow } from '../humming';
 import { motionAllowed } from '../motion';
 import { isLeaving, startScene } from '../scenes';
 import { watchKeyBash } from '../practice/bashDoor';
-import { askedInSceneOn, askedInSceneToday } from '../room/kiurDay';
+import { askedOn, askedToday } from '../room/kiurDay';
 import { kiurComesInScene } from '../../core/recall/shoulder';
 import type { ShoulderBack } from '../KiurAsksScene';
 import { castSceneHere, SCENE_SCREENS, watchVisit, type KeriScreen, type VisitData } from '../visit/islandVisit';
@@ -538,8 +538,8 @@ export class AdventureScene extends PixelScene {
       || this.panning || isLeaving(this);
     const player = profiles.profile.id;
     const day = this.todayString();
-    if (!kiurComesInScene({ askedInSceneToday: askedInSceneToday(player, day), due: due.length, busy })) return;
-    askedInSceneOn(player, day);
+    if (!kiurComesInScene({ askedInSceneToday: askedToday(player, 'scene', day), due: due.length, busy })) return;
+    askedOn(player, 'scene', day);
     startScene(this, 'kiurAsks', { cards: due, back: this.sceneData.id as ShoulderBack });
   }
 
