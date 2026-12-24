@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { checkPlan } from '../../core/plans/plan';
 import { road } from '../../core/plans/road';
 import { earnedPrizes } from '../../core/plans/prize';
+import { lessonTreeLinks } from '../../core/lessons/path';
+import { LESSONS } from '../lessonContent';
 import { FIRST_MONTH_PLAN, FIRST_STEPS_PLAN, FIRST_WEEKS_PLAN, MANOUCHE_PLAN, OFFERED_PLANS, PLAN_REFS, SHIPPED_PLANS } from './shippedPlans';
 import { prizesEarnedBy, roadOffer } from './roadData';
 
@@ -38,7 +40,7 @@ describe('the shipped plans (content/curricula/)', () => {
     expect([...OFFERED_PLANS.keys()]).toEqual(['first-weeks', 'lesson-book', 'manouche']);
   });
 
-  it('ft_1_58.AC13 the manouche course teaches each idiom before the piece built on it, and its pieces grow harder to the end', () => {
+  it('ft_1_58.AC13 the manouche course teaches each idiom before the piece built on it and no lesson before one it needs', () => {
     const order: string[] = [];
     const done = new Set<string>(), medals: Record<string, string> = {};
     for (let next = road(MANOUCHE_PLAN, { medals, done }).suggested; next !== null; next = road(MANOUCHE_PLAN, { medals, done }).suggested) {
@@ -53,6 +55,11 @@ describe('the shipped plans (content/curricula/)', () => {
       expect(order.indexOf(lesson!), piece).toBeGreaterThanOrEqual(0);
       expect(order.indexOf(lesson!), piece).toBeLessThan(order.indexOf(piece!));
     }
+    for (const { from, to } of lessonTreeLinks(LESSONS)) {
+      if (order.includes(from) && order.includes(to)) expect(order.indexOf(from), `${to} needs ${from}`).toBeLessThan(order.indexOf(to));
+    }
+    // the sevenths are asked one from another, so each stands in the course
+    expect(order).toEqual(expect.arrayContaining(['dominant-seventh', 'minor-seventh', 'half-diminished-seventh', 'diminished-seventh']));
     expect(order.slice(-3)).toEqual(['two-guitars', 'corner-cafe', 'dark-eyes']);
   });
 

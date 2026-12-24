@@ -15,7 +15,7 @@ AX-0: every step is played; a history fact is there only when it explains what t
 
 ## Rules
 
-1. **A course is content:** a plan, its lessons and pieces in a new content/curricula/<course>/ folder; no engine change.
+1. **A course is content:** a plan in `content/curricula/<course>.json` that names its lessons and pieces, which live with all the others; no engine change.
 2. **Eras** are groups of the plan; a motif lesson can show one motif across eras with the fade of ft_1_44, so the change is seen.
 3. **Listening** uses our own recordings of our own pieces (the sampled piano), or sounds the course ships under a free licence.
 4. **Facts** about a real musician are checked against at least two published sources named in the course's meta, and kept short; a fact the course cannot check is left out.

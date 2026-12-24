@@ -22,8 +22,8 @@ export const PLAN_REFS = {
 export const FIRST_WEEKS_PLAN = loadPlan(firstWeeksJson, PLAN_REFS);
 
 /**
- * The jazz manouche course (`content/curricula/manouche.json`, ft_1_58 rule 11): one idiom a stage, its lesson first and then
- * the piece built on it, from the easiest to the hardest. `AX-3 provisional:` the order, the levels and twelve weeks.
+ * The jazz manouche course (`content/curricula/manouche.json`, ft_1_58 rule 11): one idiom a stage, its lessons first and
+ * then the piece built on them. The teacher picks it by name; it is no template of the starter. `AX-3 provisional:` the order.
  */
 export const MANOUCHE_PLAN = loadPlan(manoucheJson, PLAN_REFS);
 
