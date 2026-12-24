@@ -7,7 +7,7 @@ import type { Guitar } from '../core/backing/track';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { SkyPhase } from '../core/sky/skyPhase';
+import type { PlaceNow } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -87,8 +87,8 @@ export interface AmbienceSound {
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
 export interface MusicSound {
-  /** Music of the time of day `hour` reads when each tune begins, or none (null): left for a screen without music, it fades out. */
-  play(hour: (() => SkyPhase) | null): void;
+  /** Music of the time of day `place` reads when each tune begins, or none (null): left for a screen without music, it fades out. The characters' phrases follow the hour and the wind as they change. */
+  play(place: (() => PlaceNow) | null): void;
   /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
   setPresent(present: () => readonly string[] | null): void;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
