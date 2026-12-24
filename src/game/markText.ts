@@ -4,7 +4,7 @@
  */
 import type { Spelling } from '../core/chart/pitch';
 import { packedNumerals } from '../core/lessons/knownMarks';
-import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, slashSymbol, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
+import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, slashSymbol, staffPlaceOf, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
 import { intervalOf, isCadence, isChord, isFigure, isNumeral, isPlace, isScale, isTone, NUMERALS, PLACES, type FigureKind, type MarkKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import type { NoteNaming } from '../core/text/noteName';
@@ -21,15 +21,21 @@ export const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half :
 export interface MarkedStaff { written: readonly Spelling[]; marks: readonly LessonMark[] }
 
 /** What a mark over a figure, a slash chord or a tone out of the chord says: its name, with the chord's symbol where the notes tell it. */
-function figureText(kind: FigureKind, written: readonly Spelling[], naming: NoteNaming): string {
+function figureText(kind: FigureKind, written: readonly Spelling[], staff: readonly Spelling[], naming: NoteNaming): string {
   if (isTone(kind)) return t(`lessons.mark.${kind}`);
+  if (kind === 'line' || kind === 'space') {
+    const number = staffPlaceOf(written[0]!, staff)!.number;
+    // line 1 and space 1 are two places: a number alone does not say which
+    return t(`lessons.named.${kind}`, { number });
+  }
+  if (kind === 'position') return t('lessons.mark.position', { key: letterOf(written[0]!, naming) });
   return kind === 'slash' ? slashSymbol(written, naming) ?? '' : t(`lessons.named.${kind}`, { key: patternChord(written, kind, naming) ?? '' });
 }
 
 /** What a mark on a staff's `notes`, among its `marks`, says: the term in `words`, else its sign; a chord's kind ends in the chord's symbol. */
 export function markText({ kind, from, to }: LessonMark, { written, marks }: MarkedStaff, words: boolean, naming: NoteNaming): string {
   if (kind === 'turned') return turnedNumbers(written.slice(from, to + 1));
-  if (isFigure(kind)) return figureText(kind, written.slice(from, to + 1), naming);
+  if (isFigure(kind)) return figureText(kind, written.slice(from, to + 1), written, naming);
   if (isScale(kind)) {
     const first = letterOf(written[from]!, naming);
     const name = scaleName(kind, kind === 'minorPentatonic' ? first.toLowerCase() : first);

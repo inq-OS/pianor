@@ -23,12 +23,15 @@ export interface TextFieldOptions {
   onDone: (value: string) => void;
   /** Esc, or the screen leaving: nothing is kept. */
   onCancel: () => void;
+  /** A field for words, not a name: it opens with the cursor after them, and leaving it any way but Esc keeps what was typed (`onDone`). */
+  keepOnLeave?: boolean;
 }
 
 /**
  * A text field for a title or a name (a song's, a part's, ft_1_36 rule 12), laid over the place it names in the game's
  * ink on paper, focused at once with its text selected so typing replaces it. Enter keeps what was typed, Esc keeps
- * nothing; the field goes when the scene shuts down. Returns a function that takes the field away.
+ * nothing; the field goes when the scene shuts down. Returns a function that takes the field away
+ * (with `keepOnLeave`, keeping what was typed).
  */
 export function openTextField(place: FieldPlace, options: TextFieldOptions): () => void {
   const { scene } = place;
@@ -60,14 +63,18 @@ export function openTextField(place: FieldPlace, options: TextFieldOptions): () 
     window.removeEventListener('resize', lay);
     input.remove();
   };
+  const keep = () => {
+    if (!open) return;
+    const value = input.value.trim().replace(/\s+/g, ' ');
+    close();
+    options.onDone(value);
+  };
   input.addEventListener('keydown', (e) => {
     // the field's own keys: no key reaches the screen or the computer-keyboard piano while it is open
     e.stopPropagation();
     if (e.key === 'Enter') {
       e.preventDefault();
-      const value = input.value.trim().replace(/\s+/g, ' ');
-      close();
-      options.onDone(value);
+      keep();
     } else if (e.key === 'Escape') {
       e.preventDefault();
       close();
@@ -76,13 +83,15 @@ export function openTextField(place: FieldPlace, options: TextFieldOptions): () 
   });
   window.addEventListener('resize', lay);
   scene.events.once('shutdown', () => {
-    if (open) {
+    if (open && options.keepOnLeave) keep();
+    else if (open) {
       close();
       options.onCancel();
     }
   });
   document.body.append(input);
   input.focus({ preventScroll: true });
-  input.select();
-  return close;
+  if (options.keepOnLeave) input.setSelectionRange(input.value.length, input.value.length);
+  else input.select();
+  return options.keepOnLeave ? keep : close;
 }

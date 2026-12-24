@@ -788,7 +788,7 @@ export class LessonScene extends PixelScene {
     if (step === 'show' && !playing.task) return [ICONS.ear, ...words];
     if (step === 'copy' && playing.say === null) return [TOOL_ICONS.listenRepeat];
     const kind = this.run.itemsKind(), item = this.run.current() ?? undefined;
-    const counted = this.run.counted(), count = counted ? [` ${counted.at}/${counted.of}`] : [];
+    const counted = this.run.counted(), count = counted ? [` (${counted.at}/${counted.of})`] : [];
     if (step === 'pitfall' && this.run.barAsked() !== null) return [TOOL_ICONS.click];
     // the pitfall's finger numbers stand after the hand they belong to
     if (step === 'pitfall' && this.source.keyboard === 'hands') return [...askLine(null, '', { hand: this.fingerNow()?.hand ?? 'R' }), ...words];

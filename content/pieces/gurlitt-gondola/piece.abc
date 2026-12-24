@@ -1,0 +1,23 @@
+X:287
+T:The Gondola
+M:6/8
+L:1/8
+Q:3/8=52
+K:Gm
+% A boat song in minor: the left hand rows in broken chords.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!3!B3 B3 | !3!B3- B !2!A !1!G | !2!c3- c !3!d !4!e | !3!d3- d2 z |
+!2!c3- c !1!A !5!d | !3!B3- B !2!A !1!G | !4!A3 !2!^F3 | !3!G3- G2 z |
+!p!!4!d3 d3 | !4!d3- d !3!c !2!B | !4!d3 d3 | d3- d c B |
+d c B d c B | d c B d c B | d c d c d c | d e d c B A |
+!mf!!3!B3 B3 | !3!B3- B !2!A !1!G | !2!c3- c !3!d !4!e | !3!d3- d2 z |
+!2!c3- c !1!A !5!d | !3!B3- B !2!A !1!G | !4!A3 !2!^F3 | !3!G3- G2 z |]
+V:LH
+!5!G, !3!B, !1!D G, B, D | !5!G, !3!B, !1!D G, B, D | !5!G, !2!C !1!E G, C E | !5!G, !3!B, !1!D G, B, D |
+!4!A, !2!C !1!D !5!^F, !2!C !1!D | !5!G, !3!B, !1!D !5!B,, !2!D, !1!G, | !4!C, !2!E, !1!A, !4!D, !2!A, !1!C | !5!G, !3!B, !1!D !5!G,2 z |
+!3!B, !2!D !1!F !3!B, D F | B, D F B, D F | B, D F B, D F | B, D F B, D F |
+B, D F B, D F | B, D F B, D F | !4!A, D !1!^F A, D F | A, D ^F A, C D |
+!5!G, !3!B, !1!D G, B, D | !5!G, !3!B, !1!D G, B, D | !5!G, !2!C !1!E G, C E | !5!G, !3!B, !1!D G, B, D |
+!4!A, !2!C !1!D !5!^F, !2!C !1!D | !5!G, !3!B, !1!D !5!B,, !2!D, !1!G, | !4!C, !2!E, !1!A, !4!D, !2!A, !1!C | !5!G, !3!B, !1!D !5!G,2 z |]
