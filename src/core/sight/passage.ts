@@ -6,16 +6,17 @@
  * thing asked, and for a piece or a rhythm passage the rhythm cells it may use. The same seed, frame and focus always give
  * the same passage. A passage is an exercise: never saved as a piece, never approved. Pure.
  */
-import type { Chart, LevelDefinition } from '../chart';
+import { PPQ, type Chart, type LevelDefinition } from '../chart';
 import { spelledToMidi, type Ladder } from '../concepts';
 import { profileOf } from '../difficulty';
-import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext } from '../templates';
+import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext, type StyleName } from '../templates';
 import { Random } from '../random';
 import { focusId } from './focus';
 import type { Frame } from './staircase';
 
 type Hand = 'RH' | 'LH';
 type Span = { low: number; high: number };
+const within = (span: Span, limit: Span): Span => ({ low: Math.max(span.low, limit.low), high: Math.min(span.high, limit.high) });
 
 /** What a student learns from a piece, for passages like it (the default focus while the piece is learned, d335). */
 export interface PieceTraits {
@@ -40,7 +41,8 @@ export type SightFocus =
   | { kind: 'intervals'; widest: number }
   | { kind: 'rhythm' }
   | { kind: 'key'; fifths: number; chromatic: boolean }
-  | { kind: 'staves' };
+  | { kind: 'staves' }
+  | { kind: 'style'; style: StyleName };
 
 export interface PassageRequest {
   seed: string;
@@ -84,6 +86,12 @@ const TOP_LEVELS = 4;
  * A rhythm passage keeps to a few, so the student starts to know them at a glance (rule 6).
  */
 const CELLS = { any: { inside: 6, closing: 3 }, rhythm: { inside: 2, closing: 2 } };
+/** `AX-3 provisional:` the signatures a style's passage is written in: C and A minor, F and D minor, G and E minor. */
+const STYLE_KEYS = [0, -1, 1] as const;
+/** `AX-3 provisional:` the widest step a style's passage is asked to show, a sixth: its line goes by steps and through chords. */
+const SWUNG_STEP = 5;
+/** `AX-3 provisional:` where a style's passage is written on each staff: at most two ledger lines out. */
+const STYLE_SPAN = { treble: { low: 57, high: 84 }, bass: { low: 36, high: 64 } } as const;
 /** `AX-3 provisional:` the notes of the staff one passage's tune lies in: a ninth, or a third past its widest step. */
 const PLACE = 9;
 
@@ -100,6 +108,8 @@ export function passageLevel(focus: SightFocus, frameLevel: number, levels: read
   if (focus.kind === 'piece') return focus.piece.level;
   if (focus.kind === 'staves') return from((l) => l.hands.includes('RH') && l.hands.includes('LH'));
   if (focus.kind === 'intervals') return from((l) => l.maxLeapSteps >= focus.widest);
+  // swing is heard in eighths, and a style's figures are chromatic
+  if (focus.kind === 'style') return from((l) => l.level >= BLACK_KEYS_FROM && l.noteValues.includes('eighth'));
   return frameLevel;
 }
 
@@ -186,13 +196,15 @@ interface Wish {
   reading: SightReading;
   levels: Record<string, number>;
   /** The ladder kinds the asked thing is taken from, or the one asked. */
-  ask: { kind: 'any' } | { kind: 'steps'; widest: number } | { kind: 'values' } | { kind: 'hands' };
+  ask: { kind: 'any' } | { kind: 'steps'; widest: number } | { kind: 'values' } | { kind: 'swung' } | { kind: 'hands' };
   /** The rhythm cells it draws a few of; none for every cell the levels hold. */
   cells?: ReadonlySet<string>;
   /** How many of them. */
   few: { inside: number; closing: number };
   meters: ReadonlySet<string>;
   chromatic: boolean;
+  /** A style of jazz: its figures, its swing (ft_1_58). */
+  style?: StyleName;
 }
 
 const meterId = (m: { num: number; den: number }) => `${m.num}/${m.den}`;
@@ -226,7 +238,7 @@ function wishOf(focus: SightFocus, row: LevelDefinition, ladders: readonly Ladde
   if (focus.kind === 'intervals') return intervalsWish(Math.min(focus.widest, row.maxLeapSteps), rowWish(row, ladders, random, true), ladders, stage);
   const wish = rowWish(row, ladders, random);
   const less = stage > 0;
-  if (stage >= 2) return focus.kind === 'piece' || focus.kind === 'key' ? inKey(wish, focus.kind === 'piece' ? focus.piece.fifths : focus.fifths) : wish;
+  if (stage >= 2 && focus.kind !== 'style') return focus.kind === 'piece' || focus.kind === 'key' ? inKey(wish, focus.kind === 'piece' ? focus.piece.fifths : focus.fifths) : wish;
   switch (focus.kind) {
     case 'any':
       return wish;
@@ -236,6 +248,14 @@ function wishOf(focus: SightFocus, row: LevelDefinition, ladders: readonly Ladde
       return { ...inKey(wish, focus.fifths), chromatic: focus.chromatic };
     case 'staves':
       return { ...wish, hand: 'both', reading: { ...wish.reading, ...rowBoth(row) }, ask: { kind: 'hands' } };
+    case 'style': {
+      // its figures step a half tone off the scale, so every note of the staff is read with its sharp and flat
+      const { treble, bass } = wish.reading;
+      return {
+        ...wish, ask: { kind: 'swung' }, style: focus.style,
+        reading: { ...wish.reading, treble: treble && within(treble, STYLE_SPAN.treble), bass: bass && within(bass, STYLE_SPAN.bass), fifths: random.pick(STYLE_KEYS), neighbours: true },
+      };
+    }
     case 'piece':
       return pieceWish(focus.piece, wish, random, less);
   }
@@ -320,6 +340,17 @@ function onePlace(reading: SightReading, ladders: readonly Ladder[], asked: { la
 }
 
 type Cell = PoolContext['repo']['cells'][number] | NonNullable<PoolContext['repo']['handCells']>[number];
+/** A cell a swing player reads: eighths, longer notes and triplets, no sixteenth (swing is written in eighths). */
+const inEighths = (c: Cell) => c.lengths.every((l) => l.ticks % (PPQ / 2) === 0 || l.ticks === PPQ / 3);
+/** A cell with an eighth on the second half of a beat, the one that swings. */
+function swingsIn(c: Cell): boolean {
+  let at = 0;
+  return c.lengths.some((l) => {
+    const off = !l.rest && at % PPQ === PPQ / 2;
+    at += l.ticks;
+    return off;
+  });
+}
 const met = (c: Cell) => ('from' in c ? c.from.pieces : 1);
 
 /**
@@ -328,7 +359,7 @@ const met = (c: Cell) => ('from' in c ? c.from.pieces : 1);
  */
 function fewCells(wish: Wish, repo: PoolContext['repo'], ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, asked: { ladder: string; level: number }, random: Random): ReadonlySet<string> {
   const all: Cell[] = [...repo.cells, ...(repo.handCells ?? [])];
-  const fitting = all.filter((c) => wish.meters.has(meterId(c.meter)) && (!wish.cells || wish.cells.has(c.id)) && fitsLevels(c, ladders, levels));
+  const fitting = all.filter((c) => wish.meters.has(meterId(c.meter)) && (!wish.cells || wish.cells.has(c.id)) && (!wish.style || inEighths(c)) && fitsLevels(c, ladders, levels));
   const shows = (c: Cell) => statedDemand(c, ladders)[asked.ladder] === asked.level;
   const wantsValue = ladders.find((l) => l.id === asked.ladder)?.kind === 'values';
   const weight = (c: Cell) => Math.sqrt(met(c));
@@ -348,7 +379,7 @@ function fewCells(wish: Wish, repo: PoolContext['repo'], ladders: readonly Ladde
     }
     return out;
   };
-  return new Set([...(wantsValue ? take(cells.filter(shows), 1) : []), ...take(cells.filter((c) => !closes(c) && c.lengths.length > 1), wish.few.inside), ...take(cells.filter(closes), wish.few.closing)]);
+  return new Set([...(wantsValue ? take(cells.filter(shows), 1) : []), ...(wish.style ? take(cells.filter(swingsIn), 2) : []), ...take(cells.filter((c) => !closes(c) && c.lengths.length > 1), wish.few.inside), ...take(cells.filter(closes), wish.few.closing)]);
 }
 
 /**
@@ -377,9 +408,16 @@ function askedOf(wish: Wish, ladders: readonly Ladder[], random: Random): { ladd
   switch (wish.ask.kind) {
     case 'steps': return intervalAt(ladders, wish.ask.widest);
     case 'values': return from(['values']);
+    case 'swung': return swungStep(ladders, level, random);
     case 'hands': return from(['hands']);
     default: return from(['reading', 'values', 'intervals', ...(wish.hand === 'both' ? ['hands'] : [])]);
   }
+}
+
+/** The step a style's passage shows: one the levels read, a third to a sixth, any as likely. */
+function swungStep(ladders: readonly Ladder[], level: (id: string) => number, random: Random): { ladder: string; level: number } | null {
+  const steps = ladders.flatMap((l) => l.levels.flatMap(({ level: at, rule }) => (rule.kind === 'intervals' && at <= level(l.id) && rule.steps.every((s) => s > 1 && s <= SWUNG_STEP) ? [{ ladder: l.id, level: at }] : [])));
+  return steps.length > 0 ? random.pick(steps) : null;
 }
 
 /** Whether a tune of this hand can show what a level adds: a note of its staff, a step between two notes, two hands where both play. */
@@ -389,6 +427,9 @@ function canShow(rule: Ladder['levels'][number]['rule'], hand: Wish['hand']): bo
   if (rule.kind === 'hands') return hand === 'both' && rule.things.every((t) => t !== 'right hand' && t !== 'left hand');
   return true;
 }
+
+/** A note on the second half of a beat: without one a swing passage sounds even. */
+const swings = (chart: Chart) => chart.notes.some((n) => n.tick % chart.ppq === chart.ppq / 2);
 
 /** The first pair with a neighbour a half step can bring closer, so written; none where no pair has one. */
 function withNeighbours(pairs: readonly MadePair[], context: PoolContext): MadePair | undefined {
@@ -428,8 +469,12 @@ export function composePassage(request: PassageRequest, context: PoolContext): P
       ...context, ladders, keys: [wish.reading.fifths], bpm: frame.bpm, maxAttempts: wish.chromatic ? DRAWS / 2 : DRAWS, selfBand: false,
       repo: { ...repo, ...onePlan(repo, half, random), cells: repo.cells.filter(fits), handCells: (repo.handCells ?? []).filter(fits) },
     };
-    const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_FOR_NEIGHBOURS : 1, seed: `${seed}-${attempt}` }, made);
+    const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_FOR_NEIGHBOURS : 1, seed: `${seed}-${attempt}`, ...(wish.style ? { style: wish.style } : {}) }, made);
     const pair = wish.chromatic ? withNeighbours(drawn.pairs, { ...made, ladders: sightLadders(context.ladders, { ...reading, neighbours: true }) }) : drawn.pairs[0];
+    if (pair && wish.style && stage < 2 && !swings(pair.chart)) {
+      reasons.set('no eighth to swing', (reasons.get('no eighth to swing') ?? 0) + 1);
+      continue;
+    }
     if (pair) return { seed, level, abc: pair.abc, meta: pair.meta, chart: pair.chart, derivation: pair.derivation };
     for (const r of drawn.refused) reasons.set(r.reason, (reasons.get(r.reason) ?? 0) + r.count);
   }

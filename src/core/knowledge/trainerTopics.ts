@@ -23,7 +23,7 @@ export const trainerTopicsSchema = z.object({
   shapes: z.object({ 'scale-major': ids, 'scale-minor': ids, 'triad-major': ids, 'triad-minor': ids }).strict(),
   switcher: ids,
   /** First sight: the topics of every passage, then those its focus adds. */
-  sight: z.object({ every: ids, intervals: ids, rhythm: ids, sharps: ids, flats: ids, chromatic: ids, staves: ids }).strict(),
+  sight: z.object({ every: ids, intervals: ids, rhythm: ids, sharps: ids, flats: ids, chromatic: ids, staves: ids, style: ids }).strict(),
 }).strict();
 
 export type TrainerTopics = z.infer<typeof trainerTopicsSchema>;
@@ -52,6 +52,7 @@ function focusTopics(table: TrainerTopics['sight'], focus: SightFocus): readonly
     case 'intervals': return table.intervals;
     case 'rhythm': return table.rhythm;
     case 'staves': return table.staves;
+    case 'style': return table.style;
     case 'key': return [...(focus.fifths > 0 ? table.sharps : focus.fifths < 0 ? table.flats : []), ...(focus.chromatic ? table.chromatic : [])];
     default: return [];
   }

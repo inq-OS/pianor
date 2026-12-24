@@ -20,6 +20,7 @@ import { afterFirstSight, firstSightQuest } from '../core/learn/sideQuests';
 import type { SightLog } from '../core/sight/log';
 import { parseSightRules } from '../core/sight/rules';
 import { heldFrame, type Frame } from '../core/sight/staircase';
+import { STYLES, type StyleName } from '../core/templates';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { trainerRound } from '../core/knowledge/trainerTopics';
@@ -80,15 +81,19 @@ export interface FirstSightData {
   ask?: { readonly character: CharacterId; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen };
 }
 
+/** `AX-3 provisional:` a style of jazz by its instrument: the guitar for manouche, the saxophone for cool. */
+const STYLE_ICONS = { manouche: TOOL_ICONS.guitar, cool: TOOL_ICONS.saxophone } as const;
+
 /** What the focus menu chose, kept apart from the passage's focus so a key or a width is remembered when the kind changes. */
 interface FocusChoice {
   kind: SightFocus['kind'];
   widest: number;
   fifths: number;
   chromatic: boolean;
+  style: StyleName;
 }
 
-const ANY_FOCUS: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false };
+const ANY_FOCUS: FocusChoice = { kind: 'any', widest: 2, fifths: 0, chromatic: false, style: 'manouche' };
 
 /** The result of the passage just played: its measures and, on its first play, what was counted. */
 interface PlayResult {
@@ -293,7 +298,7 @@ export class FirstSightScene extends PixelScene {
   /** The passage's focus from the choice; the piece's when it is still being learned, else any music. */
   private passageFocus(): SightFocus {
     if (this.ask) return { kind: 'any' };
-    const { kind, widest, fifths, chromatic } = this.focus;
+    const { kind, widest, fifths, chromatic, style } = this.focus;
     switch (kind) {
       case 'piece': {
         const piece = this.learnedTraits();
@@ -303,6 +308,7 @@ export class FirstSightScene extends PixelScene {
       case 'key': return { kind: 'key', fifths, chromatic };
       case 'rhythm': return { kind: 'rhythm' };
       case 'staves': return { kind: 'staves' };
+      case 'style': return { kind: 'style', style };
       default: return { kind: 'any' };
     }
   }
@@ -519,20 +525,22 @@ export class FirstSightScene extends PixelScene {
   }
 
   private focusLabel(): string {
-    const { kind, widest, fifths } = this.focus;
+    const { kind, widest, fifths, style } = this.focus;
+    if (kind === 'style') return t(`sight.focus.${style}`);
     if (kind === 'intervals') return t('sight.focus.intervals', { n: widest + 1 });
     if (kind === 'key') return keyName(fifths, 'major', contextOf(this).profiles.noteNaming);
     return t(`sight.focus.${kind}`);
   }
 
   private focusIcon() {
-    const { kind } = this.focus;
+    const { kind, style } = this.focus;
+    if (kind === 'style') return STYLE_ICONS[style];
     return kind === 'piece' ? TOOL_ICONS.bookOpen : kind === 'staves' ? TOOL_ICONS.handsBoth : SIGHT_ICONS[kind];
   }
 
   /** The focus menu: any music, the piece being learned (when there is one), each widest interval, rhythm, a key, both hands. */
   private focusItems(): MenuItem[] {
-    const { kind, widest } = this.focus;
+    const { kind, widest, style } = this.focus;
     const items: MenuItem[] = [{ label: t('sight.focus.any'), icon: SIGHT_ICONS.any, active: kind === 'any', tooltip: t('sight.focus.any'), onPick: () => this.setFocus({ kind: 'any' }) }];
     if (this.learnedTraits()) items.push({ label: t('sight.focus.piece'), icon: TOOL_ICONS.bookOpen, active: kind === 'piece', tooltip: t('sight.focus.piece'), onPick: () => this.setFocus({ kind: 'piece' }) });
     for (const w of WIDEST) {
@@ -543,6 +551,7 @@ export class FirstSightScene extends PixelScene {
       { label: t('sight.focus.rhythm'), icon: SIGHT_ICONS.rhythm, active: kind === 'rhythm', tooltip: t('sight.focus.rhythm'), onPick: () => this.setFocus({ kind: 'rhythm' }) },
       { label: t('sight.focus.key'), icon: SIGHT_ICONS.key, active: kind === 'key', tooltip: t('sight.focus.key'), onPick: () => this.chooseKey() },
       { label: t('sight.focus.staves'), icon: TOOL_ICONS.handsBoth, active: kind === 'staves', tooltip: t('sight.focus.staves'), onPick: () => this.setFocus({ kind: 'staves' }) },
+      ...STYLES.map((s) => ({ label: t(`sight.focus.${s}`), icon: STYLE_ICONS[s], active: kind === 'style' && style === s, tooltip: t(`sight.focus.${s}`), onPick: () => this.setFocus({ kind: 'style', style: s }) })),
     );
     return items;
   }

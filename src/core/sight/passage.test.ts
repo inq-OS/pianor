@@ -5,6 +5,7 @@ import levelsJson from '../../../content/curriculum/levels.json';
 import stylesJson from '../../../content/pieces/styles.json';
 import beatJson from '../../../content/templates/beat-figures.json';
 import cadencesJson from '../../../content/templates/cadences.json';
+import styleFiguresJson from '../../../content/templates/style-figures.json';
 import figuresJson from '../../../content/templates/figures.json';
 import formsJson from '../../../content/templates/forms.json';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
@@ -24,7 +25,7 @@ import type { Frame } from './staircase';
 const { levels } = levelsFileSchema.parse(levelsJson);
 const styles = parseStyleList(stylesJson);
 const read = (json: unknown) => parseTemplates(json).templates;
-const repo = { cells: read(cellsJson), handCells: read(handCellsJson), figures: read(figuresJson), beatFigures: read(beatJson), forms: read(formsJson), cadences: read(cadencesJson) } as unknown as MakingRepository;
+const repo = { cells: read(cellsJson), handCells: read(handCellsJson), figures: read(figuresJson), styleFigures: read(styleFiguresJson), beatFigures: read(beatJson), forms: read(formsJson), cadences: read(cadencesJson) } as unknown as MakingRepository;
 const ladders = shippedLadders('reading', 'values', 'intervals', 'hands');
 const context: PoolContext = { ladders, repo, levels, styles };
 const frame = (level: number, bars = 4, bpm = 60): Frame => ({ level, bars, bpm, climb: 0 });
@@ -54,6 +55,8 @@ const FOCUSES: SightFocus[] = [
   { kind: 'key', fifths: -3, chromatic: false },
   { kind: 'key', fifths: 4, chromatic: true },
   { kind: 'staves' },
+  { kind: 'style', style: 'manouche' },
+  { kind: 'style', style: 'cool' },
   { kind: 'piece', piece: pieceTraits(piece, ladders) },
 ];
 
@@ -120,6 +123,24 @@ describe('composing a First sight passage', () => {
       expect(hands).toEqual(new Set(['RH', 'LH']));
     }
   });
+
+  it('ft_1_58.AC14 a style passage plays a figure of its style, marked swing, with eighths to swing and a note off the scale more often than not', () => {
+    for (const style of ['manouche', 'cool'] as const) {
+      let eighths = 0, off = 0;
+      for (let s = 0; s < 12; s++) {
+        const p = composePassage({ seed: `st-${s}`, frame: frame(6, s % 2 ? 8 : 4, 90), focus: { kind: 'style', style } }, context);
+        expect(p.chart.swing, p.abc).toBe(true);
+        expect(p.chart.tempoMap[0]!.bpm).toBe(90);
+        expect(p.derivation.style).toBe(style);
+        expect(p.derivation.bars.some((b) => b.figures.some((f) => f.startsWith('sty-'))), p.abc).toBe(true);
+        if (p.chart.notes.some((n) => n.tick % p.chart.ppq === p.chart.ppq / 2)) eighths++;
+        if (p.chart.notes.some((n) => !inKey(n, p.chart.keyMap[0]!.fifths))) off++;
+      }
+      expect([style, eighths, off]).toEqual([style, 12, expect.any(Number)]);
+      expect(off).toBeGreaterThan(6);
+    }
+    expect(composePassage({ seed: 'plain', frame: frame(6), focus: { kind: 'any' } }, context).chart.swing).toBeUndefined();
+  }, 60_000);
 
   it('every key gives a passage at the first level and at a wide one, with its chromatic neighbours a half step from their note', () => {
     for (let fifths = -7; fifths <= 7; fifths++) {
@@ -217,6 +238,6 @@ describe('composing a First sight passage', () => {
   });
 
   it('names its focus for the log', () => {
-    expect(FOCUSES.map(focusId)).toEqual(['any', 'intervals-2', 'rhythm', 'key-3b', 'key-4s-chromatic', 'staves', 'piece-p']);
+    expect(FOCUSES.map(focusId)).toEqual(['any', 'intervals-2', 'rhythm', 'key-3b', 'key-4s-chromatic', 'staves', 'style-manouche', 'style-cool', 'piece-p']);
   });
 });
