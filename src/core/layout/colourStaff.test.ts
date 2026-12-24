@@ -67,16 +67,28 @@ describe('the young player\'s colour staff (ft_1_61 rule 10)', () => {
     expect(bubbles.at(-1)!.r).toBeCloseTo(COLOUR_STAFF.bubble * S);
   });
 
-  it('ft_1_61.AC21 a note\'s stripe runs from its bubble to just before the next, longer for a longer note', () => {
-    const chart = chartWith([[0, 480, 60], [480, 480, 62], [960, 960, 64]].map(([tick, dur, midi]) => ({ tick: tick!, dur: dur!, midi: midi! })));
+  it('ft_1_61.AC21 a note\'s stripe runs from its bubble to clear of the next, longer for a longer note, repeated notes too', () => {
+    const chart = chartWith([[0, 240, 60], [240, 240, 60], [480, 480, 60], [960, 960, 60], [1920, 480, 64], [2400, 1440, 65]].map(([tick, dur, midi]) => ({ tick: tick!, dur: dur!, midi: midi! })));
     const layout = layoutStaff(chart, view);
-    const [a, b, c] = layout.notes;
     const stripes = staffStripes(layout, chart);
-    expect(stripes.get(a!.index)!.x1).toBe(a!.x);
-    expect(stripes.get(a!.index)!.x2).toBeLessThan(b!.x);
-    expect(stripes.get(b!.index)!.x2).toBeLessThan(c!.x);
-    const long = stripes.get(c!.index)!, short = stripes.get(b!.index)!;
-    expect(long.x2 - long.x1).toBeGreaterThan(1.8 * (short.x2 - short.x1));
+    const bubbles = noteBubbles(layout);
+    const lengths = layout.notes.map((n, i) => {
+      const { x1, x2 } = stripes.get(n.index)!;
+      const next = bubbles[i + 1];
+      expect(x1).toBe(n.x);
+      if (next && layout.notes[i + 1]!.system === n.system) expect(x2, `note ${i}`).toBeLessThan(next.x - next.r);
+      return x2 - x1;
+    });
+    expect(lengths[2]!).toBeGreaterThan(lengths[1]!);
+    expect(lengths[3]!).toBeGreaterThan(1.8 * lengths[2]!);
+  });
+
+  it('ft_1_61.AC21 a long note\'s stripe runs on under shorter notes over it', () => {
+    const one = chartWith([[0, 1920, 60], [0, 480, 67], [480, 480, 69], [960, 960, 67]].map(([tick, dur, midi]) => ({ tick: tick!, dur: dur!, midi: midi! })));
+    const chart = { ...one, notes: one.notes.map((n) => (n.midi === 60 ? { ...n, voice: 2 } : n)) };
+    const layout = layoutStaff(chart, view);
+    const last = Math.max(...layout.notes.map((n) => n.x));
+    expect(staffStripes(layout, chart).get(layout.notes.find((n) => chart.notes[n.index]!.midi === 60)!.index)!.x2).toBeGreaterThan(last);
   });
 
   it('ft_1_61.AC21 a note that fills its bar stands at the start of its stripe, not in the middle of the bar', () => {

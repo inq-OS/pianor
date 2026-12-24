@@ -77,12 +77,24 @@ export function noteBubbles(layout: StaffLayout): NoteBubble[] {
   });
 }
 
+/** From a stripe's end to the next bubble, in staff spaces. */
+const STRIPE_GAP = 0.15;
+
 /**
  * Where each note's stripe begins and ends (rule 16), by chart note: the reach of the duration helper's band (ft_1_11), so a
- * tied note runs on into the next head and a note ends just before the next one. `layout` is `chart`'s.
+ * tied note runs on into the next head; the bubble that starts where a note ends is kept clear, as it reaches further back
+ * than a head. `layout` is `chart`'s.
  */
 export function staffStripes(layout: StaffLayout, chart: Chart): Map<number, { x1: number; x2: number }> {
-  return new Map(durationMarks(layout, chart, { RH: 'band', LH: 'band' }).bands.map(({ note, x1, x2 }) => [note, { x1, x2 }]));
+  const S = layout.staffSpace;
+  const bubbles = noteBubbles(layout);
+  const glyphOf = new Map(layout.notes.map((n) => [n.index, n]));
+  return new Map(durationMarks(layout, chart, { RH: 'band', LH: 'band' }).bands.map(({ note, x1, x2 }) => {
+    const own = glyphOf.get(note)!;
+    // the band of a note not tied ends before the next head's middle; a tied one's reaches it
+    const next = bubbles.filter((b) => { const n = layout.notes[b.slot]!; return n.system === own.system && n.staff === own.staff && b.x > x2 + 0.1 * S; });
+    return [note, { x1, x2: Math.max(x1, Math.min(x2, ...next.map((b) => b.x - b.r - STRIPE_GAP * S))) }];
+  }));
 }
 
 /**

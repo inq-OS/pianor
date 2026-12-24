@@ -79,17 +79,21 @@ test.describe('young player (ft_1_61)', () => {
     await press('+');
     await shows('8 s');
     await page.screenshot({ path: 'test-results/teacher-young-main.png' });
-    // the notes' and songs' helps on the second page
+    // the songs' helps on the second page
     await press('Next');
-    await shows('Songs', 'Star for a steady beat', 'Lengths as stripes', 'Hold to fill', 'Colors per tune', '3');
+    await shows('Songs', 'Star for a steady beat', 'Hold to fill', 'Colors per tune', '3');
     await press('-');
     await shows('2');
-    // the staff's and the light's on the third; ft_1_61.AC6 each help is a switch: the ring off
+    await page.screenshot({ path: 'test-results/teacher-young-songs.png' });
+    // the notes' on the third
     await press('Next');
-    await shows('Staff and light', 'Colored notes', 'Tinted lines and spaces', 'Wait grows', 'Ring while waiting', 'Lamps and keepsake');
+    await shows('Notes', 'Colored notes', 'Tinted lines and spaces', 'Lengths as stripes');
     await press('None');
-    // the No of the coloured notes, the shine, the shimmer and the growing wait, then the ring's
-    await pressNth('No', 4);
+    await page.screenshot({ path: 'test-results/teacher-young-notes.png' });
+    // the light's on the last; ft_1_61.AC6 each help is a switch: the ring off, under the growing wait
+    await press('Next');
+    await shows('Key light', 'Wait grows', 'Ring while waiting', 'Lamps and keepsake');
+    await pressNth('No', 1);
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved yet');
     expect((await curriculum(page))?.young).toBeUndefined();
     await page.screenshot({ path: 'test-results/teacher-young.png' });
@@ -100,7 +104,7 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('✓ Saved');
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.keyLights.enabled)).toBe(true);
     // Back with something not saved says so first
-    await press('All');
+    await pressNth('No', 0);
     await clickToolbar(page, 'back');
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved. Back again leaves without saving.');
     expect(await sceneTexts(page, 'teacherYoung')).not.toContain('✓ Saved');

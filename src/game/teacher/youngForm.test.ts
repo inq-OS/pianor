@@ -92,7 +92,7 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
   it('ft_1_61.AC18 the first page holds what every grown-up sets, the progress and the stickers; every help is on a page after it', () => {
     const [main, ...rest] = youngPages(true, true);
     expect(main).toEqual({ group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', 'lightAfter'] });
-    expect(rest.map((p) => p.group)).toEqual(['songs', 'staff']);
+    expect(rest.map((p) => p.group)).toEqual(['songs', 'notes', 'light']);
     const lines = youngPages(true, true).flatMap((p) => p.lines);
     expect(new Set(lines).size).toBe(lines.length);
     for (const line of [...COLOUR_SWITCHES, ...YOUNG_SWITCHES, 'tint', 'rowColours'] as const) expect(lines).toContain(line);
@@ -118,7 +118,7 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
 
   it('ft_1_61.AC18 a page too short for its group goes on over the next, no line lost', () => {
     const pages = youngPages(true, true, 5);
-    expect(pages.map((p) => [p.group, p.lines.length])).toEqual([['main', 5], ['main', 2], ['songs', 5], ['songs', 2], ['staff', 5], ['staff', 2]]);
+    expect(pages.map((p) => [p.group, p.lines.length])).toEqual([['main', 5], ['main', 2], ['songs', 5], ['notes', 5], ['notes', 1], ['light', 3]]);
     expect(pages.flatMap((p) => p.lines)).toEqual(youngPages(true, true).flatMap((p) => p.lines));
   });
 
