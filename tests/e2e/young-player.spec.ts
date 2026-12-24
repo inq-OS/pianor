@@ -837,6 +837,10 @@ test.describe('young player (ft_1_61)', () => {
     await page.screenshot({ path: 'test-results/colour-staff-held.png' });
     await page.waitForTimeout(500);
     expect((await stripesPainted(page))[0]).toBe(painted[0]);
+    // the last note's too, while the pass that ended still shows
+    for (const midi of LITTLE_STEPS.slice(2, -1)) { await press(midi); await release(midi); }
+    await press(LITTLE_STEPS.at(-1)!);
+    await expect.poll(async () => (await stripesPainted(page)).at(-1), { intervals: [100] }).toBeGreaterThan(0.1);
     expectNoErrors(errors);
   });
 

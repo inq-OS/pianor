@@ -2023,8 +2023,8 @@ export class PracticeScene extends PixelScene {
     if (!this.leaving) this.playSession.tickLights(this.studentClock(now));
     // a held key's hold bar fills as it is held (ft_1_60 rule 7): at the click's or the tempo's beat, else the student's pace
     if (!this.leaving) this.playSession.tickTouch(now, this.touchBeatMs);
-    // a young player's stripe is painted along with the held key (ft_1_61 rule 16)
-    if (!this.leaving) this.playSession.tickStripes(now, this.touchBeatMs);
+    // a young player's stripe is painted along with the held key (ft_1_61 rule 16), the last note's too while the pass that ended still shows
+    this.playSession.tickStripes(now, this.stripeBeatMs);
     // a note left waiting shows the colours it had lost again (ft_1_61 rule 17)
     if (!this.leaving && this.lightWait) this.playSession.tickColours(this.studentClock(now), helpBackSeconds(this.lightWait) * 1000);
     // a ring by the awaited note fills while a young player's light waits (ft_1_61 rule 6)
@@ -3613,6 +3613,13 @@ export class PracticeScene extends PixelScene {
   /** The beat (ms a quarter) a held key's live fill runs at: the tempo's in Tempo mode or while the click sounds, else none (the student's pace). */
   private get touchBeatMs(): number | null {
     return !this.learn && (this.transport || this.metronomeOn) ? msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm) : null;
+  }
+
+  /** The beat (ms a quarter) a young player's stripes fill at (ft_1_61 rule 16): the tempo's or the click's, in a learning run too; none, null. */
+  private get stripeBeatMs(): number | null {
+    if (!this.learn) return this.touchBeatMs;
+    if (this.learn instanceof LapSession) return msPerBeat(clickPlan(this.chart, this.learn.tempoRun.percent, 0).bpm);
+    return this.metronomeOn ? this.learn.pace?.beatMs ?? null : null;
   }
 
   /** The student's own pace on the latest key: the learning run's, or this Wait-mode pass's; null in Tempo mode. */

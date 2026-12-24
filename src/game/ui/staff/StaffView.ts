@@ -2032,7 +2032,7 @@ export class StaffView {
   /** How much of each note's stripe is painted now, by chart note (`stripeFills`, ft_1_61 rule 16); drawn only when it shows. */
   setStripeFills(fills: readonly number[]): void {
     if (this.stripes.size === 0) return;
-    const steps = (of: readonly number[]) => of.map((f) => Math.round(f * STRIPE_STEPS)).join();
+    const steps = (of: readonly number[]) => of.map((f) => Math.floor(f * STRIPE_STEPS)).join();
     if (steps(fills) === steps(this.stripeFills)) return;
     this.stripeFills = fills;
     this.drawStripes();

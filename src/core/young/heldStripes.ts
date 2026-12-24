@@ -7,15 +7,18 @@ import { tieChain, tieLinks } from '../chart/ties';
 import type { JudgeEvent, NoteEvent, NoteProgress } from '../judge/types';
 import { bubbleFill, HOLD_RULES } from './hold';
 
-/** A key as played: when it went down, and when it came up (null while down). */
+/** A key as played: when it went down, when it came up (null while down), and the beat (ms) the run was played to then, or null with none. */
 export interface HeldKey {
   readonly pressMs: number;
   readonly releaseMs: number | null;
+  readonly beatMs: number | null;
 }
 
-/** The key each note of a run was played with, the last time it was played (a loop plays a note again). */
+/** The key each note of a run was played with, the last time it was played. */
 export class HeldKeys {
-  private readonly keys = new Map<number, { pressMs: number; releaseMs: number | null }>();
+  /** The beat (ms) the run plays to now; a key keeps the one it was pressed at, so what it painted never moves. */
+  beatMs: number | null = null;
+  private readonly keys = new Map<number, { pressMs: number; releaseMs: number | null; beatMs: number | null }>();
   private readonly notes = new Map<number, HeldKey>();
 
   /** A key event, before the judge hears it. */
@@ -23,14 +26,15 @@ export class HeldKeys {
     const open = this.keys.get(midi);
     // a key pressed again with no release between (a lost note-off) was held until now
     if (open) open.releaseMs ??= timeMs;
-    if (kind === 'on' && velocity > 0) this.keys.set(midi, { pressMs: timeMs, releaseMs: null });
+    if (kind === 'on' && velocity > 0) this.keys.set(midi, { pressMs: timeMs, releaseMs: null, beatMs: this.beatMs });
   }
 
   /** The judge's events: a right note takes its key's last press, and its release once it comes. */
   judged(events: readonly JudgeEvent[]): void {
     for (const e of events) {
-      const key = e.type === 'NoteJudged' && e.verdict === 'correct' ? this.keys.get(e.midi) : undefined;
-      if (key && e.type === 'NoteJudged' && e.verdict === 'correct') this.notes.set(e.noteIndex, key);
+      if (e.type !== 'NoteJudged' || e.verdict !== 'correct') continue;
+      const key = this.keys.get(e.midi);
+      if (key) this.notes.set(e.noteIndex, key);
     }
   }
 
@@ -40,26 +44,24 @@ export class HeldKeys {
   }
 }
 
-export interface HeldNow {
-  readonly key: (note: number) => HeldKey | undefined;
-  readonly nowMs: number;
-  /** The beat (ms) the run plays to, or null with none: then the set beat of `HOLD_RULES`. */
-  readonly beatMs: number | null;
-}
-
 /**
- * How much of each note's stripe is painted, 0 to 1, by chart note. A note not yet right has none; without `held` a right one
- * has it whole. A tied note's stripes are painted one after the other, as its key is held over the whole of it.
+ * How much of each note's stripe is painted at `nowMs`, 0 to 1, by note of the chart the judge plays. A note not yet right has
+ * none; without `held` a right one has it whole. A tied note's stripes are painted one after the other, as its key is held over
+ * the whole of it; a note tied from before the run is asked, so it is painted, as its own.
  */
-export function stripeFills(chart: Chart, progress: readonly (NoteProgress | undefined)[], held: HeldNow | null): number[] {
-  const links = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)));
+export function stripeFills(chart: Chart, progress: readonly (NoteProgress | undefined)[], held: HeldKeys | null, nowMs = 0): number[] {
+  const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
+  // the judge names one note of a unison of the two hands; the other was played with the same key
+  const place = (note: number) => `${chart.notes[note]!.tick}:${chart.notes[note]!.midi}`;
+  const shared = new Map<string, HeldKey>();
+  if (held) chart.notes.forEach((_, i) => { const key = held.of(i); if (key) shared.set(place(i), key); });
   const fills = chart.notes.map(() => 0);
   chart.notes.forEach((first, i) => {
     if (links.continuations.has(i) || progress[i] !== 'correct') return;
     const chain = [i, ...tieChain(links, i)];
     const beats = chain.reduce((sum, n) => sum + chart.notes[n]!.dur, 0) / chart.ppq;
-    const key = held?.key(i);
-    const share = held && key ? bubbleFill({ ...key, beats }, held.nowMs, { ...HOLD_RULES, beatMs: held.beatMs ?? HOLD_RULES.beatMs }) : 1;
+    const key = shared.get(place(i));
+    const share = key ? bubbleFill({ ...key, beats }, nowMs, { ...HOLD_RULES, beatMs: key.beatMs ?? HOLD_RULES.beatMs }) : 1;
     const painted = first.tick + share * beats * chart.ppq;
     for (const n of chain) {
       const { tick, dur } = chart.notes[n]!;

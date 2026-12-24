@@ -19,7 +19,7 @@ import { touchMarks } from '../../core/layout/touchMarks';
 import { barIndexAtTick, beatQuarters, firstPrintedBar, fullBarTicks, unrollRepeats, writtenTick, writtenView, type Chart, type PlayChart } from '../../core/chart';
 import { keyAt } from '../../core/chart/key';
 import { meterAt, tickToMs } from '../../core/chart/time';
-import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type NoteProgress, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs, keyLightUse, keyLitNow, markKeyLit, replayKeys, startKeyLightPlay, type KeyLightPlay, type KeyLightSettings, type KeyLightUse, type WrongReason, type Hints, type NoteEvent, type TempoStart, type JudgeEvent, type NoteJudged, type PieceResult, type PlaySettings, type PlayState } from '../../core/judge';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
@@ -314,9 +314,9 @@ export class PlaySession {
   private keysOfPass: NoteEvent[] = [];
   /** How each key of the pass was held (ft_1_60 slice 2), and the touch asked of every note; null: no touch marks. */
   private touchWatch!: TouchWatch;
-  /** The keys the notes were played with, for the colour staff's stripes (ft_1_61 rule 16), and the frame's time and beat (ms). */
+  /** The keys the notes were played with, for the colour staff's stripes (ft_1_61 rule 16), and the frame's time (ms). */
   private heldKeys = new HeldKeys();
-  private stripeClock: { nowMs: number; beatMs: number | null } = { nowMs: 0, beatMs: null };
+  private stripeNowMs = 0;
   private touchAsked: PieceTouch | null = null;
   /** The live fill and target point over the hold bars (ft_1_60 rule 7), a switch; the live shares by written note. */
   private touchHelpOn = true;
@@ -819,7 +819,7 @@ export class PlaySession {
     const moved = (look?.stripes === true) !== (this.colourLook?.stripes === true);
     this.colourLook = look;
     this.view?.setColourLook(look, look?.stripes && this.layoutNow ? staffStripes(this.layoutNow, this.drawn) : undefined);
-    this.paintStripes(this.progressShown);
+    if (this.view) this.paintStripes(this.controllerNow.getState());
     return moved;
   }
 
@@ -937,28 +937,27 @@ export class PlaySession {
     const shown = this.toWritten(state);
     const { done } = this.options;
     const progress = done ? this.drawn.notes.map((_, i) => (done.includes(i) ? 'correct' : shown.noteProgress[i] ?? 'pending')) : shown.noteProgress;
-    this.paintStripes(progress);
+    this.paintStripes(state);
     this.view?.applyProgress(progress, this.options.noCursor ? null : shown.awaiting, shown.retried);
     if (this.transport) this.view?.applyTimings(shown.noteProgress, shown.timings, this.scoreView);
   }
 
   /** Every frame: with holding on, the stripe of a note whose key is down is painted along, at `beatMs` a quarter or else the set beat (ft_1_61 rule 16). */
   tickStripes(nowMs: number, beatMs: number | null): void {
-    this.stripeClock = { nowMs, beatMs };
-    if (this.colourLook?.stripes && this.colourLook.holds) this.paintStripes(this.progressShown);
+    this.stripeNowMs = nowMs;
+    this.heldKeys.beatMs = beatMs;
+    if (this.view && this.colourLook?.stripes && this.colourLook.holds) this.paintStripes(this.controllerNow.getState());
   }
 
-  /** The written notes' stripes as far as they are painted (`stripeFills`). */
-  private paintStripes(progress: readonly NoteProgress[]): void {
-    this.progressShown = progress;
+  /** The drawn notes' stripes as far as they are painted (`stripeFills`): worked out on the notes the judge plays, as only they say what is asked. */
+  private paintStripes(state: PlayState): void {
     const look = this.colourLook;
     if (!look?.stripes || !this.view) return;
-    const { drawn, options: { done } } = this;
-    const plays = this.play.chart === this.written ? null : this.shownPlays(this.controllerNow.getState());
-    const key = (note: number) => (done?.includes(note) ? undefined : this.heldKeys.of(plays ? plays[note] ?? -1 : note));
-    this.view.setStripeFills(stripeFills(drawn, progress, look.holds ? { key, ...this.stripeClock } : null));
+    const { done } = this.options;
+    const played = stripeFills(this.chart, state.noteProgress, look.holds ? this.heldKeys : null, this.stripeNowMs);
+    const plays = this.play.chart === this.written ? null : this.shownPlays(state);
+    this.view.setStripeFills(this.drawn.notes.map((_, i) => (done?.includes(i) ? 1 : played[plays ? plays[i] ?? -1 : i] ?? 0)));
   }
-  private progressShown: readonly NoteProgress[] = [];
 
   /** The play note each written note stands for now: the pass that is on (core_09.AC18). */
   private shownPlays(state: PlayState): number[] {

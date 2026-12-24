@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
+import { sliceChart } from '../chart';
 import type { JudgeEvent } from '../judge/types';
 import { HOLD_RULES } from './hold';
 import { HeldKeys, stripeFills } from './heldStripes';
@@ -17,31 +18,50 @@ describe('the stripes of the pieces\' staff (ft_1_61 rule 16)', () => {
 
   it('ft_1_61.AC29 with holding on fill while the key is down, by the note\'s length, and stay where it came up', () => {
     const keys = new HeldKeys();
-    const at = (nowMs: number, beatMs: number | null = null) => stripeFills(chart, ['correct', 'pending', 'pending'], { key: (n) => keys.of(n), nowMs, beatMs })[0]!;
+    const at = (nowMs: number) => stripeFills(chart, ['correct', 'pending', 'pending'], keys, nowMs)[0]!;
     keys.key(on(60, 1000));
     keys.judged([right(0, 60)]);
     expect(at(1000)).toBe(0);
     expect(at(1000 + full(1))).toBeCloseTo(0.5);
-    // to a click twice as slow it is half as far
-    expect(at(1000 + full(1), HOLD_RULES.beatMs * 2)).toBeCloseTo(0.25);
     keys.key(off(60, 1000 + full(1)));
     expect(at(99_000)).toBeCloseTo(0.5);
-    // played again (a loop's next lap) it starts anew, and held its length it is whole
+    // a click switched on later does not move it
+    keys.beatMs = HOLD_RULES.beatMs * 2;
+    expect(at(99_000)).toBeCloseTo(0.5);
+    // played again it starts anew, to that click half as fast, and held its length it is whole
     keys.key(on(60, 100_000));
     keys.judged([right(0, 60)]);
     expect(at(100_000)).toBe(0);
-    expect(at(100_000 + full(2))).toBe(1);
+    expect(at(100_000 + full(2))).toBeCloseTo(0.5);
+    expect(at(100_000 + full(4))).toBe(1);
   });
 
   it('ft_1_61.AC29 a right note whose key was not heard here (a pass picked up again) has its stripe whole', () => {
-    expect(stripeFills(chart, ['correct', 'correct', 'pending'], { key: () => undefined, nowMs: 0, beatMs: null })).toEqual([1, 1, 0]);
+    expect(stripeFills(chart, ['correct', 'correct', 'pending'], new HeldKeys())).toEqual([1, 1, 0]);
   });
 
   it('ft_1_61.AC29 a tied note fills on into the next head, whose own turn never comes', () => {
     const tied = chartWith([{ tick: 0, dur: 960, midi: 60, tieNext: true }, { tick: 960, dur: 480, midi: 60 }, { tick: 1440, dur: 480, midi: 64 }]);
-    const fills = (beats: number) => stripeFills(tied, ['correct', 'pending', 'pending'], { key: () => ({ pressMs: 0, releaseMs: null }), nowMs: full(beats), beatMs: null });
-    expect(fills(1).map((f) => Math.round(f * 100) / 100)).toEqual([0.5, 0, 0]);
-    expect(fills(2.5).map((f) => Math.round(f * 100) / 100)).toEqual([1, 0.5, 0]);
+    const keys = new HeldKeys();
+    keys.key(on(60, 0));
+    keys.judged([right(0, 60)]);
+    const fills = (beats: number) => stripeFills(tied, ['correct', 'pending', 'pending'], keys, full(beats)).map((f) => Math.round(f * 100) / 100);
+    expect(fills(1)).toEqual([0.5, 0, 0]);
+    expect(fills(2.5)).toEqual([1, 0.5, 0]);
     expect(stripeFills(tied, ['correct', 'pending', 'pending'], null)).toEqual([1, 1, 0]);
+  });
+
+  it('ft_1_61.AC29 a unison of the two hands, one key, fills both its stripes alike', () => {
+    const unison = chartWith([{ tick: 0, dur: 960, midi: 60 }, { tick: 0, dur: 960, midi: 60, track: 'lh' }]);
+    const keys = new HeldKeys();
+    keys.key(on(60, 0));
+    keys.judged([right(0, 60)]);
+    expect(stripeFills(unison, ['correct', 'correct'], keys, full(1)).map((f) => Math.round(f * 100) / 100)).toEqual([0.5, 0.5]);
+  });
+
+  it('ft_1_61.AC29 a run that starts on a note tied from the bar before asks it, so its stripe is painted', () => {
+    const piece = chartWith([{ tick: 0, dur: 1920, midi: 60, tieNext: true }, { tick: 1920, dur: 960, midi: 60 }, { tick: 2880, dur: 960, midi: 62 }]);
+    const run = sliceChart(piece, 1, 1);
+    expect(stripeFills(run, run.notes.map(() => 'correct'), null)).toEqual([1, 1]);
   });
 });
