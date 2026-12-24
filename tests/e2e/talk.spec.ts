@@ -194,7 +194,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
       await profiles.saveWorld(id, {
         ...world, flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said'],
-        met: { puuvaim: { firstDay: '1998-11-10', lastDay: '1998-11-10', taught: ['little-steps'], taughtOn: { 'little-steps': '1998-11-10' }, tugs: { won: 0, lost: 0, bestLevel: 0 } } },
+        met: { puuvaim: { firstDay: '1998-11-10', lastDay: '1998-11-10', taught: ['little-steps', 'both-hands'], taughtOn: { 'little-steps': '1998-11-10', 'both-hands': '1998-11-12' }, tugs: { won: 0, lost: 0, bestLevel: 0 } } },
         helped: { puuvaim: { rounds: 0, wellOn: '1998-11-10' } },
       });
       window.__game.scene.stop('menu');
@@ -235,7 +235,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => talk(page), { timeout: 15000 }).toMatchObject({ node: 'tune-whole', words: { total: LITTLE_STEPS.length } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-heard.png` });
     await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
-    // played, it is not due again
+    // played, he asks for nothing more that day, though his other tune is due too
     await press('menu');
     expectNoErrors(errors);
   });

@@ -1550,8 +1550,11 @@ export class AdventureScene extends PixelScene {
     this.wandererBack = null;
     const bars = back ? barCount(back.piece) : undefined;
     const play = back && bars !== undefined ? wandererPlay(log, back.piece, bars, back.since) : null;
-    if (back && play && CHARACTERS.has(back.id)) this.tuneHeard = { id: back.id, right: play.right, total: play.notes };
-    else if (back && play) {
+    if (back && play && CHARACTERS.has(back.id)) {
+      this.tuneHeard = { id: back.id, right: play.right, total: play.notes };
+      // one tune a day, though another may be due
+      this.tuneAsked.add(this.tuneAskKey(back.id));
+    } else if (back && play) {
       const verdict = wandererVerdict(curriculum, back.id, play.share, WANDERER_RULES);
       let text = t('wanderer.notYet', { right: play.right, notes: play.notes });
       if (verdict.kept && !keptToday(this.world, back.id, day)) {
