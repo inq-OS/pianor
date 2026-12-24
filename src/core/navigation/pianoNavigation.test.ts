@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, pageKeys, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState } from './pianoNavigation';
+import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState, samePage, spaced, spreadRow } from './pianoNavigation';
 
 const EZ = { low: 36, high: 96 };
 const screen = (over: Partial<NavScreen> = {}): NavScreen => ({ ends: EZ, keys: chooseKeys(EZ), pages: 1, ...over });
@@ -103,15 +103,34 @@ describe('piano navigation', () => {
   });
 
   it('ft_1_90.AC5 a few things stand on notes a third or more apart, many on every white key', () => {
-    expect(pageKeys(EZ, 3)).toEqual([60, 64, 67]);
-    expect(pageKeys(EZ, 4)).toEqual([60, 64, 67, 72]);
-    expect(pageKeys(EZ, 5)).toEqual([60, 62, 64, 65, 67]);
-    expect(pageKeys({ low: 48, high: 72 }, 4)).toEqual([60, 62, 64, 65]);
+    expect(spaced(chooseKeys(EZ), 3)).toEqual([60, 64, 67]);
+    expect(spaced(chooseKeys(EZ), 4)).toEqual([60, 64, 67, 72]);
+    expect(spaced(chooseKeys(EZ), 5)).toEqual([60, 62, 64, 65, 67]);
+    expect(spaced(chooseKeys({ low: 48, high: 72 }), 4)).toEqual([60, 62, 64, 65]);
   });
 
   it('ft_1_90.AC5 notes go up as the things go right, the first things on the first page, none for one that takes no press', () => {
     const at = (x: number, disabled = false) => ({ x, y: 0, width: 10, height: 10, disabled });
     expect(tagPages([at(50), at(10), at(30), at(20, true), at(0)], 3)).toEqual([[1, 2, 0], [4]]);
     expect(tagPages([], 8)).toEqual([]);
+    expect(tagPages([at(50), at(10), at(30), at(20), at(0)], 3, 1)).toEqual([[0], [1, 3, 2], [4]]);
+    expect(tagPages([at(50), at(10)], 3, 9)).toEqual([[1, 0]]);
+  });
+});
+
+describe('ft_1_90.AC16 a row of tags over things close together', () => {
+  it('keeps each over its own where there is room, and apart where there is not', () => {
+    expect(spreadRow([20, 60], 16, 10, 100)).toEqual([20, 60]);
+    expect(spreadRow([20, 22, 24], 16, 10, 100)).toEqual([20, 36, 52]);
+    expect(spreadRow([90, 95, 99], 16, 10, 100)).toEqual([68, 84, 100]);
+    expect(spreadRow([5], 16, 10, 100)).toEqual([10]);
+    expect(spreadRow([20, 22, 24], 60, 10, 100)).toEqual([10, 55, 100]);
+    expect(spreadRow([], 16, 10, 100)).toEqual([]);
+  });
+
+  it('ft_1_90.AC17 a screen with one word turned keeps its page of notes, one with other things does not', () => {
+    expect(samePage(['Off', 'Hours', '-1', '+1'], ['On', 'Hours', '-1', '+1'])).toBe(true);
+    expect(samePage(['a', 'b', 'c'], ['d', 'e', 'c'])).toBe(false);
+    expect(samePage(['a', 'b'], ['a', 'b', 'c'])).toBe(false);
   });
 });

@@ -50,6 +50,7 @@ export class TeacherHelperScene extends PixelScene {
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
   protected override sharpText = true;
+  protected override pianoByLine = true;
   private start: TeacherHelperData = { player: '' };
   private stage: Stage = 'piece';
   private draft: HelperDraft | null = null;
