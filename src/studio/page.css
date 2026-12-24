@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
-h1, h2, button, .chip { font-family: 'Pianor Mono', monospace; font-weight: 700; }
+h1, h2, button { font-family: 'Pianor Mono', monospace; font-weight: 700; }
 .top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: linear-gradient(var(--cloth3), var(--cloth2)); border-bottom: 3px solid var(--cloth0); color: var(--paper); }
 .top h1 { margin: 0 auto 0 4px; font-size: 20px; color: var(--brass); }
 .saved { color: #b4dc84; font-size: 14px; }
@@ -22,8 +22,6 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--paper3); }
 .row:first-of-type { border-top: 0; }
 .name { font-weight: 700; min-width: 220px; }
-.steps { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
-.chip { display: inline-flex; gap: 4px; align-items: center; padding: 2px 6px; font-size: 13px; color: var(--ink2); background: var(--paper); border-radius: 3px; }
 /* the lesson just added: tinted until the next edit */
 .row.new { background: #ffe39a; outline: 2px solid var(--brass); border-radius: 4px; }
 .note { color: var(--ink2); }
@@ -32,32 +30,30 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .primary { background: linear-gradient(#ffe39a, var(--brass)); border-color: var(--ink); }
 .newLesson select, .stepTools select { min-height: 44px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 360px; }
 #page:has(.desk) { max-width: none; padding: 12px 14px 12px 70px; }
-.desk { display: grid; grid-template-columns: 96px 1fr 300px; grid-template-rows: auto 1fr auto; gap: 12px; min-height: calc(100vh - 90px); }
+.desk { display: grid; grid-template-columns: 112px minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr; gap: 12px; min-height: calc(100vh - 90px); }
 .deskHead { grid-column: 1 / 4; display: flex; align-items: center; gap: 14px; }
 .deskHead h2 { margin: 0; font-size: 20px; }
 .rail { display: flex; flex-direction: column; gap: 8px; }
-.railItem { display: flex; flex-direction: column; align-items: center; padding: 6px 4px; font-size: 12px; min-height: 60px; }
+.railItem { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; font-size: 12px; min-height: 60px; }
 .railItem .sym { font-size: 22px; }
 .stageWrap { border: 3px solid var(--ink); border-radius: 6px; background: #2b1d12; align-self: start; }
 .stage { display: block; width: 100%; height: auto; }
 .stage .stageTitle { font: 700 9px 'Pianor Mono', monospace; fill: #f6daa8; }
 .stage .stageSteps { font: 700 8px 'Pianor Mono', monospace; fill: #e8b848; }
-.stage .clef { font-size: 40px; fill: #1d1b2a; }
-.stage .acc { font-size: 10px; fill: #1d1b2a; }
 .stage .card { font: 8px system-ui, sans-serif; fill: #381a0a; }
 .stage .finger { font-family: 'Pianor Mono', monospace; font-weight: 700; fill: #1d1b2a; }
 .stage .fingerStep { font-family: 'Pianor Mono', monospace; fill: #1d1b2a; }
 .fingerRow { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
 .fingerDot { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 1px solid #1d1b2a; text-align: center; font: 700 12px/18px 'Pianor Mono', monospace; }
 .stage .hit, .stage .key, .stage .blk { cursor: pointer; }
-.side { display: flex; flex-direction: column; gap: 12px; }
+.side { grid-column: 3; grid-row: 2 / 4; display: flex; flex-direction: column; gap: 12px; }
 .side h3 { margin: 0 0 8px; font: 700 15px 'Pianor Mono', monospace; }
 .side textarea { width: 100%; min-height: 70px; font: 15px system-ui, sans-serif; padding: 6px; border: 1px solid var(--paper3); border-radius: 4px; }
 .side .tools { display: flex; flex-direction: column; gap: 8px; }
 .teacherOnly { border-color: var(--cloth3); background: #eef5ea; }
 .teacherOnly h3 { color: var(--cloth2); }
 .danger { border-color: var(--margin); }
-.strip { grid-column: 1 / 4; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.strip { min-width: 0; grid-column: 1 / 3; align-self: start; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .stepCard { min-height: 56px; font-size: 13px; }
 .stepCard.on { outline: 3px solid var(--brass); background: #ffe39a; }
 .stepCard .num { font-size: 18px; }
@@ -66,3 +62,44 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .stepTools button:disabled { opacity: 0.4; cursor: default; }
 .stepCard .count { color: var(--ink2); }
 .deskHead .main { margin-left: auto; background: var(--brass); font-weight: 700; }
+
+/* the start page: names typed on their rows, the shipped lessons by area */
+.name { display: flex; flex-direction: column; gap: 2px; }
+.name .note { padding-left: 10px; font-weight: 400; font-size: 13px; }
+input { font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--paper3); border-radius: 6px; padding: 4px 8px; min-height: 40px; }
+input.title { font-weight: 700; width: 320px; background: transparent; border-color: transparent; border-bottom: 2px dotted var(--paper3); }
+input.title:hover, input.title:focus { border-color: var(--ink2); }
+.cardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cardHead input { width: 260px; }
+summary { cursor: pointer; padding: 10px 0; font-weight: 700; border-top: 1px solid var(--paper3); }
+details .row { padding: 4px 0 4px 18px; }
+.signs { letter-spacing: 2px; flex: 1; }
+.copies { font-size: 13px; }
+
+/* a block's tools: a choice in a pair of buttons, the pressed one filled */
+.side label { display: flex; flex-direction: column; gap: 4px; }
+.side select { min-height: 40px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); max-width: 100%; }
+.choices { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.choices button { font-size: 13px; padding: 4px 8px; }
+button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass)); }
+.choices input { width: 70px; }
+.noteTools { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #c9a46a; padding-top: 8px; }
+.noteTools .choices button { min-width: 44px; font-size: 20px; padding: 2px 6px; }
+.noteTools strong { min-width: 3.5em; text-align: center; }
+.stage .staffFinger { font-family: 'Pianor Mono', monospace; font-weight: 700; fill: #1d1b2a; }
+.stage { max-height: calc(100vh - 320px); }
+.stepCards { flex: 1 1 100%; min-width: 0; display: flex; gap: 8px; overflow-x: auto; padding: 3px; }
+.stepCards .stepCard { flex: none; }
+.strip > .note { flex: 1 1 0; min-width: 0; }
+/* a low screen, a laptop's: the rail and the picture shorter, so the steps and their tools stay in sight */
+@media (max-height: 800px) {
+  .rail { gap: 4px; }
+  .railItem { min-height: 48px; padding: 2px; font-size: 11px; }
+  .railItem .sym { font-size: 18px; line-height: 1.2; }
+  .stepCard { padding: 4px 9px; font-size: 13px; }
+}
+.noteTools .markChoices button { font-size: 14px; min-height: 40px; padding: 2px 10px; }
+.stage .staffMark { font-family: 'Pianor Mono', monospace; font-weight: 700; }
+.side .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.side .pair select { width: 100%; }
+.tools h3, .tools .note { margin: 0; }
