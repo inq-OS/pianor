@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "perfect-intervals",
+  "version": 1,
+  "topic": "F3",
+  "needs": ["F1", "F2"],
+  "encompasses": [{"from": "F3", "to": "F1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 65, 60, 67], "marks": [{"from": 0, "to": 1, "kind": "perfectFourth"}, {"from": 2, "to": 3, "kind": "perfectFifth"}]}
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.perfect.pitfall" },
+      {"type": "staff", "notes": [65, 70, 71, 78], "marks": [{"from": 0, "to": 1, "kind": "perfectFourth"}, {"from": 2, "to": 3, "kind": "perfectFifth"}], "names": "F4 Bb4 B4 F#5"},
+      { "type": "task", "reason": "neighbour-key" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "say", "text": "lessons.perfect.try" },
+      { "type": "task", "items": {"kind": "perfect"} }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      {"type": "staff", "notes": [60, 67, 65, 72, 67, 62, 67, 60], "marks": [{"from": 0, "to": 1, "kind": "perfectFifth"}, {"from": 2, "to": 3, "kind": "perfectFifth"}, {"from": 4, "to": 5, "kind": "perfectFourth"}, {"from": 6, "to": 7, "kind": "perfectFifth"}]},
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "say", "text": "lessons.perfect.try" },
+      { "type": "task", "items": {"kind": "perfect"}, "count": 8 }
+    ] }
+  ]
+}

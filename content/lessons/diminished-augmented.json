@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "diminished-augmented",
+  "version": 1,
+  "topic": "G2",
+  "needs": ["G1", "D4"],
+  "encompasses": [{"from": "G2", "to": "G1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 63, 66, 60, 63, 66, 60, 64, 68, 60, 64, 68], "marks": [{"from": 0, "to": 2, "kind": "diminished"}, {"from": 3, "to": 4, "kind": "minorThird"}, {"from": 6, "to": 8, "kind": "augmented"}, {"from": 9, "to": 10, "kind": "majorThird"}], "names": "C4 Eb4 Gb4 C4 Eb4 Gb4 C4 E4 G#4 C4 E4 G#4", "fingers": [1, 3, 5, 1, 3, 5, 1, 3, 5, 1, 3, 5], "chords": [3, 1, 1, 1, 3, 1, 1, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.dimAug.pitfall" },
+      {"type": "staff", "notes": [62, 65, 69, 62, 65, 68], "marks": [{"from": 0, "to": 2, "kind": "minor"}, {"from": 3, "to": 5, "kind": "diminished"}], "names": "D4 F4 A4 D4 F4 Ab4", "chords": [3, 3]},
+      { "type": "task", "reason": "neighbour-key" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "say", "text": "lessons.dimAug.try" },
+      { "type": "task", "items": {"kind": "triad", "kinds": ["diminished", "augmented"]} }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      {"type": "staff", "notes": [60, 64, 67, 60, 64, 68, 65, 69, 72, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "augmented"}, {"from": 6, "to": 8, "kind": "major"}, {"from": 9, "to": 11, "kind": "major"}], "names": "C4 E4 G4 C4 E4 G#4 F4 A4 C5 C4 E4 G4", "chords": [3, 3, 3, 3]},
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "say", "text": "lessons.dimAug.try" },
+      { "type": "task", "items": {"kind": "triad", "kinds": ["diminished", "augmented"]}, "count": 8 }
+    ] }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "id": "grand-staff",
+  "version": 1,
+  "topic": "B4",
+  "needs": ["B2", "B3", "B6"],
+  "letters": "taught",
+  "encompasses": [{"from": "B4", "to": "B6", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [53, 55, 57, 59, 60, 62, 64, 65], "marks": []}
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.grandStaff.pitfall" },
+      {"type": "staff", "notes": [53, 59, 60, 62], "marks": [{"from": 1, "to": 2, "kind": "second"}, {"from": 2, "to": 3, "kind": "second"}]},
+      { "type": "task", "reason": "wrong-letter" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "task", "items": {"kind": "read", "of": [{"notes": "F3 G3 C4"}, {"notes": "C4 G3 F3"}, {"notes": "F3 A3 C4 E4"}, {"notes": "E4 C4 G3 E3"}, {"notes": "D3 G3 C4 D4"}, {"notes": "C3 G3 C4"}, {"notes": "E3 C4 G4"}, {"notes": "G4 C4 E3"}, {"notes": "F3 B3 C4"}, {"notes": "C4 B3 F3"}, {"notes": "D4 C4 A3 F3"}, {"notes": "C3 E3 G3 C4"}]} }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      {"type": "staff", "notes": [48, 55, 60, 64, 62, 60, 55, 48], "marks": []},
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "task", "items": {"kind": "read", "of": [{"notes": "F3 G3 C4"}, {"notes": "C4 G3 F3"}, {"notes": "F3 A3 C4 E4"}, {"notes": "E4 C4 G3 E3"}, {"notes": "D3 G3 C4 D4"}, {"notes": "C3 G3 C4"}, {"notes": "E3 C4 G4"}, {"notes": "G4 C4 E3"}, {"notes": "F3 B3 C4"}, {"notes": "C4 B3 F3"}, {"notes": "D4 C4 A3 F3"}, {"notes": "C3 E3 G3 C4"}]}, "count": 8 }
+    ] }
+  ]
+}

@@ -15,7 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes } from './rhythm';
-import { intervalOf, itemsSchema, lessonSchema, spelledNotes, type markSchema } from './parts';
+import { intervalOf, itemsSchema, TRIAD_SYMBOL, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
 export { itemsSchema, lessonSchema };
@@ -60,7 +60,9 @@ export function spellingsOf(notes: readonly number[], names: string | undefined)
 export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
 /** Half steps from a chord's root to its third and its fifth, by its mark. */
-const TRIADS = { major: [4, 7], minor: [3, 7] } as const;
+const TRIADS = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8] } as const;
+/** How many letters on and half steps up an interval told by its half steps goes, by its mark. */
+const INTERVALS = { majorThird: [2, 4], minorThird: [2, 3], perfectFourth: [3, 5], perfectFifth: [4, 7] } as const;
 
 /** Whether a mark says what lies between its notes; a sign stands on one note, and one that the key signature changes; a chord's mark goes from its root to its fifth. */
 function markRight(mark: LessonMark, notes: readonly number[], written: readonly Spelling[], fifths: number): boolean {
@@ -78,9 +80,15 @@ function markRight(mark: LessonMark, notes: readonly number[], written: readonly
       return Math.abs(keys) === 2;
     case 'majorThird':
     case 'minorThird':
-      return Math.abs(letters) === 2 && Math.abs(keys) === (mark.kind === 'majorThird' ? 4 : 3);
+    case 'perfectFourth':
+    case 'perfectFifth': {
+      const [on, up] = INTERVALS[mark.kind];
+      return Math.abs(letters) === on && Math.abs(keys) === up;
+    }
     case 'major':
-    case 'minor': {
+    case 'minor':
+    case 'diminished':
+    case 'augmented': {
       const [third, fifth] = TRIADS[mark.kind];
       return mark.to === mark.from + 2 && keys === fifth && letters === 4 && notes[mark.from + 1] === notes[mark.from]! + third;
     }
@@ -226,12 +234,19 @@ function questions(items: LessonItems): LessonItem[] {
         const root = midiToSpelling(midi), top = above(root, 2, keys);
         return { shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [top] }, sign: Array.from({ length: keys }, () => MARK.half).join(' ') + MARK.up };
       }));
+    case 'perfect':
+      return [...ROOTS, 71].flatMap((midi) => (['perfectFourth', 'perfectFifth'] as const).map((kind) => {
+        const root = midiToSpelling(midi), [letters, keys] = INTERVALS[kind];
+        return { shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [above(root, letters, keys)] }, sign: `${letters + 1}${MARK.up}` };
+      }));
     case 'triad':
-      return ROOTS.flatMap((midi) => (['major', 'minor'] as const).map((kind) => {
+      return ROOTS.flatMap((midi) => (items.kinds ?? (['major', 'minor'] as const)).flatMap((kind) => {
         const root = midiToSpelling(midi), [third, fifth] = TRIADS[kind];
         const written = [root, above(root, 2, third), above(root, 4, fifth)];
-        // the chord's symbol: the root's letter, alone for major, with an m for minor (no root is a B, so no name waits on the B or H setting)
-        return { shown: [midi], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [3], sign: `${root.step}${kind === 'minor' ? 'm' : ''}` };
+        // a chord whose sharp or flat is a white key (F A flat C flat) is not asked
+        if (written.some((note) => note.alter !== 0 && isWhiteKey(spellingToMidi(note)))) return [];
+        // the chord's symbol: the root's letter, alone for major (no root is a B, so no name waits on the B or H setting)
+        return [{ shown: [midi], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [3], sign: `${root.step}${TRIAD_SYMBOL[kind]}` }];
       }));
   }
 }
