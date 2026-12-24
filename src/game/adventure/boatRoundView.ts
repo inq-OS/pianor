@@ -8,6 +8,7 @@ import { clickTimeMs, Transport } from '../../core/transport';
 import { BOAT_PICTURES, BOAT_WATERLINE } from '../ui/pixel/ailmentArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK } from './exchangeView';
+import { markStandIns } from './awaitedKeys';
 import { AGAIN_MS, AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type RightNote, type SheetInput } from './sheetGame';
 
 /** From the page played alone to the round, and at the end (ms). */
@@ -276,6 +277,7 @@ export class BoatRoundView extends SheetGame {
     // in the round the page is gone through twice, and says so by its repeat signs
     this.sheet = this.input.page(this.phase === 'alone' ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
     this.sheet.view.setInks(new Map(page.notes.map((_, i) => [i, STUDENT_INK])));
+    markStandIns(this.sheet.view, [{ chart: page }]);
     if (this.phase !== 'alone') {
       this.drawWater();
       const sails = this.input.step.clock === 'sails';

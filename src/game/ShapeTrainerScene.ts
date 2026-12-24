@@ -1,4 +1,4 @@
-import { keyPlanOf, octavesOff } from '../core/piano/standIn';
+import { awaitedKeys, keyPlanOf, octavesOff, plannedKey } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -24,6 +24,8 @@ import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { StaffView } from './ui/staff/StaffView';
 import { watchKeyBash } from './practice/bashDoor';
 import { markTipFor } from './markTip';
+import { watchPianoShift } from './pianoShift';
+import { PIANO_SHIFT } from '../core/piano/shiftWatch';
 import { createQueue, drillItems, dueCount, ItemTally, nextInDrill, type DrillQueue, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { shapeItem, shapeOfItem } from '../core/trainer/trainerItems';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -32,6 +34,8 @@ import { dayString } from '../io/teacher/teacherDesk';
 const dayOf = (iso: string): string => dayString(new Date(iso));
 
 /** The line under the hearts: the switcher's key, or the round's result (a wrong key is shown on the staff, d312). */
+/** A tip's plate stands between the hearts and the paper, clear of both, in the place of the key's name. */
+const TIP_Y = 22;
 const WORDS_Y = 26;
 /** The staff starts under the hearts and the words, in art pixels, and fills the rest of the main area. */
 const STAFF_TOP = 36;
@@ -156,14 +160,14 @@ export class ShapeTrainerScene extends PixelScene {
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     const chart = this.round.chart;
-    contextOf(this).awaited?.(state.outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` });
+    contextOf(this).awaited?.(state.outcome !== 'playing' || play.done ? null : awaitedKeys({ keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` }, keyPlanOf(chart)));
     // after the round, its result in one line: the notes played right of the round's, and the XP (won or lost)
     if (state.outcome !== 'playing') this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: this.round.chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
+    else if (this.markTip !== null) this.markTipAt(width / 2, TIP_Y, this.markTip);
     else if (this.switcher) {
       // the key of the bar the cursor is in: the name changes as the bar does (AC3)
       this.label(0, WORDS_Y, keyName(this.keyOnScreen(), 'major', profiles.noteNaming), C.white).centerAt(width / 2);
     }
-    if (state.outcome === 'playing' && this.markTip !== null) this.markTipAt(width / 2, WORDS_Y + 10, this.markTip);
     // a new level: its rank shield and number at the right (d312)
     if (this.level !== null) this.markLine(width - LEVEL_RIGHT - LEVEL_HALF, WORDS_Y, this.level, C.gold);
 
@@ -173,6 +177,7 @@ export class ShapeTrainerScene extends PixelScene {
     const layout = layoutForSettings(this.round.chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     const plan = keyPlanOf(this.round.chart);
+    this.staff.setPianoShift(PIANO_SHIFT.shift);
     this.staff.setStandIns(octavesOff(this.round.chart, plan), plan?.move !== 0);
     this.staff.applyProgress(play.noteProgress, play.awaiting);
     // the wrong key as practice shows it: its ghost beside the awaited note with its name and sharp or flat, an 8 for an octave off
@@ -233,6 +238,7 @@ export class ShapeTrainerScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
+      const before = this.round.play();
       const result = this.round.press(event);
       const held = nameChord(CHORDS, this.round.play().heldKeys, { fifths: this.keyOnScreen() });
       const heldChanged = held?.name !== this.held?.name;
@@ -243,6 +249,9 @@ export class ShapeTrainerScene extends PixelScene {
       }
       // the 8 of a wrong octave is named in words the first time this player sees it (d312)
       this.markTip = result.verdict === 'wrong' && result.reason === 'wrong-octave' ? markTipFor(this, 'octave') : null;
+      const { chart } = this.round, plan = keyPlanOf(chart), note = before.awaiting.length === 1 ? chart.notes[before.awaiting[0]!]!.midi : null;
+      // the wrong keys of a line moved whole come moved back
+      this.markTip = watchPianoShift(this, { source: event.source, midi: result.verdict === 'wrong' ? result.midi : event.midi, verdict: result.verdict, stepIndex: before.stepIndex, run: `shape${this.roundCount}` }, note, note !== null && plan?.move === 0 ? plannedKey(note, plan) : note) ?? this.markTip;
       if (result.verdict === 'wrong') {
         this.wrong = { reason: result.reason, direction: result.direction };
         this.playedWrong = { midi: result.midi, reason: result.reason };

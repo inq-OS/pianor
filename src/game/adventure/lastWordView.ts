@@ -14,7 +14,7 @@ import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
 import { ICONS } from '../ui/pixel/iconArt';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
 import { onceSent } from './onceSent';
 import { overlayCatcher } from './overlayExit';
@@ -340,7 +340,7 @@ export class LastWordView {
     this.controller = new PracticeController(rest, this.keyboard, {
       onChange: (state) => {
         this.played = state;
-        tellAwaited(this.scene, awaitedStep(rest, state, mark));
+        tellAwaited(this.scene, awaitedStep(rest, state, mark), rest);
         this.showPlayed();
       },
       onJudged: (event: NoteJudged, state) => {
@@ -363,7 +363,7 @@ export class LastWordView {
       },
     });
     this.played = this.controller.getState();
-    tellAwaited(this.scene, awaitedStep(rest, this.controller.getState(), mark));
+    tellAwaited(this.scene, awaitedStep(rest, this.controller.getState(), mark), rest);
     this.draw();
   }
 
@@ -439,7 +439,8 @@ export class LastWordView {
     const mine = shown % 2 === 1;
     const all = this.lineChart(Math.min(shown, this.input.song.lines.length - 1)).notes.map((_, i) => i);
     this.sheet.view.setInks(new Map(all.map((i) => [i, mine ? STUDENT_INK : VISITOR_INK])));
-    if (!mine) this.sheet.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
+    if (mine) markStandIns(this.sheet.view, [{ chart: chartAfter(this.lineChart(shown), WORD), onStaff: all.slice(WORD) }]);
+    else this.sheet.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
     const { line } = this.input.step;
     const unseen = this.phase !== 'whole' && this.phase !== 'over' && !mine && (line === 'heard' || (line === 'goes' && this.phase === 'find'));
     if (unseen) this.sheet.view.setHidden(all);

@@ -1,4 +1,6 @@
 import { VIRTUAL_SOURCE } from './keyboard';
+import { StandInKeyboard } from './StandInKeyboard';
+import { keyFor } from '../core/piano/standIn';
 import { MicrophoneKeyboard, type OpenCapture } from './audio/mic/MicrophoneKeyboard';
 import { Emitter } from './emitter';
 import type { KeyboardInput, KeyLightOutput, MicrophoneInput, Unsubscribe } from './keyboard';
@@ -17,6 +19,8 @@ import { VirtualEz220 } from './mock/VirtualEz220';
 export interface KeyboardInputs {
   /** Everything the student or developer can play with, merged. Usable immediately; real MIDI joins when ready. */
   keyboard: KeyboardInput;
+  /** `keyboard` as the screens hear it: a short piano's stand-in keys as the notes awaited (`StandInKeyboard`, ft_1_89 rule 7). */
+  played: KeyboardInput;
   /** Where "show me the next key" goes: the on-screen keyboard and, on a keyboard that lights keys, its own keys (ft_Y_06 rule 10). */
   lights: KeyLightOutput;
   onScreen: OnScreenKeyboard;
@@ -90,24 +94,27 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
   // due time on it, and its keys carry the moment it meant, as a real key does
   const autoPlay = new AutoPlay({ now: options.now ?? (() => performance.now()) });
   composite.add(autoPlay);
+  const played = new StandInKeyboard(composite);
   let lastAwaited = '';
   autoPlay.stopOnKeysOf(composite);
 
   const deviceLights = new MidiKeyLights();
   const keyboardChanges = new Emitter<void>();
   const inputs: KeyboardInputs = {
-    keyboard: composite, lights: bothKeyLights(onScreen, deviceLights), onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
+    keyboard: composite, played, lights: bothKeyLights(onScreen, deviceLights), onScreen, virtualDevice, midi: null, midiProblem: null, keyboardOutput: () => null,
     keyboardProfile: () => UNKNOWN_PROFILE, microphone, autoPlay,
     awaited: (step) => {
       // told every frame in Tempo mode: the microphone hears only a change
-      const keys = (step?.keys ?? []).join(',');
-      if (keys !== lastAwaited) microphone?.setAwaited(step?.keys ?? []);
-      lastAwaited = keys;
+      const keys = [...new Set((step?.keys ?? []).map((midi) => keyFor(midi)))];
+      if (keys.join(',') !== lastAwaited) microphone?.setAwaited(keys);
+      lastAwaited = keys.join(',');
+      played.awaits(step);
       autoPlay.setAwaited(step);
     }, onKeyboardChange: (listener) => keyboardChanges.on(listener),
     ready: Promise.resolve(), hold: (held) => composite.setHeld(held),
     dispose: () => {
       deviceLights.setLitKeys([]);
+      played.dispose();
       composite.dispose();
     },
   };

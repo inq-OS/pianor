@@ -1,3 +1,4 @@
+import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { knownMarks, packedNumerals, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling } from '../core/chart/pitch';
 import { CADENCES, intervalOf, isCadence, isChord, isNumeral, isPlace, isScale, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
@@ -449,6 +450,7 @@ export class LessonScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source) };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
+    this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
     if (now.read) {
       drawRead(this.staff, chart.notes.length, now.played, wrong, now.chords);

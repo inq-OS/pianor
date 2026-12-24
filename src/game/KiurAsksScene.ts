@@ -1,3 +1,4 @@
+import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { lessonChart } from '../core/lessons/chart';
 import { ShoulderRun, type ShoulderDot } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
@@ -165,6 +166,7 @@ export class KiurAsksScene extends PixelScene {
     const options = { viewport: { width: this.scale.width - left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => `${l.id}#check` === now.card.id)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
+    this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
     if (asked && now.item.read) drawRead(this.staff, chart.notes.length, now.played, wrong, now.item.chords);
     else if (asked) {

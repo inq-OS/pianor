@@ -1,3 +1,4 @@
+import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import { lessonChart } from '../core/lessons/chart';
 import { passShare } from '../core/knowledge/assessment';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -161,6 +162,7 @@ export class TestScene extends PixelScene {
     const options = { viewport: { width: this.scale.width - 2 * left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
+    this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
     if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong, now.item.chords);
     const given = now.item.shown.length;

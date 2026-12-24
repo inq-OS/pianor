@@ -18,7 +18,7 @@ import { strings, t, type StringKey } from '../../core/text/strings';
 import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -371,7 +371,7 @@ export class TugView {
     this.judgedTurn = mode instanceof TempoMode && this.playingNow === 'character' ? this.state.turn + 1 : this.state.turn;
     this.controller = new PracticeController(phrase, this.devices.keyboard, {
       onChange: (state) => {
-        tellAwaited(this.scene, awaitedStep(phrase, state, mark, timeOfTick));
+        tellAwaited(this.scene, awaitedStep(phrase, state, mark, timeOfTick), phrase);
         this.judged = state;
         this.showJudged();
       },
@@ -396,7 +396,7 @@ export class TugView {
         notesRead(events);
       },
     }, undefined, mode);
-    tellAwaited(this.scene, awaitedStep(phrase, this.controller.getState(), mark, timeOfTick));
+    tellAwaited(this.scene, awaitedStep(phrase, this.controller.getState(), mark, timeOfTick), phrase);
     // Wait mode waits for the student for ever: after a while with no note, the student's token pulses (no line, d312)
     if (mode instanceof WaitMode && !this.nudged) {
       this.nudge = this.scene.time.delayedCall(NUDGE_MS, () => {
@@ -627,6 +627,7 @@ export class TugView {
       for (const at of charts.onStaff[i]!) inks.set(at, ink);
     });
     this.staff.view.setInks(inks);
+    markStandIns(this.staff.view, this.shown.span.flatMap((turn, i) => (this.state.plan.turns[turn]!.who === 'student' ? [{ chart: charts.phrases[i]!, onStaff: charts.onStaff[i]! }] : [])));
     this.staff.view.setCursorInk(this.playingNow === 'character' ? { box: CHARACTER_BOX, arrow: VISITOR_INK } : null);
     this.showJudged();
   }

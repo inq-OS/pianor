@@ -1,4 +1,4 @@
-import { keyPlanOf, octavesOff, onPianoKeys, plannedKey, PIANO_KEYS, StandInMode, type KeyPlan } from '../../core/piano/standIn';
+import { asWrittenPlan, awaitedKeys, keyPlanOf, octavesOff, onPianoKeys, plannedKey, PIANO_KEYS, StandInMode, type KeyPlan } from '../../core/piano/standIn';
 import { PIANO_SHIFT } from '../../core/piano/shiftWatch';
 import levelsJson from '../../../content/curriculum/levels.json';
 import type { ColourLook } from '../../core/young/colours';
@@ -119,7 +119,7 @@ export interface PlaySessionOptions {
   chart: Chart;
   /** While a section is played: the whole piece (it sets the size of the staff) and the section's first bar (its bar numbers). */
   section?: { whole: Chart; first: number };
-  /** Every note is asked on its own key, also on a piano too short for it (ft_1_89 rule 7): a quest that hears the keys itself. */
+  /** A quest that hears the keys itself: on a piano too short for a note, the keyboard gives the stand-in key as that note (`StandInKeys`, ft_1_89 rule 7), never the judge. */
   asWritten?: boolean;
   /** Tracks drawn grey on their own staves and not played: the resting hand of a hand step in learning (ft_1_32.AC18). */
   restingTracks?: readonly string[];
@@ -389,6 +389,13 @@ export class PlaySession {
   /** Worked out once for this session: a piano set up or plugged in under it counts from the next. */
   private keyPlanNow: { plan: KeyPlan | null } | null = null;
 
+  /** What the piano attached asks of the hands: the octave of the notes it lacks, and its Transpose to put right. */
+  private drawPianoSigns(drawn: Chart): void {
+    const { asWritten, restingTracks } = this.options, plan = asWritten ? asWrittenPlan() : this.keyPlan;
+    this.view?.setStandIns(octavesOff(drawn, plan, restingTracks), plan !== null && plan.move !== 0);
+    if (!asWritten) this.view?.setPianoShift(PIANO_SHIFT.shift);
+  }
+
   /** The key that plays a note of the chart on this piano, for the lights. */
   keyOf(noteIndex: number): number {
     return plannedKey(this.chart.notes[noteIndex]!.midi, this.keyPlan);
@@ -552,10 +559,7 @@ export class PlaySession {
   private tellAwaited(state: PlayState): void {
     const clock = this.transport?.started ? this.transport : null;
     const step = awaitedStep(this.chart, state, String(this.runMark), clock ? (tick) => clock.timeOfTick(tick) : undefined, this.options.tempo?.follow === true);
-    if (!step || !this.keyPlan) { this.options.awaitedKeys?.(step); return; }
-    // two notes of a chord on one key are one press
-    const keys = step.keys.map((midi) => plannedKey(midi, this.keyPlan)), first = keys.map((key, i) => keys.indexOf(key) === i);
-    this.options.awaitedKeys?.({ ...step, keys: keys.filter((_, i) => first[i]), ...(step.keyHands ? { keyHands: step.keyHands.filter((_, i) => first[i]) } : {}) });
+    this.options.awaitedKeys?.(awaitedKeys(step, this.keyPlan));
   }
 
   /** The step awaited now, and since when, for the wait before a key lights (ft_Y_06 rule 12) and the time to the right key (ft_1_61 rule 3). */
@@ -817,8 +821,7 @@ export class PlaySession {
     if (this.colourLook) this.setColourLook(this.colourLook);
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
-    this.view.setStandIns(octavesOff(drawn, this.keyPlan, this.options.restingTracks), this.keyPlan?.move !== 0);
-    if (!this.options.asWritten) this.view.setPianoShift(PIANO_SHIFT.shift);
+    this.drawPianoSigns(drawn);
     if (this.spots.length > 0) this.setSpots(this.spots);
     return this.view;
   }
