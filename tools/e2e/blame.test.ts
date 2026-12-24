@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTurns, issueBody, joinRuns, nextState } from './blame.ts';
+import { findTurns, issueBody, joinRuns, nextState, redEntry, toAsk } from './blame.ts';
 import type { MainState, Merge, RedTest } from './redOnMain.ts';
 import type { RunRecord, TestRecord } from './runLog.ts';
 
@@ -82,5 +82,35 @@ describe('the issue of a red main', () => {
     const body = issueBody(state([red('a', { kind: 'sometimes', among: merges(3) }), red('b', { among: merges(2) })]), 'https://run');
     expect(body).toContain('one of: Work (#0); Work (#1); Work (#2)\n');
     expect(body).toContain('one of: Work (#0); Work (#1)\n');
+  });
+});
+
+describe('a red test from one full run to the next', () => {
+  const failed = (title: string): TestRecord => ({ area: 'menu', file: 'f', line: 1, title, status: 'failed', durationMs: 1, error: 'new error' });
+  const listed = (title: string, kind: RedTest['kind']): RedTest => ({ area: 'menu', file: 'f', title, error: 'old error', kind, among: [{ sha: 'old', subject: 'Old' }] });
+  const before = (red: RedTest[]): MainState => ({ schemaVersion: 1, checked: 'old', checkedAt: '2000-01-01T00:00:00Z', red });
+  const [first, second] = merges(2) as [Merge, Merge];
+
+  it('is asked again when it was red only now and then or never asked, after the new ones', () => {
+    const list = before([listed('steady', 'always'), listed('race', 'sometimes'), listed('left out', 'not asked')]);
+    const titles = (most: number): string[] => toAsk(['steady', 'race', 'left out', 'new'].map(failed), list, most).map((t) => t.title);
+    expect(titles(8)).toEqual(['new', 'race', 'left out']);
+    expect(titles(2)).toEqual(['new', 'race']);
+    expect(toAsk([failed('a')], null, 8)).toHaveLength(1);
+  });
+
+  it('names the merge found for a new one, or all it can still be', () => {
+    expect(redEntry(failed('a'), 'always', undefined, [first], [first, second])).toEqual({ area: 'menu', file: 'f', title: 'a', error: 'new error', kind: 'always', since: first });
+    expect(redEntry(failed('a'), 'always', undefined, [first, second], [first, second])).toMatchObject({ among: [first, second] });
+    expect(redEntry(failed('a'), 'sometimes', undefined, undefined, [first])).toMatchObject({ kind: 'sometimes', among: [first] });
+  });
+
+  it('is a new fault when it was red now and then and is steadily red now', () => {
+    expect(redEntry(failed('a'), 'always', listed('a', 'sometimes'), [second], [first, second])).toMatchObject({ kind: 'always', since: second, error: 'new error' });
+  });
+
+  it('keeps its entry otherwise, and one never asked keeps the merges it may come from', () => {
+    for (const kind of ['always', 'sometimes'] as const) expect(redEntry(failed('a'), kind === 'always' ? 'not asked' : 'sometimes', listed('a', kind), undefined, [first])).toEqual(listed('a', kind));
+    expect(redEntry(failed('a'), 'always', listed('a', 'not asked'), undefined, [first])).toEqual(listed('a', 'always'));
   });
 });
