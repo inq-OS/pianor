@@ -973,3 +973,11 @@ export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teac
     const { player } = (window.__game.scene.getScene(key!) as unknown as Record<string, { player: { notes: { velocity: number }[] } }>)[of!]!;
     return new Set(player.notes.map((n) => n.velocity)).size;
   }, [scene, view]);
+
+/** The attached piano (the virtual one, or a test's own) as its setup would keep it: only the keys `low` to `high`, nothing else on it (ft_1_89 rule 7). */
+export async function setShortPiano(page: Page, low: number, high: number): Promise<void> {
+  await page.evaluate(async ([low, high]) => {
+    const { pianos } = window.__game.registry.get('context');
+    await pianos!.save(pianos!.attached()!.key, { low: low!, high: high!, light: null, sound: null, drums: false, delay: null });
+  }, [low, high]);
+}

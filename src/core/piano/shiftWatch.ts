@@ -38,7 +38,7 @@ export class ShiftWatch {
    * One judged key at the step whose only written note is `note`; null for a chord, where the key meant cannot be told and
    * nothing is learned. `run` names the pass; `key` is the key that plays the note on a short piano (rule 7).
    */
-  judged(event: NoteJudged, note: number | null, run: string, key: number | null = note): void {
+  judged(event: Pick<NoteJudged, 'midi' | 'verdict' | 'stepIndex'>, note: number | null, run: string, key: number | null = note): void {
     const step = `${run}/${event.stepIndex}`;
     if (step === this.lastStep) return;
     this.lastStep = step;

@@ -4,6 +4,7 @@
  * every note, and no piece can stop them. The judges know nothing of
  * it: a key that stands in reaches them as the note it stands for.
  */
+import type { AwaitedStep } from '../autoplay/player';
 import { heardMs, type Chart } from '../chart';
 import { buildSteps, type PlayStep } from '../judge/steps';
 import { EXACT_SOURCES, type Hints, type JudgeEvent, type NoteEvent, type PlayMode, type PlayState } from '../judge/types';
@@ -58,6 +59,18 @@ export function keyPlanOf(chart: Chart, keys: PianoKeys | null = PIANO_KEYS.now,
 export function plannedKey(midi: number, plan: KeyPlan | null): number {
   if (!plan) return midi;
   return plan.move === 0 ? keyFor(midi, plan.keys) : midi + plan.move;
+}
+
+/** What a screen awaits, told as the keys that play it on this piano: two notes of a chord on one key are one press. */
+export function awaitedKeys(step: AwaitedStep | null, plan: KeyPlan | null): AwaitedStep | null {
+  if (!step || !plan) return step;
+  const keys = step.keys.map((midi) => plannedKey(midi, plan)), first = keys.map((key, i) => keys.indexOf(key) === i);
+  return { ...step, keys: keys.filter((_, i) => first[i]), ...(step.keyHands ? { keyHands: step.keyHands.filter((_, i) => first[i]) } : {}) };
+}
+
+/** How a chart asked as written lies on the attached piano, for the marks alone: each note on its own key or its stand-in. */
+export function asWrittenPlan(keys: PianoKeys | null = PIANO_KEYS.now): KeyPlan | null {
+  return keys && { keys, move: 0 };
 }
 
 /** The note a key pressed gives while `awaited` is asked: that note when the key stands in for it, else the key's own. */
