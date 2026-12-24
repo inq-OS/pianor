@@ -298,7 +298,7 @@ const curriculumSchema = z.object({
     stage: z.enum(['row', 'staff']).exactOptional(), colours: z.literal('blind').exactOptional(),
     letters: z.literal(false).exactOptional(), holds: z.boolean().exactOptional(), rowColours: z.int().min(2).max(7).exactOptional(),
     // ft_1_61 slice 4: absent, the staff's notes coloured and its lines and spaces tinted
-    staffColours: z.literal(false).exactOptional(), tint: z.literal(false).exactOptional(),
+    staffColours: z.literal(false).exactOptional(), tint: z.literal(false).exactOptional(), tintAll: z.literal(true).exactOptional(),
     // ft_1_61 rule 11: absent, the shine and the shimmer on and the marks off
     shine: z.literal(false).exactOptional(), shimmer: z.literal(false).exactOptional(), marks: z.literal(true).exactOptional(),
     // ft_1_61: absent, Kiur hops on the colour row
