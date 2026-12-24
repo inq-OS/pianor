@@ -50,7 +50,7 @@ test('ft_1_07.AC18 the arrow keys reach every hat, shirt and hair, and Enter put
   const rows = [['Stocking cap', 'Bobble hat', 'Beret', 'Rain hat'], ['Sun hat', 'Kerchief', 'Three-cornered hat']];
   for (let i = 0; i < 12 && (await focus()) !== 'Stocking cap'; i++) await page.keyboard.press(i < 1 ? 'ArrowDown' : i % 2 ? 'ArrowUp' : 'ArrowLeft');
   for (const row of rows) for (const [i, hat] of row.entries()) {
-    if (i === 0 && row !== rows[0]) { for (const _ of rows[0]!.slice(1)) await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowDown'); }
+    if (i === 0 && row !== rows[0]) for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowDown']) await page.keyboard.press(key);
     else if (i > 0) await page.keyboard.press('ArrowRight');
     await expect.poll(focus).toBe(hat);
   }
