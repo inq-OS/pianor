@@ -3,7 +3,6 @@
  * style is a few lines of text and no new code. Pure.
  */
 import { isCompound, type Meter } from '../chart/time.ts';
-import type { Stroke } from './strum.ts';
 
 /**
  * One turn of a style. `steps` is how many signs one beat has; bars are parted by `|`.
@@ -58,7 +57,7 @@ export const fitsFigure = (name: FigureName, meter: Meter): boolean => FIGURES[n
 
 export type ChordSign = 'X' | 'x' | 'u' | 'l' | 'o' | 'n';
 export type BassSign = 'r' | 't' | 'f' | 's';
-export const STROKES: Readonly<Record<ChordSign, Stroke>> = { X: 'back', x: 'short', u: 'up', l: 'light', o: 'ring', n: 'ring' };
+export const STROKES = { X: 'back', x: 'short', u: 'up', l: 'light', o: 'ring', n: 'ring' } as const satisfies Record<ChordSign, string>;
 
 export interface FigureHit {
   /** Its step, counted from the start of the track. */

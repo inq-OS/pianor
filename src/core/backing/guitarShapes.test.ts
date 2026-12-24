@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import progressionsJson from '../../../content/backing/progressions.json';
-import { CHORD_TONES, chordInKey, degreeIn, type ChordSuffix } from './degree';
+import { CHORD_TONES, chordInKey, degreeIn, numeralOf, type ChordSuffix } from './degree';
 import { trackFrom } from './edit';
 import { backingChart, CHORD_TRACK } from './feel';
 import { guitarShape, shapeKeys, type Shape } from './guitarShapes';
@@ -49,6 +49,29 @@ describe('a chord as a guitarist holds it (ft_1_81 rule 5)', () => {
         expect(n.midi).toBeGreaterThanOrEqual(40);
         expect(n.midi).toBeLessThanOrEqual(71);
       }
+    }
+  });
+});
+
+describe('a chord still told when only some of its notes sound (ft_1_81 rule 4)', () => {
+  const played = (sound: 'guitar' | 'piano', feel: 'broken' | 'held', meter: { num: 3 | 4 | 6; den: 4 | 8 }, kind: ChordSuffix, root: number) => {
+    const own = trackFrom({ id: 'x', mode: 'major', step: 1, bars: 'I' });
+    const track = { ...own, sound, feel, meter, sections: [{ ...own.sections[0]!, bars: numeralOf(degreeIn(C, root, kind)) }] };
+    return backingChart(track).notes.filter((n) => n.track === CHORD_TRACK).map((n) => n.midi);
+  };
+
+  it('ft_1_81.AC14 a broken chord always has its third, and the note a chord of four is named for', () => {
+    for (const meter of [{ num: 4, den: 4 }, { num: 6, den: 8 }] as const) for (const sound of ['guitar', 'piano'] as const) for (const kind of KINDS) for (let root = 0; root < 12; root++) {
+      const { tones } = chordInKey(C, degreeIn(C, root, kind));
+      const heard = new Set(played(sound, 'broken', meter, kind, root).map((m) => m % 12));
+      for (const tone of [tones[1]!, ...tones.slice(3)]) expect(heard.has(tone), `${sound} ${meter.num}/${meter.den} ${root} ${kind}`).toBe(true);
+    }
+  });
+
+  it('ft_1_81.AC14 no chord on the piano has two notes a half step apart', () => {
+    for (const kind of KINDS) for (let root = 0; root < 12; root++) {
+      const keys = [...new Set(played('piano', 'held', { num: 4, den: 4 }, kind, root))].sort((a, b) => a - b);
+      keys.slice(1).forEach((k, i) => expect(k - keys[i]!, `${root} ${kind}`).toBeGreaterThan(1));
     }
   });
 });

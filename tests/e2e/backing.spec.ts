@@ -92,6 +92,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     const before = await track(page);
     await pick(page, 'How it is played: Bass and chord', 'Valse musette');
     await expect.poll(() => track(page)).toMatchObject({ feel: 'musette', meter: { num: 3, den: 4 }, mode: 'minor', guitar: 'jazz' });
+    await expect.poll(() => sceneTexts(page, 'backing')).toContain('My tracks: Valse musette, 3/4');
     await press(page, 'Undo');
     await expect.poll(() => track(page)).toEqual(before);
     await pick(page, 'How it is played: Bass and chord', 'Flamenco rumba');

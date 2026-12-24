@@ -21,6 +21,7 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 4. **On a track of the player's own** a style brings its meter, tempo and instrument. It brings its own chords too while the track is one progression nobody has changed; chords set by hand, and a form of several sections, stay, their bars shared out anew in the new meter. Undo takes it all back at once.
 5. **A song keeps its meter, tempo and chords,** so it is offered only the styles in its meter: a waltz can be a musette, no rumba.
 6. **The style's own chords** stand in the menu of progressions while the track is played in it.
+7. **The title names the way of playing and the meter,** "My tracks: Tango, 4/4": the styles share one picture on the settings bar. In the menu they stand apart from the plain ways. Soleá is written "Soleares" there, its other name, for the pixel font has no "á".
 
 `AX-3 provisional:` the rows, tempos and instruments of `FIGURES`; that the labajalg leans on one and three.
 

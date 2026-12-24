@@ -3699,7 +3699,7 @@ export const strings = {
   'backing.feel.pompe': 'Swing guitars',
   'backing.feel.walk': 'Walking bass',
   'backing.feel.rumba': 'Flamenco rumba',
-  'backing.feel.solea': 'Flamenco soleá',
+  'backing.feel.solea': 'Soleares',
   'backing.feel.bossa': 'Bossa nova',
   'backing.feel.tango': 'Tango',
   'backing.feel.klezmer': 'Klezmer',
@@ -3723,6 +3723,8 @@ export const strings = {
   'backing.trade': 'Trade four bars: the game plays, you answer',
   'backing.own': 'Track {n}',
   'backing.tracks': 'My tracks',
+  /** Over an own track, or a song in a style: "My tracks: Tango, 4/4". */
+  'backing.playedAs': '{title}: {feel}, {meter}',
   'backing.newTrack': 'New track',
   'backing.removeTrack': 'Remove this track',
   'backing.section': 'Section {name}',

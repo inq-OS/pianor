@@ -38,11 +38,13 @@ function nearestKey(pc: number, near: number, band: { low: number; high: number 
 
 /**
  * The chord's notes in the chord hand's band, moved as little as possible from the chord before; a chord of four notes
- * leaves out its fifth, which the ear misses least, unless the fifth is what makes it that chord.
+ * leaves out its fifth, which the ear misses least, unless the fifth is what makes it that chord. A major seventh leaves
+ * out its root instead, which would lie a half step from the seventh and which the bass has anyway.
  */
 function voice(chord: KeyedChord, before: readonly number[]): number[] {
-  const plainFifth = pitchClass(chord.tones[0]! + 7);
-  const tones = chord.tones.length > 3 ? chord.tones.filter((t) => t !== plainFifth) : chord.tones;
+  const [root] = chord.tones as [number];
+  const leftOut = chord.tones[3] === pitchClass(root + 11) ? root : pitchClass(root + 7);
+  const tones = chord.tones.length > 3 ? chord.tones.filter((t) => t !== leftOut) : chord.tones;
   const centre = before.length > 0 ? before.reduce((a, b) => a + b, 0) / before.length : (CHORDS.low + CHORDS.high) / 2;
   const shapes = tones.map((_, turn) => {
     const keys: number[] = [];
@@ -182,15 +184,32 @@ function figured(name: FigureName, playing: readonly Playing[], beat: number): H
   ];
 }
 
+/**
+ * The strings the fingers pluck over the thumb's lowest one, `count` of them: those with the notes that make the chord what
+ * it is (its third, its seventh or sixth, a fifth that is not the plain one), and else the highest.
+ */
+function fingers(p: Playing, count: number): number[] {
+  const [root, third, fifth, top] = p.span.chord.tones as [number, number, number, number?];
+  const telling = [third, ...(top === undefined ? [] : [top]), ...(fifth === pitchClass(root + 7) ? [] : [fifth])];
+  const [low, ...rest] = p.voicing;
+  const upper = rest.reverse();
+  const chosen: number[] = [];
+  for (const tone of telling) {
+    const key = [low!, ...chosen].some((k) => pitchClass(k) === tone) ? undefined : upper.find((k) => pitchClass(k) === tone);
+    if (key !== undefined && chosen.length < count) chosen.push(key);
+  }
+  for (const key of upper) if (chosen.length < count && !chosen.includes(key)) chosen.push(key);
+  return chosen.sort((a, b) => a - b);
+}
+
 const PLAY: Readonly<Record<Exclude<Feel, FigureName>, (p: Playing) => Hit[]>> = {
   held: (p) => [bassAt(p.span.tick, p.span.beats * p.beat, p.root), ...chordAt(p, p.span.tick, p.span.beats * p.beat)],
   turns,
   broken: (p) => {
     const step = p.compound ? p.beat / 3 : p.beat / 2;
-    const [low, middle, high] = [p.voicing[0]!, p.voicing.at(-2)!, p.voicing.at(-1)!];
+    const plucks = fingers(p, p.compound || p.voicing.length <= 3 ? 2 : 3);
     // the thumb and three fingers on a guitar's strings; a hand of three notes goes back to its highest
-    const four = p.voicing.length > 3 ? [low, p.voicing.at(-3)!, middle, high] : [low, high, middle, high];
-    const row = p.compound ? [low, middle, high] : four;
+    const row = [p.voicing[0]!, ...(p.compound || plucks.length > 2 ? plucks : [plucks[1]!, plucks[0]!, plucks[1]!])];
     const plucked = Array.from({ length: (p.span.beats * p.beat) / step }, (_, i) => row[i % row.length]!);
     return [
       bassAt(p.span.tick, p.span.beats * p.beat, p.root),

@@ -437,10 +437,16 @@ export class BackingScene extends PixelScene {
   private openFeels(anchor: MenuAnchor): void {
     const own = 'own' in this.place;
     const feels = FEELS.filter((feel) => !isFigure(feel) || own || fitsFigure(feel, this.track.meter));
-    this.openMenu(anchor, feels.map((feel) => ({
+    const columns = feels.length > FEEL_ROWS ? 2 : 1;
+    const item = (feel: Feel): MenuItem => ({
       label: t(`backing.feel.${feel}`), active: feel === this.track.feel,
       onPick: () => this.change(own && isFigure(feel) ? inStyle(this.track, feel, PROGRESSIONS) : setFeel(this.track, feel), this.turn, 0),
-    })), { cell: FEEL_CELL, columns: feels.length > FEEL_ROWS ? 2 : 1, open: 'above' });
+    });
+    // the plain ways first; the styles, which may bring chords and a meter too, stand apart from them in rows of their own
+    const plain = feels.filter((feel) => !isFigure(feel)), styles = feels.filter(isFigure);
+    const rows = Math.ceil(plain.length / columns);
+    const gaps = Array.from({ length: rows * columns - plain.length }, () => null);
+    this.openMenu(anchor, [...plain.map(item), ...gaps, ...styles.map(item)], { cell: FEEL_CELL, columns, groups: [rows], open: 'above' });
   }
 
   /** What plays the chords, by name: the guitars, and the piano; under them how loud the band is, in five steps. */
@@ -538,7 +544,10 @@ export class BackingScene extends PixelScene {
     this.inkWriting = true;
     const piece = this.opened.piece ? contextOf(this).pieces.find(this.opened.piece.chartId) : undefined;
     const { left, right } = this.cornerStrip;
-    this.topBarTitle(piece && this.read ? pieceTitle(piece.chart) : t('backing.tracks'), right - left - 4).x = left + 2;
+    const song = piece && this.read ? pieceTitle(piece.chart) : null;
+    // every style has the same picture on the settings bar, and a style may change the meter: both are named here
+    const title = song !== null && !isFigure(track.feel) ? song : t('backing.playedAs', { title: song ?? t('backing.tracks'), feel: t(`backing.feel.${track.feel}`), meter: `${track.meter.num}/${track.meter.den}` });
+    this.topBarTitle(title, right - left - 4).x = left + 2;
 
     track.form.forEach((section, i) => {
       const button = this.button({ ...rectCentre(layout.turns[i]!), label: section, look: 'ink', inkBox: true, inkFilled: true, keepCase: true, tooltip: t('backing.section', { name: section }), onClick: () => this.openTurn(i) });
