@@ -102,10 +102,11 @@ function rise(pen: Pen, top: (x: number) => number): void {
   for (let x = 0; x < PICTURE.w; x++) for (let y = Math.round(top(x)); y < PICTURE.h; y++) pen(x, y, y === Math.round(top(x)) ? C.leafLight : C.leaf);
 }
 
-/** What a character asks its rounds for: what ails it, or for a musician of the band (ft_1_83) the `net` hauled to a beat, the bird whose `call` is to be found, or the house by `night` whose sleepers a soft tune does not wake. */
+/** What a character asks its rounds for: what ails it, or for a musician of the band (ft_1_83) the `net` hauled to a beat, the bird whose `call` is to be found, the house by `night` whose sleepers a soft tune does not wake, or the old `songs` that hang in the oak. */
 export type AskPicture = AilmentPicture | BandPicture;
-type BandPicture = 'net' | 'call' | 'night';
-export const isBandPicture = (picture: AskPicture): picture is BandPicture => picture === 'net' || picture === 'call' || picture === 'night';
+const BAND_PICTURES = ['net', 'call', 'night', 'songs'] as const;
+type BandPicture = (typeof BAND_PICTURES)[number];
+export const isBandPicture = (picture: AskPicture): picture is BandPicture => (BAND_PICTURES as readonly AskPicture[]).includes(picture);
 
 /** A rope down from the boat's rim into the water at `depth`, and the net that hangs on it, `fish` in it. */
 function net(pen: Pen, depth: number, fish: boolean): void {
@@ -141,6 +142,17 @@ function night(pen: Pen, lit: boolean): void {
   for (const [x, y] of [[4, 3], [11, 6], [17, 2], [2, 9]] as const) pen(x, y, C.moonLight);
   blob(pen, 30, 5, 3.2, 3.2, C.moonLight, C.goldLight);
   house(pen, 15, 22, 15, 8, lit);
+}
+
+/** A branch across the top with the notes of a song hanging from it as leaves, or fallen to the ground. */
+function songs(pen: Pen, hang: boolean): void {
+  limb(pen, [0, 4], [35, 2], 3);
+  for (let x = 0; x < PICTURE.w; x++) for (let y = 24; y < PICTURE.h; y++) pen(x, y, y === 24 ? C.leafLight : C.leaf);
+  for (const [i, x] of [2, 9, 16, 23, 30].entries()) {
+    const y = hang ? 14 + (i % 2) * 3 : 21 - (i % 2);
+    if (hang) for (let j = 6; j < y - 7; j++) pen(x + 3, j, C.leafDark);
+    noteIn(pen, x, y, hang ? C.leafDark : C.brown);
+  }
 }
 
 const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
@@ -186,6 +198,8 @@ const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   call: (pen) => bird(pen, 21, 12, false),
   // a house at night, a window lit: somebody was woken
   night: (pen) => night(pen, true),
+  // the songs fallen from the branch
+  songs: (pen) => songs(pen, false),
   // the net deep under the boat
   net: (pen) => net(pen, 16, false),
 };
@@ -236,6 +250,8 @@ const WELL: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
     night(pen, false);
     for (const [x, y] of [[1, 11], [7, 8]] as const) noteIn(pen, x, y, C.moonLight);
   },
+  // every song hangs in its place
+  songs: (pen) => songs(pen, true),
   // the net up, with fish in it
   net: (pen) => net(pen, 8, true),
 };

@@ -3,7 +3,7 @@ id: "ft_1_83"
 title: "The student's band: musicians won one by one, conducted by the student"
 scope: "The student gathers a band from the characters of the island over the whole game: a musician joins once the student can play that musician's part on the piano, the student decides who and which job each has, so every game ends with another band (a guitar trio, a whole village band); step by step the student leads it, from choosing who plays to setting the beat and the chords"
 effort: "large"
-status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2) and in the rounds the student sets (slice 3), with six musicians to win so far: the fisherman, after his evening the accordionist, for the chords kept going under their dance, the Tartu student, for new pages read at sight, the birdwatcher, for calls found by ear, the fiddler, for a second voice held against their tune, and the lamp technician, for a lullaby played softly (slice 4 begun); each of the six then asks for evenings with a kind of tune and an instrument, played by the band as the student set it up"
+status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2) and in the rounds the student sets (slice 3), with seven musicians to win so far: the fisherman, after his evening the accordionist, for the chords kept going under their dance, the Tartu student, for new pages read at sight, the birdwatcher, for calls found by ear, the fiddler, for a second voice held against their tune, the lamp technician, for a lullaby played softly, and the oak spirit, for an old tune from memory (slice 4 begun); each of the seven then asks for evenings with a kind of tune and an instrument, played by the band as the student set it up"
 completeness: 50
 depends_on: ["ft_1_22", "ft_1_41", "ft_1_81", "ft_1_82"]
 ---
@@ -97,6 +97,17 @@ The lamp technician, `AX-3 provisional:` in every number. What is theirs alone:
 4. **A round counts** when six in ten of its soft notes came at the first key and softly.
 5. **Their part** is the second voice, or the tune.
 
+### The seventh musician, as built
+
+The oak spirit with the harp, `AX-3 provisional:` in every number. What is its own alone:
+
+1. **It is there from early on** (30 minutes), as a character the student knows. Once it has taught a song, its talk opens on the band; what ails it goes first, as before.
+2. **It asks for an old tune from memory** (`asks: "memory"`, `MemoryScene`, rules `src/core/band/memoryRound.ts`): the harp plays a line of "Greensleeves", the student reads it from the staff and plays it at their own pace; then its notes are gone, each an empty place, and the student plays the line again. A found note comes back to its place; a wrong key says up or down, near or far. Nothing sounds meanwhile that would tell the notes. A tug is never from memory (d100); this is no tug.
+3. **More is gone each round:** every other bar of the first line, then the whole line, then the first two lines, which begin alike, so what was kept for one serves the other. A line of the staff is a line of the tune.
+4. **A round counts** when six of ten of the gone notes were found at the first key (`pageNeeds`), and is kept when the student leaves between two.
+5. **Its part** is the chords, which a harp does best, or the tune.
+6. **It never leaves its tree:** at an evening elsewhere its harp is heard and nobody is seen (`mayStandIn`), and on Saturdays it does not come to the plaza.
+
 ## Seats, and who sits in them
 
 Decided (d380): friends are many, seats are few, and the student chooses who sits in them. Seats are won by skill shown to others. The band is never finished: it leans toward the characters and instruments the student is drawn to.
@@ -179,7 +190,7 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 | 1b | Built but for its keepsake. The first event: the fisherman asks for an evening at the knoll's fire in three days, with his harmonica and a sea song; one seat beside the student | medium |
 | 2 | Built. The band plays: the tune with a beat, each musician on the job the student gave, the student on one part (step 1) | large |
 | 3 | Built. Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
-| 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist, the Tartu student, the birdwatcher, the fiddler and the lamp technician can be won | large |
+| 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist, the Tartu student, the birdwatcher, the fiddler, the lamp technician and the oak spirit can be won | large |
 | 4b | Built but for keepsakes. Evenings with wishes: every musician of the band asks for an instrument and a kind of tune, and the band comes as it is set in the room | large |
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts; the whole band on the plaza on Saturdays is built ([ft_1_82](ft_1_82-characters-hum.md) rule 19), the student's own part there is not | large |
@@ -191,17 +202,18 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 - TODO(painter, R2): a keepsake of the evening by the fire for the room (point 6 of the events).
 - TODO(painter, R4): the band's picture on the stand (`bandPage` in `standArt.ts`) is a first sketch from shapes.
 - TODO(painter, R4): the pearl button (`pearl-button` in `prizeArt.ts`), the accordionist's prize, the pencil (`pencil-stub`), the Tartu student's, the eggshell (`blue-eggshell`), the birdwatcher's, the rosin (`rosin`), the fiddler's, and the lamp's prism (`lamp-prism`), the technician's, are plain first pictures.
-- TODO(painter, R4): the pictures of the wishes (`wishShapes.ts`: six instruments, four kinds of tune, the calendar's leaf) are first sketches from shapes; the adventure's own are to be pixel art.
+- TODO(painter, R4): the pictures of the wishes (`wishShapes.ts`: seven instruments, four kinds of tune, the calendar's leaf) are first sketches from shapes; the adventure's own are to be pixel art.
+- TODO(painter, R4): the songs hanging in the oak over its rounds (`songs` in `ailmentArt.ts`) are a plain first picture.
 - TODO(painter, R2): the net in the water over his rounds (`net` in `ailmentArt.ts`) is a plain first picture, in its steps from sunk to hauled.
-- NEEDS-HUMAN: read the Estonian of what he says about the band (`talk.fisherman.band.*`), and all of the accordionist's (`talk.accordionist.*`), the Tartu student's (`talk.scholar.*`), the birdwatcher's (`talk.birdwatcher.*`), the fiddler's (`talk.fiddler.*`) and the technician's (`talk.technician.*`), with what they say about their evenings (`talk.*.wish.*`, `talk.wish.*`).
+- NEEDS-HUMAN: read the Estonian of what he says about the band (`talk.fisherman.band.*`), and all of the accordionist's (`talk.accordionist.*`), the Tartu student's (`talk.scholar.*`), the birdwatcher's (`talk.birdwatcher.*`), the fiddler's (`talk.fiddler.*`), the technician's (`talk.technician.*`) and the oak spirit's of the band (`talk.puuvaim.band.*`), with what they say about their evenings (`talk.*.wish.*`, `talk.wish.*`).
 - IDEA: "Kungla rahvas" (K. A. Hermann, died 1909, words F. Kuhlbars, died 1924, both free) as the band's Estonian tune, once a printed score old enough to be free gives its notes; no open score file of it was found.
 - IDEA: the band the student has heard as the music of the main menu.
 
 ## Acceptance criteria
 
-- **ft_1_83.AC1** A game begins with no band; a musician joins only after the student has played its part clean on a later day than it was first shown, and never leaves the student's band. Built for the fisherman, the accordionist, the Tartu student, the birdwatcher, the fiddler and the lamp technician.
+- **ft_1_83.AC1** A game begins with no band; a musician joins only after the student has played its part clean on a later day than it was first shown, and never leaves the student's band. Built for the fisherman, the accordionist, the Tartu student, the birdwatcher, the fiddler, the lamp technician and the oak spirit.
 - **ft_1_83.AC2** Any set of musicians won, each on any job its instrument can do, plays the tune with no two parts clashing (a test over every combination).
 - **ft_1_83.AC3** Two games in which other musicians were won, or got other jobs, play the same tune differently.
-- **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing. Built for the evenings of all six musicians.
+- **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing. Built for the evenings of all seven musicians.
 - **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded. Built for the room and for evenings with wishes.
 - **ft_1_83.AC6** The student sets in which rounds of a tune each musician plays; the band is heard and played with in just those rounds, one leading into the next, and begins anew after the last. Built for the room.

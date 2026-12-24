@@ -96,6 +96,7 @@ export interface SceneData {
   'ending': AskData | undefined;
   'birdCall': AskData | undefined;
   'soft': AskData | undefined;
+  'memory': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
   'rhythm': RhythmData | undefined;

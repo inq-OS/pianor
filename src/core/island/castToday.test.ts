@@ -40,12 +40,12 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
   });
 
   it('ft_1_82.AC23 the whole band stands on the plaza on its day, wherever its musicians would have been and however seldom they come', () => {
-    const seldom = setCast(setCast(plain, 'puuvaim', { chance: 0.01 }), 'fisherman', { chance: 0.01 });
-    const world: WorldState = { ...empty, band: { musicians: { puuvaim: { joinedOn: '1998-11-01' }, fisherman: { joinedOn: '1998-11-01' } } } };
-    const on = (day: string) => castToday(input({ day, world, curriculum: seldom, openScenes: haunts(['knoll', 'docks', 'plaza']) }), rules).characters;
-    expect(on('1998-11-21')).toEqual({ puuvaim: 'plaza', fisherman: 'plaza' });
-    expect(on('1998-11-28')).toEqual({ puuvaim: 'plaza', fisherman: 'plaza' });
-    expect(on('1998-11-20')).not.toEqual({ puuvaim: 'plaza', fisherman: 'plaza' });
+    const seldom = setCast(setCast(plain, 'accordionist', { chance: 0.01 }), 'fisherman', { chance: 0.01 });
+    const world: WorldState = { ...empty, band: { musicians: { accordionist: { joinedOn: '1998-11-01' }, fisherman: { joinedOn: '1998-11-01' } } } };
+    const on = (day: string) => castToday(input({ day, world, curriculum: seldom, openScenes: haunts(['knoll', 'docks', 'plaza']), characters: [{ ...fisherman, id: 'accordionist' }, fisherman] }), rules).characters;
+    expect(on('1998-11-21')).toEqual({ accordionist: 'plaza', fisherman: 'plaza' });
+    expect(on('1998-11-28')).toEqual({ accordionist: 'plaza', fisherman: 'plaza' });
+    expect(on('1998-11-20')).not.toEqual({ accordionist: 'plaza', fisherman: 'plaza' });
     // a lost tug keeps one of them away on other days only
     const lost: WorldState = { ...world, met: { fisherman: { firstDay: '1998-11-02', lastDay: '1998-11-20', taught: [], tugs: { won: 0, lost: 1, bestLevel: 0 }, lastLostTug: { piece: 'a', at: '1998-11-20T10:00:00.000Z' } } } };
     const always = setCast(plain, 'fisherman', { chance: 1 });

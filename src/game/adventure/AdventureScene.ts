@@ -1720,16 +1720,16 @@ export class AdventureScene extends PixelScene {
     return { unwell: asks && !pleasure, pleasure, helped: this.helped === id, ...(ailment ? { ails: ailment.picture } : {}) };
   }
 
-  /** Who stands where today, with the host of an evening and who comes along, wherever the day has them. */
+  /** Who stands where today, with the host of an evening and who comes along, wherever the day has them; one who never leaves another place is only heard. */
   private withHost(standing: CastToday['characters']): CastToday['characters'] {
     const { bandBack } = this;
-    return bandBack?.evening ? { ...standing, ...Object.fromEntries([bandBack.character, ...bandBack.evening.with].map((id) => [id, this.castScene])) } : standing;
+    return bandBack?.evening ? { ...standing, ...Object.fromEntries([bandBack.character, ...bandBack.evening.with].filter((id) => mayStandIn(CHARACTERS.get(id) ?? {}, this.castScene)).map((id) => [id, this.castScene])) } : standing;
   }
 
   /** Whether the student's whole band plays in this scene today (ft_1_82 rule 19). */
   private get fairHere(): boolean {
     return this.sceneData.id === FAIR_RULES.scene && this.world !== null && this.curriculum !== null
-      && fairGoers({ world: this.world, curriculum: this.curriculum, day: this.castDay }, DEFAULT_PRESENCE_RULES).length > 0;
+      && fairGoers({ world: this.world, curriculum: this.curriculum, day: this.castDay, characters: CHARACTERS.values() }, DEFAULT_PRESENCE_RULES).length > 0;
   }
 
   /** Who stays for this visit, its hours over or not. */

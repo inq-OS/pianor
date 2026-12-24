@@ -166,6 +166,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get percent(): number {
     return 100;
   }
+  protected get lineBars(): number {
+    return 4;
+  }
   /** What the step asks beside its number: the clock. */
   protected get stepSign(): Bitmap | null {
     return null;
@@ -187,6 +190,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** What the staff leaves out: the missing notes, and what would tell them. */
   protected get unseen(): number[] {
     return this.missing;
+  }
+  /** Nothing may sound that would tell the notes asked now, as those played from memory. */
+  protected get silent(): boolean {
+    return false;
   }
   /** A key that is no answer now, as a note given: it sounds, and no judge hears of it. */
   protected isGiven?(midi: number): boolean;
@@ -329,7 +336,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
 
   /** Nothing sounds and no key comes: what is asked again, a few times. */
   private remind(): void {
-    if (this.phase !== 'play' || this.reminded >= REMIND.times) return;
+    if (this.phase !== 'play' || this.silent || this.reminded >= REMIND.times) return;
     this.reminded += 1;
     this.hearSoon(REMIND.afterMs);
   }
@@ -486,15 +493,17 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.drawCount();
     const { scale } = this.px;
     const { staffGap, noteNaming, barNumberSettings, durationHelp, chordLabels } = contextOf(this).profiles;
-    // four bars to a line, so lines stand one over the other, bar under bar
+    // as many bars to every line, so lines stand one over the other, bar under bar
     session.drawStaff({ top: this.mainTop + STAFF_TOP * scale, width: this.scale.width, height: Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale) }, {
-      staffSettings: { lines: 'all', barsPerLine: 4 }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
+      staffSettings: { lines: 'all', barsPerLine: this.lineBars }, staffGap, noteNaming, barNumberSettings, chordLabels, aligned: true,
       // a helper drawn where a note is missing would tell it
       durationHelp: missing.length > 0 && this.emptyPlaces ? DEFAULT_DURATION_HELP : durationHelp,
     });
     const view = session.staffView;
-    view?.setHidden(this.unseen);
-    view?.setCursor(this.emptyPlaces || this.listening ? null : this.askedNow);
+    const { unseen } = this, read = this.askedNow.filter((i) => !unseen.includes(i));
+    view?.setHidden(unseen);
+    // an empty place has its own mark
+    view?.setCursor(read.length === 0 || this.listening ? null : read);
     this.listenAlong?.relight();
     this.drawMarks(this.overStaff().setName('roundMarks'));
   }
@@ -564,7 +573,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       menu: { items: () => all.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('transpose.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: all.length },
     };
     const label = t(listening ? 'slip.stop' : over ? this.kind.whole : this.kind.asked);
-    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime, onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
+    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime || (this.silent && !over), onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
     // a character asks at the student's own step
     return this.ask ? [listen, next] : [steps, listen, next];

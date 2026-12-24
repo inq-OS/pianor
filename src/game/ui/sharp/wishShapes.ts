@@ -49,6 +49,12 @@ const INSTRUMENTS: Partial<Record<VoiceInstrument, SharpIcon>> = {
     stroke([[4.4, 12.6], [18, 3]], 0.6, C.ink),
     stroke([[9.2, 16.2], [20.4, 8.6]], 1, C.brown), stroke([[9.6, 14.8], [20, 7.6]], 0.4, C.white),
   ),
+  harp: icon(
+    ...[6.6, 8.8, 11, 13.2, 15.4].map((x, i) => stroke([[x, 4.4 - Math.sin((i + 1) * 0.55)], [x, 14.6 - i * 1.6]], 0.5, C.ink)),
+    ...tube([[4.4, 2.6], [4.4, 15.4]], 1.3, C.goldDark),
+    ...tube([[4.4, 2.8], [8, 3.6], [12, 1.8], [17, 3.2]], 1.3, C.gold),
+    ...tube([[4.6, 15.6], [17.4, 4.4]], 2, C.brown),
+  ),
   trumpet: icon(
     ...tube([[1.6, 7], [16, 7]], 1.1, C.gold),
     ...tube([[5.4, 7], [4.6, 9.8], [5.6, 12.6], [12.6, 12.6], [13.6, 9.8], [12.8, 7]], 1.1, C.gold),
