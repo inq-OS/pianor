@@ -467,10 +467,10 @@ describe('what is kept (ft_1_78 rules 7 and 9)', () => {
     let kept = START_RHYTHM;
     kept = afterRhythmRound(kept, { level: 4, clean: true, counted: true, own: true, hands: 'RH' });
     kept = afterRhythmRound(kept, { level: 4, clean: false, counted: false, own: true, hands: 'RH' });
-    expect([numbersStand(kept, 4), kept.rounds]).toEqual([true, 2]);
+    expect([numbersStand(kept, '4'), kept.rounds]).toEqual([true, 2]);
     kept = afterRhythmRound(kept, { level: 4, clean: true, counted: true, own: true, hands: 'RH' });
     expect([afterRhythmRound(kept, { level: 8, clean: true, counted: true, own: false, hands: 'RH' }).level, afterRhythmRound(kept, { level: 8, clean: true, counted: true, own: true, hands: 'RH' }).level]).toEqual([4, 8]);
-    expect([numbersStand(kept, 4), numbersStand(kept, 5), RHYTHM_TRAINER.numbersFor]).toEqual([false, true, 2]);
+    expect([numbersStand(kept, '4'), numbersStand(kept, '5'), RHYTHM_TRAINER.numbersFor]).toEqual([false, true, 2]);
     expect(rhythmProgressSchema.parse(kept)).toEqual(kept);
   });
 

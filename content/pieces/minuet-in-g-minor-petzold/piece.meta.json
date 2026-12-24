@@ -1,0 +1,61 @@
+{
+  "id": "minuet-in-g-minor-petzold",
+  "title": "Minuet in G minor",
+  "titles": {
+    "et": "Menuett g-moll"
+  },
+  "composer": "Christian Petzold",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First steps",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "First steps, further",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "In the light",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Back to the dark",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-minor",
+    "three-beats",
+    "eighths",
+    "accidentals",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Christian Petzold (died 1733), Minuet in G minor from the Notebook for Anna Magdalena Bach (1725), BWV Anh. 115, public domain; read from the Mutopia Project's public-domain typesetting (piece 76, after the Bach-Gesellschaft edition); without repeats and ornaments, the tempo and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

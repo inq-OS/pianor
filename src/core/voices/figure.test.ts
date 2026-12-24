@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { pitchClass } from '../chart/pitch.ts';
+import cellsJson from '../../../content/solo/jazz-cells.json';
 import { Random } from '../random.ts';
+import { loadCells } from '../solo/cells.ts';
 import { FIGURE_RULES, makeFigure, mannerNow, parseManner, parseSayings, sceneScale, type Figure, type FigureRequest, type Manner } from './index.ts';
 
 // synthetic tunes: a call that climbs the chord, and lines by step
@@ -213,6 +215,31 @@ describe('a figure over the chord (ft_1_82)', () => {
     const made = figures({ manner: { ...manner, wander: 1 } }, 400);
     expect(Math.min(...made.map((f) => f.said.split(' ').length))).toBeGreaterThanOrEqual(FIGURE_RULES.fewest);
     expect(made.some((f) => f.way === 'twice')).toBe(true);
+  });
+
+  it('ft_1_82.AC22 a jazz player makes up lines of its own that lean into the chord from outside and fill their time, and plays its tunes as they are', () => {
+    const cells = loadCells(cellsJson), low = { low: 50, high: 78 };
+    // chords as full as the island's own
+    const chords = [{ bass: 36, notes: [60, 64, 67, 71, 74] }, { bass: 41, notes: [57, 60, 64, 65, 67] }, { bass: 38, notes: [57, 60, 64, 65, 69] }];
+    const outside: string[] = [];
+    for (const chord of chords) {
+      const scale = sceneScale({ ...request, chord, chords, range: low });
+      const made = figures({ chord, chords, cells, range: low, manner: { ...manner, wander: 1 } }, 40);
+      const own = made.filter((f) => f.way === 'new');
+      expect(own.length / made.length).toBeGreaterThan(0.2);
+      expect(mean(own.map((f) => f.notes.at(-1)!.at))).toBeGreaterThan(2);
+      for (const { notes, said } of own) {
+        expect(Math.max(...notes.map((n) => n.at + n.length)), said).toBeLessThanOrEqual(request.seconds);
+        expect([0, 3, 4, 7], said).toContain(pitchClass(notes.at(-1)!.midi - chord.bass));
+        notes.forEach((n, i) => {
+          if (scale.includes(n.midi)) return;
+          outside.push(said);
+          expect(Math.abs(notes[i + 1]!.midi - n.midi), said).toBe(1);
+        });
+      }
+      for (const f of made.filter((x) => x.way !== 'new')) expect(f.notes.every((n) => scale.includes(n.midi))).toBe(true);
+    }
+    expect(new Set(outside).size).toBeGreaterThan(10);
   });
 
   it('ft_1_82.AC2 says nothing where nothing of its fits', () => {
