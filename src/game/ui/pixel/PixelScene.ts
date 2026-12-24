@@ -664,10 +664,10 @@ export abstract class PixelScene extends Phaser.Scene {
    * turned with the paper's rows there, never slanted with the table, so they read. They stand taller than the flat rows
    * they are written on, so one end is held: with `hang` their top is carried through the plane from the flat point (`x`,
    * `y`) and they hang down from it (words under a mark); without, the foot of a line whose top is at `y` is carried and
-   * they stand up from it (a title over marks). `x` is their left, or their middle with `centre`.
+   * they stand up from it (a title over marks). `x` is their left, or their middle with `centre`; `scale` writes them smaller.
    */
-  protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean } = {}): SceneText {
-    const held = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT);
+  protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean; scale?: number } = {}): SceneText {
+    const at = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT), held = { ...at, scale: at.scale * (opts.scale ?? 1) };
     const angle = angleOnTable(table, x, y);
     const text = this.label(0, 0, value, color, { shadow: false, sharp: true }).setScale(held.scale);
     const width = this.textWidth(value, true) * held.scale, height = LINE_HEIGHT * held.scale;
