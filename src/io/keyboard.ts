@@ -42,6 +42,8 @@ export interface KeyLightOutput {
   readonly supported: boolean;
   /** Replace the set of lit keys. */
   setLitKeys(midis: readonly number[]): void;
+  /** Show these keys over the lit ones, which wait under them and may change meanwhile; null shows the lit ones again. */
+  showOver?(midis: readonly number[] | null): void;
   /** True while a real keyboard shows the lit keys, so a light is seen even with the on-screen keyboard hidden. */
   onDevice?(): boolean;
 }
@@ -87,6 +89,8 @@ export interface AttachedPiano {
 /** Sets the attached piano up (ft_1_89): raw messages to it while its player answers, and what was found kept per piano. */
 export interface PianoSetupDesk {
   attached(): AttachedPiano | null;
+  /** The attached piano's lowest and highest key: as set up, or known by its name; null when nobody told the game. */
+  keys(): { readonly low: number; readonly high: number } | null;
   /** Sends a raw MIDI message, at a DOM time (`performance.now()`) or at once. */
   send(data: number[], atMs?: number): void;
   /** Keeps what was found and plays by it at once. */
