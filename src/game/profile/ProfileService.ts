@@ -932,7 +932,7 @@ export class ProfileService {
   /**
    * Add bar plays of a play to the active player's practice log and save (core_10). Nothing is written for an empty list.
    * Section plays are kept here but never change the piece stats (core_04). A bar these plays raise to gold is kept with the
-   * piece's learning, since the log drops old plays (ft_1_32.AC4). False when the save failed.
+   * piece's learning, since the log drops old plays (ft_1_32.AC4), as is one an older save shows gold only by its log. False when the save failed.
    */
   async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
     if (plays.length === 0) return true;
@@ -940,7 +940,7 @@ export class ProfileService {
     let learning = this.active.learning;
     for (const id of new Set(plays.map((play) => play.pieceId))) {
       const kept = learning?.[id];
-      const now = kept && withGold(kept, id, practice.bars);
+      const now = kept && withGold(withGold(kept, id, this.active.practice.bars), id, practice.bars);
       if (now && now !== kept) learning = { ...learning, [id]: now };
     }
     return this.keeper.writePlays({ ...this.active, practice, ...(learning ? { learning } : {}) }, plays);

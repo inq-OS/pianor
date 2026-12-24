@@ -595,7 +595,7 @@ export function shiningBars(plan: readonly LearnStep[], progress: LearnProgress,
   return new Set([...(progress.gold ?? []), ...goldenBars(log, pieceId, learnedSince(plan, progress))]);
 }
 
-/** The progress with the gold bars of `log` and of `kept` (an earlier state of the same piece) added to its own; the same object when none is new. */
+/** The progress with the gold bars of `log` and of `kept` (an earlier state of the same piece) added to its own; the same object when none is new. A piece learned before `learnedAt` was kept goes by its log alone, as it did. */
 export function withGold(progress: LearnProgress, pieceId: string, log: readonly BarPlay[], kept?: LearnProgress): LearnProgress {
   const had = new Set(progress.gold);
   const gold = new Set([...had, ...(kept?.gold ?? []), ...goldenBars(log, pieceId, progress.learnedAt ?? null)]);

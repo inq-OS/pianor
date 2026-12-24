@@ -305,7 +305,9 @@ export class LearnSession {
 
   /** The notes earned so far, each in its medal (ft_1_32.AC4). */
   rewards(): LearnRewards {
-    const rewards = learnRewards(this.plan, this.progress, this.piece, shiningBars(this.plan, this.progress, this.piece.id, this.profile.practiceFor(this.piece.id)));
+    // the profile keeps a bar won in this sitting; the session's own copy is from its start
+    const { gold = [] } = this.profile.learnProgressOf(this.piece.id);
+    const rewards = learnRewards(this.plan, this.progress, this.piece, shiningBars(this.plan, { ...this.progress, gold }, this.piece.id, this.profile.practiceFor(this.piece.id)));
     // a piece learned again shows the clef it had won the whole time, and keeps the better of its clefs, as the book does (ft_1_32.AC24)
     const kept = this.progress.clef;
     return kept ? { ...rewards, piece: rewards.piece ? best(rewards.piece, kept) : kept } : rewards;
