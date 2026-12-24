@@ -7,6 +7,7 @@ import type { Chart, ChartNote } from '../chart/schema.ts';
 import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
+import { strikesOf } from './strikes.ts';
 
 const BEATS = 4;
 const BAR = BEATS * PPQ;
@@ -20,20 +21,25 @@ const GRAND_FROM = 54;
  * key signature; notes far on both sides of middle C on the grand staff.
  */
 export function lessonChart(now: LessonItem & { played: number }, asked: boolean): Chart {
-  const write = (midis: readonly number[], spelled: readonly Spelling[] | undefined) => midis.map((midi, i) => ({ midi, spelling: spelled?.[i] ?? midiToSpelling(midi) }));
-  const shown = write(now.shown, now.spelled?.shown);
+  const write = (midis: readonly number[], spelled: readonly Spelling[] | undefined, fingers: readonly number[] | undefined) => midis.map((midi, i) => ({ midi, spelling: spelled?.[i] ?? midiToSpelling(midi), ...(fingers?.[i] === undefined ? {} : { finger: fingers[i] }) }));
+  const shown = write(now.shown, now.spelled?.shown, now.fingers?.shown);
   // an asked scale starts on its shown tonic, which the answer plays again: that note is drawn once
-  const again = now.answer[0] === now.shown[0] ? 1 : 0;
-  const drawn = asked && !now.read ? [...shown, ...write(now.answer, now.spelled?.answer).slice(again, Math.max(again, now.played))] : shown;
-  const bars = Math.max(1, Math.ceil(drawn.length / BEATS));
+  const again = !now.chords && now.answer[0] === now.shown[0] ? 1 : 0;
+  const question = asked && !now.read;
+  const drawn = question ? [...shown, ...write(now.answer, now.spelled?.answer, now.fingers?.answer).slice(again, Math.max(again, now.played))] : shown;
+  // the beat each note is struck on, a chord's notes on one
+  const answered = strikesOf(now.answer.length, now.chords);
+  const beats = question ? [...shown.map((_, i) => i), ...answered.flatMap((strike, i) => strike.map(() => shown.length + i - again)).slice(again)] : strikesOf(shown.length, now.chords).flatMap((strike, i) => strike.map(() => i));
+  const last = beats[drawn.length - 1] ?? 0;
+  const bars = Math.max(1, Math.ceil((last + 1) / BEATS));
   const midis = drawn.map((n) => n.midi);
   const low = Math.min(...midis), high = Math.max(...midis);
   const grand = low <= GRAND_FROM && high >= MIDDLE_C;
   const tracks: Chart['tracks'] = grand
     ? [{ id: 'play', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'left', role: 'play', hand: 'LH', clef: 'bass' }]
-    : [{ id: 'play', role: 'play', hand: 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
-  const notes: ChartNote[] = drawn.map(({ midi, spelling }, k) => ({
-    tick: k * PPQ, dur: PPQ, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * PPQ) / BAR),
+    : [{ id: 'play', role: 'play', hand: now.hand === 'L' ? 'LH' : 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
+  const notes: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ k: beats[i]!, midi, spelling, finger })).map(({ k, midi, spelling, finger }) => ({
+    ...(finger === undefined ? {} : { finger }), tick: k * PPQ, dur: PPQ, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * PPQ) / BAR),
   }));
   return {
     schemaVersion: 2,
