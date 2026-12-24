@@ -209,7 +209,7 @@ test.describe('sharp labels on the admin, teacher and name screens (d338)', () =
         found.push(...(await show(page, key, data)));
         found.push(...(await overlapping(page, key)));
       }
-      // a character's dials on the dashboard (ft_1_82.AC13), under words of any length
+      // a character's dials on the dashboard (ft_1_82.AC14), under words of any length
       await show(page, 'adminCast');
       await page.evaluate(() => {
         const cast = window.__game.scene.getScene('adminCast') as unknown as { chosen: string; table: boolean; openNature: () => void };

@@ -10,6 +10,7 @@ import { storedDaySchema } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
+import { JOBS } from '../band/tune';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
@@ -229,6 +230,10 @@ const worldStateSchema = z.object({
   pairs: z.record(z.string().min(1), z.object({ heardOn: day, mineOn: day.exactOptional() })).exactOptional(),
   // ft_1_73: added without a version step (d069.3)
   helped: z.record(z.string().min(1), z.object({ rounds: z.int().min(0), wellOn: day.exactOptional(), of: z.string().min(1).exactOptional() })).exactOptional(),
+  // ft_1_83: added without a version step (d069.3)
+  band: z.object({
+    musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
+  }).exactOptional(),
 });
 
 /** The world document: `WorldState` (ft_1_25; contract A.8). */
@@ -306,6 +311,8 @@ const curriculumSchema = z.object({
     shine: z.literal(false).exactOptional(), shimmer: z.literal(false).exactOptional(), marks: z.literal(true).exactOptional(),
     // ft_1_61: absent, Kiur hops on the colour row
     kiur: z.literal(false).exactOptional(),
+    // ft_1_61 rule 12: absent, the game plays each phrase of a song first
+    hear: z.literal(false).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),

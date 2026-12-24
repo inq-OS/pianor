@@ -10,13 +10,15 @@ import type { Wind } from '../sky/wind';
 
 /** What the student did, the strongest first: a character opens with the first it has a line for. */
 const MEMORIES = ['mine', 'learned', 'newTune', 'healed', 'answers', 'unfinished', 'away'] as const;
+/** The tune it was humming as the student came (ft_1_82.AC13), told before the moment: `hummedBook` is one the student's own book holds too. */
+const HUMMED = ['hummed', 'hummedBook'] as const;
 /** The moment of the meeting; which of those that hold is said is drawn. */
 const MOMENTS = ['waits', 'again', 'storm', 'calm', 'night', 'dawn', 'dusk', 'plain'] as const;
-export const RECALL_KINDS = [...MEMORIES, ...MOMENTS] as const;
+export const RECALL_KINDS = [...MEMORIES, ...HUMMED, ...MOMENTS] as const;
 export type RecallKind = (typeof RECALL_KINDS)[number];
 
 /** The placeholders a kind's lines may name. */
-export const RECALL_WORDS: Partial<Record<RecallKind, readonly string[]>> = { learned: ['piece'], answers: ['right', 'total'], away: ['days'], waits: ['left'] };
+export const RECALL_WORDS: Partial<Record<RecallKind, readonly string[]>> = { learned: ['piece'], answers: ['right', 'total'], away: ['days'], waits: ['left'], hummed: ['tune'], hummedBook: ['tune'] };
 
 export interface Recall {
   /** `sees`: another character stands elsewhere on the island now, `of` whom the line is (`Conversation.sees`). */
@@ -51,13 +53,17 @@ export interface RecallInput {
   readonly tunesLeft?: number | null;
   /** Who stands in another place now, and the words for where ("at the docks"). */
   readonly elsewhere?: readonly { readonly id: CharacterId; readonly place: string }[];
+  /** The title of the tune it hummed just now, not yet told on this visit, and whether the student's book holds it; null when none. */
+  readonly hummed?: { readonly title: string; readonly inBook: boolean } | null | undefined;
   readonly dayOf: (iso: string) => DayString;
 }
 
 export function recallsOf(input: RecallInput): Recall[] {
   const { met, today } = input;
   if (met === undefined) return [];
-  return [...memories(input, met), ...moments(input, met.lastDay === today)];
+  const { hummed } = input;
+  const tune: Recall[] = hummed ? [{ kind: hummed.inBook ? 'hummedBook' : 'hummed', words: { tune: hummed.title } }] : [];
+  return [...memories(input, met), ...tune, ...moments(input, met.lastDay === today)];
 }
 
 /** From when a character's memories count: when it last told them, or in a save from before that was kept the start of the last meeting's day. */

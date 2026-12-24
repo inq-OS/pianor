@@ -5,7 +5,9 @@ import { dialsOf, type Dials, type Nature } from '../core/character/nature';
 import { AUDITION, soundsAlike } from '../core/sound/audition';
 import { tunesFileSchema } from '../core/sound/music';
 import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVoices';
+import { pieceTitle } from '../core/text/pieceTitle';
 import { humFrom, mannerNow, parseManner, parseSayings, type Repertoire } from '../core/voices';
+import { piecesThatAreOn, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
 const mannerFiles = import.meta.glob<unknown>('../../content/voices/*/manner.json', { eager: true, import: 'default' });
@@ -37,9 +39,24 @@ export function dialsNow(character: string, nature: Nature | undefined, now: Pla
   return own && dialsOf(mannerNow({ ...own, ...nature }, now), undefined);
 }
 
-/** Whether a character's audition (ft_1_82.AC13) is the same by two settings of its dials: the change is not heard there. */
+/** Whether a character's audition (ft_1_82.AC14) is the same by two settings of its dials: the change is not heard there. */
 export function auditionAlike(character: string, a: Dials, b: Dials): boolean {
   const voice = SCENE_VOICES.find((v) => v.character === character);
   const tune = tunesFileSchema.parse(tunesJson).tunes.find((t) => t.id === AUDITION.tune);
   return voice === undefined || tune === undefined || soundsAlike(tune, voice, a, b, shippedHum());
+}
+
+/** The title of a tune a character hums, by its id. */
+export function tuneTitle(tune: string): string | null {
+  for (const { sayings } of repertoires.values()) {
+    const title = sayings.titles?.[tune];
+    if (title !== undefined) return title;
+  }
+  return null;
+}
+
+/** A tune by its title as the student knows it: one of the `pieces` its book shows (none of `hidden`) goes by the title written there. */
+export function asInBook(title: string, pieces: readonly Piece[], hidden: readonly string[]): { title: string; inBook: boolean } {
+  const own = piecesThatAreOn(pieces, hidden).find(({ chart }) => chart.title === title)?.chart;
+  return own ? { title: pieceTitle(own), inBook: true } : { title, inBook: false };
 }

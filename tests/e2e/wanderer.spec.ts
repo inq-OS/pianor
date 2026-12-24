@@ -66,6 +66,10 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(after.items).toHaveLength(1);
     expect(after.wandererGifts).toHaveLength(1);
     // one keepsake a day: a press asks nothing more, it hears first what the traveler waits for (ft_1_25.AC10), then that
+    // but first, once, which tune it was playing (ft_1_82.AC13)
+    await page.evaluate(() => { window.__game.registry.get('context').audio.music.tuneOf = () => 'auld-lang-syne'; });
+    expect(await press(page, key)).toBe(true);
+    expect(await here(page, key)).toMatchObject({ saying: 'That was "Auld Lang Syne". It is in your book.', asking: false });
     expect(await press(page, key)).toBe(true);
     expect(await here(page, key)).toMatchObject({ saying: 'Learn 3 more tunes, and I will come to the bonfire place more often.', asking: false });
     // the line covers no button in the top corners, wherever the traveler has walked to

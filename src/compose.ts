@@ -13,6 +13,9 @@ import { MidiTimingLog } from './core/timing/midiLog';
 import { midiKeyTime } from './core/transport/latency';
 import { loudnessOf, type KeyboardModel, type VelocityRange } from './core/velocity/velocity';
 
+/** How long the piano's samples wait for the browser to open MIDI, in ms: the keyboard may make them needless. */
+const MIDI_WAIT_MS = 1500;
+
 export interface SoundAndInputOptions {
   /** Load no piano samples until `audio.piano.setSound` gives this computer's sound (the game, from its admin settings). */
   waitForSound?: boolean;
@@ -21,7 +24,8 @@ export interface SoundAndInputOptions {
 /**
  * Composition root for sound and input, shared by the game and the dev pages: one audio system and one set of
  * keyboards (on-screen, computer and real or virtual MIDI), with the piano sounding for what is played. The piano plays
- * on the attached keyboard when this computer's sound is `keyboard` (ft_0_07.AC4), else on the browser's samples.
+ * on the attached keyboard when this computer's sound is `keyboard` (ft_0_07.AC4) or it is
+ * one the game knows to sound (`auto`, AC6), and the metronome's click with it (AC7), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
   // the dials the admin turned for a character (ft_1_50): none until the game has read them
@@ -45,9 +49,13 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
     // an acoustic piano (ft_Y_25): heard through the microphone into the game's own audio context, on its clock
     microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate },
   });
-  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ songNowMs: () => clock.nowMs() }), { waitForSound: options.waitForSound ?? false });
+  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime: (songMs) => clock.toDomTime(songMs) }), { waitForSound: options.waitForSound ?? false });
+  system.metronome.keyboardClick = (accent, atMs) => piano.click(accent, atMs);
+  const waited = setTimeout(() => piano.stopWaiting(), MIDI_WAIT_MS);
   void inputs.ready.then(() => {
-    const follow = () => piano.attachKeyboard(inputs.keyboardOutput(), inputs.keyboardProfile());
+    clearTimeout(waited);
+    // the virtual keyboard makes no sound of its own, so nothing goes to it by itself: only when the admin page says `keyboard`
+    const follow = () => piano.attachKeyboard(inputs.keyboardOutput(), virtual ? { ...inputs.keyboardProfile(), autoSound: false } : inputs.keyboardProfile());
     follow();
     inputs.onKeyboardChange(follow);
   });

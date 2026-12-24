@@ -29,6 +29,7 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: 
     const range = { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH };
     // the hour and the storm move a character whose dials were turned as they move any
     const manner = { ...own.manner, ...(dials ?? natureOf(voice.character)) };
-    return makeFigure({ ...own, manner: now ? mannerNow(manner, now) : manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after, answers }, new Random(rng()));
+    const figure = makeFigure({ ...own, manner: now ? mannerNow(manner, now) : manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after, answers }, new Random(rng()));
+    return figure && { ...figure, quotes: figure.way !== 'new' && figure.way !== 'answer' };
   };
 }

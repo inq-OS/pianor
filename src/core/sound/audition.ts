@@ -37,6 +37,6 @@ export function planAudition(tune: Tune, voice: SceneVoice, dials: Dials, hum: H
 
 /** Whether nothing at all is heard to change between two settings of the dials. */
 export function soundsAlike(tune: Tune, voice: SceneVoice, a: Dials, b: Dials, hum: Hum): boolean {
-  const heard = (dials: Dials) => JSON.stringify(planAudition(tune, voice, dials, hum).turns);
+  const heard = (dials: Dials) => JSON.stringify(planAudition(tune, voice, dials, hum).turns.map((turn) => turn.notes));
   return heard(a) === heard(b);
 }
