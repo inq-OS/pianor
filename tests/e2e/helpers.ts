@@ -832,7 +832,7 @@ async function rewindMenu(page: Page): Promise<void> {
 /** Turn to the page of the menu that has a button with this label (from the first page, clicking Next) and return its index. */
 export async function showMenuPageWith(page: Page, label: string): Promise<number> {
   await rewindMenu(page);
-  for (let turn = 0; turn < 20; turn++) {
+  for (let turn = 0; turn < 60; turn++) {
     const index = await menuButton(page, label);
     if (index >= 0) return index;
     const next = await pagerButton(page, 'Next');
