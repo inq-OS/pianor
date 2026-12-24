@@ -167,4 +167,21 @@ describe('the characters humming in a scene (ft_1_82)', () => {
     expect(bare).toBeGreaterThan(0.05);
     expect(bare).toBeLessThan(0.55);
   });
+
+  it('ft_1_82.AC26 in company only the habits that were heard are remembered, so only they rest', () => {
+    let joined = 0;
+    for (const [k, tune] of tunes.entries()) {
+      const state = startVoices(), rng = mulberry32(k);
+      for (let i = 0, at = 0; i < tune.chords.length * ROUNDS; i++) {
+        let made: ReturnType<Hum> = null;
+        const { seconds, turn, joins } = planVoices(tune, i, at, ['scholar', 'accordionist'], voices, state, rng, { hum: (...asked) => (made = hum(...asked)) });
+        at += seconds;
+        const own = made as ReturnType<Hum>;
+        if (!turn || !own) continue;
+        if (joins) joined++;
+        expect(state.done.get(turn.character)!.at(-1)).toEqual(joins ? own.besideDid : own.did);
+      }
+    }
+    expect(joined).toBeGreaterThan(10);
+  });
 });

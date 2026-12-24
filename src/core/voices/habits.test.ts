@@ -35,6 +35,9 @@ describe('the habits of a player (ft_1_82 rule 20)', () => {
         expect(figure.said).toBe(plain[i]!.said);
         expect(figure.melody).toEqual(plain[i]!.melody);
         expect(figure.notes[0]!.at).toBe(0);
+        // a note leaned on comes late by its share, every other note of the tune where it was
+        const late = habit === 'lean' ? HABIT_RULES.lean.longest : 0;
+        for (const m of figure.melody) expect(figure.notes.some((n) => n.midi === m.midi && n.at >= m.at - 1e-9 && n.at <= m.at + late + 1e-9), figure.said).toBe(true);
         for (const n of figure.notes) {
           expect(scale, figure.said).toContain(n.midi);
           expect(n.at).toBeGreaterThanOrEqual(0);
@@ -102,6 +105,13 @@ describe('the habits of a player (ft_1_82 rule 20)', () => {
       expect(quick).toBeGreaterThan(15);
       expect(quick).toBeLessThan(40 * 3);
     }
+  });
+
+  it('ft_1_82.AC24 a signal is struck on the first long note, not on a later, longer one', () => {
+    const tune = [[60, 0.4], [64, 0.8], [62, 0.4], [60, 3]].map(([midi, length], i, all) => ({ at: all.slice(0, i).reduce((sum, [, l]) => sum + l!, 0), length: length!, midi: midi!, level: 0.5, slur: i > 0 }));
+    const struck = Array.from({ length: 40 }, (_, i) => touched(tune, 4, ['tongue'], [60, 62, 64, 65], new Random(`signal ${i}`)).notes).filter((notes) => notes.length > 4);
+    expect(struck.length).toBeGreaterThan(15);
+    for (const notes of struck) expect(notes.filter((n) => n.midi === 64)).toHaveLength(3);
   });
 
   it('ft_1_82.AC26 a tune begins plainer than it goes on', () => {

@@ -54,6 +54,7 @@ function waysOver(scale: readonly number[]): Record<Touch, Way> {
         return into(spot, first === spot.before!.midi ? other : first, grace.before, grace.level);
       },
     },
+    // the one touch that keeps the tune waiting: the note leaned on has the beat
     lean: {
       most: lean.most,
       likely: ({ n, before }) => (before && n.length >= lean.least && n.length > before.length && beside(scale, n.midi, true) !== undefined ? lean.each : 0),
@@ -85,8 +86,9 @@ export function touched(line: readonly FigureNote[], count: number, kinds: reado
   for (const kind of kinds) {
     const { most, likely, play } = ways[kind];
     let left = most;
-    // the longest first: a touch is for the notes that have time for it
-    const order = spots.map((_, i) => i).sort((a, b) => tune[b]!.length - tune[a]!.length || a - b);
+    // the longest first: a touch is for the notes that have time for it; but a signal is given where the tune begins
+    const order = spots.map((_, i) => i).sort((a, b) => (kind === 'tongue' ? 0 : tune[b]!.length - tune[a]!.length) || a - b);
+    if (kind === 'tongue') order.splice(0, Infinity, ...order.filter((i) => likely(spots[i]!) > 0).slice(0, 1));
     for (const i of order) {
       const chance = left > 0 && !taken.has(i) ? likely(spots[i]!) : 0;
       if (chance === 0 || !random.chance(chance)) continue;

@@ -83,6 +83,8 @@ export interface Figure extends TunePlace {
   readonly beside: readonly FigureNote[];
   /** Which of the player's habits are in it. */
   readonly did: readonly string[];
+  /** And which are in `beside`. */
+  readonly besideDid: readonly string[];
   /** The tune alone, without what strings play under it or a player's habits add. */
   readonly melody: readonly FigureNote[];
   /** The note it begins on, without what strings play under it. */
@@ -393,8 +395,8 @@ function figureOf({ tune, line }: Line, way: Way, notes: readonly LineNote[], mi
   const { habits = [], rings } = request;
   const { notes: played, did } = by(habits);
   const crowds = !rings && habits.some(({ is }) => isAfter(is) || isUnder(is));
-  const beside = crowds ? by(habits.filter(({ is }) => isTouch(is))).notes : played;
-  return { notes: played, beside, did, melody, tune, line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
+  const beside = crowds ? by(habits.filter(({ is }) => isTouch(is))) : { notes: played, did };
+  return { notes: played, did, beside: beside.notes, besideDid: beside.did, melody, tune, line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
 }
 
 /** A line of a jazz player's own over the chord, in the room there is, or null where nothing it tried sits well there; `left`: how many it may still try. */
