@@ -38,4 +38,13 @@ describe('lessonChart', () => {
     // B3 under middle C stays on the treble staff
     expect(lessonChart({ shown: [59, 60], answer: [59, 60], played: 0 }, false).tracks).toHaveLength(1);
   });
+
+  it('ft_1_39.AC12 writes a chord\'s notes on one beat after the note shown, and the finger at its note', () => {
+    const chord = { shown: [60], answer: [67, 60, 64], chords: [3], played: 3 };
+    expect(lessonChart(chord, true).notes.map((n) => [n.midi, n.tick])).toEqual([[60, 0], [67, 480], [60, 480], [64, 480]]);
+    expect(lessonChart({ shown: [60, 60, 64, 67], answer: [60, 60, 64, 67], chords: [1, 3], played: 0 }, false).notes.map((n) => n.tick)).toEqual([0, 480, 480, 480]);
+    const finger = lessonChart({ shown: [48], answer: [55], fingers: { shown: [5], answer: [1] }, hand: 'L', played: 1 }, true);
+    expect(finger.notes.map((n) => n.finger)).toEqual([5, 1]);
+    expect(finger.tracks.map((t) => t.hand)).toEqual(['LH']);
+  });
 });

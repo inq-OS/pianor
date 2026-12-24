@@ -6,8 +6,8 @@ import { noteColour, type ColourSet } from '../core/young/colours';
 import { ROW_KEYS } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
 import { phraseNotes, type YoungSong } from '../core/young/songs';
-import type { SongMark } from '../core/young/songRun';
-import { youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { isClean, songKey, type SongMark } from '../core/young/songRun';
+import { songsOnStaff, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { ChartPlayer } from './preview/ChartPlayer';
@@ -16,7 +16,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import type { SharpIcon } from './ui/sharp/shapes';
-import { drawGlint, fillShape, letterStyle, strokeShape, YOUNG_INK } from './ui/young/colourDraw';
+import { drawBead, fillShape, letterStyle, strokeShape, YOUNG_INK } from './ui/young/colourDraw';
 import { KiurHopper } from './ui/young/KiurHopper';
 import { MIX_PICTURE, songPicture, TURN_PICTURE } from './ui/young/songPictures';
 import { showKeyStickers } from './young/keyStickers';
@@ -31,7 +31,7 @@ export interface ColourShelfData {
 type Card = YoungSong | 'mix';
 
 /** The shelf's colours, of the application layer (d338): a wall, a card, its edge, the gold of a clean song. */
-const SHELF_INK = { wall: 0xcfc4a6, card: 0xf8efd2, edge: YOUNG_INK.ink, plain: 0xd9d9e6, gold: 0xffc83d } as const;
+const SHELF_INK = { wall: 0xcfc4a6, card: 0xf8efd2, edge: YOUNG_INK.ink } as const;
 /** Kiur's bubble radius over a card's width, as he stands on a card. */
 const KIUR_SIZE = 0.26;
 /** Half steps from the octave's C to each column's white key. */
@@ -77,10 +77,9 @@ export class ColourShelfScene extends PixelScene {
 
   /** The page's cards by their key, the one lifted and the page, for the tests. */
   get shown(): { page: number; pages: number; lifted: string | null; cards: { id: string; key: string; mark: SongMark | null }[] } {
-    const { youngSongs } = contextOf(this).profiles;
     return {
       page: this.shelf.page, pages: this.pages.length, lifted: this.lifted,
-      cards: !this.read ? [] : this.cards.map((c, i) => ({ id: c === 'mix' ? 'mix' : c.id, key: SHELF_KEYS[i]!, mark: c === 'mix' ? null : youngSongs[c.id] ?? null })),
+      cards: !this.read ? [] : this.cards.map((c, i) => ({ id: c === 'mix' ? 'mix' : c.id, key: SHELF_KEYS[i]!, mark: this.markOf(c) })),
     };
   }
 
@@ -88,6 +87,11 @@ export class ColourShelfScene extends PixelScene {
   get kiurOn(): string | null {
     const at = this.kiur?.dot ?? null;
     return at === null ? null : SHELF_KEYS[at] ?? SHELF_TURN;
+  }
+
+  /** How the student's stage left the song: on the big staff its songs are learned anew (rule 14). */
+  private markOf(card: Card): SongMark | null {
+    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songsOnStaff(this.young))] ?? null;
   }
 
   private get cards(): readonly Card[] {
@@ -112,7 +116,7 @@ export class ColourShelfScene extends PixelScene {
     context.keyboardSwitch.setRange?.(ROW_KEYS);
     watchKeyBash(this, context.keyboard, () => this.leave(), { held: () => { this.atDoor = true; this.player.stop(); }, back: () => { this.atDoor = false; } });
     // a press let go off its card opens nothing later (this comes after the cards' own)
-    this.input.on('pointerup', () => { this.pressed = null; });
+    for (const end of ['pointerup', 'pointerupoutside']) this.input.on(end, () => { this.pressed = null; });
     this.unsubscribe = context.keyboard.onNote((event) => {
       if (event.kind === 'on' && event.velocity > 0) this.press(event.midi);
     });
@@ -232,10 +236,9 @@ export class ColourShelfScene extends PixelScene {
     // the cards' room: under Kiur's head, over the wall's foot
     const area = { x: wall.x, y: wall.y + wall.h * 0.1, w: wall.w, h: wall.h * 0.88 };
     this.cardsArea = area;
-    const { youngSongs } = contextOf(this).profiles;
     this.cards.forEach((card, i) => {
       const lifted = this.lifted === SHELF_KEYS[i];
-      const mark = card === 'mix' ? null : youngSongs[card.id] ?? null;
+      const mark = this.markOf(card);
       this.card(g, i, area, lifted, card === 'mix' ? MIX_PICTURE : songPicture(card.picture), mark, card === 'mix' ? t('young.shelf.mix') : this.title(card), () => this.open(i));
     });
     if (this.pages.length > 1) this.card(g, SHELF_KEYS.length, area, this.lifted === SHELF_TURN, TURN_PICTURE, null, t('young.shelf.turn'), () => this.turn());
@@ -271,8 +274,7 @@ export class ColourShelfScene extends PixelScene {
       const r = card.w * 0.075;
       const x = card.x + card.w - r * 1.7;
       const y = card.y + card.h - r * 1.7;
-      over.fillStyle(mark === 'clean' ? SHELF_INK.gold : SHELF_INK.plain, 1).fillCircle(x, y, r).lineStyle(Math.max(2, r * 0.16), SHELF_INK.edge, 1).strokeCircle(x, y, r);
-      if (mark === 'clean') drawGlint(over, x + r * 0.5, y - r * 0.5, r * 0.6);
+      drawBead(over, mark, x, y, r);
     }
     const zone = this.keep(this.add.zone(card.x, card.y, card.w, card.h).setOrigin(0, 0).setInteractive({ useHandCursor: true }));
     // the press must begin here too, with the main button, and not be the end of a double click on the screen before
@@ -298,9 +300,8 @@ export class ColourShelfScene extends PixelScene {
   /** Kiur stands on the card lifted, else on the next song not yet clean on this page; with his switch off he is not there. */
   private placeKiur(area: Box): void {
     if (this.young && !youngHelpOn(this.young, 'kiur')) { this.kiur?.hide(); return; }
-    const { youngSongs } = contextOf(this).profiles;
     const lifted = this.liftedColumn ?? -1;
-    const next = this.cards.findIndex((c) => c === 'mix' || youngSongs[c.id] !== 'clean');
+    const next = this.cards.findIndex((c) => !isClean(this.markOf(c)));
     const at = lifted >= 0 ? lifted : next >= 0 ? next : SHELF_KEYS.length;
     const { card } = shelfCard(at, area, lifted >= 0);
     const r = card.w * KIUR_SIZE;
