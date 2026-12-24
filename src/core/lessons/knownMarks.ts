@@ -13,3 +13,10 @@ export function knownMarks(lessons: readonly { id: string; topic: string }[], me
   const learned = new Set(lessons.filter((l) => medals[l.id] !== undefined).map((l) => l.topic));
   return new Set((Object.keys(TAUGHT_BY) as MarkKind[]).filter((kind) => learned.has(TAUGHT_BY[kind])));
 }
+
+/** More marks of one kind than this on one staff are written alone: their words would run into each other. The major scale's five whole steps still have room. */
+const MOST_IN_WORDS = 5;
+
+/** Whether a mark in Show says its term in words: until the lesson that teaches it has its medal, where the staff has room for the words. */
+export const saysTerm = (kind: MarkKind, marks: readonly { kind: MarkKind }[], known: ReadonlySet<MarkKind>): boolean =>
+  !known.has(kind) && marks.filter((mark) => mark.kind === kind).length <= MOST_IN_WORDS;

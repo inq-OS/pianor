@@ -109,7 +109,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - **ft_1_39.AC5** The check is answered on the keys with no lights, and its first-try share sets a medal that is never lowered.
 - **ft_1_39.AC6** Lessons are validated content naming a catalog id; a lesson naming an unknown id fails to load.
 - **ft_1_39.AC7** The number of a done step plays that step again, then the lesson goes on where it was at the furthest place reached, that step's done items kept; that place's own number goes back to it at once. An ended check begun again counts its first tries anew on other items.
-- **ft_1_39.AC8** A lesson's Show names a half or a whole step in words until the lesson on that step has a medal, and by its mark alone after it.
+- **ft_1_39.AC8** A lesson's Show names a half or a whole step in words until the lesson on that step has a medal, and by its mark alone after it, or where it stands more than five times on the staff.
 - **ft_1_39.AC9** A lesson's notes are written as they are spelled: a whole step as the next letter, a staff by its names under its key signature.
 - **ft_1_39.AC10** A phrase to read is shown whole and played note by note from the staff, with the cursor on the awaited note.
 - **ft_1_39.AC11** The keyboard under the staff lights the keys to play in Show, Copy, the pitfall and Try as its help fades, and is gone in the play-along and the check.

@@ -110,6 +110,8 @@ describe('lessonItems', () => {
     expect(symbol('F4 Bb4 D5', 'major')).toEqual({ root: 'B♭', symbol: 'B♭/F' });
     expect(symbol('C4 E4 A4', 'minor')).toEqual({ root: 'A', symbol: 'Am/C' });
     expect(symbol('C4 E4 A4', 'major')).toBeNull();
+    // F minor with its third written as a sharp, as notes without names are
+    expect(symbol('F4 G#4 C5', 'minor')).toBeNull();
   });
 
   it('asks perfect fourths and fifths by their half steps, and in every check the two that need a black key', () => {
@@ -228,6 +230,8 @@ describe('how a lesson\'s staff is written', () => {
     expect(load({ fingers: [1, 3] })).toThrow(/2 fingers for 3 notes/);
     expect(load({ chords: [2] })).toThrow(/chords/);
     expect(load(mark(2, 'minor'))).toThrow(/minor mark/);
+    expect(load({ notes: [64, 67, 72], names: 'E4 G4 C5', ...mark(2, 'major') })).not.toThrow();
+    expect(load({ notes: [64, 67, 71], names: 'E4 G4 B4', ...mark(2, 'major') })).toThrow(/major mark/);
     expect(load(mark(1, 'majorThird'))).not.toThrow();
     expect(load(mark(1, 'minorThird'))).toThrow(/minorThird mark/);
   });
@@ -236,6 +240,12 @@ describe('how a lesson\'s staff is written', () => {
     const shown = (show: object) => ({ ...halfStep, show: { notes: [66, 67], marks: [], ...show } });
     expect(() => loadLessons([shown({ names: 'Gb4 G4' })], catalog, known)).not.toThrow();
     expect(() => loadLessons([shown({ names: 'Gb4' })], catalog, known)).toThrow(/not its notes/);
+    const two = (notes: number[], names: string, kind: string) => () => loadLessons([shown({ notes, names, marks: [{ from: 0, to: 1, kind }] })], catalog, known);
+    expect(two([66, 66], 'F#4 Gb4', 'same')).not.toThrow();
+    expect(two([66, 66], 'F#4 F#4', 'same')).toThrow(/same mark/);
+    expect(two([66, 67], 'F#4 G4', 'same')).toThrow(/same mark/);
+    expect(two([65, 68], 'F4 G#4', 'augmentedSecond')).not.toThrow();
+    expect(two([65, 68], 'F4 Ab4', 'augmentedSecond')).toThrow(/augmentedSecond mark/);
     expect(() => loadLessons([shown({ names: 'Gb4 G#4' })], catalog, known)).toThrow(/not its notes/);
     // a sign marks one note, and only one its key signature changes
     const signed = (at: number, fifths?: number) => ({ ...halfStep, show: { ...halfStep.show, notes: [62, 66], marks: [{ from: at, to: at, kind: 'sharp' }], ...(fifths === undefined ? {} : { fifths }) } });
