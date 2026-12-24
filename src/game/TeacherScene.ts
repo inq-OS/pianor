@@ -12,6 +12,7 @@ import { t } from '../core/text/strings';
 import { markStudioOpen } from '../studio/gate';
 import { formatBarList } from '../core/piece/barList';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
+import { lastLesson } from '../core/curriculum/calendar';
 import { practiceMinutesOn } from '../core/progression/practiceTime';
 import { dayString } from '../io/teacher/teacherDesk';
 import { teacherStatuses } from './teacher/teacherStatuses';
@@ -207,6 +208,16 @@ export class TeacherScene extends TeacherPage {
     if (week.days > 0) {
       const said = t('teacher.week.played', { days: week.days, of: WEEK_DAYS, minutes: week.minutes });
       this.label(end - this.textWidth(said), book.top + REGISTER.row + 6, said, C.umberDark);
+    }
+    // what was written of the last lesson, where the next one starts from (ft_1_26.AC4): a press opens that day
+    const lesson = this.curriculum === null ? null : lastLesson(this.curriculum, dayString(new Date()));
+    if (lesson !== null) {
+      const words = clipToWidth(t('teacher.week.lesson', { day: dayAndMonth(lesson.day), text: lesson.text }), end - left.x, (v) => this.textWidth(v));
+      this.button({
+        x: (left.x - INK_INDENT + end) / 2, y: top + 5, width: end - left.x + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left', label: words, labelWidth: end - left.x,
+        onClick: () => startScene(this, 'teacherCalendar', { player: this.player, day: lesson.day }),
+      });
+      top += REGISTER.row;
     }
     if (week.rows.length === 0) {
       this.note({ x: left.x, w: end - left.x }, top + 2, t('teacher.week.none'), C.dim);
@@ -484,6 +495,8 @@ export class TeacherScene extends TeacherPage {
     const disabled = this.curriculum === null;
     switch (this.view) {
       case 'week': return [
+        // the player's months with deadlines, tests, practice and her own lessons and notes (ft_1_26.AC4)
+        { label: t('teacher.calendar'), onClick: () => startScene(this, 'teacherCalendar', { player }) },
         // the notes the player reads worst, from the trainer and played pieces, and their note drill (ft_1_51)
         { label: t('teacher.notes'), icon: TOOL_ICONS.drill, onClick: () => startScene(this, 'teacherNotes', { player }) },
         // per topic of the player's plans: the rung, the last results and a mark for what the game cannot hear (ft_1_43 rule 6)

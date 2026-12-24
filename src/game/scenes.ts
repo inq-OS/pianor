@@ -29,6 +29,7 @@ import type { CircleKey } from '../core/layout/circleOfFifths';
 import type { TeacherData } from './TeacherScene';
 import type { TeacherPieceData } from './TeacherPieceScene';
 import type { TeacherTestsData } from './TeacherTestsScene';
+import type { TeacherCalendarData } from './TeacherCalendarScene';
 import type { TeacherStatsData } from './TeacherStatsScene';
 import type { TeacherSkillsData } from './TeacherSkillsScene';
 import type { TeacherNotesData } from './TeacherNotesScene';
@@ -117,6 +118,7 @@ export interface SceneData {
   'teacherTests': TeacherTestsData;
   'teacherSkills': TeacherSkillsData;
   'teacherStats': TeacherStatsData;
+  'teacherCalendar': TeacherCalendarData;
   'teacherNotes': TeacherNotesData;
   'teacherPlans': TeacherPlansData;
   'teacherMarks': TeacherMarksData;
