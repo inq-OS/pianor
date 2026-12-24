@@ -58,7 +58,7 @@ describe('no note-length switch on a store (core_01.AC9)', () => {
     const access = createAdminAccess(store);
     expect('setGradeNoteLength' in access).toBe(false);
     await store.set(ADMIN_SETTINGS_KEY, JSON.stringify({ schemaVersion: 1, gradeNoteLength: false, pianoSound: 'full' }));
-    expect(await access.settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
+    expect(await access.settings()).toEqual({ pianoSound: 'auto', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
   });
 
   it('core_01.AC9: the settings keep their own record and leave the password record alone', async () => {
@@ -66,13 +66,13 @@ describe('no note-length switch on a store (core_01.AC9)', () => {
     await store.set(ADMIN_RECORD_KEY, 'the record');
     await createAdminAccess(store).setPianoSound('light');
     expect(await store.get(ADMIN_RECORD_KEY)).toBe('the record');
-    expect(JSON.parse((await store.get(ADMIN_SETTINGS_KEY))!)).toEqual({ schemaVersion: 1, pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
+    expect(JSON.parse((await store.get(ADMIN_SETTINGS_KEY))!)).toEqual({ schemaVersion: 2, pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
   });
 
   it('a store that cannot be read means the defaults', async () => {
     const store = new MemoryStore();
     store.get = () => Promise.reject(new Error('blocked'));
-    expect(await createAdminAccess(store).settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
+    expect(await createAdminAccess(store).settings()).toEqual({ pianoSound: 'auto', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
   });
 });
 
@@ -100,9 +100,9 @@ describe('the admin unlock window (ft_1_07.AC8)', () => {
 });
 
 describe('the piano sound switch on a store (ft_0_07.AC3)', () => {
-  it('ft_0_07.AC3 is the full piano on a fresh device, and light once chosen', async () => {
+  it('ft_0_07.AC3 is the automatic piano on a fresh device, and light once chosen', async () => {
     const access = createAdminAccess(new MemoryStore());
-    expect((await access.settings()).pianoSound).toBe('full');
+    expect((await access.settings()).pianoSound).toBe('auto');
     await access.setPianoSound('light');
     expect(await access.settings()).toEqual({ pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
     await access.setPianoSound('full');
@@ -114,7 +114,7 @@ describe('the late-light share on a store (ft_Y_06.AC6)', () => {
   it('ft_Y_06.AC6 is saved without touching the piano, and the piano switch keeps it', async () => {
     const access = createAdminAccess(new MemoryStore());
     await access.setLateLightShare(0.75);
-    expect(await access.settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.75, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
+    expect(await access.settings()).toEqual({ pianoSound: 'auto', lateLightShare: 0.75, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
     await access.setPianoSound('light');
     expect(await access.settings()).toEqual({ pianoSound: 'light', lateLightShare: 0.75, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
   });
@@ -125,7 +125,7 @@ describe('the keyboard on a store (ft_Y_06.AC10)', () => {
     const access = createAdminAccess(new MemoryStore());
     await access.setLateLightShare(0.25);
     await access.setKeyboard('acoustic');
-    expect(await access.settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.25, keyboard: 'acoustic', phoneRing: DEFAULT_RING_PATTERN });
+    expect(await access.settings()).toEqual({ pianoSound: 'auto', lateLightShare: 0.25, keyboard: 'acoustic', phoneRing: DEFAULT_RING_PATTERN });
     await access.setKeyboard('ez-220');
     expect((await access.settings()).keyboard).toBe('ez-220');
   });
@@ -136,6 +136,6 @@ describe('the telephone\'s ring on a store (ft_Y_17.AC18)', () => {
     const access = createAdminAccess(new MemoryStore());
     await access.setKeyboard('acoustic');
     await access.setPhoneRing({ ringSeconds: 1, pauseSeconds: 10, rings: 5 });
-    expect(await access.settings()).toEqual({ pianoSound: 'full', lateLightShare: 0.5, keyboard: 'acoustic', phoneRing: { ringSeconds: 1, pauseSeconds: 10, rings: 5 } });
+    expect(await access.settings()).toEqual({ pianoSound: 'auto', lateLightShare: 0.5, keyboard: 'acoustic', phoneRing: { ringSeconds: 1, pauseSeconds: 10, rings: 5 } });
   });
 });

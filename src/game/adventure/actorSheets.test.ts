@@ -67,7 +67,8 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     expect(sits).not.toEqual(actorPose(villager, 'idle', 'dawn', 0)!.art);
     let cast = 0;
     while (castAhead(villager, 'dusk', 1)) cast += 1;
-    expect(cast).toBe(3 * villager.states.walk!.frames);
+    // and the listening and playing frames, so nobody stands still for one who turns to another (ft_1_24.AC12)
+    expect(cast).toBe(3 * villager.states.walk!.frames + villager.states.listen!.frames + villager.states.play!.frames);
     expect(castAhead(puuvaim, 'dusk', 2)).toBe(false);
   });
 
