@@ -52,5 +52,4 @@ The game opens on a main menu of players; choosing one opens that player's room.
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R2): build the bare piano of ft_1_07.AC11: a piano screen from the main menu's keyboard, with no player, piece, judge, XP or save, writing each played key on a grand staff as it sounds; then remove AC2's provisional route to the own pieces and the editor-flag gate on the keyboard.
-- TODO(R3): a player's admin page opened for another player while a slow save of the first is on its way is drawn over by the first one's when it ends (`AdminPlayerScene.run`): act only when the visit is still the same.
 - TODO(R3): gameplay numbers on the admin hub: accuracy per difficulty, the door's tempo share, XP values, hint costs (the key-light hint at half cost), time-window multipliers; overrides over the content defaults in the per-device admin record (v2 with a tested migration), the rules in `src/core` still take plain numbers.

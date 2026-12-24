@@ -25,8 +25,8 @@ const ok = (result: ReturnType<typeof remake>) => {
 
 describe('a made pair made again with one argument changed (core_21 rule 30)', () => {
   const pairs = poolFor({ ladder: 'values', level: 3, levels: { 'reading-c4': 6, 'reading-c3': 3, 'reading-g4': 2, 'reading-c5': 1, intervals: 4 }, count: 30, seed: 'ac33' }, context).pairs;
-  // the pair these tests change: C major with a B (F sharp in the key test) and a later bar of three notes on one figure (the figure test)
-  const threeNoteBar = (p: MadePair) => p.derivation.bars.findIndex((b, i) => i > 0 && b.figures.length === 1 && b.pitches.filter((n) => n !== null).length === 3);
+  // the pair these tests change: C major with a B (F sharp in the key test) and a later bar of three notes on one figure that ends no phrase, so no cadence hangs on it (the figure test)
+  const threeNoteBar = (p: MadePair) => p.derivation.bars.findIndex((b, i) => i > 0 && i % (p.derivation.bars.length / 2) !== p.derivation.bars.length / 2 - 1 && b.figures.length === 1 && b.pitches.filter((n) => n !== null).length === 3);
   const cMajor = pairs.find((p) => p.derivation.signature.fifths === 0 && !p.derivation.signature.minor && p.derivation.texture === null && p.chart.notes.some((n) => n.spelling.step === 'B') && threeNoteBar(p) > 0)!;
 
   it('core_21.AC33 keeps every note where nothing changes, and remakes the same for the same pair and change', () => {

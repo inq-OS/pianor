@@ -27,7 +27,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Piece approvals | browser storage, one a device | 1 | `APPROVALS_SCHEMA_VERSION` in `src/core/piece/approvals.ts` | none yet | none yet |
 | Generator workbench marks | browser storage, one a device | 1 | `BENCH_MARKS_SCHEMA_VERSION` in `src/core/templates/bench.ts` | none yet | none yet |
 | System config trial | browser storage, one a device | 1 | `SYSTEM_TRIAL_SCHEMA_VERSION` in `src/core/system/trial.ts` | none yet | none yet |
-| Admin settings | browser storage, one a device | 1 | `ADMIN_SETTINGS_SCHEMA_VERSION` in `src/core/admin/adminSettings.ts` | none yet | none yet |
+| Admin settings | browser storage, one a device | 2 | `ADMIN_SETTINGS_SCHEMA_VERSION` in `src/core/admin/adminSettings.ts` | `src/core/admin/adminSettings.ts` | `src/core/admin/adminSettings.test.ts` |
 | Admin and teacher passwords | browser storage, one a device | 1 | `ADMIN_RECORD_VERSION` in `src/core/admin/adminRecord.ts` | none yet | none yet |
 | Players' passwords | browser storage, one a device | 1 | `PROFILE_LOCKS_VERSION` in `src/core/admin/profileLocks.ts` | none yet | none yet |
 | Power users | browser storage, one a device | 1 | `POWER_USERS_SCHEMA_VERSION` in `src/core/admin/powerUsers.ts` | none yet | none yet |
@@ -49,6 +49,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Backing progressions | `content/backing/progressions.json` | 1 | `progressionsSchema` in `src/core/backing/track.ts` | none yet | none yet |
 | Backing track | the player's profile (`backings`) | 1 | `backingTrackSchema` in `src/core/backing/track.ts` | none yet | none yet |
 | Band tune meta | `content/band/*/tune.meta.json` | 1 | `bandTuneMetaSchema` in `src/core/band/tune.ts` | none yet | none yet |
+| Band musicians | `content/band/musicians.json` | 1 | `musiciansSchema` in `src/core/band/persuade.ts` | none yet | none yet |
 | Piece styles | `content/pieces/styles.json` | 1 | `styleListSchema` in `src/core/properties/styles.ts` | none yet | none yet |
 | World model of Keri | `content/world/keri.json` | 1 | `worldSchema` in `src/core/world/world.ts` | none yet | none yet |
 | Scene | `content/scenes/*.json` | 1 | `sceneDataSchema` in `src/core/scene/scene.ts` | none yet | none yet |
