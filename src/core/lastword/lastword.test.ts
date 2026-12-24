@@ -217,7 +217,7 @@ describe('the birdwatcher\'s songs (ft_1_85.AC11)', () => {
     expect(ask({ ...far, 'reading-c3': 5, hands: 2 }, 1, true)).toMatchObject({ left: true, home: 0 });
   });
 
-  it('sings the call first, calls it again after the half as a word to find, and keeps every rule of a song', () => {
+  it('sings the call first, calls it again after the half as a word to find, and is a chain that ends on C', () => {
     for (const seed of seeds.slice(0, 8)) {
       const asked = ask(seed % 2 ? far : {}, seed), { lines } = makeSong(asked, Random.derive('birds song', seed)), head = asked.head!;
       expect(lines[0]!.slice(0, head.length)).toEqual([...head]);

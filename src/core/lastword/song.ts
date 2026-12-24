@@ -60,7 +60,7 @@ const RULES = {
   chord: 3, stepHome: 0.5, leapHome: -1.5,
   poorWord: -5, thinWord: -2.5, wordAgain: -6,
   /** The line ends: off the plan, off it at the half, off it at the end, the same end twice running. */
-  offPlan: -1.2, offHalf: -3, offHome: -20, sameEnd: -1.5,
+  offPlan: -1.2, offHalf: -3, offHome: -20, /** The same at the half where the call past it leaves less room. */ offHalfCalled: -7, sameEnd: -1.5,
   figure: 1.6, figuresEnough: 4, tooMany: -2, rhyme: 0.6, twin: -1.5,
   /** The first line's opening heard again late, the last line's close heard at the half. */
   opening: 5, openingMoved: 2, close: 2.5,
@@ -189,7 +189,7 @@ function wholeScore(lines: readonly Line[], ask: SongRequest, plan: readonly num
   let score = 0;
   const ends = lines.map((l) => l.at(-1)!);
   ends.forEach((end, i) => {
-    if (degreeOf(end, ask.home) !== plan[plan.length - n + i]) score += i === n - 1 ? RULES.offHome : i === half ? RULES.offHalf : RULES.offPlan;
+    if (degreeOf(end, ask.home) !== plan[plan.length - n + i]) score += i === n - 1 ? RULES.offHome : i === half ? (ask.head ? RULES.offHalfCalled : RULES.offHalf) : RULES.offPlan;
     if (end === ends[i - 1]) score += RULES.sameEnd;
     if (i < n - 1 && tritone(end, lines[i + 1]![0]!)) score += RULES.tritoneStep;
   });
