@@ -1,5 +1,5 @@
 /**
- * What a player taught the game about a MIDI piano (ft_1_88): its keys, how it lights them, and where the game's notes and
+ * What a player taught the game about a MIDI piano (ft_1_89): its keys, how it lights them, and where the game's notes and
  * click sound on it. Kept per piano on this computer, outside every player's save. Pure: the storage is in `src/io/midi`.
  */
 import { z } from 'zod';

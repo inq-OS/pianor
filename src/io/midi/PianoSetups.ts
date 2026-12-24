@@ -12,7 +12,7 @@ export interface PortName {
   manufacturer: string;
 }
 
-/** The profile of a piano a player set up (ft_1_88): what they found wins over what the game assumed from its name. */
+/** The profile of a piano a player set up (ft_1_89): what they found wins over what the game assumed from its name. */
 export function profileOfSetup(setup: PianoSetup, assumed: KeyboardProfile): KeyboardProfile {
   // the game's notes never go to the channel that lights keys (AX-0), not even when an admin sends them to a piano that gave no sound
   const soundChannel = setup.sound?.channel
@@ -35,7 +35,7 @@ export interface PlayedKeyboard {
 }
 
 /**
- * The pianos set up on this computer (ft_1_88): gives the input layer each one's profile, and the setup screen the piano
+ * The pianos set up on this computer (ft_1_89): gives the input layer each one's profile, and the setup screen the piano
  * attached now. Empty until `load`, so a piano is played by its name's profile meanwhile.
  */
 export class PianoSetupRecord implements PianoSetupDesk {

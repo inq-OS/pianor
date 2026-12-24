@@ -68,7 +68,7 @@ export interface AutoPlayControl {
   onChange(listener: (grade: AbilityGrade | null) => void): Unsubscribe;
 }
 
-/** The MIDI piano attached now, as the setup screen sees it (ft_1_88). */
+/** The MIDI piano attached now, as the setup screen sees it (ft_1_89). */
 export interface AttachedPiano {
   /** What it is remembered by. */
   readonly key: string;
@@ -82,7 +82,7 @@ export interface AttachedPiano {
   readonly offer: boolean;
 }
 
-/** Sets the attached piano up (ft_1_88): raw messages to it while its player answers, and what was found kept per piano. */
+/** Sets the attached piano up (ft_1_89): raw messages to it while its player answers, and what was found kept per piano. */
 export interface PianoSetupDesk {
   attached(): AttachedPiano | null;
   /** Sends a raw MIDI message, at a DOM time (`performance.now()`) or at once. */

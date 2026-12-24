@@ -40,7 +40,7 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   // the player's own touch (core_23 layer 3): none until the game knows the player and the System config record
   const touch: { rangeOf: (model: KeyboardModel) => VelocityRange | null } = { rangeOf: () => null };
   const virtual = appConfig.flags.virtualDevice;
-  // the pianos set up on this computer (ft_1_88): none until the game has read them
+  // the pianos set up on this computer (ft_1_89): none until the game has read them
   const pianos = new PianoSetupRecord();
   const inputs = createKeyboardInputs({
     pianos, virtual, parent: keyboardHost, keyTarget: window,

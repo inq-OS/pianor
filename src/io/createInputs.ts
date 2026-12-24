@@ -63,7 +63,7 @@ export interface CreateInputsOptions {
   onRawMidi?: (data: Uint8Array, stampMs: number) => void;
   /** How hard a MIDI press was, 0 to 1 (core_23): the game's map onto the player's or the keyboard's range. */
   loudness?: (velocity: number, model: KeyboardModel) => number;
-  /** The pianos set up on this computer (ft_1_88): each one's profile, and told which keyboard is played. */
+  /** The pianos set up on this computer (ft_1_89): each one's profile, and told which keyboard is played. */
   pianos?: PianoSetupRecord;
   /** How to open a microphone, and its sample rate, for an acoustic piano (ft_Y_25); none without it. */
   microphone?: { open: OpenCapture; sampleRate: number };

@@ -1,4 +1,4 @@
-// Covers ft_1_88.AC1, ft_1_88.AC4, ft_1_88.AC5, ft_1_88.AC6.
+// Covers ft_1_89.AC1, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openAdminPage, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -62,7 +62,7 @@ const lit = async (page: Page) => {
   return [...on.values()];
 };
 
-test('ft_1_88.AC1 ft_1_88.AC5 a new piano is offered on the main menu, set up on its own keys, and played by what was found', async ({ page }) => {
+test('ft_1_89.AC1 ft_1_89.AC5 a new piano is offered on the main menu, set up on its own keys, and played by what was found', async ({ page }) => {
   await attachPiano(page, 'Some Synth');
   const errors = await openGame(page, '?', 'en', 'profiles');
   await answer(page, 'Set it up', 'profiles');
@@ -96,7 +96,7 @@ test('ft_1_88.AC1 ft_1_88.AC5 a new piano is offered on the main menu, set up on
   expectNoErrors(errors);
 });
 
-test('ft_1_88.AC4 a piano that sends our notes back is found out, and gets nothing', async ({ page }) => {
+test('ft_1_89.AC4 a piano that sends our notes back is found out, and gets nothing', async ({ page }) => {
   await attachPiano(page, 'Echo Piano', { echo: true });
   const errors = await openGame(page, '?', 'en', 'profiles');
   await answer(page, 'Set it up', 'profiles');
@@ -112,7 +112,7 @@ test('ft_1_88.AC4 a piano that sends our notes back is found out, and gets nothi
   expectNoErrors(errors);
 });
 
-test('ft_1_88.AC6 an EZ-220 is never asked about; its setup stands on the admin page', async ({ page }) => {
+test('ft_1_89.AC6 an EZ-220 is never asked about; its setup stands on the admin page', async ({ page }) => {
   await attachPiano(page, 'Digital Keyboard');
   const errors = await openGame(page, '?', 'en', 'profiles');
   expect(await sceneButton(page, 'profiles', 'Set it up')).toBe(-1);
@@ -123,7 +123,7 @@ test('ft_1_88.AC6 an EZ-220 is never asked about; its setup stands on the admin 
   expectNoErrors(errors);
 });
 
-test('ft_1_88.AC1 a piano switched on while the setup is open, and one whose cable comes out half way', async ({ page }) => {
+test('ft_1_89.AC1 a piano switched on while the setup is open, and one whose cable comes out half way', async ({ page }) => {
   await attachPiano(page, 'Digital Keyboard');
   const errors = await openGame(page, '?', 'en', 'profiles');
   await openAdminPage(page);
@@ -150,7 +150,29 @@ test('ft_1_88.AC1 a piano switched on while the setup is open, and one whose cab
   expectNoErrors(errors);
 });
 
-test('ft_1_88.AC6 "not now" is remembered', async ({ page }) => {
+test('ft_1_89.AC3 an answer, and the arrow back, wait until the notes sent have sounded', async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 36);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await answer(page, 'No');
+  // the first try's notes sound: Yes does nothing yet
+  await clickButton(page, 'pianoSetup', await sceneButton(page, 'pianoSetup', 'Yes'));
+  expect(await step(page)).toBe('sound');
+  const tries = async () => (await sceneTexts(page, 'pianoSetup')).join(' ');
+  await answer(page, 'No');
+  await expect.poll(tries).toContain('Try 2/3');
+  await page.keyboard.press('Escape');
+  expect(await tries()).toContain('Try 2/3');
+  await expect.poll(tries).toContain('Try 1/3');
+  expectNoErrors(errors);
+});
+
+test('ft_1_89.AC6 "not now" is remembered', async ({ page }) => {
   await attachPiano(page, 'Some Synth');
   const errors = await openGame(page, '?', 'en', 'profiles');
   await answer(page, 'Not now', 'profiles');

@@ -52,7 +52,7 @@ interface Answer {
 }
 
 /**
- * Setting a MIDI piano up (ft_1_88): one question a page, answered on the piano's own keys where it can be, and what was
+ * Setting a MIDI piano up (ft_1_89): one question a page, answered on the piano's own keys where it can be, and what was
  * found shown before it is saved (d286). The rules are `core/piano/setupWalk.ts`; this scene draws a step, sends the notes it
  * asks for and hands back keys and answers. A grown-ups' screen: sharp and plain (d338).
  */
@@ -71,6 +71,8 @@ export class PianoSetupScene extends PixelScene {
   private past: SetupWalk[] = [];
   /** Notes still sound: an answer now would be given before all were heard, and mix two questions' notes. */
   private sounding = false;
+  /** The arrow was pressed while notes sound: it goes back once they end, or they would sound over the question before. */
+  private backWanted = false;
   private ear = new EchoEar();
   /** Notes lit on the piano now, to be darkened. */
   private lit: { midi: number; channel: number }[] = [];
@@ -134,11 +136,12 @@ export class PianoSetupScene extends PixelScene {
     this.past = [];
     this.connected = this.piano !== null;
     const { piano } = this;
-    this.walk = startWalk({ canSend: piano?.canSend ?? false, ...(piano ? { channels: likelyChannels(piano).filter((c) => c !== piano.lightChannel) } : {}) });
+    this.walk = startWalk({ canSend: piano?.canSend ?? false, ...(piano ? { channels: likelyChannels(piano) } : {}) });
   }
 
   /** One question back, to answer it again; from the first question, out. */
   protected override back(): void {
+    if (this.connected && this.sounding) { this.backWanted = true; return; }
     const last = this.connected ? this.past.pop() : undefined;
     if (last) return this.show(last);
     if (this.from === 'admin') startScene(this, 'admin');
@@ -178,6 +181,7 @@ export class PianoSetupScene extends PixelScene {
     const { step } = this.walk;
     this.ear = new EchoEar();
     this.sounding = false;
+    this.backWanted = false;
     if (step === 'lights') this.light(lightKeys(this.walk), this.walk.lightVelocity);
     if (step === 'lightsCheck' && this.walk.light) {
       const midi = checkKey(this.walk);
@@ -232,7 +236,8 @@ export class PianoSetupScene extends PixelScene {
     this.time.delayedCall(ms, () => {
       if (this.ear !== ear) return;
       this.sounding = false;
-      this.redraw();
+      if (this.backWanted) this.back();
+      else this.redraw();
     });
   }
 

@@ -31,7 +31,7 @@ export interface WebMidiOptions {
   /** Auto-selection prefers an input whose name matches. */
   preferName?: RegExp;
   source?: string;
-  /** The profile of a port (ft_1_88: a piano somebody set up); by its name alone without it. */
+  /** The profile of a port (ft_1_89: a piano somebody set up); by its name alone without it. */
   profileOf?: (port: { name: string; manufacturer: string }) => KeyboardProfile;
   /**
    * Every raw message as it arrives, before it is parsed: its bytes and the browser's stamp (DOM clock). The MIDI timing
@@ -157,7 +157,7 @@ export class WebMidiKeyboard implements KeyboardInput {
     return this.active ? { name: this.active.name ?? '', manufacturer: this.active.manufacturer ?? '' } : null;
   }
 
-  /** What the game knows about the keyboard being played (ft_0_06.AC5, ft_1_88); the unknown profile while none is. */
+  /** What the game knows about the keyboard being played (ft_0_06.AC5, ft_1_89); the unknown profile while none is. */
   profile(): KeyboardProfile {
     const port = this.port();
     return port && this.profileOf ? this.profileOf(port) : profileOfPort(port?.name);

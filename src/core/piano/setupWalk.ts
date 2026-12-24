@@ -1,5 +1,5 @@
 /**
- * The setup of an unknown piano (ft_1_88), one question at a time: its two end keys, its key lights, where the game's notes
+ * The setup of an unknown piano (ft_1_89), one question at a time: its two end keys, its key lights, where the game's notes
  * sound, and the click. A pure state machine: the screen draws `step`, sends the MIDI notes it asks for and hands back keys
  * and answers. Channels count from 0.
  */
@@ -42,10 +42,12 @@ const LIGHT_CHANNELS = Array.from({ length: 16 }, (_, c) => c).filter((c) => c !
 
 /**
  * The channels to try the game's notes on. Most pianos play their own voice on channel 0; Roland's digital pianos play the
- * voice chosen on the piano on channel 3 (its "channel 4", Roland's support pages).
+ * voice chosen on the piano on channel 3 (its "channel 4", Roland's support pages). The channel known by the piano's name to light its keys is never one of them, whatever
+ * its player answered about lights (AX-0).
  */
-export function likelyChannels(port: { name: string; manufacturer: string }): readonly number[] {
-  return /roland/i.test(`${port.manufacturer} ${port.name}`) || /\b([FHRGD]P|LX|F)-?\d/i.test(port.name) ? [3, 0, 1] : [0, 1, 3];
+export function likelyChannels(port: { name: string; manufacturer: string; lightChannel?: number | null }): readonly number[] {
+  const all = /roland/i.test(`${port.manufacturer} ${port.name}`) || /\b([FHRGD]P|LX|F)-?\d/i.test(port.name) ? [3, 0, 1] : [0, 1, 3];
+  return all.filter((c) => c !== port.lightChannel);
 }
 
 export function startWalk(options: { canSend: boolean; channels?: readonly number[] }): SetupWalk {

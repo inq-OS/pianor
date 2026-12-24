@@ -155,7 +155,7 @@ export interface GameContext {
   adminSettings: AdminSettings;
   /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */
   connectedLights?: () => boolean | undefined;
-  /** The attached MIDI piano's setup (ft_1_88). Absent on a dev page. */
+  /** The attached MIDI piano's setup (ft_1_89). Absent on a dev page. */
   pianos?: PianoSetupDesk;
   /** Text files to and from the player's device (piece files in the editor). */
   files: TextFiles;

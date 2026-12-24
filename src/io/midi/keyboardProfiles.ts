@@ -27,7 +27,7 @@ export interface KeyLightNotes {
 export interface KeyboardProfile {
   /** The model; its softest and hardest press are in `KEYBOARD_VELOCITY` (core_23). */
   readonly id: KeyboardModel;
-  /** True when the game knows this piano, by its name or because a player set it up (ft_1_88); false: everything here is a safe guess. */
+  /** True when the game knows this piano, by its name or because a player set it up (ft_1_89); false: everything here is a safe guess. */
   readonly known: boolean;
   /** True when a note the computer sends on the light channel may light a key, which would give the answer away (AX-0). */
   readonly lightsKeys: boolean;

@@ -100,7 +100,7 @@ export class ProfilesScene extends PixelScene {
   override create(): void {
     this.look = null;
     super.create();
-    // a piano plugged in or out changes what is offered (ft_1_88)
+    // a piano plugged in or out changes what is offered (ft_1_89)
     const off = contextOf(this).pianos?.onChange(() => { if (this.sys.isActive()) this.redraw(); });
     if (off) this.events.once('shutdown', off);
   }
@@ -183,7 +183,7 @@ export class ProfilesScene extends PixelScene {
     this.button({ ...rectCentre(layout.door), label: t('menu.leaveGame'), icon: ICONS.quit, iconOnly: true, onClick: () => void contextOf(this).leave().then(() => startScene(this, 'goodbye')) });
   }
 
-  /** A piano the game does not know is attached (ft_1_88): set it up, or not now. The game plays with it either way. */
+  /** A piano the game does not know is attached (ft_1_89): set it up, or not now. The game plays with it either way. */
   private pianoOffer(x: number, y: number): void {
     const { pianos } = contextOf(this);
     const piano = pianos?.attached();

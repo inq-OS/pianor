@@ -1,4 +1,4 @@
-/** A small picture of a piano's keys from `low` to `high`, filling a box (the piano setup, ft_1_88). Pure: the screen draws the rectangles. */
+/** A small picture of a piano's keys from `low` to `high`, filling a box (the piano setup, ft_1_89). Pure: the screen draws the rectangles. */
 import { isWhiteKey } from '../chart/pitch';
 import type { Rect } from './rect';
 

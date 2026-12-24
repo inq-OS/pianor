@@ -1,5 +1,5 @@
 ---
-id: "ft_1_88"
+id: "ft_1_89"
 title: "Set up any piano"
 scope: "A piano the game does not know is offered a short setup on the main menu: play its two end keys, play the key that is lit, say whether the piano itself plays and clicks; what was found is kept for that piano and the game plays by it, instead of by what it assumes about the EZ-220. Later: a tap test for the delay, a piano without MIDI through the microphone, pieces that fit a short keyboard, transpose noticed in play"
 effort: "medium"
@@ -7,7 +7,7 @@ status: "slice 1 built: the setup of a MIDI piano (keys, transpose, lights, soun
 completeness: 40
 depends_on: ["ft_0_06", "ft_0_07", "ft_Y_06"]
 ---
-# ft_1_88: Set up any piano
+# ft_1_89: Set up any piano
 
 Slice 1 built. Index: [FEATURES.md](FEATURES.md). The game was made at one keyboard, the EZ-220. Any class-compliant USB-MIDI piano already plays it (ft_0_06.AC5), but its lights, sound and drums stayed unused, because nothing may be assumed of a piano nobody checked. The setup lets its player check them: a piano that is its own speaker and lights its own keys keeps the student's eyes and ears at the instrument (AX-0).
 
@@ -59,10 +59,10 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 
 ## Acceptance criteria
 
-- **ft_1_88.AC1** An unknown MIDI piano is set up from the main menu in one walk, answered on its own keys, whatever it has: lights or none, sound or none, an output or none.
-- **ft_1_88.AC2** The two end keys give the size; a transpose or octave shift, an impossible size and a highest key under the lowest are each caught.
-- **ft_1_88.AC3** The light channel is found from the key the player sees lit, whichever it is, confirmed by a second key, and the game's own notes never go to it.
-- **ft_1_88.AC4** A piano that sends our notes back is found out and gets nothing sent; one that gave no sound gets no notes by itself.
-- **ft_1_88.AC5** What was found is kept for that piano on this computer and used at once and after a restart; a broken record reads as empty.
-- **ft_1_88.AC6** An EZ-220 plays as before with no setup and no offer; "not now" is remembered until the next start; the admin page opens the setup for any piano.
-- **ft_1_88.AC7** [human] On a real piano that is not an EZ-220, the setup finds what the piano has, and the game then plays, lights and clicks on it.
+- **ft_1_89.AC1** An unknown MIDI piano is set up from the main menu in one walk, answered on its own keys, whatever it has: lights or none, sound or none, an output or none.
+- **ft_1_89.AC2** The two end keys give the size; a transpose or octave shift, an impossible size and a highest key under the lowest are each caught.
+- **ft_1_89.AC3** The light channel is found from the key the player sees lit, whichever it is, confirmed by a second key, and the game's own notes never go to it.
+- **ft_1_89.AC4** A piano that sends our notes back is found out and gets nothing sent; one that gave no sound gets no notes by itself.
+- **ft_1_89.AC5** What was found is kept for that piano on this computer and used at once and after a restart; a broken record reads as empty.
+- **ft_1_89.AC6** An EZ-220 plays as before with no setup and no offer; "not now" is remembered until the next start; the admin page opens the setup for any piano.
+- **ft_1_89.AC7** [human] On a real piano that is not an EZ-220, the setup finds what the piano has, and the game then plays, lights and clicks on it.

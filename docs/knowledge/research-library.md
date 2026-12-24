@@ -715,16 +715,16 @@ Looked for program-concepts section 9. Most is known from encyclopedias, teachin
 - **Payada, the sung duel of the Río de la Plata.** https://en.wikipedia.org/wiki/Payada (link not checked). Read: part (search summary). Found: two singers question each other in made-up verse until one cannot answer at once. Outcome: passed over: the game is in the words.
 - **Taqsim and sayr in Arabic music.** https://en.wikipedia.org/wiki/Sayr (link not checked). Read: part (search summary). Found: an improviser leaves home, visits other scales by an expected road and must come back, each phrase ending in a close. Outcome: passed over for now: it needs pitches between the piano's keys; the road away and home again may serve endings (ft_1_75) one day.
 
-### Pianos and MIDI devices (ft_1_88)
+### Pianos and MIDI devices (ft_1_89)
 
 All read as search extracts, not opened (the pages were out of the container's reach).
 
-- **Roland support: how to play the selected sound via MIDI, FP-10 and FP-30X.** https://support.roland.com/hc/en-us/articles/14535337675035-FP-10-How-can-I-play-the-sound-that-is-selected-on-my-FP-10-via-MIDI. Read: abstract. Found: the panel's voice answers on MIDI channel 4 (3 from 0); other channels play General MIDI 2 sounds. For: ft_1_88. Outcome: used, the first channel tried on a Roland.
-- **Yamaha P-145BT MIDI Reference.** https://id.yamaha.com/files/download/other_assets/2/2350582/P-145BT_midi_reference_En_A0.pdf. Read: abstract. Found: receives on all 16 channels, Local Control always on, sends CC 64 and active sensing. For: ft_1_88. Outcome: used; whether it has drums is not known.
-- **Casio LK-S250 User's Guide.** https://www.bhphotovideo.com/lit_files/633289.pdf. Read: abstract. Found: "MIDI IN Navigate" lights keys from incoming notes, with a channel for each hand set in its menu. For: ft_1_88, ft_Y_06. Outcome: used, the reason the light channel is searched for.
-- **Casio Key Lighting MIDI Converter.** https://www.blog.cetinich.net/_static/projects/microsites/casio-midi-converter/frontend/. Read: abstract. Found: names channel 4 for the right hand and 3 for the left. For: ft_1_88. Outcome: background, not confirmed by Casio.
-- **Perfect Bluetooth MIDI for Windows.** https://github.com/mayerwin/Perfect-Bluetooth-MIDI-For-Windows. Read: abstract. Found: bridges a Bluetooth piano into Windows MIDI Services so that Chrome lists it. For: ft_1_88 slice 5. Outcome: not tried.
-- **Amazon Best Sellers, digital pianos and portable keyboards.** https://www.amazon.com/Best-Sellers-Digital-Pianos/zgbs/musical-instruments/11970121. Read: abstract, an old copy. Found: the Yamaha P-45 first; no numbers sold. For: ft_1_88. Outcome: used, with low certainty.
+- **Roland support: how to play the selected sound via MIDI, FP-10 and FP-30X.** https://support.roland.com/hc/en-us/articles/14535337675035-FP-10-How-can-I-play-the-sound-that-is-selected-on-my-FP-10-via-MIDI. Read: abstract. Found: the panel's voice answers on MIDI channel 4 (3 from 0); other channels play General MIDI 2 sounds. For: ft_1_89. Outcome: used, the first channel tried on a Roland.
+- **Yamaha P-145BT MIDI Reference.** https://id.yamaha.com/files/download/other_assets/2/2350582/P-145BT_midi_reference_En_A0.pdf. Read: abstract. Found: receives on all 16 channels, Local Control always on, sends CC 64 and active sensing. For: ft_1_89. Outcome: used; whether it has drums is not known.
+- **Casio LK-S250 User's Guide.** https://www.bhphotovideo.com/lit_files/633289.pdf. Read: abstract. Found: "MIDI IN Navigate" lights keys from incoming notes, with a channel for each hand set in its menu. For: ft_1_89, ft_Y_06. Outcome: used, the reason the light channel is searched for.
+- **Casio Key Lighting MIDI Converter.** https://www.blog.cetinich.net/_static/projects/microsites/casio-midi-converter/frontend/. Read: abstract. Found: names channel 4 for the right hand and 3 for the left. For: ft_1_89. Outcome: background, not confirmed by Casio.
+- **Perfect Bluetooth MIDI for Windows.** https://github.com/mayerwin/Perfect-Bluetooth-MIDI-For-Windows. Read: abstract. Found: bridges a Bluetooth piano into Windows MIDI Services so that Chrome lists it. For: ft_1_89 slice 5. Outcome: not tried.
+- **Amazon Best Sellers, digital pianos and portable keyboards.** https://www.amazon.com/Best-Sellers-Digital-Pianos/zgbs/musical-instruments/11970121. Read: abstract, an old copy. Found: the Yamaha P-45 first; no numbers sold. For: ft_1_89. Outcome: used, with low certainty.
 
 ## 14. Looked for and not found
 

@@ -100,7 +100,7 @@ A **1920x1080** screen at **125%** display scaling, the common laptop setting on
 
 ## What the results mean for the design
 
-- **Transpose or Keyboard Octave left on makes right notes wrong.** The keyboard sends the shifted note, so a student who set Transpose +1 plays C and the game hears C#. The piano's setup catches it (ft_1_88 rule 2); noticing it in the middle of play is ft_1_88 slice 5.
+- **Transpose or Keyboard Octave left on makes right notes wrong.** The keyboard sends the shifted note, so a student who set Transpose +1 plays C and the game hears C#. The piano's setup catches it (ft_1_89 rule 2); noticing it in the middle of play is ft_1_89 slice 5.
 - **Key-light hints are silent (ft_Y_06).** The game lights a key as a note-on on channel 0 at velocity 1, so a hint never tells the answer by ear (AX-0). A note-off darkens it.
 - **Tempo mode needs latency calibration, and it may need it per session, not once per device (core_01 slice d).** The offset (77 to 129 ms) is larger than the provisional perfect window (60 ms either side, d038), so an uncalibrated Tempo mode would grade presses that sound on time as late. The four runs differ by up to 52 ms, more than the 10 ms the checklist calls steady, while each run is steady in itself; so a short tap-along before a Tempo session (or a re-check) fits the numbers better than one stored value. Window sizes stay provisional until slice d. Wait mode is not affected.
 - **Durations need no calibration** (core_01 slice f): press and release take the same path, confirmed by the matching press and release counts.
