@@ -91,8 +91,8 @@ export class RhythmBarView {
       for (const sign of countSigns(layout, chart)) this.numbers.push(scene.add.text(sign.x, top + height * SHARES.numbers - drop, sign.text, sign.text === '·' ? dot : style).setOrigin(0.5).setName('beatNumber'));
     }
     const k = this.lane.sign / (12 * scale);
-    const sign = (who: 'game' | 'student', y: number) => {
-      const image = new SharpImage(scene, 0, 0, laneSign(who, false), new Map(), scale, k);
+    const sign = (who: 'game' | 'student', y: number, side: BarHand | null = null) => {
+      const image = new SharpImage(scene, 0, 0, laneSign(who, false, side), new Map(), scale, k);
       image.setPosition((rhythmX(layout, chart, 0) / scale) - 12 * k * 1.8, place.layerTop + y / scale - 6 * k).setName(`lane:${who}`);
       place.layer.add(image);
       return image;
@@ -107,7 +107,7 @@ export class RhythmBarView {
       const line = scene.add.graphics().setPosition(0, top).lineStyle(Math.max(1, S * 0.08), COLOURS.faint, 0.8).lineBetween(from + 9 * k * scale, clicksAt, to, clicksAt);
       return [image, line];
     });
-    this.signs = { game: step === 'hear' && !two ? sign('game', this.lane.game) : null, student: this.hands.map(({ y }) => sign('student', y)) };
+    this.signs = { game: step === 'hear' && !two ? sign('game', this.lane.game) : null, student: this.hands.map(({ run: one, y }) => sign('student', y, two ? one.question.hand : null)) };
     this.handsAt = this.signs.student.map((image, i) => ({ hand: runs[i]!.question.hand, x: image.x - 14, y: image.y + 6 * k - 5 }));
   }
 
@@ -150,7 +150,7 @@ export class RhythmBarView {
       signs.game?.show(laneSign('game', turn === 'game'), new Map());
       // with both hands the game plays on the same lanes: their signs tell whose turn it is
       const who = turn === 'game' && !signs.game ? 'game' : 'student';
-      for (const image of signs.student) image.show(laneSign(who, turn === who || asks), new Map());
+      signs.student.forEach((image, i) => image.show(laneSign(who, turn === who || asks, this.hands.length > 1 ? this.hands[i]!.run.question.hand : null), new Map()));
     }
     if (!asks) return;
     const { height, sign: size } = this.lane, wave = motionAllowed() ? 0.5 - 0.5 * Math.cos(now / 250) : 0.5, out = height * (0.12 + 0.14 * wave);

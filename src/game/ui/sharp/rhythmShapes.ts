@@ -1,4 +1,4 @@
-import type { RhythmBox, RhythmStep } from '../../../core/rhythm';
+import type { BarHand, RhythmBox, RhythmStep } from '../../../core/rhythm';
 import { C } from '../pixel/palette';
 import { arc, ellipse, line, loop, polygon, pt, rect, type SharpIcon, type SharpPart } from './shapes';
 
@@ -76,11 +76,17 @@ export function clickSign(clicks: boolean): SharpIcon {
   return { width: 12, height: 12, parts };
 }
 
-/** What stands before a lane: the loudspeaker (the game's) or keys (the student's); bright while it is that one's turn. */
-export function laneSign(who: 'game' | 'student', turn: boolean): SharpIcon {
+/** What stands before a lane: the loudspeaker (the game's) or keys (the student's); bright while it is that one's turn; `side`: the half of the keys that is one hand's. */
+export function laneSign(who: 'game' | 'student', turn: boolean, side: BarHand | null = null): SharpIcon {
   const ink = turn ? C.umberDark : C.buffDark;
   if (who === 'game') return { width: 12, height: 12, parts: speaker(1, 6, 10, ink) };
-  const parts: SharpPart[] = [loop([pt(0.5, 1), pt(11.5, 1), pt(11.5, 11), pt(0.5, 11)], 0.8, ink)];
+  const frame = loop([pt(0.5, 1), pt(11.5, 1), pt(11.5, 11), pt(0.5, 11)], 0.8, ink);
+  if (side) {
+    // the hand's half of the keyboard is gold, parted from the other's in the middle
+    const half = rect(side === 'LH' ? 0.5 : 6, 1, 5.5, 10, turn ? C.gold : C.goldLight);
+    return { width: 12, height: 12, parts: [half, frame, line([pt(6, 1), pt(6, 11)], 1.2, ink, 'butt'), ...[3.25, 8.75].flatMap((x) => [line([pt(x, 1), pt(x, 11)], 0.5, ink, 'butt'), rect(x - 1, 1, 2, 6, ink)])] };
+  }
+  const parts: SharpPart[] = [frame];
   for (const x of [4.17, 7.83]) parts.push(line([pt(x, 1), pt(x, 11)], 0.6, ink, 'butt'), rect(x - 1.2, 1, 2.4, 6, ink));
   return { width: 12, height: 12, parts };
 }
