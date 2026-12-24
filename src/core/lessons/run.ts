@@ -375,8 +375,8 @@ export class LessonRun {
       return { verdict: 'missed' };
     }
     this.played = item.answer.length;
-    const { lengths, beats, clicked } = item.rhythm;
-    const name = [...(beats === undefined ? [] : [`${beats}b`]), ...lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`), ...(clicked === undefined ? [] : [`c${clicked}`])].join('-');
+    const { lengths, meter, pickup, clicked } = item.rhythm;
+    const name = [...(meter === undefined ? [] : [meter.den === 4 ? `${meter.num}b` : `${meter.num}b${meter.den}`]), ...(pickup === undefined ? [] : [`p${pickup}`]), ...lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`), ...(clicked === undefined ? [] : [`c${clicked}`])].join('-');
     this.earned += this.pay(`lesson:${this.lesson.id}:${name}`, { notes: item.answer, ms, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
@@ -386,7 +386,7 @@ export class LessonRun {
     return this.items[this.itemIndex]?.rhythm ? `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.wrongOnItem}` : null;
   }
 
-  /** Whether the beats' numbers help under a bar: while it is taught, and in Try as the light on the keys does, first always and then after a miss. */
+  /** Whether the beats' numbers help under a bar, and a cadence's chords after its name: while it is taught, and in Try as the light on the keys does, first always and then after a miss. */
   numbered(): boolean {
     const step = this.step();
     if (step === 'show' || step === 'copy' || step === 'pitfall') return true;
