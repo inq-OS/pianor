@@ -1204,6 +1204,8 @@ export class StaffView {
 
   /** A played key's colour on its dot (core_13.AC5): on every dot that stands under a note, also one drawn as its beat. */
   private markOf(dot: LaneDot): LaneMark | undefined {
+    // over coloured notes a red or green dot would name a note: a young player's lane stays grey, but with the teacher's marks (ft_1_61 rule 10)
+    if (this.colourLook && !this.colourLook.marks) return undefined;
     return dot.note ? this.laneMarks.get(dot.tick) : undefined;
   }
 
@@ -1835,7 +1837,7 @@ export class StaffView {
     for (const text of letters) text.destroy();
     this.bubbleLetters = [];
     this.bubbles = look ? noteBubbles(this.layout) : [];
-    this.tints = look?.tint ? tintBands(this.layout) : [];
+    this.tints = look?.tint ? tintBands(this.layout, look.tint) : [];
     if (look?.letters) {
       this.bubbleLetters = this.bubbles.map((b) => {
         const n = this.layout.notes[b.slot]!;

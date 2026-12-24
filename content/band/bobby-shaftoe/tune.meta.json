@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "bobby-shaftoe",
+  "title": "Bobby Shaftoe",
+  "titles": {
+    "et": "Bobby Shaftoe"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 6,
+    "tune-full": 6,
+    "second": 5,
+    "second-full": 6,
+    "chords": 5,
+    "chords-full": 5,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "C F | C | C | G | C F | C | G7 | C | C | C | G7 | G7 | C | C | G7 | C",
+  "styles": [
+    "folk"
+  ],
+  "source": "Traditional Northumbrian song (its tune in a manuscript of 1694 and in Northumbrian Minstrelsy, 1882, Bruce died 1892, Stokoe 1908), public domain; written a step above the tunebook; read from the open score file in the PDMX dataset that the character's tunebook names; the four parts ours",
+  "license": "public-domain"
+}
