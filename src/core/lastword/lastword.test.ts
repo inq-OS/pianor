@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import birdCalls from '../../../content/band/bird-calls.json';
+import birdSayings from '../../../content/voices/birdwatcher/sayings.json';
 import oakVoice from '../../../content/voices/oak-spirit.json';
 import { chartSchema } from '../chart';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { Random } from '../random';
-import { parseVoicePack } from '../voices';
+import { movesIn, parseSayings, parseVoicePack } from '../voices';
+import { birdCallsSchema } from '../band/birdCall';
 import {
-  askedSong, atFirstTry, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
+  askedSong, atFirstTry, callsOf, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
   startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type SongRequest,
 } from '.';
 
@@ -82,7 +85,7 @@ describe('the song suits the student (ft_1_85.AC2)', () => {
 
 describe('a song for the left hand (ft_1_85.AC10)', () => {
   const both = { 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 8, hands: 2 };
-  const ask = songRequest(LADDERS, both, moves, 8, Random.derive('ask', 1), true), { lines } = songs[0]!.song;
+  const ask = songRequest(LADDERS, both, moves, 8, Random.derive('ask', 1), { left: true }), { lines } = songs[0]!.song;
 
   it('stands an octave lower on the bass staff, no higher than it is read there, and its keys are heard as its own', () => {
     expect(ask).toMatchObject({ left: true, low: 0, high: 7 });
@@ -196,5 +199,34 @@ describe('keys and steps', () => {
   it('a white key is a step from middle C and back, a black one is none', () => {
     for (let s = -5; s <= 14; s++) expect(stepOf(midiOf(s))).toBe(s);
     for (const black of [61, 63, 66, 68, 70, 73]) expect(stepOf(black)).toBeNull();
+  });
+});
+
+describe('the birdwatcher\'s songs (ft_1_85.AC11)', () => {
+  const calls = callsOf(birdCallsSchema.parse(birdCalls).calls), birds = movesIn(parseSayings(birdSayings));
+  const far = { 'reading-c4': 9, 'reading-g4': 3, 'reading-c5': 8, intervals: 12, values: 10 };
+  const ask = (levels: Record<string, number>, seed: number, left = false) => songRequest(LADDERS, levels, birds, 8, Random.derive('birds', seed), { left, calls });
+  const seeds = Array.from({ length: 24 }, (_, i) => i);
+
+  it('opens on a call of a bird tune in C that the student can read, a beginner too, and more of them open up with the levels', () => {
+    const heads = (levels: Record<string, number>) => new Set(seeds.map((s) => String(ask(levels, s).head)));
+    for (const seed of seeds) expect(ask({}, seed)).toMatchObject({ home: 0, low: 0, high: 5, widest: 2 });
+    // the cuckoo's two notes among them
+    expect(heads({})).toEqual(new Set(['4,2,4,2', '2,4,2,1,0', '0,0,2,2,1']));
+    expect(heads(far).size).toBeGreaterThan(heads({}).size);
+    expect(ask({ ...far, 'reading-c3': 5, hands: 2 }, 1, true)).toMatchObject({ left: true, home: 0 });
+  });
+
+  it('sings the call first, calls it again after the half as a word to find, and keeps every rule of a song', () => {
+    for (const seed of seeds.slice(0, 8)) {
+      const asked = ask(seed % 2 ? far : {}, seed), { lines } = makeSong(asked, Random.derive('birds song', seed)), head = asked.head!;
+      expect(lines[0]!.slice(0, head.length)).toEqual([...head]);
+      expect(isChain(lines)).toBe(true);
+      expect(lines.at(-1)!.at(-1)! % 7).toBe(0);
+      expect(new Set(lines.slice(0, -1).map((l) => String(wordOf(l)))).size).toBe(7);
+      expect(Math.max(...lines.flat())).toBeLessThanOrEqual(asked.high);
+      // lines 1, 3, 5 and 7 are the student's
+      expect(startOf(lines[5]!)).toEqual([...startOf(head)]);
+    }
   });
 });

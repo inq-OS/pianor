@@ -6,12 +6,12 @@ import { spellingToMidi, STEPS, type Spelling } from '../chart/pitch.ts';
 import { levelsByThing, type Ladder } from '../concepts/index.ts';
 import type { Random } from '../random.ts';
 import { RHYTHMS } from './rhythms.ts';
-import type { SongRequest } from './song.ts';
+import { startOf, WORD, type Line, type SongRequest } from './song.ts';
 
 /** `AX-3 provisional:` a song needs six keys, C4 to A4, or the readers of the blind boards call it weak; it reaches up to E5. */
 const REACH = { least: 5, most: 9 } as const;
-/** A song of five steps or more above middle C can stand on A as well as on D. */
-const HOME = { d: 1, a: 5, lowOnA: 2 } as const;
+/** A song of five steps or more above middle C can stand on A as well as on D; one that opens on a bird's call stands on C. */
+const HOME = { c: 0, d: 1, a: 5, lowOnA: 2 } as const;
 
 /** The note `step` white keys from middle C. */
 export function spellingOf(step: number): Spelling {
@@ -50,8 +50,23 @@ export function leftHand(ladders: readonly Ladder[], levels: Levels): LeftHand {
   return { alone, byTurns, together: byTurns && knows('hands contrary') };
 }
 
-/** The song to ask of a student with these levels, in the moves of a character's tunes; `left`: for the left hand, an octave lower, on the bass staff. */
-export function songRequest(ladders: readonly Ladder[], levels: Levels, moves: SongRequest['moves'], lines: number, random: Random, left = false): SongRequest {
+/** A call is known by this many of its first notes. */
+const CALL = 5;
+/** How the bird tunes in C on white keys begin (`content/band/bird-calls.json`), as a song can: with a word of more than one key. */
+export const callsOf = (calls: readonly { readonly fifths: number; readonly notes: readonly (readonly [number | null, number])[] }[]): Line[] =>
+  calls.filter(({ fifths }) => fifths === 0)
+    .map(({ notes }) => notes.flatMap(([midi]) => (midi === null ? [] : [stepOf(midi)])).slice(0, CALL))
+    .filter((call): call is number[] => !call.includes(null) && call.length > WORD && new Set(startOf(call as number[])).size > 1);
+
+export interface SongFor {
+  /** For the left hand, an octave lower, on the bass staff. */
+  readonly left?: boolean;
+  /** The song opens on one of these that suits the student, and is at home on C. */
+  readonly calls?: readonly Line[];
+}
+
+/** The song to ask of a student with these levels, in the moves of a character's tunes. */
+export function songRequest(ladders: readonly Ladder[], levels: Levels, moves: SongRequest['moves'], lines: number, random: Random, { left = false, calls = [] }: SongFor = {}): SongRequest {
   const knows = knower(ladders, levels);
   const top = Math.max(REACH.least, Math.min(REACH.most, left ? readsUpTo(knows, 'bass', -OCTAVE) + OCTAVE : readsUpTo(knows, 'treble', 0)));
   const known = RHYTHMS.filter((r) => r.values.every((value) => knows(`note ${value}`)));
@@ -60,6 +75,9 @@ export function songRequest(ladders: readonly Ladder[], levels: Levels, moves: S
   const rhythm = known.length === 0 ? RHYTHMS[0]! : random.pick(lively.length > 0 && random.chance(0.5) ? lively : known);
   let widest = 2;
   while (widest < 4 && knows(`interval ${widest + 1}`)) widest += 1;
+  const sung = { rhythm, high: top, moves, widest, lines, ...(left ? { left: true as const } : {}) };
+  const heads = calls.filter((call) => Math.max(...call) <= top && call.every((step, i) => i === 0 || Math.abs(step - call[i - 1]!) <= widest));
+  if (heads.length > 0) return { ...sung, home: HOME.c, low: 0, head: random.pick(heads) };
   const onA = top >= REACH.most && random.chance(0.5);
-  return { rhythm, home: onA ? HOME.a : HOME.d, low: onA ? HOME.lowOnA : 0, high: top, moves, widest, lines, ...(left ? { left: true as const } : {}) };
+  return { ...sung, home: onA ? HOME.a : HOME.d, low: onA ? HOME.lowOnA : 0 };
 }

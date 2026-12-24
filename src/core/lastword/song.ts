@@ -35,6 +35,8 @@ export interface SongRequest {
   readonly widest: number;
   /** An even number: the character and the student by turns. */
   readonly lines: number;
+  /** What the first line begins with, a bird's call, and line `calledAgain` with its first notes; without it the song begins as it likes. */
+  readonly head?: Line;
   /** For the left hand: written, sung and played an octave lower, on the bass staff. */
   readonly left?: true;
 }
@@ -52,6 +54,8 @@ const RULES = {
   zigzag: -1.2, tritone: -2,
   /** The same two notes as one step, in a line or from its last note to the next line's first. */
   tritoneStep: -5,
+  /** At home on C: the seventh degree, which pulls up to it, left by a leap down. */
+  leading: -2,
   narrow: -3, wide: -1.5, peakAgain: -0.7, fewPitches: -2,
   chord: 3, stepHome: 0.5, leapHome: -1.5,
   poorWord: -5, thinWord: -2.5, wordAgain: -6,
@@ -64,13 +68,18 @@ const RULES = {
   climax: 2.5, climaxAgain: -0.8, span: 1.5,
 } as const;
 
+/** What a song stands on, by its home note: how its lines end, and its chords. */
+interface Ground { readonly plans: readonly (readonly number[])[]; readonly chords: readonly (readonly number[])[] }
 /** The degrees the lines end on, 0 the home note: away, half way home, further away, home. */
-const PLANS = [
+const PLANS: Ground['plans'] = [
   [4, 1, 4, 0, 4, 3, 1, 0], [2, 1, 2, 0, 4, 3, 1, 0], [4, 3, 1, 0, 4, 2, 1, 0], [1, 2, 1, 0, 4, 2, 6, 0],
   [4, 6, 2, 0, 4, 1, 2, 0], [2, 4, 1, 0, 2, 3, 1, 0], [2, 1, 6, 0, 2, 4, 1, 0],
-] as const;
+];
 /** The chords a bar can stand on, by degrees: the home chord, the one a step below, the third, the fifth, the fourth; the last two count a little less. */
-const CHORDS = [[0, 2, 4], [6, 1, 3], [2, 4, 6], [4, 6, 1], [3, 5, 0]] as const;
+const CHORDS: Ground['chords'] = [[0, 2, 4], [6, 1, 3], [2, 4, 6], [4, 6, 1], [3, 5, 0]];
+/** At home on C, in major: no line rests on the seventh degree, which pulls on; the home chord, the fifth and the fourth, then the two small ones. */
+const MAJOR: Ground = { plans: PLANS.filter((plan) => !plan.includes(6)), chords: [[0, 2, 4], [4, 6, 1], [3, 5, 0], [5, 0, 2], [1, 3, 5]] };
+const groundOf = ({ home }: SongRequest): Ground => (home % 7 === 0 ? MAJOR : { plans: PLANS, chords: CHORDS });
 const LESSER_CHORD = 0.08;
 const CHORD_SHARE = 0.75;
 
@@ -90,11 +99,13 @@ class LineJudge {
   private readonly known = new Map<string, number>();
   private readonly beat: number;
   private readonly bar: number;
+  private readonly grounds: Ground['chords'];
 
   constructor(private readonly ask: SongRequest) {
     const { num, den } = ask.rhythm.meter;
     this.beat = 1920 / den;
     this.bar = num * this.beat;
+    this.grounds = groundOf(ask).chords;
     this.likes = ask.moves.map((row) => {
       const all = row.reduce((sum, n) => sum + n, 0) + row.length;
       return row.map((n) => Math.log(((n + 1) / all) * row.length));
@@ -124,6 +135,7 @@ class LineJudge {
       if (i >= 3 && line[i] === before && line[i - 1] === line[i - 3]) score += RULES.rocking;
       if (tritone(line[i - 1]!, line[i]!)) score += RULES.tritoneStep;
       if (wide > this.ask.widest) score += RULES.tooWide;
+      if (home % 7 === 0 && degreeOf(line[i - 1]!, home) === 6 && by < -1) score += RULES.leading;
       if (wide < 3) continue;
       score += wide === 3 ? RULES.fourth : wide === 4 ? RULES.fifth : RULES.wider;
       // after a leap a tune turns back
@@ -143,16 +155,16 @@ class LineJudge {
   /** How far each bar stands on one chord, the long notes and those on the beat counted most. */
   private chords(line: Line, lengths: readonly number[]): number {
     let score = 0, at = 0, all = 0;
-    let on = CHORDS.map(() => 0);
+    let on = this.grounds.map(() => 0);
     line.forEach((step, i) => {
       const degree = degreeOf(step, this.ask.home);
       const weight = lengths[i]! * (at % this.beat === 0 ? 1 : 0.4) * (at % this.bar === 0 ? 1.5 : 1);
       all += weight;
-      CHORDS.forEach((chord, k) => { if ((chord as readonly number[]).includes(degree)) on[k]! += weight; });
+      this.grounds.forEach((chord, k) => { if (chord.includes(degree)) on[k]! += weight; });
       at += lengths[i]!;
       if (at % this.bar !== 0) return;
       score += RULES.chord * (Math.max(...on.map((sum, k) => sum / all - (k > 2 ? LESSER_CHORD : 0))) - CHORD_SHARE);
-      on = CHORDS.map(() => 0);
+      on = this.grounds.map(() => 0);
       all = 0;
     });
     return score;
@@ -218,15 +230,23 @@ export interface Song { readonly lines: readonly Line[]; readonly score: number 
  */
 export function* songInSteps(ask: SongRequest, random: Random): Generator<undefined, Song> {
   const judge = new LineJudge(ask);
-  const plan = random.pick(PLANS);
+  const plan = random.pick(groundOf(ask).plans), head = ask.head ?? [];
   const any = () => random.int(ask.low, ask.high);
   const inside = (step: number) => Math.min(ask.high, Math.max(ask.low, step));
   const lengths = Array.from({ length: ask.lines }, (_, i) => lengthsOf(ask.rhythm, i));
   const free = lengths.map((l) => l.length - 2 * WORD);
+  // the head stays as it is, whatever is changed, and is called again past the half, for the student to find
+  const headed = (w: number[][], b: number[][]) => head.forEach((step, i) => {
+    const at = i - WORD - b[0]!.length;
+    if (i < WORD) w[0]![i] = w[calledAgain(ask.lines)]![i] = step;
+    else if (at < 0) b[0]![i - WORD] = step;
+    else w[1]![at] = step;
+  });
   let best: Song | null = null;
   for (let start = 0; start < SEARCH.starts; start++) {
     let words = Array.from({ length: ask.lines + 1 }, () => [any(), any(), any()]);
     let between = free.map((n) => Array.from({ length: n }, any));
+    headed(words, between);
     const sing = (w: number[][], b: number[][]) => b.map((notes, i) => [...w[i]!, ...notes, ...w[i + 1]!]);
     const worth = (lines: number[][]) => lines.reduce((sum, l, i) => sum + judge.score(l, lengths[i]!), 0) + wholeScore(lines, ask, plan);
     let now = worth(sing(words, between));
@@ -250,6 +270,7 @@ export function* songInSteps(ask: SongRequest, random: Random): Generator<undefi
         if (b[from]!.length === b[to]!.length) b[to] = b[from]!.map((s) => inside(s + w[to]![WORD - 1]! - w[from]![WORD - 1]!));
       }
       if (random.chance(0.05)) w[random.int(0, w.length - 1)] = [...random.pick(w)];
+      headed(w, b);
       const then = worth(sing(w, b));
       const heat = SEARCH.heat * (1 - k / SEARCH.changes) ** SEARCH.slope + SEARCH.cold;
       if (then < now && !random.chance(Math.exp((then - now) / heat))) continue;
@@ -261,6 +282,9 @@ export function* songInSteps(ask: SongRequest, random: Random): Generator<undefi
   }
   return best!;
 }
+
+/** The student's line that a song's `head` calls for once more. */
+export const calledAgain = (lines: number): number => lines / 2 + 1;
 
 /** The same in one go. */
 export function makeSong(ask: SongRequest, random: Random): Song {

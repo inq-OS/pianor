@@ -4,7 +4,7 @@ title: "The boat round: one page played by two, the fisherman two bars behind"
 scope: "The student plays a tune of eight bars from the staff alone, then twice round with the fisherman, who plays the same page two bars behind and an octave lower while his boat sails under the notes he plays. The tune is made anew each time so that it is good with itself. First the boat waits for the student, then it sails on, then it sails first and the student comes in behind it, and at last the student plays both voices, one in each hand"
 effort: "medium"
 status: "built: from the fisherman's talk to the end of the round, four steps, the last with a voice in each hand, tunes that blind readers find well made, by turns with two rounds people sing; left: a third voice, more sung rounds, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 82
+completeness: 83
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_85"]
 ---
 # ft_1_86: The boat round
@@ -27,7 +27,7 @@ AX-0: the student reads eight bars three times and holds a part of their own aga
 6. **On to the next step** with six phrases of eight; no round moves back.
 7. **Pay:** a note right at the first key pays as in a lesson, those of the page alone too, also in a round left early, which never counts for a step.
    **Once more:** after its end the page is there again, to be played with no talk, and goes by itself after fifteen seconds without a key; a press or Esc at the end leaves at once. What is still played after the end begins nothing: a game that starts by any key wants a second of silence before it.
-8. **Where:** the fisherman offers it to everyone under "Let's play something!", from the talk where he tells who he is. The accordionist, who came over in his boat, offers it by the fire and wherever they stand: with them it is one people sing (rule 9) every time one suits the student. The steps are the same with both.
+8. **Where:** the fisherman offers it to everyone under "Let's play something!", from the talk where he tells who he is. The accordionist, who came over in his boat, offers it by the fire and wherever they stand: with them it is one people sing (rule 9) every time one suits the student. The Tartu student, who reads for the pleasure of a page they never saw, plays it on a made tune every time. The steps are the same with all three.
 9. **By turns with a made tune, a round people sing** (`content/music/rounds.json`: "Row, Row, Row Your Boat" and "Brother John", public domain), for who reads all its keys and note values, the one played longest ago; both hands get it only where they never want one key or cross. Made tunes come first and every other time, for a tune the ear knows is read less. Its meter is its own: 6/8 is counted in its two beats, never slower than 40 a minute. Its name stands over the count at the end and never before, so the student finds out by reading. Another one is an entry in the file: four phrases of whole bars, all as long, a voice entering with each, no black key.
 
 `AX-3 provisional:` made tunes first and every other time, the numbers in `BOAT_RULES`, the boat's picture and water, how strongly it plays. When Kiur comes to the door the page, or the round, is begun again; what was right before is paid, but not twice.
@@ -75,3 +75,4 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 - **ft_1_86.AC11** After the three steps, who reads both staves and whose hands move apart plays both voices, the right hand leading on one page and the left on the other; nobody else is asked for it.
 - **ft_1_86.AC12** After a made tune comes a round people sing, for who reads all its notes, else another made one; it is counted in its own meter, and its name is shown at its end only.
 - **ft_1_86.AC13** The accordionist offers the round from their talk, with one people sing each time, the first time too.
+- **ft_1_86.AC14** The Tartu student offers the round to everyone, on a made tune each time, also where one people sing would come next.
