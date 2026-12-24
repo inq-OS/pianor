@@ -209,11 +209,13 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     await turn(page, 0);
     await turn(page, 0);
     await expect.poll(() => exchange(page)).toBeNull();
-    const kept = await page.evaluate(async () => {
+    const kept = await page.evaluate(async (k) => {
       const { profiles } = window.__game.registry.get('context');
+      // the record is saved first, the prize and the pairs after it: the scene waits for both before it closes, so does the test
+      await (window.__game.scene.getScene(k) as unknown as { keeping: Promise<void> }).keeping;
       const world = await profiles.worldOf(profiles.profile.id);
       return { exchanges: (profiles.profile.exchanges ?? []) as { outcome: string; xp: number }[], items: world.items as string[], pairs: Object.keys(world.pairs ?? {}).length };
-    });
+    }, knoll);
     expect(kept.exchanges.map((e) => e.outcome)).toEqual(['lost', 'won']);
     expect(kept.exchanges.every((e) => e.xp > 0)).toBe(true);
     // the won exchange gives the first rung of Puuvaim's ladder
