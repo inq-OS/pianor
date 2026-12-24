@@ -29,7 +29,8 @@ export function joinedRun(round: Pick<JoinedRound, 'asked'>, touches: readonly (
     of += 1;
     const touch = touches[i] ?? null;
     if (inBand(touch)) right += slipped.has(i) ? 0 : 1;
-    else if (touch !== null || over) wrong.add(i);
+    // on the way only what no later key can mend: whether a key waited too long, or was short before a rest, is told by the pace of the whole round
+    else if (over || (asked === 'legato' && touch?.kind === 'judged')) wrong.add(i);
   });
   const allowed = Math.max(1, Math.floor(of * step.off)), holds = wrong.size <= allowed;
   return { of, right, off: wrong.size, allowed, holds, counts: over && holds };

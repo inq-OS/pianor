@@ -23,6 +23,7 @@ const repeats = tune('C C C C | D D D D | E E E E | C C C2 |]', 'repeats');
 const long = tune('C2 E2 | G2 E2 | D2 F2 | C4 |]', 'long');
 const own = tune('.C .D .E .F | (G F E2) | F E D E | D2 C2 |]', 'own');
 const held = tune('C D E F | G F !fermata!E2 | F E D E | D2 C2 |]', 'held');
+const tied = tune('C D E F | G F E2- | E D E D | D2 C2 |]', 'tied');
 const both = tune('V:RH clef=treble\nC D E F | G F E2 | F E D E | D2 C2 |]\nV:LH clef=bass\nC, E, G, E, | C, E, G,2 | D, F, G, F, | G,2 C,2 |]', 'both');
 
 const round = (chart: Chart, id: JoinedStepId, seed = 's'): JoinedRound => joinedRoundOf(chart, WHOLE, step(id), seed)!;
@@ -49,8 +50,8 @@ function played(r: JoinedRound, s: JoinedStep, share: (i: number) => number, { b
 const asWritten = (r: JoinedRound) => (i: number) => (r.asked[i] === 'staccato' ? 0.4 : r.asked[i] === 'legato' ? 1.05 : 0.9);
 
 describe('the tunes and the steps (ft_1_91 rules 2 to 4)', () => {
-  it('ft_1_91.AC1 each step takes the tunes it can mark: neighbours only first, none with too little to join, none with time of its own', () => {
-    const takes = (id: JoinedStepId) => [walk, leaps, repeats, long, held, both].filter((c) => joinedRoundOf(c, WHOLE, step(id), 's')).map((c) => c.id);
+  it('ft_1_91.AC1 each step takes the tunes it can mark: neighbours only first, none with too little to join, none with a tie or time of its own', () => {
+    const takes = (id: JoinedStepId) => [walk, leaps, repeats, long, held, tied, both].filter((c) => joinedRoundOf(c, WHOLE, step(id), 's')).map((c) => c.id);
     expect(JOINED_STEP_IDS.map(takes)).toEqual([['walk', 'both'], ['walk', 'leaps', 'long', 'both'], ['walk', 'leaps', 'both'], ['walk', 'leaps', 'both'], ['both'], ['both']]);
   });
 
@@ -111,6 +112,25 @@ describe('a round played (ft_1_91 rule 5)', () => {
     expect([of, allowed]).toEqual([11, 1]);
     expect(played(r, s, (i) => (i === 2 ? 0.4 : right(i)))).toMatchObject({ off: 1, right: of - 1, counts: true });
     expect(played(r, s, (i) => (i === 2 ? 0.4 : right(i)), { wrong: [5] })).toMatchObject({ off: 2, counts: false });
+  });
+
+  it('ft_1_91.AC3 a round that begins fast and goes on slowly, every note joined, holds at every key and counts', () => {
+    const s = step('leaps'), r = round(walk, 'leaps'), mode = new WaitMode(r.tune), watch = new TouchWatch(r.tune);
+    const at = (tick: number) => { const beat = tick / 480; return 1000 + (beat <= 3 ? beat * 400 : 1200 + (beat - 3) * 1100); };
+    const events: NoteEvent[] = r.tune.notes.flatMap((n) => [
+      { kind: 'on' as const, midi: n.midi, velocity: 80, timeMs: at(n.tick), source: 'test' }, { kind: 'off' as const, midi: n.midi, velocity: 0, timeMs: at(n.tick + n.dur) + 20, source: 'test' },
+    ]).sort((a, b) => a.timeMs - b.timeMs);
+    let run = joinedRun(r, [], new Set(), false, s), over = false;
+    for (const event of events) {
+      if (over) break;
+      watch.key(event);
+      const judged = mode.handle(event);
+      watch.judged(judged);
+      over = judged.some((e) => e.type === 'PieceCompleted');
+      run = joinedRun(r, watch.touches(r.asked), new Set(), over, s);
+      expect(run.holds, `at ${event.timeMs}`).toBe(true);
+    }
+    expect(run.counts).toBe(true);
   });
 
   it('ft_1_91.AC3 on the way a round holds until it lost more notes than it may', () => {

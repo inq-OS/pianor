@@ -5,6 +5,7 @@
  */
 import { diatonicIndex } from '../chart/pitch.ts';
 import { sliceChart, type Chart, type ChartNote } from '../chart';
+import { tieLinks } from '../chart/ties.ts';
 import { questTouches } from '../learn/touchQuest.ts';
 import { melodyOf, type BarSpan } from '../phrases/index.ts';
 import { Random } from '../random';
@@ -36,6 +37,8 @@ interface Marks { readonly slurs: readonly Slur[]; readonly dots: ReadonlySet<Ch
 export function joinedRoundOf(chart: Chart, bars: BarSpan, step: JoinedStep, seed: string): JoinedRound | null {
   const four = sliceChart(chart, bars.from, bars.to), played = step.hands === 'melody' ? melodyOnly(four) : four;
   if (step.hands === 'both' && !bothHands(played)) return null;
+  // a tied note is one press under two heads: cut short it would sound twice
+  if (tieLinks(played, new Set(played.tracks.map((t) => t.id))).continuations.size > 0) return null;
   // time that is the player's own to bend, or notes with no time of theirs, say nothing of a hold
   if (played.notes.some((n) => n.articulations?.includes('fermata')) || (played.graces?.length ?? 0) > 0 || (played.ornaments?.length ?? 0) > 0) return null;
   const bare = withMarks(played, { slurs: [], dots: new Set() });
