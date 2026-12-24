@@ -15,9 +15,9 @@ declare global {
     __game: {
       scene: { getScenes(active: boolean): PhaserScene[]; getScene(key: string): PhaserScene; start(key: string, data?: unknown): void; stop(key: string): void };
       registry: { get(key: string): any };
-      loop: { frame: number };
+      loop: { frame: number; sleep(): void; wake(): void };
       /** The game's own events, such as 'poststep' after every step of the game loop. */
-      events: { on(event: string, listener: () => void): void };
+      events: { once(event: string, listener: () => void): void; on(event: string, listener: () => void): void };
       /** Paused while the window is smaller than the laptop's full screen (d105). */
       isPaused: boolean;
       /** The keys of the textures the game holds. */
