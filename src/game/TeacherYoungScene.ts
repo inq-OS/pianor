@@ -7,9 +7,9 @@ import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
-import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch } from '../core/young/youngPlayer';
+import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf } from '../core/young/youngPlayer';
 import { COLOUR_SETS } from '../core/young/colours';
-import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, type YoungLine } from './teacher/youngForm';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, type YoungLine, setTint } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
@@ -124,7 +124,7 @@ export class TeacherYoungScene extends TeacherPage {
       young: '', stage: '', colours: '',
       lightAfter: young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-',
       rowColours: young ? String(rowColoursOf(young)) : '-',
-      grows: '', ring: '', prizes: '', letters: '', holds: '', staffColours: '', tint: '', shine: '', shimmer: '', marks: '', kiur: '',
+      grows: '', ring: '', prizes: '', letters: '', holds: '', staffColours: '', tint: '', shine: '', shimmer: '', marks: '', kiur: '', hear: '',
     };
     lines.forEach((line, row) => {
       const y = first + row * REGISTER.row;
@@ -146,6 +146,7 @@ export class TeacherYoungScene extends TeacherPage {
         { label: t('teacher.keys.no'), chosen: !youngHelpOn(young, line), onClick: () => this.change(setHelp(draft, line, false)) },
       ]);
       if (line === 'stage' && young) this.choiceBoxes(right, x, y, YOUNG_STAGES.map((stage) => ({ label: t(`teacher.young.stage.${stage}`), chosen: youngStage(young) === stage, onClick: () => this.change(setStage(draft, stage)) })));
+      if (line === 'tint' && young) this.choiceBoxes(right, x, y, STAFF_TINTS.map((tint) => ({ label: t(`teacher.young.tint.${tint || 'none'}`), chosen: staffTintOf(young) === tint, onClick: () => this.change(setTint(draft, tint)) })));
       if (line === 'colours' && young) this.choiceBoxes(right, x, y, COLOUR_SETS.map((set) => ({ label: t(`teacher.young.colours.${set}`), chosen: (young.colours ?? 'classroom') === set, onClick: () => this.change(setColours(draft, set)) })));
       if (line === 'rowColours') {
         box('-', () => this.change(stepRowColours(draft, -1)), !canStepRowColours(draft, -1));

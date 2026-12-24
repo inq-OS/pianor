@@ -9,7 +9,7 @@ const tune = tunesFileSchema.parse(tunesJson).tunes.find((t) => t.id === AUDITIO
 const hummers = SCENE_VOICES.filter((v) => shippedDials(v.character));
 
 describe('hearing a character by the dials being turned (ft_1_82)', () => {
-  it('ft_1_82.AC13 the same dials sound the same every time, a phrase over each chord', () => {
+  it('ft_1_82.AC14 the same dials sound the same every time, a phrase over each chord', () => {
     expect(hummers.length).toBeGreaterThan(1);
     for (const voice of hummers) {
       const plan = () => planAudition(tune, voice, shippedDials(voice.character)!, shippedHum());
@@ -21,7 +21,7 @@ describe('hearing a character by the dials being turned (ft_1_82)', () => {
     }
   });
 
-  it('ft_1_82.AC13 every dial turned from end to end is heard, for every character', () => {
+  it('ft_1_82.AC14 every dial turned from end to end is heard, for every character', () => {
     for (const { character } of hummers) for (const dial of DIALS) {
       const voice = hummers.find((v) => v.character === character)!;
       const at = (value: number) => planAudition(tune, voice, { ...shippedDials(character)!, [dial]: value }, shippedHum()).turns;
@@ -29,7 +29,7 @@ describe('hearing a character by the dials being turned (ft_1_82)', () => {
     }
   });
 
-  it('ft_1_82.AC13 most steps of a dial change what is heard, and a step that does not is known', () => {
+  it('ft_1_82.AC14 most steps of a dial change what is heard, and a step that does not is known', () => {
     const hum = shippedHum();
     const steps = hummers.flatMap((voice) => DIALS.flatMap((dial) => {
       const heard = Array.from({ length: 11 }, (_, tenths) => JSON.stringify(planAudition(tune, voice, { ...shippedDials(voice.character)!, [dial]: tenths / 10 }, hum).turns));
@@ -41,7 +41,7 @@ describe('hearing a character by the dials being turned (ft_1_82)', () => {
     expect(soundsAlike(tune, hummers[0]!, own, { ...own, firm: 1 }, hum)).toBe(false);
   });
 
-  it('ft_1_82.AC13 it is heard by the dials given, whatever is saved for it', () => {
+  it('ft_1_82.AC14 it is heard by the dials given, whatever is saved for it', () => {
     const [voice] = hummers;
     const own = shippedDials(voice!.character)!;
     const level = (firm: number, hum = shippedHum()) => {

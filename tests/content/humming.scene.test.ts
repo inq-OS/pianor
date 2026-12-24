@@ -92,7 +92,7 @@ describe('the characters humming in a scene (ft_1_82)', () => {
     }
   });
 
-  it('ft_1_82.AC13 a scene plays a character by the dials saved for it, and the others by their own', () => {
+  it('ft_1_82.AC14 a scene plays a character by the dials saved for it, and the others by their own', () => {
     const loud = shippedHum((character) => (character === 'fisherman' ? { firm: 1 } : undefined));
     const levels = (one: string, by: typeof hum) => {
       const state = startVoices(), rng = mulberry32(2);

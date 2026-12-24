@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { curriculumDocument } from '../../core/save/documents';
 import { LIGHT_AFTER_SECONDS } from '../../core/young/youngPlayer';
-import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, youngOf } from './youngForm';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setTint, setYoung, stepLightAfter, stepRowColours, youngChanged, youngLines, youngOf } from './youngForm';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 
@@ -66,10 +66,13 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
   });
 
   it('ft_1_61.AC10 the colour staff and the tint are each the teacher\'s, saved and read back unchanged', () => {
-    const c = setHelp(setHelp(setYoung(plain, true), 'staffColours', false), 'tint', false);
+    const c = setTint(setHelp(setYoung(plain, true), 'staffColours', false), false);
     expect(youngOf(c)).toEqual({ lightAfterS: 5, staffColours: false, tint: false });
     expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
-    expect(youngOf(setHelp(setHelp(c, 'staffColours', true), 'tint', true))).toEqual({ lightAfterS: 5 });
+    expect(youngOf(setTint(setHelp(c, 'staffColours', true), 'used'))).toEqual({ lightAfterS: 5 });
+    const all = setTint(c, 'all');
+    expect(youngOf(all)).toEqual({ lightAfterS: 5, staffColours: false, tintAll: true });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(all))).toEqual(all);
   });
 
   it('ft_1_61.AC8 the colours of a tune step from 2 to 7, 3 to start, held at the ends', () => {
@@ -87,7 +90,7 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
   });
 
   it('ft_1_61.AC8 the colour lines show on every device; the light\'s lines only where keys light', () => {
-    const colour = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur'];
+    const colour = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur', 'hear'];
     expect(youngLines(false)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours']);
     expect(youngLines(true)).toEqual(['young', 'stage', 'colours', ...colour, 'rowColours', 'lightAfter', 'grows', 'ring', 'prizes']);
   });

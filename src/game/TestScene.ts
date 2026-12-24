@@ -2,10 +2,11 @@ import { lessonChart } from '../core/lessons/chart';
 import { passShare } from '../core/knowledge/assessment';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import { TestRun, type TestDot } from '../core/plans/testRun';
+import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
+import { askLine, drawGiven, drawRead } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
 import { startScene } from './scenes';
@@ -149,7 +150,7 @@ export class TestScene extends PixelScene {
     }
     const now = run.current();
     if (!now) return;
-    this.markLine(this.px.width / 2, LINE_Y, this.lineParts(now.topic), C.white);
+    this.markLine(this.px.width / 2, LINE_Y, this.lineParts(now), C.white);
     const { scale } = this.px;
     const { profiles } = contextOf(this);
     const chart = lessonChart({ ...now.item, played: now.played }, true);
@@ -158,10 +159,12 @@ export class TestScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width - 2 * left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
-    this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: left, y: top }, []);
+    this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', fingers: false }, { x: left, y: top }, []);
+    const wrong = performance.now() < this.wrongUntil;
+    if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong);
     const given = now.item.shown.length;
-    chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < given ? 'pending' : 'correct'));
-    this.drawAnswerSlot(layout, top, left, performance.now() < this.wrongUntil);
+    drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
+    this.drawAnswerSlot(layout, top, left, wrong);
   }
 
   /** The first tries over the items, big in the middle, with a tick on the gate when it passes (d312: no words). */
@@ -179,12 +182,10 @@ export class TestScene extends PixelScene {
     }
   }
 
-  /** The mark line: the check line of the lesson the item's topic comes from (½▲, 1▲), the scale icon before a scale's. */
-  private lineParts(topic: string): (string | Bitmap)[] {
-    const lesson = LESSONS.find((l) => l.topic === topic);
-    if (!lesson) return ['?'];
-    const text = t(lesson.check.line as StringKey);
-    return lesson.check.items.kind === 'majorScale' ? [TOOL_ICONS.scale, text] : [text];
+  /** The mark line: the check line of the lesson the item's topic comes from (½▲, 1▲), or the item's own sign. */
+  private lineParts(now: TestNow): (string | Bitmap)[] {
+    const lesson = LESSONS.find((l) => l.topic === now.topic);
+    return lesson ? askLine(lesson.check.items.kind, lesson.check.line ? t(lesson.check.line as StringKey) : '', now.item.sign) : ['?'];
   }
 
   private drawDots(dots: readonly TestDot[]): void {

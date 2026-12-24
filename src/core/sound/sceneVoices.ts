@@ -79,6 +79,8 @@ export interface VoiceNote {
 export interface VoiceTurn {
   readonly character: string;
   readonly instrument: VoiceInstrument;
+  /** The tune of its own it is playing, by id; none for notes it makes up or that were written for it. */
+  readonly tune?: string;
   readonly notes: readonly VoiceNote[];
 }
 
@@ -123,7 +125,7 @@ export interface HumRequest {
   readonly dials?: Dials | undefined;
 }
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase }) | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean }) | null;
 /** How many made-up figures back are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
 
@@ -216,7 +218,7 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   if (own) {
     state.said.set(character, [...said.slice(1 - SAID_KEPT), own.said]);
     state.places.set(character, { tune: own.tune, line: own.line, midi: own.midi });
-    return { seconds, turn: { character, instrument, notes: own.notes.map((n) => ({ ...n, at: start + n.at, slide: 0 })) } };
+    return { seconds, turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: own.notes.map((n) => ({ ...n, at: start + n.at, slide: 0 })) } };
   }
   const count = state.played.get(character) ?? 0;
   state.played.set(character, count + 1);

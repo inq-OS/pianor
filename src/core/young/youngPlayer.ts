@@ -33,6 +33,8 @@ export interface YoungPlayer {
   readonly staffColours?: false;
   /** The staff's lines and spaces are tinted in their notes' colours (rule 10); `false` leaves them plain. Absent: on. */
   readonly tint?: false;
+  /** Every line and space is tinted, not only those the piece writes a note on (rule 10). Absent: only those. */
+  readonly tintAll?: true;
   /** A note played right at first try shines (rule 11); `false` shows no shine. Absent: on. */
   readonly shine?: false;
   /** A note played right at first try sounds a shimmer of three notes (rule 11); `false` plays none. Absent: on. */
@@ -41,6 +43,8 @@ export interface YoungPlayer {
   readonly marks?: true;
   /** Kiur stands on the awaited bubble of the colour row and hops on to the next (rule 9); `false` shows the arrow. Absent: on. */
   readonly kiur?: false;
+  /** The game plays each phrase of a song first, and the whole song at its end (rule 12); `false` leaves every phrase to the student. Absent: on. */
+  readonly hear?: false;
 }
 
 /** The stages a young player can start at (rule 7); the colour staff, the lengths and the fading come in later slices. */
@@ -49,15 +53,20 @@ export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'tint' | 'shine' | 'shimmer' | 'marks' | 'kiur';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'shine' | 'shimmer' | 'marks' | 'kiur' | 'hear';
 /** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
-export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'tint', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'letters', 'shine', 'shimmer', 'marks', 'holds', 'kiur', 'hear'];
 /**
  * The helps that start off and are switched on as a step later (`true` in the save; absent or `false`, off): holding a note's
  * length comes after the notes alone (rule 11), and the ticks and counts are for a student who reads them.
  */
 export const OFF_TO_START: readonly YoungSwitch[] = ['holds', 'marks'];
+
+/** The tint of the staff's lines and spaces (rule 10): those the piece uses, every one, or none (`false`). */
+export type StaffTint = 'used' | 'all' | false;
+export const STAFF_TINTS: readonly StaffTint[] = ['used', 'all', false];
+export const staffTintOf = (young: YoungPlayer): StaffTint => (young.tint === false ? false : young.tintAll ? 'all' : 'used');
 
 /** `AX-3 provisional:` the colours a tune of the colour row may use: two or three for the youngest (the plan), up to all seven. */
 export const ROW_COLOURS: readonly number[] = [2, 3, 4, 5, 6, 7];

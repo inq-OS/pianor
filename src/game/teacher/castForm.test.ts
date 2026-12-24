@@ -70,7 +70,7 @@ describe("the teacher's cast page (ft_1_37)", () => {
 describe("a character's dials (ft_1_82 rule 3)", () => {
   const own = { pace: 0.45, talk: 0.6, firm: 0.6, high: 0.5, wander: 0.2 };
 
-  it('ft_1_82.AC13 a dial turned is not saved yet; turned back, or all put back, nothing is left', () => {
+  it('ft_1_82.AC14 a dial turned is not saved yet; turned back, or all put back, nothing is left', () => {
     const quick = withDial(plain, 'fisherman', 'pace', 0.55, own);
     expect(quick.cast?.characters).toEqual({ fisherman: { nature: { pace: 0.55 } } });
     expect(changedMembers(plain, quick)).toEqual(['fisherman']);

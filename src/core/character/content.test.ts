@@ -165,13 +165,15 @@ describe("Puuvaim, the first character", () => {
     expect(lines(first, [1])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.menu', 'piece.both-hands.about']);
     // asked who he is, he answers and offers his menu again
     expect(lines(startTalk(conv, facts), [0, 0])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.menu', 'talk.puuvaim.who', 'piece.both-hands.about']);
-    expect(lines(startTalk(conv, { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] }), [1])).toEqual(['talk.puuvaim.menu', 'talk.puuvaim.bye']);
+    expect(lines(startTalk(conv, { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] }), [2])).toEqual(['talk.puuvaim.menu', 'talk.puuvaim.bye']);
     // the first talk after teaching: his taught line, and he leaves
     const after = startTalk(conv, { ...facts, flags: ['met-puuvaim'], taught: ['both-hands'] })!;
     expect(after.line).toBe('talk.puuvaim.taught');
     expect(after.outcome).toEqual({ leave: true });
-    // a later talk: the menu offers the tug, the invitation
-    const tug = continueTalk(conv, startTalk(conv, { ...after.facts, flags: [...after.facts.flags, 'known-puuvaim'] })!, 1)!;
+    // a later talk: under what to play together he offers the tug, the invitation
+    const games = continueTalk(conv, startTalk(conv, { ...after.facts, flags: [...after.facts.flags, 'known-puuvaim'] })!, 1)!;
+    expect(games.line).toBe('talk.puuvaim.play');
+    const tug = continueTalk(conv, games, 0)!;
     expect(tug.line).toBe('talk.puuvaim.tug');
     expect(tug.outcome).toEqual({ tug: 1 });
   });

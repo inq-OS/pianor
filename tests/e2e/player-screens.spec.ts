@@ -976,7 +976,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
-  test("ft_1_82.AC13 the admin turns a character's dials: each change is heard before it is saved, a scene plays by them after", async ({ page }) => {
+  test("ft_1_82.AC14 the admin turns a character's dials: each change is heard before it is saved, a scene plays by them after", async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await waitForScene(page, 'profiles');
     await openAdminPage(page);
