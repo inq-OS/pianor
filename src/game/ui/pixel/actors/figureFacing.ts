@@ -266,8 +266,8 @@ function arms(r: Rig, pose: FacingPose, away: boolean): { left: P; right: P } {
     const z = over ? 9 : 2.9;
     const shift = over ? 0 : -1;
     const mat: Mat = topMat === 'accent' ? 'accent' : 'top';
-    add({ kind: 'cap', z: over ? 8.6 : 2.8, mat, shift, a: S, b: e, r1: B.arm * b, r2: B.arm * 0.9 });
-    add({ kind: 'cap', z, mat, shift, a: e, b: w, r1: B.arm * 0.9, r2: B.arm * 0.84 });
+    add({ kind: 'cap', z: over ? 8.6 : 2.8, mat, shift, a: S, b: e, r1: B.arm * b, r2: B.arm * 0.9, run: shY - S[1] });
+    add({ kind: 'cap', z, mat, shift, a: e, b: w, r1: B.arm * 0.9, r2: B.arm * 0.84, run: shY - S[1] + B.upperArm });
     if (coat || k.top === 'jacket' || k.top === 'sweater')
       add({ kind: 'cap', z: z + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: lerp(e, w, 0.8), b: w, r1: B.arm, r2: B.arm });
     const hand: P = lerp(e, w, 1.22);

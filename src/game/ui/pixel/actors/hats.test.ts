@@ -29,6 +29,24 @@ describe('the student\'s hats and stripes (d154)', () => {
     }
   });
 
+  it('has broad stripes, each band of the colour broader than the pale one under it', () => {
+    const { trim, top: pale } = lookFromFeatures(STUDENT).ramps;
+    for (const scale of [1, 2]) {
+      const f = cast({}, { facing: 'toward', scale }), runs: { colour: boolean; rows: number }[] = [];
+      for (let y = 0; y < f.h; y++) {
+        const c = colourAt(f, y * f.w + f.anchor.x) ?? -1, colour = trim.includes(c);
+        if (!colour && !pale.includes(c)) continue;
+        if (runs.at(-1)?.colour === colour) runs.at(-1)!.rows++; else runs.push({ colour, rows: 1 });
+      }
+      const from = runs.findIndex((r) => !r.colour && r.rows >= 4);
+      expect(from, `size ${scale}: a broad pale band`).toBeGreaterThanOrEqual(0);
+      const [first, second, third] = runs.slice(from);
+      expect(second?.colour).toBe(true);
+      expect(second!.rows).toBeGreaterThan(first!.rows);
+      expect(third?.colour).toBe(false);
+    }
+  });
+
   it('gives the student light skin', () => {
     expect(student.template.features.skin).toBe('fair');
   });

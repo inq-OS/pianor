@@ -31,6 +31,8 @@ export interface Base {
   gloss?: boolean;
   /** its `band` as it is, with no shaded edge: a thing too thin or small to be shaded */
   flat?: boolean;
+  /** a sleeve's part: how far down the arm it begins, in fine pixels, so stripes go across the arm however it is held */
+  run?: number;
   /** no contact shadow cast onto this shape */
   flatContact?: boolean;
 }
@@ -532,8 +534,8 @@ function armShapes(r: Rig): P {
     near = ik(shN, k.held === 'reel' ? [sh + 5, shY - 14] : [sh + 6, shY - 10], ua, fa, -1);
   }
   const arm = (S: P, a: { e: P; w: P }, z: number, zf: number, shift: number) => {
-    add({ kind: 'cap', z, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: S, b: a.e, r1: B.arm * b, r2: B.arm * 0.88 });
-    add({ kind: 'cap', z: zf, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: a.e, b: a.w, r1: B.arm * 0.88, r2: B.arm * 0.8 });
+    add({ kind: 'cap', z, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: S, b: a.e, r1: B.arm * b, r2: B.arm * 0.88, run: r.shY - S[1] });
+    add({ kind: 'cap', z: zf, mat: topMat === 'accent' ? 'accent' : 'top', shift, a: a.e, b: a.w, r1: B.arm * 0.88, r2: B.arm * 0.8, run: r.shY - S[1] + ua });
     if (coat || k.top === 'sweater' || k.top === 'jacket') {
       const c0 = lerp(a.e, a.w, 0.78);
       add({ kind: 'cap', z: zf + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: c0, b: a.w, r1: B.arm * 1.0, r2: B.arm * 1.0 });
@@ -665,9 +667,20 @@ function bandAt(shapes: readonly Shape[], i: number, v: number, [right, down, le
   return band;
 }
 
-/** A striped top's stripe rows: one grid row of stripe, one of ground, counted from the hip up the body and down the sleeves. */
-function stripeRow(y: number, hipY: number, g: number): boolean {
-  return Math.abs(Math.floor((y - hipY) / g)) % 2 === 1;
+/**
+ * A striped top's bands at size 1, in fine pixels, after the fisherman of the 1991 game: a pale collar, then broad bands of the
+ * colour with narrower pale ones between.
+ */
+const STRIPES = { collar: 0.4, colour: 6, pale: 4 } as const;
+/** Whether a point of a striped top is on a band of the colour: counted down the body from the collar, and down each sleeve. */
+function onStripe(s: Shape, x: number, y: number, { B, shY }: Rig): boolean {
+  let down = shY - y;
+  if (s.kind === 'cap' && s.run !== undefined) {
+    const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], long = Math.hypot(dx, dy) || 1;
+    down = s.run + ((x - s.a[0]) * dx + (y - s.a[1]) * dy) / long;
+  }
+  const at = down / (B.head / BODY_A.head) - STRIPES.collar;
+  return at >= 0 && at % (STRIPES.colour + STRIPES.pale) < STRIPES.colour;
 }
 
 /** A child's shaded hair: the hair's mid tone taken most of the way to its deepest, still the hair's colour. */
@@ -677,7 +690,7 @@ function childHairShade(hair: Ramp): number {
 }
 
 export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
-  const { k, g, shapes, w, h, ox, oy, hipY } = r;
+  const { k, g, shapes, w, h, ox, oy } = r;
   // --- cast to pixels
   const ramps: Record<Mat, Ramp> = { ...k.ramps, legwear: k.ramps.feet, pale: PALE };
   shapes.sort((s1, s2) => s2.z - s1.z);
@@ -720,8 +733,8 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
       const tone = Math.max(k.child && s.mat === 'skin' ? (s.z >= 5 && s.z < 7 ? 2 : 1) : 0, Math.min(4, band));
       // a dark hair ramp's two shade tones are near black: on a child figure's big round head they make a black slab, so a
       // child figure's shaded hair is one deep tone of its own colour (art review, d154)
-      // a striped top (the student's sailor shirt): every other grid row of the top and its sleeves in the trim
-      const mat = k.top === 'striped' && s.mat === 'top' && stripeRow(oy - (py + 0.5) * g, hipY, g) ? 'trim' : s.mat;
+      // a striped top (the student's sailor shirt): broad bands of the trim round the body and the sleeves
+      const mat = k.top === 'striped' && s.mat === 'top' && onStripe(s, (px + 0.5) * g - ox, oy - (py + 0.5) * g, r) ? 'trim' : s.mat;
       put(px, py, k.child && mat === 'hair' && tone < 2 ? childHairShade(ramps.hair) : ramps[mat][tone]!);
     }
 
