@@ -110,11 +110,20 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     expect(kept).toHaveLength(1);
     expect(kept[0]).toMatchObject({ kind: 'rhythm', step: String(over.level), counted: true, wrong: 0 });
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress)).toMatchObject({ rounds: 1, clean: {} });
-    // any key brings the next round
+    // any key brings the next round; its bounce and a second finger with it do not start the count, the next key does
+    const strike = (...keys: number[]) => page.evaluate((midis) => {
+      const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
+      const at = audio.clock.nowMs();
+      midis.forEach((midi, i) => { for (const [kind, ms] of [['on', 0], ['off', 20], ['on', 45], ['off', 90]] as const) keyboard.notes.emit({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs: at + 15 * i + ms, source: 'usb' }); });
+    }, keys);
     await expect.poll(async () => {
-      await page.evaluate(() => { const d = window.__virtualDevice!; d.press(60); d.release(60); });
+      await strike(60, 64);
       return (await snap(page))?.phase;
-    }).toBe('bar');
+    }, { intervals: [500] }).toBe('bar');
+    expect((await snap(page))!.started).toBe(false);
+    await page.waitForTimeout(400);
+    await strike(60);
+    expect((await snap(page))!.started).toBe(true);
     await clickToolbar(page, 'back');
     await waitForScene(page, 'profile');
     expectNoErrors(errors);
