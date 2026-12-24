@@ -11,7 +11,7 @@ clue.et = V
 clue.en = C
 ${more}`]]).story;
 const puzzleOf = (play: string, more = ''): Puzzle => storyOf(play, more).parts[0]!.things[0] as Puzzle;
-const key = (midi: number, timeMs: number, kind: 'on' | 'off' = 'on'): NoteEvent => ({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs, source: 'midi' }) as NoteEvent;
+const key = (midi: number, timeMs: number, kind: 'on' | 'off' = 'on'): NoteEvent => ({ kind, midi, velocity: kind === 'on' ? 80 : 0, timeMs, source: 'midi' });
 
 const KNOCK = puzzleOf('rhythm 1 1 2 | 1 1 1 r1'), chart = playChart('knock', KNOCK.play);
 const TICKS = chart.notes.map((n) => n.tick / 480);

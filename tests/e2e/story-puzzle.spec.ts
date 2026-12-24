@@ -40,12 +40,11 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     const errors = await open(page);
     await becomePowerUser(page);
     await plaza(page);
-    // as the visit opens the place shows that something is played there
+    // under the pointer the place shows that something is played there
+    await expect.poll(() => sceneButton(page, 'plaza', MARKS)).toBeGreaterThanOrEqual(0);
+    const at = await buttonPoint(page, 'plaza', await sceneButton(page, 'plaza', MARKS));
+    await page.mouse.move(at.x, at.y);
     await expect.poll(() => signs(page)).toContain('shed-marks');
-    if (SHOTS) {
-      const at = await buttonPoint(page, 'plaza', await sceneButton(page, 'plaza', MARKS));
-      await page.mouse.move(at.x, at.y);
-    }
     await shot(page, '1-plaza');
     await press(page, 'plaza', MARKS);
     await waitForScene(page, 'storyPuzzle');
