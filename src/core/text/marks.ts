@@ -131,7 +131,7 @@ export function barsMark(first: number, last: number): string {
   return first === last ? String(first) : `${first}-${last}`;
 }
 
-/** By how many semitones a piano on Transpose sounds beside its keys (ft_1_89): "+2", "−3". */
+/** A number of semitones with its sign, as a piano's Transpose shows it (ft_1_89): "+2", "−3". */
 export function shiftMark(semitones: number): string {
   return semitones > 0 ? `+${semitones}` : `−${-semitones}`;
 }

@@ -8,23 +8,17 @@ import type { NoteJudged } from '../judge/types';
 
 /**
  * AX-3 provisional: how many notes in a row must start off by the same step, over how many different written notes, and the
- * farthest step looked for. A whole octave is never one: the 8 beside the key says that already, and a hand laid an octave
- * off looks the same.
+ * farthest step looked for; and after how many right first keys in a row the sign goes, whatever notes they were. A whole
+ * octave is never a shift: the 8 beside the key says that already, and a hand laid an octave off looks the same.
  */
-export const SHIFT_RULES = { inARow: 5, differentNotes: 3, farthest: 11 };
-
-interface Run {
-  tries: number;
-  notes: ReadonlySet<number>;
-  /**
-   * A black key came for a white one, or a white for a black. A hand laid one key off along the white keys also misses by
-   * the same step for a while, but never does this.
-   */
-  colourCrossed: boolean;
-}
+export const SHIFT_RULES = { inARow: 5, differentNotes: 3, farthest: 11, rightAgain: 3 };
 
 export class ShiftWatch {
-  private runs: ReadonlyMap<number, Run> = new Map();
+  /** The step every first key was off by lately, over how many notes; null after a right one. */
+  private row: { off: number; tries: number; blackForWhite: boolean } | null = null;
+  /** The written notes missed in this row: a player finds each by hunting, and presses the found key first next time. */
+  private readonly missed = new Set<number>();
+  private rightInARow = 0;
   private lastStep: string | null = null;
   private shiftNow = 0;
 
@@ -33,36 +27,55 @@ export class ShiftWatch {
     return this.shiftNow;
   }
 
+  /** Another piano, or none: what was noticed was the last one's. */
+  reset(): void {
+    this.forget();
+    this.lastStep = null;
+  }
+
   /**
-   * One judged key of `run` (each pass has its own name), with the written notes awaited when it came. Returns whether
-   * `shift` changed. A note whose first key was right ends it all: the piano is, or is again, as written.
+   * One judged key at the step whose only written note is `note`; null for a chord, where the key meant cannot be told and
+   * nothing is learned. `run` names the pass; `key` is the key that plays the note on a short piano (rule 7). Returns whether
+   * `shift` changed.
    */
-  judged(event: NoteJudged, awaited: readonly number[], run: string): boolean {
+  judged(event: NoteJudged, note: number | null, run: string, key: number | null = note): boolean {
     const step = `${run}/${event.stepIndex}`;
     if (step === this.lastStep) return false;
     this.lastStep = step;
+    if (note === null || key === null) return false;
     const before = this.shiftNow;
-    if (event.verdict === 'correct') {
-      this.runs = new Map();
-      this.shiftNow = 0;
-      return before !== 0;
-    }
-    const runs = new Map<number, Run>();
-    for (const note of awaited) {
-      const off = event.midi - note;
-      if (Math.abs(off) > SHIFT_RULES.farthest) continue;
-      const was = this.runs.get(off);
-      runs.set(off, {
-        tries: (was?.tries ?? 0) + 1,
-        notes: new Set([...(was?.notes ?? []), note]),
-        colourCrossed: (was?.colourCrossed ?? false) || isWhiteKey(event.midi) !== isWhiteKey(note),
-      });
-    }
-    this.runs = runs;
-    const found = [...runs].find(([, r]) => r.tries >= SHIFT_RULES.inARow && r.notes.size >= SHIFT_RULES.differentNotes && r.colourCrossed);
-    // once shown it stays until a right first key: one slip more does not make the piano right
-    if (found) this.shiftNow = found[0];
+    if (event.verdict === 'correct') this.right(note);
+    else this.wrong(event.midi - key, note, isWhiteKey(note) && !isWhiteKey(event.midi));
     return before !== this.shiftNow;
+  }
+
+  /** A learning run stops at a wrong key and starts again before it, so notes found by hunting come right in between. */
+  private right(note: number): void {
+    this.rightInARow++;
+    if (!this.missed.has(note) || (this.shiftNow !== 0 && this.rightInARow >= SHIFT_RULES.rightAgain)) this.forget();
+  }
+
+  private wrong(off: number, note: number, blackForWhite: boolean): void {
+    this.rightInARow = 0;
+    // once shown it stays over a slip: one key more beside the row does not make the piano right
+    if (this.shiftNow !== 0) { this.missed.add(note); return; }
+    if (this.row?.off !== off) {
+      this.missed.clear();
+      this.row = null;
+      if (off === 0 || Math.abs(off) > SHIFT_RULES.farthest) return;
+    }
+    this.missed.add(note);
+    // a hand laid beside its place on the white keys misses by one step for a while too, and plays white for a written black;
+    // a black key for a written white one it does not play
+    this.row = { off, tries: (this.row?.tries ?? 0) + 1, blackForWhite: (this.row?.blackForWhite ?? false) || blackForWhite };
+    if (this.row.tries >= SHIFT_RULES.inARow && this.missed.size >= SHIFT_RULES.differentNotes && this.row.blackForWhite) this.shiftNow = off;
+  }
+
+  private forget(): void {
+    this.row = null;
+    this.missed.clear();
+    this.rightInARow = 0;
+    this.shiftNow = 0;
   }
 }
 

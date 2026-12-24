@@ -2356,7 +2356,7 @@ export const stringsEt: Record<StringKey, string> = {
   'lessons.cadence.interruptedCadence': 'katkestatud',
   // the one-time tips that name a mark the first time a player sees it (d312)
   'marks.octaveTip': '8: sama täht, oktavi võrra kõrgemal või madalamal',
-  'marks.shiftTip': 'Iga klahv kõlab mõne klahvi võrra nihkes. Sea klaveri Transpose nulli.',
+  'marks.shiftTip': 'Klaver on nihkes. Palu täiskasvanul Transpose nulli panna.',
   'marks.halfTip': '½: kõrvalklahv, pooltooni võrra eemal',
   'lessons.line.playAlong': '▶',
   'lessons.line.done': '{right}/{of}',

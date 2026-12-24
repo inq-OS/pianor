@@ -42,7 +42,7 @@ import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
 import type { Press, SpotStage } from '../../core/learn/spots';
-import type { AwaitedStep, KeyboardInput, KeyLightOutput } from '../../io/keyboard';
+import { MICROPHONE_SOURCE, type AwaitedStep, type KeyboardInput, type KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
 import { StaffView, type PartMarks } from '../ui/staff/StaffView';
@@ -357,6 +357,7 @@ export class PlaySession {
       hints: `names ${this.hints.noteNames ? 'on' : 'off'}, fingers ${this.hints.fingers ? 'on' : 'off'}`, bars: `${options.chart.bars.length}`,
       score: scoreLines(options.chart).join(SCORE_SEPARATOR),
     });
+    this.singles = buildSteps(this.chart).map((s) => (s.noteIndices.length === 1 ? this.chart.notes[s.noteIndices[0]!]!.midi : null));
     this.startJudge(options.resume);
   }
 
@@ -435,9 +436,16 @@ export class PlaySession {
     this.drawTouch();
   }
 
+  /** The one written note of each step, null for a chord, for `watchShift`; and the pass it watches. */
+  private readonly singles: readonly (number | null)[];
+  private shiftPass = 0;
+  /** The last key came through the microphone: an old piano may be tuned low, and has no Transpose. */
+  private byMicrophone = false;
+
   private startJudge(resume?: PlaySessionOptions['resume']): void {
     const { callbacks } = this.options;
     this.keysOfPass = [];
+    this.shiftPass++;
     this.touchWatch = new TouchWatch(this.chart, (midi) => plannedKey(midi, this.keyPlan));
     this.touchLive = new Map();
     this.keyLightPlay = startKeyLightPlay();
@@ -466,6 +474,7 @@ export class PlaySession {
       onStatus: (listener) => this.options.keyboard.onStatus(listener),
       dispose: () => this.options.keyboard.dispose(),
       onNote: (listener) => this.options.keyboard.onNote((event) => {
+        this.byMicrophone = event.source === MICROPHONE_SOURCE;
         if (!this.transport) this.keysOfPass.push(event);
         else if (event.kind === 'on' && event.velocity > 0) this.keysOfRun.push({ midi: event.midi, timeMs: event.timeMs });
         // the watch hears the key before the judge, so a right note finds its press (ft_1_60 slice 2)
@@ -484,7 +493,7 @@ export class PlaySession {
       },
       onJudged: (event, state) => {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
-        this.watchShift(event, state);
+        this.watchShift(event);
         const now = this.options.now;
         const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
         if (answer && event.type === 'NoteJudged') {
@@ -520,11 +529,15 @@ export class PlaySession {
   }
 
   /** A piano on Transpose is noticed (ft_1_89 rule 9); the quests that ask for other keys than the written ones tell nothing. */
-  private watchShift(event: NoteJudged, state: PlayState): void {
-    if (this.options.asWritten) return;
-    if (!PIANO_SHIFT.judged(event, state.awaiting.map((i) => this.chart.notes[i]!.midi), String(this.runMark))) return;
-    this.view?.setPianoShift(PIANO_SHIFT.shift);
-    const tip = PIANO_SHIFT.shift === 0 ? null : markTipFor(this.scene, 'shift');
+  private watchShift(event: NoteJudged): void {
+    if (this.options.asWritten || this.byMicrophone) return;
+    const note = this.singles[event.stepIndex] ?? null;
+    // the wrong keys of a piece moved whole reach the judge moved back; where single notes stand in, as they are
+    const key = note !== null && this.keyPlan?.move === 0 ? plannedKey(note, this.keyPlan) : note;
+    const changed = PIANO_SHIFT.judged(event, note, `${this.runMark}.${this.shiftPass}`, key);
+    if (changed) this.view?.setPianoShift(PIANO_SHIFT.shift);
+    // each player is told once, also one who comes to a piano whose shift was noticed before
+    const tip = PIANO_SHIFT.shift === 0 || event.verdict === 'correct' ? null : markTipFor(this.scene, 'shift');
     if (tip !== null) this.say(tip, SHIFT_TIP_MS, true);
   }
 

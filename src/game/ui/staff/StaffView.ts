@@ -233,7 +233,7 @@ const RUN_FRAME_GAP = 0.7;
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
 
-/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `over`: from one sign by the clef to the one over it. */
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
 const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
 
 /**
@@ -425,10 +425,9 @@ export class StaffView {
   /** A Tempo run's frame and pill with its mark (`SectionMarks.run`), each with its system. */
   /** The counted mistakes marked on the staff (ft_1_67 rule 11), with what is drawn for them, each with its system. */
   private spots: readonly StaffSpot[] = [];
-  /** The sign of a piano on Transpose (`setPianoShift`), and whether a sign of `setStandIns` stands by the clef before it. */
+  /** The sign of a piano on Transpose (`setPianoShift`). */
   private shiftSignObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
   private pianoShift = 0;
-  private standInsByClef = false;
   private standInObjects: { object: Phaser.GameObjects.Text | Phaser.GameObjects.Graphics; system: number }[] = [];
   private spotObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
   private runObjects: { object: Phaser.GameObjects.Image | Phaser.GameObjects.Graphics; system: number }[] = [];
@@ -781,7 +780,6 @@ export class StaffView {
   setStandIns(octaves: readonly number[], firstOnly = false): void {
     for (const o of this.standInObjects) o.object.destroy();
     this.standInObjects = [];
-    this.standInsByClef = firstOnly && octaves.some((o) => o !== 0);
     const S = this.layout.staffSpace;
     if (firstOnly) {
       const off = octaves.find((o) => o !== 0) ?? 0;
@@ -816,7 +814,7 @@ export class StaffView {
 
   /**
    * The piano sends every key `semitones` beside its own (ft_1_89 rule 9; 0: it does not): on each line of music a little
-   * keyboard and by how much, "+2", over the clef as what holds for the whole line stands.
+   * keyboard and what to do at it, "+2→0", light on dark so it is not taken for the 8 that sends the hand to another key.
    */
   setPianoShift(semitones: number): void {
     this.pianoShift = semitones;
@@ -825,21 +823,20 @@ export class StaffView {
     if (semitones === 0) return;
     const S = this.layout.staffSpace;
     const h = STAND_IN.tag * S, pad = 0.3 * S, key = 0.42 * S;
-    // the sign for a piece moved whole stands there on a short piano: this one goes over it, clear of the beat lane beside it
-    const over = this.standInsByClef ? STAND_IN.over * S : 0;
+    const paper = Phaser.Display.Color.IntegerToColor(this.theme.paper).rgba;
     const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
     for (const c of this.layout.clefs) {
       if (c.staff !== 0) continue;
       const x0 = this.origin.x + c.x + c.w + STAND_IN.gap * S;
-      const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - STAND_IN.clear * S - over;
+      const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - (STAND_IN.clear + STAND_IN.over) * S;
       const g = this.own(this.scene.add.graphics());
       const top = cy - h * 0.3, tall = h * 0.6;
-      g.lineStyle(this.lineWidth(), ink, 1);
-      for (let i = 0; i < 3; i++) g.strokeRect(x0 + pad + i * key, top, key, tall);
+      const text = this.own(this.scene.add.text(x0 + 2 * pad + 3 * key, cy, `${shiftMark(semitones)}${MARK.to}0`, { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.3)}px`, color: paper }).setOrigin(0, 0.5).setDepth(1));
+      g.fillStyle(ink, 1).fillRoundedRect(x0, cy - h / 2, text.x + text.width + pad - x0, h, 0.35 * S);
+      g.fillStyle(this.theme.paper, 1).fillRect(x0 + pad, top, 3 * key, tall);
       g.fillStyle(ink, 1);
+      for (let i = 1; i < 3; i++) g.fillRect(x0 + pad + i * key - this.lineWidth() / 2, top, this.lineWidth(), tall);
       for (let i = 1; i < 3; i++) g.fillRect(x0 + pad + i * key - key * 0.3, top, key * 0.6, tall * 0.6);
-      const text = this.own(this.scene.add.text(x0 + 2 * pad + 3 * key, cy, shiftMark(semitones), { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.3)}px`, color: this.theme.sectionInk }).setOrigin(0, 0.5).setDepth(1));
-      g.strokeRoundedRect(x0, cy - h / 2, text.x + text.width + pad - x0, h, 0.35 * S);
       this.shiftSignObjects.push({ object: g, system: c.system }, { object: text, system: c.system });
     }
     for (const o of this.shiftSignObjects) o.object.setVisible(this.onPage(o.system));

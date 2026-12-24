@@ -10,7 +10,7 @@ const key = (stepIndex: number, midi: number, awaited: number): NoteJudged => ({
 } as NoteJudged);
 /** Plays `notes` with every key off by what `off` says for it; returns the shift noticed after each. */
 const play = (watch: ShiftWatch, notes: readonly number[], off: (note: number) => number, run = 'a') =>
-  notes.map((note, i) => { watch.judged(key(i, note + off(note), note), [note], run); return watch.shift; });
+  notes.map((note, i) => { watch.judged(key(i, note + off(note), note), note, run); return watch.shift; });
 
 const FIVE = [60, 62, 64, 65, 67, 65, 64, 62];
 
@@ -42,28 +42,72 @@ describe('ft_1_89.AC11 a piano left on Transpose is noticed', () => {
   it('the keys tried after the first at a note tell nothing', () => {
     const watch = new ShiftWatch();
     FIVE.forEach((note, i) => {
-      watch.judged(key(i, note + 1, note), [note], 'a');
-      watch.judged(key(i, note + 4, note), [note], 'a');
-      watch.judged(key(i, note, note), [note], 'a');
+      watch.judged(key(i, note + 1, note), note, 'a');
+      watch.judged(key(i, note + 4, note), note, 'a');
+      watch.judged(key(i, note, note), note, 'a');
     });
     expect(watch.shift).toBe(1);
   });
 
-  it('in a chord any of its notes may be the one meant', () => {
+  it.each([
+    ['F G A Bb C with the hand on G', [65, 67, 69, 70, 72], [67, 69, 71, 72, 74]],
+    ['D E F# G A with the hand on C', [62, 64, 66, 67, 69], [60, 62, 64, 65, 67]],
+    ['F G A Bb C with the hand on C', [65, 67, 69, 70, 72], [60, 62, 64, 65, 67]],
+  ])('a hand on the wrong white keys is no shift where the piece has a black one: %s', (_, notes, keys) => {
     const watch = new ShiftWatch();
-    [[60, 64], [62, 65], [64, 67], [62, 65], [60, 64]].forEach((chord, i) => {
-      const meant = chord[i % 2]!;
-      watch.judged(key(i, meant + 1, meant), chord, 'a');
+    for (const run of ['a', 'b']) notes.forEach((note, i) => watch.judged(key(i, keys[i]!, note), note, run));
+    expect(watch.shift).toBe(0);
+  });
+
+  it('a chord tells nothing and breaks nothing, since the key meant cannot be told', () => {
+    const watch = new ShiftWatch();
+    FIVE.slice(0, 5).forEach((note, i) => {
+      watch.judged(key(2 * i, note + 1, note), note, 'a');
+      watch.judged(key(2 * i + 1, 72, i % 2 === 0 ? 72 : 71), null, 'a');
     });
     expect(watch.shift).toBe(1);
   });
 
-  it('it stays over a slip and into the next piece, and one right first key ends it', () => {
+  it('a learning run that starts again after each wrong key collects the notes, found keys right in between', () => {
+    const watch = new ShiftWatch();
+    const found: number[] = [];
+    for (const [run, note] of [60, 62, 64, 65, 67].entries()) {
+      found.forEach((n, i) => watch.judged(key(i, n, n), n, `r${run}`));
+      watch.judged(key(found.length, note + 1, note), note, `r${run}`);
+      found.push(note);
+    }
+    expect(watch.shift).toBe(1);
+    // the next run opens with a found key: the piano is still shifted
+    watch.judged(key(0, 60, 60), 60, 'next');
+    expect(watch.shift).toBe(1);
+    // three right in a row: it is not
+    watch.judged(key(1, 62, 62), 62, 'next');
+    watch.judged(key(2, 64, 64), 64, 'next');
+    expect(watch.shift).toBe(0);
+  });
+
+  it('on a short piano the step is counted from the key that plays the note', () => {
+    const watch = new ShiftWatch();
+    [40, 41, 43, 48, 50].forEach((note, i) => {
+      const plays = note < 48 ? note + 12 : note;
+      watch.judged(key(i, plays + 1, note), note, 'a', plays);
+    });
+    expect(watch.shift).toBe(1);
+  });
+
+  it('another piano starts with nothing noticed', () => {
     const watch = new ShiftWatch();
     play(watch, FIVE, () => 1);
-    watch.judged(key(0, 70, 60), [60], 'b');
+    watch.reset();
+    expect(watch.shift).toBe(0);
+  });
+
+  it('it stays over a slip and into the next piece, and a right first key at a note not missed before ends it', () => {
+    const watch = new ShiftWatch();
+    play(watch, FIVE, () => 1);
+    watch.judged(key(0, 70, 60), 60, 'b');
     expect(watch.shift).toBe(1);
-    expect(watch.judged(key(1, 62, 62), [62], 'b')).toBe(true);
+    expect(watch.judged(key(1, 69, 69), 69, 'b')).toBe(true);
     expect(watch.shift).toBe(0);
   });
 });
