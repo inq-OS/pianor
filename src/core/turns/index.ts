@@ -5,7 +5,7 @@
  */
 import { buildBars, PPQ, ticksPerBar, type Chart, type ChartNote, type ChartRest } from '../chart/index.ts';
 import type { BoatNote, RoundTune } from '../boatround/index.ts';
-import { midiOf, spellingOf } from '../lastword/index.ts';
+import { midiOf, OCTAVE, spellingOf } from '../lastword/index.ts';
 
 const METER = { num: 4, den: 4 } as const;
 export const TURN_BAR = ticksPerBar(METER);
@@ -68,8 +68,7 @@ export function pageNotes(tune: TurnTune): PageNote[] {
   }));
 }
 
-/** In white keys. */
-export const OCTAVE = 7;
+export { OCTAVE };
 
 /** Notes given to the left hand: an octave lower, on the bass staff. */
 export const inLeftHand = (notes: readonly PageNote[]): PageNote[] => notes.map((n) => ({ ...n, step: n.step - OCTAVE, left: true }));

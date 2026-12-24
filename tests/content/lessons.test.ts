@@ -6,7 +6,7 @@ import { spellingToMidi } from '../../src/core/chart/pitch';
 import { loadCatalog } from '../../src/core/lessons/catalog';
 import { lessonChart } from '../../src/core/lessons/chart';
 import { keyboardRange } from '../../src/core/lessons/keyboard';
-import { loadLessons, type LessonItem } from '../../src/core/lessons/lesson';
+import { loadLessons, standingMarks, type LessonItem } from '../../src/core/lessons/lesson';
 import { rhythmQuestion } from '../../src/core/lessons/rhythm';
 import { LessonRun, playedSteps } from '../../src/core/lessons/run';
 import { lessonSourceSchema } from '../../src/core/lessons/source';
@@ -60,10 +60,14 @@ describe('the shipped lessons', () => {
         run.press({ kind: 'on', midi: key, velocity: 80, timeMs: guard * 500 } as never);
       }
       // what does not fit on one staff is shown and copied in two rounds
-      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats'].includes(source.id) ? 2 : 1;
+      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under'].includes(source.id) ? 2 : 1;
       expect(steps).toEqual([...Array.from({ length: rounds }, () => ['show', 'copy']).flat(), 'pitfall', 'try', 'playAlong', 'check']);
       expect(run.medal()).toBe('gold');
     }
+  });
+
+  it.each(sources.map((s) => [s.id, s] as const))('ft_1_39.AC6 %s marks only what its notes are, in a second show or pitfall too', (_, source) => {
+    for (const block of source.steps.flatMap((step) => step.blocks)) if (block.type === 'staff') expect(standingMarks(block)).toEqual(block.marks);
   });
 
   it.each(sources.map((s) => [s.id, s] as const))('%s has six phrases to read or more, none written twice', (_, source) => {

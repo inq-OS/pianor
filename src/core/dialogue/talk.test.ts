@@ -479,6 +479,17 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
     expect(turns({})).toBeNull();
   });
 
+  it('ft_1_93.AC4 one of the band offers to trade bars, also on a day something else comes first', () => {
+    const offers = (from: TalkFacts) => {
+      const step = startTalk(fisherman, { ...known, ...from })!, other = step.choices.findIndex((c) => c.text === 'talk.fisherman.askOther');
+      return (step.node === 'band-member' || other < 0 ? step : continueTalk(fisherman, step, other)!).choices.map((c) => c.text);
+    };
+    for (const day of [{}, { unwell: true, ails: 'grey-sky' }, { unwell: true, ails: 'lone-boat' }, { pleasure: true, ails: 'grey-sky' }, { tuneMissed: 'fisherman-1' }]) {
+      for (const band of ['member', 'wishes', 'wishNears', 'wishReady'] as const) expect(offers({ ...day, band } as unknown as TalkFacts), band).toContain('talk.fisherman.askTrade');
+      expect(offers(day as unknown as TalkFacts)).not.toContain('talk.fisherman.askTrade');
+    }
+  });
+
   it('ft_1_86.AC7 "Let\'s play something!" offers the round to everyone, also to who only now asks who he is', () => {
     const round = (from: TalkFacts, ...choices: string[]) => choices.reduce((step, text) => continueTalk(fisherman, step, step.choices.findIndex((c) => c.text === text))!, startTalk(fisherman, from)!);
     const outcome = { node: 'round', end: true, outcome: { boatRound: true } };
