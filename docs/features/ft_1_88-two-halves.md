@@ -3,8 +3,8 @@ id: "ft_1_88"
 title: "A tune in two halves: every other note from one character, the rest from another"
 scope: "Two characters each remember only half of one tune, note by note. The student learns the first one's half from the staff with its rests, carries it over the island to the other, and the two parts make the tune whole; then they change parts, and at last the student plays all of it. First the parts change at half bars, then at every beat, then the student sees only their own part"
 effort: "medium"
-status: "built: from the talks of the oak spirit and the fisherman to the tune made whole, three steps; left: the half as a torn page in the backpack, more characters who know halves, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 60
+status: "built: from the talks of the oak spirit and the fisherman to the tune made whole, four steps, the last with a half for each hand; left: the half as a torn page in the backpack, more characters who know halves, the numbers on System config; nobody has played it on the real keyboard"
+completeness: 68
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_87"]
 ---
 # ft_1_88: A tune in two halves
@@ -19,8 +19,8 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 2. **The halves:** every note belongs to one of them, eighths on one beat together; neither has less than a third of the notes.
 3. **The first half** is learned with the character asked first, from a page of its own with its rests written: once with the character an octave lower, once alone with the click. Five coins of eight hold it; a half not held is there once more after the end, as in the boat round (ft_1_86 rule 7). Once it is held, the character says who has the other.
 4. **The other character** then puts its half to it on the whole page: the student plays the half they carry, then the other one, then the whole tune with the character an octave lower. The half is carried until the tune was made whole with enough coins, past a game lost or left; the character who gave it plays it once more on asking.
-5. **Three steps,** kept as rounds in the log (core_24), never a level that locks: the parts change **at half bars**; **at every beat** a note begins on; the same, but where the halves meet **only the student's own part** is written, with its rests. On to the next with eight coins of twelve.
-6. **Time, pace, screen and pay** are the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rules 3, 4, 7 and 9) without the ember: one machine plays both (`src/core/turns`, `turnsView.ts`). A coin is two bars with nothing amiss; the coins of a round stand together. The note looked for is lit one beat ahead only, so the rests before it are counted, not waited through.
+5. **Four steps,** kept as rounds in the log (core_24), never a level that locks: the parts change **at half bars**; **at every beat** a note begins on; the same, but where the halves meet **only the student's own part** is written, with its rests; **a half for each hand**, once the student reads both staves and plays by turns in both: at half bars again, the first half the right hand's, the other the left's, an octave lower on the bass staff, each staff with all its rests, and the whole at the end is the student's alone. On to the next with eight coins of twelve.
+6. **Time, pace, screen and pay** are the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rules 3, 4, 8 and 10) without the ember: one machine plays both (`src/core/turns`, `turnsView.ts`). A coin is two bars with nothing amiss; the coins of a round stand together. The note looked for is lit one beat ahead only, so the rests before it are counted, not waited through.
 7. **Where:** "Let's play something!" with the oak spirit or the fisherman, in either order; each says who has the other half.
 
 `AX-3 provisional:` the numbers in `HALVES_RULES`; only these two characters know halves. Their list of games holds three, as a list of lines may, so leaving is in the list before it, or Esc.
@@ -32,7 +32,7 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 | 1 | (built) The halves, both talks, three steps on the ember's screen | medium |
 | 2 | The half carried shows in the backpack as half a page, and as a whole page after the second half | medium |
 | 3 | The traveler and later characters know halves too, and the character asked says where the other one stands now | medium |
-| 4 | The left hand has the other half: the student alone plays both parts | medium |
+| 4 | (built) The left hand has the other half: the student alone plays both parts | medium |
 | 5 | The numbers on System config | simple |
 
 - NEEDS-HUMAN: play both halves on the EZ-220 and say whether it feels like one tune shared, and whether 60 beats a minute is slow enough for the rests.
@@ -45,3 +45,4 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 - **ft_1_88.AC4** Both characters offer it to everyone, and say what fits: learn mine, mine is carried already, or here is the other one.
 - **ft_1_88.AC5** From the menu, by the room, the map and the knoll, the student learns the oak spirit's half and finds it again with the fisherman, plays the tune whole, and both are kept and pay.
 - **ft_1_88.AC6** Escape leaves at any moment, what was played is paid, and a half carried is still carried.
+- **ft_1_88.AC7** Who reads both staves and plays by turns in both hands gets a fourth step: the first half for the right hand, the other for the left on the bass staff, and at last both alone; nobody else is asked for it.

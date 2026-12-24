@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
 import { emberTuneInSteps } from '../ember';
-import { allCoins, chartOf, coinsOf, pageNotes, studentNotes, TURN_BAR, turnsRoundOf } from '../turns';
+import { allCoins, chartOf, coinsOf, pageNotes, pageOf, restShown, studentNotes, studentRound, TURN_BAR, turnsRoundOf } from '../turns';
 import { layoutStaff } from '../layout/staff';
 import { FIRST_HALF, firstHalfGame, halfHeldFor, HALVES_RULES, HALVES_STEPS, halvesOf, halvesStepAfter, heldHalf, restsOf, tuneOfText, tuneText, TWO_HALVES, twoHalvesGame } from './game';
 
@@ -72,6 +72,34 @@ describe('the rounds (ft_1_88.AC2)', () => {
     expect(allCoins(game)).toBe(12);
     expect(coinsOf(game, 0, new Set([0, 5]))).toEqual([false, true, false, true]);
     expect(allCoins(firstHalfGame(tune, beats))).toBe(8);
+  });
+});
+
+describe('the two hands (ft_1_88.AC7)', () => {
+  const hands = HALVES_STEPS[3]!, game = twoHalvesGame(tune, hands), page = pageOf(game, 0, 60);
+
+  it('have a half each: the first the right hand\'s, the other the left\'s an octave lower, on both staves', () => {
+    const plain = pageNotes(tune), halves = halvesOf(plain, hands);
+    expect(page.tracks.map((t) => t.hand)).toEqual(['RH', 'LH']);
+    expect(page.notes.map((n) => n.track)).toEqual(halves.map((h) => (h === 0 ? 'RH' : 'LH')));
+    expect(page.notes.map((n) => n.midi)).toEqual(pageOf(twoHalvesGame(tune, halfBars), 0, 60).notes.map((n, i) => n.midi - (halves[i] === 1 ? 12 : 0)));
+    expect(firstHalfGame(tune, hands).rounds[0]!.notes.every((n) => !n.left)).toBe(true);
+  });
+
+  it('are learned one by one with the character, then play the whole alone, each staff with its rests all the time', () => {
+    expect([0, 1, 2].map((round) => new Set(studentRound(game, round, 60).tracks.map((t) => t.hand)))).toEqual([new Set(['RH']), new Set(['LH']), new Set(['RH', 'LH'])]);
+    expect(game.rounds[2]!.others).toEqual([]);
+    for (const round of game.rounds) expect(round.rests!.every((rest) => restShown(rest, round))).toBe(true);
+    for (const track of ['RH', 'LH']) {
+      const filled = [...page.notes, ...page.rests!].filter((n) => n.track === track).reduce((sum, n) => sum + n.dur, 0);
+      expect(filled).toBe(8 * TURN_BAR);
+    }
+    expect(() => layoutStaff(page, { viewport: { width: 1800, height: 700 }, staffSpace: 20 })).not.toThrow();
+  });
+
+  it('wait until the student plays by turns in both', () => {
+    const own = [{ kind: TWO_HALVES, step: 'own-part', counted: true }];
+    expect([halvesStepAfter(own).id, halvesStepAfter(own, true).id, halvesStepAfter([], true).id]).toEqual(['own-part', 'two-hands', 'half-bars']);
   });
 });
 

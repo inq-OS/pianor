@@ -5,7 +5,7 @@ import { EMBER_RULES, glowAfter } from '../../core/ember';
 import { TempoMode, type NoteProgress, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
 import { Transport } from '../../core/transport';
-import { allCoins, coinsOf, pageOf, pageRound, paceAfter, playsIn, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, type TurnGame } from '../../core/turns';
+import { allCoins, coinsOf, pageOf, pageRound, paceAfter, playsIn, restShown, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, type TurnGame } from '../../core/turns';
 import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
@@ -430,7 +430,7 @@ export class TurnsView extends SheetGame {
     view.setInks(inks);
     view.setHidden(hidden);
     const { rests = [] } = game.rounds[round]!;
-    view.setHiddenRests(rests.flatMap((rest, i) => (rest.part === game.rounds[this.phase === 'over' ? round : shownRound(game, round, Math.floor(rest.tick / TURN_BAR), sounds)]!.part ? [] : [i])));
+    view.setHiddenRests(rests.flatMap((rest, i) => (restShown(rest, game.rounds[this.phase === 'over' ? round : shownRound(game, round, Math.floor(rest.tick / TURN_BAR), sounds)]!) ? [] : [i])));
     view.applyProgress(progress, game.guided ? lit : [], retried);
   }
 

@@ -85,10 +85,10 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { emberGame, emberStepAfter, emberTuneInSteps } from '../../core/ember';
+import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
-import { boatStepAfter, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
+import { boatStepAfter, leftHand, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
 import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
 import { LastWordView } from './lastWordView';
@@ -2725,17 +2725,20 @@ export class AdventureScene extends PixelScene {
     const { roundMaker: maker } = this;
     if (!maker) return false;
     const others = [def.id, ...this.fireside.map((f) => f.def.id).filter((id) => id !== def.id)];
-    return this.openTurns(def, head, emberGame(maker.tune.made(), emberStepAfter(contextOf(this).profiles.profile.rounds ?? []), others.length), others, maker.seed);
+    const { profiles } = contextOf(this), step = emberStepAfter(profiles.profile.rounds ?? []);
+    // the first game has enough that is new
+    const left = step !== EMBER_STEPS[0] && leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone;
+    return this.openTurns(def, head, emberGame(maker.tune.made(), step, others.length, left), others, maker.seed);
   }
 
   /** The conversation's `halves` outcome (ft_1_88): the half `def` knows, or, with the other's half carried here, both; the log keeps the tune itself, for the other to go on with. */
   private openHalves(def: CharacterDef, head: { x: number; y: number }): boolean {
-    const rounds = contextOf(this).profiles.profile.rounds ?? [], held = heldHalf(rounds);
+    const { profiles } = contextOf(this), rounds = profiles.profile.rounds ?? [], held = heldHalf(rounds);
     if (held && held.by !== def.id) return this.openTurns(def, head, twoHalvesGame(held.tune, held.step), [def.id], held.text);
     const tune = held?.tune ?? this.roundMaker?.tune.made();
     // a half just learned: it says whose the other one is
     const learned = () => { if (this.free) void this.openTalk(def, head, `${def.id}-half`); };
-    return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? halvesStepAfter(rounds)), [def.id], tuneText(tune), learned);
+    return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? halvesStepAfter(rounds, leftHand(GENERATOR_LADDERS, profiles.ladderLevels).byTurns)), [def.id], tuneText(tune), learned);
   }
 
   /** A game of rounds in time with `def` and who else plays; what was played is kept in the round log, with what it `asked`, and pays. A counted one leads to what is `next`; else its page comes once more. */

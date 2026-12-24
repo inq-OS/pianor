@@ -8,7 +8,7 @@ export interface Turns { phase: 'ready' | 'round' | 'over'; step: string; round:
 export interface TurnsPlace {
   turnsState: Turns | null;
   exchange: {
-    studentPhrase: { notes: { midi: number; tick: number }[] } | null;
+    studentPhrase: { notes: { midi: number; tick: number }[]; tracks: { hand?: string }[] } | null;
     transport: { timeOfTick(tick: number): number | null; tickAt(ms: number): number | null; follow(tick: number, atMs: number): void } | null;
     hold(): void; goOn(): void;
   } | null;
@@ -61,6 +61,25 @@ export const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evalua
 export const toEndOfRound = (page: Page) => page.evaluate((k) => {
   const scene = window.__game.scene.getScene(k) as unknown as TurnsPlace;
   scene.exchange!.transport!.follow(scene.turnsState!.ticks - 960, window.__game.registry.get('context').audio.clock.nowMs());
+}, KNOLL);
+
+/** The student reads C3 to C5 on both staves and plays by turns in both hands. */
+export const readsBothStaves = (page: Page) => page.evaluate(() => {
+  const { profiles } = window.__game.registry.get('context');
+  profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 1, hands: 3 } };
+});
+
+/** Notes from now on which hands each round asks for; gives what was noted so far. */
+export const handsAsked = (page: Page) => page.evaluate((k) => {
+  const noted = window as unknown as { __hands?: Record<number, string> };
+  if (!noted.__hands) {
+    const hands: Record<number, string> = (noted.__hands = {});
+    setInterval(() => {
+      const { exchange, turnsState: now } = window.__game.scene.getScene(k) as unknown as TurnsPlace, phrase = exchange?.studentPhrase;
+      if (phrase && now?.phase === 'round' && now.bar > 2) hands[now.round] ??= phrase.tracks.map((t) => t.hand).join('+');
+    }, 5);
+  }
+  return Object.values(noted.__hands);
 }, KNOLL);
 
 /** A round as the log keeps it. */
