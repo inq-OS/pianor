@@ -1,0 +1,353 @@
+X:1
+T:Rose Room
+R:rose-room
+R:swing
+S:Art Hickman (died 1930), words by Harry Williams (died 1922) not used; published 1917; the tune of the piece in the book
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:Bb
+V:RH clef=treble
+V:RH
+F2 F2 ^F2 | G4 d4 | zF G^G A d2A | c8 | B8 |
+B8 | zB c^c d g2d | f8 | e8 |
+e8- | e2 Bc e B2c | d8 | F8 |
+=E4 E4- | E2 GA Bc d2 | c8- | c2 F2 F2 ^F2 |
+G4 d4 | zF G^G A d2A | c8 | B8 |
+B8 | zB c^c d g2d | f8 | e8 |
+e4 e4- | e2 Bc e B2c | d8 | f2 F2 F2 ^F2 |
+G4 d4 | zF G^G A f2d | B8- | B2 |]
+
+X:2
+T:Look for the Silver Lining
+R:look-for-the-silver-lining
+R:swing
+S:Jerome Kern (died 1945), words by B. G. DeSylva (died 1950) not used; published 1920; the tune of the piece in the book
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+A4 A4- | A2 B2 G2 A2 | F4 F4- | F2 G2 A2 B2 |
+c4 c4 | f2 e4 d2 | c8- | c2 F2 G2 A2 |
+B4 B4- | B2 D2 E2 G2 | c4 c4- | c2 A2 c2 d2 |
+f3z f4- | f4 e4 | c3d c3d | c3d B3c |
+A4 A4- | A2 B2 G2 A2 | F4 F4- | F2 G2 A2 B2 |
+c4 c4 | c2 B4 A2 | d8- | d2 d2 ^c2 d2 |
+g4 e4- | e2 f2 d2 e2 | c4 c4- | c2 A2 e2 d2 |
+B4 B4 | Bc A4 G2 | F8- | F2 z2 z4 |]
+
+X:3
+T:My Buddy
+R:my-buddy
+R:swing
+S:Walter Donaldson (died 1947), words by Gus Kahn (died 1941) not used; published 1922; the tune of the piece in the book
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+d4 B2 | d4 B2 | d2 B2 d2 | B4 A2 |
+G4 E2 | G4 E2 | G2 E2 G2 | E4 D2 |
+E2 G4- | G2 z2 G2 | ^G2 B4- | B2 z2 B2 |
+c2 e4 | E4 G2 | A6 | d6 |
+d4 B2 | d4 B2 | d2 B2 d2 | B4 A2 |
+G4 E2 | G4 E2 | G2 E2 G2 | E4 D2 |
+E2 G4- | G2 z2 G2 | ^G2 B4- | B2 z2 B2 |
+c2 e4 | B2 B4 | G6- | G2 z4 |]
+
+X:4
+T:They Didn't Believe Me
+R:they-didnt-believe-me
+R:swing
+S:Jerome Kern (died 1945), words by Herbert Reynolds (died 1933) not used; published 1914; the tune of the piece in the book
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+D2 E2 G2 | A4 A4- | A2 B2 A3/2B/ G3/2A/ | B8- | B2 B2 Bc d2 |
+A4 A4- | A2 A2 AB c2 | D4 D4- | D2 D2 E2 G2 |
+c2 E2 F2 G2 | A2 F2 G2 A2 | d2 F2 G2 A2 | B4 B2 ^c2 |
+d2 B3/2^c/ d4- | d2 ^c2 B2 ^A2 | B8- | B2 d2 c2 B2 |
+A4 A4- | A2 A3/2B/ (3ABA G3/2A/ | B4 B4- | B2 G2 A2 B2 |
+c4 c4 | c2 c2 B2 ^A2 | B8- | B2 B2 Bc d2 |
+A4 A4- | A2 A2 AB c2 | D4 D4- | D2 D2 ^D2 E2 |
+c2 E2 F2 G2 | A4 B4 | G8- | G2 |]
+
+X:5
+T:Ain't We Got Fun
+R:aint-we-got-fun
+R:swing
+S:Richard A. Whiting (died 1938), words by Raymond B. Egan (died 1952) and Gus Kahn (died 1941) not used; published 1921; an open score file from the PDMX dataset (QmVgTwMjk6512BbWGCKawqQwt7jvQuQunBc9yHguKZpMww)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:Eb
+V:RH clef=treble
+V:RH
+B,2 G2 ^F2 G2 | B,2 G2 ^F2 G2 | z2 A2 A2 G2 | A8 |
+F2 A2 G2 A2 | F2 A2 G2 A2 | z2 B2 B2 =A2 | B8 |
+z2 c2 B2 c2 | e4 E4 | z2 E2 E F G2 | B8 |
+z2 B2 =A2 G2 | d4 D4 | z2 c2 c B =A2 | G4 F4 |
+B,2 G2 ^F2 G2 | B,2 G2 ^F2 G2 | z2 A2 A2 G2 | A8 |
+F2 A2 G2 A2 | F2 A2 G2 A2 | z2 B2 B2 =A2 | B8 |
+z2 c2 B2 c2 | d4 e3 =e | f2 e2 d2 c c | B2 e2 E2 F2 |
+z2 G G ^F2 G2 | z2 G G ^F2 G2 | z2 c2 F2 G2 | E6 z2 |]
+
+X:6
+T:Avalon
+R:avalon
+R:swing
+S:Vincent Rose (died 1944), words by Al Jolson (died 1950) and B. G. DeSylva (died 1950) not used; published 1920; an open score file from the PDMX dataset (QmYWbAbpvFJDspyT7JcKwGrudQkp7rUXUPYuz1z9UbZ8rp)
+Z:CC0-1.0
+M:2/2
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+z4 C4 | G4 A4 | B4 c4 | B2 A2 G4- |
+G4 C4 | F8- | F4 G4 | A8- |
+A4 C4 | E4 F4 | G4 F4 | E2 D2 C4- |
+C4 D4 | A8- | A4 D4 | A8- |
+A4 D4 | A4 B4 | c4 d4 | c2 B2 A4- |
+A4 D4 | G8- | G4 A4 | B8- |
+B2 z2 D4 | C4 F4 | A4 c4 | e2 d2 e4- |
+e2 z2 d4 | B8 | A8 | F8- |
+F6 z2 |]
+
+X:7
+T:Bill Bailey
+R:bill-bailey
+R:swing
+S:Hughie Cannon (died 1912); published 1902; its refrain; an open score file from the PDMX dataset (QmWznLxDTLLNUC3UT26G6Mt3pQAfUuVh2Wzp6kroNnZ2eN)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+C2 D4 F2 | A3 _A =A2 c2 | C2 D4 F2 | A8 |
+C2 D4 F2 | A4 c4 | c2 E6- | E8 |
+C2 E4 G2 | B2 A2 B2 c2 | C2 E4 G2 | B8 |
+C2 E4 G2 | c4 d4 | d2 A6- | A8 |
+C2 D4 F2 | A3 _A =A2 c2 | C2 D4 F2 | A6 A2 |
+G2 F2 E2 F2 | c4 _e4 | d8- | d6 F2 |
+F2 F4 F2 | G6 F2 | c4 =B2 _B2 | A6 A2 |
+A2 G2 _G2 =G2 | c4 A4 | F8- | F6 z2 |]
+
+X:8
+T:Poor Butterfly
+R:poor-butterfly
+R:swing
+S:Raymond Hubbell (died 1954), words by John Golden (died 1955) not used; published 1916; its refrain; an open score file from the PDMX dataset (QmTBMYYW47G8VxYRZHmqxs3Aff6HgcE7bT2W6hz8gQAtM9)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:Ab
+V:RH clef=treble
+V:RH
+E2 =E2 F2 | d8- | d2 c B d2 c2 | B4 B4- |
+B2 A2 =B,2 C2 | A8- | A2 =B, C A2 G2 | G8- |
+G2 F2 =B,2 C2 | G2 F G F4- | F2 E2 =D2 E2 | B2 A B A4- |
+A2 F2 G2 A2 | c2 B c B4- | B2 A2 =E2 F2 | B8- |
+B2 E2 =E2 F2 | d8- | d2 c B d2 c2 | B4 B4- |
+B2 A2 =B,2 C2 | A8- | A2 =B, C A2 G2 | G8- |
+G4 F2 C2 | D2 E F e4- | e2 d c e2 d2 | d2 =B c G4- |
+G2 A2 C2 G2 | F8- | F2 =D E =d2 c2 | A8- |
+A2 |]
+
+X:9
+T:Carolina in the Morning
+R:carolina-in-the-morning
+R:swing
+S:Walter Donaldson (died 1947), words by Gus Kahn (died 1941) not used; published 1922; its refrain; an open score file from the PDMX dataset (QmakEMb3KyXB5YktH8Hem8Z68exM7KuHLCwZjahVCzZtHZ)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+d B d B d B d B | d B d B d B d B | d4- d ^c d =c- | c8 |
+e c e c e c e c | e c e c e c e c | e4- e ^d e =d- | d8 |
+e f g4 e2 | d2 B6 | e f g4 e2 | d8 |
+^c d ^d e- e2 ^e2 | f2 a6 | g a g f- f2 f2 | d8 |
+d B d B d B d B | d B d B d B d B | d4- d ^c d =c- | c8 |
+e c e c e c e c | e c e c e c e c | e4- e ^d e =d- | d8 |
+g d e d g d e d | g e d G- G4 | z g3 e ^d e f | g e g f- f4 |
+d B d B e f e _e | d B d B e f g e | a4- a ^g a =g- | g6 z2 |]
+
+X:10
+T:Chicago
+R:chicago
+R:swing
+S:Fred Fisher (died 1942); published 1922; its refrain; an open score file from the PDMX dataset (QmQqBkL8vQ3BF6e4SpvmhHq2LkPu4xShjCpQSVxiGbfVJ2)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:Eb
+V:RH clef=treble
+V:RH
+e2 | d3 c- c2 e2 | d3 c- c2 G2 | A G F B- B2 z2 |
+A G F B- B2 A2 | G3 F- F2 A2 | G3 F- F2 D2 | E D C E- E4 |
+z G3 G F3 | E F G A B c2 B | d2 B c- c B2 d | G3 F- F2 c2 |
+G3 F- F3 G | A2 B2 G F3 | A B2 A G2 F2 | B8- |
+B6 e2 | d3 c c2 e2 | d3 c- c2 G2 | A G F B- B2 z2 |
+A G F B- B2 A2 | G3 F- F2 A2 | G2 G2 F2 G2 | E8 |
+=E8 | G F2 G F2 G F- | F G F2 F2 z2 | c B2 c B2 c B- |
+B c B2 B2 e e | d3 c- c3 e | d2 d2 c2 d2 | e8- |
+e6 |]
+
+X:11
+T:Dardanella
+R:dardanella
+R:swing
+S:Felix Bernard (died 1944) and Johnny S. Black (died 1936), words by Fred Fisher (died 1942) not used; published 1919; its refrain; an open score file from the PDMX dataset (QmPDN2pKqs87Tn94Qa7vrkbZVmWsLY9ayjNdrqvCUKUbLr)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+E8- | E E F ^F G e2 z | z G A G F d2 c- | c6 z2 |
+E8- | E E F ^F G e2 z | z G A G F d2 c- | c4 z c B _B |
+A2 ^G2 A B2 c- | c4- c z B A | G2 ^F2 G c2 e- | e4- e z e ^d |
+e3 d- d4- | d2 e2 c A2 d- | d8 | z G A B A G- G2 |
+E8- | E E F ^F G e2 z | z G A G F d2 c- | c4 z2 c _B |
+A2 ^G2 A B2 c- | c2 B2 c d2 e- | e8- | e z e2 _e2 d2 |
+^c6 d2 | e2 ^d2 e ^c2 =d- | d2 e2 d c2 A- | A6 z2 |
+E8- | E E F ^F G e2 z | z G A G F d2 c- | c6 z2 |]
+
+X:12
+T:Frankie and Johnny
+R:frankie-and-johnny
+R:swing
+S:traditional, first printed by Hughie Cannon (died 1912); published 1904; an open score file from the PDMX dataset (QmQUeL4enBg9zCMmvnvb8BTfdurdof1nUeZ2g6WitfETEj)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+F G A d- d c A2 | F F F4 z2 | F G A d- d c A2 | F6 F2 |
+B c d f- f g d2 | f f- f4 d e | f2 f f e2 d A | A2 A2 A _A3 |
+G8- | G2 d c d c3 | F8 | F6 z2 |]
+
+X:13
+T:Indiana
+R:indiana
+R:swing
+S:James F. Hanley (died 1942), words by Ballard MacDonald (died 1935) not used; published 1917; its refrain; an open score file from the PDMX dataset (QmdkNoBDmoSFgx3FG28PJKo7bzCuGa3btsSpxee4rAci9i)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:F
+V:RH clef=treble
+V:RH
+A6 C2 | D2 F2 B2 d2 | c4 A4- | A8 |
+B6 B2 | F4 G4 | A8- | A4 z4 |
+A6 C2 | D2 F2 B2 d2 | c4 A4- | A4 z4 |
+d6 G2 | G4 A4 | G8- | G2 z2 D4 |
+B4 B4 | A4 A4 | G8- | G2 z2 C4 |
+F4 F4 | F4 D4 | c8- | c2 C2 F2 A2 |
+c8- | c2 d2 c2 A2 | G4 D4- | D4 E2 F2 |
+A6 E2 | A4 G4 | F8- | F2 F2 E2 _E2 |
+D2 F2 B4- | B4 D4 | C2 F2 A4- | A4 A2 B2 |
+=B2 A2 E4- | E4 D4 | G8- | G2 C2 F2 A2 |
+c8- | c2 d2 c2 A2 | G4 D4- | D4 E2 F2 |
+A6 E2 | A4 G4 | F8- | F2 z2 F2 G2 |
+A2 ^G2 A2 F2 | G2 A2 G2 E2 | F4 D4- | D4 D2 _D2 |
+C4 F2 A2 | c2 G2 B2 A2 | F8- | F2 z6 |]
+
+X:14
+T:By the Light of the Silvery Moon
+R:silvery-moon
+R:swing
+S:Gus Edwards (died 1945), words by Edward Madden (died 1952) not used; published 1909; its refrain; an open score file from the PDMX dataset (QmUhM2LnR1LQRXqEFy1AqdAM34XsEeL691mhwJVPVTPB2Y)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+G2 z2 A2 z2 | B2 z2 c2 z2 | B d c A B d c A | F6 z2 |
+A2 z2 B2 z2 | ^c2 z2 d2 z2 | B d c A B d c A | E6 z2 |
+G2 z2 A2 z2 | B2 z2 c2 z2 | B d c A B d c A | B6 z2 |
+e2 z2 ^F2 z2 | d2 z2 G2 z2 | A B c E B2 A2 | G6 E F |
+G8- | G z c d e d c2 | A8- | A z d2 c2 A2 |
+B8- | B z G A B A G2 | A4 E4 | G4- G z E F |
+G8- | G z c d e d c2 | A8- | A z d2 e2 f2 |
+e2 c2 d2 f2 | e2 c d e B c2 | e8- | e z c d e c d2 |
+c8- | c6 z2 |]
+
+X:15
+T:Swing Low, Sweet Chariot
+R:swing-low
+R:swing
+S:a spiritual, set down by Theodore F. Seward (died 1902); published 1872; an open score file from the PDMX dataset (QmewcJvvvjfC7tAqzEL9NFFe2tMtpYvvFfTgr8B1XvvnGc)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+B2 G4 B2 | G3 G (E D3) | G G G G B B d2 | d8 |
+(e d) B4 d2 | G3 G (E D3) | G G G G B B A2 | G6 B2 |
+d2 G D G2 G G | G G G2 (E D3) | G G G G B B d2 | d6 d2 |
+(e d) B2 B2 G2 | G G G G (E D3) | G G G G B B A2 | G8 |]
+
+X:16
+T:The Entertainer
+R:the-entertainer
+R:swing
+S:Scott Joplin (died 1917); published 1902; its first two strains; an open score file from the PDMX dataset (QmR3MekV7PHcnJBhPimFYjCyef6r518bRwX53G5WNNzfnu)
+Z:CC0-1.0
+M:2/2
+L:1/8
+Q:1/4=120
+K:C
+V:RH clef=treble
+V:RH
+D ^D | E c- c E c2 E c- | c4- c c d ^d | e c d e- e B d2 |
+c6 D ^D | E c- c E c2 E c- | c4- c2 A G | ^F A c e- e d c A |
+d6 D ^D | E c- c E c2 E c- | c4- c c d ^d | e c d e- e B d2 |
+c6 c d | e c d e- e c d c | e c d e- e c d c | e c d e- e B d2 |
+c4 z E F ^F | G2 A G- G E F ^F | G2 A G- G E C G, |
+A, B, C D E D C D | G,4- G, E F ^F | G2 A G- G E F ^F | G2 A G- G G A ^A |
+B B- B B- B A ^F D | G4- G e f ^f | g2 a g- g e f ^f | g2 a g- g e c G |
+A B c d e d c d | c4- c G ^F G | c2 A c- c A c A | G c e g- g e c G |
+A2 c2 e d- d c- | c4 z2 |]
+
+X:17
+T:Jelly Roll Blues
+R:jelly-roll-blues
+R:swing
+S:Jelly Roll Morton (died 1941); published 1915; its last strain; an open score file from the PDMX dataset (Qmdy8ab56NWmGZfDpDxhZWMK9UvsdtJmRDesastEH9SR2a)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=120
+K:Eb
+V:RH clef=treble
+V:RH
+z B ^F G- G B G2 | z =B ^F G- G B G2 | z f e G- G f e2 | z f e G- G f e2 |
+z f e A- A f e2 | z e c =A _G E C z | z G B ^F G !>!d3 | z G B ^F G !>!d3 |
+z c B D- D c B2 | z2 ^F G E =F3 | E B =A B c B c ^c | d2 B A- A2 z2 |]

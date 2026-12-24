@@ -1,7 +1,7 @@
-// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9.
+// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9, ft_1_89.AC10.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openAdminPage, openGame, openPiece, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openAdminPage, openGame, openPiece, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** A simulated piano behind the browser's own Web MIDI: what it is sent, keys to press on it, and whether it sends notes back. */
 interface FakePiano {
@@ -249,6 +249,56 @@ test('ft_1_89.AC9 on a short piano the notes it lacks are marked and played on t
     await play(page, midi + 12);
     await expect.poll(async () => (await practice()).at).toBe(i + 1);
   }
+  expectNoErrors(errors);
+});
+
+/** A microphone that hears nothing. */
+const silentMicrophone = (page: Page) => page.addInitScript(() => {
+  navigator.mediaDevices.getUserMedia = () => Promise.resolve(new AudioContext().createMediaStreamDestination().stream);
+});
+const microphone = (page: Page) => page.evaluate(() => {
+  const context = window.__game.registry.get('context') as { microphone: { state(): string }; adminSettings: { keyboard: string } };
+  return `${context.microphone.state()} ${context.adminSettings.keyboard}`;
+});
+
+test('ft_1_89.AC10 a piano set up by its cable turns the microphone off, so no key is heard twice', async ({ page }) => {
+  await attachPiano(page, 'Some Synth', { echo: true });
+  await silentMicrophone(page);
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await openAdminPage(page);
+  await answer(page, 'Keyboard: by USB cable', 'admin');
+  await expect.poll(() => microphone(page)).toBe('on acoustic');
+  await answer(page, 'Set up the piano', 'admin');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 21);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 108);
+  await answer(page, 'No');
+  await expect.poll(() => step(page)).toBe('review');
+  await answer(page, 'Save');
+  await waitForScene(page, 'admin');
+  expect(await microphone(page)).toBe('off ez-220');
+  expectNoErrors(errors);
+});
+
+test('ft_1_89.AC10 a cable put back while the microphone is tried ends the try and goes on where it was', async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  await silentMicrophone(page);
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await openAdminPage(page);
+  await answer(page, 'Set up the piano', 'admin');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 36);
+  await expect.poll(() => step(page)).toBe('high');
+  await plug(page, false);
+  await expect.poll(() => step(page)).toBe('none');
+  await clickButton(page, 'pianoSetup', await sceneButton(page, 'pianoSetup', 'No cable: use the microphone'));
+  await expect.poll(() => microphone(page)).toBe('on ez-220');
+  await plug(page, true);
+  await expect.poll(() => step(page)).toBe('high');
+  expect(await microphone(page)).toBe('off ez-220');
+  await clickToolbar(page, 'back');
+  await expect.poll(() => step(page)).toBe('low');
   expectNoErrors(errors);
 });
 

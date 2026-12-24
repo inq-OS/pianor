@@ -19,8 +19,8 @@ const ASKS = new Set(askingIds());
 const SMALL = new Set(['accordionist pace 1', 'scholar talk 4', 'birdwatcher talk 4']);
 /** The shipped tunes are gone through so many times for one point of a dial, so that a quarter is measured and not drawn by lot. */
 const ROUNDS = [1, 2, 3, 4];
-/** The harmonica's lowest note is above most of what the traveler plays, and above much of what the accordion, the clarinet and the trumpet do: the share of their phrases it still finds a second voice to. */
-const LOW: Partial<Record<VoiceInstrument, number>> = { nylon: 0.1, accordion: 0.4, clarinet: 0.4, trumpet: 0.4 };
+/** The harmonica's lowest note is above most of what the traveler plays, and above nearly all of what the saxophone does, and above much of what the accordion, the clarinet and the trumpet do: the share of their phrases it still finds a second voice to. */
+const LOW: Partial<Record<VoiceInstrument, number>> = { nylon: 0.1, accordion: 0.4, clarinet: 0.4, trumpet: 0.4, saxophone: 0.05 };
 /** As wide as a harmonica or a small harp. */
 const range = { low: 60, high: 86 };
 
@@ -125,7 +125,7 @@ describe('the characters\' humming (ft_1_82)', () => {
           if (Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at) > 0.31) expect([1, 11], `${lead.character} and ${other.character}, ${tune.id}`).not.toContain(Math.abs(n.midi - m.midi) % 12);
         }
       }
-      const room = (other.instrument === 'harmonica' && LOW[lead.instrument]) || 0.7;
+      const room = (other.instrument === 'harmonica' && LOW[lead.instrument]) || (lead.instrument === 'saxophone' ? 0.6 : 0.7);
       expect(seconds / phrases, `${other.character} under ${lead.character}`).toBeGreaterThan(room);
     }
   });

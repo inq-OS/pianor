@@ -115,6 +115,8 @@ describe('every character keeps the character rules (content/characters)', () =>
     for (const { character, tunes } of voices.filter((v) => v.tunes !== undefined)) {
       const { sayings } = loadHumming(tunes!);
       expect(Object.keys(sayings.titles ?? {}).sort()).toEqual([...new Set(sayings.lines.map((l) => l.tune))].sort());
+      // a voice made ready before its character comes to the island: nobody can ask it yet, and the lines are asked for the day it comes
+      if (!wanderers.includes(character) && !characters.some((c) => c.id === character)) continue;
       const recalls = conversations.get(characters.find((c) => c.id === character)?.conversation ?? '')?.recalls;
       const keys = wanderers.includes(character) ? ['wanderer.hummed', 'wanderer.hummedBook', 'wanderer.hummedYours'] : [...recalls?.hummed ?? [], ...recalls?.hummedBook ?? [], ...recalls?.hummedYours ?? []];
       expect(keys.length, character).toBeGreaterThanOrEqual(3);
