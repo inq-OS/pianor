@@ -235,4 +235,31 @@ test.describe('backing tracks (ft_1_81)', () => {
     await expect.poll(practice).toMatchObject({ begins, click: true, band: false });
     expectNoErrors(errors);
   });
+
+  test('ft_1_81.AC15 the band plays the last bar out after a pass is over, and the band\'s switch still silences it', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Jingle Bells');
+    await pickChoice(page, 'practice', 'Beat', 'Band');
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').playSession.transport !== null)).toBe(true);
+    await waitForScene(page, 'practice');
+    interface Practice { starts: number; band: { laps: { next: number; score: unknown[]; time: { endMs: number } }[] } | null }
+    const practice = () => page.evaluate(() => {
+      const { starts, band } = window.__game.scene.getScene('practice') as unknown as Practice;
+      const now = (window.__game.registry.get('context').audio as { clock: { nowMs(): number } }).clock.nowMs();
+      return { starts, band: band !== null, left: (band?.laps.at(-1)?.time.endMs ?? now) - now };
+    });
+    // nothing is played after the key that starts the count, so the pass is over as soon as its last note is missed
+    const { starts } = await practice();
+    await page.evaluate(() => {
+      window.__virtualDevice!.press(64, 80);
+      window.__virtualDevice!.release(64);
+    });
+    await expect.poll(async () => (await practice()).starts, { timeout: 60_000, intervals: [50] }).toBe(starts + 1);
+    const over = await practice();
+    expect(over.band).toBe(true);
+    expect(over.left).toBeGreaterThan(500);
+    await pickChoice(page, 'practice', 'Beat', 'Band');
+    await expect.poll(async () => (await practice()).band).toBe(false);
+    expectNoErrors(errors);
+  });
 });

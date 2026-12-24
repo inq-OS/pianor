@@ -367,7 +367,9 @@ export interface PracticeData {
    * A section's next lap wraps on without a pause: at clock time `atMs` its first bar begins (Tempo mode: no count-in),
    * and the click or the band that was running keeps running.
    */
-  wrap?: { atMs: number; keys: readonly NoteEvent[]; band?: BandPlayer | null };
+  wrap?: { atMs: number; keys: readonly NoteEvent[] };
+  /** The band that still plays as the screen starts again: into the next lap, or the last bars of a pass that is over (ft_1_81 rule 16). */
+  bandPlaying?: BandPlayer | null;
   /** The pass before ran to its end with no note played right (core_01 rule 22): five empty stars and ↻ over bar 1 show it, once, and nothing is scored. */
   emptyPass?: boolean;
   /** A section's tempo ramp (core_03.AC5) and the laps counted towards its next step. Not saved: it lasts while the piece is open. */
@@ -778,7 +780,7 @@ export class PracticeScene extends PixelScene {
     // the summary is said once, not again after a later restart
     // the wrap, the step-up note and the summary belong to this start only: a later restart (a tempo change, Whole
     // piece) must not wrap on from an old time or say them again
-    this.takeWrap(data.wrap ?? null);
+    this.takeWrap(data);
     // a restart between learning runs: the piece was open already, so it never asks to go on (ft_1_32.AC16)
     this.startData = { ...data, ...(data.learnNext ? { resumeAsked: true } : {}) };
     // the Tempo layer sat down once on this visit: no restart sits down again (ft_1_35 rules 10, 14)
@@ -793,6 +795,7 @@ export class PracticeScene extends PixelScene {
     delete this.startData.passScore;
     delete this.startData.emptyPass;
     delete this.startData.wrap;
+    delete this.startData.bandPlaying;
     delete this.startData.rampedUp;
     delete this.startData.reset;
     delete this.startData.waitForStart;
@@ -802,11 +805,11 @@ export class PracticeScene extends PixelScene {
     delete this.startData.listen;
   }
 
-  private takeWrap(wrap: PracticeData['wrap'] | null): void {
-    this.wrap = wrap;
+  private takeWrap({ wrap, bandPlaying = null }: PracticeData): void {
+    this.wrap = wrap ?? null;
     this.wrapKeys = [];
-    // the band goes on, and gets this lap's notes once the clock is there
-    this.band = wrap?.band ?? null;
+    // the band goes on, and gets this lap's notes once the clock runs
+    this.band = bandPlaying;
     this.bandLaid = false;
   }
 
@@ -2275,7 +2278,7 @@ export class PracticeScene extends PixelScene {
       // over to its first bar at once, on the beat, and the click keeps ticking. One hand alone is practice too
       // (ft_0_15 rule 6): only both hands play the piece. `AX-3 provisional:` no XP or score for one hand
       // `keys` goes on filling until the scene has started again: the keys pressed meanwhile are the next lap's
-      const wrap = { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), this.transport?.endMs ?? null), keys: this.playSession.controller.keysAfterEnd, band: this.band };
+      const wrap = { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), this.transport?.endMs ?? null), keys: this.playSession.controller.keysAfterEnd };
       this.wrapping = true;
       const base = this.chart.tempoMap[0]!.bpm;
       const clean = cleanLap(result);
@@ -2315,7 +2318,7 @@ export class PracticeScene extends PixelScene {
         return;
       }
       restartScene(this, {
-        ...this.startData, ...this.carry(), lap, wrap, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
+        ...this.startData, ...this.carry(), lap, wrap, bandPlaying: this.band, percent: ramp.percent, rampLaps: ramp.laps, rampedUp: ramp.percent > this.percent, sectionLog,
         lapStreak: streakAfterLap(this.lapStreak, clean),
         ...(mission && progress ? { snippet: { ...mission, progress } } : {}),
         ...(asked ? { helper: { ...asked, clean: made } } : {}),
@@ -2333,7 +2336,7 @@ export class PracticeScene extends PixelScene {
     }
     // the clock ran to the end with no note played right: no pass, nothing saved or scored, the piece starts again
     if (!playedToTheEnd(result)) {
-      restartScene(this, { ...this.startData, ...this.carry(), emptyPass: true });
+      restartScene(this, { ...this.startData, ...this.carry(), emptyPass: true, bandPlaying: this.band });
       return;
     }
     // The piece loops (ft_1_12.AC3): the pass is saved (XP as before; ft_1_13 moves it to the piece), its score shows past
@@ -2361,7 +2364,7 @@ export class PracticeScene extends PixelScene {
           void this.barsSaved.then(() => { if (this.scene.isActive()) this.heardBack(checkup); });
           return;
         }
-        restartScene(this, { ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore });
+        restartScene(this, { ...this.startData, ...this.carry(), passes: outcome ? [...this.passes, outcome] : this.passes, lap, lastResult: result, passScore, bandPlaying: this.band });
       });
     });
   }
