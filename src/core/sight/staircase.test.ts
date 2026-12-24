@@ -16,7 +16,10 @@ describe('the First sight staircase', () => {
     expect(nextFrame(eight, at(eight, [1, 1, 1]), blues, MAX_LEVEL).frame).toEqual({ ...eight, bars: 12, climb: 2 });
     expect(nextFrame(eight, at(eight, [1, 1, 1]), rulesFor(rules, 'style-cool'), MAX_LEVEL).frame.bars).toBe(8);
     expect(heldFrame({ ...eight, bars: 12 }, blues).bars).toBe(12);
-    expect(heldFrame({ ...eight, bars: 12 }, rulesFor(rules, 'any')).bars).toBe(8);
+    const cut = heldFrame({ ...eight, bars: 12, climb: 2 }, rulesFor(rules, 'any'));
+    expect(cut).toEqual(eight);
+    expect(nextFrame(cut, at(cut, [1, 1, 1]), rules, MAX_LEVEL).frame).toEqual({ level: 7, bars: 8, bpm: 60, climb: 0 });
+    expect(nextFrame(cut, at(cut, [1, 1, 1]), blues, MAX_LEVEL).frame).toEqual({ ...eight, bars: 12, climb: 2 });
   });
 
   it('starts at the frame of the rules', () => {

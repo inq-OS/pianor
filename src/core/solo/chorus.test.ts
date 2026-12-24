@@ -170,6 +170,12 @@ describe('a blues', () => {
     }
   });
 
+  it('ft_1_58.AC17 mostly comes home at the end of its twelve bars, and seldom runs in eighths for two bars on end', () => {
+    const full = (t: (typeof twelve)[number], bar: number) => inBar(t.notes, bar).length >= 8;
+    expect(twelve.filter((t) => over(t.notes!.at(-1)!.midi, t.home) === 0).length).toBeGreaterThan(twelve.length * 0.55);
+    expect(twelve.filter((t) => t.chords.some((_, i) => i > 0 && full(t, i) && full(t, i - 1))).length).toBeLessThan(twelve.length * 0.05);
+  });
+
   it('ft_1_58.AC17 brings some long notes in ahead of the beat after a rest, and none where the student reads no ties', () => {
     const pushed = (notes: (typeof blues)[number]['notes']) => notes!.filter((n, i) => i > 0 && n.tick % BAR === BAR - PPQ / 2 && n.dur > PPQ && n.tick - notes![i - 1]!.tick - notes![i - 1]!.dur > 0).length;
     expect(blues.filter((t) => pushed(t.notes) > 0).length).toBeGreaterThan(blues.length / 10);
