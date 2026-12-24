@@ -73,7 +73,7 @@ describe('the characters\' humming (ft_1_82)', () => {
     }
   });
 
-  it('ft_1_82.AC4 every dial is heard over its whole range in every voice: each quarter of the way moves what it names', () => {
+  it.each(voiceIds())('ft_1_82.AC4 every dial is heard over its whole range in the voice of %s: each quarter of the way moves what it names', (id) => {
     const mean = (all: readonly number[]) => all.reduce((a, b) => a + b, 0) / all.length;
     // how much a quarter more of a dial must add at least; the pace and the talk by their ratio
     const heardAs: Record<Dial, [(all: readonly Figure[]) => number, number]> = {
@@ -83,21 +83,19 @@ describe('the characters\' humming (ft_1_82)', () => {
       high: [(all) => mean(all.flatMap((f) => f.notes.map((n) => n.midi))), 0.5],
       wander: [(all) => all.filter((f) => f.way !== 'whole').length / all.length, 0.05],
     };
-    for (const id of voiceIds()) {
-      // without the strings' picking, so that only the tune is measured
-      const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: false, seconds: 7, moment: { alone: true } };
-      for (const dial of DIALS) {
-        const [measure, step] = heardAs[dial];
-        const at = [0, 0.25, 0.5, 0.75, 1].map((value) => measure(tunes.flatMap((tune) => tune.chords.flatMap((chord, i) => {
-          const figure = makeFigure({ ...humming, manner: { ...humming.manner, [dial]: value }, chord, chords: tune.chords, heard: [] }, new Random(`${tune.id} ${i}`));
-          return figure ? [figure] : [];
-        }))));
-        const all = `${id} ${dial}: ${at.map((y) => y.toFixed(2)).join(' ')}`;
-        at.slice(1).forEach((x, i) => {
-          if (!SMALL.has(`${id} ${dial} ${i + 1}`)) expect.soft(x - at[i]!, all).toBeGreaterThan(step);
-        });
-        at.slice(2).forEach((x, i) => expect.soft(x - at[i]!, all).toBeGreaterThan(2 * step));
-      }
+    // without the strings' picking, so that only the tune is measured
+    const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: false, seconds: 7, moment: { alone: true } };
+    for (const dial of DIALS) {
+      const [measure, step] = heardAs[dial];
+      const at = [0, 0.25, 0.5, 0.75, 1].map((value) => measure(tunes.flatMap((tune) => tune.chords.flatMap((chord, i) => {
+        const figure = makeFigure({ ...humming, manner: { ...humming.manner, [dial]: value }, chord, chords: tune.chords, heard: [] }, new Random(`${tune.id} ${i}`));
+        return figure ? [figure] : [];
+      }))));
+      const all = `${id} ${dial}: ${at.map((y) => y.toFixed(2)).join(' ')}`;
+      at.slice(1).forEach((x, i) => {
+        if (!SMALL.has(`${id} ${dial} ${i + 1}`)) expect.soft(x - at[i]!, all).toBeGreaterThan(step);
+      });
+      at.slice(2).forEach((x, i) => expect.soft(x - at[i]!, all).toBeGreaterThan(2 * step));
     }
   });
 });
