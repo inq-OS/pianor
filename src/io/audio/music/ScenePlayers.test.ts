@@ -24,4 +24,22 @@ describe('the players of the voices (ft_1_41)', () => {
     expect(plain!.detune.calls).toEqual([]);
     expect(plain!.playbackRate.value).toBe(1);
   });
+
+  it('ft_1_24.AC12 tells whose figure sounds now: nobody before it, after it, while the voices are silent, or once they stop', async () => {
+    const context = new FakeContext();
+    const players = new ScenePlayers(context as unknown as BaseAudioContext, new FakeNode() as unknown as AudioNode, () => Promise.resolve(new ArrayBuffer(8)), mulberry32(1));
+    await players.load('nylon');
+    const note = { length: 1, level: 0.4, slur: false, midi: 60, slide: 0 };
+    players.play({ character: 'traveller', instrument: 'nylon', notes: [{ ...note, at: 1 }, { ...note, at: 2 }] });
+    players.play({ character: 'puuvaim', instrument: 'nylon', notes: [{ ...note, at: 4 }] });
+    const at = (time: number) => { context.currentTime = time; return players.sounding; };
+    expect([0.5, 1, 2.5, 3.5, 4.5, 6].map(at)).toEqual([null, 'traveller', 'traveller', null, 'puuvaim', null]);
+    context.currentTime = 4.5;
+    players.hush(true);
+    expect(players.sounding).toBeNull();
+    players.hush(false);
+    expect(players.sounding).toBe('puuvaim');
+    players.stop(0.1);
+    expect(players.sounding).toBeNull();
+  });
 });

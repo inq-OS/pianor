@@ -1,9 +1,8 @@
 import { appConfig } from './appConfig';
 import tunesJson from '../content/music/tunes.json';
-import voicesJson from '../content/music/voices.json';
 import { tunesFileSchema } from './core/sound/music';
-import { voicesFileSchema } from './core/sound/sceneVoices';
-import { shippedHum } from './game/humming';
+import { SCENE_VOICES, shippedHum } from './game/humming';
+import type { Nature } from './core/character/nature';
 import { createAudio } from './io/audio/createAudio';
 import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
@@ -14,6 +13,9 @@ import { MidiTimingLog } from './core/timing/midiLog';
 import { midiKeyTime } from './core/transport/latency';
 import { loudnessOf, type KeyboardModel, type VelocityRange } from './core/velocity/velocity';
 
+/** How long the piano's samples wait for the browser to open MIDI, in ms: the keyboard may make them needless. */
+const MIDI_WAIT_MS = 1500;
+
 export interface SoundAndInputOptions {
   /** Load no piano samples until `audio.piano.setSound` gives this computer's sound (the game, from its admin settings). */
   waitForSound?: boolean;
@@ -22,10 +24,13 @@ export interface SoundAndInputOptions {
 /**
  * Composition root for sound and input, shared by the game and the dev pages: one audio system and one set of
  * keyboards (on-screen, computer and real or virtual MIDI), with the piano sounding for what is played. The piano plays
- * on the attached keyboard when this computer's sound is `keyboard` (ft_0_07.AC4), else on the browser's samples.
+ * on the attached keyboard when this computer's sound is `keyboard` (ft_0_07.AC4) or it is
+ * one the game knows to sound (`auto`, AC6), and the metronome's click with it (AC7), else on the browser's samples.
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
-  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: voicesFileSchema.parse(voicesJson).voices, hum: shippedHum() });
+  // the dials the admin turned for a character (ft_1_50): none until the game has read them
+  const natures: { of: (character: string) => Nature | undefined } = { of: () => undefined };
+  const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => natures.of(character)) });
   system.unlock(window);
   const { clock } = system;
   // the MIDI timing log (ft_Y_27): off until the game reads the admin setting; off, a message costs one test
@@ -44,13 +49,17 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
     // an acoustic piano (ft_Y_25): heard through the microphone into the game's own audio context, on its clock
     microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate },
   });
-  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ songNowMs: () => clock.nowMs() }), { waitForSound: options.waitForSound ?? false });
+  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime: (songMs) => clock.toDomTime(songMs) }), { waitForSound: options.waitForSound ?? false });
+  system.metronome.keyboardClick = (accent, atMs) => piano.click(accent, atMs);
+  const waited = setTimeout(() => piano.stopWaiting(), MIDI_WAIT_MS);
   void inputs.ready.then(() => {
-    const follow = () => piano.attachKeyboard(inputs.keyboardOutput(), inputs.keyboardProfile());
+    clearTimeout(waited);
+    // the virtual keyboard makes no sound of its own, so nothing goes to it by itself: only when the admin page says `keyboard`
+    const follow = () => piano.attachKeyboard(inputs.keyboardOutput(), virtual ? { ...inputs.keyboardProfile(), autoSound: false } : inputs.keyboardProfile());
     follow();
     inputs.onKeyboardChange(follow);
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs, midiLog, touch };
+  return { audio, inputs, midiLog, touch, natures };
 }

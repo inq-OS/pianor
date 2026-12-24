@@ -31,15 +31,19 @@ export interface ColourRowLayout {
   readonly right: number;
 }
 
+/** The page that holds `focus` (or the last dot): its first dot, how many it has, and how many places it is laid out for. */
+export function rowPage(dots: number, focus: number): { first: number; count: number; shown: number } {
+  const per = ROW_LAYOUT.perPage;
+  const first = Math.floor(Math.max(0, Math.min(dots - 1, focus)) / per) * per;
+  return { first, count: Math.max(0, Math.min(per, dots - first)), shown: Math.min(per, Math.max(1, dots)) };
+}
+
 /** The page of `dots` that holds `focus` (the awaited dot, or the last one when every dot is played), laid out in `area`. */
 export function colourRowLayout(dots: number, focus: number, area: { x: number; y: number; width: number; height: number }): ColourRowLayout {
   const per = ROW_LAYOUT.perPage;
-  const at = Math.max(0, Math.min(dots - 1, focus));
-  const first = Math.floor(at / per) * per;
-  const count = Math.max(0, Math.min(per, dots - first));
+  const { first, count, shown } = rowPage(dots, focus);
   const cell = area.width / Math.min(per, Math.max(1, dots));
   const radius = Math.max(4, Math.min((cell * ROW_LAYOUT.dotOfCell) / 2, (area.height * ROW_LAYOUT.dotOfHeight) / 2));
-  const shown = Math.min(per, Math.max(1, dots));
   const left = area.x + (area.width - cell * shown) / 2;
   const lineY = area.y + area.height * 0.42;
   return {
