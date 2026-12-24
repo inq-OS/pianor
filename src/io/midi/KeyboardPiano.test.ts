@@ -65,6 +65,15 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
     expect(out.sent).toHaveLength(2);
   });
 
+  it('ft_0_07.AC4 releases a note sent ahead of its time at that time, not before it, so it cannot hang', () => {
+    const { piano, out } = setup(1000, 50_000);
+    piano.noteOn(60, 80, 1030);
+    piano.noteOn(64, 80, 990);
+    out.sent.length = 0;
+    piano.allNotesOff();
+    expect(out.sent.slice(0, 2)).toEqual([{ data: [0x81, 60, 0], at: 50_030 }, { data: [0x81, 64, 0], at: undefined }]);
+  });
+
   it('ft_0_07.AC4 survives a send to a keyboard pulled out mid-note', () => {
     const { piano, out } = setup();
     out.broken = true;

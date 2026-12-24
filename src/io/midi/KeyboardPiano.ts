@@ -35,8 +35,8 @@ export class KeyboardPiano {
   private output: NoteOutput | null = null;
   private channel = EZ220_PROFILE.soundChannel;
   private volume = 1;
-  /** Notes started and not yet released, so a stop or an unplug can release them. */
-  private readonly sounding = new Set<number>();
+  /** Notes started and not yet released, so a stop or an unplug can release them, each with the timestamp it was sent for when that lay ahead. */
+  private readonly sounding = new Map<number, number | undefined>();
   private readonly domNowMs: () => number;
 
   constructor(private readonly options: KeyboardPianoOptions) {
@@ -69,8 +69,9 @@ export class KeyboardPiano {
 
   noteOn(midi: number, velocity: number, atMs?: number): void {
     if (!this.output) return;
-    this.sounding.add(midi);
-    this.send([NOTE_ON | this.channel, midi, Math.min(MIDI_MAX, Math.max(1, Math.round(velocity)))], this.domTime(atMs));
+    const at = this.domTime(atMs);
+    this.sounding.set(midi, at);
+    this.send([NOTE_ON | this.channel, midi, Math.min(MIDI_MAX, Math.max(1, Math.round(velocity)))], at);
   }
 
   noteOff(midi: number, atMs?: number): void {
@@ -81,7 +82,9 @@ export class KeyboardPiano {
 
   allNotesOff(): void {
     if (!this.output) return;
-    for (const midi of this.sounding) this.send([NOTE_OFF | this.channel, midi, 0]);
+    // a note sent ahead of its time cannot be taken back: its release goes to the same moment, or it would sound on for ever
+    const now = this.domNowMs();
+    for (const [midi, at] of this.sounding) this.send([NOTE_OFF | this.channel, midi, 0], at !== undefined && at > now ? at : undefined);
     this.sounding.clear();
     this.send([CONTROL | this.channel, CC_ALL_NOTES_OFF, 0]);
   }

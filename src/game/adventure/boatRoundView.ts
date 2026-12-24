@@ -82,6 +82,8 @@ export class BoatRoundView {
   /** Notes right at the first key: of the page alone, and of the round now. */
   private alone = 0;
   private inRound = 0;
+  /** The most of either before Kiur came to the door and it was begun again: those are paid too, once. */
+  private readonly before = { alone: 0, inRound: 0 };
   private wrong = 0;
   private readonly amiss = new Set<number>();
   private lap = 0;
@@ -161,6 +163,8 @@ export class BoatRoundView {
   hold(): void {
     if (this.done || this.phase === 'over') return;
     this.held = true;
+    this.before.alone = Math.max(this.before.alone, this.alone);
+    this.before.inRound = Math.max(this.before.inRound, this.inRound);
     this.halt();
     this.handlers.playing(false);
   }
@@ -308,11 +312,13 @@ export class BoatRoundView {
   private goAlong(): void {
     const { transport, voice, controller } = this, { piano, clock } = this.input.devices;
     if (!transport || !voice || !controller || !transport.started) return;
-    controller.advance(clock.keysUntilMs());
+    // kept waiting only once every key pressed until then was heard: the keys come a little after the clock
+    const heard = clock.keysUntilMs(), kept = this.state?.awaiting[0];
+    if (kept !== undefined && controller.standsAt(heard) < heard) this.spoil(kept);
+    controller.advance(heard);
     const now = clock.nowMs(), stands = controller.standsAt(now), waits = this.input.step.clock === 'waits';
     const first = this.state?.awaiting[0], notes = this.playing!.notes;
     this.stands = first !== undefined && stands < now;
-    if (this.stands) this.spoil(first!);
     this.atTick = transport.tickAt(stands)!;
     const upTo = waits ? this.atTick : transport.tickAt(now + AHEAD_MS)!;
     for (const sound of voice.upTo(upTo, waits && first !== undefined ? notes[first]!.tick : null)) {
@@ -345,7 +351,7 @@ export class BoatRoundView {
     this.halt();
     this.clear();
     this.handlers.playing(false);
-    this.handlers.ended({ round: boatRoundOf(step, played, this.amiss, this.wrong, left), firstTry: this.alone + this.inRound });
+    this.handlers.ended({ round: boatRoundOf(step, played, this.amiss, this.wrong, left), firstTry: Math.max(this.before.alone, this.alone) + Math.max(this.before.inRound, this.inRound) });
   }
 
   private draw(): void {

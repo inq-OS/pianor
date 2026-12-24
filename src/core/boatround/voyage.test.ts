@@ -66,8 +66,15 @@ describe('the boat waits for the student (ft_1_86.AC3)', () => {
 
   it('plays on to its end once nobody is waited for', () => {
     const voice = new BoatVoice(notes);
-    expect(voice.upTo(1920, null)).toHaveLength(6);
+    expect([0, 480, 960, 1920].map((tick) => voice.upTo(tick, null).length)).toEqual([1, 2, 2, 1]);
     expect([voice.sounding, voice.over]).toEqual([false, true]);
+  });
+
+  it('leaves out what was over before it could sound when the clock jumps to a student who came in early', () => {
+    const voice = new BoatVoice(notes);
+    expect(voice.upTo(0, null)).toHaveLength(1);
+    expect(voice.upTo(1000, null)).toEqual([{ kind: 'off', midi: 48, tick: 480 }, { kind: 'on', midi: 52, tick: 960 }]);
+    expect(new BoatVoice(notes).upTo(1920, null)).toEqual([]);
   });
 });
 

@@ -135,7 +135,8 @@ export interface BoatSound { readonly kind: 'on' | 'off'; readonly midi: number;
 
 /**
  * The boat's notes as the round goes on. While the student is still looked for at `awaited`, nothing at or after that tick
- * sounds and what sounds is held, so the two always strike a note together and the harmony never runs ahead.
+ * sounds and what sounds is held, so the two always strike a note together and the harmony never runs ahead. A note that was
+ * over before it could sound (the student came in early and the clock jumped to them) is left out, never struck late in a heap.
  */
 export class BoatVoice {
   private readonly sounds: readonly BoatSound[];
@@ -151,7 +152,8 @@ export class BoatVoice {
   upTo(tick: number, awaited: number | null): BoatSound[] {
     const from = this.next;
     while (this.next < this.sounds.length && this.sounds[this.next]!.tick <= tick && (awaited === null || this.sounds[this.next]!.tick < awaited)) this.next += 1;
-    return this.sounds.slice(from, this.next);
+    const due = this.sounds.slice(from, this.next);
+    return due.filter((s, i) => (s.kind === 'on' ? !due.some((o, k) => k > i && o.kind === 'off' && o.midi === s.midi) : !due.some((o, k) => k < i && o.kind === 'on' && o.midi === s.midi)));
   }
 
   /** Whether its first note was struck. */
