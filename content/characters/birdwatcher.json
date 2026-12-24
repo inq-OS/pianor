@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "birdwatcher",
+  "kind": "visitor",
+  "name": { "kind": "generic", "name": "character.birdwatcher.name" },
+  "styles": ["folk"],
+  "musicTie": "character.birdwatcher.music",
+  "actor": "birdwatcher",
+  "conversation": "birdwatcher",
+  "phrases": { "1": ["birdwatcher-1"] },
+  "prizes": ["blue-eggshell"],
+  "lessons": ["talk.birdwatcher.who"],
+  "meet": { "practiceMinutes": 90, "cooldownCleanPlays": 3 },
+  "scenes": ["knoll", "crossroads", "plaza"],
+  "likes": { "nature": 6, "water": 4 },
+  "habits": [{ "when": { "winds": [3] }, "likes": { "nature": 1, "water": 0, "village": 8 } }],
+  "places": { "knoll": "left-of-the-fire", "crossroads": "spot-5", "plaza": "by-the-bed" }
+}

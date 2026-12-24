@@ -449,6 +449,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'brass-button': brassButton,
   'pearl-button': pearlButton,
   'pencil-stub': pencilStub,
+  'blue-eggshell': blueEggshell,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -467,6 +468,19 @@ function glassBead(): Bitmap {
 function pearlButton(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 21 }, { x: 12, y: 12 }, C.orangeDark, (u, v) => (Math.hypot(u, v) > 0.8 ? (u + v < -0.3 ? C.goldLight : C.gold) : u + v < -0.75 ? C.white : u - v > 0.65 ? C.pinkLight : v - u > 0.65 ? C.blueLight : C.moonLight));
+  return out;
+}
+
+/** Half of a hatched egg (`blue-eggshell`), the birdwatcher's find: light blue with brown specks, its broken rim jagged and the dark inside showing. */
+function blueEggshell(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 20 }, { x: 13, y: 13 }, C.blueDark, (u, v) => (u + v < -0.5 ? C.white : u + v > 0.75 ? C.blue : C.blueLight));
+  for (let x = 0; x < out.width; x++) {
+    const rim = 17 + [0, 2, 4, 2, 1, 3][x % 6]!;
+    for (let y = 0; y < rim; y++) out.pixels[y * out.width + x] = C.clear;
+    if (x >= 17 && x <= 39) for (let y = rim; y < rim + 2; y++) out.pixels[y * out.width + x] = C.moonLight;
+  }
+  for (const [x, y] of [[22, 25], [27, 28], [33, 25], [30, 23], [24, 29], [35, 27]] as const) out.pixels[y * out.width + x] = C.brown;
   return out;
 }
 

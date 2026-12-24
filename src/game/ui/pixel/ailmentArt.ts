@@ -100,8 +100,8 @@ function rise(pen: Pen, top: (x: number) => number): void {
   for (let x = 0; x < PICTURE.w; x++) for (let y = Math.round(top(x)); y < PICTURE.h; y++) pen(x, y, y === Math.round(top(x)) ? C.leafLight : C.leaf);
 }
 
-/** What a character asks its rounds for: what ails it, or the `net` a musician of the band hauls to a beat (ft_1_83). */
-export type AskPicture = AilmentPicture | 'net';
+/** What a character asks its rounds for: what ails it, or for a musician of the band (ft_1_83) the `net` hauled to a beat, or the bird whose `call` is to be found. */
+export type AskPicture = AilmentPicture | 'net' | 'call';
 
 /** A rope down from the boat's rim into the water at `depth`, and the net that hangs on it, `fish` in it. */
 function net(pen: Pen, depth: number, fish: boolean): void {
@@ -115,6 +115,20 @@ function net(pen: Pen, depth: number, fish: boolean): void {
     pen(x + 4, depth + y - 1, C.silverDark);
     pen(x + 4, depth + y + 1, C.silverDark);
   }
+}
+
+/** A small bird on a twig, looking left; its beak open or shut. */
+function bird(pen: Pen, x: number, y: number, sings: boolean): void {
+  limb(pen, [0, y + 8], [35, y + 5], 2);
+  for (let i = 0; i < 9; i++) for (const d of [0, 1]) pen(x + 5 + i, y + 2 + Math.floor(i / 2) + d, C.umberDark);
+  blob(pen, x + 1, y + 2, 6, 4.4, C.buffLight, C.brown);
+  blob(pen, x - 4, y - 3, 3.4, 3.2, C.buffLight, C.brown);
+  pen(x - 5, y - 4, C.ink);
+  for (let i = 0; i < 3; i++) {
+    pen(x - 8 - i, y - 3 - (sings ? i : 0), C.goldDark);
+    if (sings) pen(x - 8 - i, y - 2 + i, C.goldDark);
+  }
+  for (const leg of [0, 3]) pen(x + leg, y + 7, C.umberDark);
 }
 
 const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
@@ -156,6 +170,8 @@ const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
     waves(pen, C.silver, (x) => 17 - 7 * Math.sin(((x - 6) / 24) * 2 * Math.PI));
     boat(pen, 6, 9, -0.55);
   },
+  // the bird silent, and nothing to be heard
+  call: (pen) => bird(pen, 21, 12, false),
   // the net deep under the boat
   net: (pen) => net(pen, 16, false),
 };
@@ -195,6 +211,11 @@ const WELL: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   'rough-sea': (pen) => {
     waves(pen, C.blueLight, () => 17);
     boat(pen, 11, 14);
+  },
+  // the bird sings, and its call is on the air
+  call: (pen) => {
+    bird(pen, 24, 12, true);
+    notes(pen, [[1, 10], [7, 7]]);
   },
   // the net up, with fish in it
   net: (pen) => net(pen, 8, true),

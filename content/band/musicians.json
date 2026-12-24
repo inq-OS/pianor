@@ -3,6 +3,7 @@
   "musicians": [
     { "character": "fisherman", "instrument": "harmonica", "jobs": ["tune", "second"], "tune": "up-she-rises", "asks": "beat", "evening": "knoll" },
     { "character": "accordionist", "instrument": "accordion", "jobs": ["tune", "chords", "second"], "tune": "dear-augustin", "asks": "dance" },
-    { "character": "scholar", "instrument": "clarinet", "jobs": ["second", "tune"], "tune": "ode-to-joy", "asks": "sight" }
+    { "character": "scholar", "instrument": "clarinet", "jobs": ["second", "tune"], "tune": "ode-to-joy", "asks": "sight" },
+    { "character": "birdwatcher", "instrument": "flute", "jobs": ["tune", "second"], "tune": "aura-lee", "asks": "call" }
   ]
 }

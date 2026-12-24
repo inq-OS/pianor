@@ -35,7 +35,7 @@ describe('a power user changes the cast of a scene (ft_Y_20.AC9)', () => {
 
   it('ft_Y_20.AC9 one who never comes to a scene has no place in it, and a taken place with no other as near is full', () => {
     const there = scenePeople(docks, atDocks, characters, DEFAULT_WANDERER_RULES.wanderers);
-    expect(Object.fromEntries(castStates(docks, there, new Set(['fisherman'])))).toEqual({ fisherman: 'here', puuvaim: 'never', traveller: 'free', birdwatcher: 'free', fiddler: 'free', technician: 'free' });
+    expect(Object.fromEntries(castStates(docks, there, new Set(['fisherman'])))).toEqual({ fisherman: 'here', puuvaim: 'never', traveller: 'free', fiddler: 'free', technician: 'free' });
     const second: ScenePerson = { ...there.find((p) => p.id === 'fisherman')!, id: 'second' };
     expect(castStates(docks, [...there, second], new Set(['fisherman'])).get('second')).toBe('full');
     // the traveler's place is one of several as near, so a second visitor finds another

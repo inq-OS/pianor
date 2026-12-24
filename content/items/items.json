@@ -18,6 +18,7 @@
     { "id": "brass-button", "kind": "kept", "name": "item.brassButton", "picture": "brass-button" },
     { "id": "pearl-button", "kind": "kept", "name": "item.pearlButton", "picture": "pearl-button" },
     { "id": "pencil-stub", "kind": "kept", "name": "item.pencilStub", "picture": "pencil-stub" },
+    { "id": "blue-eggshell", "kind": "kept", "name": "item.blueEggshell", "picture": "blue-eggshell" },
     { "id": "road-compass", "kind": "kept", "name": "item.roadCompass" },
     { "id": "key-lamp", "kind": "kept", "name": "item.keyLamp" }
   ]

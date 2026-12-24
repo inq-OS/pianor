@@ -1,0 +1,48 @@
+{
+  "id": "birdwatcher-1",
+  "title": "Cuckoo, Cuckoo",
+  "titles": {
+    "et": "Kägu, kägu"
+  },
+  "level": 1,
+  "status": "draft",
+  "difficulty": 1,
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "The cuckoo calls",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Spring is near",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The cuckoo again",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "birdwatcher"
+  ],
+  "source": "Traditional, published 1819 by Franz Tschischka (died 1855) and Julius Max Schottky (died 1849), public domain; moved from B flat to C",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
