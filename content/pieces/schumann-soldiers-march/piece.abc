@@ -1,0 +1,27 @@
+X:259
+T:Soldiers' March
+M:2/4
+L:1/8
+Q:1/4=100
+K:G
+% Both hands march together, short and crisp, with rests between the steps.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f![!1!G!3!B]3/2 [Gc]/2 [Gd] z | [Ge] z [Gd] z | [!1!F!5!c] z [!2!G!4!B] z | [!1!F!3!A] z !2!G z |
+[!1!G!3!B]3/2 [Gc]/2 [Gd] z | [Ge] z [Gd] z | [!3!e!5!g] z [!2!d!4!f] z | [!1!^c!3!e] z !2!d z |
+!f![!1!G!3!B]3/2 [Gc]/2 [Gd] z | [Ge] z [Gd] z | [!1!F!5!c] z [!2!G!4!B] z | [!1!F!3!A] z !2!G z |
+[!1!G!3!B]3/2 [Gc]/2 [Gd] z | [Ge] z [Gd] z | [!3!e!5!g] z [!2!d!4!f] z | [!1!^c!3!e] z !2!d z |
+!1!D3/2 E/2 F2 | E2 D2 | [!1!F!5!e] z [!1!G!5!d] z | [!2!A!4!c] z [GB] z |
+[!1!D!3!F!5!A]3/2 E/2 F2 | E2 D2 | [!2!A!4!c] z [GB] z | [!1!F!3!A] z [!2!G!4!B] z |
+[!1!G!3!B]3/2 [Gc]/2 [Gd] z | [Ge] z [Gd] z | [!1!F!5!c] z [!2!G!4!B] z | [!1!F!3!A] z !2!G z |
+!1!C3/2 D/2 E2 | D2 C2 | D2 [!1!A!2!d!4!f] z | [!1!B!2!d!5!g] z3 |]
+V:LH
+!5!G,3/2 A,/2 B, z | !2!C z !3!B, z | A, z G, z | [!5!D,!1!C] z [!3!G,!1!B,] z |
+!5!G,3/2 A,/2 B, z | !2!C z !3!B, z | !2!^C z !1!D z | [!5!A,!1!G] z [!4!D!2!F] z |
+!5!G,3/2 A,/2 B, z | !2!C z !3!B, z | A, z G, z | [!5!D,!1!C] z [!3!G,!1!B,] z |
+!5!G,3/2 A,/2 B, z | !2!C z !3!B, z | !2!^C z !1!D z | [!5!A,!1!G] z [!4!D!2!F] z |
+!5!D,3/2 E,/2 F,2 | E,2 D,2 | !1!C z B, z | [!4!F,!1!D] z [!3!G,!1!D] z |
+!5!D,3/2 E,/2 F,2 | E,2 D,2 | [!4!F,!1!D] z [!3!G,!1!D] z | [!5!D,!1!D] z [!3!G,!1!D] z |
+!5!G,3/2 A,/2 B, z | !2!C z !3!B, z | A, z G, z | [!5!D,!1!C] z [!3!G,!1!B,] z |
+!5!C,3/2 D,/2 E,2 | D,2 C,2 | D,2 !1!D z | !2!G, z3 |]

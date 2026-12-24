@@ -1,0 +1,59 @@
+{
+  "id": "schumann-soldiers-march",
+  "title": "Soldiers' March",
+  "titles": {
+    "et": "Sõdurimarss"
+  },
+  "composer": "Robert Schumann",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "March",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "March again",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The other side",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "March home",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "two-four",
+    "chords",
+    "two-hands"
+  ],
+  "source": "Robert Schumann (1810-1856), Album für die Jugend Op. 68 (1848), No. 2, public domain; from an open score file of the PDMX dataset (CC0-1.0, QmShZjqEGhJ7ehVM5mcPQhHUwT9jRioyVeBKSp8TXw1NQN.mxl), every note compared with a second typesetting from the Peters edition, all alike; the last repeat left out, the tempo ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
