@@ -47,6 +47,38 @@ export function joinRuns(runs: RunRecord[], shards: number): { whole: boolean; f
   };
 }
 
+/**
+ * The failed tests to play again, new ones first: also those that were red only now and then or never asked, because a merge
+ * may have broken one for good since, and no pull request is held for a test on the list.
+ */
+export function toAsk(failed: TestRecord[], before: MainState | null, most: number): TestRecord[] {
+  const known = new Map((before?.red ?? []).map((t) => [testKey(t), t.kind]));
+  const isNew = (t: TestRecord): boolean => !known.has(testKey(t));
+  return [...failed.filter(isNew), ...failed.filter((t) => !isNew(t) && known.get(testKey(t)) !== 'always')].slice(0, most);
+}
+
+/** What the replay says of each failed test; `again` is null when it did not happen, and then nothing is known of any. */
+export function redKinds(asked: TestRecord[], again: TestRecord[] | null): (t: TestRecord) => RedTest['kind'] {
+  const failed = new Set((again ?? []).filter((t) => t.status === 'failed').map(testKey));
+  const passed = new Set((again ?? []).filter((t) => t.status === 'passed').map(testKey));
+  return (t) => {
+    if (!asked.includes(t)) return 'not asked';
+    if (passed.has(testKey(t))) return 'sometimes';
+    return failed.has(testKey(t)) ? 'always' : 'not asked';
+  };
+}
+
+/**
+ * How a red test stands in the new list. One listed before keeps its entry, with the merges it may come from, unless it was
+ * red only now and then and is steadily red now: that is a new fault, with the merges `turns` left for it.
+ */
+export function redEntry(t: TestRecord, kind: RedTest['kind'], known: RedTest | undefined, turns: Merge[] | undefined, merges: Merge[]): RedTest {
+  if (known?.kind === 'not asked') return { ...known, kind };
+  if (known && (known.kind === 'always' || kind !== 'always')) return known;
+  const { area, file, title, error = '' } = t;
+  return { area, file, title, error, kind, ...(turns?.length === 1 ? { since: turns[0]! } : { among: turns ?? merges }) };
+}
+
 /** The new state: a run that is not whole keeps the last commit known to be tested with its time, and the red tests it did not play. */
 export function nextState(before: MainState | null, joined: ReturnType<typeof joinRuns>, red: RedTest[], head: string, now: Date): MainState {
   const kept = joined.whole ? [] : (before?.red ?? []).filter((t) => !joined.played.has(testKey(t)));
@@ -57,7 +89,7 @@ export function nextState(before: MainState | null, joined: ReturnType<typeof jo
 const WHY: Record<RedTest['kind'], string> = {
   always: 'the merge was not found',
   sometimes: 'fails now and then: a race in the test or in the game',
-  'not asked': 'too many were red to search for each: most likely the same cause as the others',
+  'not asked': 'not played again: too many were red, or the game did not build a second time',
 };
 
 /** The issue's text: one line a red test with what turned it red, or the merges it may be. */
