@@ -9,13 +9,16 @@ import { pitchClass } from '../chart/pitch.ts';
 import type { CharacterId } from '../contracts';
 import type { Random } from '../random';
 import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote } from '../sound/sceneVoices';
-import { HABIT_RULES, tongued, turned, UNDER, underTune, type FigureNote, type Habit, type Round } from '../voices';
+import { isUnder, touched, underTune, type FigureNote, type Habit, type Round } from '../voices';
 import { chordSpans } from './fit.ts';
 import type { MeetingPart } from './meeting.ts';
 import type { Job } from './tune.ts';
 
 /** `AX-3 provisional:` how often a line's end is filled and a round's tune touched, how long the tune's last note stands alone first, how loud a filling is beside its player's part, how far from a recorded note an instrument goes, and how far over its part a call leaps. */
 const TOGETHER_HABITS = { fills: 0.75, touches: 0.6, alone: 0.5, level: 0.8, reach: 3, leap: 12 } as const;
+
+/** The touches that leave a written tune's notes on their beats. */
+const TOUCHES = ['turn', 'tongue', 'bend'] as const;
 
 export interface StretchPlay {
   readonly job: Job;
@@ -84,15 +87,13 @@ function ledBy({ habits, instrument, notes }: StretchPlay, alone: boolean, now: 
   const keys = keysOf(instrument), scale = keys.filter((m) => now.scale.has(pitchClass(m)));
   const round = ({ tones }: Pick<SpanS, 'tones'>, beats: readonly number[]): Round => {
     const held = keys.filter((m) => tones.includes(pitchClass(m)));
-    return { habits, talk: 1, scale, held, plain: held, bass: tones[0] ?? 0, seconds: now.seconds, beats, borrowed: false, whole: true };
+    return { habits: [], talk: 1, line: 0, scale, held, plain: held, bass: tones[0] ?? 0, seconds: now.seconds, beats, borrowed: false, whole: true };
   };
   let line: FigureNote[] = [...notes];
   if (now.again && random.chance(TOGETHER_HABITS.touches)) {
-    if (habits.includes('turn')) line = turned(line, line, round({ tones: [] }, []), random);
-    if (habits.includes('tongue')) line = tongued(line);
-    if (habits.includes('bend')) line = line.map((n) => (!n.slur && n.length >= HABIT_RULES.bend.least ? { ...n, slide: HABIT_RULES.bend.by } : n));
+    line = touched(line, line.length, TOUCHES.filter((t) => habits.includes(t)), scale, random).notes;
   }
-  const habit = alone ? UNDER.find((h) => habits.includes(h)) : undefined;
+  const habit = alone ? habits.find(isUnder) : undefined;
   if (habit === undefined) return voiced(line);
   const { seconds: beat } = now.pulse, on = ((now.downbeat % beat) + beat) % beat;
   const beats = Array.from({ length: Math.ceil(now.seconds / beat) }, (_, i) => on + i * beat).filter((at) => at < now.seconds);

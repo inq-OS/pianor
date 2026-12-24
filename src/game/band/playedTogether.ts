@@ -14,7 +14,7 @@ export function playedTogether(scene: Phaser.Scene, world: WorldState, fair: boo
   const { pieces, profiles } = contextOf(scene);
   const plan = meetingPlan(world, present, { musicians: MUSICIANS, tunes: pieces.bandTunes(), learned: (part) => profiles.learnProgressOf(part).learnedAt !== undefined }, heard, rng);
   if (!plan) return null;
-  const parts = partsTaken(scene, plan.tune, plan.seats, now).flatMap(({ character, part, ...taken }) => (character === undefined ? [] : [{ ...taken, job: jobOf(part), character, rests: plan.rests[character], habits: SCENE_VOICES.find((v) => v.character === character)?.habits }]));
+  const parts = partsTaken(scene, plan.tune, plan.seats, now).flatMap(({ character, part, ...taken }) => (character === undefined ? [] : [{ ...taken, job: jobOf(part), character, rests: plan.rests[character], habits: SCENE_VOICES.find((v) => v.character === character)?.habits?.map(({ is }) => is) }]));
   // every tune of the band is offered with all its parts, so nobody seated is left without one
   return parts.length === Object.keys(plan.seats).length ? meetingTune(plan.tune, parts, fair ? FAIR_RULES : undefined) : null;
 }

@@ -146,4 +146,25 @@ describe('the characters humming in a scene (ft_1_82)', () => {
     expect(taken / turns).toBeGreaterThan(0.2);
     expect(taken / turns).toBeLessThan(0.6);
   });
+
+  it.each(voices.filter((v) => v.habits).map((v) => [v.character, v.habits!.map(({ is }) => is)] as const))('ft_1_82.AC27 half an hour with %s: every habit of its own comes, no phrase after phrase is dressed alike, and some are left plain', (one, habits) => {
+    const state = startVoices(), rng = mulberry32(7), dressings: string[][] = [];
+    const heeding: Hum = (voice, request, by) => {
+      const made = hum(voice, request, by);
+      if (made) dressings.push([...made.did ?? []].sort());
+      return made;
+    };
+    // the hours of a day one after another, for some habits have an hour
+    for (let i = 0, at = 0; at < 30 * 60; i++) {
+      const tune = tunes[Math.floor(i / 24) % tunes.length]!;
+      at += planVoices(tune, i % 24, at, [one], voices, state, rng, { hum: heeding, now: { phase: tune.phase, wind: 1 } }).seconds;
+    }
+    const goesOn = ['roll', 'thumb'], plain = (did: readonly string[]) => did.every((h) => goesOn.includes(h));
+    expect(new Set(dressings.flat())).toEqual(new Set(habits));
+    expect(dressings.filter((did, i) => i > 0 && !plain(did) && String(did) === String(dressings[i - 1])).length / dressings.length).toBeLessThan(0.2);
+    expect(new Set(dressings.map(String)).size).toBeGreaterThanOrEqual(8);
+    const bare = dressings.filter(plain).length / dressings.length;
+    expect(bare).toBeGreaterThan(0.05);
+    expect(bare).toBeLessThan(0.55);
+  });
 });

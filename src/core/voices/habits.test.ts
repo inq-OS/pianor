@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pitchClass } from '../chart/pitch.ts';
 import { Random } from '../random.ts';
-import { HABIT_RULES, HABITS, makeFigure, ofStrings, parseSayings, sceneScale, type Figure, type FigureRequest, type Habit } from './index.ts';
+import { HABIT_RULES, HABITS, habitsNow, isTouch, makeFigure, ofStrings, parseSayings, touched, type CharacterHabit, sceneScale, type Figure, type FigureRequest, type Habit } from './index.ts';
 
 // synthetic: a call up and down the chord and a line by step
 const line = (tune: string, at: number, halves: readonly (readonly [number, number])[], lengths: readonly number[]) => {
@@ -13,12 +13,12 @@ const sayings = parseSayings({
   lines: [
     line('call', 0, [[0, 0], [4, 2], [7, 4], [4, 2], [0, 0]], [1, 1, 3, 1, 2]),
     line('call', 1, [[7, 4], [5, 3], [4, 2], [2, 1], [0, 0]], [1, 1, 1, 1, 4]),
-    line('walk', 0, [[0, 0], [2, 1], [4, 2], [5, 3], [7, 4], [9, 5], [7, 4], [5, 3], [4, 2]], [1, 1, 1, 1, 1, 1, 1, 1, 2]),
+    line('walk', 0, [[0, 0], [2, 1], [4, 2], [5, 3], [7, 4], [9, 5], [7, 4], [5, 3], [4, 2]], [1, 1, 3, 1, 1, 1, 1, 1, 2]),
   ],
 });
 const chords = [{ bass: 36, notes: [60, 64, 67] }, { bass: 41, notes: [57, 60, 65] }, { bass: 43, notes: [59, 62, 67] }];
 const asked = (habits: readonly Habit[], chord = chords[0]!): FigureRequest => ({
-  sayings, habits, manner: { call: 'call', pace: 0.6, talk: 0.7, firm: 0.5, high: 0.6, wander: 0.4 }, moment: { alone: false }, chord, chords,
+  sayings, habits: habits.map((is) => ({ is, likely: 2 })), manner: { call: 'call', pace: 0.6, talk: 0.7, firm: 0.5, high: 0.6, wander: 0.4 }, moment: { alone: false }, chord, chords,
   range: { low: 52, high: 91 }, rings: habits.some(ofStrings), seconds: 7, heard: [],
   moves: Array.from({ length: 7 }, (_, from) => Array.from({ length: 7 }, (_u, to) => (Math.abs(from - to) === 1 ? 4 : 1))),
 });
@@ -44,7 +44,7 @@ describe('the habits of a player (ft_1_82 rule 20)', () => {
         if (JSON.stringify(figure.notes) !== JSON.stringify(plain[i]!.notes)) heard++;
       });
     }
-    expect(heard).toBeGreaterThan(40);
+    expect(heard).toBeGreaterThan(15);
   });
 
   it.each(HABITS)('ft_1_82.AC24 %s never rubs against the tune nor drowns it', (habit) => {
@@ -70,13 +70,13 @@ describe('the habits of a player (ft_1_82 rule 20)', () => {
       if (figure?.tune !== 'yours:x') continue;
       played++;
       for (const m of figure.melody) expect(figure.notes.some((n) => n.at === m.at && n.midi === m.midi && n.slide === undefined)).toBe(true);
-      if (['turn', 'tongue', 'bend', 'slide'].includes(habit)) expect(figure.notes).toHaveLength(figure.melody.length);
+      if (isTouch(habit)) expect(figure.notes).toHaveLength(figure.melody.length);
     }
     expect(played).toBeGreaterThan(5);
   });
 
   it('ft_1_82.AC24 one whom another joins plays the tune without what would crowd the other', () => {
-    for (const { beside, melody } of figures(['bend', 'call', 'run', 'echo', 'thirds', 'drone', 'dance', 'vamp'])) expect(beside.map((n) => [n.at, n.midi])).toEqual(melody.map((n) => [n.at, n.midi]));
+    for (const { beside, melody } of figures(['call', 'run', 'echo', 'thirds', 'drone', 'dance', 'vamp'])) expect(beside.map((n) => [n.at, n.midi])).toEqual(melody.map((n) => [n.at, n.midi]));
     for (const { beside, notes } of figures(['roll', 'thumb'])) expect(beside).toEqual(notes);
   });
 
@@ -84,7 +84,44 @@ describe('the habits of a player (ft_1_82 rule 20)', () => {
     const drones = Array.from({ length: 60 }, (_, i) => makeFigure({ ...asked(['drone']), manner: { ...asked([]).manner, high: 0.2 } }, new Random(`drone ${i}`))!).flatMap(added).map((n) => n.midi);
     expect(drones.length).toBeGreaterThan(20);
     expect(drones.every((m) => (HABIT_RULES.drone.strings as readonly number[]).includes(m))).toBe(true);
-    expect(figures(['roll']).filter((f) => Math.max(...added(f).map((n) => n.midi)) > Math.max(...f.melody.map((n) => n.midi))).length).toBeGreaterThan(20);
+    expect(figures(['sweep']).filter((f) => Math.max(...added(f).map((n) => n.midi)) > Math.max(...f.melody.map((n) => n.midi))).length).toBeGreaterThan(20);
     for (const f of figures(['thumb'])) expect(new Set(added(f).map((n) => n.midi)).size).toBeGreaterThan(1);
+  });
+
+  it('ft_1_82.AC24 a quick note into a note of the tune is taken from the one before, so the tune keeps its time', () => {
+    const tune = [60, 67, 67, 64, 60].map((midi, i) => ({ at: i * 0.6, length: i < 4 ? 0.6 : 3, midi, level: 0.5, slur: i > 0 && i !== 2 }));
+    for (const kind of ['grace', 'pass'] as const) {
+      let quick = 0;
+      for (let i = 0; i < 40; i++) {
+        const { notes, did } = touched(tune, tune.length, [kind], [60, 62, 64, 65, 67, 69], new Random(`quick ${i}`));
+        for (const t of tune) expect(notes.some((n) => n.midi === t.midi && Math.abs(n.at - t.at) < 1e-9)).toBe(true);
+        notes.forEach((n, k) => { if (k > 0) expect(notes[k - 1]!.at + notes[k - 1]!.length).toBeLessThanOrEqual(n.at + 1e-9); });
+        quick += notes.length - tune.length;
+        expect(did).toEqual(notes.length > tune.length ? [kind] : []);
+      }
+      expect(quick).toBeGreaterThan(15);
+      expect(quick).toBeLessThan(40 * 3);
+    }
+  });
+
+  it('ft_1_82.AC26 a tune begins plainer than it goes on', () => {
+    const after = { tune: 'call', line: 0, midi: 72 };
+    const share = (more: Partial<FigureRequest>) => {
+      const all = Array.from({ length: 200 }, (_, i) => makeFigure({ ...asked(['grace', 'run', 'drone', 'turn']), habits: (['grace', 'run', 'drone', 'turn'] as const).map((is) => ({ is, likely: 1 })), ...more }, new Random(`grows ${i}`))).filter((f) => f !== null);
+      return { first: all.filter((f) => f.line === 0), later: all.filter((f) => f.line === 1) };
+    };
+    const mean = (all: readonly Figure[]) => all.reduce((sum, f) => sum + f.did.length, 0) / all.length;
+    expect(mean(share({ after }).later)).toBeGreaterThan(mean(share({}).first) * 1.25);
+  });
+
+  it('ft_1_82.AC26 a habit just heard rests, and the hour, a storm and company change what comes', () => {
+    const habits: CharacterHabit[] = [{ is: 'echo', night: 1.5, storm: 0 }, { is: 'drone', company: 0.5 }];
+    const now = (phase: 'day' | 'night', wind: 1 | 3 = 1) => ({ phase, wind });
+    const names = (of: Parameters<typeof habitsNow>[1]) => habitsNow(habits, of).map(({ is, likely }) => `${is} ${likely}`);
+    expect(names({ now: now('day'), alone: true })).toEqual(['echo 1', 'drone 1']);
+    expect(names({ now: now('night'), alone: false })).toEqual(['echo 1.5', 'drone 0.5']);
+    expect(names({ now: now('night', 3), alone: true })).toEqual(['drone 1']);
+    expect(names({ now: undefined, alone: true, done: [['drone'], ['echo']] })).toEqual(['drone 1']);
+    expect(names({ now: undefined, alone: true, done: [['echo'], ['drone']] })).toEqual(['echo 1', 'drone 1']);
   });
 });

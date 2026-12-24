@@ -142,7 +142,7 @@ describe('a tune of the band played where its musicians meet', () => {
     let changed = 0;
     for (const grown of ['', '-full']) for (const lead of could) for (const other of MUSICIANS.filter((m) => m !== lead && m.jobs.includes('second'))) {
       const part = (job: 'tune' | 'second', m: typeof lead) => ({ job, character: m.character, instrument: m.instrument, chart: chartOf(`${job}${grown}`) });
-      const habitsOf = (m: typeof lead) => SCENE_VOICES.find((v) => v.character === m.character)!.habits;
+      const habitsOf = (m: typeof lead) => SCENE_VOICES.find((v) => v.character === m.character)!.habits?.map(({ is }) => is);
       const plain = meetingTune(tune, [part('tune', lead), part('second', other)]);
       const dressed = meetingTune(tune, [{ ...part('tune', lead), habits: habitsOf(lead) }, { ...part('second', other), habits: habitsOf(other) }]);
       expect(dressed.stretches[0]).toEqual(plain.stretches[0]);
