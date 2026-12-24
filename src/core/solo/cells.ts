@@ -24,7 +24,7 @@ export const COLOUR_SCALES: Readonly<Record<Colour, { readonly scale: readonly n
   dim: { scale: [0, 2, 3, 5, 6, 8, 9, 11], rests: [0, 3, 6, 9] },
 };
 
-const ROLES = ['line', 'close', 'riff'] as const;
+const ROLES = ['line', 'close', 'riff', 'easy'] as const;
 
 /** A cell's note: half steps over the root, start and length in ticks from the cell's start. */
 export interface CellNote {
@@ -35,7 +35,7 @@ export interface CellNote {
 
 export interface Cell {
   readonly over: Colour;
-  /** `line` runs on into the next cell; `close` ends a phrase; a `riff` is a phrase of its own, short enough to be known again. */
+  /** `line` runs on into the next cell; `close` ends a phrase; a `riff` is a phrase of its own, short enough to be known again, an `easy` one a riff in quarters and eighths on the beat, for bars traded with a beginner. */
   readonly role: (typeof ROLES)[number];
   readonly notes: readonly CellNote[];
   readonly ticks: number;
@@ -80,6 +80,8 @@ export function colourOf(suffix: ChordSuffix, toMinor: boolean, home: boolean): 
     case '7': case '+': return toMinor ? 'dark' : 'dom';
     case 'm7b5': case 'dim': return 'hd';
     case 'dim7': return 'dim';
+    // a plain major chord a fifth over a minor one is its dominant, but the home chord is home
+    case '': return toMinor && !home ? 'dark' : 'maj';
     default: return 'maj';
   }
 }
