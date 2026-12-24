@@ -1,9 +1,12 @@
 import type Phaser from 'phaser';
+import type { Chart } from '../../core/chart';
 import type { Ring } from '../../core/layout/lastWordPlan';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { NOTE_ICONS } from '../ui/pixel/lengthArt';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
+import { sharpIcon } from '../ui/sharp/sharpIcons';
+import { SharpImage } from '../ui/sharp/SharpImage';
 
 /** The paper, a ring's coin and its edge, and how strong a ring of what is done is. AX-3 provisional. */
 const LOOK = { paper: 0xf6e7bd, coin: 0xf2b630, coinEdge: 0x9a5b13, strip: 0x1a1a2e, done: 0.9, spent: 0.6 } as const;
@@ -62,6 +65,15 @@ export class SheetArt {
       if (now) g.lineStyle(4, LOOK.paper, 1).strokeCircle(x, y, r + 5);
     });
     return g;
+  }
+
+  /** A page for the left hand alone says so beside the rings, as the young player's sheet does (ft_1_61 rule 18); the right, the usual one, has no sign. */
+  leftHand({ tracks }: Pick<Chart, 'tracks'>, { x, y, r }: Ring): void {
+    if (tracks.some(({ hand }) => hand !== 'LH')) return;
+    const icon = sharpIcon('tool.handLeft')!, zoom = this.layer.scaleX || 1, size = 3 * r, at = x - 6 * r;
+    this.sharp('leftHandCoin').fillStyle(LOOK.strip, 0.75).fillCircle(at, y, 2.2 * r);
+    const to = this.at(at - size / 2, y - size / 2);
+    this.add(new SharpImage(this.scene, to.x, to.y, icon, new Map(), zoom, size / icon.height / zoom).setName('leftHand'));
   }
 
   /** A pennant over one ring: so many are needed. */

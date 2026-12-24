@@ -385,6 +385,7 @@ export class TurnsView extends SheetGame {
     const { sheet, staff } = this.plan;
     this.pageShown = this.pageWanted;
     this.sheet = this.input.page(this.pageNow(), staff);
+    this.art.leftHand(this.pageNow(), this.plan.rings[0]!);
     this.showNotes();
     if (this.phase === 'ready' && !this.input.game.guided) this.art.picture(ICONS.ear, sheet.x + sheet.w / 2 + 6 * this.plan.rings[0]!.r, this.plan.rings[0]!.y, 'emberByEar');
     if (this.phase === 'ready') this.art.goSign('emberReady', sheet.x + sheet.w / 2, this.plan.rings[0]!);
