@@ -327,10 +327,9 @@ export class TeacherCalendarScene extends TeacherPage {
     this.saving = this.saving.then(async () => {
       const ok = await profiles.saveCurriculum(player, next);
       if (!here()) return;
-      if (ok) {
-        this.kept = { curriculum: next, taken };
-        this.held = false;
-      } else if (this.curriculum === next) ({ curriculum: this.curriculum, taken: this.taken } = this.kept);
+      this.held = false;
+      if (ok) this.kept = { curriculum: next, taken };
+      else if (this.curriculum === next) ({ curriculum: this.curriculum, taken: this.taken } = this.kept);
       this.status = ok ? '' : t('admin.failed');
       this.redraw();
     });

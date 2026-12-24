@@ -108,7 +108,7 @@ async function overlapping(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
     type Text = { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; scaleX: number; scaleY: number; letterBox: { left: number; top: number; right: number; bottom: number } };
     type Box = { left: number; top: number; right: number; bottom: number };
-    const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; buttons: { objects: unknown[]; options: { look?: string; inkBox?: boolean; icon?: unknown }; box: { x: number; y: number; width: number; height: number } }[] };
+    const scene = window.__game.scene.getScene(k) as unknown as { root: { list: Text[] }; buttons: { objects: unknown[]; options: { look?: string; inkBox?: boolean; icon?: unknown; iconOnly?: boolean }; box: { x: number; y: number; width: number; height: number } }[] };
     const hit = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
     const own = new Set(scene.buttons.flatMap((b) => b.objects));
     const texts = scene.root.list
@@ -121,7 +121,12 @@ async function overlapping(page: Page, key: string): Promise<string[]> {
     // a line in ink without a box is pressed as a whole and draws nothing but its label, held against the other texts above
     const drawn = scene.buttons.filter(({ options: o }) => o.look !== 'ink' || o.inkBox === true || o.icon !== undefined);
     for (const text of texts.filter((t) => t.free)) {
-      for (const { box } of drawn) if (hit(text.box, { left: box.x, top: box.y, right: box.x + box.width, bottom: box.y + box.height })) found.push(`${k}: "${text.text}" runs onto a button`);
+      for (const { box: b, options } of drawn) {
+        const box = { left: b.x, top: b.y, right: b.x + b.width, bottom: b.y + b.height };
+        // a box that writes no label itself may hold the lines written in it, whole
+        const inside = options.iconOnly === true && text.box.left >= box.left && text.box.right <= box.right && text.box.top >= box.top && text.box.bottom <= box.bottom;
+        if (hit(text.box, box) && !inside) found.push(`${k}: "${text.text}" runs onto a button`);
+      }
     }
     return found;
   }, key);
