@@ -25,6 +25,21 @@ export function questEye(size: number, won: boolean): SharpIcon {
   return { width: size, height: size, parts: [...seal(size, won), loop(lens, 0.8, PAPER.ink), iris] };
 }
 
+/** The leaf of a tear-off calendar beside the days a piece was practised (ft_1_62 rule 10), in the map's own ink: two rings, a dark head, rows of days. */
+export function dayLeaf(size: number): SharpIcon {
+  const w = size - 1, top = size * 0.18, head = size * 0.42, ink = PAPER.ink;
+  const dots = [0.62, 0.82].flatMap((y) => [0.28, 0.5, 0.72].map((x) => ellipse(size * x, size * y, 0.65, 0.65, { fill: ink })));
+  return {
+    width: size, height: size,
+    parts: [
+      loop([pt(0.5, top), pt(w + 0.5, top), pt(w + 0.5, size - 0.5), pt(0.5, size - 0.5)], 0.9, ink),
+      polygon([pt(0.5, top), pt(w + 0.5, top), pt(w + 0.5, head), pt(0.5, head)], ink),
+      ...[0.3, 0.7].map((x) => line([pt(size * x, 0.3), pt(size * x, top + 0.6)], 1.1, ink)),
+      ...dots,
+    ],
+  };
+}
+
 /** The seal a side quest's mark lies on: paper while open, gold once won. */
 function seal(size: number, won: boolean): SharpPart[] {
   const c = size / 2;

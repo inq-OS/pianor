@@ -1,15 +1,17 @@
 /**
- * The listener (ft_Y_25): a stream of microphone samples in, key events out. It finds onsets (a sudden rise of energy
- * across the spectrum, spectral flux), then reads which keys were struck from the sound just after each onset against the
- * sound just before it (`keysStruck`), and lets go of a key once its partials have fallen away (its damper). Each note-on
- * carries the time of the strike, not the time it was recognised, so a note arrives `lagMs` late but is timed true.
+ * The listener (ft_Y_25): a stream of microphone samples in, key events out. Every 11 ms the detector (`detector.ts`) gives
+ * each key a chance that it was just struck. A key whose chance rises opens a short wait, in which the sound of the strike
+ * fills in and the other keys of a chord come up; then every key that is sure enough is sent, the awaited ones with less to
+ * show. Each note-on carries the time of the strike, read from where the sound rose, not the time it was recognised, so
+ * a note arrives up to `lagMs` late but is timed true. A key is let go once its partials have fallen away (its damper).
  * A machine that cannot keep up leaves holes in the sound: exact zeros, or samples that never come. A hole is left out and
  * the sound on both sides joined, so a note that goes on behind it is compared with itself, not with silence.
  * Pure: the io layer feeds it samples with their time on the song clock.
  */
+import { BAND_FRAME, Bands } from './bands';
+import { Detector, KEYS, LOOK_BACK } from './detector';
 import { Fft, hann } from './fft';
-import { partialHz } from './keys';
-import { keysStruck, PITCH_FRAME, PITCH_RULES } from './pitch';
+import { LOWEST_KEY, partialHz } from './keys';
 
 /** What the listener heard: the same shape as a key event, without its source. */
 export interface HeardNote {
@@ -22,33 +24,44 @@ export interface HeardNote {
 
 export interface ListenerOptions {
   sampleRate: number;
-  /** The tuning: the frequency of A4. */
+  /** The tuning, the frequency of A4: for a key's loudness and its release; the detector itself takes a piano up to a third of a half step off. */
   a4Hz?: number;
 }
 
-/** The onset detector, `AX-3 provisional:` tuned on synthetic sound (TODO(R3) in ft_Y_25: settle on recordings). */
-export const ONSET_RULES = {
-  /** Samples per onset frame, and between two frames. */
-  frame: 1024,
-  hop: 256,
-  /** The least flux (summed rise of log magnitude) that can be a strike; the flux of a quiet room stays far below it. */
-  minFlux: 25,
-  /** The flux must also be this many times the mean of the frames before it. */
-  rise: 2,
-  /** No second onset this soon after one (ms). */
-  refractoryMs: 50,
-  /** The strike lies this many samples before the end of the frame where the flux peaks (measured on synthetic strikes). */
-  offset: 640,
-  /** Frequencies read for onsets. */
-  lowHz: 30,
-  highHz: 8000,
+/** When a chance counts as a strike: chosen on a piano the detector was not trained on (`tools/listen/train/`). */
+export const STRIKE_RULES = {
+  /** Samples between two looks at the sound. */
+  hop: 512,
+  /** A key's chance that opens the wait, and the one it must show in it to be sent. */
+  opens: 0.5,
+  sure: 0.7,
+  /** The same for a key the game awaits: less to show, never nothing (ft_Y_25 rule 3). */
+  awaited: 0.3,
+  /** Hops from the first sign of a strike to the answer. */
+  wait: 3,
+  /** A key can be struck again once its chance has stayed under `quiet` for `quietHops`, and this many hops after its last strike. */
+  quiet: 0.3,
+  quietHops: 3,
+  again: 9,
 } as const;
+
+/** The sound rate the detector was trained at; a rate near a whole multiple of it is thinned to it. */
+const TRAINED_RATE = 48_000;
+
+/**
+ * The strike's time: the first peak in how fast the sound rises, in short frames, over the stretch before the first sign of
+ * it, that is at least `share` of the highest. Later ones are strings of a low key or a chord beating; an earlier, lower one
+ * is the thump of the action.
+ */
+const RISE = { frame: 1024, hop: 128, backMs: 130, lowHz: 100, highHz: 5000, offset: 512, share: 0.5 } as const;
 
 /** A key is let go when its partials fall below this share of their level at its strike (-20 dB). */
 const RELEASE_SHARE = 0.1;
-/** How often the levels of sounding keys are measured, in onset hops. */
-const RELEASE_EVERY = 4;
+/** A key that sounds counts as struck again only when it is this much louder than its quietest in the last looks. */
+const AGAIN_LOUDER = 1.25;
 const RING = 1 << 15;
+/** The step at a join fades by e in this time (ms). */
+const STEP_FADE_MS = 3;
 /** This many exact zeros in a row are a hole (1.3 ms at 48 kHz), if they follow a clear sound. */
 const HOLE = 64;
 /** Zeros are a hole only when a sample this loud (-60 dB) came at most `CLEAR_MS` before them; behind a faded sound they are silence. */
@@ -56,11 +69,16 @@ const CLEAR = 0.001;
 const CLEAR_MS = 5;
 /** A hole this long (ms) is a true silence, kept as the zeros it is. */
 const SILENCE_MS = 200;
-/** A decision waits for a frame without a join, but never longer than this many pitch frames after the onset. */
-const LONGEST_WAIT = 3;
 
-interface Sounding {
-  level: number;
+/** What the listener remembers of one key's chances. */
+interface KeyWatch {
+  /** Whether a strike can count: not since the last one, until the chance has fallen. */
+  ready: boolean;
+  quietFor: number;
+  struckAt: number;
+  /** The two highest chances since the wait opened. */
+  best: number;
+  second: number;
 }
 
 export class NoteListener {
@@ -69,34 +87,48 @@ export class NoteListener {
   private total = 0;
   /** From sample `index` on, the sound runs on without a gap in time; the first of them is at `ms`. */
   private readonly spans: { index: number; ms: number }[] = [];
-  /** The samples right after a hole: there the sound of both sides is joined. */
-  private joins: number[] = [];
+  /** The sample behind the last join. */
+  private joinedAt = -Infinity;
+  /** What is still added to the sound behind a join (see `write`), and the share of it that stays from sample to sample. */
+  private step = 0;
+  private readonly stepFade: number;
   /** Exact zeros received and not yet known to be a hole or part of the sound. */
   private zeros = 0;
   /** When the last clear sample came (`CLEAR`). */
   private lastClearMs = -Infinity;
-  private readonly onsetFft = new Fft(ONSET_RULES.frame);
-  private readonly pitchFft = new Fft(PITCH_FRAME);
-  private readonly onsetWindow = hann(ONSET_RULES.frame);
-  private readonly pitchWindow = hann(PITCH_FRAME);
-  private previousLog: Float64Array | null = null;
-  private readonly fluxes: { flux: number; onset: number }[] = [];
-  private previousEnd = 0;
-  private nextFrameEnd = ONSET_RULES.frame;
+  private readonly fft = new Fft(BAND_FRAME);
+  private readonly window = hann(BAND_FRAME);
+  private readonly riseFft = new Fft(RISE.frame);
+  private readonly riseWindow = hann(RISE.frame);
+  private readonly bands: Bands;
+  private readonly detector = new Detector();
+  /** The bands of the last hops, the latest last. */
+  private readonly looks: Float32Array[] = [];
+  private latest: Float64Array = new Float64Array(BAND_FRAME / 2 + 1);
   private hops = 0;
-  private lastOnsetMs = -Infinity;
-  private readonly pending: number[] = [];
-  private readonly sounding = new Map<number, Sounding>();
+  private nextLook: number = STRIKE_RULES.hop;
+  private readonly watched: KeyWatch[] = Array.from({ length: KEYS }, () => ({ ready: true, quietFor: 0, struckAt: -Infinity, best: 0, second: 0 }));
+  /** The hop at which the wait under way was opened, or null. */
+  private openedAt: number | null = null;
+  /** Each key that sounds: its level at its strike, and its levels at the last looks, the latest last. */
+  private readonly sounding = new Map<number, { struck: number; lately: number[] }>();
   private awaited: readonly number[] = [];
   private readonly a4Hz: number;
+  /** Microphone samples to one of the listener's, and the listener's own rate. */
+  private readonly every: number;
+  private readonly rate: number;
 
-  constructor(private readonly options: ListenerOptions) {
+  constructor(options: ListenerOptions) {
     this.a4Hz = options.a4Hz ?? 440;
+    this.every = Math.max(1, Math.round(options.sampleRate / TRAINED_RATE));
+    this.rate = options.sampleRate / this.every;
+    this.bands = new Bands(this.rate);
+    this.stepFade = Math.exp(-1000 / (STEP_FADE_MS * this.rate));
   }
 
-  /** How late a note-on arrives after its strike, at most: the pitch frame, one onset frame and its look-ahead. */
+  /** How late a note-on comes out after the strike it is dated to, at most, not counting the chunk its samples came in. */
   get lagMs(): number {
-    return ((PITCH_FRAME + ONSET_RULES.frame + ONSET_RULES.hop) / this.options.sampleRate) * 1000;
+    return RISE.backMs + ((RISE.offset + STRIKE_RULES.wait * STRIKE_RULES.hop) * 1000) / this.rate;
   }
 
   /** The keys the game awaits now; they need less evidence, never none (ft_Y_25 rule 3). */
@@ -105,10 +137,11 @@ export class NoteListener {
   }
 
   /** Feed the next samples; `startMs` is the song time of the first. Returns what was decided meanwhile, in order. */
-  push(samples: Float32Array, startMs: number): HeardNote[] {
-    const msPerSample = 1000 / this.options.sampleRate;
+  push(received: Float32Array, startMs: number): HeardNote[] {
+    const samples = this.thinned(received);
+    const msPerSample = 1000 / this.rate;
     const heard: HeardNote[] = [];
-    this.missing(startMs, msPerSample);
+    this.missing(startMs, msPerSample, samples[0] ?? 0);
     for (let i = 0; i < samples.length; i++) {
       const sample = samples[i]!;
       const ms = startMs + i * msPerSample;
@@ -116,22 +149,35 @@ export class NoteListener {
         if (++this.zeros * msPerSample >= SILENCE_MS) this.keepZeros();
         continue;
       }
-      if (this.zeros >= HOLE) this.join(ms);
+      if (this.zeros >= HOLE) this.join(ms, sample);
       else this.keepZeros();
       if (Math.abs(sample) >= CLEAR) this.lastClearMs = ms;
       this.write(sample);
     }
-    while (this.total >= this.nextFrameEnd) {
-      this.onsetFrame(this.nextFrameEnd);
-      this.nextFrameEnd += ONSET_RULES.hop;
-      if (++this.hops % RELEASE_EVERY === 0) heard.push(...this.releases(this.nextFrameEnd - ONSET_RULES.hop));
+    while (this.total >= this.nextLook) {
+      heard.push(...this.look(this.nextLook));
+      heard.push(...this.releases(this.nextLook));
+      this.nextLook += STRIKE_RULES.hop;
     }
-    while (this.pending.length > 0 && this.total >= this.frameAfter(this.pending[0]!)) heard.push(...this.decide(this.pending.shift()!));
     return heard;
   }
 
+  /** The samples at the listener's rate: the mean of every few, which also dampens what lies too high for that rate. */
+  private thinned(samples: Float32Array): Float32Array {
+    if (this.every === 1) return samples;
+    const out = new Float32Array(Math.floor(samples.length / this.every));
+    for (let i = 0; i < out.length; i++) {
+      let sum = 0;
+      for (let j = 0; j < this.every; j++) sum += samples[i * this.every + j]!;
+      out[i] = sum / this.every;
+    }
+    return out;
+  }
+
   private write(sample: number): void {
-    this.ring[this.total++ % RING] = sample;
+    // the step where two ends of the sound were joined fades out, so the join is no click
+    this.ring[this.total++ % RING] = sample + this.step;
+    this.step *= this.stepFade;
   }
 
   /** The zeros held back were part of the sound after all. */
@@ -140,16 +186,17 @@ export class NoteListener {
   }
 
   /** The zeros held back were a hole, and the next sample, at `ms`, follows the last one before it. */
-  private join(ms: number): void {
+  private join(ms: number, sample: number): void {
     this.zeros = 0;
-    this.joins.push(this.total);
+    this.joinedAt = this.total;
+    this.step = this.ring[(this.total - 1 + RING) % RING]! - sample;
     this.span(ms);
   }
 
   /** Samples that never came before a chunk at `startMs`, by its own time: a hole, or a true silence when they are many. */
-  private missing(startMs: number, msPerSample: number): void {
+  private missing(startMs: number, msPerSample: number, first: number): void {
     const gap = this.spans.length === 0 ? 0 : Math.round((startMs - this.timeAt(this.total)) / msPerSample) - this.zeros;
-    if (gap >= HOLE && (gap + this.zeros) * msPerSample < SILENCE_MS) return this.join(startMs);
+    if (gap >= HOLE && (gap + this.zeros) * msPerSample < SILENCE_MS) return this.join(startMs, first);
     if (gap >= HOLE) {
       this.zeros = Math.round(SILENCE_MS / msPerSample);
       this.span(startMs - SILENCE_MS);
@@ -159,35 +206,15 @@ export class NoteListener {
     if (this.zeros === 0) this.span(startMs);
   }
 
-  /** The next sample is at `ms`; spans and joins the ring no longer holds are forgotten. */
+  /** The next sample is at `ms`; spans the ring no longer holds are forgotten. */
   private span(ms: number): void {
     this.spans.push({ index: this.total, ms });
     while (this.spans.length > 1 && this.spans[1]!.index <= this.total - RING) this.spans.shift();
-    this.joins = this.joins.filter((j) => j > this.total - RING);
   }
 
   private timeAt(index: number): number {
     const span = this.spans.filter((s) => s.index <= index).at(-1) ?? this.spans[0]!;
-    return span.ms + ((index - span.index) / this.options.sampleRate) * 1000;
-  }
-
-  /** Where the frame that shows an onset's keys ends: right after it, or behind a join that would smear it. */
-  private frameAfter(onset: number): number {
-    let start = onset;
-    for (const join of this.joins) if (join > start && join < start + PITCH_FRAME && join <= onset + (LONGEST_WAIT - 1) * PITCH_FRAME) start = join;
-    return start + PITCH_FRAME;
-  }
-
-  /** The sound just before an onset; with a join in that frame, the most of it and of the clean frame before the join. */
-  private spectrumBefore(onset: number): Float64Array {
-    const end = onset - 512;
-    const before = this.spectrum(this.pitchFft, this.pitchWindow, end);
-    for (const join of this.joins) {
-      if (join <= end - PITCH_FRAME || join >= end) continue;
-      const clean = this.spectrum(this.pitchFft, this.pitchWindow, join);
-      for (let b = 0; b < before.length; b++) before[b] = Math.max(before[b]!, clean[b]!);
-    }
-    return before;
+    return span.ms + ((index - span.index) / this.rate) * 1000;
   }
 
   private spectrum(fft: Fft, window: Float64Array, end: number): Float64Array {
@@ -200,64 +227,93 @@ export class NoteListener {
     return fft.magnitudes(frame);
   }
 
-  /**
-   * One onset frame ending at sample `end`: its flux, and an onset where the frame before was a peak above the threshold. A
-   * frame with a join in it is left out, for the join's click is no strike; the next whole one is held against the last before
-   * the join, so a note that goes on is no rise and one struck in the hole is.
-   */
-  private onsetFrame(end: number): void {
-    if (this.joins.some((j) => j < end && j > end - ONSET_RULES.frame)) return;
-    const crossed = this.joins.filter((j) => j >= this.previousEnd && j < end).at(-1);
-    this.previousEnd = end;
-    const mags = this.spectrum(this.onsetFft, this.onsetWindow, end);
-    const binHz = this.options.sampleRate / ONSET_RULES.frame;
-    const from = Math.max(1, Math.floor(ONSET_RULES.lowHz / binHz));
-    const to = Math.min(mags.length - 2, Math.ceil(ONSET_RULES.highHz / binHz));
-    const log = mags.map((m) => Math.log1p(1000 * m));
-    let flux = 0;
-    if (this.previousLog) {
-      for (let b = from; b <= to; b++) {
-        // the rise against the most of the bin and its neighbours before, so a partial that drifts a bin is no rise
-        const before = Math.max(this.previousLog[b - 1]!, this.previousLog[b]!, this.previousLog[b + 1]!);
-        flux += Math.max(0, log[b]! - before);
+  /** One look at the sound up to sample `end`: the chances of all keys, and the keys sent when a wait ends with it. */
+  private look(end: number): HeardNote[] {
+    this.hops++;
+    this.latest = this.spectrum(this.fft, this.window, end);
+    this.looks.push(this.bands.of(this.latest));
+    if (this.looks.length > LOOK_BACK.at(-1)! + 1) this.looks.shift();
+    const chances = this.detector.chances(LOOK_BACK.map((back) => this.looks[Math.max(0, this.looks.length - 1 - back)]!));
+    if (this.openedAt === null && this.watched.some((key, k) => key.ready && chances[k]! > this.bar(k, STRIKE_RULES.opens))) {
+      this.openedAt = this.hops;
+      for (const key of this.watched) key.best = key.second = 0;
+    }
+    const struck: number[] = [];
+    if (this.openedAt !== null) {
+      this.watched.forEach((key, k) => {
+        const chance = chances[k]!;
+        if (chance > key.best) [key.best, key.second] = [chance, key.best];
+        else if (chance > key.second) key.second = chance;
+      });
+      if (this.hops - this.openedAt >= STRIKE_RULES.wait) {
+        this.watched.forEach((key, k) => {
+          if (key.ready && (key.best + key.second) / 2 > this.bar(k, STRIKE_RULES.sure) && this.louder(k + LOWEST_KEY)) struck.push(k);
+        });
       }
     }
-    this.previousLog = log;
-    // the strike lies `offset` before the end of its frame, or, somewhere in a hole, at the join
-    this.fluxes.push({ flux, onset: crossed ?? end - ONSET_RULES.offset });
-    if (this.fluxes.length > 40) this.fluxes.shift();
-    const n = this.fluxes.length;
-    if (n < 3) return;
-    const [twoBefore, peak, after] = [this.fluxes[n - 3]!.flux, this.fluxes[n - 2]!.flux, this.fluxes[n - 1]!.flux];
-    const earlier = this.fluxes.slice(Math.max(0, n - 14), n - 3);
-    const mean = earlier.length > 0 ? earlier.reduce((sum, f) => sum + f.flux, 0) / earlier.length : 0;
-    if (peak <= twoBefore || peak < after || peak < ONSET_RULES.minFlux || peak < ONSET_RULES.rise * mean) return;
-    const { onset } = this.fluxes[n - 2]!;
-    const ms = this.timeAt(onset);
-    if (ms - this.lastOnsetMs < ONSET_RULES.refractoryMs) return;
-    this.lastOnsetMs = ms;
-    this.pending.push(onset);
+    const heard = struck.length > 0 ? this.strike(struck, end) : [];
+    if (this.openedAt !== null && this.hops - this.openedAt >= STRIKE_RULES.wait) this.openedAt = null;
+    this.watched.forEach((key, k) => {
+      key.quietFor = chances[k]! < STRIKE_RULES.quiet ? key.quietFor + 1 : 0;
+      if (key.quietFor >= STRIKE_RULES.quietHops && this.hops - key.struckAt >= STRIKE_RULES.again) key.ready = true;
+    });
+    return heard;
   }
 
-  /** The keys struck at the onset at sample `onset`: a note-off first for a key still sounding, then the note-on. */
-  private decide(onset: number): HeardNote[] {
-    const before = this.spectrumBefore(onset);
-    const after = this.spectrum(this.pitchFft, this.pitchWindow, this.frameAfter(onset));
-    const keys = keysStruck(before, after, { sampleRate: this.options.sampleRate, awaited: this.awaited, a4Hz: this.a4Hz });
-    const timeMs = this.timeAt(onset);
+  /** Whether a key that sounds already has grown louder: its strings beating, or a hole in the sound, is no second strike. */
+  private louder(midi: number): boolean {
+    const before = this.sounding.get(midi)?.lately;
+    if (before && this.total - this.joinedAt < (LOOK_BACK.at(-1)! + STRIKE_RULES.wait) * STRIKE_RULES.hop) return false;
+    return !before || this.level(this.latest, midi) >= AGAIN_LOUDER * Math.min(...before);
+  }
+
+  private bar(key: number, unawaited: number): number {
+    return this.awaited.includes(key + LOWEST_KEY) ? STRIKE_RULES.awaited : unawaited;
+  }
+
+  /** The keys sent together: a note-off first for a key still sounding, then the note-on, all at the time of the strike. */
+  private strike(keys: readonly number[], end: number): HeardNote[] {
+    const timeMs = this.timeAt(this.strikeBefore(end - STRIKE_RULES.wait * STRIKE_RULES.hop));
     const heard: HeardNote[] = [];
-    for (const key of keys) {
-      if (this.sounding.has(key.midi)) heard.push({ kind: 'off', midi: key.midi, velocity: 0, timeMs });
-      const velocity = Math.max(1, Math.min(127, Math.round(30 + 20 * Math.log10(key.strength / PITCH_RULES.minStrength))));
-      heard.push({ kind: 'on', midi: key.midi, velocity, timeMs });
-      this.sounding.set(key.midi, { level: this.level(after, key.midi) });
+    for (const k of keys) {
+      const midi = k + LOWEST_KEY;
+      const watch = this.watched[k]!;
+      watch.ready = false;
+      watch.quietFor = 0;
+      watch.struckAt = this.hops;
+      const level = this.level(this.latest, midi);
+      if (this.sounding.has(midi)) heard.push({ kind: 'off', midi, velocity: 0, timeMs });
+      // a rough loudness: 100 for partials that sum to a tenth of full scale, 1.5 less for each dB below
+      const velocity = Math.max(1, Math.min(127, Math.round(100 + 30 * Math.log10((level * 4) / BAND_FRAME / 0.1 + 1e-6))));
+      heard.push({ kind: 'on', midi, velocity, timeMs });
+      this.sounding.set(midi, { struck: level, lately: [level] });
     }
     return heard;
   }
 
-  /** The summed peaks of a key's first four partials in a spectrum of `PITCH_FRAME` samples. */
+  /** The sample of the strike (`RISE`) in the stretch before sample `sign`, where the first sign of a strike was seen. */
+  private strikeBefore(sign: number): number {
+    const binHz = this.rate / RISE.frame;
+    const [low, high] = [Math.ceil(RISE.lowHz / binHz), Math.floor(RISE.highHz / binHz)];
+    const from = Math.round(sign - (RISE.backMs / 1000) * this.rate);
+    let before: Float64Array | null = null;
+    const rises: { rise: number; at: number }[] = [];
+    for (let end = from; end <= sign + RISE.offset; end += RISE.hop) {
+      const now = this.spectrum(this.riseFft, this.riseWindow, end);
+      if (before) {
+        let rise = 0;
+        for (let b = low; b <= high; b++) rise += Math.max(0, now[b]! - before[b]!);
+        rises.push({ rise, at: end - RISE.offset });
+      }
+      before = now;
+    }
+    const least = RISE.share * Math.max(...rises.map((r) => r.rise));
+    return rises.find(({ rise }, i) => rise >= least && rise >= (rises[i + 1]?.rise ?? 0))?.at ?? sign;
+  }
+
+  /** The summed peaks of a key's first four partials in a spectrum of `BAND_FRAME` samples. */
   private level(spectrum: Float64Array, midi: number): number {
-    const binHz = this.options.sampleRate / PITCH_FRAME;
+    const binHz = this.rate / BAND_FRAME;
     let sum = 0;
     for (let n = 1; n <= 4; n++) {
       const bin = Math.round(partialHz(midi, n, this.a4Hz) / binHz);
@@ -267,16 +323,18 @@ export class NoteListener {
     return sum;
   }
 
-  /** Note-offs for the keys whose partials have fallen away by the frame ending at `end`. */
+  /** Note-offs for the keys whose partials have fallen away by the look that ended at sample `end`. */
   private releases(end: number): HeardNote[] {
-    if (this.sounding.size === 0 || end < PITCH_FRAME) return [];
-    // a key struck at a pending onset is judged there; its level now is not yet its own
-    const spectrum = this.spectrum(this.pitchFft, this.pitchWindow, end);
     const heard: HeardNote[] = [];
-    for (const [midi, sounding] of this.sounding) {
-      if (this.level(spectrum, midi) >= RELEASE_SHARE * sounding.level) continue;
+    for (const [midi, key] of this.sounding) {
+      const level = this.level(this.latest, midi);
+      key.lately.push(level);
+      if (key.lately.length > LOOK_BACK.at(-1)!) key.lately.shift();
+      // the sound of a strike still fills the frame when the key is sent
+      key.struck = Math.max(key.struck, level);
+      if (level >= RELEASE_SHARE * key.struck) continue;
       this.sounding.delete(midi);
-      heard.push({ kind: 'off', midi, velocity: 0, timeMs: this.timeAt(end - PITCH_FRAME / 2) });
+      heard.push({ kind: 'off', midi, velocity: 0, timeMs: this.timeAt(end - BAND_FRAME / 2) });
     }
     return heard;
   }

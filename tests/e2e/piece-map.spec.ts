@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_62.AC14, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -754,5 +754,24 @@ test('ft_1_62.AC10 the teacher waiting in the doorway stands there under the map
   const seen = await page.evaluate(() => (window as unknown as { seenTeacher: boolean[] }).seenTeacher);
   expect(seen.length).toBeGreaterThan(0);
   expect(seen).not.toContain(false);
+  expectNoErrors(errors);
+});
+
+test('ft_1_62.AC14 the map shows the days the piece was practised once there is one, each day once', async ({ page }) => {
+  const errors = await toRoom(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.holdPiece('little-steps'));
+  const days = () => page.evaluate(() => (window.__game.scene.getScene('pieceMap') as unknown as { root: { list: { name: string; text?: string }[] } }).root.list.find((o) => o.name === 'practiceDays')?.text);
+  const openMap = async () => {
+    await page.evaluate(() => { for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key); window.__game.scene.start('pieceMap'); });
+    await waitForScene(page, 'pieceMap');
+    await expect.poll(() => sceneButton(page, 'pieceMap', 'Notes')).toBeGreaterThanOrEqual(0);
+  };
+  await openMap();
+  expect(await days()).toBeUndefined();
+  await page.evaluate(() => window.__game.registry.get('context').profiles.recordBarPlays(['1998-10-05T10:00:00.000Z', '1998-10-05T11:00:00.000Z', '1998-10-07T10:00:00.000Z'].map((at) => ({
+    at, pieceId: 'little-steps', bar: 0, mode: 'wait', tempoPercent: 100, notes: 4, firstTry: 4, timing: null, section: null, misses: [],
+  }))));
+  await openMap();
+  await expect.poll(days).toBe('2');
   expectNoErrors(errors);
 });

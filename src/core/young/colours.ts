@@ -72,6 +72,8 @@ export interface ColourLook {
   readonly shine: boolean;
   /** Each note drags a stripe as long as it lasts (rule 16). */
   readonly stripes: boolean;
+  /** A stripe is painted along with the held key (rule 8), not at once. */
+  readonly holds: boolean;
   /** How far each written note's colours have faded, by its place (rule 17, `fadePlace`); absent, every note has them all. */
   readonly fades?: Readonly<Record<string, FadeStep>>;
 }
@@ -83,7 +85,7 @@ export interface ColourLook {
 export function colourLookOf(young: YoungPlayer | undefined, fades: NoteFades = {}): ColourLook | null {
   if (!young || !youngHelpOn(young, 'staffColours')) return null;
   const steps = Object.entries(fades).filter(([, f]) => f.step > 0).map(([place, f]) => [place, f.step] as const);
-  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine'), stripes: youngHelpOn(young, 'stripes'), ...(youngHelpOn(young, 'fades') && steps.length > 0 ? { fades: Object.fromEntries(steps) } : {}) };
+  return { set: young.colours ?? 'classroom', letters: youngHelpOn(young, 'letters'), tint: staffTintOf(young), marks: youngHelpOn(young, 'marks'), shine: youngHelpOn(young, 'shine'), stripes: youngHelpOn(young, 'stripes'), holds: youngHelpOn(young, 'holds'), ...(youngHelpOn(young, 'fades') && steps.length > 0 ? { fades: Object.fromEntries(steps) } : {}) };
 }
 
 /** The colour of each white key's sticker (ft_1_61 rule 10), by MIDI number over the whole MIDI range: the key matches its notes. */

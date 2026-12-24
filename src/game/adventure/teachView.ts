@@ -10,7 +10,7 @@ import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
 import { awaitedStep } from '../../core/autoplay';
 import { contextOf } from '../context';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -227,7 +227,7 @@ export class TeachView {
     this.controller = new PracticeController(this.chart, this.devices.keyboard, {
       onChange: (state: PlayState) => {
         this.played = state;
-        tellAwaited(this.scene, awaitedStep(this.chart, state, mark));
+        tellAwaited(this.scene, awaitedStep(this.chart, state, mark), this.chart);
         this.showPlayed(state.awaiting);
       },
       onJudged: (event: NoteJudged) => {
@@ -243,7 +243,7 @@ export class TeachView {
         notesRead(events);
       },
     });
-    tellAwaited(this.scene, awaitedStep(this.chart, this.controller.getState(), mark));
+    tellAwaited(this.scene, awaitedStep(this.chart, this.controller.getState(), mark), this.chart);
     this.draw();
     if (this.nudged) return;
     this.nudge = this.scene.time.delayedCall(NUDGE_MS, () => {
@@ -344,6 +344,7 @@ export class TeachView {
     // the staff while the phrase is played and tried, not under the closing line
     if (!this.closing) {
       this.staff = this.makeStaff(this.chart);
+      if (this.playingNow === 'student') markStandIns(this.staff, [{ chart: this.chart }]);
       this.showPlayed(this.playingNow === 'student' && this.played ? this.played.awaiting : []);
     }
     if (this.playingNow === 'student') {

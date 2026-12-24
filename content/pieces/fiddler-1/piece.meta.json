@@ -1,0 +1,41 @@
+{
+  "id": "fiddler-1",
+  "title": "Vårvindar friska",
+  "titles": {
+    "et": "Vårvindar friska"
+  },
+  "level": 5,
+  "status": "approved",
+  "difficulty": 1,
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "First time",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "fiddler"
+  ],
+  "source": "Traditional Swedish tune, in the arrangement of Gustaf Hägg (died 1925) published 1909, public domain; its closing line, sung twice, moved from G minor to D minor, the dotted notes written even",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

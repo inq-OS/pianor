@@ -1,3 +1,4 @@
+import { asWrittenPlan, octavesOff } from '../core/piano/standIn';
 import earLevelsJson from '../../content/trainer/ear-levels.json';
 import { earAnswerChart } from '../core/trainer/earChart';
 import {
@@ -491,6 +492,7 @@ export class EarTrainerScene extends PixelScene {
     // room for every answer of the row, so the staff stands in the same place from one question to the next
     const layout = earAnswerLayout(chart, this.row.keys, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: true, fingers: false }, { x: 0, y: top }, []);
+    this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
   }
 
   /** A new question from the level's row, seeded; the notes sound after `pauseMs` (0 for the button, a pause after a key). */

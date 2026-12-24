@@ -8,6 +8,7 @@
   "level": 7,
   "unlockLevel": 6,
   "status": "approved",
+  "contentVersion": 2,
   "hands": [
     "RH",
     "LH"

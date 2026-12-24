@@ -10,6 +10,7 @@ import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
+import { markStandIns } from './awaitedKeys';
 import { AGAIN_MS, AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
 
 /** Offered once more, it begins only by a key pressed after this long without one: not by what is still played after the end. */
@@ -437,6 +438,7 @@ export class TurnsView extends SheetGame {
     view.setHidden(hidden);
     const { rests = [] } = game.rounds[round]!;
     view.setHiddenRests(rests.flatMap((rest, i) => (restShown(rest, game.rounds[this.phase === 'over' ? round : shownRound(game, round, Math.floor(rest.tick / TURN_BAR), sounds)]!) ? [] : [i])));
+    markStandIns(view, [...new Set(shown)].map((r) => ({ chart: studentRound(game, r, this.bpm), onStaff: studentNotes(game, r).map((i) => (shown[i] === r ? i : -1)) })));
     view.applyProgress(progress, game.guided ? lit : [], retried);
   }
 

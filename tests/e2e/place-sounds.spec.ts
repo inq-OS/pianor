@@ -1,7 +1,7 @@
-// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8 (the characters' own figures), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23 (the characters' own figures, the band on the plaza), ft_1_42.AC4 (the effects' setting).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, menuButton, openGame, openPiece, sceneButton, waitForScene } from './helpers';
 
 /** The set the place sounds play now: what the game asked for, not what reaches the speakers. */
 const playing = (page: Page) => page.evaluate(() => window.__game.registry.get('context').audio.ambience.set as { fire: string | null; surf: number; wind: number });
@@ -49,6 +49,28 @@ test.describe('place sounds (ft_1_40)', () => {
     // the settings book is a browsing screen: the knoll's sounds go on over it (a play screen's silence is in placeSounds.test.ts)
     await expect.poll(() => playing(page)).toMatchObject({ fire: 'embers' });
     expect((await playing(page)).surf).toBeGreaterThan(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_41.AC9 a piece opened from the menu while the music plays is led into by its key, until the first note', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    const music = () => page.evaluate(() => { const { music: m } = window.__game.registry.get('context').audio; return { tune: m.tune as string | null, into: m.ledInto as { tonic: number; mode: string } | null }; });
+    await expect.poll(async () => (await music()).tune, { timeout: 20_000 }).not.toBeNull();
+    await openPiece(page, 'Little Steps');
+    await expect.poll(async () => (await music()).into).toEqual({ tonic: 0, mode: 'major' });
+    await page.evaluate(() => window.__virtualDevice!.press(60, 80));
+    await expect.poll(async () => (await music()).into).toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_41.AC9 the click switched on at once ends what leads into the key', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    const music = () => page.evaluate(() => { const { music: m } = window.__game.registry.get('context').audio; return { tune: m.tune as string | null, into: m.ledInto as object | null }; });
+    await expect.poll(async () => (await music()).tune, { timeout: 20_000 }).not.toBeNull();
+    await openPiece(page, 'Little Steps');
+    await expect.poll(async () => (await music()).into).not.toBeNull();
+    await page.keyboard.press('Shift+M');
+    await expect.poll(async () => (await music()).into).toBeNull();
     expectNoErrors(errors);
   });
 
@@ -106,6 +128,36 @@ test.describe('place sounds (ft_1_40)', () => {
       music.tick(w.ahead);
       return ['fisherman', 'accordionist'].filter((id) => (music.tunes.get(id) as { tune: string | null }[] | undefined)?.some(({ tune }) => tune?.startsWith('band:')));
     }), { timeout: 30_000 }).toEqual(['fisherman', 'accordionist']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC23 on its day the student\'s band stands on the plaza, found from the map, and plays one tune after another', async ({ page }) => {
+    const errors = await openGame(page, '?actors=1&now=1998-11-28T12:00:00&wind=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman', 'met-accordionist', 'known-accordionist'], band: { musicians: { fisherman: won('second'), accordionist: won('chords'), scholar: won('tune') } } });
+    });
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Village plaza'));
+    await waitForScene(page, 'plaza');
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(expect.arrayContaining(['fisherman', 'accordionist', 'scholar']));
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/fair.png` });
+    // the plan is stepped ahead of the audio clock, as above: two tunes of theirs, no quiet one between
+    await expect.poll(() => page.evaluate(() => {
+      const { music, context } = window.__game.registry.get('context').audio, w = window as unknown as { ahead?: number; heardHere?: string[] };
+      w.ahead = (w.ahead ?? (context.currentTime as number)) + 4;
+      music.tick(w.ahead);
+      const heard = (w.heardHere ??= []), now = music.tune as string | null;
+      if (now !== null && now !== heard.at(-1)) heard.push(now);
+      const theirs = heard.map((id) => /^(up-she-rises|dear-augustin|ode-to-joy)$/.test(id));
+      return theirs.some((is, i) => is && theirs[i + 1] === true);
+    }), { timeout: 90_000 }).toBe(true);
     expectNoErrors(errors);
   });
 

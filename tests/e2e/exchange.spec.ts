@@ -4,7 +4,7 @@
 import { type Page } from '@playwright/test';
 import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, LITTLE_STEPS, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, LITTLE_STEPS, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, setShortPiano, waitForScene } from './helpers';
 
 interface ExchangeView { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null; made: 'level' | 'next' | null; level: number | null; warmUp: 'plain' | 'changed' | 'echo' | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -550,4 +550,22 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     await page.evaluate(() => window.__game.registry.get('context').autoPlay.setGrade(null));
     expectNoErrors(errors);
   });
+});
+
+test('ft_1_89.AC12 on a short piano the answer is marked in the student\'s turn and played on the keys there are', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&actors=1');
+  await setShortPiano(page, 72, 96);
+  await openExchange(page);
+  const marked = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { exchange: { staff: { view: { standInsShown: number } } } }).exchange.staff.view.standInsShown, knoll);
+  await expect.poll(async () => (await exchange(page))?.who).toBe('visitor');
+  expect(await marked()).toBe(0);
+  await endPhrase(page);
+  await expect.poll(async () => (await exchange(page))?.who).toBe('student');
+  expect(await marked()).toBeGreaterThan(0);
+  const keys = await answerKeys(page);
+  const up = keys.every((midi) => midi + 12 >= 72) ? 12 : 24;
+  await playWithVirtualPiano(page, keys.map((midi) => midi + up));
+  await expect.poll(async () => (await exchange(page))?.turn).toBe(1);
+  expect((await exchange(page))!.student).toBe(1);
+  expectNoErrors(errors);
 });

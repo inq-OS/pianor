@@ -47,10 +47,12 @@ function house(pen: Pen, x: number, y: number, w: number, h: number, lit: boolea
 
 /** Notes of a tune on their way, each head's left upper corner. */
 function notes(pen: Pen, heads: readonly (readonly [number, number])[]): void {
-  for (const [x, y] of heads) {
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if (j === 1 || (j === 0 ? i > 0 : i < 3)) pen(x + i, y + j, C.ink);
-    for (let j = 1; j <= 7; j++) pen(x + 3, y - j, C.ink);
-  }
+  for (const [x, y] of heads) noteIn(pen, x, y, C.ink);
+}
+
+function noteIn(pen: Pen, x: number, y: number, ink: number): void {
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) if (j === 1 || (j === 0 ? i > 0 : i < 3)) pen(x + i, y + j, ink);
+  for (let j = 1; j <= 7; j++) pen(x + 3, y - j, ink);
 }
 
 /** The sky down to the sea at `level` and the sea under it, a crest here and there. */
@@ -100,8 +102,10 @@ function rise(pen: Pen, top: (x: number) => number): void {
   for (let x = 0; x < PICTURE.w; x++) for (let y = Math.round(top(x)); y < PICTURE.h; y++) pen(x, y, y === Math.round(top(x)) ? C.leafLight : C.leaf);
 }
 
-/** What a character asks its rounds for: what ails it, or the `net` a musician of the band hauls to a beat (ft_1_83). */
-export type AskPicture = AilmentPicture | 'net';
+/** What a character asks its rounds for: what ails it, or for a musician of the band (ft_1_83) the `net` hauled to a beat, the bird whose `call` is to be found, or the house by `night` whose sleepers a soft tune does not wake. */
+export type AskPicture = AilmentPicture | BandPicture;
+type BandPicture = 'net' | 'call' | 'night';
+export const isBandPicture = (picture: AskPicture): picture is BandPicture => picture === 'net' || picture === 'call' || picture === 'night';
 
 /** A rope down from the boat's rim into the water at `depth`, and the net that hangs on it, `fish` in it. */
 function net(pen: Pen, depth: number, fish: boolean): void {
@@ -115,6 +119,28 @@ function net(pen: Pen, depth: number, fish: boolean): void {
     pen(x + 4, depth + y - 1, C.silverDark);
     pen(x + 4, depth + y + 1, C.silverDark);
   }
+}
+
+/** A small bird on a twig, looking left; its beak open or shut. */
+function bird(pen: Pen, x: number, y: number, sings: boolean): void {
+  limb(pen, [0, y + 8], [35, y + 5], 2);
+  for (let i = 0; i < 9; i++) for (const d of [0, 1]) pen(x + 5 + i, y + 2 + Math.floor(i / 2) + d, C.umberDark);
+  blob(pen, x + 1, y + 2, 6, 4.4, C.buffLight, C.brown);
+  blob(pen, x - 4, y - 3, 3.4, 3.2, C.buffLight, C.brown);
+  pen(x - 5, y - 4, C.ink);
+  for (let i = 0; i < 3; i++) {
+    pen(x - 8 - i, y - 3 - (sings ? i : 0), C.goldDark);
+    if (sings) pen(x - 8 - i, y - 2 + i, C.goldDark);
+  }
+  for (const leg of [0, 3]) pen(x + leg, y + 7, C.umberDark);
+}
+
+/** A house on a dark rise under the moon, its window `lit` or not. */
+function night(pen: Pen, lit: boolean): void {
+  for (let x = 0; x < PICTURE.w; x++) for (let y = 0; y < PICTURE.h; y++) pen(x, y, y < 21 ? C.night : C.leafDark);
+  for (const [x, y] of [[4, 3], [11, 6], [17, 2], [2, 9]] as const) pen(x, y, C.moonLight);
+  blob(pen, 30, 5, 3.2, 3.2, C.moonLight, C.goldLight);
+  house(pen, 15, 22, 15, 8, lit);
 }
 
 const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
@@ -156,6 +182,10 @@ const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
     waves(pen, C.silver, (x) => 17 - 7 * Math.sin(((x - 6) / 24) * 2 * Math.PI));
     boat(pen, 6, 9, -0.55);
   },
+  // the bird silent, and nothing to be heard
+  call: (pen) => bird(pen, 21, 12, false),
+  // a house at night, a window lit: somebody was woken
+  night: (pen) => night(pen, true),
   // the net deep under the boat
   net: (pen) => net(pen, 16, false),
 };
@@ -195,6 +225,16 @@ const WELL: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   'rough-sea': (pen) => {
     waves(pen, C.blueLight, () => 17);
     boat(pen, 11, 14);
+  },
+  // the bird sings, and its call is on the air
+  call: (pen) => {
+    bird(pen, 24, 12, true);
+    notes(pen, [[1, 10], [7, 7]]);
+  },
+  // the house dark under the moon, and a tune going past it
+  night: (pen) => {
+    night(pen, false);
+    for (const [x, y] of [[1, 11], [7, 8]] as const) noteIn(pen, x, y, C.moonLight);
   },
   // the net up, with fish in it
   net: (pen) => net(pen, 8, true),

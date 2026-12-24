@@ -18,9 +18,9 @@ import { strings, t, type StringKey } from '../../core/text/strings';
 import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import type { ExerciseLight } from '../young/ExerciseLight';
-import { keyPlanOf, plannedKey, type KeyPlan } from '../../core/piano/standIn';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { awaitedKeys, keyPlanOf, plannedKey, type KeyPlan } from '../../core/piano/standIn';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -305,7 +305,7 @@ export class TugView {
 
   /** The awaited keys to the auto-player, and to the key light while the student's phrase is asked. */
   private tellAwaited(step: AwaitedStep | null, plan: KeyPlan | null = null): void {
-    tellAwaited(this.scene, step);
+    tellAwaited(this.scene, awaitedKeys(step, plan));
     this.light?.ask(step, (midi) => plannedKey(midi, plan));
   }
 
@@ -676,6 +676,7 @@ export class TugView {
       for (const at of charts.onStaff[i]!) inks.set(at, ink);
     });
     this.staff.view.setInks(inks);
+    markStandIns(this.staff.view, this.shown.span.flatMap((turn, i) => (this.state.plan.turns[turn]!.who === 'student' ? [{ chart: charts.phrases[i]!, onStaff: charts.onStaff[i]! }] : [])));
     this.staff.view.setCursorInk(this.playingNow === 'character' ? { box: CHARACTER_BOX, arrow: VISITOR_INK } : null);
     this.showJudged();
   }

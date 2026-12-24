@@ -15,7 +15,7 @@ import type { StaffLayout } from '../../core/layout/staffTypes';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
-import { phraseMark, tellAwaited } from './awaitedKeys';
+import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
@@ -501,7 +501,7 @@ export class ExchangeView {
     this.controller = new PracticeController(turn.answer, this.devices.keyboard, {
       onChange: (state) => {
         this.played = state;
-        tellAwaited(this.scene, awaitedStep(turn.answer, state, mark));
+        tellAwaited(this.scene, awaitedStep(turn.answer, state, mark), turn.answer);
         this.showAnswer();
       },
       onJudged: (event: NoteJudged, state) => {
@@ -530,7 +530,7 @@ export class ExchangeView {
         notesRead(events);
       },
     });
-    tellAwaited(this.scene, awaitedStep(turn.answer, this.controller.getState(), mark));
+    tellAwaited(this.scene, awaitedStep(turn.answer, this.controller.getState(), mark), turn.answer);
     this.draw();
   }
 
@@ -699,6 +699,7 @@ export class ExchangeView {
     const visitors = this.warmStage !== null && this.playingNow !== 'student' && this.fact === null;
     if (!visitors) for (const i of turn.answerOnStaff) inks.set(i, STUDENT_INK);
     view.setInks(inks);
+    if (!visitors && this.playingNow !== 'visitor') markStandIns(view, [{ chart: turn.answer, onStaff: turn.answerOnStaff }]);
     if (this.playingNow === 'visitor') {
       view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
       // the answer's bars stay empty until the student's turn
