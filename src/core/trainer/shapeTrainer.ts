@@ -129,6 +129,8 @@ export class ShapeRound {
   private lives = SHAPE_LIVES;
   private xp = 0;
   private right = 0;
+  /** Notes played once their keys were lit (ft_1_61 rule 20). */
+  private given = 0;
   private outcome: ShapeOutcome = 'playing';
   private isSettled = false;
   private readonly onsets: Onset[] = [];
@@ -140,18 +142,20 @@ export class ShapeRound {
     this.score = payScore(chart);
   }
 
-  press(event: NoteEvent): ShapePress {
+  /** One key. `lit`: the awaited keys were lit (ft_1_61 rule 20), so a right one goes on but is not counted as played right. */
+  press(event: NoteEvent, lit = false): ShapePress {
     if (this.outcome !== 'playing') return { verdict: 'over' };
     let result: ShapePress = { verdict: 'ignored' };
     for (const judged of this.wait.handle(event)) {
       if (judged.type === 'PieceCompleted') this.outcome = 'won';
       if (judged.type !== 'NoteJudged') continue;
       if (judged.verdict === 'correct') {
-        this.right += 1;
+        if (lit) this.given += 1;
+        else this.right += 1;
         // the time of each moment of the chart, the first key of a chord: how even the tempo was is read from them
         const beats = this.chart.notes[judged.noteIndex]!.tick / PPQ;
         if (this.onsets.length === 0 || this.onsets.at(-1)!.beats !== beats) this.onsets.push({ ms: event.timeMs, beats });
-        result = { verdict: 'correct', firstTry: judged.firstTry };
+        result = { verdict: 'correct', firstTry: judged.firstTry && !lit };
       } else {
         this.lives -= 1;
         if (this.lives === 0) this.outcome = 'lost';
@@ -163,17 +167,22 @@ export class ShapeRound {
 
   /**
    * Pay the round, once, by the share of its notes played right and by the tempo's evenness, of what the chart's score is worth.
-   * A clean round counts for three right answers, and each wrong key for one fewer (ft_0_10.AC11). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
+   * A clean round counts for three right answers, and each wrong key or lit note for one fewer (ft_0_10.AC11). Called when the round is over or left; a round with no right note pays nothing. Returns the XP paid.
    */
   settle(): number {
     if (this.isSettled) return 0;
     this.isSettled = true;
     if (this.right === 0) return 0;
     const share = this.right / this.chart.notes.length;
-    const slips = SHAPE_LIVES - this.lives;
+    const slips = SHAPE_LIVES - this.lives + this.given;
     const how = slips > 0 ? 'missed' : this.outcome === 'won' ? 'right' : 'left';
     this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share: share * steadinessShare(steadinessOf(beatTimes(this.onsets))), counts: Math.max(1, SHAPE_COUNTS - slips) });
     return this.xp;
+  }
+
+  /** No wrong key and no lit note so far. */
+  get clean(): boolean {
+    return this.lives === SHAPE_LIVES && this.given === 0;
   }
 
   /** What the round's item holds (ft_0_10.AC11). */

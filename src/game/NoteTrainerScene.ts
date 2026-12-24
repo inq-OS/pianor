@@ -2,7 +2,7 @@ import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
 import type { ExercisePay } from '../core/progression/exercisePay';
-import { createDrillRound, createRound, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillRound, createRound, giveKey, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -16,6 +16,7 @@ import { playedMark } from '../core/layout/playedMark';
 import { SPARKLE } from './ui/pixel/sprites';
 import { contextOf } from './context';
 import { READING_LADDERS } from './profile/ladders';
+import { ExerciseLight } from './young/ExerciseLight';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
@@ -104,6 +105,8 @@ export class NoteTrainerScene extends PixelScene {
   private book: PracticeRecord | null = null;
   /** The round just lost, whose last note's miss the pay is still to hear (`tellLost`); null when none. */
   private lost: TrainerRound | null = null;
+  /** A young player's key light (ft_1_61 rule 20). */
+  private light!: ExerciseLight;
 
   constructor() {
     super('noteTrainer');
@@ -113,8 +116,10 @@ export class NoteTrainerScene extends PixelScene {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'note');
+    this.light = new ExerciseLight(this, { showWait: (fraction) => this.staff?.setWaitRing(fraction, 0) });
     this.events.once('shutdown', () => {
       this.stopListening();
+      this.light.stop();
       this.endLost();
       this.evidence?.keep();
       void this.keepNotes();
@@ -183,7 +188,9 @@ export class NoteTrainerScene extends PixelScene {
     const ranges = [...steps.map(rangeOf), this.levelRange];
     const layout = noteTrainerLayout(this.round.target, ranges, this.staffStep === LEVEL_STEP ? steps.length : this.staffStep, options, profiles.staffSettings);
     // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3), and the one the auto-player plays (ft_1_57)
-    contextOf(this).awaited?.(this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` });
+    const asked = this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` };
+    contextOf(this).awaited?.(asked);
+    this.light.ask(asked);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
@@ -342,7 +349,9 @@ export class NoteTrainerScene extends PixelScene {
    */
   private press(midi: number, atMs: number): PressVerdict {
     const before = contextOf(this).profiles.progress;
-    const result = pressKey(this.round, midi, atMs);
+    // a key that was lit is given away, as a name is (ft_1_61 rule 20)
+    const { given } = this.light;
+    const result = pressKey(given ? giveKey(this.round) : this.round, midi, atMs);
     if (result.verdict === 'over' || result.verdict === 'joined') return result.verdict;
     // the 8 of a wrong octave is named in words the first time this player sees it (d312)
     this.markTip = result.verdict === 'wrong' && result.reason === 'wrong-octave' ? markTipFor(this, 'octave') : null;
@@ -356,6 +365,8 @@ export class NoteTrainerScene extends PixelScene {
       this.wrong = null;
       // a name read without help is a first try (a key pressed with a wrong one takes the miss back, AC8)
       this.evidence?.right(result.firstTry);
+      this.light.noteRead(result.firstTry);
+      if (given) this.notes.miss();
       this.notes.right(result.firstTry, performance.now());
       this.keeper.session.right(result.earned, result.firstTry);
       this.lastEarned = result.earned;

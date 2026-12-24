@@ -383,3 +383,27 @@ describe('two chords in a row (ft_1_29.AC11)', () => {
     expect(content.steps.indexOf(steps[0]!)).toBeGreaterThan(content.steps.findIndex((s) => s.id === 'c3'));
   });
 });
+
+describe('a chord whose keys were lit (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC26 counts with no life lost and no XP, and the next one pays again', () => {
+    const round = startingWith(['C', 'F'], 'C');
+    round.giveKeys();
+    press(round, [60, 64, 67]);
+    expect(round.state()).toMatchObject({ solved: 1, lives: CHORD_LIVES, xp: 0 });
+    for (const key of [60, 64, 67]) round.press(off(key));
+    press(round, [65, 69, 72]);
+    expect(round.state().xp).toBeGreaterThan(0);
+  });
+
+  it('ft_1_61.AC26 comes back in a drill, and a pair with a lit chord pays no bonus', () => {
+    const drill = new ChordRound(content, { queue: ['chord:C-major', 'chord:F-major'], returns: {} }, 's');
+    drill.giveKeys();
+    press(drill, [60, 64, 67]);
+    expect(drill.drillLeft()).toBe(2);
+    const pair = new ChordRound({ ...content, steps: [{ id: 't', nameKey: 'chords.step.c1', chords: ['C', 'F'], progression: { limitMs: 5000, bonus: 2 } }] }, 0, 's');
+    press(pair, pair.awaitedKeys());
+    pair.giveKeys();
+    const last = press(pair, pair.awaitedKeys()).find((p) => p.verdict === 'correct');
+    expect(last).toMatchObject({ verdict: 'correct', transition: { bonus: 0 } });
+  });
+});
