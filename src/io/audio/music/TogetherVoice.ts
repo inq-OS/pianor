@@ -16,6 +16,11 @@ export class TogetherVoice {
     return this.tune.id;
   }
 
+  /** Who plays it alone, a tune of their own; null where several play. */
+  get alone(): string | null {
+    return this.tune.own ? this.tune.leads : null;
+  }
+
   /** How many tunes they play before a quiet one; none follows one that ended early. */
   get row(): number {
     return this.cut ? 0 : (this.tune.row ?? 1);

@@ -1,4 +1,4 @@
-// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29 (the characters' own figures, the band on the plaza, the evening by the fire), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm), ft_1_42.AC4 (the effects' setting).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, openPiece, sceneButton, waitForScene } from './helpers';
@@ -159,6 +159,33 @@ test.describe('place sounds (ft_1_40)', () => {
       const jolly = heard.map((tune) => /^(up-she-rises|blow-the-man-down|bobby-shaftoe|dear-augustin|the-black-nag|washerwomens-branle)$/.test(tune));
       return jolly.some((is, i) => is && jolly[i + 1] === true);
     }), { timeout: 90_000 }).toBe(true);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC30 ft_1_82.AC32 on a stormy evening the traveler plays a ballad alone in the docks\' hut, on and on as the student walks up to it', async ({ page }) => {
+    const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=3');
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    const tune = () => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null);
+    let first: string | null = null;
+    for (const [from, way, to] of [['keriMap', 'The jetty', 'docks'], ['docks', 'The thatched hut', 'docks-hut'], ['docks-hut', 'Inside the hut', 'docks-hut-inside']] as const) {
+      await waitForScene(page, from);
+      await expect.poll(() => sceneButton(page, from, way)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, from, await sceneButton(page, from, way));
+      await waitForScene(page, to);
+      await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(['traveller']);
+      expect(await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { walkers: { stance(id: string): { seat?: string } | null } }).walkers.stance('traveller')?.seat, to)).toBe('ledge');
+      await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.plays('traveller') as boolean), { timeout: 30_000 }).toBe(true);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/storm-${to}.png` });
+      first ??= await tune();
+      expect(await tune()).toBe(first);
+    }
+    // asked, the traveler tells which it is
+    await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'The traveler'));
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).not.toBeNull();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/storm-told.png` });
     expectNoErrors(errors);
   });
 

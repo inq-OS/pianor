@@ -30,5 +30,11 @@ export function stormEvening(day: DayString, { phase, wind }: Pick<Moment, 'phas
   return { tune: random.pick(ballads), who, scene };
 }
 
+/** `cast` as a scene of the shelter has it: the one alone is in whichever of them is looked at (the docks, the hut there, inside it). */
+export function atShelter<T extends { readonly lone?: LoneEvening; readonly wanderers: Readonly<Record<string, { readonly scene: string }>> }>(cast: T, at: { readonly own: string; readonly characters: string }): T {
+  const { lone, wanderers } = cast, here = lone && wanderers[lone.who];
+  return here && lone.scene === at.characters ? { ...cast, wanderers: { ...wanderers, [lone.who]: { ...here, scene: at.own } } } : cast;
+}
+
 /** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge. */
 export const shelterIn = (scene: Pick<SceneData, 'places'>): StandingPlace | undefined => scene.places.find((p) => p.seat === 'ledge');

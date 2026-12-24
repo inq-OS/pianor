@@ -91,6 +91,11 @@ export function comesToday({ picked, fire }: Pick<CastToday, 'picked' | 'fire'>,
   return picked[id] !== undefined && !fire?.guests.includes(id);
 }
 
+/** The wanderers out today by their own draw or the teacher's word: one whom only a stormy evening's music brings is none of them, as above. */
+export function wanderersOut({ wanderers, lone }: Pick<CastToday, 'wanderers' | 'lone'>): string[] {
+  return Object.keys(wanderers).filter((id) => !(lone?.guest && lone.who === id));
+}
+
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
   const minutes = practiceMinutes(input.log, input.day, input.dayOf);
   const clean: Record<CharacterId, number> = {};

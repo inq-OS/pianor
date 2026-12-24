@@ -52,7 +52,7 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
-import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, wanderersOut, type CastToday } from '../../core/island/castToday';
 import { FIRE_RULES, placesByFire } from '../../core/island/fireEvening';
 import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
@@ -61,6 +61,7 @@ import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
+import { atShelter, shelterIn } from '../../core/island/stormEvening';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
@@ -531,8 +532,8 @@ export class AdventureScene extends PixelScene {
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
-      // of those the ones of the student's band play together (ft_1_82 rule 17), and by the fire whoever plays (rule 22)
-      (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined }, ...asked) : null));
+      // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and in a storm the one in the shelter (rule 23)
+      (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined, lone: this.castScene === this.castNow.lone?.scene ? this.castNow.lone : undefined }, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -1251,7 +1252,7 @@ export class AdventureScene extends PixelScene {
 
   /** Who stands where by the day: `today`, and every character for a power user (ft_Y_20) and the dev switches. */
   private get dayCast(): CastToday {
-    const day = this.today ?? NOBODY_YET;
+    const day = atShelter(this.today ?? NOBODY_YET, this.castIn);
     if (!this.everyoneHere) return day;
     const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene)).map((c) => [c.id, this.castScene] as const);
     return { ...day, characters: { ...day.characters, ...Object.fromEntries(all) } };
@@ -1513,11 +1514,9 @@ export class AdventureScene extends PixelScene {
       const known = characterKnown(this.world?.flags ?? [], def.id);
       const label = !known ? t('character.unknown') : def.name.kind === 'generated' ? def.id : lineText(def.name.name);
       let talking = false;
-      // seen from afar in a place one can walk into: the press goes to the way in, and the talk is had there
-      const afar = !this.sceneData.ground && behindWay(place, this.ways());
       const person = this.person(own, actor, place, {
         area, here, label, talking: () => talking, thinks: () => !talking,
-        press: afar || !here ? null : () => {
+        press: this.afar(place) || !here ? null : () => {
           if (this.castOpen) this.showCast(false);
           void this.openTalk(def, this.characterSpots.get(def.id)!());
         },
@@ -1526,6 +1525,11 @@ export class AdventureScene extends PixelScene {
       this.figures.set(def.id, (state) => { talking = state === 'talk'; person.show(this.time.now); });
       if (here) this.characterSpots.set(def.id, person.head);
     }
+  }
+
+  /** Whether one on `place` is seen from afar in a place one can walk into: a press goes to the way in, and the talk is had there. */
+  private afar(place: StandingPlace): boolean {
+    return !this.sceneData.ground && behindWay(place, this.ways());
   }
 
   /** What plays or talks over the scene now: one at a time, and the scene's own things wait meanwhile. */
@@ -1700,7 +1704,7 @@ export class AdventureScene extends PixelScene {
   private unwellNow(): Unwell | null {
     if (!this.world) return null;
     const { today } = this, cast = [...CHARACTERS.values()].filter((c) => (today !== null && comesToday(today, c.id)) || (this.everyoneHere && mayStandIn(c, this.castScene)));
-    const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), Object.keys(this.today?.wanderers ?? {}), WANDERER_RULES) : [];
+    const guests = this.curriculum ? wanderersAiling(this.curriculum, this.todayString(), this.today ? wanderersOut(this.today) : [], WANDERER_RULES) : [];
     const everyone: Ailing[] = [...cast, ...guests], can = needsAnswered(this), day = this.todayString(), player = contextOf(this).profiles.profile.id;
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
     const ailment = who ? ailmentToday(who, this.world, day, can, player) : null;
@@ -2072,19 +2076,19 @@ export class AdventureScene extends PixelScene {
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
   private wanderers(at: Rect): void {
     // the first place near enough to stand and talk at: a far one (drawn smaller) is out on the sea
-    const place = wandererPlace(this.sceneData);
-    if (!place) return;
-    const { leaving } = this.walkers;
+    const { leaving } = this.walkers, { lone } = this.castNow;
     for (const def of WANDERER_RULES.wanderers) {
       const { id } = def, ask = this.castNow.wanderers[id], actor = ACTORS.get(def.actor);
-      if (!actor) continue;
+      // alone in the storm it sits in the shelter
+      const place = lone?.who === id && lone.scene === this.castScene ? shelterIn(this.sceneData) : wandererPlace(this.sceneData);
+      if (!actor || !place) continue;
       if (ask?.scene !== this.sceneData.id) {
         // on its way out: seen, no longer spoken to
         if (leaving.includes(id)) this.person({ id }, actor, place, { area: at, here: false, label: '', talking: () => false, thinks: () => false, press: null });
         continue;
       }
       const who: Ailing = { id, ...(def.unwell ? { ailments: def.unwell.ailments.map((a) => a.ailment) } : {}) }, ill = this.unwell?.id === id ? this.unwell.ailment : undefined;
-      const person = this.person(who, actor, place, { area: at, label: lineText(def.name), talking: () => this.wandererLine?.id === id && this.time.now < this.wandererSpeaksUntil, thinks: () => this.wandererLine?.id !== id, press: () => this.pressWanderer(id) });
+      const person = this.person(who, actor, place, { area: at, label: lineText(def.name), talking: () => this.wandererLine?.id === id && this.time.now < this.wandererSpeaksUntil, thinks: () => this.wandererLine?.id !== id, press: this.afar(place) ? null : () => this.pressWanderer(id) });
       if (!person) continue;
       const line = this.wandererLine;
       if (line?.id === id) {
