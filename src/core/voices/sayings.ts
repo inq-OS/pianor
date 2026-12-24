@@ -1,7 +1,7 @@
 /**
  * What a character hums (ft_1_82 rule 2): the sung lines of its voice's tunes (ft_1_70), cut out of the tunebook and kept
  * from the home note, so a line can be laid over any chord of a place's music. One file per voice,
- * `content/voices/<id>/sayings.json`, built with its pack by `npm run voices:build`. Pure.
+ * `content/voices/<id>/sayings.json`, built by `npm run voices:build`. Pure.
  */
 import { z } from 'zod';
 import type { Chart, ChartNote } from '../chart/schema.ts';
@@ -94,6 +94,14 @@ export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
       ]),
     };
   });
+}
+
+/** How often each degree of the scale goes to each other in the lines (0 the home note). */
+export function movesIn({ lines }: Sayings): number[][] {
+  const moves = Array.from({ length: 7 }, () => Array.from({ length: 7 }, () => 0));
+  const degree = ({ step }: LineNote) => ((step % 7) + 7) % 7;
+  for (const { notes } of lines) notes.slice(1).forEach((n, i) => { moves[degree(notes[i]!)]![degree(n)]!++; });
+  return moves;
 }
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
