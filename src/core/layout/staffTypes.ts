@@ -241,7 +241,7 @@ export interface GraceGlyph {
   beam?: { x1: number; x2: number; y: number; thickness: number; second: number };
 }
 
-/** A staccato dot, an accent or a fermata (core_09.AC79), centred at `x`, `y` in a box of `width` by `height`. */
+/** An articulation mark (core_09.AC79, AC84), centred at `x`, `y` in a box of `width` by `height`. */
 export interface ArticulationGlyph {
   /** Index into `chart.notes` of the head with the chord's stem (the note itself when alone). */
   note: number;
@@ -252,7 +252,7 @@ export interface ArticulationGlyph {
   y: number;
   width: number;
   height: number;
-  /** Under the notes (an up stem's staccato and accent), so an accent is drawn the same way and a view can mirror a fermata later. */
+  /** Under the notes (an up stem's staccato and accent), so a view points a staccatissimo's wedge at its head. */
   below: boolean;
 }
 

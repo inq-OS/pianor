@@ -16,7 +16,7 @@ import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { isDynamic } from '../chart/dynamics.ts';
-import { sortedMarks, type Articulation } from '../chart/articulations.ts';
+import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
 import type { ZipEntry } from './zip.ts';
 import { placeBar, type BarSign, type BarStaff, type Span } from './barPlacer.ts';
@@ -220,15 +220,20 @@ function readPitch(el: XmlElement | undefined, warn: Warnings): Pitch | undefine
   return midi >= 0 && midi <= 127 ? { step, alter, octave } : undefined;
 }
 
-/** The staccato, accent and fermata marks of a note (core_09.AC79): a staccatissimo reads as a staccato, a strong accent as an accent. */
+/** MusicXML's articulation elements as the chart's marks. */
+const ARTICULATION_ELEMENTS: Readonly<Record<string, readonly Articulation[]>> = {
+  staccato: ['staccato'], staccatissimo: ['staccatissimo'], tenuto: ['tenuto'], 'detached-legato': ['staccato', 'tenuto'],
+  accent: ['accent'], 'strong-accent': ['marcato'],
+};
+
+/** The touch, accent and fermata marks of a note (core_09.AC79): a strong accent is a marcato, and `detached-legato` a dot with a line. */
 function articulationsOf(el: XmlElement): Articulation[] {
   const marks = new Set<Articulation>();
   for (const notations of childrenOf(el, 'notations')) {
     if (child(notations, 'fermata')) marks.add('fermata');
     for (const a of childrenOf(notations, 'articulations')) {
       for (const mark of childrenOf(a)) {
-        if (mark.name === 'staccato' || mark.name === 'staccatissimo') marks.add('staccato');
-        else if (mark.name === 'accent' || mark.name === 'strong-accent') marks.add('accent');
+        for (const kind of ARTICULATION_ELEMENTS[mark.name] ?? []) if (!opposedMark(kind, marks)) marks.add(kind);
       }
     }
   }

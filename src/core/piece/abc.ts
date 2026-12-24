@@ -2,7 +2,7 @@ import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticks
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, type Dynamic } from '../chart/dynamics.ts';
 import { SWING_METERS } from '../chart/swing.ts';
-import { ABC_ARTICULATIONS, sortedMarks, type Articulation } from '../chart/articulations.ts';
+import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
@@ -48,7 +48,7 @@ export interface AbcNote {
   tieNext?: boolean;
   /** A dynamic mark written before this note (or chord): it holds from here on (core_09.AC14). */
   dynamic?: Dynamic;
-  /** Staccato, accent and fermata written before this note or its chord (core_09.AC79). */
+  /** The touch, accent and fermata marks written before this note or its chord (core_09.AC79). */
   articulations?: Articulation[];
 }
 
@@ -290,13 +290,14 @@ class MusicLine {
     this.grace = undefined;
     if (this.ornament) this.error(this.ornament.column, 'an ornament needs a note after it');
     this.ornament = undefined;
-    if (this.marks) this.error(this.marks.column, 'a staccato, accent or fermata needs a note after it');
+    if (this.marks) this.error(this.marks.column, 'a touch, accent or fermata mark needs a note after it');
     this.marks = undefined;
   }
 
   /** Keep an articulation mark for the next note or chord; one mark twice is refused. */
   private addMark(kind: Articulation, column: number): void {
     if (this.marks?.kinds.has(kind)) this.error(column, `a note takes one ${kind}`);
+    else if (this.marks && opposedMark(kind, this.marks.kinds)) this.error(column, `a note cannot be both ${opposedMark(kind, this.marks.kinds)} and ${kind}`);
     else if (this.marks) this.marks.kinds.add(kind);
     else this.marks = { kinds: new Set([kind]), column };
   }
@@ -528,7 +529,7 @@ class MusicLine {
     else if (isDynamic(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !staccato!, !accent! (!>!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!)`);
     this.i = close + 1;
     return true;
   }
@@ -631,7 +632,7 @@ class MusicLine {
     const ornament = this.takeOrnament();
     if (ornament) this.error(ornament.column, 'an ornament cannot go on a rest');
     const marks = this.takeMarks();
-    if (marks) this.error(marks.column, 'a staccato, accent or fermata cannot go on a rest');
+    if (marks) this.error(marks.column, 'a touch, accent or fermata mark cannot go on a rest');
     this.flushFinger('a rest cannot have a fingering');
     this.flushDynamic();
     this.i++;
@@ -782,7 +783,7 @@ class MusicLine {
     const ornamentMark = this.takeOrnament();
     const marks = this.takeMarks();
     // the marks of a tied note are written on its first note: one on the second would be drawn but never heard or judged
-    if (marks && voice.pendingTie && notes.some((n) => voice.pendingTie!.midis.includes(n.midi))) this.error(marks.column, 'a staccato, accent or fermata cannot go on the second note of a tie (write it on the first)');
+    if (marks && voice.pendingTie && notes.some((n) => voice.pendingTie!.midis.includes(n.midi))) this.error(marks.column, 'a touch, accent or fermata mark cannot go on the second note of a tie (write it on the first)');
     else if (marks) for (const n of notes) n.articulations = sortedMarks(marks.kinds);
     const { dur, next } = this.host.readLength(s, this.i, line);
     this.i = next;

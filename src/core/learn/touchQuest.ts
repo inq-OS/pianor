@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Chart } from '../chart';
-import { portatoNotes } from '../chart/articulations';
+import { isShortened, portatoNotes } from '../chart/articulations';
 import { unrollRepeats } from '../chart/repeats';
 import { tieChain, tieLinks } from '../chart/ties';
 import { buildSteps } from '../judge/steps';
@@ -55,7 +55,7 @@ export const touchProgressSchema = z.object({
 });
 
 /**
- * The touch the piece marks on each note: a dot staccato, a dot under a slur portato, a slur legato but not the slur's last
+ * The touch the piece marks on each note: a dot or a wedge staccato, a dot under a slur or with a line portato, a slur legato but not the slur's last
  * note, which is let go as the student likes; null for the rest.
  */
 function writtenTouches(chart: Chart): (Touch | null)[] {
@@ -63,7 +63,7 @@ function writtenTouches(chart: Chart): (Touch | null)[] {
   const slurs = chart.slurs ?? [];
   return chart.notes.map((n, i) => {
     if (portato.has(i)) return 'portato';
-    if (n.articulations?.includes('staccato')) return 'staccato';
+    if (isShortened(n.articulations)) return 'staccato';
     return slurs.some((s) => s.track === n.track && s.voice === n.voice && s.startTick <= n.tick && n.tick < s.endTick) ? 'legato' : null;
   });
 }

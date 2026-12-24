@@ -26,14 +26,16 @@ export const ELEMENTS: Readonly<Record<string, string>> = {
   graces: '{b}c4 d4 {f}e4 c4',
   fastRepeats: 'cccc cccc dddd cccc',
   leaps: "c4 c'4 g4 c4",
+  touchMarks: 'c2 .d2 !wedge!e2 !tenuto!f2 !tenuto!.g2 !^!e2 d2 c2',
   twoVoices: 'c4 d4 e4 c4 & G8 G8',
   gracesInTwoVoices: '{b}c4 d4 {f}e4 c4 & G8 G8',
 };
 
 /** The left hand's copy of a bar: every note two octaves down (c to C,), so it sits in the bass clef. */
 export function lowered(bar: string): string {
-  // c (C5) to C, (C3); c' to C; G (G4) to G,, (G2): letters inside a grace or chord too, a rest (z) stays
-  return bar.replace(/([a-gA-G])('*)/g, (_, letter: string, up: string) => {
+  // c (C5) to C, (C3); c' to C; G (G4) to G,, (G2): letters inside a grace or chord too, a rest (z) and a sign's name (!wedge!) stay
+  return bar.replace(/![^!]*!|([a-gA-G])('*)/g, (all, letter: string | undefined, up: string) => {
+    if (letter === undefined) return all;
     if (letter === letter.toUpperCase()) return `${letter},,`;
     return up.length > 0 ? `${letter.toUpperCase()}${"'".repeat(up.length - 1)}` : `${letter.toUpperCase()},`;
   });

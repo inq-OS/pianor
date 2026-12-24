@@ -1846,17 +1846,34 @@ const SWING_MARK_IN = 0.5;
 const ARTICULATION_GAP = 0.4;
 /** The box of each mark, in staff spaces (the views draw inside it). */
 export const ARTICULATION_BOX: Readonly<Record<Articulation, { width: number; height: number }>> = {
+  staccatissimo: { width: 0.5, height: 0.9 },
   staccato: { width: 0.5, height: 0.5 },
+  tenuto: { width: 1.2, height: 0.3 },
   accent: { width: 1.4, height: 0.8 },
+  marcato: { width: 1, height: 1 },
   fermata: { width: 2, height: 1.1 },
 };
 
+/** The marks that stand over the staff whichever way the stem goes (after Gould). */
+const OVER_STAFF: readonly Articulation[] = ['marcato', 'fermata'];
+/** The marks a staff line would hide or run through: inside the staff they stand in the middle of a space. */
+const IN_A_SPACE: readonly Articulation[] = ['staccatissimo', 'staccato', 'tenuto'];
+
+/** `y` moved on, down or up, to the middle of a space (or half a space outside) when it lies within the staff or by its outer lines. */
+function intoSpace(y: number, staff: { topLineY: number; bottomLineY: number }, S: number, down: boolean): number {
+  if (y <= staff.topLineY - 0.4 * S || y >= staff.bottomLineY + 0.4 * S) return y;
+  // a hair of tolerance: a mark already in the middle stays
+  const spaces = (y - staff.topLineY) / S - 0.5;
+  return staff.topLineY + ((down ? Math.ceil(spaces - 0.1) : Math.floor(spaces + 0.1)) + 0.5) * S;
+}
+
 /**
- * The articulation marks (core_09.AC79), once per chord: a staccato dot and an accent at the head away from the stem (under
- * the lowest head of an up stem, over the highest head otherwise), the dot nearest the head; a fermata over the staff, the
- * chord, its stem and beam and an ornament sign, whichever is highest. AX-3 provisional: TODO(R2) in core_09: a dot inside
- * the staff is not moved off a line into a space, and a fermata over the top line is not given room from the line above.
+ * The articulation marks (core_09.AC79, AC84), once per chord: a dot, a wedge, a tenuto line and an accent at the head away
+ * from the stem (under the lowest head of an up stem, over the highest head otherwise), the dot or wedge nearest the head,
+ * each off the staff's lines; a marcato and a fermata over the staff, the chord, its stem and beam and an ornament sign,
+ * whichever is highest. AX-3 provisional: TODO(R2) in core_09: a fermata over the top line is not given room from the line above.
  */
+
 function articulationsOf(
   chart: Chart, notes: readonly NoteGlyph[], beams: readonly BeamGlyph[], ornaments: readonly OrnamentGlyph[], systems: readonly SystemLayout[], S: number,
 ): ArticulationGlyph[] {
@@ -1880,20 +1897,22 @@ function articulationsOf(
     const x = stemmed.column;
     const base = { note: stemmed.index, system: stemmed.system, staff: stemmed.staff, x };
     for (const kind of marks) {
-      if (kind === 'fermata') continue;
+      if (OVER_STAFF.includes(kind)) continue;
       const box = ARTICULATION_BOX[kind];
-      const y = up ? edge + ARTICULATION_GAP * S + (box.height * S) / 2 : edge - ARTICULATION_GAP * S - (box.height * S) / 2;
+      const near = up ? edge + ARTICULATION_GAP * S + (box.height * S) / 2 : edge - ARTICULATION_GAP * S - (box.height * S) / 2;
+      const y = IN_A_SPACE.includes(kind) ? intoSpace(near, systems[stemmed.system]!.staves[stemmed.staff]!, S, up) : near;
       out.push({ ...base, kind, y, width: box.width * S, height: box.height * S, below: up });
       edge = up ? y + (box.height * S) / 2 : y - (box.height * S) / 2;
     }
-    if (marks.includes('fermata')) {
+    for (const kind of marks) {
+      if (!OVER_STAFF.includes(kind)) continue;
       const staff = systems[stemmed.system]!.staves[stemmed.staff]!;
       const beam = beams.find((b) => b.up && b.notes.includes(stemmed.index));
       const sign = ornaments.find((o) => o.main === stemmed.index || heads.some((h) => h.index === o.main));
       const own = out.filter((g) => g.note === stemmed.index && g.system === stemmed.system && !g.below).map((g) => g.y - g.height / 2);
       const top = Math.min(staff.topLineY, highest.y - highest.headRy, stemmed.stem?.up ? stemmed.stem.y2 : Infinity, beam ? beam.y : Infinity, sign ? sign.y - sign.height / 2 : Infinity, ...own);
-      const box = ARTICULATION_BOX.fermata;
-      out.push({ ...base, kind: 'fermata', y: top - ARTICULATION_GAP * S - (box.height * S) / 2, width: box.width * S, height: box.height * S, below: false });
+      const box = ARTICULATION_BOX[kind];
+      out.push({ ...base, kind, y: top - ARTICULATION_GAP * S - (box.height * S) / 2, width: box.width * S, height: box.height * S, below: false });
     }
   }
   return out;

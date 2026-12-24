@@ -2,7 +2,7 @@ import type { Chart } from './schema.ts';
 import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 import { ornamentNotes } from './ornaments.ts';
-import { ARTICULATION_PLAYBACK, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
+import { ARTICULATION_PLAYBACK, isShortened, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
 import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -39,8 +39,7 @@ export interface PlaybackOptions {
 
 /** The share of its length a note sounds under a touch asked of every note (also the touch trainer's target point, `touchTarget`). */
 export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number {
-  // AX-3 provisional: a staccatissimo half a staccato (no piece or switch asks it yet)
-  if (touch === 'staccatissimo') return ARTICULATION_PLAYBACK.staccatoShare / 2;
+  if (touch === 'staccatissimo') return ARTICULATION_PLAYBACK.staccatissimoShare;
   if (touch === 'staccato') return ARTICULATION_PLAYBACK.staccatoShare;
   if (touch === 'portato') return ARTICULATION_PLAYBACK.portatoShare;
   return 1;
@@ -75,7 +74,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
       const marks = note.articulations;
       const endTick = options.touch
         ? last.tick + Math.max(1, Math.round(last.dur * touchShare(options.touch)))
-        : marks?.includes('staccato')
+        : isShortened(marks)
         ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
       const loud = markedVelocity(velocity, marks);

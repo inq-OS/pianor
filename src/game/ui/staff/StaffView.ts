@@ -303,8 +303,8 @@ export class StaffView {
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
   private gracesDrawn: { index: number; x: number; y: number; slash: boolean }[] = [];
   /**
-   * A staccato dot, an accent (a wedge opening to the left) or a fermata (an arc over a dot) at its place (core_09.AC79), in
-   * the ink colour, grey once passed.
+   * An articulation mark at its place, in the ink colour, grey once passed: a staccato dot, a staccatissimo wedge pointing
+   * at its head, a tenuto line, an accent (opening to the left), a marcato hat or a fermata, an arc over a dot (core_09.AC79, AC84).
    */
   private drawArticulation(mark: ArticulationGlyph): void {
     const S = this.layout.staffSpace;
@@ -312,7 +312,15 @@ export class StaffView {
     const g = this.notesGfx;
     const { x, y, width: w, height: h } = mark;
     if (mark.kind === 'staccato') g.fillStyle(color, 1).fillCircle(x, y, S * 0.17);
-    else if (mark.kind === 'accent') {
+    else if (mark.kind === 'staccatissimo') {
+      const tip = mark.below ? y - h / 2 : y + h / 2, wide = mark.below ? y + h / 2 : y - h / 2;
+      g.fillStyle(color, 1).fillTriangle(x - w / 2, wide, x + w / 2, wide, x, tip);
+    } else if (mark.kind === 'tenuto') g.lineStyle(Math.max(2, S * 0.16), color, 1).lineBetween(x - w / 2, y, x + w / 2, y);
+    else if (mark.kind === 'marcato') {
+      g.lineStyle(Math.max(1.5, S * 0.16), color, 1).beginPath();
+      g.moveTo(x - w / 2, y + h / 2).lineTo(x, y - h / 2).lineTo(x + w / 2, y + h / 2);
+      g.strokePath();
+    } else if (mark.kind === 'accent') {
       g.lineStyle(Math.max(1.5, S * 0.12), color, 1).beginPath();
       g.moveTo(x - w / 2, y - h / 2).lineTo(x + w / 2, y).lineTo(x - w / 2, y + h / 2);
       g.strokePath();

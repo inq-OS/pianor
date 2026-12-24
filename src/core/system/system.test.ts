@@ -50,7 +50,7 @@ describe('tunables (ft_1_63)', () => {
     expect(applyTunables({ 'playback.marks.portatoShare': 0.5, 'playback.marks.staccatoShare': 0.6 }).refused.map((r) => r.reason)).toEqual(['out-of-order', 'out-of-order']);
     expect(ARTICULATION_PLAYBACK.portatoShare).toBe(0.75);
     applyTunables({ 'playback.marks.portatoShare': 0.85, 'playback.marks.accentVelocity': 30 });
-    expect(ARTICULATION_PLAYBACK).toEqual({ staccatoShare: 0.5, portatoShare: 0.85, accentVelocity: 30 });
+    expect(ARTICULATION_PLAYBACK).toEqual({ staccatissimoShare: 0.25, staccatoShare: 0.5, portatoShare: 0.85, accentVelocity: 30, marcatoVelocity: 34 });
   });
 
   it('ft_1_63.AC4 a changed value counts where the rule reads it', () => {

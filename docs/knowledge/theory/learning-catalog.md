@@ -67,7 +67,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C16 | Swing feel | drawn | heard, marked and judged in a piece marked for swing (core_09), [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
 | C18 | Odd meters (5/4, 7/8) | needs drawing | |
-| C19 | Meter changes inside a piece | needs drawing | |
+| C19 | Meter changes inside a piece | drawn | |
 | C20 | Beaming | drawn | |
 
 ## D. Pitch and accidentals
@@ -167,8 +167,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | I2 | Slur and tie told apart | drawn | |
 | I3 | Staccato | trained | touch trainer (ft_1_60) |
 | I4 | Accent | drawn | |
-| I5 | Tenuto | needs drawing | |
-| I6 | Marcato, staccatissimo, portato | needs drawing | portato is drawn and trained (ft_1_60); the marcato and staccatissimo signs are not drawn |
+| I5 | Tenuto | drawn | |
+| I6 | Marcato, staccatissimo, portato | drawn | portato is trained (ft_1_60) |
 | I7 | Phrase marks | drawn | |
 
 ## J. Ornaments

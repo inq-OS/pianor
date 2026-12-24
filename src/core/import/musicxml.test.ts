@@ -459,7 +459,7 @@ describe('the score inside a .mxl (ft_Y_04.AC4)', () => {
 
 describe('articulation marks (ft_Y_04.AC41)', () => {
   const marked = (inner: string) => `<notations>${inner}</notations>`;
-  it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo as a staccato and a strong accent as an accent', () => {
+  it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo, a tenuto and a strong accent (a marcato) too', () => {
     const bar = [
       n('C', 5, 1, marked('<articulations><staccato/></articulations>')),
       n('D', 5, 1, marked('<articulations><accent/><staccato/></articulations>')),
@@ -467,7 +467,7 @@ describe('articulation marks (ft_Y_04.AC41)', () => {
       n('F', 5, 1, marked('<fermata/>')),
     ].join('');
     const { chart } = read(score([`${attrs('', 1)}${bar}`]));
-    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccato', 'accent'], ['fermata']]);
+    expect(chart.notes.map((x) => x.articulations)).toEqual([['staccato'], ['staccato', 'accent'], ['staccatissimo', 'marcato'], ['fermata']]);
     const plain = read(score([`${attrs('', 1)}${n('C', 5, 4)}`]));
     expect('articulations' in plain.chart.notes[0]!).toBe(false);
   });
