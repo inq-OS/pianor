@@ -88,7 +88,7 @@ export class NoteTrainerScene extends PixelScene {
   private wrong: { reason: string; midi: number } | null = null;
   /** The one-time tip naming the mark just shown, until the next press (d312); null with none. */
   markTip: string | null = null;
-  /** When the round ended, on `performance.now()` (ms); null while it runs. */
+  /** When the round ended, on `playNow` (ms); null while it runs. */
   private overAtMs: number | null = null;
   private unsubscribe: (() => void) | null = null;
   private roundCount = 0;
@@ -244,7 +244,7 @@ export class NoteTrainerScene extends PixelScene {
     // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
     this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay());
-    this.notes.show(this.round.target, performance.now());
+    this.notes.show(this.round.target, this.playNow());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer (ft_1_28)
@@ -279,7 +279,7 @@ export class NoteTrainerScene extends PixelScene {
   }
 
   private notePay(): ExercisePay {
-    return this.exercisePay(() => this.notes.waited(performance.now()));
+    return this.exercisePay(() => this.notes.waited(this.playNow()));
   }
 
   private hasDrill(): boolean {
@@ -342,7 +342,7 @@ export class NoteTrainerScene extends PixelScene {
 
   /** A key or a click after the last life starts a new round, once the pause is over (AC3: the student can retry at once). */
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
+    if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
   }
 
   /** The letter naming, B or H (ft_0_17.AC4): saved to the active player, and the name on the note after a wrong press follows it. */
@@ -377,7 +377,7 @@ export class NoteTrainerScene extends PixelScene {
       this.evidence?.right(result.firstTry);
       this.light.noteRead(result.firstTry);
       if (given) this.notes.miss();
-      this.notes.right(result.firstTry, performance.now());
+      this.notes.right(result.firstTry, this.playNow());
       this.keeper.session.right(result.earned, result.firstTry);
       this.lastEarned = result.earned;
       // the round's pay saved the XP of a right name at once (ft_0_17.AC3); a name given away earns none (AC9)
@@ -385,9 +385,9 @@ export class NoteTrainerScene extends PixelScene {
     }
     this.round = result.round;
     // the next note is shown: its answer time runs from now (ft_1_51 rule 1)
-    if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, performance.now());
+    if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, this.playNow());
     // a right key pressed with the last life's wrong one takes the end back (AC8)
-    this.overAtMs = this.round.over ? (this.overAtMs ?? performance.now()) : null;
+    this.overAtMs = this.round.over ? (this.overAtMs ?? this.playNow()) : null;
     this.lost = this.round.over ? this.round : null;
     if (this.round.over) this.evidence?.keep();
     this.redraw();

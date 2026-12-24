@@ -163,10 +163,17 @@ export function tagPages(things: readonly { readonly x: number; readonly y: numb
 export function spreadRow(centres: readonly number[], gap: number, from: number, to: number): number[] {
   const last = centres.length - 1;
   if (last > 0 && last * gap >= to - from) return centres.map((_, i) => from + ((to - from) * i) / last);
-  const row: number[] = [];
-  centres.forEach((c, i) => row.push(Math.max(c, i === 0 ? from : row[i - 1]! + gap)));
-  for (let i = last; i >= 0; i--) row[i] = Math.min(row[i]!, i === last ? to : row[i + 1]! - gap);
-  return row;
+  // tags that would touch stand as one group over the middle of their things, so none is pushed far to one side
+  const groups: { sum: number; count: number }[] = [];
+  centres.forEach((c, i) => {
+    let group = { sum: c - i * gap, count: 1 };
+    for (let before = groups.at(-1); before && before.sum / before.count > group.sum / group.count; before = groups.at(-1)) {
+      group = { sum: group.sum + before.sum, count: group.count + before.count };
+      groups.pop();
+    }
+    groups.push(group);
+  });
+  return groups.flatMap(({ sum, count }) => Array<number>(count).fill(sum / count)).map((at, i) => Math.max(from, Math.min(to - last * gap, at)) + i * gap);
 }
 
 /** Whether a changed screen is still the one the notes were given for (a word turned from Off to On), so its page of notes stays. */

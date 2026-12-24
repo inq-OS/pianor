@@ -121,7 +121,8 @@ describe('piano navigation', () => {
 describe('ft_1_90.AC16 a row of tags over things close together', () => {
   it('keeps each over its own where there is room, and apart where there is not', () => {
     expect(spreadRow([20, 60], 16, 10, 100)).toEqual([20, 60]);
-    expect(spreadRow([20, 22, 24], 16, 10, 100)).toEqual([20, 36, 52]);
+    // tags that would touch stand over the middle of their things, not pushed to one side
+    expect(spreadRow([50, 52, 54], 16, 10, 100)).toEqual([36, 52, 68]);
     expect(spreadRow([90, 95, 99], 16, 10, 100)).toEqual([68, 84, 100]);
     expect(spreadRow([5], 16, 10, 100)).toEqual([10]);
     expect(spreadRow([20, 22, 24], 60, 10, 100)).toEqual([10, 55, 100]);

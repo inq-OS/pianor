@@ -141,6 +141,39 @@ test('ft_1_90.AC18 once its end keys are known, the answers of the setup stand o
   expectNoErrors(errors);
 });
 
+test('ft_1_90.AC18 where the setup hears the keys itself, the highest one says that no light is seen and skips the taps, and the lowest goes back', async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 36);
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('lights');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/66-setup-lights.png` });
+  await play(page, 36);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('lights');
+  // not seen, tried louder, and not seen again
+  await play(page, 96);
+  expect(await step(page)).toBe('lights');
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('sound');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('click');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('tap');
+  // a key too many of the question before does not skip it
+  await play(page, 96);
+  expect(await step(page)).toBe('tap');
+  await page.waitForTimeout(1500);
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('review');
+  expectNoErrors(errors);
+});
+
 test('ft_1_89.AC4 a piano that sends our notes back is found out, and gets nothing', async ({ page }) => {
   await attachPiano(page, 'Echo Piano', { echo: true });
   const errors = await openGame(page, '?', 'en', 'profiles');

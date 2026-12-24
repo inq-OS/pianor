@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { placeTags, tagTail } from '../../../core/layout/navTags';
+import { placeTags, signSpot, tagTail } from '../../../core/layout/navTags';
 import type { Rect } from '../../../core/layout/rect';
 import { callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, PIANO_NAV_RULES, samePage, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
 import { navStaves, staffKeys, staffOf, type NavStaff } from '../../../core/navigation/navStaves';
@@ -9,7 +9,8 @@ import { youngHelpOn, type YoungPlayer } from '../../../core/young/youngPlayer';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../../core/judge/types';
 import { contextOf } from '../../context';
 import { keyLightsOnDevice } from '../../keyLightsOnDevice';
-import { C, PALETTE } from '../pixel/palette';
+import { C, css, PALETTE } from '../pixel/palette';
+import { STAFF_FONT } from '../staff/staffFont';
 import { drawBubble, letterStyle } from '../young/colourDraw';
 import { PIANO_PRESSED } from './pianoPressed';
 import { SharpImage } from '../sharp/SharpImage';
@@ -27,6 +28,8 @@ export interface PianoTarget {
   readonly idle?: boolean;
   /** The middle of its tag, on a line of a list: the tag is then a small one, on that line. `tail`: it stands off its thing and points at it. */
   readonly smallTagAt?: { readonly x: number; readonly y: number; readonly tail?: boolean };
+  /** A cell of the letter board, drawn with these words under its tag (`PianoWriting`). */
+  readonly cell?: string;
   /** On a screen that plays, chosen by its note twice in a row: the way out, whose note may be the piece's own. */
   readonly twice?: boolean;
   /** On a screen that plays, the notes come up again after the press, for one press after another (a step of the tempo). */
@@ -76,7 +79,7 @@ export interface PianoScreen {
   /** The notes were put away: what was half chosen with them is given up. */
   closed(): void;
   /** Where tags may stand, in layout cells, and the screen's place and scale. */
-  view(): { readonly area: Rect; readonly x: number; readonly y: number; readonly scale: number; /** The foot of the end keys' signs. */ readonly signFoot: number; /** The line whose things alone have notes: the rest is dimmed. */ readonly line?: Rect };
+  view(): { readonly area: Rect; readonly x: number; readonly y: number; readonly scale: number; /** The foot of the end keys' signs. */ readonly signFoot: number; /** The line whose things alone have notes: the rest is dimmed. */ readonly line?: Rect; /** The letter board. */ readonly board?: Rect };
 }
 
 /** The `source` of the keys heard by the microphone: a note let go is not heard for sure, so an acoustic piano does not navigate. */
@@ -477,7 +480,8 @@ export class PianoNavigator {
 
   private sign(end: 'low' | 'high', sign: EndSign): Rect {
     const { area, scale, signFoot } = this.screen.view();
-    const at = { x: end === 'low' ? area.x + EDGE : area.x + area.w - EDGE - END_SIGN.w, y: signFoot - EDGE - END_SIGN.h, ...END_SIGN };
+    const things = this.targets.filter((t) => t.cell === undefined).map(({ rect: { x, y, width: w, height: h } }): Rect => ({ x, y, w, h }));
+    const at = signSpot({ x: end === 'low' ? area.x + EDGE : area.x + area.w - EDGE - END_SIGN.w, y: signFoot - EDGE - END_SIGN.h, ...END_SIGN }, area, things);
     this.layer!.add(new SharpImage(this.screen.scene, at.x, at.y, endSign(end, sign), new Map(), scale).setName(`pianoNav:${sign.does}`));
     return at;
   }
@@ -496,6 +500,7 @@ export class PianoNavigator {
     // over a play the notes to choose from stand out from the notes to read, and the screen reads as waiting; a screen that is all choices needs neither
     if (this.stopped && this.screen.home()) layer.add(scene.add.rectangle(area.x, area.y, area.w, area.h, PALETTE[C.duskDeep], VEIL).setOrigin(0));
     this.dimAround(layer);
+    this.drawBoard(layer, page);
     layer.add(this.tails = scene.add.graphics().setScale(1 / scale));
     const taken = [this.sign('low', { does: !this.screen.home() ? 'back' : this.paused ? 'on' : 'away' })];
     if (this.pages.length > 1) taken.push(this.sign('high', { does: 'next', page: this.state.page, pages: this.pages.length }));
@@ -514,6 +519,19 @@ export class PianoNavigator {
     });
     // the keys that do something now, all alike, so the light tells where to play but not which thing a key is
     this.light([ends.low, ...keys.filter((_, i) => !this.targets[page[i]!]!.idle), ...(this.pages.length > 1 ? [ends.high] : [])]);
+  }
+
+  /** The letters a text field is written with, a cell each, on a board of their own. */
+  private drawBoard(layer: Phaser.GameObjects.Container, page: readonly number[]): void {
+    const { scene } = this.screen, { board, scale } = this.screen.view();
+    if (!board) return;
+    layer.add(scene.add.rectangle(board.x, board.y, board.w, board.h, PALETTE[C.umberDark]).setOrigin(0));
+    for (const at of page) {
+      const { rect: r, cell = '' } = this.targets[at]!, lines = cell.split('\n').length;
+      layer.add(scene.add.rectangle(r.x, r.y, r.width, r.height, PALETTE[C.cream]).setOrigin(0));
+      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round((lines > 1 ? 6.4 : 11) * scale)}px`, color: css(C.ink), align: 'center', lineSpacing: 0 };
+      layer.add(scene.add.text(r.x + r.width / 2, r.y + r.height / 2, cell, style).setOrigin(0.5).setScale(1 / scale));
+    }
   }
 
   /** The page dimmed but for the line chosen on it. */

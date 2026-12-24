@@ -30,6 +30,17 @@ export function placeTags(things: readonly Rect[], size: { readonly w: number; r
 }
 
 /**
+ * Where an end key's sign stands: at the foot of its side (`at`), or as little over it as leaves the things there in sight
+ * (a list's pager in the corner). A thing is hidden when the sign covers a third of it; a large one never is.
+ */
+export function signSpot(at: Rect, area: Rect, things: readonly Rect[]): Rect {
+  const hides = (r: Rect): boolean => things.some((t) => overlap(r, t) * 3 > t.w * t.h);
+  // no higher than the middle, where the low key's sign would no longer read as a corner's
+  for (let y = at.y; y >= area.y + area.h / 2; y--) if (!hides({ ...at, y })) return { ...at, y };
+  return at;
+}
+
+/**
  * The tail from a tag to its thing: from the tag's edge to a spot well inside the thing. Null for a tag that stands on its
  * thing there already.
  */

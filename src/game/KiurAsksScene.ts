@@ -92,7 +92,7 @@ export class KiurAsksScene extends PixelScene {
     this.riseFrom();
     const pay = this.linePay();
     // a miss plays the card's lesson's short form (core_17 rule 6)
-    this.run = new ShoulderRun(data.cards ?? [], `shoulder-${Date.now()}`, pay, () => performance.now(), () => new Date().toISOString(), shortFormItem);
+    this.run = new ShoulderRun(data.cards ?? [], `shoulder-${Date.now()}`, pay, () => this.playNow(), () => new Date().toISOString(), shortFormItem);
     this.saved = 0;
     this.playing = null;
     this.wrongUntil = 0;
@@ -115,7 +115,7 @@ export class KiurAsksScene extends PixelScene {
       if (result.verdict === 'ignored') return;
       this.keepAnswers();
       if (result.verdict === 'wrong') {
-        this.wrongUntil = performance.now() + WRONG_FLASH_MS;
+        this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
         this.later(WRONG_FLASH_MS, () => this.redraw());
         // the first miss of a card: Kiur plays its answer, which the student copies (rule 3)
         if (before?.phase === 'ask') this.later(WRONG_FLASH_MS, () => this.playAnswer());
@@ -167,7 +167,7 @@ export class KiurAsksScene extends PixelScene {
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => `${l.id}#check` === now.card.id)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
-    const wrong = performance.now() < this.wrongUntil;
+    const wrong = this.playNow() < this.wrongUntil;
     if (asked && now.item.read) drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
     else if (asked) {
       const given = now.item.shown.length;

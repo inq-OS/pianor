@@ -311,7 +311,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.miss = null;
     this.wrongKeys = 0;
     this.ended = null;
-    this.startedMs = performance.now();
+    this.startedMs = this.playNow();
     this.heardTimes = 0;
     this.slipped = new Set();
     this.showRound();
@@ -424,7 +424,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
     void contextOf(this).profiles.logRound({
       kind: this.kind.pay, step: this.step.id, piece: this.round.piece, asked: this.what, ...this.answers(), wrong: this.wrongKeys,
-      ms: Math.round(performance.now() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
+      ms: Math.round(this.playNow() - this.startedMs), ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.ask ? { by: this.ask.character } : {}), ...end,
     });
   }
 

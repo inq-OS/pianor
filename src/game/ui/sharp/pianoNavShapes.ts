@@ -4,7 +4,7 @@ import { ellipse, line, polygon, pt, rect, type SharpIcon, type SharpPart } from
 
 /**
  * The marks of the piano navigation (ft_1_90 rule 5), the application layer (d338): the small staff that says which key a
- * thing stands on, and the two end keys with what they do. TODO(painter, R2) in ft_1_90.
+ * thing stands on, and the two end keys with what they do.
  */
 
 /** One staff space of a tag, and the tag's box, in layout cells. */
@@ -63,8 +63,8 @@ function clefParts(clef: Clef): SharpPart[] {
   ];
 }
 
-/** What an end key does now: bring the notes up, go back, put them away, go on with the play that waits, or turn to the next notes (`page` of `pages`). */
-export type EndSign = { readonly does: 'open'; readonly keys: number } | { readonly does: 'back' } | { readonly does: 'away' } | { readonly does: 'on' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
+/** What an end key does now: bring the notes up, go back, put them away, go on with the play that waits, skip the question, or turn to the next notes (`page` of `pages`). */
+export type EndSign = { readonly does: 'open'; readonly keys: number } | { readonly does: 'back' } | { readonly does: 'away' } | { readonly does: 'on' } | { readonly does: 'skip' } | { readonly does: 'next'; readonly page: number; readonly pages: number };
 
 /** An end of the keyboard with its last key in gold (the calling keys, for `open`), and beside it what that key does. */
 export function endSign(end: 'low' | 'high', sign: EndSign): SharpIcon {
@@ -79,6 +79,7 @@ export function endSign(end: 'low' | 'high', sign: EndSign): SharpIcon {
 function does(sign: EndSign, cx: number, cy: number): SharpPart[] {
   if (sign.does === 'back') return [polygon([pt(cx - 4.6, cy), pt(cx, cy - 3.8), pt(cx, cy + 3.8)], C.cream), rect(cx - 0.4, cy - 1.3, 4.6, 2.6, C.cream)];
   if (sign.does === 'on') return [polygon([pt(cx - 3, cy - 4.2), pt(cx + 4.2, cy), pt(cx - 3, cy + 4.2)], C.cream)];
+  if (sign.does === 'skip') return [...[-5, -0.8].map((x) => polygon([pt(cx + x, cy - 3.8), pt(cx + x + 4.2, cy), pt(cx + x, cy + 3.8)], C.cream)), rect(cx + 3.6, cy - 3.8, 1.6, 7.6, C.cream)];
   if (sign.does === 'away') return [[-1, 1], [1, 1]].map(([a, b]) => line([pt(cx - 3.2 * a!, cy - 3.2 * b!), pt(cx + 3.2 * a!, cy + 3.2 * b!)], 1.8, C.cream));
   // the small staff with a note: what comes up
   if (sign.does === 'open') return [rect(cx - 5, cy - 4.2, 10, 8.4, C.cream, 1), ...[-2, 0, 2].map((d) => line([pt(cx - 4, cy + d), pt(cx + 4, cy + d)], 0.3, C.ink, 'butt')), ellipse(cx, cy + 1, 1.5, 1.1, { fill: C.ink }), line([pt(cx + 1.3, cy + 1), pt(cx + 1.3, cy - 3)], 0.4, C.ink, 'butt')];

@@ -596,11 +596,18 @@ export class EditorScene extends PixelScene {
     this.playsPiano({
       when: () => this.take === null,
       held: () => {
+        // a new piece's title has the typing from the start: the card's own things come first, and the title is one of them
+        if (!this.pianoTitles && !this.titleAsked) this.titleInput?.blur();
+        this.pianoTitles = false;
         this.flushEntry();
         if (this.player?.isPlaying) this.listen();
       },
       back: () => { this.pianoBar = null; },
-      asks: () => this.pianoAsks(),
+      asks: () => {
+        // a press went through with the title being written: it still is
+        this.pianoTitles = this.pianoWrites;
+        return this.pianoAsks();
+      },
     });
     // the new piece card starts on its title (ft_1_02f.AC8)
     if (this.newCard) this.time.delayedCall(0, () => this.askTitleOnCard());
@@ -2432,8 +2439,8 @@ export class EditorScene extends PixelScene {
    * its options, and its free places, where writing goes on. A tie or a repeat that asks for its end is given it the same way.
    */
   protected override pianoTargets(): PianoTarget[] {
-    // the title is typed into a field of the page's own, which would lie over a tag beside Save
-    const all = super.pianoTargets().map((target) => (target.name === t('editor.save') || target.twice ? { ...target, smallTagAt: { x: target.rect.x + target.rect.width / 2, y: target.rect.y + target.rect.height + NAV_TAG_SMALL.h / 2 } } : target));
+    // under the row of the title, whose field of the page's own would lie over a tag beside it
+    const all = [...super.pianoTargets(), ...(this.menuOpen || this.shortcutsShown ? [] : this.pianoTitle())].map((target) => (target.name === t('editor.save') || target.name === t('editor.titleLabel') || target.twice ? { ...target, smallTagAt: { x: target.rect.x + target.rect.width / 2, y: target.rect.y + target.rect.height + NAV_TAG_SMALL.h / 2 } } : target));
     if (this.menuOpen || this.shortcutsShown) return all;
     if (this.panel !== null || this.meterModal()) {
       // the panel's own buttons, over the staff's foot: the upper line's tags stand over it, the lower one's under it. Its
@@ -2448,7 +2455,7 @@ export class EditorScene extends PixelScene {
       const over = steps.filter(({ smallTagAt: at }) => at.y < top), under = steps.filter(({ smallTagAt: at }) => at.y > top);
       // a line's steps down and up stand on one page of notes
       this.pianoPanelFirst = panel.length > 8 ? ends.length + over.length : Infinity;
-      return [...ends, ...over, ...under];
+      return [...ends, ...over, ...under, ...all.filter(({ name }) => name === t('editor.titleLabel'))];
     }
     if (this.pianoBar !== null) return this.pianoPlaces(this.pianoBar);
     const bars = this.pianoBars();
@@ -2481,7 +2488,7 @@ export class EditorScene extends PixelScene {
 
   /** Something open or half chosen waits: the panel, a bar's notes, the end of a tie or a repeat. */
   private pianoAsks(): boolean {
-    return this.panel !== null || this.meterModal() || this.pianoBar !== null || this.pickWaits() || this.repeatPick !== null;
+    return this.panel !== null || this.meterModal() || this.pianoBar !== null || this.pickWaits() || this.repeatPick !== null || this.pianoWrites;
   }
 
   /** The lowest key gives it up, as Esc does. */
@@ -2500,6 +2507,20 @@ export class EditorScene extends PixelScene {
     }
     this.disarm();
     this.refreshStaff();
+  }
+
+  /** The title is being written by notes: the typing stays its own as the screen stops for the next one. */
+  private pianoTitles = false;
+
+  /** The title's field, which takes the typing: the notes are then its letters. */
+  private pianoTitle(): PianoTarget[] {
+    const field = this.titleInput?.getBoundingClientRect(), canvas = this.game.canvas.getBoundingClientRect();
+    if (!field) return [];
+    const k = (canvas.width / this.scale.width) * this.px.scale;
+    return [{
+      name: t('editor.titleLabel'), point: () => undefined, press: () => { this.titleInput?.focus(); this.titleInput?.select(); },
+      rect: { x: (field.left - canvas.left) / k - this.root.x / this.px.scale, y: (field.top - canvas.top) / k - this.root.y / this.px.scale, width: field.width / k, height: field.height / k },
+    }];
   }
 
   /** The time signature, which opens the panel of the time, the key and the tempo. */

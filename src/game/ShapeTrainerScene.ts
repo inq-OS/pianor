@@ -227,11 +227,11 @@ export class ShapeTrainerScene extends PixelScene {
       const item = `switcher:${this.choice.hand}`;
       this.round = new ShapeRound(chart, item, this.exercisePay());
       this.barKeys = keys;
-      this.asked.show(item, performance.now());
+      this.asked.show(item, this.playNow());
     } else {
       this.round = new ShapeRound(shapeChart(this.choice), shapeItem(this.choice), this.exercisePay());
       this.barKeys = [];
-      this.asked.show(shapeItem(this.choice), performance.now());
+      this.asked.show(shapeItem(this.choice), this.playNow());
     }
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       // nothing is judged while the circle of fifths is open over the trainer
@@ -247,7 +247,7 @@ export class ShapeTrainerScene extends PixelScene {
       }
       const before = this.round.play();
       const lit = this.light.given;
-      const result = this.round.press(event, lit);
+      const result = this.round.press({ ...event, timeMs: this.playTime(event.timeMs) }, lit);
       const held = nameChord(CHORDS, this.round.play().heldKeys, { fifths: this.keyOnScreen() });
       const heldChanged = held?.name !== this.held?.name;
       this.held = held;
@@ -274,7 +274,7 @@ export class ShapeTrainerScene extends PixelScene {
         this.keeper.session.right(0, result.firstTry);
       }
       if (this.round.state().outcome !== 'playing') {
-        this.overAtMs = performance.now();
+        this.overAtMs = this.playNow();
         evidence.keep();
         this.endOfShape();
         // the round pays now, for the notes played right, so a lost round keeps their XP
@@ -319,7 +319,7 @@ export class ShapeTrainerScene extends PixelScene {
    * else it comes back a few shapes later, and an empty drill ends (rule 5).
    */
   private endOfShape(): void {
-    if (this.round.state().outcome === 'won') this.asked.right(performance.now());
+    if (this.round.state().outcome === 'won') this.asked.right(this.playNow());
     const drill = this.drillRound;
     if (this.drill && this.drillRound) {
       this.drill = nextInDrill(this.drill, this.round.clean);
@@ -365,7 +365,7 @@ export class ShapeTrainerScene extends PixelScene {
 
   /** A key or a click after the round starts a new one, once the pause is over. */
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
+    if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
   }
 
   /** Change the choice and start over with it. */
