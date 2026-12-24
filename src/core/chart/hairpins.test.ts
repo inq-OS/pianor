@@ -126,6 +126,16 @@ describe('hairpins and sudden accents heard (core_09.AC87)', () => {
     expect(loud(chart, 'lh')).toEqual([48, 60, 72, 84, 96]);
   });
 
+  it('core_09.AC87 a hand leaves the other hand\'s hairpin where its own starts, and goes on from there', () => {
+    const chart = bothHands('!p!!<(!c d e f | g a b c!<)! | !f!g4 |]', 'C, D, E, F, | !<(!G, A, B, C!<)! | G,4 |]');
+    expect(loud(chart, 'lh')).toEqual([48, 54, 60, 66, 72, 78, 84, 90, 96]);
+  });
+
+  it('core_09.AC87 a hand\'s hairpin goes to the nearest mark in force, though its own comes later', () => {
+    const chart = bothHands('!p!c d e f | !f!g4 | a4 |]', '!<(!C, D, E, F,!<)! | G,4 | !p!A,4 |]');
+    expect(loud(chart, 'lh')).toEqual([48, 60, 72, 84, 96, 48]);
+  });
+
   it('core_09.AC87 a hairpin over a repeat sign rises once on the pass that goes on', () => {
     const { chart } = unrollRepeats(chartOf('|: G4 | !p!!<(!C D E F :| G A B c!<)! | !f!d4 |]'));
     expect(chart.directions?.map((d) => [d.startTick, d.endTick])).toEqual([[1920, 3840], [5760, 9600]]);
