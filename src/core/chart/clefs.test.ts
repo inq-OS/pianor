@@ -201,4 +201,16 @@ describe('clef changes inside a staff (core_09.AC90)', () => {
     expect(read.chart.tracks.map((t) => t.id)).toEqual(['rh', 'lh']);
     expect(changes(read.chart)).toEqual([['lh', 1920, 'treble'], ['lh', 3840, 'bass'], ['lh', 7680, 'treble']]);
   });
+
+  it('core_09.AC90 a part joined into the piano part over two systems keeps the clef it changed to in the first', () => {
+    const note = (step: string, octave: number, staff = 0) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>4</duration>${staff ? `<staff>${staff}</staff>` : ''}</note>`;
+    const whole = (staff = 0) => `<note><rest measure="yes"/><duration>4</duration>${staff ? `<staff>${staff}</staff>` : ''}</note>`, back = '<backup><duration>4</duration></backup>';
+    const time = '<divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time>', clef = (sign: string, staff = 1) => `<clef number="${staff}"><sign>${sign}</sign></clef>`;
+    const part = (id: string, bars: string[]) => `<part id="${id}">${bars.map((b, i) => `<measure number="${i + 1}">${i === 2 || i === 4 || i === 6 ? '<print new-system="yes"/>' : ''}${b}</measure>`).join('')}</part>`;
+    const plays = `${note('C', 5, 1)}${back}${note('C', 3, 2)}`, rests = `${whole(1)}${back}${whole(2)}`;
+    const read = musicXmlToChart(`<score-partwise><part-list/>${part('P1', [`<attributes>${time}${clef('G')}</attributes>${whole()}`, whole(), note('C', 5), `<attributes>${clef('F')}</attributes>${note('C', 3)}`, note('D', 3), note('E', 3), whole()])}${part('P2', [`<attributes>${time}${clef('F')}</attributes>${whole()}`, whole(), ...Array.from({ length: 4 }, () => note('C', 2)), whole()])}${part('P3', [`<attributes>${time}<staves>2</staves>${clef('G')}${clef('F', 2)}</attributes>${plays}`, plays, rests, rests, rests, rests, plays])}</score-partwise>`, 'x');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.chart.tracks.map((t) => t.id)).toEqual(['rh', 'lh']);
+    expect(changes(read.chart)).toEqual([['rh', 5760, 'bass'], ['rh', 11520, 'treble']]);
+  });
 });

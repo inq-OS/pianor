@@ -1420,7 +1420,7 @@ function partOffsets(parts: readonly XmlElement[]): number[] {
 
 /**
  * The clefs of the staff `from` over the measures `first` to `last` put on the staff `into` its notes go to (core_09.AC90): the
- * one in force there at their start, the changes inside, and after them the clef `into` is in itself.
+ * one in force there at their start, the changes inside, and after them the clef each of the two is in itself.
  */
 function moveClefs(r: ScoreReader, from: string, into: string, [first, last]: readonly [number, number]): void {
   const inForce = (track: string, measure: number) => {
@@ -1428,9 +1428,9 @@ function moveClefs(r: ScoreReader, from: string, into: string, [first, last]: re
     return changes.sort((a, b) => a.measure - b.measure || a.at - b.at).at(-1)?.clef ?? r.clefs.get(track) ?? (track.endsWith(':1') ? 'treble' : 'bass');
   };
   const within = (c: { measure: number }) => c.measure >= first && c.measure <= last;
-  const opens = { track: into, measure: first, at: 0, clef: inForce(from, first) }, after = { track: into, measure: last + 1, at: 0, clef: inForce(into, last + 1) };
+  const opens = { track: into, measure: first, at: 0, clef: inForce(from, first) }, after = [into, from].map((track) => ({ track, measure: last + 1, at: 0, clef: inForce(track, last + 1) }));
   const kept = r.clefChanges.filter((c) => !(c.track === into && within(c))).map((c) => (c.track === from && within(c) ? { ...c, track: into } : c));
-  r.clefChanges.splice(0, r.clefChanges.length, opens, ...kept, ...(last + 1 < r.measureCount ? [after] : []));
+  r.clefChanges.splice(0, r.clefChanges.length, opens, ...kept, ...(last + 1 < r.measureCount ? after : []));
 }
 
 /**
