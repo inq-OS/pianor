@@ -140,7 +140,7 @@ describe('a rest of many bars (core_09.AC94)', () => {
       }
       const dots = laneDots(layout, chart, 'above').filter((d) => d.tick >= chart.bars[run.firstBar]!.startTick && d.tick < chart.bars[run.firstBar + run.count]!.startTick).sort((a, b) => a.tick - b.tick);
       dots.forEach((d, i) => { if (i > 0) expect(d.x, `${body} dot ${d.tick}`).toBeGreaterThan(dots[i - 1]!.x); });
-      expect([dots[0]!.x > run.x1 - 32, dots.at(-1)!.x < right], body).toEqual([true, true]);
+      expect([dots[0]!.x > run.x1 - 1.3 * layout.staffSpace, dots.at(-1)!.x < right], body).toEqual([true, true]);
       for (const clef of layout.clefChanges ?? []) expect(clef.x).toBeGreaterThan(run.x2);
     }
   });
