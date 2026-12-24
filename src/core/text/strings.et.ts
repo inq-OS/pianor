@@ -3044,6 +3044,8 @@ export const stringsEt: Record<StringKey, string> = {
   'band.play': 'Mängi bändiga',
   'band.resting': 'Puhkab: anna talle ülesanne',
   'band.who': 'Kes seda mängib?',
+  'band.roundPlays': 'Mängib {n}. ringis',
+  'band.roundRests': 'Puhkab {n}. ringis',
   'room.steady': 'Ühtlane rütm: mängi viis ühtlaselt',
   'room.rhythm': 'Rütm: kuula, koputa, mängi',
   'rhythm.levelTip': 'Rütmide tase',

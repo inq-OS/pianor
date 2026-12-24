@@ -50,14 +50,18 @@ export interface Together {
   readonly section?: { readonly first: number; readonly last: number } | undefined;
   readonly percent: number;
   readonly loops: boolean;
+  /** Who plays the lap after this one, where a play that loops leads into other musicians; the same when left out. */
+  readonly then?: readonly PartTaken[];
   /** The student's part, played on the piano too: for a tune only listened to. */
   readonly own?: Chart;
 }
 
 /** The musicians on their parts under the student's play on `transport` (ft_1_83, slice 2), going on from the lap `before`. */
-export function playTogether({ parts, section, percent, loops, own }: Together, transport: Transport, audio: Pick<GameAudio, 'musicians' | 'clock' | 'piano'>, before: BandPlayer | null): BandPlayer {
-  const breaths = parts.flatMap(({ chart, instrument }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, moveOf(chart, instrument)));
-  const score = [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
+export function playTogether({ parts, then = parts, section, percent, loops, own }: Together, transport: Transport, audio: Pick<GameAudio, 'musicians' | 'clock' | 'piano'>, before: BandPlayer | null): BandPlayer {
+  const scoreOf = (taken: readonly PartTaken[]) => {
+    const breaths = taken.flatMap(({ chart, instrument }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, moveOf(chart, instrument)));
+    return [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
+  };
   void loadMusicians(parts, audio);
   const player = before ?? new BandPlayer({
     give: (what, startMs, endMs) => {
@@ -69,6 +73,7 @@ export function playTogether({ parts, section, percent, loops, own }: Together, 
       if (own) audio.piano.allNotesOff();
     },
   }, audio.clock);
-  player.play(score, transport, loops);
+  const score = scoreOf(parts);
+  player.play(score, transport, loops, then === parts ? score : scoreOf(then));
   return player;
 }
