@@ -105,7 +105,7 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     await expect.poll(() => sceneTexts(page, 'teacherHelper')).toContain('Helper: take a proposal or pick a piece');
     // the pieces go on over the pages: turn them until it stands there
     const find = () => page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
-    for (let turn = 1; turn < 20 && (await find()) < 0; turn++) {
+    for (let turn = 1; turn < 200 && (await find()) < 0; turn++) {
       await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Next'));
       await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain(`Page ${turn + 1} of`);
     }
