@@ -168,6 +168,46 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
   });
 });
 
+test.describe('the tunes the characters taught, in the phrase book (ft_1_22.AC18)', () => {
+  test('ft_1_22.AC18 each stands first in the book with its teacher\'s face, mine once played clean on a later day; pressed, the piano opens on it, and Back leads to the place again', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async () => {
+      const { profiles, pieces } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      const met = (taughtOn: Record<string, string>) => ({ firstDay: '1998-11-10', lastDay: '1998-11-12', taught: Object.keys(taughtOn), taughtOn, tugs: { won: 0, lost: 0, bestLevel: 0 } });
+      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: met({ 'little-steps': '1998-11-10', 'both-hands': '1998-11-12' }), fisherman: met({ 'fisherman-1': '1998-11-12' }) } });
+      // the first of them played whole with no wrong key, days after it was taught
+      const bars = pieces.find('little-steps').chart.bars.length as number;
+      profiles.profile.practice = { bars: Array.from({ length: bars }, (_, bar) => ({ at: new Date(1998, 10, 15, 11, 0, bar * 3).toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] })) };
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('knoll');
+    });
+    await waitForScene(page, knoll);
+    await expect.poll(() => sceneButton(page, knoll, 'Backpack')).toBeGreaterThanOrEqual(0);
+    await pressInPanel(page, knoll, 'Backpack', 'Phrase book');
+    await expect.poll(() => book(page)).toMatchObject({ spread: 0, heard: ['puuvaim:both-hands', 'fisherman:fisherman-1'], mine: ['puuvaim:little-steps'], playing: null });
+    const drawn = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { children: { list: { name: string; list?: { name: string; getBounds(): { centerX: number; centerY: number } }[] }[] } }).children.list.flatMap((o) => o.list ?? []).filter((o) => o.name === 'bookFace').map((o) => { const b = o.getBounds(); return { x: b.centerX, y: b.centerY }; }), knoll);
+    const faces = await drawn();
+    expect(faces).toHaveLength(3);
+    // a long title stands on two lines, clear of the open music book
+    const { ends, starts } = await page.evaluate((k) => {
+      const all = (window.__game.scene.getScene(k) as unknown as { children: { list: { name: string; list?: { name: string; text?: string; x: number; displayWidth: number }[] }[] } }).children.list.flatMap((o) => o.list ?? []);
+      const long = all.find((o) => o.name === 'bookTitle' && o.text?.startsWith('Row'))!;
+      return { ends: long.x + long.displayWidth, starts: Math.min(...all.filter((o) => o.name === 'bookPlay').map((o) => o.x)) };
+    }, knoll);
+    expect(ends).toBeLessThan(starts);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/taught-tunes.png` });
+    // a press on the first tune, by its teacher's face
+    const canvas = (await page.locator('canvas').first().boundingBox())!, zoom = canvas.width / (await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { scale: { width: number } }).scale.width));
+    await page.mouse.click(canvas.x + faces[0]!.x * zoom, canvas.y + faces[0]!.y * zoom);
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe('both-hands');
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Back'));
+    await waitForScene(page, knoll);
+    expect(await activeScenes(page)).not.toContain('menu');
+    expectNoErrors(errors);
+  });
+});
+
 test.describe('the backpack in a place (ft_1_20 rule 2)', () => {
   test('ft_1_20.AC20 a backpack opened before the place draws itself again stays open with what it holds now', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');

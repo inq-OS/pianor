@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { startScene } from './scenes';
 import type { Seats } from '../core/band/seats';
 import type { SongData } from './SongScene';
+import type { KeriScreen } from './visit/islandVisit';
 
 /** A part of a tune played with the student's band (ft_1_83, slice 2): the tune, and who plays the other parts. */
 export interface BandReturn {
@@ -11,11 +12,16 @@ export interface BandReturn {
   readonly out?: boolean;
 }
 
+/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18). */
+export interface PlaceReturn {
+  readonly place: KeriScreen;
+}
+
 /**
  * Where a play started from the songs list or a song page goes back to (ft_1_36): the songs list, or the song page it
- * came from, or the page of the student's band. A play with none goes back to the piece book.
+ * came from, or the page of the student's band, or the place on Keri. A play with none goes back to the piece book.
  */
-export type SongReturn = SongData | 'songs' | BandReturn;
+export type SongReturn = SongData | 'songs' | BandReturn | PlaceReturn;
 
 /** The band a play belongs to; null for any other play. */
 export const bandOf = (from: SongReturn | undefined): BandReturn | null => (typeof from === 'object' && 'bandTune' in from ? from : null);
@@ -24,5 +30,6 @@ export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): voi
   if (to === undefined) startScene(scene, 'menu');
   else if (to === 'songs') startScene(scene, 'songs');
   else if ('bandTune' in to) startScene(scene, 'band', { tune: to.bandTune });
+  else if ('place' in to) startScene(scene, to.place, {});
   else startScene(scene, 'song', to);
 }

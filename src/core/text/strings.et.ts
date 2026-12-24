@@ -1733,6 +1733,7 @@ export const stringsEt: Record<StringKey, string> = {
   'results.pieces': 'Veel lugusid',
   'results.song': 'Tagasi laulu juurde',
   'results.band': 'Tagasi bändi juurde',
+  'results.place': 'Tagasi Kerile',
   'results.songs': 'Tagasi laulude juurde',
   'character.unknown': '???',
   'character.puuvaim.name': 'Tammehaldjas',

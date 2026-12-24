@@ -69,7 +69,9 @@ export abstract class OutcomeScene extends PixelScene {
 
   /** The back button's name: to the pieces, or to the song or songs list a song's play started from. */
   private backLabel(): string {
-    return t(this.fromSong === undefined ? 'results.pieces' : this.fromSong === 'songs' ? 'results.songs' : bandOf(this.fromSong) ? 'results.band' : 'results.song');
+    const from = this.fromSong;
+    if (typeof from === 'object' && 'place' in from) return t('results.place');
+    return t(from === undefined ? 'results.pieces' : from === 'songs' ? 'results.songs' : bandOf(from) ? 'results.band' : 'results.song');
   }
 
   /** A piece's title as the menu shows it, or its id when it is not on offer. */
