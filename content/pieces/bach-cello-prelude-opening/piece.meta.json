@@ -1,0 +1,45 @@
+{
+  "id": "bach-cello-prelude-opening",
+  "title": "Cello Prelude in G (opening)",
+  "titles": {
+    "et": "Tšelloprelüüd G-duur (algus)"
+  },
+  "composer": "Johann Sebastian Bach",
+  "level": 7,
+  "unlockLevel": 5,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The first waves",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Low waves, and home",
+      "bars": [
+        5,
+        9
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "sixteenths",
+    "broken-chords",
+    "loud-and-soft",
+    "left-hand"
+  ],
+  "source": "Johann Sebastian Bach (1685-1750), Suite No. 1 for cello alone, BWV 1007, Prelude: bars 1-4 and 15-18, then a last bar of ours; from the Schirmer edition of 1916 as typeset by the Mutopia Project, public domain; the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
