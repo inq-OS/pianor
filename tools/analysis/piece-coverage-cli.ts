@@ -27,7 +27,7 @@ const pieces = listPieceFolders('content/pieces').flatMap((folder): CoveredPiece
   if (!chart || meta?.status !== 'approved') return [];
   // The parts of a book's number share its number, two arrangements of one tune its title.
   const { book, number } = meta.generator.params ?? {};
-  const song = songs.get(folder) ?? (book && number ? `${String(book)} ${String(number)}` : meta.title);
+  const song = songs.get(folder) ?? (typeof book === 'string' && typeof number === 'number' ? `${book} ${number}` : meta.title);
   return [{ song, points: difficultyOf(chart).score, chart }];
 });
 const bookLevels = corpusLevels(levels);

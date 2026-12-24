@@ -74,7 +74,9 @@ export function kindsOf(chart: Chart): Set<Kind> {
   const left = inHand('LH');
   const meter = chart.meterMap[0]!;
   const kinds = new Set<Kind>([handKind(right, left), meterKind(meter), keyKind(chart.keyMap[0]!)]);
-  const add = (kind: Kind, holds: boolean) => void (holds && kinds.add(kind));
+  const add = (kind: Kind, holds: boolean) => {
+    if (holds) kinds.add(kind);
+  };
   const count = (test: (n: Note) => boolean) => notes.filter(test).length;
   const lasting = (...quarters: number[]) => count((n) => quarters.some((q) => n.dur === q * ppq));
 
