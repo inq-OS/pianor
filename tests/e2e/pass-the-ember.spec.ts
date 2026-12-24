@@ -1,10 +1,10 @@
 // Covers ft_1_87.AC4 to AC7: the ember passed round the fire on the knoll, reached from the menu by a press on the fire, played
-// to its end with a wrong key on the way, its round kept and paid; left early; and gone round without the student.
+// to its end with a wrong key on the way, its round kept and paid; left early; and gone round without the student. AC8: the later rounds for the left hand.
 import { type Page } from '@playwright/test';
 import { EMBER_RULES } from '../../src/core/ember/game';
 import { FASTER } from '../../src/core/turns';
 import { expect, test } from './fixtures';
-import { KNOLL, playOnTime, rounds, talkState, talkToGame, toEndOfRound, turnsState as state, walkToKnoll, type Turns, type TurnsPlace } from './turns';
+import { handsAsked, KNOLL, playOnTime, readsBothStaves, rounds, talkState, talkToGame, toEndOfRound, turnsState as state, walkToKnoll, type Turns, type TurnsPlace } from './turns';
 import { clickButton, expectNoErrors, openGame, sceneButton } from './helpers';
 
 /** The student's own way to the knoll; then the fire pressed and the ember taken. */
@@ -84,6 +84,20 @@ test.describe('pass the ember (ft_1_87)', () => {
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ step: 'by-ear', of: 1, right: 0, counted: false, left: true });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_87.AC8 who reads the bass staff has the later rounds and the end in the left hand, from the second step on', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await readsBothStaves(page);
+    await openEmber(page, ['whole']);
+    expect(await state(page)).toMatchObject({ step: 'own' });
+    await handsAsked(page);
+    await playOnTime(page);
+    await expect.poll(async () => (await state(page))?.fact ?? null).toBe('7/7');
+    expect(await handsAsked(page)).toEqual(['RH', 'RH', 'RH', 'LH', 'LH', 'LH', 'LH']);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'own', right: 7, counted: true });
     expectNoErrors(errors);
   });
 });
