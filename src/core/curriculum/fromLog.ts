@@ -90,6 +90,12 @@ export function wellPlayDays(log: PracticeLog, piece: PieceId, barCount: number,
   return wholePlays(log, piece, barCount).filter(well).map((p) => dayOf(p.at));
 }
 
+/** The local day `piece` was last played whole by the student, however it went; null when never (ft_1_22.AC17). */
+export function lastPlayDay(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): DayString | null {
+  const last = wholePlays(log, piece, barCount).filter((p) => p.auto !== true).at(-1);
+  return last === undefined ? null : dayOf(last.at);
+}
+
 /**
  * Every whole-piece play of `piece` that reached its last bar (`barCount - 1`), oldest first. A play is a run of bars with
  * the same mode and tempo and no section, starting at bar 0, each bar the next one or one played again (`barRuns`); a run
