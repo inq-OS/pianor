@@ -1757,6 +1757,11 @@ export const stringsEt: Record<StringKey, string> = {
   // the Prangli fisherman
   'character.fisherman.name': 'Kalamees',
   'character.fisherman.music': 'Kui võrke veetakse, siis lauldakse. Mina alustan, sina vastad!',
+  'talk.fire.ask': 'Üks süsi veel hõõgub. Laseme ta ringi käima ja loo koos temaga?',
+  'talk.fire.yes': 'Anna see minu kätte!',
+  'talk.fire.later': 'Mitte praegu.',
+  'talk.fire.pass': 'Kelle käes on süsi, see mängib. Sinised taktid on sinu omad. Ära lase tal kustuda!',
+  'talk.fire.bye': 'Küll ta ootab, kuni sa tuled.',
   'talk.fisherman.hello': 'Tere! Sõudsin Pranglilt üle oma võrke vaatama.',
   'talk.fisherman.menu': 'Võrgud võivad natuke oodata.',
   'talk.fisherman.recall.mine1': 'Minu laul on nüüd sinu oma. Üle vee on seda kaugele kuulda.',

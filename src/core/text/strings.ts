@@ -1780,6 +1780,11 @@ export const strings = {
   // the Prangli fisherman
   'character.fisherman.name': 'Fisherman',
   'character.fisherman.music': 'When the nets are hauled, we sing. I start, you answer!',
+  'talk.fire.ask': 'One ember still glows. Shall we pass it round, and a tune with it?',
+  'talk.fire.yes': 'Pass it to me!',
+  'talk.fire.later': 'Not now.',
+  'talk.fire.pass': 'Whoever has the ember plays. The blue bars are yours. Do not let it go out!',
+  'talk.fire.bye': 'It will keep till you come.',
   'talk.fisherman.hello': 'Hello! I rowed over from Prangli to look at my nets.',
   'talk.fisherman.menu': 'The nets can wait a little.',
   'talk.fisherman.recall.mine1': 'My song is yours now. It carries far over the water.',

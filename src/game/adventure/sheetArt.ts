@@ -68,6 +68,13 @@ export class SheetArt {
     this.sharp(name).lineStyle(4, LOOK.paper, 1).lineBetween(x, top, x, foot).fillStyle(LOOK.coin, 1).fillTriangle(x, top, x + 1.6 * r, top + 0.7 * r, x, top + 1.4 * r);
   }
 
+  /** Ready when you are: the sign for playing, on a coin so it is seen over any picture; it breathes. */
+  goSign(name: string, x: number, { y, r }: Ring): void {
+    const size = 2 * r, g = this.sharp(name).fillStyle(LOOK.coinEdge, 1).fillCircle(x, y, size + 4).fillStyle(LOOK.coin, 1).fillCircle(x, y, size)
+      .fillStyle(LOOK.paper, 1).fillTriangle(x - 0.4 * size, y - 0.6 * size, x - 0.4 * size, y + 0.6 * size, x + 0.7 * size, y);
+    this.scene.tweens.add({ targets: g, alpha: 0.55, duration: 800, yoyo: true, repeat: -1 });
+  }
+
   /** Notes rise from the character while it sounds, so it is seen who does. */
   hum(head: { readonly x: number; readonly y: number }, name: string): void {
     for (let i = 0; i < HUM.notes; i++) {

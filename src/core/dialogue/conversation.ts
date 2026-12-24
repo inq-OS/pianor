@@ -69,6 +69,8 @@ export type Effect =
   | { readonly lastWord: true }
   /** Starts the round both play from one page (ft_1_86). */
   | { readonly boatRound: true }
+  /** Starts the tune that goes round the fire (ft_1_87). */
+  | { readonly ember: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
   /** The teacher's check-up (ft_1_27). */
@@ -106,6 +108,7 @@ const effectSchema = z.union([
   z.strictObject({ exchange: z.literal(true) }),
   z.strictObject({ lastWord: z.literal(true) }),
   z.strictObject({ boatRound: z.literal(true) }),
+  z.strictObject({ ember: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),

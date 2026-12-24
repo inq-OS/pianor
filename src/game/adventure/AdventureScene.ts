@@ -72,9 +72,11 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
+import { emberStepAfter, emberTuneInSteps } from '../../core/ember';
 import { boatStepAfter, tuneInSteps, tuneRequest, type RoundTune } from '../../core/boatround';
 import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
+import { EmberView } from './emberView';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
 import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
@@ -195,7 +197,7 @@ export class AdventureScene extends PixelScene {
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26) or the last word (ft_1_85), opened from a conversation; it shares the talk's layer. */
-  private exchange: ExchangeView | LastWordView | BoatRoundView | null = null;
+  private exchange: ExchangeView | LastWordView | BoatRoundView | EmberView | null = null;
   private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
@@ -563,7 +565,7 @@ export class AdventureScene extends PixelScene {
     if (!this.scripted) this.standing(origin, at);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
-    if (this.talk || this.tug || this.teach || this.exchange || this.book) {
+    if (this.covered) {
       this.talkLayer = this.overlayLayer();
       this.talk?.redrawIn(this.talkLayer);
       this.tug?.redrawIn(this.talkLayer);
@@ -691,7 +693,7 @@ export class AdventureScene extends PixelScene {
     const dive = this.life.dive;
     const picture = this.look ? this.life.pictures.ready(this.look.phase) : null;
     // a conversation, a tug or a teaching open over the scene holds the view where it is
-    if (!dive || !picture || this.panning || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return;
+    if (!dive || !picture || this.panning || this.covered || this.scripted) return;
     const arrive = (): void => {
       this.panning = false;
       this.deep = down;
@@ -740,7 +742,7 @@ export class AdventureScene extends PixelScene {
       this.button({ ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick });
     for (const spot of this.sceneData.hotspots) {
       const box = boxOf(spot.area);
-      pressArea(box, lineText(spot.name), () => this.lookAt(spot.id));
+      pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
     }
     this.exitArrows.clear();
     for (const exit of this.ways()) {
@@ -809,7 +811,7 @@ export class AdventureScene extends PixelScene {
   /** Look at hotspot `id` (ft_1_24.AC4): its line shows for its reading time; a second look ends the first. */
   lookAt(id: string): boolean {
     const spot = this.sceneData.hotspots.find((h) => h.id === id);
-    if (!spot || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
+    if (!spot || this.covered || this.scripted) return false;
     this.lookTimer?.remove();
     this.looking = this.looking === id ? null : id;
     // the line runs out without drawing the scene again, so an open backpack or bubble stays open
@@ -826,7 +828,7 @@ export class AdventureScene extends PixelScene {
   /** Leave by exit `id` (ft_1_24.AC1, AC9): to its scene, or `map` and `room`, the two places every scene leads to; never by a way not shown. */
   leaveBy(id: string): boolean {
     const exit = this.ways().find((e) => e.id === id);
-    if (!exit || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
+    if (!exit || this.covered || this.scripted) return false;
     if (exit.to === 'map') startScene(this, 'keriMap');
     else if (exit.to === 'room') startScene(this, 'profile');
     else if (isAdventureScene(exit.to)) startScene(this, exit.to);
@@ -1222,11 +1224,11 @@ export class AdventureScene extends PixelScene {
   }
 
   /** Opens `def`'s conversation over the scene (ft_1_22.AC1): the student has met it; its world is read once a visit. */
-  async openTalk(def: CharacterDef, head: { x: number; y: number }): Promise<boolean> {
+  async openTalk(def: CharacterDef, head: { x: number; y: number }, about = def.conversation): Promise<boolean> {
     // one talk at a time: a second press while the world is read opens nothing; nor does one while the view pans or is
     // down in the second view, where the talk's layer is not drawn
-    if (this.talk || this.tug || this.teach || this.exchange || this.book || this.opening || this.panning || this.deep) return false;
-    const conversation = CONVERSATIONS.get(def.conversation);
+    if (this.covered || this.opening || this.panning || this.deep) return false;
+    const conversation = CONVERSATIONS.get(about);
     if (!conversation) return false;
     const { profiles } = contextOf(this);
     const id = profiles.profile.id;
@@ -1245,7 +1247,7 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit) return false;
     this.opening = false;
     // the scene may have closed, another talk opened or the view begun to pan while the world was read
-    if (!this.sys.isActive() || this.talk || this.tug || this.teach || this.exchange || this.book || !this.world || this.panning || this.deep) return false;
+    if (!this.sys.isActive() || this.covered || !this.world || this.panning || this.deep) return false;
     this.prepareMade();
     const before = this.world;
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
@@ -1280,6 +1282,7 @@ export class AdventureScene extends PixelScene {
         if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
         if (outcome && 'lastWord' in outcome && this.openLastWord(def, head)) return;
         if (outcome && 'boatRound' in outcome && this.openBoatRound(def, head)) return;
+        if (outcome && 'ember' in outcome && this.openEmber(def, head)) return;
         if (outcome && 'help' in outcome && this.openHelp(def.id)) return;
         this.talkLayer?.destroy();
         this.talkLayer = null;
@@ -1293,6 +1296,22 @@ export class AdventureScene extends PixelScene {
     // the student met the character: only once its talk has opened (A.8 `firstDay`, `lastDay`)
     this.world = meetCharacter(this.world ?? before, def.id, this.todayString());
     save();
+    return true;
+  }
+
+  /** The characters who can pass the ember round (ft_1_87): those here and well. */
+  private get fireside(): { def: CharacterDef; head: { x: number; y: number } }[] {
+    return [...this.characterSpots].flatMap(([id, head]) => {
+      const def = CHARACTERS.get(id);
+      return def && this.figures.has(id) && this.standHere.has(id) && !this.healthFacts(def.id).unwell ? [{ def, head: head() }] : [];
+    });
+  }
+
+  /** The fire pressed while somebody is there: the first of them asks to pass the ember round. False: nobody is, or something is open. */
+  openFire(): boolean {
+    const [first] = this.fireside;
+    if (!first || !this.free) return false;
+    void this.openTalk(first.def, first.head, 'fire');
     return true;
   }
 
@@ -1516,9 +1535,14 @@ export class AdventureScene extends PixelScene {
     return came.length > 0 || left.length > 0;
   }
 
+  /** Whether a talk, a game or the book lies over the scene. */
+  private get covered(): boolean {
+    return !!(this.talk || this.tug || this.teach || this.exchange || this.book);
+  }
+
   /** Whether nothing is open over the scene nor moving it. */
   private get free(): boolean {
-    return !(this.talk || this.tug || this.teach || this.exchange || this.book || this.opening || this.panning || this.scripted || this.wandererLine || this.helperAsking || isLeaving(this));
+    return !(this.covered || this.opening || this.panning || this.scripted || this.wandererLine || this.helperAsking || isLeaving(this));
   }
 
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
@@ -1622,7 +1646,7 @@ export class AdventureScene extends PixelScene {
    */
   pressWanderer(id: string): boolean {
     const ask = this.castNow.wanderers[id];
-    if (!ask || !this.world || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted) return false;
+    if (!ask || !this.world || this.covered || this.scripted) return false;
     const { pieces } = contextOf(this);
     if (this.wandererLine?.ask) return false;
     this.castOpen = false;
@@ -1687,7 +1711,7 @@ export class AdventureScene extends PixelScene {
 
   /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
   pressHelper(): boolean {
-    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.talk || this.tug || this.teach || this.exchange || this.book || this.scripted || this.helperAsking) return false;
+    if (!this.today?.helper || this.today.helper.scene !== this.sceneData.id || this.covered || this.scripted || this.helperAsking) return false;
     this.castOpen = false;
     this.helperAsking = true;
     this.wandererAskedAt = this.time.now;
@@ -1760,7 +1784,7 @@ export class AdventureScene extends PixelScene {
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
   protected override keepsBackpack(): boolean {
-    return !(this.talk || this.tug || this.teach || this.exchange || this.book || this.wandererLine?.ask || this.helperAsking);
+    return !(this.covered || this.wandererLine?.ask || this.helperAsking);
   }
 
   /** The items in the band now, by id: for the tests and the self-playing demo. */
@@ -2163,14 +2187,16 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
-  /** The tune of the boat round (ft_1_86), made while the character talks: when its talk can come to one. */
+  /** The tune of the boat round (ft_1_86) or of the ember (ft_1_87), made while the character talks: when its talk can come to one. */
   private roundMaker: { readonly seed: string; readonly tune: MadeInSteps<RoundTune> } | null = null;
   private prepareRound(conversation: Conversation, def: CharacterDef): void {
     this.roundMaker?.tune.stop();
     this.roundMaker = null;
-    if (!Object.values(conversation.nodes).some((node) => node.effects?.some((e) => 'boatRound' in e))) return;
+    const starts = (game: 'boatRound' | 'ember') => Object.values(conversation.nodes).some((node) => node.effects?.some((e) => game in e));
+    const make = starts('boatRound') ? tuneInSteps : starts('ember') ? emberTuneInSteps : null;
+    if (!make) return;
     const seed = `${def.id}|${new Date().toISOString()}`;
-    this.roundMaker = { seed, tune: new MadeInSteps(this, tuneInSteps(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels), Random.derive(seed, 'round'))) };
+    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels), Random.derive(seed, 'round'))) };
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
@@ -2189,6 +2215,34 @@ export class AdventureScene extends PixelScene {
       ...(door ? { door } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      ended: ({ round, firstTry }) => {
+        this.exchange = null;
+        context.placeSounds?.setPlaying(false);
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
+        if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, maker.seed, firstTry, startedMs);
+      },
+    });
+    return true;
+  }
+
+  /** The fire's `ember` outcome (ft_1_87): a tune goes round it, a bar at a time; what was played is kept in the round log and pays. */
+  private openEmber(def: CharacterDef, head: { x: number; y: number }): boolean {
+    const { roundMaker: maker, talkLayer } = this;
+    if (!maker || !talkLayer) return false;
+    const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
+    const startedMs = performance.now(), door = this.cornerDoor;
+    const others = [def.id, ...this.fireside.map((f) => f.def.id).filter((id) => id !== def.id)];
+    context.placeSounds?.setPlaying(true);
+    this.exchange = EmberView.open(this, talkLayer, {
+      tune: maker.tune.made(), step: emberStepAfter(profiles.profile.rounds ?? []), others: others.length,
+      area: this.gameArea(door),
+      place: { area: this.lineArea(), head },
+      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
+      page: (chart, rect) => this.pageStaff(chart, rect),
+      ...(door ? { door } : {}),
+    }, {
+      playing: (who) => others.forEach((id, i) => this.figures.get(id)?.(i === who ? 'talk' : 'idle')),
       ended: ({ round, firstTry }) => {
         this.exchange = null;
         context.placeSounds?.setPlaying(false);
@@ -2297,6 +2351,11 @@ export class AdventureScene extends PixelScene {
     return this.exchange instanceof BoatRoundView ? this.exchange.view : null;
   }
 
+  /** The ember open now, for the tests and the self-playing demo. */
+  get emberState(): EmberView['view'] | null {
+    return this.exchange instanceof EmberView ? this.exchange.view : null;
+  }
+
   /** The teaching open now, for the tests and the self-playing demo. */
   get teachState(): TeachView['view'] | null {
     return this.teach?.view ?? null;
@@ -2333,7 +2392,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The self-playing demo: picks the choice that leads to the tug (or to the teaching); false when none is shown. */
-  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' = 'tug'): boolean {
+  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' = 'tug'): boolean {
     const index = this.talk?.choiceTo(outcome) ?? -1;
     if (index < 0) return false;
     this.talk!.choose(index);

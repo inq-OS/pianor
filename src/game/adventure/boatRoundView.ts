@@ -1,34 +1,17 @@
 import type Phaser from 'phaser';
-import { awaitedStep } from '../../core/autoplay';
 import { BOAT_RULES, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, type BoatStep, type RoundTune } from '../../core/boatround';
 import type { Chart } from '../../core/chart';
-import { DEFAULT_FOLLOW_RULES, TempoMode, type JudgeEvent, type NoteJudged, type PlayMode, type PlayState } from '../../core/judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
-import { playedMark } from '../../core/layout/playedMark';
 import { playheadAt } from '../../core/layout/playhead';
-import type { Rect } from '../../core/layout/rect';
-import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { clickTimeMs, Transport } from '../../core/transport';
-import type { KeyboardInput } from '../../io/keyboard';
-import { contextOf } from '../context';
-import { notesReadInto } from '../practice/notesRead';
-import { PracticeController } from '../practice/PracticeController';
 import { BOAT_PICTURES, BOAT_WATERLINE } from '../ui/pixel/ailmentArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
-import { phraseMark, tellAwaited } from './awaitedKeys';
-import { STUDENT_INK, type ExchangeStaff } from './exchangeView';
-import { onceSent } from './onceSent';
-import { overlayCatcher } from './overlayExit';
-import { SheetArt } from './sheetArt';
-import type { TalkPlace } from './talkView';
-import type { TugDevices } from './tugView';
+import { STUDENT_INK } from './exchangeView';
+import { AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type RightNote, type SheetInput } from './sheetGame';
 
-/** How often the boat goes on, and how far ahead of the clock its notes are handed over when it never waits (ms). */
-const TICK_MS = 16;
-const AHEAD_MS = 40;
-/** From the page played alone to the round, before the count-in, and at the end. */
+/** From the page played alone to the round, and at the end (ms). */
 const NEXT_MS = 900;
-const LEAD_MS = 150;
 const END_MS = 3500;
 /** How strongly the boat plays: under the student. */
 const BOAT_VELOCITY = 58;
@@ -47,19 +30,10 @@ export interface BoatRoundHandlers {
   ended(result: BoatRoundEnd): void;
 }
 
-interface Input {
+interface Input extends SheetInput {
   readonly tune: RoundTune;
   readonly step: BoatStep;
-  /** Where it may draw: the scene under its top bar, in screen pixels. */
-  readonly area: Rect;
-  readonly place: TalkPlace;
-  readonly devices: TugDevices & { readonly naming?: NoteNaming };
-  /** The page fitted into its rectangle, four bars a line. */
-  readonly page: (chart: Chart, rect: Rect) => ExchangeStaff;
-  readonly door?: Rect;
 }
-
-type RightNote = Exclude<NoteJudged, { verdict: 'wrong' }>;
 
 /** The page alone, the breath after it, the round, its end. */
 type Phase = 'alone' | 'next' | 'round' | 'over';
@@ -69,15 +43,12 @@ type Phase = 'alone' | 'next' | 'round' | 'over';
  * then both go round it twice, the fisherman's boat on the water under the notes he plays. In the first step the clock follows
  * the student and the boat waits with it. No sentence is shown (d312). The rules are in `core/boatround`.
  */
-export class BoatRoundView {
+export class BoatRoundView extends SheetGame {
   private phase: Phase = 'alone';
   private bpm: number;
   private state: PlayState | null = null;
-  private controller: PracticeController | null = null;
   private transport: Transport | null = null;
   private voice: BoatVoice | null = null;
-  private timer: Phaser.Time.TimerEvent | null = null;
-  private ticker: Phaser.Time.TimerEvent | null = null;
   private presses: { tick: number; timeMs: number }[] = [];
   /** Notes right at the first key: of the page alone, and of the round now. */
   private alone = 0;
@@ -95,21 +66,14 @@ export class BoatRoundView {
   private count: number | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
   private fact: string | null = null;
-  private done = false;
-  private held = false;
   private readonly plan: BoatRoundPlan;
-  private readonly keyboard: KeyboardInput;
-  private readonly art: SheetArt;
-  private sheet: ExchangeStaff | null = null;
-  private under: Phaser.GameObjects.Graphics | null = null;
   /** The boat as it goes, and as it lies at its anchor while it waits. */
   private boats: { readonly goes: PixelImage; readonly lies: PixelImage } | null = null;
   private stands = false;
 
-  private constructor(private readonly scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: BoatRoundHandlers) {
-    this.art = new SheetArt(scene, layer);
+  private constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: BoatRoundHandlers) {
+    super(scene, layer, input);
     this.plan = boatRoundPlan(input.area, roundPhrases(input.tune));
-    this.keyboard = onceSent(input.devices.keyboard);
     this.bpm = paceOf([]);
   }
 
@@ -143,14 +107,6 @@ export class BoatRoundView {
     return this.state?.noteProgress.filter((p) => p !== 'pending').length ?? 0;
   }
 
-  /** Keys while it is open: Esc leaves; Tab never reaches the buttons under it. */
-  key(e: KeyboardEvent): boolean {
-    if (this.done) return false;
-    if (e.key === 'Escape') this.leave();
-    else if (e.key !== 'Tab') return false;
-    return true;
-  }
-
   press(): void {
     if (this.phase === 'over') this.finish(false);
   }
@@ -176,51 +132,17 @@ export class BoatRoundView {
     else this.playRound();
   }
 
-  /** The tests and the demo: nothing sounds alone that could be cut short. */
-  endPhrase(): void {}
-
-  clear(): void {
-    this.art.clear();
-    this.sheet?.view.destroy();
-    this.sheet = null;
+  override clear(): void {
+    super.clear();
     this.boats = null;
     this.rings = null;
-    this.under?.destroy();
-    this.under = null;
   }
 
-  redrawIn(layer: Phaser.GameObjects.Container): void {
-    this.art.layer = layer;
-    this.draw();
-  }
-
-  /** The scene closes under it: silence it and stop listening, with nothing more kept. */
-  stop(): void {
-    this.done = true;
-    this.halt();
-    this.clear();
-  }
-
-  private halt(): void {
-    this.timer?.remove();
-    this.timer = null;
-    this.ticker?.remove();
-    this.ticker = null;
-    this.controller?.dispose();
-    this.controller = null;
-    this.input.devices.metronome.stop();
+  protected override halt(): void {
+    super.halt();
     if (this.voice) this.input.devices.piano.allNotesOff();
     this.voice = null;
     this.transport = null;
-    tellAwaited(this.scene, null);
-  }
-
-  private after(ms: number, then: () => void): void {
-    this.timer?.remove();
-    this.timer = this.scene.time.delayedCall(ms, () => {
-      this.timer = null;
-      if (!this.done) then();
-    });
   }
 
   /** The page alone: read and played in Wait mode; what is played sets the boat's pace. */
@@ -229,7 +151,7 @@ export class BoatRoundView {
     this.presses = [];
     this.alone = 0;
     const chart = pageChart(this.input.tune, this.bpm);
-    this.listen(chart, undefined, (event) => {
+    this.hear(chart, undefined, (event) => {
       if (event.firstTry) this.alone += 1;
       this.presses.push({ tick: chart.notes[event.noteIndex]!.tick, timeMs: event.timeMs });
     }, () => {
@@ -263,44 +185,27 @@ export class BoatRoundView {
       devices.metronome.start({ ...click, beats, silentAtMs: silent.map((beat) => clickTimeMs(click, beat)) });
     }
     const mode = new TempoMode(chart, transport, { gradeHold: false, ...(waits ? { start: 'firstNote' as const, follow: DEFAULT_FOLLOW_RULES } : {}) });
-    this.listen(chart, mode, (event) => { if (event.firstTry) this.inRound += 1; }, () => undefined);
+    this.hear(chart, mode, (event) => { if (event.firstTry) this.inRound += 1; }, () => undefined);
     this.draw();
     this.ticker = this.scene.time.addEvent({ delay: TICK_MS, loop: true, callback: () => this.goAlong() });
   }
 
-  private listen(chart: Chart, mode: PlayMode | undefined, right: (event: RightNote) => void, completed: () => void): void {
-    this.controller?.dispose();
-    const read = notesReadInto(this.scene, chart), mark = phraseMark('boatRound');
-    const { transport } = this;
-    const timeOfTick = transport ? (tick: number) => transport.timeOfTick(tick) : undefined;
-    const tell = (state: PlayState) => tellAwaited(this.scene, awaitedStep(chart, state, mark, timeOfTick, this.input.step.clock === 'waits'));
-    this.controller = new PracticeController(chart, this.keyboard, {
-      onChange: (state) => {
+  private hear(chart: Chart, mode: TempoMode | undefined, right: (event: RightNote) => void, completed: () => void): void {
+    const { transport } = this, clock = transport ? { timeOfTick: (tick: number) => transport.timeOfTick(tick), waits: this.input.step.clock === 'waits' } : null;
+    this.state = this.listen('boatRound', chart, mode, clock, {
+      changed: (state) => {
         this.state = state;
-        tell(state);
         this.showPlayed();
       },
-      onJudged: (event, state) => {
-        if (event.verdict !== 'wrong') {
-          right(event);
-          this.sheet?.view.setPlayed(null);
-          return;
-        }
+      right,
+      wrong: (awaiting, midi) => {
         this.wrong += this.phase === 'round' ? 1 : 0;
-        const at = state.awaiting[0];
-        if (at !== undefined) this.spoil(at);
-        this.showWrong(state.awaiting, event.midi);
+        if (awaiting[0] !== undefined) this.spoil(awaiting[0]);
+        this.showWrong(pageChart(this.input.tune, this.bpm), awaiting.map((i) => onPage(this.input.tune, i).note), midi);
       },
-      onCompleted: completed,
-      onEvents: (events: readonly JudgeEvent[]) => {
-        for (const event of events) if (event.type === 'NoteMissed') this.spoil(event.noteIndex);
-        read(events);
-        const log = contextOf(this.scene)?.timingLog;
-        if (log) for (const event of events) log.judged(event);
-      },
-    }, undefined, mode);
-    this.state = this.controller.getState();
-    tell(this.state);
+      missed: (note) => this.spoil(note),
+      completed,
+    });
   }
 
   /** The phrase of the round the student's note is in has something amiss: it gets no coin. */
@@ -354,12 +259,11 @@ export class BoatRoundView {
     this.handlers.ended({ round: boatRoundOf(step, played, this.amiss, this.wrong, left), firstTry: Math.max(this.before.alone, this.alone) + Math.max(this.before.inRound, this.inRound) });
   }
 
-  private draw(): void {
+  protected draw(): void {
     this.clear();
     if (this.done) return;
-    overlayCatcher(this.scene, (o) => this.art.add(o), this.input.place.area, this.input.door, () => this.press());
+    this.catchPresses();
     const { sheet, staff } = this.plan, page = pageChart(this.input.tune, this.bpm);
-    this.under = this.scene.add.graphics().setName('boatRoundUnder');
     // in the round the page is gone through twice, and says so by its repeat signs
     this.sheet = this.input.page(this.phase === 'alone' ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
     this.sheet.view.setInks(new Map(page.notes.map((_, i) => [i, STUDENT_INK])));
@@ -462,12 +366,5 @@ export class BoatRoundView {
     // lit only while keys count: from the student's count-in on
     const lit = this.count === 0 ? [] : state.awaiting.map((i) => i - lap * count);
     sheet.view.applyProgress(slice(state.noteProgress), lit, slice(state.retried ?? []));
-  }
-
-  private showWrong(awaiting: readonly number[], midi: number): void {
-    if (!this.sheet) return;
-    const chart = pageChart(this.input.tune, this.bpm);
-    const mark = playedMark(this.sheet.layout, chart, awaiting.map((i) => onPage(this.input.tune, i).note), midi);
-    this.sheet.view.setPlayed(mark, mark ? noteLabel(mark.spelling, this.input.devices.naming ?? 'B') : '');
   }
 }
