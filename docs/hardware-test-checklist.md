@@ -104,7 +104,8 @@ With the EZ-220 on and Admin's piano on "automatic", open a song's "Chords and b
 2. The low part sounds as a double bass, not a piano or an organ. With "trading" on, the game's four bars sound as a guitar over the piano.
 3. Is the bass too loud or too soft against the chords? Is the middle of the five loudness steps right beside your own playing, and are the softest and the loudest far enough from it?
 4. Play along: no key you hold is cut off by the band.
-5. Switch the keyboard off in the middle: the laptop goes on with the band. On again: it moves back, and no note hangs.
+5. Switch the keyboard off in the middle: the laptop goes on with the band. On again: it moves back, and no note hangs. The same with the cable pulled while the keyboard stays on: what rings may ring on, and is silent once the cable is back.
+6. Does the band sound exactly with your keys when you play on its beat, and with the count-in's clicks?
 
 ## Go or no-go (proposal: the maintainer decides)
 

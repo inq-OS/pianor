@@ -54,6 +54,7 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime }), { waitForSound: options.waitForSound ?? false });
   system.metronome.keyboardClick = (accent, atMs) => piano.click(accent, atMs);
   const band = system.band.keyboard = new KeyboardBand({ toDomTime }, () => piano.playsOnKeyboard);
+  piano.leavesKeyboard = () => band.silence();
   const waited = setTimeout(() => piano.stopWaiting(), MIDI_WAIT_MS);
   void inputs.ready.then(() => {
     clearTimeout(waited);

@@ -32,6 +32,11 @@ export class KeyboardBand {
     }
   }
 
+  /** Everything of the band there falls silent, and what waits is dropped: the game's notes went elsewhere while it played. */
+  silence(): void {
+    for (const voice of Object.values(this.voices)) voice.allNotesOff();
+  }
+
   /** Who plays there now; null while the band sounds from the computer. */
   get players(): BandOnKeyboard | null {
     return this.attached && this.plays() ? this.voices : null;

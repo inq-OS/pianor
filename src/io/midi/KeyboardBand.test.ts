@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { KeyboardBand } from './KeyboardBand';
 import { EZ220_PROFILE, UNKNOWN_PROFILE, YDP166_PROFILE } from './keyboardProfiles';
 
 function rig(plays = () => true) {
   const sent: number[][] = [];
-  const band = new KeyboardBand({ toDomTime: (ms) => ms, domNowMs: () => 0 }, plays);
-  return { band, sent, out: { send: (data: number[]) => { sent.push([...data]); } } };
+  const timers = new FakeTimers();
+  const band = new KeyboardBand({ toDomTime: (ms) => ms, domNowMs: () => timers.now, timers }, plays);
+  return { band, sent, timers, out: { send: (data: number[]) => { sent.push([...data]); } } };
 }
 
 /** The channel volume each channel was given last. */
@@ -42,6 +44,30 @@ describe('the band on the keyboard (ft_1_81 rule 22)', () => {
     plays = true;
     band.attach(null);
     expect(band.players).toBeNull();
+  });
+
+  it('ft_1_81.AC22 a note that waits is not struck, and one that rings is let go, once the band is silenced', () => {
+    const { band, sent, timers, out } = rig();
+    band.attach(out, EZ220_PROFILE);
+    sent.length = 0;
+    band.players!.piano.noteOn(60, 80);
+    band.players!.piano.noteOff(60, 2000);
+    band.players!.bass.noteOn(36, 80, 250);
+    timers.advance(100);
+    band.silence();
+    timers.advance(3000);
+    expect(sent).toContainEqual([0x82, 60, 0]);
+    expect(sent).not.toContainEqual([0x93, 36, 80]);
+  });
+
+  it('ft_1_81.AC22 plugged in again it silences each of its channels first: what rang when the cable was pulled was never let go', () => {
+    const { band, sent, out } = rig();
+    band.attach(out, EZ220_PROFILE);
+    band.players!.piano.noteOn(60, 80);
+    band.attach(null);
+    sent.length = 0;
+    band.attach(out, EZ220_PROFILE);
+    for (const channel of [2, 3, 4]) expect(sent.find((d) => (d[0]! & 0x0f) === channel)).toEqual([0xb0 | channel, 123, 0]);
   });
 
   it('ft_1_81.AC21 ft_1_81.AC22 a step of the band\'s loudness is as many decibels on the keyboard, up to all it has', () => {
