@@ -53,6 +53,8 @@ export interface LessonData {
    * evidence, its medal, its XP), with no recall cards yet (TODO(R3) in ft_1_43); leaving goes back to the road.
    */
   own?: LessonSource;
+  /** Opened from this trainer, on a value new there: leaving goes back to it. */
+  from?: 'rhythm';
 }
 
 export interface LessonPreview {
@@ -128,6 +130,8 @@ export class LessonScene extends PixelScene {
   private lesson: Lesson | null = null;
   private source!: LessonSource;
   private preview: LessonPreview | null = null;
+  /** The trainer it was opened from. */
+  private from: LessonData['from'] | null = null;
   /** A teacher's own lesson given to the student, kept as a shipped one; null otherwise. */
   private ownLesson: LessonSource | null = null;
   private run!: LessonRun;
@@ -176,6 +180,7 @@ export class LessonScene extends PixelScene {
 
   init(data: LessonData): void {
     this.preview = data.preview ?? null;
+    this.from = data.from ?? null;
     this.ownLesson = this.preview ? null : data.own ?? null;
     const master = this.preview?.source ?? this.ownLesson ?? LESSON_SOURCES.get(data.id) ?? LESSON_SOURCES.get(LESSONS[0]!.id)!;
     this.source = resolveLesson(master, [], { role: 'student' });
@@ -953,7 +958,7 @@ export class LessonScene extends PixelScene {
   }
 
   private again(): void {
-    this.init({ id: this.source.id, ...(this.preview ? { preview: this.preview } : {}), ...(this.ownLesson ? { own: this.ownLesson } : {}) });
+    this.init({ id: this.source.id, ...(this.preview ? { preview: this.preview } : {}), ...(this.ownLesson ? { own: this.ownLesson } : {}), ...(this.from ? { from: this.from } : {}) });
     this.redraw();
     this.enterStep();
   }
@@ -999,6 +1004,10 @@ export class LessonScene extends PixelScene {
     if (this.preview) {
       window.close();
       startScene(this, 'profiles');
+      return;
+    }
+    if (this.from) {
+      startScene(this, this.from);
       return;
     }
     // a teacher's own lesson is not in the lesson book: back to the road it was opened from

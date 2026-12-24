@@ -2,12 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { askOf, RHYTHM_BARS } from '../../../tests/helpers/rhythm';
 import { roundBars, type RhythmQuestion } from '../rhythm';
-import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmX } from './rhythmLane';
+import { askedBoxes, beatMarks, beatNumber, countSigns, lackOf, pressBoxes, rhythmX } from './rhythmLane';
 import { layoutStaff } from './staff';
 
 const viewport = { width: 1600, height: 500 };
 const questions: RhythmQuestion[] = [2, 4, 8, 12, 17].flatMap((level) => [1, 2, 3].flatMap((seed) => roundBars(RHYTHM_BARS, askOf(level, { seed: `${seed}` }))));
-const lay = (q: RhythmQuestion) => layoutStaff(q.chart, { viewport, ...(q.step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) });
+const line = (q: RhythmQuestion) => ({ layout: lay(q), chart: q.chart });
+const lay = (q: RhythmQuestion) => layoutStaff(q.chart, { viewport, barsPerLine: q.chart.bars.length, ...(q.step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) });
 
 describe('a rhythm on one line (ft_1_78 rule 6)', () => {
   it('one line with a percussion clef, every head on it, every stem and beam up; a played bar keeps its five lines', () => {
@@ -30,14 +31,14 @@ describe('a rhythm on one line (ft_1_78 rule 6)', () => {
   it('every note and rest stands at its beat, a whole note too, so the lane under it is the bar in time', () => {
     for (const q of questions) {
       const layout = lay(q);
-      layout.notes.forEach((n) => expect(n.x, q.bar.id).toBeCloseTo(rhythmX(layout, q.chart.notes[n.index]!.tick)));
-      layout.rests.forEach((r) => expect(r.x, q.bar.id).toBeCloseTo(rhythmX(layout, q.chart.rests[r.index]!.tick)));
+      layout.notes.forEach((n) => expect(n.x, q.bar.id).toBeCloseTo(rhythmX({ layout, chart: q.chart }, q.chart.notes[n.index]!.tick)));
+      layout.rests.forEach((r) => expect(r.x, q.bar.id).toBeCloseTo(rhythmX({ layout, chart: q.chart }, q.chart.rests[r.index]!.tick)));
     }
   });
 });
 
 describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
-  const layout = lay(questions[0]!), beat = rhythmX(layout, 480) - rhythmX(layout, 0);
+  const layout = line(questions[0]!), beat = rhythmX(layout, 480) - rhythmX(layout, 0);
 
   it('an empty box for each sound, a gap between two', () => {
     const [a, b] = askedBoxes(layout, [{ from: 0, to: 480 }, { from: 480, to: 1920 }]);
@@ -58,10 +59,27 @@ describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
     const count = (id: string) => {
       const bar = RHYTHM_BARS.find((b) => b.id === id)!, q = questions[0]!;
       const { chart } = roundBars([bar], askOf(bar.level))[0]!;
-      return countSigns(lay({ ...q, chart }), chart).map((s) => s.text).join(' ');
+      return countSigns(line({ ...q, chart })).map((s) => s.text).join(' ');
     };
     expect(count('4-4-q-q-h')).toBe('1 2 3 4');
     expect(count('4-4-q-e-e-h')).toBe('1 2 + 3 4');
+  });
+
+  it('ft_1_78.AC10 the numbers begin anew with each bar, 6/8 counts its eighths, and the count-in says 1 and 4 there', () => {
+    const say = (level: number, meter: '3/4' | '6/8') => countSigns(line(roundBars(RHYTHM_BARS, askOf(level, { meter, bars: 2 }))[2]!)).map((s) => s.text).filter((x) => /[0-9]/u.test(x)).join(' ');
+    expect([say(4, '3/4'), say(10, '6/8')]).toEqual(['1 2 3 1 2 3', '1 2 3 4 5 6 1 2 3 4 5 6']);
+    expect([beatNumber({ num: 6, den: 8 }, 0), beatNumber({ num: 6, den: 8 }, 1), beatNumber({ num: 3, den: 4 }, 2)]).toEqual([1, 4, 3]);
+  });
+
+  it('ft_1_78.AC10 on a line of several bars a box ends before the bar line, and one of four bars keeps its notes big', () => {
+    for (const q of roundBars(RHYTHM_BARS, askOf(8, { meter: '4/4', bars: 4 }))) {
+      const staff = line(q), { layout } = staff, size = 1920;
+      expect([layout.systems.length, layout.fits, layout.bars.length]).toEqual([1, true, 4]);
+      expect(layoutStaff(q.chart, { viewport: { width: 1920, height: 470 }, barsPerLine: 4, ...(q.step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) }).staffSpace, q.bar.id).toBeGreaterThanOrEqual(16);
+      const marks = beatMarks(staff);
+      expect([marks.length, marks]).toEqual([20, [...marks].sort((a, b) => a - b)]);
+      for (const [i, box] of askedBoxes(staff, [{ from: 0, to: size }, { from: size, to: 2 * size }]).entries()) expect(box.x + box.w).toBeLessThan(rhythmX(staff, (i + 1) * size));
+    }
   });
 
   it('a key let go too soon leaves the rest of its box, any other press nothing', () => {

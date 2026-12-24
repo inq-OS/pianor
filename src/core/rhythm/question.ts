@@ -1,12 +1,12 @@
 /**
- * One bar the rhythm trainer asks (ft_1_78 rules 1 and 2): a rhythm to tap, all its notes on one line, or one to play with notes
+ * One rhythm the trainer asks, of a bar or more (ft_1_78 rules 1 and 2): one to tap, all its notes on one line, or to play with notes
  * in five neighbouring white keys. Pure.
  */
-import { midiToSpelling, PPQ, type Chart } from '../chart';
+import { beatQuarters, midiToSpelling, PPQ, ticksPerBar, type Chart, type Meter } from '../chart';
 import { itemOfThing, thingsByPlace } from '../concepts';
 import { TRIPLET_EIGHTH } from '../templates';
 import type { Random } from '../random';
-import { isStruck, type RhythmBar } from './bars.ts';
+import { isStruck, tapsIn, type RhythmBar } from './bars.ts';
 
 export const RHYTHM_STEPS = ['hear', 'read', 'play'] as const;
 /** `hear`: the game plays the bar, then the student taps it; `read`: nothing is heard first; `play`: on the staff, with its notes. */
@@ -24,7 +24,6 @@ export interface RhythmQuestion {
 
 /** The key a tapped bar is written and heard on: the middle line of the treble staff, the one line drawn. */
 export const TAP_MIDI = 71;
-const BAR = 4 * PPQ;
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 /** The lowest keys of the five-finger places a bar may be played in, by hand, the first the one everybody can read. */
 const PLACES: Readonly<Record<BarHand, readonly number[]>> = { RH: [60, 67, 65, 72], LH: [48, 43, 53, 41] };
@@ -69,17 +68,24 @@ export function lineOf(count: number, random: Random): number[] {
   return line;
 }
 
-/** The bar as a chart, its struck notes on `keys` in turn. */
+/** `bpm` beats of the meter a minute as the chart counts them, in quarters: 60 dotted quarters of 6/8 are 90. */
+const tempoOf = (meter: Meter, bpm: number): Chart['tempoMap'] => [{ tick: 0, bpm: bpm * beatQuarters(meter) }];
+/** The tempo of a question in the beats of its meter, as it was asked. */
+export const bpmOf = (chart: Chart): number => chart.tempoMap[0]!.bpm / beatQuarters(chart.meterMap[0]!);
+
+/** The bar, or bars, as a chart, the struck notes on `keys` in turn, at `bpm` beats of the meter a minute. */
 export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: readonly number[]): Chart {
   const track = 'play', clef = hand === 'RH' ? 'treble' : 'bass';
   const notes: Chart['notes'] = [], rests: Chart['rests'] = [], tuplets: NonNullable<Chart['tuplets']> = [];
+  const size = ticksPerBar(bar.meter);
   let tick = 0, struck = -1, triplet: number | null = null;
   bar.lengths.forEach((l, i) => {
-    if (l.rest) rests.push({ tick, dur: l.ticks, track, voice: 1, bar: 0 });
+    const index = Math.floor(tick / size);
+    if (l.rest) rests.push({ tick, dur: l.ticks, track, voice: 1, bar: index });
     else {
       if (isStruck(bar.lengths, i)) struck += 1;
       const midi = keys[struck % keys.length]!;
-      notes.push({ tick, dur: l.ticks, midi, spelling: midiToSpelling(midi), track, voice: 1, bar: 0, ...(l.tie ? { tieNext: true } : {}) });
+      notes.push({ tick, dur: l.ticks, midi, spelling: midiToSpelling(midi), track, voice: 1, bar: index, ...(l.tie ? { tieNext: true } : {}) });
     }
     // three triplet eighths are one group
     if (l.ticks !== TRIPLET_EIGHTH) triplet = null;
@@ -90,12 +96,12 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
     }
     tick += l.ticks;
   });
-  const midis = notes.map((n) => n.midi);
+  const midis = notes.map((n) => n.midi), count = tick / size;
   return {
     schemaVersion: 2, id: 'rhythm-trainer', contentVersion: 1, title: 'Rhythm', level: 1, ppq: PPQ,
-    tempoMap: [{ tick: 0, bpm }], meterMap: [{ tick: 0, num: 4, den: 4 }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
+    tempoMap: tempoOf(bar.meter, bpm), meterMap: [{ tick: 0, ...bar.meter }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
     tracks: [{ id: track, role: 'play', hand, clef }], notes, rests, ...(tuplets.length > 0 ? { tuplets } : {}),
-    bars: [{ index: 0, startTick: 0, endTick: BAR }], phrases: [{ name: 'bar', startBar: 0, endBar: 0 }],
+    bars: Array.from({ length: count }, (_, i) => ({ index: i, startTick: i * size, endTick: (i + 1) * size })), phrases: [{ name: 'bar', startBar: 0, endBar: count - 1 }],
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 }
@@ -103,12 +109,11 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
 /** The question of `bar`: tapped on the one line, or played in `place`. */
 export function askBar(step: RhythmStep, bar: RhythmBar, hand: BarHand, bpm: number, place: readonly number[], random: Random): RhythmQuestion {
   if (step !== 'play') return { step, bar, hand, chart: { ...barChart(bar, 'RH', bpm, [TAP_MIDI]), tracks: [{ id: 'play', role: 'play', hand, clef: 'treble' }] } };
-  const taps = bar.lengths.filter((_, i) => isStruck(bar.lengths, i)).length;
-  return { step, bar, hand, chart: barChart(bar, hand, bpm, lineOf(taps, random).map((at) => place[at]!)) };
+  return { step, bar, hand, chart: barChart(bar, hand, bpm, lineOf(tapsIn(bar.lengths), random).map((at) => place[at]!)) };
 }
 
 /** The same question at another tempo. */
-export const atTempo = (question: RhythmQuestion, bpm: number): RhythmQuestion => ({ ...question, chart: { ...question.chart, tempoMap: [{ tick: 0, bpm }] } });
+export const atTempo = (question: RhythmQuestion, bpm: number): RhythmQuestion => ({ ...question, chart: { ...question.chart, tempoMap: tempoOf(question.bar.meter, bpm) } });
 
 /** One sound the bar asks, or one silence: from and to in ticks, the written notes it is (none for a rest), and its items in the practice record. */
 export interface RhythmPlace {

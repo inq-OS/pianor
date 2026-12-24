@@ -1,4 +1,4 @@
-// Covers ft_1_78.AC6 and AC7 (and AC5 on the screen).
+// Covers ft_1_78.AC6, AC7, AC10 and AC11 (and AC5 on the screen).
 // The rhythm trainer from the stand: a bar is heard and tapped back, read and tapped, and played with its notes.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -152,8 +152,8 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     await shot(page, '7-levels');
     await clickButton(page, SCENE, await lastButton(page, SCENE, '5'));
     await expect.poll(() => snap(page).then((s) => s?.level)).toBeGreaterThan(held.level);
-    // the level's value is new: its numbers stand again
-    await expect.poll(numbers).toEqual(expect.arrayContaining(['1', '4']));
+    // the level's value is new: its numbers stand again, in whichever meter the round is
+    await expect.poll(numbers).toEqual(expect.arrayContaining(['1', '2']));
     await shot(page, '8-level-5');
     // a level that came back to be asked again stays when the hand is changed before the first count
     const again = (set = false) => page.evaluate(([key, put]) => {
@@ -177,6 +177,64 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
     expect((await roundsKept(page)).filter((r) => r.step === String(level))).toEqual([expect.objectContaining({ kind: 'rhythm', counted: true })]);
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress.rounds)).toBe(1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_78.AC10 the strip asks for rhythms of four bars and for another meter; a rhythm of four bars in 3/4 and one in 6/8 are tapped to their end', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = await openRhythm(page);
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    const asked = () => page.evaluate((key) => {
+      const { bar, chart } = (window.__game.scene.getScene(key) as unknown as { round: { run: { question: { bar: { meter: { num: number; den: number } }; chart: { bars: unknown[] } } } } }).round.run.question;
+      return [`${bar.meter.num}/${bar.meter.den}`, chart.bars.length];
+    }, SCENE);
+    const level = async (which: string) => {
+      await clickButton(page, SCENE, await sceneButton(page, SCENE, LEVEL));
+      await clickButton(page, SCENE, await lastButton(page, SCENE, which));
+    };
+    // the lowest level is in 4/4 alone, so no meter can be chosen there
+    expect(await sceneButton(page, SCENE, 'Meter')).toBe(-1);
+    await level('5');
+    await shot(page, '11-by-level');
+    await pickChoice(page, SCENE, 'Bars in a rhythm', '4');
+    if (SHOTS) {
+      await press(page, SCENE, 'Meter');
+      await page.waitForTimeout(300);
+      await shot(page, '12-meter-menu');
+      await page.keyboard.press('Escape');
+    }
+    await pickChoice(page, SCENE, 'Meter', '3/4');
+    await expect.poll(asked).toEqual(['3/4', 4]);
+    await shot(page, '13-hear-3-4');
+    await tapBars(page, 3, { late: { 1: 190 } });
+    expect((await snap(page))!.boxes.slice(0, 3)).toEqual(['right', 'back', 'right']);
+    await shot(page, '14-read-3-4');
+    await level('7');
+    await pickChoice(page, SCENE, 'Meter', '6/8');
+    await expect.poll(asked).toEqual(['6/8', 4]);
+    await tapBars(page, 1);
+    expect((await snap(page))!.boxes[0]).toBe('right');
+    await shot(page, '15-hear-6-8');
+    await tapBars(page, 4);
+    expect(await snap(page)).toMatchObject({ step: 'play', boxes: ['right', 'right', 'right', 'right', 'right', 'now'] });
+    await shot(page, '16-play-6-8');
+    // left to the level again
+    await pickChoice(page, SCENE, 'Bars in a rhythm', 'By the level');
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress)).toMatchObject({ meter: '6/8' });
+    expect(await page.evaluate(() => 'bars' in window.__game.registry.get('context').profiles.rhythmProgress)).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_78.AC11 while a level\'s value is new its lesson is one press away, and leaving it leads back', async ({ page }) => {
+    const errors = await openRhythm(page);
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await press(page, SCENE, 'Lesson on the new value');
+    await waitForScene(page, 'lesson');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, SCENE);
     expectNoErrors(errors);
   });
 

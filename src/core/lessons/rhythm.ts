@@ -55,7 +55,7 @@ export function rhythmItems(text: string, notes: readonly number[] | null = null
 /** The question an item asks at `bpm`, for the rhythm trainer's judge and its picture: heard first (`hear`), tapped, or played with its notes. */
 export function rhythmQuestion(item: LessonItem, bpm: number, heard = false): RhythmQuestion {
   const { lengths, tapped } = item.rhythm!;
-  const bar: RhythmBar = { id: cellIdOf({ num: 4, den: 4 }, lengths), lengths, level: 1, weight: 1 };
+  const meter = { num: 4, den: 4 }, bar: RhythmBar = { id: cellIdOf(meter, lengths), meter, lengths, level: 1, weight: 1 };
   if (tapped || heard) return askBar(heard ? 'hear' : 'read', bar, 'RH', bpm, [], Random.derive('lesson', bar.id));
   return { step: 'play', bar, hand: 'RH', chart: barChart(bar, 'RH', bpm, item.answer) };
 }

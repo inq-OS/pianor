@@ -1,9 +1,9 @@
 /**
- * The rhythm trainer (ft_1_78) as simulated players meet it: one bar tapped as told, the likely ways of tapping it right and of
+ * The rhythm trainer (ft_1_78) as simulated players meet it: one rhythm tapped as told, the likely ways of tapping it right and of
  * getting it wrong, and a round of it as the auto-player sees a screen. Pure and seeded.
  */
 import type { NoteEvent } from '../judge';
-import { PPQ } from '../chart';
+import { beatQuarters, PPQ, pulseTicks } from '../chart';
 import { ExerciseSitting } from '../progression/exercisePay';
 import { mulberry32 } from '../random';
 import { emptyRecord } from '../trainer/practiceRecord';
@@ -20,12 +20,10 @@ export interface Tapping {
   keys?: (i: number) => readonly number[];
   /** The keyboard sends each press twice, the second so many ms later. */
   doubleMs?: number;
-  /** Taps at these beats of the bar, below 0 in the count. */
+  /** Taps so many quarters from the rhythm's start, below 0 in the count. */
   extra?: readonly number[];
   source?: string;
 }
-
-const BAR_BEATS = 4;
 
 /** Tap a run to its end as told; the key that starts it comes at `startMs`. */
 export function tap(run: RhythmRun, { late = () => 0, held = () => 0.9, keys, doubleMs, extra = [], source = 'test' }: Tapping = {}, startMs = 1000): void {
@@ -52,12 +50,14 @@ export function tap(run: RhythmRun, { late = () => 0, held = () => 0.9, keys, do
   const beatMs = at(PPQ) - at(0), beatAt = (beat: number) => at(0) + beat * beatMs;
   for (const beat of extra) events.push(key('on', 90, beatAt(beat)), key('off', 90, beatAt(beat) + 60));
   for (const event of events.sort((a, b) => a.timeMs - b.timeMs || (a.kind === 'off' ? -1 : 1))) run.key(event);
-  run.advance(at(BAR_BEATS * PPQ) + 1);
+  run.advance(at(run.end) + 1);
 }
 
-/** What a way of tapping needs to know of the bar: its sounds in ticks, the ms of a tick, whether its notes are given, and chance. */
+/** What a way of tapping needs to know of the rhythm: its sounds, its end and its beat in ticks, the ms of a tick, whether its notes are given, and chance. */
 interface Heard {
   readonly sounds: readonly { readonly from: number; readonly to: number }[];
+  readonly end: number;
+  readonly beat: number;
   readonly tickMs: number;
   readonly played: boolean;
   readonly random: () => number;
@@ -69,7 +69,7 @@ const within = ({ sounds, tickMs }: Heard, i: number, ms: number): number => {
   return Math.sign(ms) * Math.min(Math.abs(ms), ...gaps.map((gap) => gap / 3));
 };
 /** The rest after sound `i`, in ticks. */
-const restAfter = ({ sounds }: Heard, i: number): number => (sounds[i + 1]?.from ?? BAR_BEATS * PPQ) - sounds[i]!.to;
+const restAfter = ({ sounds, end }: Heard, i: number): number => (sounds[i + 1]?.from ?? end) - sounds[i]!.to;
 const length = ({ sounds }: Heard, i: number): number => sounds[i]!.to - sounds[i]!.from;
 
 /** The likely ways of tapping a bar right: each must count, on every bar, step and tempo. */
@@ -82,9 +82,9 @@ export const RIGHT_WAYS: Readonly<Record<string, (heard: Heard) => Tapping>> = {
   'two keys at once': (h) => (h.played ? {} : { keys: () => [60, 64] }),
   'keys sent twice': () => ({ doubleMs: 8 }),
   legato: (h) => ({ held: (i) => (restAfter(h, i) > 0 ? 1 : 1.15) }),
-  'held a little over the rests': (h) => ({ held: (i) => 1 + Math.min(0.35 * PPQ, restAfter(h, i) * 0.35) / length(h, i) }),
-  'long notes let go a little soon': (h) => ({ held: (i) => (length(h, i) > PPQ ? 1 - (0.4 * PPQ) / length(h, i) : 0.5) }),
-  'tapping along with the count': () => ({ extra: [-4, -3, -2, -1] }),
+  'held a little over the rests': (h) => ({ held: (i) => 1 + Math.min(0.35 * h.beat, restAfter(h, i) * 0.35) / length(h, i) }),
+  'long notes let go a little soon': (h) => ({ held: (i) => (length(h, i) > h.beat ? 1 - (0.4 * h.beat) / length(h, i) : 0.5) }),
+  'tapping along with the count': ({ beat }) => ({ extra: [-4, -3, -2, -1].map((n) => (n * beat) / PPQ) }),
 };
 
 /** Likely mistakes: null where the bar has no room for one, else no such bar may count. */
@@ -92,16 +92,16 @@ export const WRONG_WAYS: Readonly<Record<string, (heard: Heard) => Tapping | nul
   'the first sound left out': () => ({ late: (i) => (i === 0 ? null : 0) }),
   'the last sound left out': ({ sounds }) => ({ late: (i) => (i === sounds.length - 1 ? null : 0) }),
   'every beat tapped, the rests too': (h) => {
-    const rests = h.sounds.flatMap((s, i) => (restAfter(h, i) >= PPQ ? [s.to / PPQ] : []));
-    return rests.length > 0 && rests[0]! < BAR_BEATS - 0.5 ? { extra: [rests[0]!] } : null;
+    const rests = h.sounds.flatMap((s, i) => (restAfter(h, i) >= h.beat ? [s.to / PPQ] : []));
+    return rests.length > 0 && rests[0]! < (h.end - h.beat / 2) / PPQ ? { extra: [rests[0]!] } : null;
   },
   'long notes struck again on the next beat': (h) => {
-    const long = h.sounds.find((_, i) => length(h, i) >= 2 * PPQ);
-    return long ? { extra: [long.from / PPQ + 1] } : null;
+    const long = h.sounds.find((_, i) => length(h, i) >= 2 * h.beat);
+    return long ? { extra: [(long.from + h.beat) / PPQ] } : null;
   },
-  'long notes let go after a beat': (h) => (h.sounds.some((_, i) => length(h, i) >= 2 * PPQ) ? { held: (i) => (length(h, i) >= 2 * PPQ ? PPQ / length(h, i) : 0.9) } : null),
-  'keys held on over the rests': (h) => (h.sounds.some((_, i) => restAfter(h, i) >= PPQ) ? { held: (i) => (length(h, i) + restAfter(h, i)) / length(h, i) * 0.98 } : null),
-  'a rush: each sound a third of a beat before its time': ({ sounds, tickMs }) => (sounds.length > 1 && tickMs * PPQ >= 500 ? { late: (i) => (i === 0 ? 0 : (-PPQ / 3) * tickMs) } : null),
+  'long notes let go after a beat': (h) => (h.sounds.some((_, i) => length(h, i) >= 2 * h.beat) ? { held: (i) => (length(h, i) >= 2 * h.beat ? h.beat / length(h, i) : 0.9) } : null),
+  'keys held on over the rests': (h) => (h.sounds.some((_, i) => restAfter(h, i) >= h.beat) ? { held: (i) => (length(h, i) + restAfter(h, i)) / length(h, i) * 0.98 } : null),
+  'a rush: each sound a third of a beat before its time': ({ sounds, tickMs, beat }) => (sounds.length > 1 && tickMs * beat >= 500 ? { late: (i) => (i === 0 ? 0 : (-beat / 3) * tickMs) } : null),
 };
 
 /**
@@ -115,7 +115,7 @@ export function rhythmWays(questions: readonly RhythmQuestion[], tempi: readonly
       const question = atTempo(asked, bpm);
       const tapped = (way: (heard: Heard) => Tapping | null) => {
         const run = new RhythmRun(question);
-        const how = way({ sounds: run.asked(), tickMs: 60_000 / bpm / PPQ, played: question.step === 'play', random: mulberry32(seed) });
+        const how = way({ sounds: run.asked(), end: run.end, beat: pulseTicks(question.bar.meter), tickMs: 60_000 / (bpm * beatQuarters(question.bar.meter)) / PPQ, played: question.step === 'play', random: mulberry32(seed) });
         if (how === null) return null;
         tap(run, how);
         return run;
