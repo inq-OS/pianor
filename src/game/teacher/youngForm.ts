@@ -1,3 +1,4 @@
+import type { Hand } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { ColourSet } from '../../core/young/colours';
 import { staffTintOf, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type StaffTint, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
@@ -8,7 +9,7 @@ import { staffTintOf, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOUR
  * `young` out of the curriculum (d069.3).
  */
 
-export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'tint' | 'lightAfter' | 'songs' | 'stickers' | YoungSwitch;
+export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'tint' | 'lightAfter' | 'songs' | 'stickers' | 'hand' | YoungSwitch;
 /** What a page of lines is about; its heading. */
 export type YoungGroup = 'main' | 'songs' | 'notes' | 'light';
 export interface YoungPage {
@@ -25,7 +26,7 @@ export function youngPages(young: boolean, lights: boolean, fit = Number.POSITIV
   if (!young) return [{ group: 'main', lines: ['young'] }];
   const groups: YoungPage[] = [
     { group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', ...(lights ? (['lightAfter'] as const) : [])] },
-    { group: 'songs', lines: ['hear', 'kiur', 'steady', 'holds', 'rowColours'] },
+    { group: 'songs', lines: ['hand', 'hear', 'kiur', 'steady', 'holds', 'rowColours'] },
     { group: 'notes', lines: ['staffColours', 'tint', 'fades', 'stripes', 'shine', 'shimmer', 'marks'] },
     ...(lights ? [{ group: 'light', lines: YOUNG_SWITCHES } as const] : []),
   ];
@@ -69,7 +70,7 @@ export function setHelp(curriculum: Curriculum, help: YoungSwitch, on: boolean):
 }
 
 /** One field of the young player set, or left out (`undefined`) where its default holds (d069.3); nothing while not young. */
-function withField(curriculum: Curriculum, field: 'stage' | 'colours' | 'rowColours', value: unknown): Curriculum {
+function withField(curriculum: Curriculum, field: 'stage' | 'colours' | 'rowColours' | 'hand', value: unknown): Curriculum {
   const young = curriculum.young;
   if (young === undefined) return curriculum;
   const next: Record<string, unknown> = { ...young };
@@ -80,6 +81,9 @@ function withField(curriculum: Curriculum, field: 'stage' | 'colours' | 'rowColo
 
 /** The stage the student starts at (rule 7): the staff is the default, left out of the save. */
 export const setStage = (curriculum: Curriculum, stage: YoungStage): Curriculum => withField(curriculum, 'stage', stage === 'staff' ? undefined : stage);
+
+/** The hand the songs are for (rule 18): the right is the default, left out of the save. */
+export const setHand = (curriculum: Curriculum, hand: Hand): Curriculum => withField(curriculum, 'hand', hand === 'right' ? undefined : hand);
 
 /** Which lines and spaces are tinted (rule 10): those the piece uses is the default, left out of the save. */
 export function setTint(curriculum: Curriculum, tint: StaffTint): Curriculum {
