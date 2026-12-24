@@ -1,0 +1,75 @@
+---
+id: "ft_1_90"
+title: "Round the game from the piano's keys"
+scope: "The two lowest keys of the piano together put a note on a small staff over everything that can be pressed; playing the note chooses it, so the student goes round the room, the map, the scenes and the talks without touching the mouse, and reads a note at every step; in the end every action of the game"
+effort: "large"
+status: "slices 1 and 2 built: the room, the map, the scenes, talks and every menu screen, with key lights and signs; practice, the trainers, lessons and quests, which wait while the notes are up. Tugs, trades and the phrase book come next"
+completeness: 55
+depends_on: ["ft_0_06", "ft_0_13", "ft_Y_06", "ft_1_89"]
+---
+# ft_1_90: Round the game from the piano's keys
+
+Index: [FEATURES.md](FEATURES.md). The laptop's keys: [ft_Y_13](ft_Y_13-menu-by-keyboard.md).
+
+The student sits at the piano, and reaching for the mouse breaks the sitting. So every action of the game must in the end be possible from the piano's own keys. AX-0: a thing is chosen by reading its note, so going round the game is reading practice as well. The mouse, the glass and the laptop's keys work as before.
+
+All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config, group Input; `on` 0 switches it all off).
+
+## Rules
+
+1. **The two lowest white keys together call the notes up:** pressed within 0.25 s of each other and let go, with no third key and after 0.7 s with no other one played. Everything that can be pressed then carries a tag, a small staff with one note. The lowest key alone, in a piece or under the hand of a child who tries the keys, is music; so are the two in a run. (`callKeys` 1 on System config: the lowest key alone calls.)
+2. **A key is a mouse button.** Down points at its thing: the ring and the name show, as with the pointer on it (d286). Up presses it. A second key while the first is down takes it back, and nothing is pressed.
+3. **While they are up, the lowest key goes back,** as Esc does; in the room, where there is nowhere to go back to, the notes go away and the sign shows a cross. The corner's Back carries no tag where the lowest key does the same.
+4. **The highest key turns to the next notes** when there are more things than notes, round to the first again; its sign shows a dot for each page.
+5. **The notes** are up to 8 white keys from middle C up, fewer on a short keyboard. The things a screen names first come on the first page, and on a page the notes go up as the things go right. A page of four things or fewer uses C, E, G and C, easier to tell apart. A tag that does not stand on its thing has a tail to it. The choices of a talk stand on lines: each has its tag right after its words, the first on middle C.
+6. **Playing goes nowhere.** Three keys that stand on nothing within a second of one another, 60 s with no key, a press of the mouse or the glass, or one of the laptop's moving keys puts the notes away. For 0.25 s after the notes appear or change no key chooses.
+7. **The notes stay up on the way:** a screen opened from the piano comes with its notes up. The room is the exception: coming home keeps them away, since that is where a student plays freely.
+8. **Found by playing:** once somebody has played and paused for 2 s, a sign of the two calling keys shows for 4 s, and they are lit.
+9. **Key lights:** while the notes are up, all the keys that do something light alike. They tell where to play and never which thing a key is; that is read. They show only where the device lights keys (ft_Y_06 rule 8), need no switch of the student's since they give no answer away (as rule 11 there), and lie over what the screen lights itself, which shows again after them. `lights` 0 switches them off.
+10. **A young player** ([ft_1_61](ft_1_61-young-player.md)) sees the note as a bubble in its colour, with its letter, as their teacher set it.
+11. **On a screen that plays** (practice, the trainers, the lessons, the quests) the same call works, and the play stops under the notes as it does when Kiur points at the door ([ft_1_15](ft_1_15-kiur-at-the-door.md)): the picture is dimmed, no key is judged and no wait counts. The two calling keys are held back from the judge until it is clear that they call or play (a lone one at most 0.25 s; two that are held longer than 1.5 s are a resting hand; `CallHold`), and a calling key the piece asks for is music at once. In a rhythm bar that runs every key is a tap, so nothing is called until it is over. The lowest key goes on with the play, a chosen thing is pressed and the play goes on (after a step of the tempo the notes come up again, for the next one), and a menu opened by it carries notes too. Wait mode goes on where it stood, Tempo mode from the start of the pass. The way out takes its note twice in a row, the first time only showing it, since that note may be the piece's own. On practice the first page holds the way out, Listen, Start again and the tempo's steps. There is no sign of the calling keys while somebody reads, and the notes never go away by themselves.
+12. **Where it is still off** (`pianoFree()`): the piano's setup, a tug, a trade, a tune taught, the band's evening, the phrase book, the player's own backing tracks, and the summary screens that any key closes. No screen has code of its own for the notes: they read the buttons a `PixelScene` already has, and a screen that shows some alone (a talk) says which.
+13. **Which piano:** the two end keys come from the keyboard being played (`pianoEnds` of the context): 36 and 96 on the EZ-220, those found in its setup on any other ([ft_1_89](ft_1_89-any-piano-setup.md)). With the ends unknown, or the piano heard by a microphone, it is off.
+
+## Ways weighed
+
+| Way | Why not, or why |
+|---|---|
+| The lowest and the highest key as the left and the right mouse button | They say press, never what: a pointer must still be moved. The two are an arm's reach apart for a child. Kept from it: the two end keys are the only fixed keys, since beginners' music leaves them alone |
+| Two keys step to the next and the last thing, a third presses | Works, but many presses for a thing far off, and nothing is read. The arrow keys do it already |
+| Hold a low key and play a note name | Two hands or a long stretch, and letters in place of a staff |
+| The lowest key alone calls the notes up | A piece may use it, and a child who tries the keys starts at the ends. Two neighbours down there together are in no beginner's piece |
+| **A note on everything** (built) | One key for any thing, the same rule on every screen, and each choice reads a note |
+
+## Slices
+
+| Slice | What | Effort |
+|---|---|---|
+| 1 | The room, the map, the scenes, talks, menu screens (built) | large |
+| 2 | Practice, the trainers, lessons and quests: the same call; the judge hears nothing and the song waits while they are up (built) | large |
+| 3 | The same in tugs, trades and the phrase book, and in the summary screens | medium |
+| 4 | The right-click bubble and the settings bar; the pages of the piece book; the yes and no of the piano's setup by the same rule | medium |
+| 5 | The piece maker, the teacher's pages: numbers and lists | large |
+| 6 | Harder reading as the student grows: the bass staff, notes further out; the switch per player on the teacher's page; a thing's key lit after a wait for a young player | medium |
+
+## Acceptance criteria
+
+- **ft_1_90.AC1** From the room the student goes by the door to the map, into a place, through a talk and back with the piano's keys alone.
+- **ft_1_90.AC2** A held key shows its thing, and a second key takes it back with nothing pressed.
+- **ft_1_90.AC3** The highest key turns to the notes of the other things, and every thing that can be pressed is on some page.
+- **ft_1_90.AC4** The lowest key alone, a run up from it, chords and a tune go nowhere and press nothing.
+- **ft_1_90.AC5** On a page the notes go up as the things go right.
+- **ft_1_90.AC6** The tags cover neither each other nor the signs, on every size of screen.
+- **ft_1_90.AC7** The mouse and the laptop's moving keys put the notes away and do what they did before.
+- **ft_1_90.AC8** While the notes are up, the keys that do something are lit, and no others.
+- **ft_1_90.AC10** On a screen that plays, neither the call nor a choice is judged, the play waits, and a lone low key is still heard.
+- **ft_1_90.AC11** From practice and from a trainer the student switches a tool and leaves with the piano's keys alone.
+- **ft_1_90.AC9** On a real EZ-220 with a beginner: are the two lowest keys found and pressed together with no help, and do nine lights at once show well? [human]
+
+## TODO
+
+- TODO(R2): slice 3, tugs, trades and the phrase book.
+- TODO(R2): a run on its own clock (a chord pair, a passage at first sight) does not stop its clock under the notes, and the trainers count that time in the time to the key; the shared pause of the waiting time (ft_1_61) is to be used here once it exists.
+- TODO(painter, R2): the look of the tags and of the two end keys' signs.
+- IDEA: a quick tap only points and a second one presses, if children press wrong things often.
+- NEEDS-HUMAN: AC9 on the real EZ-220.

@@ -63,3 +63,8 @@ describe('lessonChart', () => {
     expect(written({ items: { kind: 'read', of: [{ notes: 'C4 D4' }, { notes: 'D4 E4' }] }, count: 5 })).toBe(1);
   });
 });
+
+it('ft_1_39.AC12 a slash chord is asked on both staves from the start, before its bass is played', () => {
+  const [over] = lessonItems({ kind: 'slash' }, 's', 1);
+  expect(lessonChart({ ...over!, played: 0 }, true).tracks.map((track) => track.clef)).toEqual(['treble', 'bass']);
+});
