@@ -214,6 +214,14 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.locator('svg.stage').getByText('Half steps ×12').click();
     await expect(studio.getByLabel('How many questions')).toHaveValue('12');
     await expect(studio.locator('svg.stage [data-note]')).toHaveCount(1);
+    // and it stands clear of the staff: a note as high as C6 goes on and off beside a task
+    const box = (await studio.locator('svg.stage').boundingBox())!;
+    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
+    for (const count of [1, 0]) {
+      await studio.mouse.click(box.x + box.width * (100 / vw!), box.y + box.height * (36 / vh!));
+      await expect(studio.locator('svg.stage [data-note="84"]')).toHaveCount(count);
+    }
+    await studio.locator('svg.stage').getByText('Half steps ×12').click();
     // the number typed and left by a press on Play this step: kept, and the press still lands
     const opened = studio.waitForEvent('popup');
     await studio.getByLabel('How many questions').fill('2');

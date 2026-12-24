@@ -4,7 +4,7 @@
  */
 import { areaNameKey, type Catalog } from '../core/lessons/catalog';
 import { PITFALL_REASONS, type PitfallReason } from '../core/lessons/parts';
-import { LESSON_RULES } from '../core/lessons/run';
+import { LESSON_RULES, playedSteps } from '../core/lessons/run';
 import type { Block, FingerMarkBlock, LessonSource } from '../core/lessons/source';
 import { MARKS_MODES } from '../core/lessons/source';
 import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exercise, type Task } from '../core/studio/exercises';
@@ -101,6 +101,7 @@ function taskTools({ lesson, at, edit, exercises, catalog }: Desk, block: Task, 
       const held = exercises.flatMap((x, n) => (x.topic.startsWith(area.id) ? [h('option', { value: String(n), selected: x === now }, topicName(x.topic))] : []));
       return held.length === 0 ? [] : [h('optgroup', { label: t(areaNameKey(area.id) as StringKey) }, ...held)];
     }))),
+    playedSteps(lesson)[at]?.task ? null : h('p', { class: 'note' }, t('studio.task.nothing.help')),
     block.items ? h('div', { class: 'choices' },
       h('button', { 'aria-pressed': block.count === undefined ? 'true' : 'false', 'data-action': 'until-run', onclick: () => count(() => null) }, `↻ ${t('studio.task.untilRun', { n: run })}`),
       h('button', { 'aria-pressed': block.count === undefined ? 'false' : 'true', 'data-action': 'counted', onclick: () => count((kept) => kept.count ?? CHECK_COUNT) }, `🏅 ${t('studio.task.counted')}`),

@@ -76,7 +76,9 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   const lastFingers = placed.slice(0, at + 1).filter((f) => f !== undefined).at(-1);
   const chosen = state.chosen === null ? null : blocks[state.chosen] ?? null;
   // the teacher's cards have a band of their own under the keyboard, so they never cover the staff or the keys
-  const cards = blocks.filter((b) => b.type === 'say').length;
+  // and so does what the student plays, on their first row
+  const taskRows = blocks.some((b) => b.type === 'task') ? 1 : 0;
+  const cards = taskRows + blocks.filter((b) => b.type === 'say').length;
   const height = CARD_BAND + CARD_ROW * Math.max(1, cards) + 6;
 
   // the rail: a block of each kind; a staff or keys block a step holds already is chosen instead of doubled
@@ -95,7 +97,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   stage.append(svg('text', { x: STAGE.width / 2, y: 16, 'text-anchor': 'middle', class: 'stageTitle' }, `${STEP_SYMBOL[step.kind]} ${stepName(step.kind)}`));
   stage.append(svg('text', { x: STAGE.width - 8, y: 16, 'text-anchor': 'end', class: 'stageSteps' }, lesson.steps.map((_, i) => String(i + 1)).join(' ')));
   stage.append(svg('rect', { x: 8, y: 30, width: STAGE.width - 16, height: height - 38, rx: 3, fill: '#f3e2b8', stroke: '#c9a46a' }));
-  let says = 0;
+  let says = taskRows;
   blocks.forEach((block, i) => {
     const isChosen = state.chosen === i;
     if (block.type === 'staff') {
@@ -151,7 +153,6 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     }
   });
 
-  // over the staff's own presses, which reach up to it
   drawTask();
 
   if (lastFingers && !fingersOf(blocks)) {
@@ -160,14 +161,14 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     stage.append(g);
   }
 
-  /** What the student plays here, written over the staff; a task that finds no notes to ask says so. */
+  /** What the student plays here, written under the keyboard; a task that finds no notes to ask says so. */
   function drawTask(): void {
     const taskAt = blocks.findIndex((b) => b.type === 'task');
     const task = blocks[taskAt] as Task | undefined;
     if (!task) return;
     const g = svg('g', { class: 'blk', 'data-block': taskAt });
-    g.append(svg('rect', { x: 11, y: 32, width: STAGE.width - 22, height: 11, fill: 'transparent' }), svg('text', { x: 14, y: 40, class: 'card' }, `▶ ${taskWords(task)}${medalAt === at ? ' 🏅' : ''}`));
-    if (state.chosen === taskAt) g.append(chosenOutline(11, 32, STAGE.width - 22, 11));
+    g.append(svg('rect', { x: 60, y: CARD_BAND, width: 200, height: 16, fill: 'transparent' }), svg('text', { x: 66, y: CARD_BAND + 11, class: 'card' }, `▶ ${taskWords(task)}${medalAt === at ? ' 🏅' : ''}`));
+    if (state.chosen === taskAt) g.append(chosenOutline(58, CARD_BAND - 2, 204, 20));
     g.addEventListener('click', () => choose({ chosen: taskAt }));
     stage.append(g);
   }
