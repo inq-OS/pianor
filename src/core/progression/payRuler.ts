@@ -6,7 +6,7 @@
  * changes it. Pure.
  */
 import type { Chart } from '../chart/index.ts';
-import { difficultyOf, pointsWithin, type BarFeatures, type PointLimits } from '../difficulty/index.ts';
+import { difficultyOf, evenPointsWithin, type BarFeatures, type PointLimits } from '../difficulty/index.ts';
 
 /** `AX-3 provisional:` the weights and limits XP was settled with. TODO(R2) in ft_0_10: settle them again after a playtest. */
 export const PAY_RULER = {
@@ -43,5 +43,5 @@ export function payScore(chart: Chart): number {
     + w.length * Math.log2(Math.max(1, p.bars / 4));
 }
 
-/** The same in points, 1 to 100: one XP each for a play (`PLAY_REWARD`). */
-export const payPoints = (chart: Chart): number => pointsWithin(payScore(chart), PAY_RULER.limits);
+/** The same in points, 1 to 100, not rounded: one XP each for a play (`PLAY_REWARD`), so a play a hair under the written tempo is paid a hair less. */
+export const payPoints = (chart: Chart): number => evenPointsWithin(payScore(chart), PAY_RULER.limits);

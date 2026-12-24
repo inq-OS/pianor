@@ -15,8 +15,8 @@ import { AnswerTally } from '../knowledge/tally';
 import { medalOf, type Medal } from '../learn/progress';
 import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
-import { lessonItems, type LessonItem, type LessonItems, type LessonMark } from './lesson';
-import type { Block, FingerMarkBlock, LessonSource, StepKind } from './source';
+import { lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
+import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -29,7 +29,7 @@ export interface PlayedStep {
   ref: string;
   /** The first words said (a string key in a shipped lesson, the teacher's own words otherwise, d326). */
   say: string | null;
-  staff: { notes: number[]; marks: LessonMark[] } | null;
+  staff: { notes: number[]; marks: LessonMark[]; names?: string; fifths?: number } | null;
   /** True when the staff is the step's own, not the one before it. */
   ownStaff: boolean;
   keys: number[];
@@ -46,7 +46,7 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const blocks = step.blocks.filter((b) => !b.teacherOnly && b.type !== 'note');
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
-    if (own) staff = { notes: [...own.notes], marks: [...own.marks] };
+    if (own) staff = { notes: [...own.notes], marks: [...own.marks], ...writingOf(own) };
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
     const fingers = first('fingers');
@@ -58,6 +58,13 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
       fingers: fingers ? { marks: [...fingers.marks], mode: fingers.mode ?? 'fade' } : null,
     };
   });
+}
+
+/** A step's staff as an item: its notes played as they are written. */
+export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
+  const { notes, names, fifths } = staff;
+  const written = spellingsOf(notes, names);
+  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }) };
 }
 
 export const LESSON_RULES = {
@@ -148,6 +155,17 @@ export class LessonRun {
   /** The step being played (null when the lesson is done), its place, and how many steps there are. */
   playing(): PlayedStep | null {
     return this.steps[this.stepIndex] ?? null;
+  }
+
+  /** Whether the staff writes the notes' letters now (`lettersSchema`). */
+  letters(): boolean {
+    const step = this.step();
+    return this.lesson.letters === 'all' || (this.lesson.letters === 'taught' && (step === 'show' || step === 'copy' || step === 'pitfall'));
+  }
+
+  /** Every step as played. */
+  all(): readonly PlayedStep[] {
+    return this.steps;
   }
 
   at(): number {
@@ -381,10 +399,10 @@ export class LessonRun {
     else if (task.items) this.moreItems();
     else {
       // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it
-      if (step.staff && step.ownStaff) this.items = [{ shown: step.staff.notes, answer: step.staff.notes }];
+      if (step.staff && step.ownStaff) this.items = [staffItem(step.staff)];
       else if (step.keys.length > 0) this.items = [{ shown: step.keys, answer: step.keys }];
       else if (step.sound) this.items = [{ shown: step.sound.shown ? step.sound.notes : [], answer: step.sound.notes }];
-      else if (step.staff) this.items = [{ shown: step.staff.notes, answer: step.staff.notes }];
+      else if (step.staff) this.items = [staffItem(step.staff)];
     }
   }
 
@@ -392,7 +410,7 @@ export class LessonRun {
   private moreItems(): void {
     const step = this.playing()!;
     this.tryRound += 1;
-    const last = this.items.at(-1)?.shown[0] ?? null;
+    const last = this.items.at(-1)?.shown ?? null;
     this.items = lessonItems(step.task!.items!, `${this.seed}#${step.ref}#${this.tryRound}`, LESSON_RULES.tryRun * 2, last);
     this.itemIndex = 0;
   }
