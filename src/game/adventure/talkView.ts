@@ -11,13 +11,19 @@ import { NAV_TAG_SMALL } from '../ui/sharp/pianoNavShapes';
 import type { PianoTarget } from '../ui/piano/PianoNavigator';
 import { lineText } from './sceneScript';
 import { LINE_HEIGHT } from '../ui/pixel/font';
-import { BOARD_ROWS } from '../../core/layout/frame';
+import { ART_DETAIL, BOARD_ROWS } from '../../core/layout/frame';
+import type { Bitmap } from '../ui/pixel/bitmap';
 
 /** Where the conversation is drawn: the main area's size (the choices' board along its foot) and the speaker's head. */
+/** Between the card and the edge of the picture. */
+const CARD_GAP = 6;
+
 export interface TalkPlace {
   readonly area: LineArea;
   /** The character's head, in art pixels of the main area. */
   readonly head: Point;
+  /** What it speaks of as a picture, in fine pixels, shown while the talk is open. */
+  readonly card?: Bitmap;
 }
 
 export interface TalkHandlers {
@@ -208,6 +214,7 @@ export class TalkView {
     const catcher = this.add(this.scene.add.zone(0, -area.h, area.w, area.h * 3).setOrigin(0).setInteractive());
     // while choosing, a click beside the choices does nothing: only a click on one picks it (no stray pick by a student's tap)
     catcher.on('pointerup', () => { if (this.flow?.showing !== 'choices') this.press(); });
+    this.drawCard();
     const characterSpeaks = f.showing === 'line' && f.step.speaker === 'character';
     this.handlers.speaking(characterSpeaks);
     if (f.showing === 'choices') return this.drawChoices(f);
@@ -222,6 +229,14 @@ export class TalkView {
     const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area });
     this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('talkLine'));
     this.places = [{ x: spot.x, y: spot.y, width: words.width, height: words.height }];
+  }
+
+  /** The card stands over the board, on the side the character does not stand on. */
+  private drawCard(): void {
+    const { area, head, card } = this.place;
+    if (!card) return;
+    const w = card.width / ART_DETAIL, h = card.height / ART_DETAIL, x = head.x > area.w / 2 ? CARD_GAP : area.w - w - CARD_GAP;
+    this.add(new PixelImage(this.scene, x, area.h - BOARD_ROWS - h - CARD_GAP, card).setScale(1 / ART_DETAIL).setName('talkCard'));
   }
 
   private drawChoices(f: TalkFlow): void {

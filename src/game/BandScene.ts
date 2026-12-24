@@ -1,7 +1,6 @@
 import { bandGain } from '../core/backing/book';
-import { bandMembers } from '../core/band/persuade';
 import { ROUNDS, flipRound, restsIn, roundsOf, seatsInRound, type Rests } from '../core/band/rounds';
-import { STUDENT, jobAt, keepRoom, seat, seatsOf, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
+import { STUDENT, jobAt, keepRoom, seat, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
 import { jobOf, partPieceId, type Job, type PartId } from '../core/band/tune';
 import { characterKnown } from '../core/character/character';
 import type { Chart } from '../core/chart';
@@ -12,17 +11,21 @@ import { pieceLearned } from '../core/learn/route';
 import { MARK, lapMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { bandPace } from './adventure/bandTalk';
-import { CHARACTERS, MUSICIANS } from './adventure/scenesData';
+import { eveningAhead, roomSet } from './adventure/bandWishes';
+import { CHARACTERS } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { bandTitle } from './band/bandTitle';
 import { loadMusicians, partsTaken, type PartTaken } from './band/musiciansUnder';
 import { RoundsHeard } from './band/RoundsHeard';
 import { contextOf } from './context';
+import { dayString } from '../io/teacher/teacherDesk';
 import { startScene } from './scenes';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { talkColour } from './ui/pixel/talkArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { eveningPlate } from './ui/sharp/wishShapes';
 
 export interface BandData {
   /** The tune to open on; absent: the one the student left. */
@@ -41,6 +44,8 @@ const SITTER_CELL = { w: 104, h: 16 };
 const NOBODY_ALPHA = 0.22;
 /** The student's rounds: a pale tint with no frame, for they play in all and there is nothing to press. */
 const OWN_ROUND = { fill: 0.16, text: 0.75 };
+/** Between the tune's title and the evening ahead. */
+const AHEAD_GAP = 6;
 /** A round a musician rests in. */
 const RESTS_ALPHA = 0.45;
 
@@ -96,15 +101,12 @@ export class BandScene extends PixelScene {
       if (!this.sys.isActive() || profiles.profile.id !== id) return;
       this.ready = true;
       this.world = world ?? null;
-      this.members = (world ? bandMembers(world) : []).flatMap(({ character, job }) => {
-        const musician = MUSICIANS.get(character);
-        return musician ? [{ character, jobs: musician.jobs, job }] : [];
-      });
-      const room = world?.band?.room;
-      this.seats = seatsOf(room?.seats, this.members);
-      this.tune = this.known(this.opened.tune) ?? this.known(room?.tune) ?? this.tune;
-      this.full = room?.full === true;
-      this.rests = room?.rests ?? {};
+      const room = roomSet(this, this.world);
+      this.members = room.members;
+      this.seats = room.seats;
+      this.tune = this.known(this.opened.tune) ?? room.tune;
+      this.full = room.full;
+      this.rests = room.rests;
       void loadMusicians(this.taken, contextOf(this).audio);
       this.redraw();
     });
@@ -238,7 +240,8 @@ export class BandScene extends PixelScene {
     this.parchmentCard(layout.card);
     this.inkWriting = true;
     const { left, right } = this.cornerStrip;
-    this.topBarTitle(this.titleOf(this.tune), right - left - 4).x = left + 2;
+    const plate = this.drawAhead(right);
+    this.topBarTitle(this.titleOf(this.tune), right - left - 4 - plate).x = left + 2;
     this.lines = layout.lines;
     const ink = this.add.graphics();
     this.root.add(ink);
@@ -273,6 +276,16 @@ export class BandScene extends PixelScene {
         disabled: jobs.length === 0, onClick: () => this.openJobs(button, member.character, jobs),
       });
     });
+  }
+
+  /** The evening a host waits for, left of the gear: what it wishes for and which of it this band brings; gives the width it takes. */
+  private drawAhead(right: number): number {
+    const today = dayString(new Date(contextOf(this).flags.sky.now ?? Date.now())), ahead = this.world && eveningAhead(this, this.world, today);
+    if (!ahead) return 0;
+    const plate = eveningPlate(ahead);
+    this.root.add(new SharpImage(this, right - plate.width, (this.cornerStrip.rows - plate.height) / 2, plate, new Map(), this.root.scaleX).setName('eveningAhead'));
+    this.takeTop(right - plate.width, plate.width);
+    return plate.width + AHEAD_GAP;
   }
 
   /** The notes of each line, in the color of whoever has it: faint where nobody does, and while its musician rests in the round heard. */
