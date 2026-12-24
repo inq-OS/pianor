@@ -10,8 +10,8 @@ export interface BoatRoundPlan { readonly sheet: Rect; readonly staff: Rect; rea
 /** Shares of the area's height: where the sheet begins, and the strip in it. */
 const SHARE = { top: 0.33, strip: 0.055 } as const;
 
-export function boatRoundPlan(area: Rect, phrases: number): BoatRoundPlan {
+export function boatRoundPlan(area: Rect, phrases: number, group = phrases): BoatRoundPlan {
   const top = Math.round(area.y + area.h * SHARE.top), strip = Math.round(area.h * SHARE.strip);
   const sheet: Rect = { x: area.x, y: top, w: area.w, h: area.y + area.h - top };
-  return { sheet, staff: { ...sheet, y: top + strip, h: sheet.h - strip }, rings: ringRow(sheet, strip, phrases) };
+  return { sheet, staff: { ...sheet, y: top + strip, h: sheet.h - strip }, rings: ringRow(sheet, strip, phrases, group) };
 }

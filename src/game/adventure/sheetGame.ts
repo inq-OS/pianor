@@ -23,6 +23,8 @@ export const AHEAD_MS = 40;
 /** The count over the student's next note: as tall as this many staff spaces, so it is read from the keys. */
 export const COUNT_SIZE = 2;
 export const LEAD_MS = 150;
+/** Its page offered once more after its end lies there this long, and goes by itself (AX-3 provisional). */
+export const AGAIN_MS = 15_000;
 
 /** What a game on a page of the staff is given: where it may draw, the instruments and the staff itself. */
 export interface SheetInput {
@@ -33,6 +35,8 @@ export interface SheetInput {
   /** The page fitted into its rectangle, four bars a line. */
   readonly page: (chart: Chart, rect: Rect) => ExchangeStaff;
   readonly door?: Rect;
+  /** Played to its end just now: its page is there once more, and goes by itself when nobody plays. */
+  readonly again?: boolean;
 }
 
 export type RightNote = Exclude<NoteJudged, { verdict: 'wrong' }>;

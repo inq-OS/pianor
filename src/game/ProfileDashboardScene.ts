@@ -104,7 +104,7 @@ import { polygon, pt } from './ui/sharp/shapes';
 import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
-import { remindedOn, roomVisit, toldOfOn } from './room/kiurDay';
+import { askedOn, askedToday, remindedOn, roomVisit, toldOfOn } from './room/kiurDay';
 import { charactersAvailable } from '../core/island/available';
 import { placeKey } from '../core/island/presenceRules';
 import type { CastToday } from '../core/island/castToday';
@@ -1089,7 +1089,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     this.dueNow = due;
     const busy = this.tug !== null || this.teacherHere || this.introStage !== null || this.checkupPiece !== null;
-    if (!kiurComes({ firstVisitToday: this.moment.visit === 0, due: due.length, busy })) return;
+    const player = contextOf(this).profiles.profile.id;
+    if (!kiurComes({ firstVisitToday: this.moment.visit === 0, askedToday: askedToday(player, 'room', this.day), due: due.length, busy })) return;
+    askedOn(player, 'room', this.day);
     if (this.talk) this.shoulderAfterTalk = true;
     else this.askNow();
   }

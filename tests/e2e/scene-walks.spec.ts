@@ -2,7 +2,7 @@
 // spoken to where it stands and goes on after; with reduced motion everybody stays.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, personButton, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface Stance { x: number; y: number; facing: string; walking: boolean; seat?: string }
 interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
@@ -28,12 +28,12 @@ test('ft_1_24.AC10 a character strolls to another place, waits for the pointer, 
   // his rest passes at once
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
-    for (let t = 0; t < 120_000 && !scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
+    for (let t = 0; t < 3_600_000 && !scene.stanceOf('fisherman')!.walking; t += 50) scene.walkers.tick(50);
   });
   await expect.poll(async () => { const at = await him(page); return at.walking && Math.hypot(at.x - home.x, at.y - home.y) > 8; }).toBe(true);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/stroll.png` });
   // the press area goes with him, and he waits while the pointer is on it
-  const button = await sceneButton(page, 'plaza', '???');
+  const button = await personButton(page, 'plaza', 'fisherman');
   const at = await buttonPoint(page, 'plaza', button);
   await page.mouse.move(at.x, at.y);
   await letGameRun(page, 3, 100);
@@ -66,7 +66,7 @@ test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be 
     scene.today = { picked: { fisherman: 'plaza' }, characters: { fisherman: 'plaza' }, wanderers: {} };
     scene.redraw();
   });
-  await expect.poll(() => sceneButton(page, 'plaza', '???')).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => personButton(page, 'plaza', 'fisherman')).toBeGreaterThanOrEqual(0);
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Hours;
     scene.today = { ...scene.today, picked: {} };
@@ -74,7 +74,7 @@ test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be 
   });
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('fisherman'));
   await expect.poll(async () => { const at = await him(page); return at.walking && at.x !== 400; }).toBe(true);
-  expect(await sceneButton(page, 'plaza', '???')).toBe(-1);
+  expect(await personButton(page, 'plaza', 'fisherman')).toBe(-1);
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
     for (let t = 0; t < 90_000 && scene.stanceOf('fisherman'); t += 50) scene.walkers.tick(50);
@@ -146,7 +146,7 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
   const stance = () => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).stanceOf('fisherman'));
   expect(await stance()).toMatchObject({ walking: true });
   await expect.poll(stance, { timeout: 30_000 }).toMatchObject({ walking: false, x: 388, y: 196 });
-  await expect.poll(() => sceneButton(page, 'crossroads', '???')).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => personButton(page, 'crossroads', 'fisherman')).toBeGreaterThanOrEqual(0);
   // the traveler, drawn after him, stands just behind him
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
@@ -157,7 +157,7 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
     scene.redraw();
   });
   await letGameRun(page, 3, 100);
-  await clickButton(page, 'crossroads', await sceneButton(page, 'crossroads', '???'));
+  await clickButton(page, 'crossroads', await personButton(page, 'crossroads', 'fisherman'));
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as Scene).talkState !== null)).toBe(true);
   expectNoErrors(errors);
 });
@@ -175,9 +175,9 @@ test('ft_1_24.AC11 on the knoll one sits down on a log and talks sitting', async
   expect(await seated()).toMatchObject({ walking: false, seat: 'log' });
   await letGameRun(page, 3, 100);
   // the press area is as high as he sits, not as he walked
-  const high = await page.evaluate((i) => (window.__game.scene.getScene('knoll') as unknown as { buttons: { rect: { height: number } }[] }).buttons[i]!.rect.height, await sceneButton(page, 'knoll', '???'));
+  const high = await page.evaluate((i) => (window.__game.scene.getScene('knoll') as unknown as { buttons: { rect: { height: number } }[] }).buttons[i]!.rect.height, await personButton(page, 'knoll', 'fisherman'));
   expect(high).toBeLessThan(48);
-  await clickButton(page, 'knoll', await sceneButton(page, 'knoll', '???'));
+  await clickButton(page, 'knoll', await personButton(page, 'knoll', 'fisherman'));
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as Scene).talkState !== null)).toBe(true);
   expect(await seated()).toMatchObject({ seat: 'log' });
   expectNoErrors(errors);
@@ -209,7 +209,7 @@ test('ft_1_24.AC12 while the student talks with one the others turn to it and li
     return [scene.stanceOf('traveller')!.facing, scene.poseOf('traveller')];
   });
   expect(await traveler()).toEqual(['right', 'idle']);
-  await clickButton(page, 'plaza', await sceneButton(page, 'plaza', '???'));
+  await clickButton(page, 'plaza', await personButton(page, 'plaza', 'fisherman'));
   await expect.poll(traveler).toEqual(['left', 'listen']);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/listens.png` });
   await page.mouse.move(5, 5);

@@ -7,6 +7,7 @@ import { ailmentPictureSchema, type AilmentPicture } from '../ailment/ailment';
 import { BAND_MOMENTS, type BandMoment } from '../band/evening';
 import { ASKINGS, type Asking } from '../band/persuade';
 import { JOBS, type Job } from '../band/tune';
+import { HALF_HELD, type HalfHeld } from '../halves/held';
 import { z } from 'zod';
 import {
   idSchema, pieceIdSchema, stringKeySchema,
@@ -59,6 +60,8 @@ export type Condition =
   | { readonly helped: boolean }
   /** What the character is unwell with today, or was just made well of, by its picture (ft_1_73). */
   | { readonly ails: AilmentPicture }
+  /** Which half of a tune the student carries (ft_1_88): none, this character's own, or the other one's. */
+  | { readonly half: HalfHeld }
   /** A tune the character taught has not been played for some days (ft_1_22.AC17). */
   | { readonly tuneMissed: boolean }
   /** The student comes back from playing it: every note right the first time, or not. */
@@ -82,6 +85,8 @@ export type Effect =
   | { readonly boatRound: true }
   /** Starts the tune that goes round the fire (ft_1_87). */
   | { readonly ember: true }
+  /** Starts the half of a tune the character knows, or puts it to the half the student carries (ft_1_88). */
+  | { readonly halves: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
   /** The tune the character taught, played whole from the staff (ft_1_22.AC17). */
@@ -109,6 +114,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ pleasure: z.boolean() }),
     z.strictObject({ helped: z.boolean() }),
     z.strictObject({ ails: ailmentPictureSchema }),
+    z.strictObject({ half: z.enum(HALF_HELD) }),
     z.strictObject({ tuneMissed: z.boolean() }),
     z.strictObject({ tunePlayed: z.enum(['whole', 'slips']) }),
     z.strictObject({ band: z.enum(BAND_MOMENTS) }),
@@ -128,6 +134,7 @@ const effectSchema = z.union([
   z.strictObject({ lastWord: z.literal(true) }),
   z.strictObject({ boatRound: z.literal(true) }),
   z.strictObject({ ember: z.literal(true) }),
+  z.strictObject({ halves: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
   z.strictObject({ playTune: z.literal(true) }),
   z.strictObject({ band: z.enum([...ASKINGS, ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening']) }),
