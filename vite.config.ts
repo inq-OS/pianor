@@ -51,8 +51,10 @@ export default defineConfig(({ command, mode }) => ({
   test: {
     // Unit tests read the English text (ft_0_18): the Estonian default is set by the game, not by the tests.
     setupFiles: ['tools/test/englishText.ts'],
-    // The CLI tests start whole programs: on a busy machine five seconds is too tight.
-    testTimeout: 30_000,
+    // The CLI tests start whole programs: on a busy machine five seconds is too tight. On CI the limit only ends a test that
+    // hangs: under coverage a GitHub runner takes a simulated player through every level in 10 to 40 s, and at 30 s eleven of
+    // eighteen red unit jobs of one day were sound tests cut off, each costing its pull request a whole new round of checks.
+    testTimeout: process.env.CI ? 180_000 : 30_000,
     // `npm run test:changed` runs only the tests that import a changed file. Many tests read content/ from disk instead of
     // importing it, so a change there (or to the lock file, Vitest's default) runs them all.
     forceRerunTriggers: [...configDefaults.forceRerunTriggers, '**/package-lock.json', '**/content/**'],
@@ -75,7 +77,7 @@ export default defineConfig(({ command, mode }) => ({
       // only read arguments and call tested functions.
       include: ['src/core/**/*.ts', 'src/io/**/*.ts', 'tools/**/*.ts'],
       exclude: ['**/*.test.ts', '**/index.ts', 'tools/piece/build.ts', 'tools/piece/lint.ts', 'tools/generate/cli.ts', 'tools/docs/cli.ts', 'tools/docs/touched-cli.ts', 'tools/docs/privacy-cli.ts', 'tools/docs/merge-driver-cli.ts', 'tools/docs/privacy-ci.ts', 'tools/ci/code-changed-cli.ts', 'tools/ci/branch-name-cli.ts', 'tools/vite-pieces.ts', 'tools/vite-keri.ts', 'tools/vite-keri-worker.ts',
-        'tools/e2e/affected-cli.ts', 'tools/e2e/runLogReporter.ts', 'tools/start-local/cli.ts', 'tools/home/vitePlugin.ts', 'tools/art/render-cli.ts', 'tools/art/check-cli.ts', 'tools/art/diff-cli.ts', 'tools/art/pictures.ts', 'tools/board/cli.ts', 'tools/board/human-cli.ts', 'tools/analysis/*-cli.ts', 'tools/import/photo-cli.ts', 'tools/import/audiveris.ts', 'tools/import/piece-cli.ts', 'tools/corpus/book-import-cli.ts', 'tools/corpus/book-check-cli.ts', 'tools/import/real-cases-cli.ts', 'tools/import/tab-survey-cli.ts',
+        'tools/e2e/*-cli.ts', 'tools/e2e/runLogReporter.ts', 'tools/start-local/cli.ts', 'tools/home/vitePlugin.ts', 'tools/art/render-cli.ts', 'tools/art/check-cli.ts', 'tools/art/diff-cli.ts', 'tools/art/pictures.ts', 'tools/board/cli.ts', 'tools/board/human-cli.ts', 'tools/analysis/*-cli.ts', 'tools/import/photo-cli.ts', 'tools/import/audiveris.ts', 'tools/import/piece-cli.ts', 'tools/corpus/book-import-cli.ts', 'tools/corpus/book-check-cli.ts', 'tools/import/real-cases-cli.ts', 'tools/import/tab-survey-cli.ts',
         'tools/test-audit/mutants-cli.ts', 'tools/test-audit/report-cli.ts', 'tools/test-audit/perTestCoverage.ts', 'tools/test-audit/clearPerTest.ts', 'tools/test-audit/vitest.config.ts', 'tools/test-audit/vitest.mutants.config.ts', 'tools/test-audit/paths.ts'],
       reporter: ['text', 'html'],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },

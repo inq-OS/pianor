@@ -14,12 +14,13 @@ type Level = 1 | 2 | 3;
 
 /**
  * The tug `def` plays now (ft_1_21.AC6): one level above the best won with it, at least `asked`, on its phrase of that
- * level (its `phrases`, d135: the piece it taught); null when that piece is not in the game (a draft in a build).
+ * level (its `phrases`, d135: the piece it taught), passing over levels whose piece it `mayTeach` not (a draft), since the
+ * tug opens only on a piece learned with it; null when no such piece is in the game.
  */
-export function characterTug(def: CharacterDef, asked: Level, world: WorldState | null, pieces: PieceCatalogue): { level: Level; chart: Chart } | null {
+export function characterTug(def: CharacterDef, asked: Level, world: WorldState | null, pieces: Pick<PieceCatalogue, 'find'>, mayTeach: (level: Level) => boolean): { level: Level; chart: Chart } | null {
   const chartOf = (level: Level) => {
     const piece = def.phrases[String(level) as '1' | '2' | '3']?.[0];
-    return piece === undefined ? undefined : pieces.find(piece)?.chart;
+    return piece === undefined || !mayTeach(level) ? undefined : pieces.find(piece)?.chart;
   };
   const level = tugLevelFor(asked, world?.met[def.id]?.tugs.bestLevel ?? 0, (l) => chartOf(l) !== undefined);
   const chart = chartOf(level);

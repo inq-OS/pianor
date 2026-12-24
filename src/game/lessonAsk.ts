@@ -1,4 +1,7 @@
 import type { LessonItem, LessonItems } from '../core/lessons/lesson';
+import { CADENCES, NUMERALS, type CadenceKind, type ScaleKind } from '../core/lessons/parts';
+import { MARK } from '../core/text/marks';
+import { t } from '../core/text/strings';
 import { strikeLeft } from '../core/lessons/strikes';
 import { awaitsShown } from '../core/lessons/run';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -13,13 +16,25 @@ export const keysWaiting = (item: Asked): number => strikeLeft(item.answer.lengt
 /** Which finger numbers the staff shows: every one the lesson wrote. */
 export const LESSON_FINGERS = { fingers: true, chordFingers: true } as const;
 
+/** A cadence's two chords, "V→I". */
+export const cadenceSign = (cadence: CadenceKind): string => CADENCES[cadence].map((numeral) => NUMERALS[numeral]).join(MARK.to);
+
+/** The icon of what is asked, where it is no single step: a scale or a place in one, notes read from the staff, a chord, a bar tapped with the click. */
+const ASK_ICONS: Readonly<Partial<Record<LessonItems['kind'], keyof typeof TOOL_ICONS>>> = {
+  majorScale: 'scale', minorScale: 'scale', scale: 'scale', place: 'scale', parallel: 'scale', signature: 'scale', resolve: 'scale', read: 'staff',
+  triad: 'triad', seventh: 'triad', numeral: 'triad', cadence: 'triad', progression: 'triad', pattern: 'triad', slash: 'triad', blues: 'triad', tone: 'staff', staffPlace: 'staff', symbol: 'triad', harmony: 'staff', secondary: 'triad', nearest: 'triad', rhythm: 'click',
+};
+
+/** A scale's name on its first note, "D Dorian". */
+export const scaleName = (scale: ScaleKind, key: string): string => t(`lessons.scale.${scale}`, { key });
+
 /**
- * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲") or
- * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff.
+ * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name, a scale's or a figure's name) or
+ * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff; `helped`, a cadence's chords after its name, or the sign with its answer filled in.
  */
-export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'hand'> | undefined): (string | Bitmap)[] {
-  const icon = kind === 'majorScale' || kind === 'minorScale' || kind === 'place' ? [TOOL_ICONS.scale] : kind === 'read' ? [TOOL_ICONS.staff] : kind === 'triad' || kind === 'seventh' || kind === 'numeral' ? [TOOL_ICONS.triad] : kind === 'rhythm' ? [TOOL_ICONS.click] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
-  const said = item?.sign ?? line;
+export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale' | 'named' | 'number'> | undefined, helped = false): (string | Bitmap)[] {
+  const icon = kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
+  const said = item?.named ? `${t(`lessons.named.${item.named}`, { key: item.sign!, number: item.number ?? 0 })}${helped && item.helped ? ` ${item.helped}` : ''}` : item?.scale ? `${scaleName(item.scale, item.sign!)}${!helped ? MARK.up : item.helped ? ` ${item.helped}` : ''}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }
 
@@ -32,10 +47,16 @@ export function drawGiven(staff: StaffView, count: number, given: number, item: 
   if (awaitsShown(item)) staff.setCursor([0]);
 }
 
-/** Notes read whole from the staff: those played are green, the cursor stands on the awaited one, a wrong key flashes it. */
-export function drawRead(staff: StaffView, count: number, played: number, wrong: boolean, chords?: readonly number[]): void {
-  const awaited = strikeLeft(count, chords, played);
-  for (let i = 0; i < count; i++) staff.setNoteState(i, i < played ? 'correct' : 'pending');
+/**
+ * Notes read whole from the staff: those played are green, the cursor stands on the awaited one, a wrong key flashes it. The second head of a
+ * tied note (`lessonChart` writes them last) is held on from the first, and turns green with it only while the lesson `leads`: else the cursor goes to
+ * it as to any other head, and whether it is struck again is the student's to know.
+ */
+export function drawRead(staff: StaffView, { shown, chords, ties = [], played }: Pick<LessonItem, 'shown' | 'chords' | 'ties'> & { played: number }, wrong: boolean, leads: boolean): void {
+  const held = leads ? -1 : ties.indexOf(played - 1);
+  const awaited = held >= 0 ? [shown.length + held] : strikeLeft(shown.length, chords, played);
+  shown.forEach((_, i) => staff.setNoteState(i, i < played ? 'correct' : 'pending'));
+  ties.forEach((tie, i) => staff.setNoteState(shown.length + i, tie < played && i !== held ? 'correct' : 'pending'));
   staff.setCursor(awaited.length > 0 ? awaited : null);
   if (wrong) staff.flashWrong(awaited);
 }

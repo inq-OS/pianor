@@ -93,7 +93,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     // a placeholder of area D
-    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Double sharps and flats'));
+    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Courtesy accidentals'));
     await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Not written yet');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => sceneTexts(page, 'lessonBook')).not.toContain('Half steps');
@@ -245,6 +245,161 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC8 ft_1_39.AC12 a cadence is named over the pair being copied, asked by that name with its chords beside it, then by the name alone', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'cadences' }); });
+    await waitForScene(page, 'lesson');
+    const names = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Perfect', 'Imperfect', 'Plagal', 'Interrupted'].includes(text));
+    await press(page, 60); // a key ends the show
+    for (const name of ['Perfect', 'Imperfect', 'Plagal', 'Interrupted']) {
+      await expect.poll(names).toEqual([name]);
+      for (let key = 0; key < 6; key++) {
+        const { answer, played } = (await run(page)).current!;
+        await press(page, answer[played]!);
+      }
+    }
+    while ((await run(page)).step !== 'try') await playItem(page);
+    const asked = async () => (await sceneTexts(page, 'lesson')).find((text) => /^[A-G]♭?: [a-z]/.test(text));
+    await expect.poll(asked).toMatch(/: (perfect V→I|plagal IV→I|imperfect I→V|interrupted V→vi)$/);
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(asked).toMatch(/: (perfect|plagal|imperfect|interrupted)$/);
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC12 the seventh of V7 is asked beside its chord by its place in the key, and an interval is turned over by both its keys', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      await press(page, 60); // a key ends the show
+      while ((await run(page)).step !== 'try') await playItem(page);
+    };
+    const asked = async (sign: RegExp) => (await sceneTexts(page, 'lesson')).find((text) => sign.test(text));
+    await open('seventh-goes');
+    await expect.poll(() => asked(/^[47]→/)).toMatch(/^(4→3|7→1)$/);
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[47]→/)).toMatch(/^[47]→\?$/);
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    await open('turn-over');
+    await expect.poll(() => asked(/^[2-7]→\?/)).toBeTruthy();
+    // the upper key first: the other "?" stays by it
+    const marks = () => page.evaluate(() => {
+      const find = (o: Phaser.GameObjects.GameObject): Phaser.GameObjects.GameObject[] => [o, ...((o as Phaser.GameObjects.Container).list ?? []).flatMap(find)];
+      return window.__game.scene.getScene('lesson').children.list.flatMap(find).filter((o: Phaser.GameObjects.GameObject) => o.name === 'answerMark').length;
+    });
+    expect(await marks()).toBe(2);
+    const { answer } = (await run(page)).current!;
+    await press(page, answer[1]!);
+    expect(await marks()).toBe(1);
+    expect((await run(page)).current!.played).toBe(1);
+    await press(page, answer[0]!);
+    expect((await run(page)).current!.played).toBe(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC12 a scale is asked by its name and a progression without its last chord, both told in full only while Try helps', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      while ((await run(page)).step !== 'try') {
+        if ((await run(page)).step === 'show') await press(page, 60); // a key ends the show
+        else await playItem(page);
+      }
+    };
+    const asked = async (sign: RegExp) => (await sceneTexts(page, 'lesson')).find((text) => sign.test(text));
+    await open('modes');
+    await expect.poll(() => asked(/ = [A-G]m?: /)).toBeTruthy();
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[A-G] (Dorian|Phrygian|Lydian|Mixolydian|Locrian)▲$/)).toBeTruthy();
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    await open('common-progressions');
+    await expect.poll(() => asked(/^[A-G]♭?: (I V vi IV|ii V I|I vi IV V)$/)).toBeTruthy();
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[A-G]♭?: (I V vi|ii V|I vi IV) \?$/)).toBeTruthy();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC12 the twelve-bar blues turns its page with the cursor and asks a bar by its number, and a slash chord is asked on both staves', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      await press(page, 60); // a key ends the show
+    };
+    const texts = () => sceneTexts(page, 'lesson');
+    const numerals = async () => (await texts()).filter((text) => /^(I|IV|V)$/.test(text));
+    await open('twelve-bar-blues');
+    await expect.poll(numerals).toEqual(['I', 'I', 'I', 'I', 'IV', 'IV', 'I', 'I']);
+    for (let bar = 0; bar < 8; bar++) for (const midi of (await run(page)).current!.answer.slice(3 * bar, 3 * bar + 3)) await press(page, midi);
+    await expect.poll(numerals).toEqual(['V', 'IV', 'I', 'I']);
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(async () => (await texts()).find((text) => /^[A-G]♭? blues: bar ([1345678]|9|10|11)$/.test(text))).toBeTruthy();
+    await open('slash-chords');
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(async () => (await texts()).find((text) => /^[A-G]m?\/[A-G]♯?$/.test(text))).toBeTruthy();
+    expect(await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { staff: { layout: { systems: { staves: unknown[] }[] } } }).staff.layout.systems[0]!.staves.length)).toBe(2);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC8 ft_1_39.AC12 a line, a finger and a chord are asked by name, number and symbol, with the check\'s count apart from them, and chords are read to a medal', async ({ page }) => {
+    const errors = await openBook(page);
+    const texts = async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim());
+    const toCheck = async (id: string, shown?: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      if (shown) await expect.poll(texts).toContain(shown); // its name in words, for it has no sign
+      while ((await run(page)).step !== 'check') {
+        if ((await run(page)).step === 'show') await press(page, 60); // a key ends the show
+        else await playItem(page);
+      }
+    };
+    for (const [id, shown, sign] of [['lines-and-spaces', 'Line 1', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', 'C position', /^[ACDFG] position: finger [1-5]$/], ['consonance-and-dissonance', 'Consonant', /^(Consonant|Dissonant)\?$/], ['thumb-under', 'Under: 3→1', /^[134]→[134]→[1-5][▲▼]$/], ['chord-symbols', undefined, /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
+      await toCheck(id, shown);
+      await expect.poll(async () => (await texts()).some((text) => sign.test(text))).toBe(true);
+      expect(await texts()).toContain('(1/8)');
+    }
+    await toCheck('chords-on-the-staff');
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC8 ft_1_39.AC12 a tie and a slur stand by name, and a tied note struck once more is a wrong key', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'slur-or-tie' }); });
+    await waitForScene(page, 'lesson');
+    const texts = async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim());
+    await expect.poll(texts).toContain('Tie: 1 key');
+    expect(await texts()).toContain('Slur: 2 keys');
+    await press(page, 60); // a key ends the show
+    expect((await run(page)).step).toBe('copy');
+    await press(page, 67); // the tied G, whose second head is held
+    expect((await run(page)).current!.played).toBe(1);
+    await press(page, 67);
+    expect((await run(page)).current!.played).toBe(1);
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).not.toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });
+    await waitForScene(page, 'lesson');
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
+    expect((await sceneTexts(page, 'lesson')).filter((text) => /^[1-4]$/.test(text)).join('')).toContain('312312');
+    await tapBar(page);
+    expect(await barOn(page)).toMatchObject({ step: 'copy' });
+    await tapBar(page);
+    expect((await run(page)).step).toBe('pitfall');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a lesson on rhythm: the game plays a bar, a bar cut short is asked again, the check is tapped to its medal, and its end leads into the rhythm trainer', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await openBook(page, ORDER.slice(0, ORDER.indexOf('note-values')));
@@ -275,6 +430,26 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(async () => (await barOn(page)).heard).toBeUndefined();
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Rhythm: hear it, tap it, play it'));
     await waitForScene(page, 'rhythm');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC13 a bar of several measures is tapped to its end, and a struck-out metronome says where its click is silent', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pulse' }); });
+    await waitForScene(page, 'lesson');
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as { run: { startAt(index: number): void }; redraw(): void };
+      scene.run.startAt(2);
+      scene.redraw();
+    });
+    const now = () => page.evaluate(() => {
+      const { bar } = window.__game.scene.getScene('lesson') as unknown as { bar: { run: { silentAt(tick: number): boolean; question: { chart: { bars: { startTick: number }[] } } }; view: { clicks: { name: string }[] } } };
+      return { silent: bar.run.question.chart.bars.map((b) => bar.run.silentAt(b.startTick)), signs: bar.view.clicks.filter((c) => c.name.startsWith('click:')).length };
+    });
+    expect(await now()).toEqual({ silent: [false, false, true], signs: 3 });
+    await tapBar(page);
+    expect((await run(page)).step).toBe('try');
     expectNoErrors(errors);
   });
 

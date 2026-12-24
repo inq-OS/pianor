@@ -7,6 +7,7 @@ import { ailmentPictureSchema, type AilmentPicture } from '../ailment/ailment';
 import { BAND_MOMENTS, type BandMoment } from '../band/evening';
 import { ASKINGS, type Asking } from '../band/persuade';
 import { JOBS, type Job } from '../band/tune';
+import { HALF_HELD, type HalfHeld } from '../halves/held';
 import { z } from 'zod';
 import {
   idSchema, pieceIdSchema, stringKeySchema,
@@ -59,6 +60,12 @@ export type Condition =
   | { readonly helped: boolean }
   /** What the character is unwell with today, or was just made well of, by its picture (ft_1_73). */
   | { readonly ails: AilmentPicture }
+  /** Which half of a tune the student carries (ft_1_88): none, this character's own, or the other one's. */
+  | { readonly half: HalfHeld }
+  /** A tune the character taught has not been played for some days (ft_1_22.AC17). */
+  | { readonly tuneMissed: boolean }
+  /** The student comes back from playing it: every note right the first time, or not. */
+  | { readonly tunePlayed: 'whole' | 'slips' }
   /** Where the student stands with the character as a musician of their band (ft_1_83), see `BandMoment`. */
   | { readonly band: BandMoment }
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
@@ -74,14 +81,20 @@ export type Effect =
   | { readonly exchange: true }
   /** Starts the last word, a song sung line by line in turns (ft_1_85). */
   | { readonly lastWord: true }
-  /** Starts the round both play from one page (ft_1_86). */
-  | { readonly boatRound: true }
+  /** Starts the round both play from one page (ft_1_86); `sung`: one people sing, whenever one suits. */
+  | { readonly boatRound: true | 'sung' }
   /** Starts the tune that goes round the fire (ft_1_87). */
   | { readonly ember: true }
+  /** Starts the half of a tune the character knows, or puts it to the half the student carries (ft_1_88). */
+  | { readonly halves: true }
+  /** Starts bars traded over the character's tune, four and four (ft_1_93). */
+  | { readonly trade: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
-  /** What wins the character for the student's band (ft_1_83): the rounds of its beat or of the chords under its dance, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
-  | { readonly band: Asking | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' }
+  /** The tune the character taught, played whole from the staff (ft_1_22.AC17). */
+  | { readonly playTune: true }
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance, of new pages read at sight, of calls found by ear, of a second voice against its tune or of that tune played softly, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
+  | { readonly band: Asking | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' | 'room' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
   /** Opens a knowledge topic. */
@@ -103,6 +116,9 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ pleasure: z.boolean() }),
     z.strictObject({ helped: z.boolean() }),
     z.strictObject({ ails: ailmentPictureSchema }),
+    z.strictObject({ half: z.enum(HALF_HELD) }),
+    z.strictObject({ tuneMissed: z.boolean() }),
+    z.strictObject({ tunePlayed: z.enum(['whole', 'slips']) }),
     z.strictObject({ band: z.enum(BAND_MOMENTS) }),
     z.strictObject({ all: z.array(conditionSchema).min(1) }),
     z.strictObject({ any: z.array(conditionSchema).min(1) }),
@@ -118,10 +134,13 @@ const effectSchema = z.union([
   z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
   z.strictObject({ lastWord: z.literal(true) }),
-  z.strictObject({ boatRound: z.literal(true) }),
+  z.strictObject({ boatRound: z.union([z.literal(true), z.literal('sung')]) }),
   z.strictObject({ ember: z.literal(true) }),
+  z.strictObject({ halves: z.literal(true) }),
+  z.strictObject({ trade: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
-  z.strictObject({ band: z.enum([...ASKINGS, ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening']) }),
+  z.strictObject({ playTune: z.literal(true) }),
+  z.strictObject({ band: z.enum([...ASKINGS, ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening', 'room']) }),
   z.strictObject({ checkup: pieceIdSchema }),
   z.strictObject({ topic: z.string().min(1) }),
   z.strictObject({ leave: z.literal(true) }),

@@ -1,0 +1,27 @@
+X:285
+T:The Shepherd's Tune
+M:6/8
+L:1/8
+Q:3/8=54
+K:G
+% A shepherd plays alone; then soft chords join in underneath.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!G !2!B !3!c !4!d !1!B !3!e | !2!d !5!g !3!e !2!d !1!B !2!c | !p!!3!d3 !1!B !2!d {f}!4!e | !3!d3 !5!g !3!d !1!B |
+!2!A3 {AB}!4!c !2!A !3!B | !1!G3 !1!G !2!B !3!c | !4!d3 !1!B !2!d {f}!4!e | !3!d3 !3!d !1!B !5!g |
+!4!f3 !3!e !4!f !3!e | !1!d3 !5!d'2 z | !mf!!5!a3 !1!c !4!e !3!d | !1!B3 !3!d !2!^c !1!d |
+!5!a3 !1!c !4!e !3!d | !1!B3 !3!d !4!e !3!d | !1!^c6 | !2!d !3!_e !3!e !3!e !2!d !1!c |
+!2!B !1!c !2!d !4!f !3!e !1!c | !2!B3 !1!A !4!d !3!d | !p!!3!d3 !1!B !2!d {f}!4!e | !3!d3 !5!g !3!d !1!B |
+!2!A3 {AB}!4!c !2!A !3!B | !1!G3 !1!G !2!B !3!c | !4!d3 !1!B !2!d !3!e | !2!d3 !1!c !3!e !5!g |
+!5!g !3!d !1!B !2!B2 !1!A | !p!!3!G3 {B}!4!A !1!E !2!F | !3!G3 {B}!4!A !1!E !2!F | !3!G !1!B !3!d !1!g !2!b !3!d' |
+!pp!!5!g' z4 z |]
+V:LH
+Z | Z | [!5!G,!3!B,!1!D] [G,B,D] [G,B,D] [G,B,D]3 | [G,B,D] [G,B,D] [G,B,D] [G,B,D]3 |
+[!5!G,!2!C!1!D] [G,CD] [G,CD] [G,CD]3 | [!5!G,!3!B,!1!D] [G,B,D] [G,B,D] [G,B,D]3 | [G,B,D] [G,B,D] [G,B,D] [G,B,D]3 | [G,B,D] [G,B,D] [G,B,D] [G,B,D]3 |
+!5!A, !1!A A !2!G !1!A !2!G | !3!F !1!A !3!F !5!D2 z | z !1!D D D3 & [!5!F,!2!C]6 | z !1!D D !1!D3 & [!4!G,!2!B,]6 |
+z !1!D D D3 & [!5!F,!2!C]6 | z !1!D D !1!D3 & [!4!G,!2!B,]6 | z !1!_B B B !2!A !3!G | !4!F6 |
+!1!G3 [!5!C!3!E]3 | z !1!G G z3 & !4!D3- [!4!D!2!F]2 z | [!5!G,!3!B,!1!D] [G,B,D] [G,B,D] [G,B,D]3 | [G,B,D] [G,B,D] [G,B,D] [G,B,D]3 |
+[!5!G,!2!C!1!D] [G,CD] [G,CD] [G,CD]3 | [!5!G,!3!B,!1!D] [G,B,D] [G,B,D] [G,B,D]3 | [!5!=F,!4!G,!2!B,!1!D] [!5!F,!4!G,!2!B,!1!D] [F,G,B,D] [F,G,B,D]3 | [!5!E,!3!G,!1!C] [!5!E,!3!G,!1!C] [E,G,C] [E,G,C]3 |
+[!5!D,!2!G,!1!B,]3 !5!D, !1!D !2!C | [!5!G,!3!B,] [!5!G,!3!B,!1!D] [G,B,D] [!5!G,!2!C!1!D]3 | [!5!G,!3!B,!1!D] [G,B,D] [G,B,D] [!5!G,!2!C!1!D]3 | [!5!G,!3!B,!1!D]2 z [G,B,D]2 z |
+!5!G,,2 z4 |]

@@ -9,7 +9,7 @@ import type { SkyPhase } from '../sky/skyPhase';
 import type { Wind } from '../sky/wind';
 
 /** What the student did, the strongest first: a character opens with the first it has a line for. */
-const MEMORIES = ['mine', 'learned', 'newTune', 'healed', 'answers', 'unfinished', 'away'] as const;
+const MEMORIES = ['mine', 'learned', 'newTune', 'healed', 'answers', 'unfinished', 'tugWon', 'tugLost', 'away'] as const;
 /** The tune it was humming as the student came (ft_1_82.AC13), told before the moment: `hummedBook` is one the student's own book holds too, `hummedYours` one it has from the student. */
 const HUMMED = ['hummed', 'hummedBook', 'hummedYours'] as const;
 export type Hummed = { readonly title: string; readonly as: (typeof HUMMED)[number] };
@@ -44,6 +44,8 @@ export interface RecallInput {
   readonly wind: Wind;
   /** The student's finished exchanges, oldest first. */
   readonly exchanges: readonly { readonly at: string; readonly visitor: string; readonly outcome: 'won' | 'lost' | 'left'; readonly turns: readonly { readonly token: 'student' | 'visitor' }[] }[];
+  /** The student's finished tugs, oldest first (ft_1_21.AC9). */
+  readonly tugs: readonly { readonly at: string; readonly characterId: string; readonly won: boolean }[];
   /** The pieces the student has learned, but the character's own, and the ISO time of each. */
   readonly learned: readonly { readonly title: string; readonly at: string }[];
   /** The days on which a phrase the character taught became the student's own. */
@@ -84,8 +86,11 @@ function memories(input: RecallInput, met: MetRecord): Recall[] {
   if (learned) found.push(learned.title.length > TITLE_FITS ? { kind: 'newTune' } : { kind: 'learned', words: { piece: learned.title } });
   if (sinceDay(input.wellOn)) found.push({ kind: 'healed' });
   const played = input.exchanges.filter((e) => e.visitor === input.character && e.outcome !== 'left' && since(e.at)).at(-1);
-  if (played?.outcome === 'won') found.push({ kind: 'answers', words: { right: played.turns.filter((t) => t.token === 'student').length, total: played.turns.length } });
-  if (played?.outcome === 'lost') found.push({ kind: 'unfinished' });
+  const tug = input.tugs.filter((r) => r.characterId === input.character && since(r.at)).at(-1);
+  // both say how it went last time, so only the later of the two is told
+  if (tug && (played === undefined || Date.parse(tug.at) > Date.parse(played.at))) found.push({ kind: tug.won ? 'tugWon' : 'tugLost' });
+  else if (played?.outcome === 'won') found.push({ kind: 'answers', words: { right: played.turns.filter((t) => t.token === 'student').length, total: played.turns.length } });
+  else if (played?.outcome === 'lost') found.push({ kind: 'unfinished' });
   const days = dayNumber(today) - dayNumber(met.lastDay);
   if (days >= AWAY_DAYS) found.push({ kind: 'away', words: { days } });
   return found;

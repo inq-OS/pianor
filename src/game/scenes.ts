@@ -21,6 +21,7 @@ import type { BeatLanesData } from './BeatLanesScene';
 import type { PiecesData } from './PiecesScene';
 import type { AnalyzeData } from './AnalyzeScene';
 import type { LearnStatsData } from './LearnStatsScene';
+import type { PieceMapReadData } from './PieceMapReadScene';
 import type { PieceMapData } from './PieceMapScene';
 import type { AdminData } from './AdminScene';
 import type { AdminPlayersData } from './AdminPlayersScene';
@@ -29,6 +30,9 @@ import type { CircleKey } from '../core/layout/circleOfFifths';
 import type { TeacherData } from './TeacherScene';
 import type { TeacherPieceData } from './TeacherPieceScene';
 import type { TeacherTestsData } from './TeacherTestsScene';
+import type { TeacherCalendarData } from './TeacherCalendarScene';
+import type { TeacherRequestData } from './TeacherRequestScene';
+import type { TeacherStatsData } from './TeacherStatsScene';
 import type { TeacherSkillsData } from './TeacherSkillsScene';
 import type { TeacherNotesData } from './TeacherNotesScene';
 import type { TeacherPlansData } from './TeacherPlansScene';
@@ -52,6 +56,7 @@ import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
+import type { RhythmData } from './RhythmScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { TeacherSightData } from './TeacherSightScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
@@ -62,6 +67,7 @@ import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
 import type { AdminCastData } from './AdminCastScene';
 import type { GeneratorBenchData } from './GeneratorBenchScene';
+import type { PianoSetupData } from './PianoSetupScene';
 import type { PowerUserData } from './PowerUserGateScene';
 
 /**
@@ -75,6 +81,7 @@ export interface SceneData {
   'profilePassword': ProfilePasswordData;
   'profile': RoomData | undefined;
   'noteTrainer': undefined;
+  'pianoSetup': PianoSetupData | undefined;
   'earTrainer': undefined;
   'shapeTrainer': ShapeTrainerData | undefined;
   'touchTrainer': undefined;
@@ -86,9 +93,11 @@ export interface SceneData {
   'mend': QuestSceneData;
   'transpose': AskData | undefined;
   'ending': AskData | undefined;
+  'birdCall': AskData | undefined;
+  'soft': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
-  'rhythm': undefined;
+  'rhythm': RhythmData | undefined;
   'backing': BackingData | undefined;
   'storyPuzzle': StoryPuzzleData;
   'band': BandData | undefined;
@@ -112,6 +121,9 @@ export interface SceneData {
   'teacherPiece': TeacherPieceData;
   'teacherTests': TeacherTestsData;
   'teacherSkills': TeacherSkillsData;
+  'teacherStats': TeacherStatsData;
+  'teacherCalendar': TeacherCalendarData;
+  'teacherRequest': TeacherRequestData;
   'teacherNotes': TeacherNotesData;
   'teacherPlans': TeacherPlansData;
   'teacherMarks': TeacherMarksData;
@@ -141,6 +153,7 @@ export interface SceneData {
   'analyze': AnalyzeData;
   'learn-stats': LearnStatsData;
   'pieceMap': PieceMapData | undefined;
+  'pieceMapRead': PieceMapReadData;
   'editor': EditorData;
   'preview': PreviewData;
   'staff-demo': undefined;
@@ -161,6 +174,8 @@ export interface SceneData {
   'docks': VisitData | undefined;
   'docks-hut': VisitData | undefined;
   'docks-hut-inside': VisitData | undefined;
+  'lighthouse-foot': VisitData | undefined;
+  'lighthouse-back': VisitData | undefined;
   'plaza': VisitData | undefined;
 }
 

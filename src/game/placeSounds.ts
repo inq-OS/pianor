@@ -4,10 +4,12 @@
  * the piano set how loud (`ambienceGain`). Holds no rule of its own.
  */
 import { NOTE_HUSH_MS, SILENCE, ambienceGain, ambienceOf, ambientPlace, keepsPlaceSounds, type AmbienceVolume } from '../core/sound/ambience';
+import { lastPhrase, PRESSES_KEPT, type Press } from '../core/voices';
 import { musicGain, type MusicVolume } from '../core/sound/music';
+import type { Home } from '../core/sound/leadIn';
 import type { BirdNote } from '../core/sound/kiurSong';
 import type { SceneLook } from '../core/sky/sceneLook';
-import type { AmbienceSound, MusicSound } from '../io/audio';
+import type { AmbienceSound, MusicSound, Together } from '../io/audio';
 
 /** Seconds the sounds take to come back after the playing stops: slowly, so they creep in rather than jump. */
 const RETURN_S = 3;
@@ -31,6 +33,8 @@ export class PlaceSounds {
   private present: (() => readonly string[] | null) | null = null;
   /** Stops the song Kiur sings now. */
   private stopSong: () => void = () => undefined;
+  /** The keys the student pressed last, oldest first. */
+  private presses: Press[] = [];
   private hushTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(private readonly sound: AmbienceSound, private readonly options: PlaceSoundsOptions) {}
@@ -62,6 +66,11 @@ export class PlaceSounds {
     return this.quiet ? null : (this.options.music?.playingNow ?? null);
   }
 
+  /** Whether `character` is heard in the music at this moment, also one of several who play together. */
+  plays(character: string): boolean {
+    return !this.quiet && (this.options.music?.plays(character) ?? false);
+  }
+
   /** A screen opened: its place's sounds fade in, or silence on a screen without any. */
   enter(sceneKey: string): void {
     const place = ambientPlace(sceneKey);
@@ -80,11 +89,11 @@ export class PlaceSounds {
 
   /**
    * A scene tells who stands in it, each adding a voice to its music (ft_1_41.AC6): `present` is read as the music goes, null
-   * while somebody talks. Returns what the scene calls as it closes; a scene opened since keeps its own.
+   * while somebody talks, and `together` what those of the student's band play (ft_1_82 rule 17). Returns what the scene calls as it closes; a scene opened since keeps its own.
    */
-  peopled(present: () => readonly string[] | null): () => void {
+  peopled(present: () => readonly string[] | null, together?: Together): () => void {
     this.present = present;
-    this.options.music?.setPresent(present);
+    this.options.music?.setPresent(present, together);
     return () => {
       if (this.present !== present) return;
       this.present = null;
@@ -97,6 +106,16 @@ export class PlaceSounds {
     return this.options.musicVolume?.() ? this.options.music?.tuneOf(character) ?? null : null;
   }
 
+  /** A piece opens that waits for the student: the music of the place just left leads into its key (ft_1_41.AC9). */
+  leadInto(home: Home | null): void {
+    if (home && !this.quiet) this.options.music?.leadInto(home);
+  }
+
+  /** A click, a band or a demonstration begins over what leads into the piece. */
+  giveWay(): void {
+    this.options.music?.giveWay();
+  }
+
   /** A tug or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */
   setPlaying(on: boolean): void {
     if (this.playing === on) return;
@@ -105,8 +124,9 @@ export class PlaceSounds {
     this.apply(on ? AT_ONCE_S : RETURN_S);
   }
 
-  /** A note on the piano: the sounds step down at once and come back once the playing has stopped a while. */
-  noteHeard(): void {
+  /** A key pressed on the piano: the sounds step down at once and come back once the playing has stopped a while; the characters then answer the last phrase (ft_1_82 rule 15). */
+  noteHeard(press: Press): void {
+    this.presses = [...this.presses.slice(1 - PRESSES_KEPT), press];
     if (this.hushTimer !== null) clearTimeout(this.hushTimer);
     this.kiurStops();
     if (!this.hushed) {
@@ -116,6 +136,9 @@ export class PlaceSounds {
     this.hushTimer = setTimeout(() => {
       this.hushTimer = null;
       this.hushed = false;
+      const phrase = lastPhrase(this.presses);
+      this.presses = [];
+      if (phrase) this.options.music?.answer(phrase);
       this.apply(RETURN_S);
     }, NOTE_HUSH_MS);
   }

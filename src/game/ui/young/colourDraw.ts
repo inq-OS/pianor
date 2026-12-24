@@ -136,13 +136,29 @@ export function drawBead(g: Phaser.GameObjects.Graphics, bead: Bead, x: number, 
   if (bead === 'clean') drawGlint(g, x + r * 0.45, y - r * 0.45, r * 0.6);
 }
 
-/** A note's stripe (rule 16) from its bubble's middle to `end`: pale, and painted over its share `filled`, outlined in ink; nothing where the bubble hides it. */
+/** A note's stripe (rule 16) from its bubble's middle to `end`: pale, and painted over its share `filled`, outlined in ink, with a line where the paint ends; nothing where the bubble hides it. */
 export function drawStripe(g: Phaser.GameObjects.Graphics, x: number, end: number, y: number, r: number, colour: number, pale: number, filled: number): void {
   if (end <= x + r) return;
   const h = r * STRIPE_SHARE;
   g.fillStyle(pale, 1).fillRect(x, y - h / 2, end - x, h);
   if (filled > 0) g.fillStyle(colour, 1).fillRect(x, y - h / 2, (end - x) * Math.min(1, filled), h);
   g.lineStyle(Math.max(1.5, r * 0.07), YOUNG_INK.ink, 1).strokeRect(x, y - h / 2, end - x, h);
+  // where the paint ends, for a colour near its pale one (yellow)
+  const edge = x + (end - x) * filled;
+  if (filled < 1 && edge > x + r) g.lineBetween(edge, y - h / 2, edge, y + h / 2);
 }
 /** `AX-3 provisional:` a stripe's height over its bubble's radius. */
 const STRIPE_SHARE = 0.8;
+
+/** The key light's gold, and the pale track it fills. */
+const WAIT_RING = { fill: 0xe0a800, track: 0xd8cfb8, edge: 0x5a4630 } as const;
+
+/** The ring that fills while the key light waits (ft_1_61 rule 6): `share` of it, 0 to 1, clockwise from the top. */
+export function drawWaitRing(g: Phaser.GameObjects.Graphics, x: number, y: number, r: number, share: number): void {
+  // a thin dark edge on both sides, as the pale track is faint on parchment from the piano
+  g.lineStyle(r * 0.48, WAIT_RING.edge, 1).strokeCircle(x, y, r);
+  g.lineStyle(r * 0.41, WAIT_RING.track, 1).strokeCircle(x, y, r);
+  if (share <= 0) return;
+  const start = -Math.PI / 2;
+  g.lineStyle(r * 0.41, WAIT_RING.fill, 1).beginPath().arc(x, y, r, start, start + share * Math.PI * 2, false).strokePath();
+}

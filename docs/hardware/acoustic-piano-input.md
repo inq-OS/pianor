@@ -2,8 +2,8 @@
 
 The design study behind [ft_Y_25](../features/ft_Y_25-hearing-an-acoustic-piano.md). It answers one question: how does
 an acoustic piano (an upright, or a grand such as an Estonia) become a source of `NoteEvent`s, the same events the
-EZ-220 sends over MIDI today, so that the judge, the staff and the trainers need no change. Nothing here is built or
-measured on a real piano yet; numbers marked *estimate* come from physics or from vendors, not from our own tests.
+EZ-220 sends over MIDI today, so that the judge, the staff and the trainers need no change. Section 8 holds what was
+measured on recordings of a real piano; numbers marked *estimate* come from physics or from vendors, not from our own tests.
 
 ## The answer in one paragraph
 
@@ -27,21 +27,21 @@ that listen through a microphone work this way (score following).
 
 The listener still only reports what it heard. It never decides right or wrong; the judge does, from the `NoteEvent`
 (CLAUDE.md: nothing reaches into the judge, views never decide correctness). The expectation only lowers the bar for
-the awaited keys and their likely mistakes; it never invents a note without evidence in the sound (ft_Y_25.AC2).
+the awaited keys; their likely mistakes (an octave off, the key beside) are heard on the same bar as any other key. It never invents a note without evidence in the sound (ft_Y_25.AC2).
 
 ## 2. The signal chain, from string to `NoteEvent`
 
 ```
 hammer -> string -> bridge -> soundboard -> air -> mic capsule -> preamp -> ADC (48 kHz, 16-24 bit)
   -> USB audio or the laptop codec -> Windows audio engine -> Chrome (getUserMedia)
-  -> AudioWorklet (audio thread: frames, onset detector)
-  -> Worker (spectrum, key test) -> main thread: NoteEvent { midi, kind, velocity, timeMs, source: 'microphone' }
+  -> AudioWorklet (audio thread: chunks of 1024 samples)
+  -> main thread: bands, detector, strikes (src/core/listen) -> NoteEvent { midi, kind, velocity, timeMs, source: 'microphone' }
 ```
 
 In embedded terms: the **AudioWorklet** is the browser's audio callback, like a DMA-complete interrupt on a dedicated
-real-time thread that hands over 128 samples (2.7 ms at 48 kHz) at a time; it must never block. The **Worker** is a
-separate thread (a lower-priority task) that does the heavier maths and posts results back. The game's main thread is
-the main loop.
+real-time thread that hands over 128 samples (2.7 ms at 48 kHz) at a time; it must never block. The game's main thread is
+the main loop; the listener takes about 15% of it (1.7 ms of every 11 on the machine of section 8). A **Worker**, a separate
+thread like a lower-priority task, is where it moves if a slow laptop drops pictures while listening.
 
 ### 2.1 Settings the browser must not apply
 
@@ -55,42 +55,26 @@ Waves MaxxVoice and similar "voice clarity" or "beamforming"). The browser canno
 interface usually has none. The calibration page (ft_Y_25 rule 5) shows a level meter and a tone test so a bad chain is
 seen before play, not blamed on the student.
 
-### 2.2 Onset: when was the key struck
+### 2.2 Which keys, and when
 
-A struck string gives a sharp rise in energy across many frequencies. The detector takes the spectrum every 256
-samples (5.3 ms hop, 1024-sample frame), sums the positive change of the log magnitudes over all bins (spectral flux,
-with a small maximum filter across frequency so that a slowly gliding partial does not count), and fires when the flux
-passes an adaptive threshold above the measured noise floor. The onset time is good to about one hop; the fixed
-latency of the input chain is measured once and subtracted (2.4). The `NoteEvent.timeMs` is this corrected onset time,
-not the time the decision was made, exactly as the MIDI path uses the event's own timestamp
-([performance.md](../architecture/performance.md)).
+The first listener looked for a sudden rise across the spectrum, then explained the new sound key by key with a comb of
+partials. On synthetic tones it was right; on a real piano it was not (section 8): the action thumps 20 to 60 ms before the
+hammer meets the string, the thump was taken for the strike, and keys were read out of its noise.
 
-### 2.3 Pitch: which keys
+Now the sound is gathered every 512 samples (11 ms) from a 4096-sample frame into bands a third of a half step wide on a
+log scale. There the partials of every key lie at the same distances from it, so one small detector serves all 88 keys. It
+looks at the sound now and 32, 64 and 107 ms earlier, first at one key's own partials, then at what the keys within an octave
+either side show, and gives a chance that the key was struck 15 to 150 ms ago. It learned from recordings with thumps, clicks,
+voices, room echo and noise mixed in what is a key and what is not. In embedded terms it is a fixed filter bank and a table
+of about 4,500 coefficients; it learns nothing while it runs.
 
-After an onset the worker takes 46 to 93 ms of sound (a 2048 to 4096-sample window; longer for the bass) and compares
-the **increase** in the spectrum since just before the onset with a template per candidate key. The increase matters:
-notes still ringing (held, or under the pedal) are in the total spectrum but did not just start.
+A key's chance over a half opens a wait of three looks (32 ms), then every key that is sure enough is sent, an awaited one on
+less. The strike's time is where the sound, in short frames, rose most just before: the thump is far weaker than the
+string, so it does not move it. The traps it must know, and does better or worse (section 8):
 
-A piano template is a comb of partials, not a pure harmonic series. Piano strings are stiff, so partial *n* of a key
-with fundamental *f0* sits at `n * f0 * sqrt(1 + B * n^2)`, with the inharmonicity *B* from about 0.0001 in the middle
-to over 0.001 at the top and in the short bass strings (*estimate*, from the piano acoustics literature). A plain
-harmonic comb drifts off the real partials by the tenth partial; a fitted *B* keeps them aligned.
-
-Frequency resolution is not the problem for pitch: a semitone is 6% apart, and from the third partial upwards the
-partials of neighbouring keys are many bins apart even in a 46 ms window. The real traps are:
-
-- **Octaves.** Every partial of C4 is also an even partial of C3. The test for "C3 instead of C4" is the odd partials
-  of C3 (C3 itself, G4, E5...): present means C3. The test for "C5 instead of C4" is the missing odd partials of C4.
-- **Weak bass fundamentals.** Below about A1 the fundamental is weaker than its partials; the template carries the
-  whole comb, so the key is found by its partials.
-- **Undamped strings.** The top octave and a half of a piano has no dampers and resonates with everything; with the
-  sustain pedal down, all strings do. Sympathetic resonance rises slowly, without an onset, so it fails the "increase at
-  an onset" test.
-
-Each candidate gets a salience (how much of the new energy its comb explains); the awaited keys and their likely
-mistakes are tested first, then a full 88-key fit (non-negative least squares over the templates) catches anything else.
-Keys above a threshold become note-ons. The thresholds are `AX-3 provisional` and are tuned on recordings (ft_Y_25 plan
-slice 0).
+- **Octaves and twelfths.** Every partial of C4 is also a partial of C3.
+- **Weak bass fundamentals.** Below about A1 the key is found by its upper partials only.
+- **Undamped strings.** The top octave and a half has no dampers and rings with everything; with the pedal down all strings do.
 
 ### 2.4 Latency and the judge's windows
 
@@ -98,10 +82,9 @@ slice 0).
 |---|---|
 | Sound from the piano to a mic 1 m away | 3 ms |
 | ADC, USB, Windows audio engine, browser input | 10 to 40 ms (measured once, then subtracted) |
-| Onset detector (one hop plus its look-ahead) | 10 to 15 ms |
-| Pitch window after the onset | 46 ms (middle and treble) to about 100 ms (deep bass) |
-| **Decision reaches the judge** | **about 70 to 150 ms after the strike** |
-| **Error of the timestamp the judge scores** | **about 5 to 10 ms**, once the fixed latency is calibrated |
+| Detector and its wait | middle 62 to 99 ms, the slowest few 200 to 330 (*measured*, section 8) |
+| **Decision reaches the judge** | **about 80 to 120 ms after the strike, seldom up to 350** |
+| **Error of the timestamp the judge scores** | **within about 20 ms for most notes, up to 50 for some soft ones** (*measured*), once the fixed latency is calibrated |
 
 The judge's windows ([timing.ts](../../src/core/judge/timing.ts)): perfect within 60 ms, good within 150 ms, a note's
 window 400 ms either side (cut to half the gap to its neighbours at speed), and notes within 300 ms count as one chord.
@@ -110,7 +93,7 @@ two places:
 
 1. **Tempo mode closes windows on the clock** (`advance(now)` every frame). A note arriving 120 ms after its onset could
    find its window already closed and be judged missed. With the listener, the screen advances the judge to
-   `now - lag` (the listener's reported decision delay, about 150 ms), so a window closes only once every event that
+   `now - lag` (the listener's reported decision delay, about 175 ms, and the measured latency), so a window closes only once every event that
    could fall in it has arrived (ft_Y_25.AC4). The playhead still moves in real time; the mark under a note appears a
    tenth of a second later than with MIDI.
 2. **Feel.** In Wait mode the staff moves on about 0.1 s after the key instead of at once. Noticeable, not disturbing
@@ -119,9 +102,9 @@ two places:
 Fast passages: sixteenths at 120 per minute are 125 ms apart, longer than the pitch window, so beginner and lower
 intermediate tempos work; dense fast runs and trills in the bass will be missed now and then.
 
-The input latency is measured, not guessed: the game plays a click through the speakers and the microphone hears it.
-The round trip minus the browser's reported output latency is the input latency. With headphones (no click reaches the
-mic) the student taps a key with eight clicks and the median is taken.
+The latency is measured, not guessed: the microphone hears the metronome's own clicks, and the round trip is what is taken off
+every key (a student who plays on the click they hear is late by the same way out and in). With headphones no click reaches
+the microphone, and the game goes by the delays the browser reports; tapping a key with eight clicks would be surer (not built).
 
 ### 2.5 Releases and holds
 
@@ -141,8 +124,7 @@ With a microphone the game hears itself. Rules (ft_Y_25 rule 6):
 - The game's piano voice is silent for the student's own keys (the real piano sounds).
 - A phrase the game plays (a character's phrase in a tug, a demo, the pitch trainer's question) is turn-taking: the
   listener ignores onsets while the game is sounding notes, plus a short tail for the room's echo.
-- The metronome's click is a broadband onset: onsets within a few ms of a scheduled click are dropped unless a key's
-  comb is found in them.
+- The metronome's click is no key to the detector: clicks were mixed into what it learned from.
 - Place sounds and music (ft_1_40, ft_1_41) are broadband noise to the listener; they are turned down while it listens.
 - Accompaniment under the student's own notes needs headphones; without them the listener masks the accompaniment's
   pitches, which fails when the student must play the same pitch.
@@ -275,10 +257,9 @@ sensing on acoustic pianos (NIME 2013) is the classic reference.
 
 ## 7. Where it sits in the code
 
-- The rules of listening are pure maths and go in src/core/listen (new) (frames, onset, templates, the key test,
-  calibration sums), unit-tested in Node on rendered sound: the sampled piano the game already ships renders any chord
-  offline as a test signal (labelled `synthetic`), and recordings of a real piano become fixtures later.
-- src/io/audio/mic (new) holds the browser part: `getUserMedia`, the AudioWorklet, the Worker, and `MicrophoneKeyboard`, which
+- The rules of listening are pure maths in `src/core/listen` (bands, detector, strikes and releases), unit-tested in Node
+  on `synthetic` sound; recordings of a real piano are measured with `tools/listen/measure-cli.ts` and stay out of the repo.
+- `src/io/audio/mic` holds the browser part: `getUserMedia`, the AudioWorklet, and `MicrophoneKeyboard`, which
   implements `KeyboardInput` and emits `NoteEvent`s with `source: 'microphone'`. `createInputs` adds it when the admin
   page's keyboard is `acoustic` (the choice exists already, d337).
 - Two small widenings of the seam in [futureproofing.md](../futureproofing.md) (a ledger entry when built): a
@@ -286,13 +267,42 @@ sensing on acoustic pianos (NIME 2013) is the classic reference.
   input may take the awaited keys, fed by the screen from the judge's play state in the same place the key-light hint is
   fed. Both are optional, so MIDI inputs stay as they are.
 - **Separate program or not** ([performance.md](../architecture/performance.md), what runs as a separate program):
-  listening is live play, not work on files, so it stays in the game. The detector of section 2 is small (a few kB, no
-  model file). A neural model for free playing (the last row of section 6) is the heavy part; if it comes, it is loaded
+  listening is live play, not work on files, so it stays in the game. The detector of section 2 is small (20 KB). A neural model for free playing (the last row of section 6) is the heavy part; if it comes, it is loaded
   only from the game's own local server, as the audio import's model is.
 - A native helper that listens and sends MIDI (a C++ program feeding a virtual MIDI port) was considered and is not
   the plan: Windows needs a third-party loopback driver for that, or the new Windows MIDI Services loopback, which older
   MIDI programming interfaces do not show, and it would be a second program to start beside the game. A hardware strip
   is that same idea done properly.
+
+## 8. Measured on recordings of a real upright
+
+The MAPS set holds a Yamaha player upright recorded near and from across the room, with every key struck known. The listener
+ran over it offline, as in the game (chunks of 1024 samples at 48 kHz, the right keys awaited). The piano was never used to
+train the detector or to choose its thresholds; the share that picks the first peak of a rise (`RISE`) is the one number tried
+on it. "Clean" is a strike heard with all its keys and no other. Both listeners heard the same recordings.
+
+| What was played | Old listener, clean | New listener, clean | Keys found, old | Keys found, new |
+|---|---|---|---|---|
+| Single notes C2 to C7, soft to loud (366) | 33 to 66% | 93 to 98% | 90% | 365 of 366 |
+| Single notes below C2 and above C7 (162) | 7 to 26% | 70 to 78% | 66% | 82% |
+| Scales over all 88 keys, up to 10 notes a second (1,056) | 37 to 40% | 86 to 88% | 61% | 90% |
+| Chords of two to five keys (270) | 9 to 29% | 58 to 73% | 77% | 86% |
+
+- **The same key again:** 137 of 144 repeats heard when 200 ms or more apart, about half between 100 and 200 ms, few below.
+- **A strike's time** is off by at most 18 ms in the middle of every set; one in twenty soft notes is up to 50 ms off, and one
+  in twenty of the fast scales up to 77 ms.
+- **A key reaches the game** 62 to 81 ms after its true strike in the middle for single notes, 88 to 99 ms for chords; the slowest few
+  come 200 to 330 ms after it.
+- **What it gets wrong now** is mostly a key left out of a chord. A key heard again while it only rings on, or as its damper
+  falls, happens about once in 15 notes left ringing for seconds.
+- **Awaiting helps chords and costs trust:** with no key awaited 31 to 40% of the chords are clean. The lower bar also lets an
+  awaited key that was not struck pass now and then; on the piano used for the thresholds, awaiting a third, a fourth and a
+  fifth above every struck key as well took clean strikes from 65 to 60%.
+- **Not measured:** a laptop's own microphone, a grand, an old or badly tuned piano, talking in the room, the metronome's click
+  from the same laptop (only made up in a test), and any piano in the room with the game. NEEDS-HUMAN: ft_Y_25.AC7.
+
+Again: `npx tsx tools/listen/measure-cli.ts <folder>` with the set's `.wav` and `.txt` files side by side
+(https://zenodo.org/records/18160555, CC BY-NC-SA: for measuring only, never in the repo and never for training).
 
 ## Sources
 

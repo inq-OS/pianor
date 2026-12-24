@@ -125,7 +125,7 @@ export class AdminScene extends AdminAskScene {
             .catch(() => restartScene(this, { status: t('admin.failed') }));
         },
       },
-      // the keyboard this computer plays (ft_Y_06 rule 8): EZ-220, or an acoustic piano, where no screen mentions key lighting
+      // the keyboard this computer plays (ft_Y_06 rule 8): one on the USB cable, or an acoustic piano, where no screen mentions key lighting
       {
         label: t(KEYBOARD_LABELS[keyboard]), icon: ICONS.freePlay,
         onClick: () => {
@@ -194,6 +194,8 @@ export class AdminScene extends AdminAskScene {
       { label: t('adminPages.system'), icon: ICONS.settings, iconOnly: true, tooltip: t('adminPages.system'), onClick: () => this.open('system.html', '_blank') },
       // the generator workbench (ft_1_69): ask the phrase generator, listen and mark; a die on the strip, as the page's rows are full
       { label: t('bench.title'), icon: ICONS.dice, iconOnly: true, tooltip: t('bench.title'), onClick: () => startScene(this, 'generatorBench') },
+      // teach the game the piano attached by USB (ft_1_89): its keys, lights and sound; on the strip for the same reason
+      { label: t('pianoSetup.title'), icon: ICONS.freePlay, iconOnly: true, tooltip: t('pianoSetup.title'), onClick: () => startScene(this, 'pianoSetup', { from: 'admin' }) },
     ];
   }
 }

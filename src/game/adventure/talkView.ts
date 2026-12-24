@@ -4,18 +4,27 @@ import type { StringKey } from '../../core/contracts';
 import type { Conversation, Effect } from '../../core/dialogue/conversation';
 import type { Outcome, TalkFacts, TalkStep } from '../../core/dialogue/talk';
 import { chooseInTalk, openTalk, pressInTalk, type TalkFlow } from '../../core/dialogue/talkFlow';
-import { choiceLayout, lineSpot, studentHead, type LineArea, type Point } from '../../core/layout/talk';
+import type { Rect } from '../../core/layout/rect';
+import { choiceLayout, lineSpot, studentHead, TALK, type LineArea, type Point } from '../../core/layout/talk';
 import { choiceNote, choiceRows, choiceWords, spokenLine, spokenPages, talkBoard, talkColour } from '../ui/pixel/talkArt';
 import { PixelImage } from '../ui/pixel/PixelObjects';
+import { NAV_TAG_SMALL } from '../ui/sharp/pianoNavShapes';
+import type { PianoTarget } from '../ui/piano/PianoNavigator';
 import { lineText } from './sceneScript';
 import { LINE_HEIGHT } from '../ui/pixel/font';
-import { BOARD_ROWS } from '../../core/layout/frame';
+import { ART_DETAIL, BOARD_ROWS } from '../../core/layout/frame';
+import type { Bitmap } from '../ui/pixel/bitmap';
+
+/** Between the card and the line beside it, or the edge of the picture. */
+const CARD_GAP = 6;
 
 /** Where the conversation is drawn: the main area's size (the choices' board along its foot) and the speaker's head. */
 export interface TalkPlace {
   readonly area: LineArea;
   /** The character's head, in art pixels of the main area. */
   readonly head: Point;
+  /** What it speaks of as a picture, in fine pixels, shown while the talk is open. */
+  readonly card?: Bitmap;
 }
 
 export interface TalkHandlers {
@@ -44,6 +53,10 @@ export class TalkView {
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   /** While choosing: for each choice, show it lit (true) or dim. */
   private lights: ((on: boolean) => void)[] = [];
+  /** Where the line, or each choice, stands now, in art pixels of the main area. */
+  private places: PianoTarget['rect'][] = [];
+  /** The board of the choices while it is up: its top, and where the note of each choice for the piano's keys stands. */
+  private board: { readonly top: number; readonly tagX: readonly number[] } | null = null;
 
   private constructor(
     private readonly scene: Phaser.Scene,
@@ -73,7 +86,7 @@ export class TalkView {
   }
 
   /** The index of the shown choice that leads to a node starting `outcome` by the fewest further choices (the self-playing demo); -1 when none does. */
-  choiceTo(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember'): number {
+  choiceTo(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' | 'trade'): number {
     const f = this.flow;
     if (!f || f.showing !== 'choices') return -1;
     // a node with a condition may pass on to its `next` (the exchange to the tug), so both are looked at
@@ -138,9 +151,25 @@ export class TalkView {
     return true;
   }
 
+  /** The top of the choices' board while it is up, else null: the signs of the piano's end keys stand over it (ft_1_90). */
+  get boardTop(): number | null {
+    return this.board?.top ?? null;
+  }
+
+  /** What the piano's keys press (ft_1_90): each choice shown, or the line, which goes on. */
+  pianoTargets(): PianoTarget[] {
+    const f = this.flow;
+    if (!f) return [];
+    return this.places.map((rect, i) => f.showing === 'choices'
+      ? { name: `${f.step.node}:${i}`, rect, smallTagAt: { x: this.board?.tagX[i] ?? 0, y: rect.y + rect.height / 2 }, press: () => this.choose(i), point: (on) => { if (on) this.light(i); } }
+      : { name: `${f.step.node}:${f.showing}:${f.page}`, rect, press: () => this.press(), point: () => undefined });
+  }
+
   /** Remove what the talk drew (the scene is drawn again, or the talk ended). */
   clear(): void {
     this.lights = [];
+    this.places = [];
+    this.board = null;
     this.objects.forEach((o) => o.destroy());
     this.objects.length = 0;
   }
@@ -199,6 +228,19 @@ export class TalkView {
     const head = student ? studentHead(area) : this.place.head;
     const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area });
     this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('talkLine'));
+    this.places = [{ x: spot.x, y: spot.y, width: words.width, height: words.height }];
+    if (!student) this.drawCard({ ...spot, w: words.width, h: words.height });
+  }
+
+  /** The card stands beside the line that speaks of it, on the side with more room; without a line, or with no room there, over the choices, on the side the character does not stand on. */
+  private drawCard(line?: Rect): void {
+    const { area, head, card } = this.place;
+    if (!card) return;
+    const w = card.width / ART_DETAIL, h = card.height / ART_DETAIL, after = line ? area.w - line.x - line.w : 0;
+    const beside = line && Math.max(line.x, after) >= w + 2 * CARD_GAP
+      ? { x: line.x > after ? line.x - w - CARD_GAP : line.x + line.w + CARD_GAP, y: Math.max((area.corners?.rows ?? 0) + 1, Math.round(line.y + (line.h - h) / 2)) } : null;
+    const { x, y } = beside ?? { x: head.x > area.w / 2 ? CARD_GAP : area.w - w - CARD_GAP, y: area.h - BOARD_ROWS - h - CARD_GAP };
+    this.add(new PixelImage(this.scene, x, y, card).setScale(1 / ART_DETAIL).setName('talkCard'));
   }
 
   private drawChoices(f: TalkFlow): void {
@@ -206,9 +248,14 @@ export class TalkView {
     const top = area.h - BOARD_ROWS;
     const width = area.w;
     this.add(new PixelImage(this.scene, 0, top, talkBoard(width)).setName('talkBoard'));
+    this.drawCard();
     const texts = f.step.choices.map((c) => lineText(c.text));
     const { textWidth } = choiceLayout({ rows: texts.map(() => 1), lineHeight: LINE_HEIGHT, width });
     const { choices } = choiceLayout({ rows: texts.map((s) => choiceRows(s, textWidth)), lineHeight: LINE_HEIGHT, width });
+    this.places = choices.map(({ hit }) => ({ x: hit.x, y: top + hit.y, width: hit.w, height: hit.h }));
+    // the note of the piano's keys stands right after the words (ft_1_90), over their end when they fill the line
+    const tagAt = (i: number) => Math.min(choices[i]!.text.x + choiceWords(texts[i]!, textWidth, false).width + 4 + NAV_TAG_SMALL.w / 2, width - TALK.choiceLeft / 2 - NAV_TAG_SMALL.w / 2);
+    this.board = { top, tagX: choices.map((_, i) => tagAt(i)) };
     // each choice is drawn dim and lit once; lighting one only shows the other picture, so the pointer's zones stay put
     this.lights = choices.map((spot, i) => {
       const looks = [false, true].map((lit) => [

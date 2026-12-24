@@ -10,7 +10,7 @@ import { storedDaySchema } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { WorldState } from '../island/worldState';
 import { formatIssues } from '../issues';
-import { JOBS } from '../band/tune';
+import { JOBS, TUNE_KINDS } from '../band/tune';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
@@ -234,8 +234,12 @@ const worldStateSchema = z.object({
   // ft_1_83: added without a version step (d069.3)
   band: z.object({
     musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
-    evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
-    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional() }).exactOptional(),
+    evenings: z.record(z.string().min(1), z.object({
+      on: day, playedOn: day.exactOptional(),
+      // added without a version step (d069.3); absent, the host asked for its own tune
+      wish: z.object({ kind: z.enum(TUNE_KINDS), with: z.string().min(1).exactOptional() }).exactOptional(), full: z.literal(true).exactOptional(), heardOn: day.exactOptional(),
+    })).exactOptional(),
+    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional(), rests: z.partialRecord(z.enum(JOBS), z.array(z.int().min(0))).exactOptional() }).exactOptional(),
   }).exactOptional(),
 });
 
@@ -320,6 +324,8 @@ const curriculumSchema = z.object({
     steady: z.literal(false).exactOptional(),
     // ft_1_61 rule 18: absent, the songs are for the right hand
     hand: z.literal('left').exactOptional(),
+    // ft_1_61 rule 19: absent, one note at a time
+    pairs: z.literal(true).exactOptional(),
     // ft_1_61 rule 17: absent, the colours fade as each note is learned
     fades: z.literal(false).exactOptional(),
   }).exactOptional(),

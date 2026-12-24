@@ -6,6 +6,7 @@ import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
+import { strikeBegun } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
@@ -161,10 +162,10 @@ export class TestScene extends PixelScene {
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
-    if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong, now.item.chords);
+    if (now.item.read) return drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
     const given = now.item.shown.length;
     drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-    this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }));
+    this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }));
   }
 
   /** The first tries over the items, big in the middle, with a tick on the gate when it passes (d312: no words). */
@@ -190,6 +191,7 @@ export class TestScene extends PixelScene {
 
   private drawDots(dots: readonly TestDot[]): void {
     const right = this.px.width - 24;
+    this.takeTop(right - dots.length * 9, dots.length * 9);
     dots.forEach((dot, i) => {
       const { mark, colour } = DOT[dot];
       this.label(right - (dots.length - i) * 9, LINE_Y, mark, colour).setName(`testDot${i}`);

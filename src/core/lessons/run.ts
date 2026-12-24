@@ -19,8 +19,8 @@ import { skillOfTopic } from '../progression/skillLevels';
 import { standingMarks, lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
 import { rhythmItems, strikes } from './rhythm';
-import { asWritten, strikeLeft, strikesOf, takeKey } from './strikes';
-import type { PitfallReason, StaffWriting } from './parts';
+import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
+import { type PitfallReason, type StaffWriting, wrongArcs, wrongChange } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -51,9 +51,12 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
     if (own) {
-      const { rhythm, ...writing } = writingOf(own);
-      // a rhythm that does not strike the staff's notes gives way to them, as names do
-      staff = { notes: [...own.notes], marks: standingMarks(own), ...writing, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+      const { rhythm, ties, slurs, change, ...writing } = writingOf(own);
+      // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs and a new key that are not over them
+      const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
+      const moved = change && wrongChange(own.notes.length, own) === null ? { change } : {};
+      // the marks go by the signs that are left
+      staff = { notes: [...own.notes], marks: standingMarks({ ...writing, ...arcs, ...moved, notes: own.notes, marks: own.marks }), ...writing, ...arcs, ...moved, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
     }
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
@@ -70,9 +73,9 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
 
 /** A step's staff as an item: its notes played as they are written. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths, fingers, chords } = staff;
+  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change } = staff;
   const written = spellingsOf(notes, names);
-  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
+  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
@@ -86,13 +89,16 @@ export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]):
   const notes = staffs.flatMap((s) => s.notes);
   const written = staffs.flatMap((s) => spellingsOf(s.notes, s.names) ?? s.notes.map((midi) => midiToSpelling(midi)));
   const chords = staffs.flatMap((s) => strikesOf(s.notes.length, s.chords).map((strike) => strike.length));
+  const from = staffs.map((_, i) => staffs.slice(0, i).reduce((sum, s) => sum + s.notes.length, 0));
+  const ties = staffs.flatMap((s, i) => (s.ties ?? []).map((at) => from[i]! + at));
+  const slurs = staffs.flatMap((s, i) => (s.slurs ?? []).map(([a, b]) => [from[i]! + a, from[i]! + b] as const));
   const fifths = staffs[0]?.fifths;
-  return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords, ...(fifths === undefined ? {} : { fifths }) };
+  return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, chords, ...(ties.length > 0 ? { ties } : {}), ...(slurs.length > 0 ? { slurs } : {}), ...(fifths === undefined ? {} : { fifths }) };
 }
 
 /** Whether the asked item begins with the note it shows (a scale's tonic, not a chord's root) and that is still to be played: the cursor waits on it. */
 export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords'> & { played: number }): boolean {
-  return item.played === 0 && !item.chords && item.answer[0] === item.shown[0];
+  return item.played === 0 && startsShown(item);
 }
 
 export const LESSON_RULES = {
@@ -336,6 +342,12 @@ export class LessonRun {
     return key === undefined ? null : { key, id: `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
   }
 
+  /** Whether a scale is asked up and down, whose steps are more than the card's one. */
+  private bothWays(): boolean {
+    const items = this.playing()?.task?.items;
+    return items?.kind === 'minorScale' && items.form === 'melodic';
+  }
+
   press(event: NoteEvent): LessonPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const item = this.items[this.itemIndex];
@@ -348,7 +360,7 @@ export class LessonRun {
       const { reason } = classifyWrongNote(event.midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
       // the card shows a step, so it comes back only where steps are what is asked
       const kind = this.itemsKind();
-      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || kind === 'minorScale') && reason === this.pitfallReason };
+      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || (kind === 'minorScale' && !this.bothWays())) && reason === this.pitfallReason };
     }
     this.items[this.itemIndex] = taken;
     this.played += 1;
@@ -369,7 +381,8 @@ export class LessonRun {
       return { verdict: 'missed' };
     }
     this.played = item.answer.length;
-    const name = item.rhythm.lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`).join('-');
+    const { lengths, meter, pickup, clicked } = item.rhythm;
+    const name = [...(meter === undefined ? [] : [meter.den === 4 ? `${meter.num}b` : `${meter.num}b${meter.den}`]), ...(pickup === undefined ? [] : [`p${pickup}`]), ...lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`), ...(clicked === undefined ? [] : [`c${clicked}`])].join('-');
     this.earned += this.pay(`lesson:${this.lesson.id}:${name}`, { notes: item.answer, ms, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
@@ -379,7 +392,7 @@ export class LessonRun {
     return this.items[this.itemIndex]?.rhythm ? `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.wrongOnItem}` : null;
   }
 
-  /** Whether the beats' numbers help under a bar: while it is taught, and in Try as the light on the keys does, first always and then after a miss. */
+  /** Whether the beats' numbers help under a bar, and a cadence's chords after its name: while it is taught, and in Try as the light on the keys does, first always and then after a miss. */
   numbered(): boolean {
     const step = this.step();
     if (step === 'show' || step === 'copy' || step === 'pitfall') return true;

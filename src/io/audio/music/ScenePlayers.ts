@@ -95,6 +95,17 @@ export class ScenePlayers {
     return this.hushed ? null : (this.figures.find((f) => f.from <= now && now < f.until)?.character ?? null);
   }
 
+  /** Whether `character` is heard now, alone or with others. */
+  sounds(character: string): boolean {
+    const now = this.context.currentTime;
+    return !this.hushed && this.figures.some((f) => f.character === character && f.from <= now && now < f.until);
+  }
+
+  /** Whether a figure sounds now or is still to come. */
+  get busy(): boolean {
+    return this.figures.some((f) => f.until > this.context.currentTime);
+  }
+
   get silent(): boolean {
     return this.hushed;
   }

@@ -1,28 +1,44 @@
 import type Phaser from 'phaser';
 import { startScene } from './scenes';
+import type { Rests } from '../core/band/rounds';
 import type { Seats } from '../core/band/seats';
 import type { SongData } from './SongScene';
+import type { KeriScreen } from './visit/islandVisit';
 
 /** A part of a tune played with the student's band (ft_1_83, slice 2): the tune, and who plays the other parts. */
 export interface BandReturn {
   readonly bandTune: string;
   readonly seats: Seats;
+  /** The rounds in which a job rests; none left out. */
+  readonly rests?: Rests;
   /** The student sent the musicians out on the practice screen; kept with the way back, so it holds through its details and results. */
   readonly out?: boolean;
+  /** Whose evening the band's page was open for (`BandData.host`). */
+  readonly host?: string;
+}
+
+/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18): the place, and the book's pages it lay open at. */
+export interface PlaceReturn {
+  readonly place: KeriScreen;
+  readonly book: number;
 }
 
 /**
  * Where a play started from the songs list or a song page goes back to (ft_1_36): the songs list, or the song page it
- * came from, or the page of the student's band. A play with none goes back to the piece book.
+ * came from, or the page of the student's band, or the place on Keri. A play with none goes back to the piece book.
  */
-export type SongReturn = SongData | 'songs' | BandReturn;
+export type SongReturn = SongData | 'songs' | BandReturn | PlaceReturn;
 
 /** The band a play belongs to; null for any other play. */
 export const bandOf = (from: SongReturn | undefined): BandReturn | null => (typeof from === 'object' && 'bandTune' in from ? from : null);
 
+/** The place on Keri whose phrase book a play was opened from; null for any other play. */
+export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
+
 export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): void {
   if (to === undefined) startScene(scene, 'menu');
   else if (to === 'songs') startScene(scene, 'songs');
-  else if ('bandTune' in to) startScene(scene, 'band', { tune: to.bandTune });
+  else if ('bandTune' in to) startScene(scene, 'band', { tune: to.bandTune, ...(to.host === undefined ? {} : { host: to.host }) });
+  else if ('place' in to) startScene(scene, to.place, { book: to.book });
   else startScene(scene, 'song', to);
 }

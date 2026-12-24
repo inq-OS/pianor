@@ -1,4 +1,4 @@
-// Covers ft_1_62.AC5, ft_1_68.AC1, ft_1_67.AC6 (the pins' places).
+// Covers ft_1_62.AC5, ft_1_62.AC12, ft_1_62.AC14, ft_1_68.AC1, ft_1_67.AC6 (the pins' places).
 import { describe, expect, it } from 'vitest';
 import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
 import type { Rect } from './rect';
@@ -96,13 +96,14 @@ describe('the map pulled out (ft_1_62 rule 6)', () => {
 });
 
 describe('a gate\'s bars as pips (ft_1_62 rule 4)', () => {
-  it('draws one dot per bar, the done ones filled, eight to a row, centred; a long piece keeps its number', () => {
+  it('draws one dot per bar, the done ones filled, in one row, centred; a long piece keeps its number', () => {
     const four = barPips(3, 4, { x: 0, y: 10, w: 40 })!;
     expect(four.map((p) => p.filled)).toEqual([true, true, true, false]);
     expect(four.every((p) => p.cy === four[0]!.cy)).toBe(true);
     expect((four[0]!.cx + four[3]!.cx) / 2).toBe(20);
     const twelve = barPips(0, 12, { x: 0, y: 10, w: 40 })!;
-    expect(new Set(twelve.map((p) => p.cy)).size).toBe(2);
+    expect(new Set(twelve.map((p) => p.cy)).size).toBe(1);
+    expect(twelve.every((p, i) => i === 0 || p.cx - p.r >= twelve[i - 1]!.cx + p.r)).toBe(true);
     expect(twelve.every((p) => p.cx - p.r >= 0 && p.cx + p.r <= 40)).toBe(true);
     expect(barPips(1, MAX_BAR_PIPS + 1, { x: 0, y: 0, w: 40 })).toBeNull();
   });
@@ -147,6 +148,35 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
         expect(seen.x).toBeLessThan(SCREEN.w - MAP.gate);
         if (i > 0) expect(overlap(gate, m.gates[i - 1]!.gate)).toBe(false);
       });
+    }
+  });
+
+  it('ft_1_62.AC12 under every stage its name, its bars and one number more end on the screen, also with the settings bar shown', () => {
+    for (const screen of [SCREEN, { w: 320, h: 166 }, { w: 400, h: 225 }]) {
+      const paper = roomMapPaper(screen), table = tableOf(paper);
+      const { gates } = roomMapLayout(paper, 4, 0, screen.w);
+      for (const { under } of gates) {
+        const at = onTable(table, under.x + under.w / 2, under.y);
+        // a line of the sharp text is 11 cells, 9 of them letters; the bars' row with its gaps takes 7
+        const size = ROOM_MAP.words.scale * at.scale;
+        expect(at.y + (11 + 9) * size + 7).toBeLessThanOrEqual(screen.h);
+      }
+    }
+  });
+
+  it('ft_1_62.AC14 the days practised stand on the screen, also with the settings bar shown, clear of the stages, their side quests and the legend', () => {
+    for (const screen of [SCREEN, { w: 320, h: 166 }, { w: 400, h: 225 }]) {
+      const paper = roomMapPaper(screen), table = tableOf(paper);
+      const { days, gates, legend } = roomMapLayout(paper, 4, 0, screen.w);
+      const taken = [legend!.box, ...gates.flatMap((g, i) => [g.gate, g.under, ...Object.values(questPlace(g, i % 2 === 0, 0))])];
+      for (const box of [days!.leaf, days!.count]) {
+        for (const other of taken) expect(overlap(box, other)).toBe(false);
+        const foot = onTable(table, box.x + box.w, box.y + box.h);
+        expect(foot.x).toBeLessThanOrEqual(screen.w);
+        // the number stands upright from its line: 9 cells of letters
+        expect(onTable(table, box.x, box.y).y + 9 * foot.scale).toBeLessThanOrEqual(screen.h);
+        expect(foot.y).toBeLessThanOrEqual(screen.h);
+      }
     }
   });
 

@@ -2,7 +2,7 @@
  * `WorldState` (ft_1_25; the `world` save document; contract A.8): what happened in a player's world. Anything that
  * can be derived from the practice log is derived, not stored (d092). Only the types are here.
  */
-import type { Job } from '../band/tune';
+import type { Job, TuneKind } from '../band/tune';
 import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
 
 export interface WorldState {
@@ -34,10 +34,23 @@ export interface WorldState {
  */
 export interface BandState {
   readonly musicians: Readonly<Record<CharacterId, { readonly rounds?: number; readonly provenOn?: DayString; readonly joinedOn?: DayString; readonly job?: Job }>>;
-  /** The evening each musician asked the student to (ft_1_83, "Events"): the day agreed, and the day it was played. */
-  readonly evenings?: Readonly<Record<CharacterId, { readonly on: DayString; readonly playedOn?: DayString }>>;
-  /** The band in the student's room as it was left: the tune, who does which job (`band/seats.ts`, `student` for the student), and whether the student's part is the fuller one. */
-  readonly room?: { readonly tune: string; readonly seats: Readonly<Partial<Record<Job, string>>>; readonly full?: true };
+  /** The evening each musician last asked the student to (ft_1_83, "Events"), see `EveningRecord`. */
+  readonly evenings?: Readonly<Record<CharacterId, EveningRecord>>;
+  /** The band in the student's room as it was left: the tune, who does which job (`band/seats.ts`, `student` for the student), whether the student's part is the fuller one, and the rounds in which a job rests (`band/rounds.ts`). */
+  readonly room?: { readonly tune: string; readonly seats: Readonly<Partial<Record<Job, string>>>; readonly full?: true; readonly rests?: Readonly<Partial<Record<Job, readonly number[]>>> };
+}
+/** An evening asked for: the day agreed, what its host wished to hear (`band/wishes.ts`; none where it asked for its own tune), the day it was played, whether every wish came true, and the first day this host ever heard the band to the end, where that was an evening before this one. */
+export interface EveningRecord {
+  readonly on: DayString;
+  readonly wish?: Wish;
+  readonly playedOn?: DayString;
+  readonly full?: true;
+  readonly heardOn?: DayString;
+}
+/** What a host would like: a kind of tune and, where the band has seats for it, a musician by its instrument. */
+export interface Wish {
+  readonly kind: TuneKind;
+  readonly with?: CharacterId;
 }
 export interface PairDays {
   readonly heardOn: DayString;

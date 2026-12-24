@@ -448,6 +448,10 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'glass-bead': glassBead,
   'brass-button': brassButton,
   'pearl-button': pearlButton,
+  'pencil-stub': pencilStub,
+  'blue-eggshell': blueEggshell,
+  rosin,
+  'lamp-prism': lampPrism,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -466,6 +470,56 @@ function glassBead(): Bitmap {
 function pearlButton(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 21 }, { x: 12, y: 12 }, C.orangeDark, (u, v) => (Math.hypot(u, v) > 0.8 ? (u + v < -0.3 ? C.goldLight : C.gold) : u + v < -0.75 ? C.white : u - v > 0.65 ? C.pinkLight : v - u > 0.65 ? C.blueLight : C.moonLight));
+  return out;
+}
+
+/** The fiddler's rosin (`rosin`): an amber cake with a groove worn by the bow across it, in a fold of blue cloth. */
+function rosin(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 26 }, { x: 16, y: 9 }, C.ink, (u, v) => (u + v > 0.6 ? C.blueDark : C.blue));
+  blob(out, { x: 28, y: 20 }, { x: 11, y: 9 }, C.orangeDark, (u, v) => (Math.abs(v + 0.1) < 0.14 ? C.goldDark : u + v < -0.7 ? C.goldLight : u + v > 0.6 ? C.orangeDark : C.gold));
+  return out;
+}
+
+/** A prism of the old lamp (`lamp-prism`): a bar of clear glass cut to three faces, standing on its end, the light broken into colors where it leaves it. */
+function lampPrism(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  for (let y = 7; y <= 34; y++) for (let x = 17; x <= 28; x++) {
+    const top = 7 + Math.abs(x - 22) / 2, foot = 34 - Math.abs(x - 22) / 2;
+    if (y < top || y > foot) continue;
+    const edge = x === 17 || x === 28 || y - top < 1 || foot - y < 1;
+    set(x, y, edge ? C.blueDark : x === 22 ? C.white : x < 22 ? C.moonLight : (x + y) % 9 === 0 ? C.white : C.blueLight);
+  }
+  // the light falls on past it, one band to a color
+  [C.red, C.gold, C.leafLight, C.blue].forEach((colour, band) => { for (let x = 30; x <= 42; x++) for (const d of [0, 1]) set(x, 17 + band * 2 + d + Math.floor(((x - 30) * (band + 1)) / 7), colour); });
+  return out;
+}
+
+/** Half of a hatched egg (`blue-eggshell`), the birdwatcher's find: light blue with brown specks, its broken rim jagged and the dark inside showing. */
+function blueEggshell(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  blob(out, { x: 28, y: 20 }, { x: 13, y: 13 }, C.blueDark, (u, v) => (u + v < -0.5 ? C.white : u + v > 0.75 ? C.blue : C.blueLight));
+  for (let x = 0; x < out.width; x++) {
+    const rim = 17 + [0, 2, 4, 2, 1, 3][x % 6]!;
+    for (let y = 0; y < rim; y++) out.pixels[y * out.width + x] = C.clear;
+    if (x >= 17 && x <= 39) for (let y = rim; y < rim + 2; y++) out.pixels[y * out.width + x] = C.moonLight;
+  }
+  for (const [x, y] of [[22, 25], [27, 28], [33, 25], [30, 23], [24, 29], [35, 27]] as const) out.pixels[y * out.width + x] = C.brown;
+  return out;
+}
+
+/** The Tartu student's pencil (`pencil-stub`), short from a summer of notes: a yellow stick lying aslant, its point to the left, a brass ring and a rubber at its end. */
+function pencilStub(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height), length = 30, half = 4;
+  for (let along = 0; along < length; along++) {
+    // the cone of the point: lead, then bare wood
+    const wide = along < 9 ? Math.ceil((along / 9) * half) : half;
+    for (let side = -wide; side <= wide; side++) {
+      const colour = Math.abs(side) === wide ? C.ink : along < 3 ? C.ink : along < 9 ? C.skin : along > 25 ? C.pinkLight : along > 22 ? C.gold : side < -1 ? C.goldLight : side < 2 ? C.gold : C.orangeDark;
+      out.pixels[(30 - Math.round(along / 2) + side) * out.width + 13 + along] = colour;
+    }
+  }
   return out;
 }
 

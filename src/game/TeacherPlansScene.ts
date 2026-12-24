@@ -49,7 +49,7 @@ const STEP = { w: 22, gap: 2 } as const;
 /** The road on the left page is laid out this many times larger and drawn smaller, so a whole plan fits as on the wall chart. */
 const PREVIEW_ZOOM = 2;
 /** The most a long plan's road is made smaller to stand on the page whole; a longer one shows the page of its next step. */
-const SMALLEST_PREVIEW_ZOOM = 4;
+const SMALLEST_PREVIEW_ZOOM = 5;
 /** A grading button: two a row, so each word fits whole. */
 const GRADE = { w: 50, gap: 2 } as const;
 
@@ -239,17 +239,17 @@ export class TeacherPlansScene extends TeacherPage {
 
   private drawList(book: RegisterLayout): void {
     const { left, right } = book;
-    const first = this.registerTitle(left, book.top, t('teacher.plans')) + 4;
-    this.label(left.x, first, this.playerName(), C.umberDark, { maxWidth: left.w });
+    // each page under its own heading on one line, so the two lists begin level: whose plans, and what there is to give
+    const first = book.top + 2;
     const curriculum = this.roadIn?.curriculum;
     if (!curriculum) {
-      if (this.status) this.label(left.x, first + REGISTER.row, this.status, C.redDark, { maxWidth: left.w });
+      if (this.status) this.label(left.x, first, this.status, C.redDark, { maxWidth: left.w });
       return;
     }
     // the plans given: a press asks to take one back
     const given = playerAssignments(curriculum, this.player);
-    let y = first + REGISTER.row;
-    this.heading(left.x, y, t('teacher.plans.given'));
+    let y = first;
+    this.heading(left.x, y, clipToWidth(t('teacher.plans.given', { name: this.playerName() }), left.w / SMALLEST_SCALE, (v) => this.textWidth(v)));
     // the teacher's own plans, started from a template, are given too
     const own = (curriculum.plans ?? []).filter((p) => p.own !== undefined && !given.some((a) => a.plan === p.plan));
     if (given.length === 0 && own.length === 0) this.note(left, y + REGISTER.row, t('teacher.plans.none'), C.umber);
@@ -277,7 +277,7 @@ export class TeacherPlansScene extends TeacherPage {
       turn(1, '›', left.x + left.w - STEP.w / 2);
     }
     // the plans to give, each opening the form
-    let ry = book.top + 2;
+    let ry = first;
     this.heading(right.x, ry, t('teacher.plans.shipped'));
     for (const plan of OFFERED_PLANS.values()) {
       ry += REGISTER.row;

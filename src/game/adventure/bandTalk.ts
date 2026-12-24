@@ -1,8 +1,9 @@
 import type { CharacterId, DayString } from '../../core/contracts';
-import { jobBeside } from '../../core/band/evening';
+import { EVENING_RULES, jobBeside } from '../../core/band/evening';
 import { danceRound } from '../../core/band/danceRound';
+import { duetRound } from '../../core/band/duetRound';
 import { moveOf, playedPart } from '../../core/band/playing';
-import { askedRounds, musicianPart, persuasion, type Persuasion } from '../../core/band/persuade';
+import { UNDER_TUNE, askedRounds, isUnderTune, musicianPart, persuasion, type Persuasion, type UnderTune } from '../../core/band/persuade';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
 import type { Outcome } from '../../core/dialogue/talk';
 import type { WorldState } from '../../core/island/worldState';
@@ -11,12 +12,14 @@ import { pieceLearned } from '../../core/learn/route';
 import { baselinePercent } from '../../core/learn/tempo';
 import { playMeasure, type PlayedOnset } from '../../core/progression/playXp';
 import { playedToTheEnd } from '../../core/scoring/freePlay';
+import type { PlaceNow } from '../../core/sound/sceneVoices';
 import { dayString } from '../../io/teacher/teacherDesk';
+import { touchOf } from '../band/musiciansUnder';
 import { contextOf } from '../context';
 import { BarRecorder } from '../practice/BarRecorder';
 import { startScene } from '../scenes';
 import type { KeriScreen } from '../visit/islandVisit';
-import type { BandHandlers, BandInput } from './bandView';
+import type { BandHandlers, BandInput, BandVoice } from './bandView';
 import { MUSICIANS } from './scenesData';
 
 const dayOf = (iso: string): DayString => dayString(new Date(iso));
@@ -34,14 +37,24 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
   }, musician.asks === 'beat' && !steadyOn(learnSettings));
 }
 
-export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | 'dance' | 'rehearse' | 'evening'>;
+export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | UnderTune | 'rehearse' | 'evening' | 'room'>;
 
-/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, learning or practising its part, or playing that part to it. */
+/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, calls found by ear, a tune played softly, learning or practising its part, or playing that part to it. */
 export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
   const musician = MUSICIANS.get(id);
   if (!musician) return false;
   if (ask === 'beat') {
     startScene(scene, 'steady', { ask: { character: id, picture: 'net', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
+    return true;
+  }
+  if (ask === 'call' || ask === 'soft') {
+    // fetched on the way, so what sounds first does not wait for it
+    void contextOf(scene).audio.musicians.load(musician.instrument);
+    startScene(scene, ask === 'call' ? 'birdCall' : 'soft', { ask: { character: id, picture: ask === 'call' ? 'call' : 'night', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
+    return true;
+  }
+  if (ask === 'sight') {
+    startScene(scene, 'firstSight', { ask: { character: id, helped: askedRounds(world, id), day, scene: back } });
     return true;
   }
   const job = ask === 'resume' || ask === 'practice' || ask === 'play' ? persuasionOf(scene, world, id, day)?.job : ask;
@@ -64,29 +77,32 @@ export function bandPace(scene: Phaser.Scene, part: string): number {
   return Math.max(PACE.least, Math.min(PACE.most, own));
 }
 
-/** The band as it plays with the student now: their part of the tune of `id`, the pace, and that musician on the job beside theirs; null when it cannot. */
-export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
+const everyRound = (voices: readonly BandVoice[]): BandInput['laps'] => Array.from({ length: EVENING_RULES.rounds }, () => voices);
+
+/** The band as it plays with the student at this hour, `now`: their part of the tune of `id`, the pace, and that musician on the job beside theirs, by its nature (ft_1_82 rule 11); null when it cannot. */
+export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId, now: PlaceNow): Pick<BandInput, 'chart' | 'percent' | 'laps'> | null {
   const musician = MUSICIANS.get(id), job = world.band?.musicians[id]?.job, { pieces } = contextOf(scene);
   if (!musician || job === undefined) return null;
   const part = musicianPart(musician, job), chart = pieces.find(part)?.chart, beside = jobBeside(musician.jobs, job);
   const other = beside === null ? undefined : pieces.find(musicianPart(musician, beside))?.chart;
   if (!chart || !other) return null;
-  const percent = bandPace(scene, part);
-  return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent) }] };
+  const percent = bandPace(scene, part), touch = touchOf(scene, id, now);
+  return { chart, percent, laps: everyRound([{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent, undefined, touch) }]) };
 }
 
-/** The chords a musician asks for under its dance (`danceRound`), as many keys and bars as the rounds before earned, and the tune it plays over them; null when it asks for none. */
-export function danceOf(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
+/** What a musician asks the student to play under its tune, the chords of a dance (`danceRound`) or a second voice (`duetRound`), as much of it as the rounds before earned, and the tune it plays over that by its nature at this hour, `now`; null when it asks for neither. */
+export function underTuneOf(scene: Phaser.Scene, world: WorldState, id: CharacterId, now: PlaceNow): Pick<BandInput, 'chart' | 'percent' | 'laps'> | null {
   const musician = MUSICIANS.get(id), { pieces } = contextOf(scene);
-  if (musician?.asks !== 'dance') return null;
-  const part = musicianPart(musician, 'chords'), chords = pieces.find(part)?.chart, tune = pieces.find(musicianPart(musician, 'tune'))?.chart;
-  if (!chords || !tune) return null;
-  const { instrument } = musician, percent = bandPace(scene, part), round = danceRound({ chords, tune }, askedRounds(world, id));
-  return { chart: round.chords, percent, voices: [{ character: id, instrument, notes: playedPart(round.tune, instrument, percent, moveOf(tune, instrument)) }] };
+  if (!musician || !isUnderTune(musician.asks)) return null;
+  const { asks, instrument } = musician, part = musicianPart(musician, UNDER_TUNE[asks]), own = pieces.find(part)?.chart, tune = pieces.find(musicianPart(musician, 'tune'))?.chart;
+  if (!own || !tune) return null;
+  const percent = bandPace(scene, part), done = askedRounds(world, id);
+  const { chart, over } = asks === 'dance' ? ((r) => ({ chart: r.chords, over: r.tune }))(danceRound({ chords: own, tune }, done)) : ((r) => ({ chart: r.second, over: r.tune }))(duetRound({ second: own, tune }, done));
+  return { chart, percent, laps: everyRound([{ character: id, instrument, notes: playedPart(over, instrument, percent, moveOf(tune, instrument), touchOf(scene, id, now)) }]) };
 }
 
-/** A round of the chords under a dance is reading, paid by the notes that came; a thinned part is no play of the piece, so its log and its learning know nothing of it. */
-export function danceKeeper(scene: Phaser.Scene): Pick<BandHandlers, 'events' | 'round'> {
+/** A round under a musician's tune is reading, paid by the notes that came; the bars asked are no play of the piece, so its log and its learning know nothing of it. */
+export function underTuneKeeper(scene: Phaser.Scene): Pick<BandHandlers, 'events' | 'round'> {
   const { profiles } = contextOf(scene);
   return {
     events: () => undefined,

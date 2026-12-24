@@ -133,5 +133,13 @@ describe('the big map\'s compass rose (ft_1_62 rule 6)', () => {
     expect(cy + r).toBeLessThanOrEqual(220);
     expect(r).toBeGreaterThan(10);
   });
+
+  it('ft_1_62.AC13 stands in the legend\'s corner on a map without one, clear of the title in the middle', () => {
+    const { cx, cy, r } = compassOf(760, 220, null);
+    expect(cx - r).toBeGreaterThan(760 * 0.75);
+    expect(cx + r).toBeLessThan(760 - 30);
+    expect(cy - r).toBeGreaterThan(20);
+    expect(cy + r).toBeLessThan(220 / 2);
+  });
 });
 

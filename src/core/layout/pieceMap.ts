@@ -23,13 +23,13 @@ import { offTable, onTable, tableOf, type Table } from './table';
  * `AX-3 provisional:` the sizes.
  */
 export const TUCKED = {
-  corner: { x: 54, up: 76 },
+  corner: { x: 56, up: 79 },
   turn: 0.9,
   w: 220,
   h: 90,
   curl: 0.3,
   title: { x: 28, from: 14, to: 74, margin: 9 },
-  path: { y: 36, from: 80, step: 40, zig: 11 },
+  path: { y: 38, from: 76, step: 40, zig: 12 },
   gate: 12,
   least: 9,
   tall: 9,
@@ -101,14 +101,21 @@ function tuckedReach(table: Table, flat: Rect, foot: number): number {
  * paper. The title's letters stand on a line `baseline` rows under the title's top, their tails ending `foot` rows under it.
  * Its middle lies `right` cells right of the screen's, so its far left corner comes in onto the screen while its far
  * right one runs off. `curl` keeps the title clear of the curled-up far left corner (`paint/mapPaper.ts`). `side` keeps the stages that
- * far in from the paper's sides, on the screen. The stages zig-zag `swing` rows apart, each with `under` rows of words
- * under it. `stages` is how many stages the road shows, built or still ahead (the maintainer's call: three for now). `legend`
+ * far in from the paper's sides, on the screen. The stages zig-zag `swing` rows apart (a prize on a high one ends under the title), each with `under` rows for the
+ * words under it, which start `words.up` rows over the gate's foot at `words.scale` of the sharp text's size: as many as keep the
+ * name, the bars and one number more of the leftmost stage on the screen, where the turned sheet lies lowest. `stages` is how many stages the road shows, built or still ahead (the maintainer's call: three for now). `legend`
  * is the map's legend box at its top right (the maintainer's sketch), `rows` rows of `row` cells inside `pad`, one per
  * thing the map does, its top `up` rows over the title's: `w` wide, in the paper's top right corner, its right side `side`
  * in from the paper's (inside the frame), or further in as keeps its foot `screen` cells in from the screen's right side;
  * the stages kept `gap` cells left of it.
  */
-export const ROOM_MAP = { w: 380, h: 110, right: 32, edge: 5, head: 13, title: { baseline: 17, foot: 20 }, curl: 38, side: 40, swing: 18, under: 26, stages: 3, legend: { w: 60, row: 11, rows: 4, pad: 3, up: 0, side: 12, gap: 48, screen: 4 } } as const;
+export const ROOM_MAP = { w: 380, h: 124, right: 32, edge: 5, head: 13, title: { baseline: 17, foot: 20 }, curl: 38, side: 40, swing: 12, under: 37, words: { scale: 0.75, up: 3 }, stages: 3, legend: { w: 60, row: 11, rows: 4, pad: 3, up: 0, side: 12, gap: 48, screen: 4 } } as const;
+
+/**
+ * The days practised on the room's map (rule 10): a calendar leaf `leaf` cells across, its number `count` cells wide and `line` high
+ * `gap` cells right of it, the leaf's foot `foot` cells over the paper's.
+ */
+export const DAYS = { leaf: 11, count: 20, line: 8, gap: 2, foot: 16 } as const;
 
 /** How many places the road shows for layers not built yet, of `layers` in all with `built` of them built: up to `ROOM_MAP.stages`. */
 export function stagesAhead(built: number, layers: number): number {
@@ -135,6 +142,8 @@ export interface MapLayout {
   readonly swap: Rect;
   /** The room's map's legend (ft_1_62 rule 6): its inked box, and its rows, each the press of one thing the map does. */
   readonly legend?: { readonly box: Rect; readonly rows: readonly Rect[] };
+  /** On the room's map: the days the piece was practised (rule 10), a calendar leaf and its number, right of the last stage. */
+  readonly days?: { readonly leaf: Rect; readonly count: Rect };
 }
 
 /**
@@ -190,12 +199,14 @@ export function roomMapLayout(paper: Rect, gates: number, ahead = 0, screenW = I
   // the low stages as low as lets their words end on the paper; the high ones `swing` rows over them
   const low = paper.y + paper.h - ROOM_MAP.under - MAP.gate;
   const from = paper.x + ROOM_MAP.side, slot = (box.x - ROOM_MAP.legend.gap - from) / Math.max(1, stages);
+  const leaf = { x: Math.round(box.x - ROOM_MAP.legend.gap), y: paper.y + paper.h - DAYS.foot - DAYS.leaf, w: DAYS.leaf, h: DAYS.leaf };
   return {
+    days: { leaf, count: { x: leaf.x + leaf.w + DAYS.gap, y: leaf.y + (leaf.h - DAYS.line) / 2, w: DAYS.count, h: DAYS.line } },
     title, prizes: [], swap, legend: { box, rows },
     gates: Array.from({ length: stages }, (_, i) => {
       const cx = Math.round(from + slot * (i + 0.5));
       const gate = { x: cx - MAP.gate / 2, y: low - (i % 2 === 1 ? swing : 0), w: MAP.gate, h: MAP.gate };
-      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate, w: slot - 4, h: ROOM_MAP.under } };
+      return { gate, under: { x: cx - slot / 2 + 2, y: gate.y + MAP.gate - ROOM_MAP.words.up, w: slot - 4, h: ROOM_MAP.under } };
     }),
   };
 }
@@ -235,7 +246,7 @@ export const MISTAKE_PIN = { off: -2, head: 7, tall: 12, count: 15, line: 8 } as
  */
 export function pinPlace(stage: { readonly gate: Rect }): { tip: { x: number; y: number }; pin: Rect; count: Rect } {
   const { off, head, tall, count, line } = MISTAKE_PIN;
-  const tip = { x: stage.gate.x + stage.gate.w + off, y: stage.gate.y + stage.gate.h };
+  const tip = { x: stage.gate.x + stage.gate.w + off, y: stage.gate.y + stage.gate.h - ROOM_MAP.words.up };
   return { tip, pin: { x: tip.x - head / 2, y: tip.y - tall, w: head, h: tall }, count: { x: tip.x + head / 2, y: tip.y - line, w: count, h: line } };
 }
 
@@ -261,19 +272,16 @@ export function barMeter(done: number, of: number, box: { x: number; y: number; 
 export const MAX_BAR_PIPS = 16;
 
 /**
- * A gate's bars as pips under its name (ft_1_62 rule 4): one dot per bar of the piece, filled when done, eight to a row,
- * centred in `box` from its top; null for a piece of more than `MAX_BAR_PIPS` bars. Dots, not "3/4", so the count never reads
+ * A gate's bars as pips under its name (ft_1_62 rule 4): one dot per bar of the piece, filled when done, in one row
+ * centred in `box` at its top, closer together for a longer piece; null for a piece of more than `MAX_BAR_PIPS` bars. Dots, not "3/4", so the count never reads
  * as a time signature beside Pulse's prize (ft_1_64).
  */
 export function barPips(done: number, of: number, box: { x: number; y: number; w: number }): { cx: number; cy: number; r: number; filled: boolean }[] | null {
   if (of > MAX_BAR_PIPS || of <= 0) return null;
-  const perRow = Math.min(8, of);
-  const step = Math.min(4, box.w / perRow);
+  const step = Math.min(4, box.w / of);
   const r = step * 0.38;
   return Array.from({ length: of }, (_, i) => {
-    const row = Math.floor(i / 8);
-    const inRow = Math.min(8, of - row * 8);
-    const left = box.x + box.w / 2 - (inRow * step) / 2;
-    return { cx: left + ((i % 8) + 0.5) * step, cy: box.y + (row + 0.5) * step, r, filled: i < done };
+    const left = box.x + box.w / 2 - (of * step) / 2;
+    return { cx: left + (i + 0.5) * step, cy: box.y + step / 2, r, filled: i < done };
   });
 }

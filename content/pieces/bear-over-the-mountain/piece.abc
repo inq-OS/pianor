@@ -1,0 +1,17 @@
+X:299
+T:The Bear Went Over the Mountain
+M:6/8
+L:1/8
+Q:3/8=72
+K:G
+% A walking song: heavy bear steps in the left hand, and a look around from the top.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!1!D | !4!B2 B B2 !3!A | !5!c3 !4!B !5!c !4!B | !3!A A A A !2!G !3!A | !4!B3 !2!G2 !1!D | !4!B2 B B2 !3!A | !5!c3 !4!B2 !5!d | !4!B2 !2!G !3!A2 A |
+!2!G3- G2 !p!!5!d | !4!d2 !2!B !5!e2 e | !4!d3 d3 | d2 !2!B !5!e2 e | !4!d3- d2 !f!!1!D | !4!B2 B B2 !3!A | !5!c3 !4!B !5!c !4!B | !3!A A A A !2!G !3!A |
+!4!B3 !2!G2 !1!D | !4!B2 B B2 !3!A | !5!c3 !4!B2 !5!d | !4!B2 !2!G !3!A2 A | !2!G3- G2 |]
+V:LH
+z | !5!G,2 z [!3!B,!1!D]2 z | [!5!G,!1!E]3 [!5!G,!2!D]3 | !5!F,2 z [!2!C!1!D]2 z | !5!G,2 z [!3!B,!1!D]2 z | !5!G,2 z [!3!B,!1!D]2 z | [!5!G,!1!E]3 [!5!G,!2!D]3 | !1!D3 !5!D,3 |
+!2!G,3- G,2 z | !5!G, !3!B, !1!D !5!G, !2!C !1!E | !5!G, !3!B, !1!D G,3 | !5!G, !3!B, !1!D !5!G, !2!C !1!E | !5!F, !3!A, !2!C !1!D2 z | !5!G,2 z [!3!B,!1!D]2 z | [!5!G,!1!E]3 [!5!G,!2!D]3 | !5!F,2 z [!2!C!1!D]2 z |
+!5!G,2 z [!3!B,!1!D]2 z | !5!G,2 z [!3!B,!1!D]2 z | [!5!G,!1!E]3 [!5!G,!2!D]3 | !1!D3 !5!D,3 | !2!G,3- G,2 |]

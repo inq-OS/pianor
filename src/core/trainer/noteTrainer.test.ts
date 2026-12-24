@@ -1,7 +1,7 @@
 // Covers ft_0_17.AC2 (a wrong press costs a life and gives a reason), ft_0_17.AC3 (three lives; the third loss ends the round; XP kept).
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
-import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, noteWorth, pickTarget, pressKey, tellLost } from './noteTrainer';
+import { NOTE_TRAINER_CHORD_WINDOW_MS, NOTE_TRAINER_LIVES, createDrillRound, createRound, giveKey, noteWorth, pickTarget, pressKey, tellLost } from './noteTrainer';
 import { NOTE_RULES } from './noteDrill';
 
 const RANGE = { low: 60, high: 72 };
@@ -289,5 +289,16 @@ describe('white keys only (ft_0_17.AC10)', () => {
     const after = pressKey(pressKey(round, 61, 1000).round, 60, 1010);
     expect(after.firstTry).toBe(true);
     expect(after.round.drill!.queue).toEqual([62]);
+  });
+});
+
+describe('a note whose key was lit (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC25 is found with no life lost and no XP, and in a drill comes back', () => {
+    const round = giveKey(createRound(RANGE, 'lit'));
+    const result = pressKey(round, round.target);
+    expect(result).toMatchObject({ verdict: 'correct', earned: 0, firstTry: false, round: { lives: 3, xp: 0, found: 1, named: false } });
+    const drill = giveKey(createDrillRound(RANGE, { queue: [60, 62], returns: {} }));
+    expect(pressKey(drill, 60).round.drill!.queue).toContain(60);
+    expect(pressKey(createDrillRound(RANGE, { queue: [60, 62], returns: {} }), 60).round.drill!.queue).not.toContain(60);
   });
 });

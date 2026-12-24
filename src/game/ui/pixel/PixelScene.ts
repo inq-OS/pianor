@@ -8,6 +8,7 @@ import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
+import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
 import { CORNER_LOOKS, type CornerSymbol } from './cornerArt';
@@ -44,6 +45,7 @@ import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { fullAccess } from '../../fullAccess';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, stepPlayer, TUNE_STEP, type AbilityGrade, type Tunable } from '../../../core/autoplay';
+import { topSpot, type TopSpan } from '../../../core/layout/topSpot';
 import { autoPlayPanel, AUTO_PANEL_ROWS } from '../../../core/layout/autoPlayPanel';
 import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
@@ -199,8 +201,10 @@ const CELL_PAD = 4;
 const STATUS_UNLIT = 0.45;
 /** Where the auto-player's gold line starts and ends, from the screen's sides (art pixels, ft_1_57). */
 const AUTO_LINE_EDGE = 4;
-/** Art pixels between a screen's hearts and the auto-player's hand. */
+/** Art pixels between what a screen draws at the top and the auto-player's hand. */
 const AUTO_BESIDE = 6;
+/** From the hand's right edge to the stop's left one while the game plays: the grade stands between. */
+const AUTO_STOP_AT = 12;
 
 /** The button that had the keyboard focus when a menu opened, by itself and by its label and place; null: none had it. */
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
@@ -229,6 +233,8 @@ export interface MenuItem {
   keepCase?: boolean;
   /** A sharp drawing in place of an icon (d338), centred on the choice: a line of signs too wide for one. */
   drawing?: SharpIcon;
+  /** A sharp picture at the left end of the choice, before its words. */
+  beside?: SharpIcon;
   /** The icon is on the fine grid (d110): an item's picture (`itemArt.ts`). */
   fineIcon?: boolean;
   /** The key that picks this choice while the menu is open from the keyboard (a digit): drawn on its cell. */
@@ -410,12 +416,17 @@ export abstract class PixelScene extends Phaser.Scene {
   protected asStudentWaits(): boolean {
     return false;
   }
-  /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
-  protected topCentreTaken = 0;
+  /**
+   * What a screen draws along its top between the corners (art pixels), gathered in `draw`: the auto-player's hand stands
+   * clear of it. `markLine` adds its own lines; hearts, dots and other rows are added by the screen (`takeTop`).
+   */
+  private topTaken: TopSpan[] = [];
   /** The auto-player's grade picker is open under its hand. */
   protected autoPickerOpen = false;
   /** The player being set up on the open auto-player panel. */
   private autoDraft: AbilityGrade | null = null;
+  /** Where the auto-player's hand last stood on this visit (art pixels). */
+  private autoHandAt: number | null = null;
   /** How the arrows weigh the buttons' places: rows and columns, or things standing over a picture in no rows (the room). */
   protected focusLayout: FocusLayout = FOCUS_LAYOUT.grid;
   /** Index into `buttons` of the focused button, or -1. The ring shows only after the first navigation key. */
@@ -571,7 +582,13 @@ export abstract class PixelScene extends Phaser.Scene {
       else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
       x += this.markWidth([part]) + MARK_GAP;
     }
+    if (y < this.cornerStrip.rows) this.takeTop(left, width);
     return { x: left, width };
+  }
+
+  /** Keeps the auto-player's hand off a stretch of the top the screen draws on. */
+  protected takeTop(x: number, width: number): void {
+    this.topTaken.push({ x, width });
   }
 
   /** How wide `markLine` draws `parts`. */
@@ -650,10 +667,10 @@ export abstract class PixelScene extends Phaser.Scene {
    * turned with the paper's rows there, never slanted with the table, so they read. They stand taller than the flat rows
    * they are written on, so one end is held: with `hang` their top is carried through the plane from the flat point (`x`,
    * `y`) and they hang down from it (words under a mark); without, the foot of a line whose top is at `y` is carried and
-   * they stand up from it (a title over marks). `x` is their left, or their middle with `centre`.
+   * they stand up from it (a title over marks). `x` is their left, or their middle with `centre`; `scale` writes them smaller.
    */
-  protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean } = {}): SceneText {
-    const held = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT);
+  protected labelOnTable(table: Table, x: number, y: number, value: string, color: number, opts: { centre?: boolean; hang?: boolean; scale?: number } = {}): SceneText {
+    const at = onTable(table, x, opts.hang ? y : y + LINE_HEIGHT), held = { ...at, scale: at.scale * (opts.scale ?? 1) };
     const angle = angleOnTable(table, x, y);
     const text = this.label(0, 0, value, color, { shadow: false, sharp: true }).setScale(held.scale);
     const width = this.textWidth(value, true) * held.scale, height = LINE_HEIGHT * held.scale;
@@ -1117,7 +1134,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (this.autoPlayHere && autoPlay) {
       const stopAuto = autoPlay.onChange(() => { if (this.sys.isActive()) this.redraw(); });
-      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; this.autoDraft = null; });
+      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; this.autoDraft = null; this.autoHandAt = null; });
     }
     // the piano's sign follows the piano being plugged in and out
     if (this.pianoSign) {
@@ -1128,6 +1145,35 @@ export abstract class PixelScene extends Phaser.Scene {
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
+    if (this.keyboardNavigation || this.pianoPlay) this.navigatePiano();
+  }
+
+  /** Whether the keys move between the buttons here (a scene of the island, a menu). */
+  get goesByKeys(): boolean {
+    return this.keyboardNavigation;
+  }
+
+  /** What this screen does as it stops for the piano's notes; null on a screen that does not play. */
+  private pianoPlay: PianoPlay | null = null;
+
+  /** Called by a screen that plays, once a run: its student can call the notes up as well (ft_1_90 rule 11). */
+  playsPiano(play: PianoPlay): void {
+    this.pianoPlay = play;
+    this.events.once('shutdown', () => { this.pianoPlay = null; });
+    if (this.buttons.length > 0) this.navigatePiano();
+  }
+
+  private navigatePiano(): void {
+    if (this.pianoNavigator) return;
+    this.events.once('shutdown', () => { this.pianoNavigator = null; });
+    this.pianoNavigator = new PianoNavigator({
+      scene: this, plays: () => this.pianoPlay, menu: () => this.menuOpen,
+      free: () => this.pianoFree(), targets: () => this.pianoTargets(), home: () => this.pianoHome(), back: () => this.pianoBack(),
+      view: () => ({
+        area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
+        x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(),
+      }),
+    });
   }
 
   /**
@@ -1155,6 +1201,50 @@ export abstract class PixelScene extends Phaser.Scene {
       window.removeEventListener('keydown', handler, true);
       this.bubbleKeysOn = false;
     });
+  }
+
+  /** The way round this screen with the piano's own keys (ft_1_90); null where the piano is music. */
+  protected pianoNavigator: PianoNavigator | null = null;
+
+  /**
+   * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
+   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 12).
+   */
+  protected pianoFree(): boolean {
+    return this.keyboardNavigation || this.pianoPlay !== null;
+  }
+
+  /** What the piano's keys can press here: the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
+  protected pianoTargets(): PianoTarget[] {
+    // the corner's Back is what the lowest key does already
+    const back = this.pianoBackIsCorner() ? this.toolbarButtons.back : null;
+    return this.focusables().filter((button) => button !== back).map((button) => ({
+      name: button.labelText, rect: button.rect, disabled: button.disabled, twice: button === this.toolbarButtons.back,
+      press: () => button.press(),
+      point: (on) => { if (on) this.focusOn(button); else this.hideFocus(); },
+    }));
+  }
+
+  /** Whether the corner's Back does what the lowest key does. */
+  protected pianoBackIsCorner(): boolean {
+    return !this.menuOpen && !this.pianoPlay;
+  }
+
+  /** The row the signs of the piano's end keys stand on: over the strip, in the bottom corners. */
+  protected pianoSignFoot(): number {
+    return this.mainRows;
+  }
+
+  /** Whether the lowest key only puts the notes away (`PianoScreen.home`): in the room as it stands, and on a screen that plays, which goes on. */
+  protected pianoHome(): boolean {
+    return this.pianoPlay !== null && !this.menuOpen;
+  }
+
+  /** The lowest key: back as Esc goes, or as the corner's Back on a screen that binds Esc itself. */
+  protected pianoBack(): void {
+    if (this.menuOpen) this.closeMenu();
+    else if (this.back === PixelScene.prototype.back) this.toolbarButtons.back?.press();
+    else this.back();
   }
 
   /** What Esc does on a keyboard-navigable screen; screens that bind Esc themselves leave it alone. */
@@ -1226,6 +1316,12 @@ export abstract class PixelScene extends Phaser.Scene {
         const drawing = new SharpImage(this, middle.x - item.drawing.width / 2, middle.y - item.drawing.height / 2, item.drawing, new Map(), this.px.scale);
         container.add(drawing);
         button.attach(drawing);
+      }
+      if (item.beside) {
+        const cell = layout.cells[i]!, scale = (cell.h - 2) / item.beside.height;
+        const picture = new SharpImage(this, cell.x + 3, cell.y + 1, item.beside, new Map(), this.px.scale, scale);
+        container.add(picture);
+        button.attach(picture);
       }
       if (item.marked) {
         const cell = layout.cells[i]!;
@@ -1756,6 +1852,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const { paid, full } = this.potShown;
     const left = this.titleX(POT.x);
     this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white);
+    if (y < this.cornerStrip.rows) this.takeTop(left, POT.w);
     this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined));
   }
 
@@ -1815,8 +1912,10 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (!this.autoPlayHere || !autoPlay || !fullAccess(this)) return;
     const playing = autoPlay.grade();
-    // the empty centre of the top; where a screen's hearts stand there, just right of them
-    const x = this.topCentreTaken > 0 ? Math.round(this.px.width / 2 + this.topCentreTaken / 2 + AUTO_BESIDE) : Math.round(this.px.width / 2 - corner.w / 2);
+    // the empty centre of the top; where the screen draws something there (hearts, the question asked), just beside it
+    const { left, right } = this.cornerStrip;
+    const { x, roomToPlay } = topSpot({ width: this.px.width, hand: corner.w, playing: 2 * corner.w + AUTO_STOP_AT, left, right, gap: AUTO_BESIDE, taken: this.topTaken, last: this.autoHandAt });
+    this.autoHandAt = x;
     const r = { ...corner, x };
     const hand = this.buttonOn(layer, {
       ...rectCentre(r), label: t(playing ? 'autoplay.stop' : 'autoplay.button'), tooltip: t(playing ? 'autoplay.stopHint' : 'autoplay.button'), icon: ICONS.autoplay,
@@ -1830,13 +1929,13 @@ export abstract class PixelScene extends Phaser.Scene {
     });
     if (playing) {
       hand.setActive(true);
-      // the grade beside the lit hand, the red stop after it, and a gold line under the top while the game plays
-      const digit = this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold });
+      // the grade beside the lit hand, the red stop after it where they have room, and a gold line under the top while the game plays
+      if (roomToPlay) layer.add(this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold }));
       const line = createBitmap(Math.max(1, this.px.width - 2 * AUTO_LINE_EDGE), 1);
       line.pixels.fill(C.gold);
-      layer.add([digit, new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line)]);
-      const stop = { ...r, x: r.x + r.w + 12 };
-      this.buttonOn(layer, { ...rectCentre(stop), label: t('autoplay.stopHint'), icon: ICONS.stop, iconOnly: true, onClick: () => autoPlay.setGrade(null) });
+      layer.add(new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line));
+      const stop = { ...r, x: r.x + r.w + AUTO_STOP_AT };
+      if (roomToPlay) this.buttonOn(layer, { ...rectCentre(stop), label: t('autoplay.stopHint'), icon: ICONS.stop, iconOnly: true, onClick: () => autoPlay.setGrade(null) });
       this.autoPickerOpen = false;
       return;
     }
@@ -1846,7 +1945,7 @@ export abstract class PixelScene extends Phaser.Scene {
       this.autoDraft = next;
       this.redraw();
     };
-    const panel = autoPlayPanel(this.px.width, corner);
+    const panel = autoPlayPanel(this.px.width, r);
     layer.add(new PixelImage(this, panel.box.x, panel.box.y, panelBitmap(panel.box.w, panel.box.h, 'panel')));
     ABILITY_GRADES.forEach((grade, i) => {
       const tip = t('autoplay.grade', { grade: grade.grade, right: Math.round(grade.rightShare * 100), spread: grade.spreadMs, tempo: grade.tempoScale });
@@ -2741,10 +2840,10 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The "?" where the answer goes, after the last note on the staff, on a layer over the staff: a pale box the height of the
-   * staff with a big "?", red after a wrong key. `left` is the staff's left edge in the main area. Returns what a screen adds
+   * staff with a big "?", red after a wrong key; close by that note when it is of the same chord (`begun`). `left` is the staff's left edge in the main area. Returns what a screen adds
    * to it (Learn's breathing and clean run), or null when the staff has no notes.
    */
-  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1): AnswerSlot | null {
+  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1, begun = false): AnswerSlot | null {
     const last = layout.notes.at(-1);
     if (!last) return null;
     const layer = this.overStaff();
@@ -2752,7 +2851,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const S = layout.staffSpace * k;
     const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
     const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    const x = Math.round((last.x + left) * k + 3 * S), w = Math.round(2.4 * S);
+    const x = Math.round((last.x + left) * k + (begun ? 1 : 3) * S), w = Math.round(2.4 * S);
     const g = this.add.graphics();
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
@@ -2936,7 +3035,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.inkWriting = false;
     this.plainPage = false;
     this.loading = false;
-    this.topCentreTaken = 0;
+    this.topTaken = [];
     this.draw();
     this.inkWriting = false;
     // a screen whose strip actions are made in `draw` (the score screen's) has a strip of another height than was guessed:

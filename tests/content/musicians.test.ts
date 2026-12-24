@@ -1,13 +1,17 @@
 // Covers ft_1_83.AC1, ft_1_83.AC2, ft_1_83.AC4: the musicians the game ships, each with a tune its parts are written for, and the beat the fisherman asks.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
 import { characterDefSchema } from '../../src/core/character/character';
 import { DEFAULT_PRESENCE_RULES, presence } from '../../src/core/island/presenceRules';
 import { danceRound } from '../../src/core/band/danceRound';
+import { duetRound } from '../../src/core/band/duetRound';
+import { softRound } from '../../src/core/band/softRound';
 import { haulRound } from '../../src/core/band/haul';
-import { BAND_MOMENTS, EVENING_STAGES, type BandMoment } from '../../src/core/band/evening';
-import { ASKINGS, PERSUADE_RULES, parseMusicians, musicianPart } from '../../src/core/band/persuade';
+import { BAND_MOMENTS, EVENING_STAGES, WISH_MOMENTS, type BandMoment } from '../../src/core/band/evening';
+import { ASKINGS, PERSUADE_RULES, isUnderTune, parseMusicians, musicianPart } from '../../src/core/band/persuade';
+import { TUNE_KINDS, type TuneKind } from '../../src/core/band/tune';
+import { instrumentShape } from '../../src/game/ui/sharp/wishShapes';
 import { STEADY_STEPS } from '../../src/core/steady';
 import { BAND_DIR, checkBandTune } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -38,13 +42,39 @@ describe('the musicians of the island', () => {
   });
 
   it.each(musicians.map((m) => [m.character, m] as const))('ft_1_83.AC1 %s has something to say wherever the student stands with the band', (id, musician) => {
-    if (musician.evening !== undefined) expect(read(`content/scenes/${musician.evening}.json`)).toMatchObject({ id: musician.evening });
     const { nodes } = read(`content/conversations/${id}.json`) as { nodes: Record<string, { when?: unknown }> };
     const said = Object.values(nodes).map((node) => JSON.stringify(node.when ?? null));
-    // what the others ask, and what only an evening or a dance brings, is not its to speak of
-    const asked = ASKINGS.filter((s) => s !== musician.asks), evenings = musician.evening === undefined ? [...EVENING_STAGES, 'played' as const] : [];
-    const silent = new Set<BandMoment>(['member', ...asked, ...evenings, ...(musician.asks === 'dance' ? [] : ['more' as const])]);
+    // what the others ask, and what only an evening or a tune played under brings, is not its to speak of
+    const { asks, evening } = musician, under = isUnderTune(asks), own = evening?.own === true;
+    const silent = new Set<BandMoment>([
+      ...ASKINGS.filter((s) => s !== asks), ...(under ? [] : ['more' as const]), ...(under || own ? [] : ['apart' as const]),
+      ...(own ? ['member' as const] : [...EVENING_STAGES, 'played' as const]), ...(evening ? [] : WISH_MOMENTS),
+    ]);
     for (const stage of BAND_MOMENTS.filter((s) => !silent.has(s))) expect(said.some((when) => when.includes(`{"band":"${stage}"}`)), stage).toBe(true);
+  });
+
+  it.each(musicians.filter((m) => m.evening && !m.evening.own).map((m) => [m.character] as const))('ft_1_83.AC4 %s still plays with the student for its own sake while it has an evening to speak of', (id) => {
+    const { nodes } = read(`content/conversations/${id}.json`) as { nodes: Record<string, { choices?: { next: string }[]; effects?: { band?: string }[] }> };
+    const leads = (from: string, seen = new Set<string>()): boolean => {
+      if (seen.has(from)) return false;
+      seen.add(from);
+      const { effects = [], choices = [] } = nodes[from]!;
+      return effects.some((e) => e.band === 'rehearse') || choices.some(({ next }) => leads(next, seen));
+    };
+    for (const node of ['wishes', 'wish-nears', 'wish-ready']) expect(leads(node), node).toBe(true);
+  });
+
+  it.each(musicians.flatMap((m) => (m.evening ? [[m.character, m.evening.at, m.evening.hour] as const] : [])))('ft_1_83.AC4 the evening of %s is at %s, where every musician of the band has a place to stand', (_, at) => {
+    const spots = musicians.map(({ character }) => (read(`content/characters/${character}.json`) as { places: Record<string, string> }).places[at]);
+    const { places } = read(`content/scenes/${at}.json`) as { places: { id: string }[] };
+    expect(new Set(spots).size).toBe(musicians.length);
+    for (const spot of spots) expect(places.map(({ id }) => id)).toContain(spot);
+  });
+
+  it('ft_1_83.AC4 every instrument of the band and every kind of tune has a picture, and a tune to be wished for', () => {
+    for (const { character, instrument } of musicians) expect(instrumentShape(instrument), character).not.toBeNull();
+    const all = readdirSync(BAND_DIR, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => (read(`${BAND_DIR}/${name}/tune.meta.json`) as { kind: TuneKind }).kind);
+    for (const kind of TUNE_KINDS) expect(all, kind).toContain(kind);
   });
 
   it.each(musicians.filter((m) => m.asks === 'beat').map((m) => [m.character, m] as const))('ft_1_83.AC1 the beat %s asks grows from half the tune to all of it, and the tune sounds over it', (_, { tune }) => {
@@ -80,5 +110,26 @@ describe('the musicians of the island', () => {
       const lowest = round.bars.map((_, bar) => Math.min(...round.notes.filter((n) => n.bar === bar).map((n) => n.midi)));
       lowest.slice(1).forEach((midi, bar) => expect(Math.abs(midi - lowest[bar]!)).toBeLessThanOrEqual(2));
     }
+  });
+
+  it.each(musicians.filter((m) => m.asks === 'duet').map((m) => [m.character, m] as const))('ft_1_83.AC1 the voice %s asks for goes under the tune, slower than it and never on the same keys, half of the dance, the other half, then all', (_, { tune }) => {
+    const charts = chartsOf(tune), second = charts.get(`${tune}-second`)!, over = charts.get(`${tune}-tune`)!;
+    const rounds = Array.from({ length: PERSUADE_RULES.rounds }, (_, i) => duetRound({ second, tune: over }, i));
+    expect(rounds.map((r) => r.second.bars.length)).toEqual([over.bars.length / 2, over.bars.length / 2, over.bars.length]);
+    for (const { second: asked, tune: sounds } of rounds) {
+      expect(chartSchema.safeParse(asked).error?.issues).toBeUndefined();
+      expect(asked.notes.length).toBeLessThan(sounds.notes.length);
+      for (const note of asked.notes) for (const other of sounds.notes.filter((n) => n.tick < note.tick + note.dur && note.tick < n.tick + n.dur)) expect(other.midi, `bar ${note.bar + 1}`).toBeGreaterThan(note.midi);
+    }
+  });
+
+  it.each(musicians.filter((m) => m.asks === 'soft').map((m) => [m.character, m] as const))('ft_1_83.AC1 the tune %s asks for softly comes in lines that stand whole: two of them, each as ever and then softly, then all of it', (_, { tune }) => {
+    const chart = chartsOf(tune).get(`${tune}-tune`)!, lines = chart.phrases.map(({ startBar, endBar }) => `${startBar}-${endBar}`);
+    const rounds = Array.from({ length: PERSUADE_RULES.rounds }, (_, i) => softRound(chart, i));
+    for (const { bars } of rounds.slice(0, 2)) expect(lines).toContain(`${bars.from}-${bars.to}`);
+    expect(rounds.map((r) => r.tune.bars.length)).toEqual([8, 8, chart.bars.length]);
+    expect(new Set(rounds.slice(0, 2).map((r) => r.tune.notes.map((n) => n.midi).join())).size).toBe(2);
+    // no note is tied over from the student's own touch into the soft part
+    for (const { tune: asked, softFrom } of rounds) expect(asked.notes[softFrom - 1]!.tieNext).toBeUndefined();
   });
 });

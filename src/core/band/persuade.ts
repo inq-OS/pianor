@@ -7,12 +7,18 @@
 import { z } from 'zod';
 import type { CharacterId, DayString, PieceId } from '../contracts';
 import type { WorldState } from '../island/worldState';
+import { SKY_PHASES, type SkyPhase } from '../sky/skyPhase';
 import { VOICE_SAMPLES, type VoiceInstrument } from '../sound/sceneVoices';
 import { JOBS, partPieceId, type Job } from './tune.ts';
 
-/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`. */
-export const ASKINGS = ['beat', 'dance'] as const;
+/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`; new pages read at `sight`; a `call` found by ear; a second voice held against its tune, a `duet`; a tune played `soft`. */
+export const ASKINGS = ['beat', 'dance', 'sight', 'call', 'duet', 'soft'] as const;
 export type Asking = (typeof ASKINGS)[number];
+
+/** The askings played in time over the scene while the musician plays its tune, each with the job whose part the student has. */
+export const UNDER_TUNE = { dance: 'chords', duet: 'second' } as const satisfies Partial<Record<Asking, Job>>;
+export type UnderTune = keyof typeof UNDER_TUNE;
+export const isUnderTune = (ask: string): ask is UnderTune => ask in UNDER_TUNE;
 
 /** A character who can be won, and what it brings. */
 export interface Musician {
@@ -24,8 +30,16 @@ export interface Musician {
   readonly tune: string;
   /** What it asks before that. */
   readonly asks: Asking;
-  /** The scene it asks the student's band to for an evening (`evening.ts`); absent: it asks to none. */
-  readonly evening?: string;
+  /** Where it asks the student's band to play (`evening.ts`, `wishes.ts`); absent: it asks to none. */
+  readonly evening?: EveningPlace;
+}
+
+export interface EveningPlace {
+  /** The scene, and the look of the sky there, whatever the hour is. */
+  readonly at: string;
+  readonly hour: SkyPhase;
+  /** The first time it asks for its own tune, played with it alone. */
+  readonly own?: true;
 }
 
 export const musiciansSchema = z.strictObject({
@@ -36,7 +50,7 @@ export const musiciansSchema = z.strictObject({
     jobs: z.array(z.enum(JOBS)).min(1).refine((jobs) => new Set(jobs).size === jobs.length, 'a job stands once'),
     tune: z.string().min(1),
     asks: z.enum(ASKINGS),
-    evening: z.string().min(1).exactOptional(),
+    evening: z.strictObject({ at: z.string().min(1), hour: z.enum(SKY_PHASES), own: z.literal(true).exactOptional() }).exactOptional(),
   })).refine((all) => new Set(all.map((m) => m.character)).size === all.length, 'a character stands once'),
 });
 
@@ -115,7 +129,7 @@ export function joinBand(world: WorldState, id: CharacterId, job: Job, day: DayS
 }
 
 /** Who has joined, in the order they did. */
-export function bandMembers(world: WorldState): { readonly character: CharacterId; readonly job: Job | undefined; readonly joinedOn: DayString }[] {
+export function bandMembers(world: Pick<WorldState, 'band'>): { readonly character: CharacterId; readonly job: Job | undefined; readonly joinedOn: DayString }[] {
   return Object.entries(world.band?.musicians ?? {})
     .flatMap(([character, { joinedOn, job }]) => (joinedOn === undefined ? [] : [{ character, job, joinedOn }]))
     .sort((a, b) => a.joinedOn.localeCompare(b.joinedOn));

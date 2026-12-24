@@ -139,7 +139,7 @@ Check: `src/game/keyLightsOnDevice.test.ts` "ft_Y_06.AC10 no lights with an acou
 
 The listener's rules are pure and live in `src/core/listen/`; the browser part (getUserMedia with voice processing off, a capture worklet) is in `src/io/audio/mic/`. The microphone is on while the admin page's keyboard is `acoustic`. The awaited keys come from the judge's play state and lower the evidence a key needs, never to none; the judge alone decides right and wrong. The game's piano never sounds a key the microphone heard.
 
-Check: `src/core/listen/pitch.test.ts` "ft_Y_25.AC2 reports the chord played, never the awaited one"
+Check: `src/core/listen/listener.test.ts` "ft_Y_25.AC2 reports the chord played, never the awaited one"
 
 ## d344
 
@@ -169,6 +169,6 @@ Check: `tests/contracts/velocityRule.test.ts` "core_23.AC5 every rule and screen
 
 **The game's own piano notes and its click sound from the attached keyboard by themselves when the game knows that keyboard can play them (the EZ-220), and from the computer otherwise.** Features: ft_0_07, core_02, core_01.
 
-The keyboard is the student's instrument and speaker at once, and the computer's speakers are late against it, so a student exactly on a speaker's click is judged late. "Knows" means the keyboard's profile says its sound was verified on the real one, never any MIDI device: a keyboard that takes notes silently would leave the game without a click. Admin can still choose the computer or the keyboard outright. The click is always heard from the same place as the music it belongs to. Game effects played as piano notes follow the piano; place sounds, quiet music and recorded instruments stay on the computer.
+The keyboard is the student's instrument and speaker at once, and the computer's speakers are late against it, so a student exactly on a speaker's click is judged late. "Knows" means the keyboard's profile says its sound was verified on the real one, or its player heard it play in its setup (ft_1_89), never any MIDI device: a keyboard that takes notes silently would leave the game without a click. Admin can still choose the computer or the keyboard outright. The click is always heard from the same place as the music it belongs to. Game effects played as piano notes follow the piano; place sounds, quiet music and recorded instruments stay on the computer.
 
 Check: `src/io/audio/RoutedPiano.test.ts` "ft_0_07.AC6 auto stays on the samples with a keyboard whose sound is not verified, and the chosen keyboard sound takes any"

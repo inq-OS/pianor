@@ -1,0 +1,62 @@
+{
+  "id": "old-castle",
+  "title": "The Old Castle",
+  "titles": {
+    "et": "Vana loss"
+  },
+  "composer": "Modest Mussorgsky",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The singer",
+      "bars": [
+        1,
+        7
+      ]
+    },
+    {
+      "name": "An answer",
+      "bars": [
+        8,
+        13
+      ]
+    },
+    {
+      "name": "The singer again",
+      "bars": [
+        14,
+        18
+      ]
+    },
+    {
+      "name": "Night falls",
+      "bars": [
+        19,
+        27
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "six-eight",
+    "dotted-eighth",
+    "melody-in-the-left-hand",
+    "drone",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Modest Mussorgsky (1839-1881), from The Old Castle in Pictures at an Exhibition (1874), moved from G sharp minor to A minor and cut short, public domain; the turns left out, the drone made simpler; the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

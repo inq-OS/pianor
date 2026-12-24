@@ -42,6 +42,15 @@ export function stepAfter(rounds: readonly { readonly kind: string; readonly ste
   return LAST_WORD_STEPS[at]!;
 }
 
+const LEFT_SONG = '|left';
+/** What the round log keeps as asked: the song's seed, and whether it was the left hand's. */
+export const askedSong = (seed: string, { left }: Pick<SongRequest, 'left'>): string => (left ? `${seed}${LEFT_SONG}` : seed);
+/** Whether the next song is the left hand's, where it can play one: when the last one was not; never the first. */
+export function leftsTurn(rounds: readonly { readonly kind: string; readonly asked?: string }[]): boolean {
+  const last = rounds.filter(({ kind }) => kind === LAST_WORD).at(-1);
+  return last !== undefined && last.asked?.endsWith(LEFT_SONG) !== true;
+}
+
 /** The cards dealt for one of the student's lines. */
 export interface Deal { readonly cards: readonly Line[]; readonly right: number }
 

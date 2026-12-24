@@ -12,6 +12,7 @@ import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../auto
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
+import { PIANO_NAV_RULES } from '../navigation/pianoNavigation';
 import { LEARN_RULES } from '../learn/plan';
 import { PERFORMANCE_RULES } from '../learn/performance';
 import { ACCURACY_RULES } from '../learn/accuracy';
@@ -22,6 +23,7 @@ import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
+import { TUNE_ASK_RULES } from '../exchange/tuneMissed';
 import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { RHYTHM_TRAINER } from '../rhythm/progress';
@@ -35,6 +37,7 @@ import { KEYBOARD_CLICK } from '../sound/keyboardClick';
 import { HOLD_RULES } from '../young/hold';
 import { FADE_RULE } from '../young/fading';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
+import { PAIR_PRESS } from '../young/rowPlay';
 import { ROW_RULES } from '../young/rowTunes';
 import { SHELF_RULES } from '../young/shelf';
 import { SONG_TIME_RULES } from '../young/steady';
@@ -102,10 +105,10 @@ const velocityRange = (model: string): { soft: Spec; loud: Spec } => ({
 /** Every tunable, in page order. */
 export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
-    lateMs: { feature: 'core_01', note: 'Taken off every MIDI key\'s time while the click comes from the computer: how late the keyboard is against what is heard (timing lab proposes it)', unit: 'ms', min: -200, max: 400, step: 1 },
+    lateMs: { feature: 'core_01', note: 'Taken off every MIDI key\'s time while the click comes from the computer: how late the keyboard is against what is heard (timing lab proposes it); a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS', 'OUTLIER_MS', 'MATCH_AGREE_MS'], measured: 'delay' }),
   ...fieldsOf('input', 'MIDI_LATENCY', 'midi', MIDI_LATENCY, {
-    keyboardClickLateMs: { feature: 'ft_0_07', note: 'Taken off every MIDI key\'s time while the click comes from the keyboard itself: MIDI there and back', unit: 'ms', min: -200, max: 400, step: 1 },
+    keyboardClickLateMs: { feature: 'ft_0_07', note: 'Taken off every MIDI key\'s time while the click comes from the keyboard itself: MIDI there and back; a piano with its own tap test (ft_1_89) uses that instead', unit: 'ms', min: -200, max: 400, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'], measured: 'keyboardDelay' }),
   ...fieldsOf('input', 'KEYBOARD_CLICK', 'keyboardClick', KEYBOARD_CLICK, {
     accentNote: { feature: 'ft_0_07', note: 'Drum note of the click on the bar\'s first beat, when the keyboard plays it (36 bass drum; per the manual 22 metronome bell)', unit: 'note', min: 13, max: 84, step: 1 },
@@ -119,6 +122,21 @@ export const TUNABLES: readonly Tunable[] = [
     minPresses: { feature: 'core_23', note: 'Fewest presses at each end a measurement accepts', unit: 'count', min: 3, max: 30, step: 1 },
     minSpread: { feature: 'core_23', note: 'Least gap between soft and loud (raw velocity) a measurement accepts', unit: 'velocity', min: 1, max: 100, step: 1 },
   }, { context: ['KEYBOARD_VELOCITY'], measured: 'velocity' }),
+  ...fieldsOf('input', 'PIANO_NAV_RULES', 'pianoNav', PIANO_NAV_RULES, {
+    on: { feature: 'ft_1_90', note: 'Getting around the game with the piano\'s keys: 1 on, 0 off', unit: 'count', min: 0, max: 1, step: 1 },
+    lights: { feature: 'ft_1_90', note: 'The keys that do something light up: 1 yes, 0 no', unit: 'count', min: 0, max: 1, step: 1 },
+    callKeys: { feature: 'ft_1_90', note: 'How the notes are called up: 2 the two lowest white keys together, 1 the lowest key alone', unit: 'count', min: 1, max: 2, step: 1 },
+    togetherMs: { feature: 'ft_1_90', note: 'The two calling keys count as together this close', unit: 'ms', min: 50, max: 1000, step: 25 },
+    callMs: { feature: 'ft_1_90', note: 'The two calling keys held longer than this are music', unit: 'ms', min: 300, max: 5000, step: 100 },
+    notes: { feature: 'ft_1_90', note: 'Things on a page of notes: that many white keys up from middle C choose', unit: 'count', min: 3, max: 11, step: 1 },
+    quietMs: { feature: 'ft_1_90', note: 'The calling keys bring the notes up only after this long with no other key; sooner they are music', unit: 'ms', min: 0, max: 3000, step: 50 },
+    settleMs: { feature: 'ft_1_90', note: 'A key this soon after the notes came up chooses nothing', unit: 'ms', min: 0, max: 1500, step: 50 },
+    idleS: { feature: 'ft_1_90', note: 'The notes go away after this long with no key', unit: 's', min: 5, max: 120, step: 5 },
+    strays: { feature: 'ft_1_90', note: 'Keys in a row that stand on nothing before the notes go away', unit: 'count', min: 1, max: 10, step: 1 },
+    strayMs: { feature: 'ft_1_90', note: 'Only keys that follow one another within this time count as such a row', unit: 'ms', min: 200, max: 5000, step: 100 },
+    hintPauseS: { feature: 'ft_1_90', note: 'After this long a pause in the playing, the sign of the calling keys shows', unit: 's', min: 0, max: 30, step: 1 },
+    hintS: { feature: 'ft_1_90', note: 'The sign of the calling keys shows for this long', unit: 's', min: 0, max: 30, step: 1 },
+  }, { context: ['SHELF_RULES'] }),
   ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
     perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },
     goodMs: { feature: 'core_01', note: 'A press this close counts as on time; beyond, early or late', unit: 'ms', min: 20, max: 400, step: 5 },
@@ -258,6 +276,10 @@ export const TUNABLES: readonly Tunable[] = [
     mayReturn: { feature: 'ft_1_78', note: 'The most bars that may come back in a round that still counts for its XP', unit: 'count', min: 0, max: 6, step: 1 },
     oneTapMs: { feature: 'ft_1_78', note: 'Two keys struck within this are one tap', unit: 'ms', min: 0, max: 120, step: 10 },
     holdSlack: { feature: 'ft_1_78', note: 'How much of a beat a long note may be let go too soon, or held on over a rest', unit: 'beats', min: 0.1, max: 1, step: 0.1 },
+    twoBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which half of a round\'s rhythms are two bars long', unit: 'count', min: 1, max: 18, step: 1 },
+    fourBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which they are four bars long', unit: 'count', min: 1, max: 18, step: 1 },
+    otherMeters: { feature: 'ft_1_78', note: 'The share of rounds in 3/4, 2/4 or 6/8, where the level has bars in one', unit: 'share', min: 0, max: 1, step: 0.1 },
+    nextWay: { feature: 'ft_1_78', note: 'Both hands: counted rounds that bring the next way they go together', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },
@@ -280,8 +302,13 @@ export const TUNABLES: readonly Tunable[] = [
     minNotes: { feature: 'ft_1_61', note: 'Fewest notes in a colour-row tune taken from a piece', unit: 'count', min: 2, max: 40, step: 1 },
     maxNotes: { feature: 'ft_1_61', note: 'Most notes in a colour-row tune', unit: 'count', min: 3, max: 60, step: 1 },
     shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
+    widest: { feature: 'ft_1_61', note: 'The lowest and highest note of a colour-row tune are at most this far apart, in half steps', unit: 'count', min: 7, max: 24, step: 1 },
     goOnMs: { feature: 'ft_1_61', note: 'A colour-row tune over goes on by itself after this long (the next if clean, else the same again)', unit: 'ms', min: 1000, max: 30000, step: 500 },
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
+  ...fieldsOf('young', 'PAIR_PRESS', 'pair', PAIR_PRESS, {
+    keepMs: { feature: 'ft_1_61', note: 'Of two notes at once, the first key still counts this long after it is let go', unit: 'ms', min: 0, max: 3000, step: 100 },
+    onScreenKeepMs: { feature: 'ft_1_61', note: 'The same on the on-screen keys, where a mouse presses one key after the other', unit: 'ms', min: 500, max: 30000, step: 500 },
+  }, { context: ['ROW_RULES', 'DEFAULT_TOGETHER_WINDOW_MS'] }),
   ...fieldsOf('young', 'SONG_RULES', 'song', SONG_RULES, {
     tries: { feature: 'ft_1_61', note: 'A phrase of a colour-row song is tried this often, then the song goes on all the same', unit: 'count', min: 1, max: 10, step: 1 },
     phraseOnMs: { feature: 'ft_1_61', note: 'From a phrase played to the next, or to the same again', unit: 'ms', min: 1000, max: 10000, step: 500 },
@@ -319,6 +346,10 @@ export const TUNABLES: readonly Tunable[] = [
     on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
+  }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'TUNE_ASK_RULES', 'tuneAsk', TUNE_ASK_RULES, {
+    asks: { feature: 'ft_1_22', note: 'A character asks for a tune it taught once it has not been played for some days (1) or never (0)', unit: 'count', min: 0, max: 1, step: 1 },
+    days: { feature: 'ft_1_22', note: 'The days without the tune, from when it was taught or last played whole, before the character asks', unit: 'days', min: 1, max: 60, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
   ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
     share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },

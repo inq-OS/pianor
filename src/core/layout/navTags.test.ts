@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { placeTags, tagTail } from './navTags';
+
+const AREA = { x: 0, y: 0, w: 340, h: 180 }, SIZE = { w: 24, h: 20 };
+const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.abs(a.x - b.x) >= SIZE.w || Math.abs(a.y - b.y) >= SIZE.h;
+
+describe('the tags of the piano navigation', () => {
+  it('ft_1_90.AC6 a tag stands under its thing, or over one at the foot of the screen', () => {
+    expect(placeTags([{ x: 100, y: 50, w: 20, h: 30 }], SIZE, AREA)[0]).toMatchObject({ x: 98, y: 81 });
+    expect(placeTags([{ x: 100, y: 140, w: 20, h: 40 }], SIZE, AREA)[0]!.y).toBeLessThan(140);
+  });
+
+  it('ft_1_90.AC6 a large thing carries its tag on its foot', () => {
+    expect(placeTags([{ x: 100, y: 40, w: 60, h: 80 }], SIZE, AREA)[0]).toEqual({ x: 118, y: 99, ...SIZE });
+  });
+
+  it('ft_1_90.AC6 tags of things close together never cover one another, nor what is kept free', () => {
+    const things = Array.from({ length: 8 }, (_, i) => ({ x: 100 + 9 * i, y: 60, w: 8, h: 8 }));
+    const taken = { x: 100, y: 69, w: 24, h: 20 };
+    const tags = placeTags(things, SIZE, AREA, [taken]);
+    tags.forEach((a, i) => {
+      expect(apart(a, taken)).toBe(true);
+      tags.slice(i + 1).forEach((b) => expect(apart(a, b)).toBe(true));
+    });
+  });
+
+  it('ft_1_90.AC6 a tail leads from a tag into its thing, and there is none when the tag stands on it', () => {
+    expect(tagTail({ x: 0, y: 0, w: 20, h: 20 }, { x: 50, y: 0, w: 10, h: 20 })).toEqual({ from: { x: 20, y: 10 }, to: { x: 53, y: 10 } });
+    expect(tagTail({ x: 10, y: 10, w: 20, h: 20 }, { x: 0, y: 0, w: 40, h: 40 })).toBeNull();
+  });
+});

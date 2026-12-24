@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -148,14 +148,16 @@ describe('the CI workflows (d042, d090)', () => {
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
 
-  it('ft_Y_04.AC36 the scan cleaner tests run in the static checks job without coverage, which made them sixteen times slower', () => {
-    expect(job('ci.yml', 'static')).toContain('npm run test:scans');
+  it('ft_Y_04.AC36 the scan cleaner and the other long tests run in the static checks job, without coverage, which only slowed them down', () => {
+    expect(job('ci.yml', 'static')).toContain('npm run test:long');
     const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
-    for (const file of ['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']) {
-      expect(scripts['test:coverage']).toContain(`--exclude ${file}`);
-      expect(scripts['test:scans']).toContain(file);
-    }
-    expect(scripts['check:ci']).toContain('npm run test:scans');
+    const long = scripts['test:long']!.replace('vitest run ', '').split(' ');
+    expect(long).toEqual(expect.arrayContaining(['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']));
+    for (const file of long) expect(existsSync(file), file).toBe(true);
+    // left out of the one run and not in the other, a test would run nowhere; the painted pictures' tests are the art rules job's
+    const left = [...scripts['test:coverage']!.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
+    expect(left.sort()).toEqual(long.sort());
+    expect(scripts['check:ci']).toContain('npm run test:long');
   });
 
   it('ft_1_57.AC19 the auto-player job plays the check and writes the grades beside the base to the job summary', () => {
@@ -293,6 +295,34 @@ describe('the CI workflows (d042, d090)', () => {
     const scan = job('codeql.yml', 'analyze');
     expect(scan).toContain('language: [javascript-typescript, python, actions]');
     expect(scan).toContain('security-events: write');
+  });
+
+  it('runs every browser test on main when the last full run began two hours ago or more, one at a time (d090)', () => {
+    const text = file('main-browser.yml');
+    expect(triggers('main-browser.yml')).toContain('branches: [main]');
+    expect(text).toMatch(/group: main-browser\n {2}cancel-in-progress: false/);
+    expect(job('main-browser.yml', 'browser')).toMatch(/if: needs\.due\.outputs\.due == 'true'[\s\S]*full: true\n {6}e2e: true\n {6}visual: true/);
+    // started by hand on another branch it would write that branch's failures down as main's
+    expect(job('main-browser.yml', 'due')).toContain("if: github.ref == 'refs/heads/main'");
+    expect(job('main-browser.yml', 'record')).toContain('persist-credentials: false');
+    const clock = shell(job('main-browser.yml', 'due'), 'Two hours since');
+    const due = (runs: string, browserJobs: string, event = 'push') =>
+      runStep(clock, `case "$2" in */main-browser.yml/runs*) ${runs} ;; */runs/7/jobs*) echo ${browserJobs} ;; *) exit 1 ;; esac`, { EVENT: event });
+    expect(due('true', '0').output).toContain('due=true');
+    expect(due('echo 7', '10').output).toContain('due=false');
+    expect(due('echo 7', '0').output).toContain('due=true'); // it waited long and only looked at the clock
+    expect(due('exit 1', '0').status).not.toBe(0);
+    expect(due('exit 1', '0', 'workflow_dispatch').output).toContain('due=true');
+  });
+
+  it('every job that builds the game keeps Keri\'s paintings between runs, restored after npm ci, which clears them (d090)', () => {
+    for (const [name, id] of [['ci.yml', 'static'], ['browser-tests.yml', 'e2e'], ['browser-tests.yml', 'visual'], ['main-smoke.yml', 'smoke'], ['update-snapshots.yml', 'update']] as const) {
+      const text = job(name, id);
+      expect(text.indexOf('uses: ./.github/actions/paintings'), `${name} ${id}`).toBeGreaterThan(text.indexOf('run: npm ci'));
+    }
+    const action = readFileSync('.github/actions/paintings/action.yml', 'utf8');
+    expect(action).toContain(`path: ${/^const CACHE = '(.+)';$/m.exec(readFileSync('tools/vite-keri.ts', 'utf8'))![1]}`);
+    expect(action).toContain('restore-keys: pianor-keri-');
   });
 
   it('runs the smoke tests on every push to main, and a red one or a red nightly run opens an issue (d090)', () => {

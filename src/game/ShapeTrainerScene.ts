@@ -1,3 +1,4 @@
+import { keyPlanOf, octavesOff, plannedKey } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -14,6 +15,7 @@ import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { CANCELLED, openOverlay, startScene } from './scenes';
 import { contextOf } from './context';
+import { ExerciseLight } from './young/ExerciseLight';
 import { RoundEvidence } from './trainerEvidence';
 import { SessionKeeper } from './trainerSessionKeeper';
 import { C } from './ui/pixel/palette';
@@ -88,6 +90,8 @@ export class ShapeTrainerScene extends PixelScene {
   /** The chord the keys held make, named live at the left (ft_1_29 slice D); null when they make none. */
   private held: Chord | null = null;
   private round!: ShapeRound;
+  /** A young player's key light (ft_1_61 rule 20). */
+  private light!: ExerciseLight;
   private staff: StaffView | null = null;
   /** The last key was wrong: its reason, and the names stand on the notes; null until then. */
   private wrong: { reason: WrongReason; direction: 'higher' | 'lower' } | null = null;
@@ -115,7 +119,9 @@ export class ShapeTrainerScene extends PixelScene {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     this.keeper = new SessionKeeper(contextOf(this).profiles, 'shape');
+    this.light = new ExerciseLight(this, { showWait: (fraction) => this.staff?.setWaitRing(fraction) });
     this.events.once('shutdown', () => {
+      this.light.stop();
       contextOf(this).awaited?.(null);
       this.stopListening();
       this.evidence?.keep();
@@ -150,12 +156,15 @@ export class ShapeTrainerScene extends PixelScene {
     this.sky();
     const state = this.round.state();
     for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
-    this.topCentreTaken = heartRowWidth(SHAPE_LIVES);
+    this.takeTop((width - heartRowWidth(SHAPE_LIVES)) / 2, heartRowWidth(SHAPE_LIVES));
     this.drawPot(this.drillRound ? null : this.round.worth);
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     const chart = this.round.chart;
-    contextOf(this).awaited?.(state.outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` });
+    const asked = state.outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` };
+    contextOf(this).awaited?.(asked);
+    const plan = keyPlanOf(chart);
+    this.light.ask(asked, (midi) => plannedKey(midi, plan));
     // after the round, its result in one line: the notes played right of the round's, and the XP (won or lost)
     if (state.outcome !== 'playing') this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: this.round.chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
     else if (this.switcher) {
@@ -171,6 +180,7 @@ export class ShapeTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(this.round.chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
+    this.staff.setStandIns(octavesOff(this.round.chart, plan), plan?.move !== 0);
     this.staff.applyProgress(play.noteProgress, play.awaiting);
     // the wrong key as practice shows it: its ghost beside the awaited note with its name and sharp or flat, an 8 for an octave off
     if (this.playedWrong) {
@@ -230,7 +240,8 @@ export class ShapeTrainerScene extends PixelScene {
         if (event.kind === 'on' && event.velocity > 0) this.againIfOver();
         return;
       }
-      const result = this.round.press(event);
+      const lit = this.light.given;
+      const result = this.round.press(event, lit);
       const held = nameChord(CHORDS, this.round.play().heldKeys, { fifths: this.keyOnScreen() });
       const heldChanged = held?.name !== this.held?.name;
       this.held = held;
@@ -248,7 +259,9 @@ export class ShapeTrainerScene extends PixelScene {
         this.keeper.session.miss();
       } else if (result.verdict === 'correct') {
         this.playedWrong = null;
-        evidence.right();
+        // a note whose key was lit was shown, not read
+        evidence.right(lit ? false : undefined);
+        if (lit) this.asked.miss();
         this.keeper.session.right(0, result.firstTry);
       }
       if (this.round.state().outcome !== 'playing') {
@@ -300,7 +313,7 @@ export class ShapeTrainerScene extends PixelScene {
     if (this.round.state().outcome === 'won') this.asked.right(performance.now());
     const drill = this.drillRound;
     if (this.drill && this.drillRound) {
-      this.drill = nextInDrill(this.drill, this.round.state().lives === SHAPE_LIVES);
+      this.drill = nextInDrill(this.drill, this.round.clean);
       if (this.drill.queue.length === 0) this.drill = null;
     }
     void this.keepAsked(drill);

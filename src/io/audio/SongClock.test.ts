@@ -24,6 +24,22 @@ describe('AudioSongClock', () => {
     MIDI_LATENCY.lateMs = 0;
   });
 
+  it('ft_Y_25.AC4 while a microphone listens the keys have come up to where it has heard, but one gone silent holds nothing for long', () => {
+    const ctx = new FakeContext();
+    ctx.currentTime = 10;
+    const clock = new AudioSongClock(ctx, () => 5000);
+    const pressed = clock.keysUntilMs();
+    let heard: number | null = pressed - 250;
+    clock.heardUntilMs = () => heard;
+    expect(clock.keysUntilMs()).toBe(pressed - 250);
+    heard = pressed + 100;
+    expect(clock.keysUntilMs()).toBe(pressed);
+    heard = pressed - 60_000;
+    expect(clock.keysUntilMs()).toBe(pressed - 900);
+    heard = null;
+    expect(clock.keysUntilMs()).toBe(pressed);
+  });
+
   it('ft_0_07.AC7 toDomTime is the moment a song time is heard: a key pressed then carries that song time', () => {
     const ctx = new FakeContext();
     ctx.currentTime = 10;

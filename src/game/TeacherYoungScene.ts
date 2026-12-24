@@ -1,9 +1,9 @@
-import type { Hand } from '../core/contracts';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { stickerSheet } from '../core/layout/stickerSheet';
 import { clipToWidth } from '../core/text/clip';
 import { language } from '../core/text/language';
+import { reachTimes } from '../core/trainer/reachRecord';
 import { t } from '../core/text/strings';
 import { notesOnTheirOwn, type NoteFades } from '../core/young/fading';
 import { lightWaitOf, type LightWait } from '../core/young/lightWait';
@@ -12,7 +12,8 @@ import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
-import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songHand, songsOnStaff } from '../core/young/youngPlayer';
+import { noteName } from './TeacherNotesScene';
+import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songHand, songWay, type SongWay } from '../core/young/youngPlayer';
 import { COLOUR_SETS } from '../core/young/colours';
 import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHand, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngPages, type YoungLine, setTint } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
@@ -31,8 +32,17 @@ const NOTE_LINES = 1;
 /** The room a page's heading takes, in cells. */
 const HEADING = 24;
 
+/** The room of one note's time on the right page, in cells. */
+const TIME_W = 60;
+
 /** A step button (an inked box, d130). */
 const STEP = { w: 26, gap: 3 } as const;
+
+/** The name of the songs' line for each way to play them: on the row, on the big staff. */
+const SONG_LINES = {
+  single: { right: ['teacher.young.line.songs', 'teacher.young.line.staffSongs'], left: ['teacher.young.line.leftSongs', 'teacher.young.line.leftStaffSongs'] },
+  pairs: { right: ['teacher.young.line.pairSongs', 'teacher.young.line.pairStaffSongs'], left: ['teacher.young.line.leftPairSongs', 'teacher.young.line.leftPairStaffSongs'] },
+} as const;
 
 /**
  * The teacher marks a player young (ft_1_61 slice 1): yes or no, and the seconds before the awaited key lights (only where
@@ -51,6 +61,8 @@ export class TeacherYoungScene extends TeacherPage {
   private draft: Curriculum | null = null;
   /** The student's songs and grown wait, read once; null until read or when it cannot be. */
   private progress: { songs: Readonly<Record<string, SongMark>>; lightWait: LightWait | undefined; notes: NoteFades } | null = null;
+  /** Each note's middle time to its key, the slowest first (rule 20); null until read. */
+  private times: ReturnType<typeof reachTimes> | null = null;
   private status = '';
   private saving = false;
   private leaving = false;
@@ -68,6 +80,7 @@ export class TeacherYoungScene extends TeacherPage {
     this.saved = null;
     this.draft = null;
     this.progress = null;
+    this.times = null;
     this.status = '';
     this.saving = false;
     this.leaving = false;
@@ -87,6 +100,11 @@ export class TeacherYoungScene extends TeacherPage {
       else { this.saved = curriculum; this.draft = curriculum; }
       this.redraw();
     });
+    void profiles.practiceRecordOf(player).then((record) => {
+      if (!this.scene.isActive() || this.player !== player) return;
+      this.times = reachTimes(record);
+      this.redraw();
+    }).catch(() => undefined);
   }
 
   protected override back(): void {
@@ -131,9 +149,9 @@ export class TeacherYoungScene extends TeacherPage {
     return '';
   }
 
-  /** How many songs of the shelf the student has played, on the big staff or on the row, with the hand they are for now. */
-  private songsOf(onStaff: boolean, hand: Hand): string {
-    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, onStaff, hand);
+  /** How many songs of the shelf the student has played, the way they are asked for now. */
+  private songsOf(way: SongWay): string {
+    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, way);
     return played === 0 ? t('teacher.young.progress.none', { of }) : t('teacher.young.progress', { played, clean, of });
   }
 
@@ -143,11 +161,12 @@ export class TeacherYoungScene extends TeacherPage {
     return read === 0 ? '' : t('teacher.young.fades.now', { n: read });
   }
 
-  /** A line's name; the songs' says which songs are counted: the stage's, and the left hand's (rule 18). */
+  /** A line's name; the songs' says which songs are counted: the stage's, the hand's (rule 18), with two notes at once (rule 19). */
   private lineName(line: YoungLine, young: Curriculum['young']): string {
     if (line !== 'songs') return t(`teacher.young.line.${line}`);
-    if (songHand(young) === 'left') return t(songsOnStaff(young) ? 'teacher.young.line.leftStaffSongs' : 'teacher.young.line.leftSongs');
-    return t(songsOnStaff(young) ? 'teacher.young.line.staffSongs' : 'teacher.young.line.songs');
+    const { onStaff, hand, pairs } = songWay(young);
+    const [row, staff] = SONG_LINES[pairs ? 'pairs' : 'single'][hand];
+    return t(onStaff ? staff : row);
   }
 
   /** The student's wait now where it has grown from the teacher's start (rule 4), else nothing. */
@@ -205,7 +224,7 @@ export class TeacherYoungScene extends TeacherPage {
         box('+', () => this.change(stepLightAfter(draft, 1)), !canStepLightAfter(draft, 1));
         if (young) this.label(x + STEP.gap, y, this.waitNow(young), C.umberDark);
       }
-      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songsOnStaff(young), songHand(young)), right.w, (v) => this.textWidth(v)), C.ink);
+      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songWay(young)), right.w, (v) => this.textWidth(v)), C.ink);
       if (line === 'stickers' && young) this.choiceBoxes(right, x, y, [{ label: t('teacher.young.stickers.print'), chosen: false, onClick: () => this.printStickers(young) }]);
     });
     const notes = first + lines.length * REGISTER.row;
@@ -216,8 +235,23 @@ export class TeacherYoungScene extends TeacherPage {
     // what the wait does, only where it fits above the pager (a short page with every light line has no room for it)
     const noteLight = t('teacher.young.noteLight');
     if (lines.includes('lightAfter') && notes + (this.textLines(noteLight, right.w).length - 1) * REGISTER.row <= last) this.ruledText(right, notes, noteLight, C.umberDark);
+    // under the light's own lines: how long each note takes the student now, the slowest first
+    if (group === 'light' && lines.at(-1) === YOUNG_SWITCHES.at(-1)) this.drawTimes(book, notes, last);
     if (pages.length > 1) this.pager({ page: this.page, pages: pages.length, first: 0, count: lines.length, paged: true }, (next) => { this.page = next; this.redraw(); });
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
+  }
+
+  /** The notes' times to the key on the right page's lines from `y` to `last`, as many as fit, then how many more there are. */
+  private drawTimes({ left, right }: RegisterLayout, y: number, last: number): void {
+    if (this.times === null) return;
+    this.label(left.x, y, t('teacher.young.times'), C.umberDark, { maxWidth: left.w });
+    if (this.times.length === 0) { this.label(right.x, y, t('teacher.young.times.none'), C.umber, { maxWidth: right.w }); return; }
+    const naming = contextOf(this).profiles.noteNaming;
+    const across = Math.floor(right.w / TIME_W), cells = across * (Math.floor((last - y) / REGISTER.row) + 1);
+    const shown = this.times.length > cells ? cells - 1 : this.times.length;
+    const at = (i: number, text: string, colour: number) => this.label(right.x + (i % across) * TIME_W, y + Math.floor(i / across) * REGISTER.row, text, colour);
+    this.times.slice(0, shown).forEach(({ midi, medianMs }, i) => at(i, t('teacher.young.times.one', { note: noteName(midi, naming), s: (medianMs / 1000).toFixed(1) }), C.ink));
+    if (shown < this.times.length) at(shown, `+${this.times.length - shown}`, C.umber);
   }
 
   protected override toolbarItems(): ToolbarItem[] {

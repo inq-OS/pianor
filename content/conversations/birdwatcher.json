@@ -1,0 +1,770 @@
+{
+  "schemaVersion": 1,
+  "id": "birdwatcher",
+  "start": "tune-whole",
+  "recalls": {
+    "mine": [
+      "talk.birdwatcher.recall.mine"
+    ],
+    "learned": [
+      "talk.birdwatcher.recall.learned"
+    ],
+    "newTune": [
+      "talk.birdwatcher.recall.newTune"
+    ],
+    "answers": [
+      "talk.birdwatcher.recall.answers"
+    ],
+    "unfinished": [
+      "talk.birdwatcher.recall.unfinished"
+    ],
+    "tugWon": [
+      "talk.birdwatcher.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.birdwatcher.recall.tugLost"
+    ],
+    "away": [
+      "talk.birdwatcher.recall.away"
+    ],
+    "hummed": [
+      "talk.birdwatcher.recall.hummed"
+    ],
+    "hummedBook": [
+      "talk.birdwatcher.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.birdwatcher.recall.hummedYours"
+    ],
+    "again": [
+      "talk.birdwatcher.recall.again"
+    ],
+    "storm": [
+      "talk.birdwatcher.recall.storm"
+    ],
+    "calm": [
+      "talk.birdwatcher.recall.calm"
+    ],
+    "night": [
+      "talk.birdwatcher.recall.night"
+    ],
+    "dawn": [
+      "talk.birdwatcher.recall.dawn"
+    ],
+    "dusk": [
+      "talk.birdwatcher.recall.dusk"
+    ],
+    "plain": [
+      "talk.birdwatcher.recall.plain",
+      "talk.birdwatcher.menu"
+    ]
+  },
+  "nodes": {
+    "tune-whole": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.tuneWhole",
+      "when": {
+        "tunePlayed": "whole"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-slips"
+    },
+    "tune-slips": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.tuneSlips",
+      "when": {
+        "tunePlayed": "slips"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-joins"
+    },
+    "band-joins": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.joins",
+      "when": {
+        "band": "joins"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-full"
+    },
+    "wish-full": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.full",
+      "when": {
+        "band": "wishFull"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-played"
+    },
+    "wish-played": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.played",
+      "when": {
+        "band": "wishPlayed"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-apart"
+    },
+    "wish-apart": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.apart",
+      "when": {
+        "band": "wishApart"
+      },
+      "choices": [
+        {
+          "text": "talk.wish.again",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-again"
+    },
+    "band-again": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.again",
+      "when": {
+        "all": [
+          {
+            "band": "again"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.birdwatcher.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "taught"
+    },
+    "taught": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.taught",
+      "when": {
+        "all": [
+          {
+            "taught": "birdwatcher-1"
+          },
+          {
+            "notFlag": "birdwatcher-taught-said"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "setFlag": "birdwatcher-taught-said"
+        },
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune"
+    },
+    "tune": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.tuneAgain",
+      "when": {
+        "tuneMissed": true
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.playTune",
+          "next": "play-tune"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-call"
+    },
+    "band-call": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.call",
+      "when": {
+        "all": [
+          {
+            "band": "call"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.band.askCall",
+          "next": "band-starts"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-part"
+    },
+    "band-part": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.part",
+      "when": {
+        "all": [
+          {
+            "band": "part"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.birdwatcher.band.askSecond",
+          "next": "band-second"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-begun"
+    },
+    "band-begun": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.begun",
+      "when": {
+        "all": [
+          {
+            "band": "begun"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.band.askResume",
+          "next": "band-resumes"
+        },
+        {
+          "text": "talk.birdwatcher.band.askChoose",
+          "next": "band-choose"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-waits"
+    },
+    "band-waits": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.waits",
+      "when": {
+        "all": [
+          {
+            "band": "waits"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-play"
+    },
+    "band-play": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.play",
+      "when": {
+        "all": [
+          {
+            "band": "play"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.birdwatcher.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-member"
+    },
+    "band-member": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wishes"
+    },
+    "wishes": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.asks",
+      "when": {
+        "all": [
+          {
+            "band": "wishes"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.yes",
+          "next": "wish-agreed"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-nears"
+    },
+    "wish-nears": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.nears",
+      "when": {
+        "all": [
+          {
+            "band": "wishNears"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-ready"
+    },
+    "wish-ready": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.ready",
+      "when": {
+        "all": [
+          {
+            "band": "wishReady"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.play",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "wish-else"
+        }
+      ],
+      "next": "hello"
+    },
+    "hello": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.hello",
+      "when": {
+        "notFlag": "met-birdwatcher"
+      },
+      "next": "tie"
+    },
+    "tie": {
+      "speaker": "character",
+      "line": "character.birdwatcher.music",
+      "when": {
+        "notFlag": "met-birdwatcher"
+      },
+      "effects": [
+        {
+          "setFlag": "met-birdwatcher"
+        }
+      ],
+      "next": "ask"
+    },
+    "ask": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.menu",
+      "when": {
+        "notFlag": "known-birdwatcher"
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askWho",
+          "next": "who"
+        },
+        {
+          "text": "talk.birdwatcher.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "menu",
+      "recall": true
+    },
+    "who": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.who",
+      "effects": [
+        {
+          "setFlag": "known-birdwatcher"
+        }
+      ],
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.birdwatcher.askTug",
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "birdwatcher-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "menu": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.menu",
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.birdwatcher.askTug",
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "birdwatcher-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "teach": {
+      "speaker": "character",
+      "line": "piece.birdwatcher-1.about",
+      "effects": [
+        {
+          "teach": "birdwatcher-1"
+        }
+      ]
+    },
+    "exchange": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.exchange",
+      "when": {
+        "exchange": true
+      },
+      "next": "tug",
+      "effects": [
+        {
+          "exchange": true
+        }
+      ]
+    },
+    "tug": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.tug",
+      "effects": [
+        {
+          "tug": 1
+        }
+      ]
+    },
+    "bye": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.bye",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    },
+    "together": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.together",
+      "effects": [
+        {
+          "band": "rehearse"
+        }
+      ]
+    },
+    "band-starts": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.starts",
+      "effects": [
+        {
+          "band": "call"
+        }
+      ]
+    },
+    "band-tune": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.tune",
+      "effects": [
+        {
+          "band": "tune"
+        }
+      ]
+    },
+    "band-second": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.second",
+      "effects": [
+        {
+          "band": "second"
+        }
+      ]
+    },
+    "band-choose": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.choose",
+      "choices": [
+        {
+          "text": "talk.birdwatcher.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.birdwatcher.band.askSecond",
+          "next": "band-second"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "band-resumes": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.resumes",
+      "effects": [
+        {
+          "band": "resume"
+        }
+      ]
+    },
+    "band-practices": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.practices",
+      "effects": [
+        {
+          "band": "practice"
+        }
+      ]
+    },
+    "band-hears": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.hears",
+      "effects": [
+        {
+          "band": "play"
+        }
+      ]
+    },
+    "play-tune": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.listening",
+      "effects": [
+        {
+          "playTune": true
+        }
+      ]
+    },
+    "wish-agreed": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.agreed",
+      "effects": [
+        {
+          "band": "agree"
+        }
+      ]
+    },
+    "wish-room": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.wish.agreed",
+      "effects": [
+        {
+          "band": "room"
+        }
+      ]
+    },
+    "wish-plays": {
+      "speaker": "character",
+      "line": "talk.wish.plays",
+      "effects": [
+        {
+          "band": "evening"
+        }
+      ]
+    },
+    "wish-else": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.member",
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ]
+    }
+  },
+  "sees": {
+    "fisherman": [
+      "talk.birdwatcher.sees.fisherman"
+    ],
+    "puuvaim": [
+      "talk.birdwatcher.sees.puuvaim"
+    ],
+    "fiddler": [
+      "talk.birdwatcher.sees.fiddler"
+    ]
+  }
+}

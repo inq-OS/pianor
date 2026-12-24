@@ -19,7 +19,7 @@ class FakePlayer {
 }
 const setUp = (hear = true) => {
   const player = new FakePlayer();
-  const turns = new SongTurns(youngSong('hot-cross-buns', 'right')!, hear, player);
+  const turns = new SongTurns(youngSong('hot-cross-buns', { hand: 'right', pairs: false })!, hear, player);
   turns.start(0);
   return { player, turns };
 };
@@ -92,6 +92,8 @@ describe('the turns of a song on the colour row (ft_1_61)', () => {
     const { player, turns } = setUp();
     player.at = 1000;
     turns.stop();
+    expect(turns.alone(90_000)).toBe(false);
+    expect(turns.update(90_000, true)).toBe(false);
     turns.resume(100_000);
     expect(turns.sounding()).toMatchObject({ dot: 0 });
     expect(turns.alone(100_000)).toBe(false);

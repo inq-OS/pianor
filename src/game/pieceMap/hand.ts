@@ -1,6 +1,7 @@
 import type { Chart } from '../../core/chart';
 import { pieceDues, weekPiece } from '../../core/exchange/picker';
 import { pieceInHand, type InHandFrom } from '../../core/learn/pieceMap';
+import { pieceLearned } from '../../core/learn/route';
 import { nextRoad, type PlayerRoad } from '../../core/plans/playerRoad';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
@@ -30,13 +31,41 @@ function planPiece(roads: readonly PlayerRoad[]): string | undefined {
   return node?.kind === 'piece' ? node.ref : undefined;
 }
 
+/** What the active player's map held when it was last read. */
+const seen = new WeakMap<Context['profiles'], { readonly player: string; readonly hand: Hand }>();
+
+/** The pieces the active player has before them and is still to learn, as their map showed them last, without reading it anew: the one in hand, then the one suggested; none before the first look. */
+export function comingPieces(profiles: Context['profiles']): Chart[] {
+  const last = seen.get(profiles);
+  if (last?.player !== profiles.profile.id) return [];
+  return [last.hand.held?.chart, last.hand.next].filter((c) => c != null).filter((c) => !pieceLearned(c, profiles.learnProgressOf(c.id), profiles.learnSettings));
+}
+
+/**
+ * The piece in hand as the active player's map showed it last, while the room reads it anew (ft_1_62.AC11); undefined before the
+ * first look and once the student has chosen another piece since.
+ */
+export function handLeft({ profiles }: Pick<Context, 'profiles'>): HeldPiece | null | undefined {
+  const last = seen.get(profiles);
+  if (last?.player !== profiles.profile.id) return undefined;
+  const { held } = last.hand;
+  return profiles.chosenInHand === undefined || profiles.chosenInHand === held?.chart.id ? held : undefined;
+}
+
+/** `handNow`, remembered for `comingPieces` unless the player has left meanwhile. */
+export async function readHand(context: Context, now: Date = new Date()): Promise<Hand> {
+  const { profiles } = context, player = profiles.profile.id, hand = await handNow(context, now);
+  if (profiles.profile.id === player) seen.set(profiles, { player, hand });
+  return hand;
+}
+
 /**
  * The active player's piece in hand (ft_1_62 rule 1): the one last chosen, else the teacher's week piece read from the player's
  * road (the assigned piece due soonest, not past), else the piece a plan asks for next, else the suggested one, else null; and
  * the piece suggested beside a chosen one that is not being worked on. With a teacher's plan that has a next step nothing is
  * suggested (core_26 rule 1), nor when the road cannot be read, as a plan may be on it.
  */
-export async function readHand(context: Context, now: Date = new Date()): Promise<Hand> {
+async function handNow(context: Context, now: Date): Promise<Hand> {
   const { profiles, pieces } = context;
   const player = profiles.profile.id;
   // the first look builds the whole list, so with nothing chosen it waits until the room is drawn
