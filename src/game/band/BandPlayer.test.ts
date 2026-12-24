@@ -31,7 +31,7 @@ function rig(countInBars = 1, tempoPercent = 100) {
 }
 
 describe('BandPlayer (ft_1_81 rule 16)', () => {
-  it('ft_1_81.AC14 waits for the student\'s start, then comes in after the count, each job by its own player, and ends with the piece', () => {
+  it('ft_1_81.AC15 waits for the student\'s start, then comes in after the count, each job by its own player, and ends with the piece', () => {
     const { band, bass, chords, tune, transport, run } = rig();
     band.play(score, transport, false);
     run(2000);
@@ -44,7 +44,7 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(tune.ons).toEqual([]);
   });
 
-  it('ft_1_81.AC14 a piece begun by its own first note has the band with it at once', () => {
+  it('ft_1_81.AC15 a piece begun by its own first note has the band with it at once', () => {
     const { band, bass, transport, run } = rig(0);
     band.play(score, transport, false);
     run(1010);
@@ -53,7 +53,7 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(bass.ons).toEqual([[36, 1050]]);
   });
 
-  it('ft_1_81.AC14 leads into the next lap on the beat, each note once, also at another tempo and while the screen is drawn anew', () => {
+  it('ft_1_81.AC15 leads into the next lap on the beat, each note once, also at another tempo and while the screen is drawn anew', () => {
     const { band, bass, transport, run } = rig(0);
     transport.start(1000);
     band.play(score, transport, true);
@@ -67,7 +67,7 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(bass.silenced).toBe(0);
   });
 
-  it('ft_1_81.AC14 joins a play under way at its next note, and leaves out what a held-up screen missed', () => {
+  it('ft_1_81.AC15 joins a play under way at its next note, and leaves out what a held-up screen missed', () => {
     const { band, bass, chords, transport, run, stall } = rig(0);
     transport.start(0);
     run(1000);
@@ -80,7 +80,7 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(bass.ons).toEqual([[37, 4000]]);
   });
 
-  it('ft_1_81.AC14 is silent at once when stopped, and starts anew with a play that does not follow on', () => {
+  it('ft_1_81.AC15 is silent at once when stopped, and starts anew with a play that does not follow on', () => {
     const { band, bass, transport, run } = rig(0);
     transport.start(0);
     band.play(score, transport, true);
