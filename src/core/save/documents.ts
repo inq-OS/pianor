@@ -317,6 +317,8 @@ const curriculumSchema = z.object({
     hear: z.literal(false).exactOptional(),
     stripes: z.literal(true).exactOptional(),
     steady: z.literal(false).exactOptional(),
+    // ft_1_61 rule 18: absent, the songs are for the right hand
+    hand: z.literal('left').exactOptional(),
     // ft_1_61 rule 17: absent, the colours fade as each note is learned
     fades: z.literal(false).exactOptional(),
   }).exactOptional(),

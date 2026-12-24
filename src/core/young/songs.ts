@@ -8,6 +8,7 @@ import { chordInKey, type BackingKey } from '../backing/degree';
 import { writtenBars } from '../backing/chordNames';
 import type { PlaybackNote } from '../chart/playback';
 import { spellingToMidi } from '../chart/pitch';
+import type { Hand } from '../contracts';
 import type { Letter } from './colours';
 import { ROW_RULES, type RowDot, type RowTune } from './rowTunes';
 
@@ -85,7 +86,17 @@ export interface YoungSong {
   /** The letters it uses, in the order they first come. */
   readonly letters: readonly Letter[];
   readonly chords: string;
+  /** The hand its notes lie under (rule 18). */
+  readonly hand: Hand;
 }
+
+/** A left hand plays this much lower than the right (rule 18): C3 up to B3, on the staff of the bass clef from its second space up. */
+export const LEFT_HAND_DOWN = 12;
+
+export const tuneForHand = (tune: RowTune, hand: Hand): RowTune => (hand === 'right' ? tune : { ...tune, dots: tune.dots.map((dot) => ({ ...dot, midi: dot.midi - LEFT_HAND_DOWN })) });
+
+/** The song for one hand (rule 18): for the left the same letters an octave lower, its chords then over the tune. */
+export const songForHand = (song: YoungSong, hand: Hand): YoungSong => ({ ...song, hand, phrases: song.phrases.map((p) => tuneForHand(p, hand)) });
 
 /** The songs of the content file; throws on a file that breaks a rule. */
 export function parseSongs(json: unknown): YoungSong[] {
@@ -99,7 +110,7 @@ export function parseSongs(json: unknown): YoungSong[] {
       return tune;
     });
     const letters = [...new Set(phrases.flatMap((p) => p.dots.map((d) => d.letter)))];
-    return { id: song.id, title: song.title, titles: song.titles, picture: song.picture, beats: song.beats, bpm: song.bpm, phrases, letters, chords: song.chords };
+    return { id: song.id, title: song.title, titles: song.titles, picture: song.picture, beats: song.beats, bpm: song.bpm, phrases, letters, chords: song.chords, hand: 'right' };
   });
 }
 
@@ -118,8 +129,12 @@ export function phraseNotes(song: Pick<YoungSong, 'bpm'>, phrase: RowTune): { no
   return { notes, lengthMs: beat * beatMs };
 }
 
-/** The song's chords from the G under the low C: the root on the chord's first beat, its other notes softly on the next. */
-function chordNotes(song: Pick<YoungSong, 'chords' | 'beats' | 'bpm'>): PlaybackNote[] {
+/**
+ * The song's chords from the G under the low C, or for the left hand from middle C, over its tune: the root on the chord's
+ * first beat, its other notes softly on the next.
+ */
+function chordNotes(song: Pick<YoungSong, 'chords' | 'beats' | 'bpm' | 'hand'>): PlaybackNote[] {
+  const [rootFrom, restFrom] = song.hand === 'left' ? [60, 64] : [43, 48];
   const beatMs = 60_000 / song.bpm;
   const low = (pc: number, from: number): number => from + ((((pc - from) % 12) + 12) % 12);
   const notes: PlaybackNote[] = [];
@@ -128,8 +143,8 @@ function chordNotes(song: Pick<YoungSong, 'chords' | 'beats' | 'bpm'>): Playback
     for (const { chord, beats } of bar) {
       const [root, ...rest] = chordInKey(HOME, chord).tones;
       const end = (beat + beats) * beatMs;
-      notes.push({ midi: low(root!, 43), startMs: beat * beatMs, endMs: end, velocity: SONG_TOUCH.chords, noteIndexes: [] });
-      if (beats > 1) for (const pc of rest) notes.push({ midi: low(pc, 48), startMs: (beat + 1) * beatMs, endMs: end, velocity: SONG_TOUCH.chords - 8, noteIndexes: [] });
+      notes.push({ midi: low(root!, rootFrom), startMs: beat * beatMs, endMs: end, velocity: SONG_TOUCH.chords, noteIndexes: [] });
+      if (beats > 1) for (const pc of rest) notes.push({ midi: low(pc, restFrom), startMs: (beat + 1) * beatMs, endMs: end, velocity: SONG_TOUCH.chords - 8, noteIndexes: [] });
       beat += beats;
     }
   }

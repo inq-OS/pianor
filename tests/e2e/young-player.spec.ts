@@ -500,6 +500,32 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_61.AC23 with the left hand chosen the songs lie an octave lower, on the row and on a big staff with the bass clef, and keep marks of their own', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual&keys=1', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await makeYoung(page, 5, { stage: 'steps', hear: false, hand: 'left' });
+    await page.evaluate(() => window.__game.registry.get('context').profiles.keepYoungSong('hot-cross-buns/staff', 'clean'));
+    await openFromStand(page, 'Colors in a row');
+    await waitForScene(page, 'colourShelf');
+    await expect.poll(() => shelf(page, (v) => v.shown.cards.map((c) => c.mark))).toEqual([null, null, null, null, null, null]);
+    await page.screenshot({ path: 'test-results/left-hand-shelf.png' });
+    await openFromShelf(page, 'brother-john');
+    await expect.poll(() => rowView(page, (v) => v.turn?.phase)).toBe('play');
+    expect(await rowView(page, (v) => (v.rowView!.layout as unknown as { staff: { clef: { kind: string } } }).staff.clef.kind)).toBe('bass');
+    await playWithVirtualPiano(page, [48]);
+    await expect.poll(() => rowView(page, (v) => v.shown.fills[0])).toBe(1);
+    const keysShown = () => page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.shown() as boolean);
+    await expect.poll(() => sceneButton(page, 'colourRow', 'Show the keyboard')).toBeGreaterThan(-1);
+    if (!(await keysShown())) await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    // Kiur points at the D under middle C, and the keys end at the B under it
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(50);
+    expect(await page.evaluate(() => document.querySelector<HTMLElement>('[data-midi="60"]')!.style.display)).toBe('none');
+    await page.screenshot({ path: 'test-results/left-hand-staff.png' });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_61.AC17 a student on the big staff learns the shelf\'s songs as bubbles at their height, marked apart from the row\'s', async ({ page }) => {
     test.slow();
     const errors = await openGame(page, '?device=virtual&keys=1', 'en', 'profiles');

@@ -1,3 +1,4 @@
+import type { Hand } from '../core/contracts';
 import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
 import { showKeyStickers } from './young/keyStickers';
 import { BEADS_SHARE, colourRowLayout, keyPointer, sceneXOfPage, stripesOf } from '../core/layout/colourRow';
@@ -6,12 +7,13 @@ import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
-import { pointedKey, RowPlay, ROW_KEYS, staffKeys, tuneClean, type RowSummary } from '../core/young/rowPlay';
+import { pointedKey, RowPlay, rowKeys, staffKeys, tuneClean, type RowSummary } from '../core/young/rowPlay';
+import { tuneForHand } from '../core/young/songs';
 import { rowGoesOn, rowTunesFor, type RowDot, type RowTune } from '../core/young/rowTunes';
 import { playedSteady } from '../core/young/steady';
 import { songKey, songMark } from '../core/young/songRun';
 import { CLEAN_TUNE, SHIMMER, shinePhase, sweepPhase, youngFeedbackOf, type YoungFeedback } from '../core/young/shine';
-import { lightSettingsFor, rowColoursOf, songsOnStaff, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { lightSettingsFor, rowColoursOf, songHand, songsOnStaff, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { EFFECTS } from '../core/sound/effects';
 import { noteColour } from '../core/young/colours';
 import { contextOf } from './context';
@@ -27,6 +29,7 @@ import { ColourRowView, type DotMark } from './ui/young/ColourRowView';
 import { giveLightKeepsake } from './young/lightKeepsake';
 import { youngSong } from './young/songs';
 import { SongTurns, type SoundingDot } from './young/SongTurns';
+import { leftHandSign } from './ui/young/handSign';
 import { KiurHopper } from './ui/young/KiurHopper';
 import { YOUNG_INK } from './ui/young/colourDraw';
 
@@ -81,6 +84,7 @@ export class ColourRowScene extends PixelScene {
   /** The tune's result, taken once when it ends. */
   private result: RowSummary | null = null;
   private rowView: ColourRowView | null = null;
+  private handSign: Phaser.GameObjects.Image | null = null;
   private playerRead = 0;
   private leaving = false;
   private unsubscribe: (() => void) | null = null;
@@ -151,7 +155,7 @@ export class ColourRowScene extends PixelScene {
       this.kiur = null;
     });
     // the on-screen keys show one octave here, for simplicity (the maintainer's ask; ft_1_61 rule 9)
-    contextOf(this).keyboardSwitch.setRange?.(ROW_KEYS);
+    contextOf(this).keyboardSwitch.setRange?.(rowKeys('right'));
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.turns?.stop(), back: () => this.turns?.resume(performance.now()) });
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0) this.nextIfOver();
@@ -172,7 +176,8 @@ export class ColourRowScene extends PixelScene {
       // the on-screen keys wear the row's colours, whatever the teacher set for the staff (ft_1_61 rule 10)
       showKeyStickers(contextOf(this), this.young?.colours ?? 'classroom', this.letters);
       this.lightWait = !this.young ? undefined : youngHelpOn(this.young, 'grows') ? profiles.lightWaitOf(this.young) : lightWaitOf(undefined, this.young);
-      const song = youngSong(this.songId);
+      if (!this.onStaff) contextOf(this).keyboardSwitch.setRange?.(rowKeys(this.hand));
+      const song = youngSong(this.songId, this.hand);
       if (song) {
         const { piano, clock } = contextOf(this).audio;
         this.turns = new SongTurns(song, !this.young || youngHelpOn(this.young, 'hear'), new ChartPlayer(piano, clock));
@@ -181,9 +186,14 @@ export class ColourRowScene extends PixelScene {
         return;
       }
       const pieces = tunePieces(contextOf(this).pieces.list()).filter((p) => p.status === 'approved');
-      this.tunes = rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young));
+      this.tunes = rowTunesFor(pieces.map((p) => ({ level: p.level, chart: p.chart })), rowColoursOf(this.young)).map((tune) => tuneForHand(tune, this.hand));
       this.startTune();
     });
+  }
+
+  /** The hand the songs and tunes are for (rule 18). */
+  private get hand(): Hand {
+    return songHand(this.young);
   }
 
   /** The bubbles stand at their height on the big staff (rule 14). */
@@ -227,6 +237,8 @@ export class ColourRowScene extends PixelScene {
   protected override clear(): void {
     this.rowView?.destroy();
     this.rowView = null;
+    this.handSign?.destroy();
+    this.handSign = null;
   }
 
   protected draw(): void {
@@ -243,12 +255,10 @@ export class ColourRowScene extends PixelScene {
     const under = beads ? height * BEADS_SHARE : 0;
     // the counts under the notes only where the teacher asked for them
     const room = { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: (height - under) * (this.onStaff && this.feedback.marks ? 0.84 : 1) };
-    const stripes = this.stripes ? stripesOf(at.tune.dots, (this.turns ? this.turns.song.phrases : [at.tune]).map((p) => p.dots)) : undefined;
-    const layout = this.onStaff
-      ? bigStaffLayout(at.tune.dots, at.dot, staffNeeds(this.songDots(at.tune)), room, staffTintOf(this.young!), stripes)
-      : colourRowLayout(at.tune.dots.length, at.dot, room, stripes);
+    const layout = this.placeDots(at, room);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
     this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}) }, sheet);
+    if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height });
     this.showRow(now);
     // Kiur stands on the awaited bubble in place of the arrow and hops on as each is played; at the end, on the last one
     const place = layout.dots[at.dot - layout.first];
@@ -264,6 +274,14 @@ export class ColourRowScene extends PixelScene {
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     const asked = at.sounding ? null : play.awaiting;
     contextOf(this).awaited?.(asked === null ? null : { keys: [play.tune.dots[asked]!.midi], id: `${play.tune.id}:${this.tuneAt}:${asked}` });
+  }
+
+  /** Where the page's bubbles stand in `room`: on the row, or at their height on the big staff of the hand that plays. */
+  private placeDots({ tune, dot }: { tune: RowTune; dot: number }, room: { x: number; y: number; width: number; height: number }): ConstructorParameters<typeof ColourRowView>[1] {
+    const stripes = this.stripes ? stripesOf(tune.dots, (this.turns ? this.turns.song.phrases : [tune]).map((p) => p.dots)) : undefined;
+    if (!this.onStaff) return colourRowLayout(tune.dots.length, dot, room, stripes);
+    const clef = this.hand === 'left' ? 'bass' : 'treble';
+    return bigStaffLayout(tune.dots, dot, staffNeeds(this.songDots(tune), clef), room, staffTintOf(this.young!), clef, stripes);
   }
 
   /** The page's fills and marks now. */
@@ -338,7 +356,7 @@ export class ColourRowScene extends PixelScene {
   private newTurn(turns: SongTurns): void {
     const { run } = turns;
     const mark = songMark(run);
-    if (mark && (run.phase === 'whole' || (run.phase === 'done' && !run.hear))) void contextOf(this).profiles.keepYoungSong(songKey(turns.song.id, this.onStaff), mark);
+    if (mark && (run.phase === 'whole' || (run.phase === 'done' && !run.hear))) void contextOf(this).profiles.keepYoungSong(songKey(turns.song.id, this.onStaff, this.hand), mark);
     if (run.phase === 'done') { this.leave(); return; }
     this.startTune();
     if (run.phase === 'whole') this.kiur?.setMood('cheer', 3000);
@@ -368,7 +386,7 @@ export class ColourRowScene extends PixelScene {
     const place = this.awaitedAt;
     if (!kiur || kiur.dot === null || !on || !place) { kiur?.clearPoint(); return; }
     const dot = on.tune.dots[on.dot]!;
-    const key = pointedKey(dot.midi, this.onStaff);
+    const key = pointedKey(dot.midi, this.onStaff, this.hand);
     const rect = contextOf(this).keyboardSwitch.keyRect?.(key) ?? null;
     const width = this.scale.width;
     const x = rect ? Math.max(0, Math.min(width, sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), width))) : 0;
@@ -385,7 +403,7 @@ export class ColourRowScene extends PixelScene {
     this.result = null;
     const tune = this.turns ? this.turns.tune : this.tunes[this.tuneAt % Math.max(1, this.tunes.length)];
     contextOf(this).keyboardSwitch.setPale?.(this.turns?.run.phase === 'listen');
-    if (this.onStaff && tune) contextOf(this).keyboardSwitch.setRange?.(staffKeys(this.songDots(tune)));
+    if (this.onStaff && tune) contextOf(this).keyboardSwitch.setRange?.(staffKeys(this.songDots(tune), this.hand));
     this.drawnDot = '';
     this.shimmered = new Set();
     this.sweepAtMs = null;

@@ -1,3 +1,4 @@
+import type { Hand } from '../core/contracts';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { stickerSheet } from '../core/layout/stickerSheet';
@@ -11,9 +12,9 @@ import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
-import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songsOnStaff } from '../core/young/youngPlayer';
+import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songHand, songsOnStaff } from '../core/young/youngPlayer';
 import { COLOUR_SETS } from '../core/young/colours';
-import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngPages, type YoungLine, setTint } from './teacher/youngForm';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHand, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngPages, type YoungLine, setTint } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
@@ -130,9 +131,9 @@ export class TeacherYoungScene extends TeacherPage {
     return '';
   }
 
-  /** How many songs of the shelf the student has played, on the big staff or on the row. */
-  private songsOf(onStaff: boolean): string {
-    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, onStaff);
+  /** How many songs of the shelf the student has played, on the big staff or on the row, with the hand they are for now. */
+  private songsOf(onStaff: boolean, hand: Hand): string {
+    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, onStaff, hand);
     return played === 0 ? t('teacher.young.progress.none', { of }) : t('teacher.young.progress', { played, clean, of });
   }
 
@@ -185,6 +186,7 @@ export class TeacherYoungScene extends TeacherPage {
         { label: t('teacher.keys.no'), chosen: !youngHelpOn(young, line), onClick: () => this.change(setHelp(draft, line, false)) },
       ]);
       if (line === 'stage' && young) this.choiceBoxes(right, x, y, YOUNG_STAGES.map((stage) => ({ label: t(`teacher.young.stage.${stage}`), chosen: youngStage(young) === stage, onClick: () => this.change(setStage(draft, stage)) })));
+      if (line === 'hand' && young) this.choiceBoxes(right, x, y, (['right', 'left'] as const).map((hand) => ({ label: t(`teacher.young.hand.${hand}`), chosen: songHand(young) === hand, onClick: () => this.change(setHand(draft, hand)) })));
       if (line === 'tint' && young) this.choiceBoxes(right, x, y, STAFF_TINTS.map((tint) => ({ label: t(`teacher.young.tint.${tint || 'none'}`), chosen: staffTintOf(young) === tint, onClick: () => this.change(setTint(draft, tint)) })));
       if (line === 'colours' && young) this.choiceBoxes(right, x, y, COLOUR_SETS.map((set) => ({ label: t(`teacher.young.colours.${set}`), chosen: (young.colours ?? 'classroom') === set, onClick: () => this.change(setColours(draft, set)) })));
       if (line === 'rowColours') {
@@ -196,7 +198,7 @@ export class TeacherYoungScene extends TeacherPage {
         box('+', () => this.change(stepLightAfter(draft, 1)), !canStepLightAfter(draft, 1));
         if (young) this.label(x + STEP.gap, y, this.waitNow(young), C.umberDark);
       }
-      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songsOnStaff(young)), right.w, (v) => this.textWidth(v)), C.ink);
+      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songsOnStaff(young), songHand(young)), right.w, (v) => this.textWidth(v)), C.ink);
       if (line === 'stickers' && young) this.choiceBoxes(right, x, y, [{ label: t('teacher.young.stickers.print'), chosen: false, onClick: () => this.printStickers(young) }]);
     });
     const notes = first + lines.length * REGISTER.row;

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import songsJson from '../../../content/young/songs.json';
 import { ROW_LAYOUT } from '../layout/colourRow';
-import { dotInSong, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, wholeSong } from './songs';
+import { dotInSong, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, songForHand, wholeSong } from './songs';
 
 const songs = parseSongs(songsJson);
 const file = (change: Record<string, unknown>) => ({ schemaVersion: 1, songs: [{ ...songsJson.songs[0], ...change }] });
@@ -50,5 +50,18 @@ describe('the songs of the colour row (ft_1_61)', () => {
     expect(dotInSong(mary, 0)).toEqual({ phrase: 0, dot: 0 });
     expect(dotInSong(mary, 7)).toEqual({ phrase: 1, dot: 0 });
     expect(dotInSong(mary, 999)).toEqual({ phrase: 3, dot: 4 });
+  });
+
+  it('ft_1_61.AC23 a song for the left hand has the same letters an octave lower, its chords over the tune', () => {
+    for (const song of songs) {
+      const left = songForHand(song, 'left');
+      const midis = (s: typeof song) => s.phrases.flatMap((p) => p.dots.map((d) => d.midi));
+      expect(midis(left), song.id).toEqual(midis(song).map((m) => m - 12));
+      expect(left.letters).toEqual(song.letters);
+      const { notes } = wholeSong(left);
+      const chords = notes.filter((n) => n.noteIndexes.length === 0);
+      expect(Math.min(...chords.map((n) => n.midi)), song.id).toBeGreaterThan(Math.max(...midis(left)));
+    }
+    expect(songForHand(songs[0]!, 'right')).toEqual(songs[0]);
   });
 });
