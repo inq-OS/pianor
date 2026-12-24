@@ -24,7 +24,7 @@ async function openDrawerWith(page: Page, title: string): Promise<number> {
   expect(drawer, `"${title}" is in a drawer of the catalogue`).not.toBeNull();
   // the drawer may stand on a page before this one: turn back to the first page, then on
   for (const way of ['Previous', 'Next']) {
-    for (let turn = 0; turn < 20 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
+    for (let turn = 0; turn < 200 && (await buttonIndex(page, 'pieces', drawer!.label)) < 0; turn++) {
       const button = await buttonIndex(page, 'pieces', way);
       if (button < 0) break;
       await clickButton(page, 'pieces', button);
