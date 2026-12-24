@@ -31,6 +31,8 @@ export const staffSettingsSchema = z.object({
    * or a number of lines under the line played always kept in sight. Absent in older saves: `FOLLOW_DEFAULT` (no bump, d069.3).
    */
   follow: z.union([z.literal('hidden'), z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  /** The names of the song's chords in a row over the staff (ft_1_81 rule 19). Absent reads as off (no bump, d069.3). */
+  chords: z.boolean().optional(),
 });
 
 export type StaffSettings = z.infer<typeof staffSettingsSchema>;

@@ -49,6 +49,9 @@ export const MADE_LADDERS = ['reading', 'values', 'intervals', 'hands'] as const
  */
 export const DEFAULT_COMPANY: Readonly<Record<string, number>> = { 'reading-c4': 4, values: 3, intervals: 3, hands: 5 };
 
+/** The student's levels as a made pair takes them: two hands from the first pair on (core_21 rule 9), so a hands level below the company's is not read. */
+export const companyOf = (levels: Readonly<Record<string, number>>): Record<string, number> => ({ ...levels, hands: Math.max(DEFAULT_COMPANY['hands']!, levels['hands'] ?? 0) });
+
 /** AX-3 provisional: a made phrase is played at this tempo. */
 export const MADE_BPM = 72;
 

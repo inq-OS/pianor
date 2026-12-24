@@ -2,6 +2,7 @@ import type { NoteEvent } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { flatExercisePay } from '../progression/exercisePay';
 import { mulberry32 } from '../random';
+import { askedLevels, placesFor, type RhythmBar } from '../rhythm';
 import { CHORD_LIVES, ChordRound, type ChordContent } from '../trainer/chordTrainer';
 import { earAnswer, pickQuestion, pressEar, startQuestion, type EarQuestion, type EarRow } from '../trainer/earTrainer';
 import { createRound, NOTE_TRAINER_LIVES, pressKey, type TrainerRange, type TrainerRound } from '../trainer/noteTrainer';
@@ -9,6 +10,7 @@ import { earItem } from '../trainer/trainerItems';
 import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../trainer/shapeTrainer';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, TOP_GRADE, type AbilityGrade } from './grades';
 import { planMove, RETRY_AFTER_MS, type AwaitedStep } from './player';
+import { rhythmTrainerScreen } from './rhythmTaps';
 import { runSeeds, type SweepFinding } from './sweep';
 
 /** A screen that waits for keys, as the auto-player sees it (ft_1_57 rule 3): what it awaits now, and the keys it hears. */
@@ -16,8 +18,12 @@ export interface AwaitingScreen {
   /** The step awaited now, or null when the screen waits for nothing (over). */
   awaited(): AwaitedStep | null;
   hear(event: NoteEvent): void;
+  /** On a screen whose clock goes on without the player (Tempo mode's judge): let time pass, and whether it is over (it may await nothing for a while). */
+  readonly clock?: { advance(nowMs: number): void; readonly over: boolean };
 }
 
+/** A frame of a screen that keeps its own time. */
+const FRAME_MS = 16;
 /** Tries of one step before the run counts as stalled. */
 const MAX_TRIES = 10;
 
@@ -54,22 +60,7 @@ export function playScreen(screen: AwaitingScreen, grade: AbilityGrade, options:
     queue = queue.filter((q) => q.kind === 'off' && down.has(q.midi));
     for (const k of planMove(step, grade, random, { nowMs: now }).keys) queue.push({ atMs: now + k.atMs, order: order++, kind: k.kind, midi: k.midi, velocity: k.velocity });
   };
-  // a move that did not land is tried again (`RETRY_AFTER_MS`), as the auto-player does; up to `MAX_TRIES` times a step
-  let tries = 0;
-  const retry = () => {
-    if (++tries > MAX_TRIES) return false;
-    now = Math.max(now, ...queue.map((q) => q.atMs)) + RETRY_AFTER_MS;
-    planned = null;
-    steps--;
-    announce();
-    return true;
-  };
-  announce();
-  while (screen.awaited() !== null && now <= maxMs) {
-    if (!queue.some((q) => q.kind === 'on') && !retry()) break;
-    queue.sort((a, b) => a.atMs - b.atMs || a.order - b.order);
-    const next = queue.shift();
-    if (!next) break;
+  const strike = (next: (typeof queue)[number]) => {
     now = Math.max(now, next.atMs);
     if (next.kind === 'on') {
       if (down.has(next.midi)) {
@@ -81,9 +72,40 @@ export function playScreen(screen: AwaitingScreen, grade: AbilityGrade, options:
       send('on', next.midi, next.velocity);
     } else if (down.delete(next.midi)) send('off', next.midi, 0);
     announce();
+  };
+  // a move that did not land is tried again (`RETRY_AFTER_MS`), as the auto-player does; up to `MAX_TRIES` times a step
+  let tries = 0;
+  const retry = () => {
+    if (++tries > MAX_TRIES) return false;
+    now = Math.max(now, ...queue.map((q) => q.atMs)) + RETRY_AFTER_MS;
+    planned = null;
+    steps--;
+    announce();
+    return true;
+  };
+  announce();
+  // a clock that goes on by itself: time runs frame by frame, and each planned key comes at its own time in it
+  const { clock } = screen;
+  while (clock && !clock.over && now <= maxMs) {
+    const until = now + FRAME_MS;
+    for (;;) {
+      queue.sort((a, b) => a.atMs - b.atMs || a.order - b.order);
+      if (queue.length === 0 || queue[0]!.atMs > until) break;
+      strike(queue.shift()!);
+    }
+    now = until;
+    clock.advance(now);
+    announce();
+  }
+  while (!clock && screen.awaited() !== null && now <= maxMs) {
+    if (!queue.some((q) => q.kind === 'on') && !retry()) break;
+    queue.sort((a, b) => a.atMs - b.atMs || a.order - b.order);
+    const next = queue.shift();
+    if (!next) break;
+    strike(next);
   }
   for (const midi of down) send('off', midi, 0);
-  return { steps, stalled: screen.awaited() !== null, endMs: now };
+  return { steps, stalled: clock ? !clock.over : screen.awaited() !== null, endMs: now };
 }
 
 /** A trainer's round as the auto-player sees it, and what it came to: right answers, lives lost, XP. */
@@ -243,6 +265,14 @@ export function shapeTrainerCases(): TrainerCase[] {
     }
   }
   return cases;
+}
+
+/** Every level a rhythm round can be about, by each hand button and three tempi (ft_1_78.AC8). */
+export function rhythmTrainerCases(bars: readonly RhythmBar[]): TrainerCase[] {
+  const places = { RH: placesFor('RH', () => true), LH: placesFor('LH', () => true) };
+  return askedLevels(bars).flatMap((level) => ([['RH', 60], ['LH', 90], ['turns', 120]] as const).map(([hands, bpm]) => ({
+    id: `rhythm level ${level} ${hands} at ${bpm}`, open: (seed: string) => rhythmTrainerScreen(bars, { level, hands, bpm, seed, places }),
+  })));
 }
 
 /** Every row of the ear levels table, `questions` questions a round. */

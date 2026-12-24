@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "call": "evening-prayer",
+  "pace": 0.35,
+  "talk": 0.45,
+  "firm": 0.2,
+  "high": 0.4,
+  "wander": 0.3,
+  "feels": {
+    "dawn": { "pace": -0.1, "talk": -0.15, "firm": -0.1, "high": -0.15 },
+    "dusk": { "pace": 0.1, "talk": 0.1 },
+    "night": { "pace": 0.15, "talk": 0.2, "high": 0.1 },
+    "storm": { "pace": 0.1, "talk": -0.15, "firm": 0.2 }
+  }
+}

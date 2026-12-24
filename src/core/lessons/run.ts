@@ -18,8 +18,9 @@ import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
 import { lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
+import { rhythmItems, strikes } from './rhythm';
 import { asWritten, strikeLeft, strikesOf, takeKey } from './strikes';
-import type { StaffWriting } from './parts';
+import type { PitfallReason, StaffWriting } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -49,7 +50,11 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const blocks = step.blocks.filter((b) => !b.teacherOnly && b.type !== 'note');
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
-    if (own) staff = { notes: [...own.notes], marks: [...own.marks], ...writingOf(own) };
+    if (own) {
+      const { rhythm, ...writing } = writingOf(own);
+      // a rhythm that does not strike the staff's notes gives way to them, as names do
+      staff = { notes: [...own.notes], marks: [...own.marks], ...writing, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+    }
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
     const fingers = first('fingers');
@@ -70,6 +75,11 @@ export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
   return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
 }
 
+/** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
+function staffAsked(staff: NonNullable<PlayedStep['staff']>, kind: LessonStep): LessonItem[] {
+  return staff.rhythm === undefined ? [staffItem(staff)] : rhythmItems(staff.rhythm, kind === 'playAlong' ? staff.notes : null);
+}
+
 /** Several staves as one item to play, one after another: each written its own way, under the first one's key signature. */
 export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]): LessonItem {
   if (staffs.length === 1) return staffItem(staffs[0]!);
@@ -88,6 +98,8 @@ export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords'
 export const LESSON_RULES = {
   /** `AX-3 provisional:` clean items in a row that finish Try (AX-1: a run, not a total). */
   tryRun: 5,
+  /** `AX-3 provisional:` bars in a row, counted in and tapped whole, that finish Try in a lesson on rhythm. */
+  rhythmRun: 3,
   /**
    * `AX-3 provisional:` how the light fades in Try, by the items finished in it: the awaited key is lit at once for the
    * first `litUntil`, then only after `afterWrong` wrong presses until `afterWrongUntil`, then only once
@@ -97,6 +109,12 @@ export const LESSON_RULES = {
 } as const;
 
 /** What the staff shows now: its notes, what is to be played, how much of it is played, and the step's marks. */
+/** How a bar asked in time went: whether it counts, and when its sounds were struck (ms). */
+export interface BarPlayed {
+  counts: boolean;
+  ms: number[];
+}
+
 export interface LessonNow extends LessonItem {
   played: number;
   marks: readonly LessonMark[];
@@ -105,6 +123,8 @@ export interface LessonNow extends LessonItem {
 export type LessonPress =
   | { verdict: 'ignored' }
   | { verdict: 'right'; itemDone: boolean; stepDone: boolean }
+  /** A bar asked in time that does not count: it is asked again. */
+  | { verdict: 'missed' }
   /** `pitfall`: the mistake has the reason of the lesson's pitfall, so its card comes back. */
   | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean };
 
@@ -124,7 +144,7 @@ export class LessonRun {
   /** The step whose counted task gives the medal (the last one), or -1. */
   private readonly medalStep: number;
   /** The reason of the lesson's pitfall: a wrong key with it in an asked step brings the pitfall card back. */
-  private readonly pitfallReason: WrongReason | null;
+  private readonly pitfallReason: PitfallReason | null;
   private stepIndex = 0;
   /** The furthest place reached: a done step played again goes back here when it ends. */
   private reached = 0;
@@ -296,7 +316,7 @@ export class LessonRun {
   /** The keys the student is helped to: a chord's all together. */
   private help(): number[] {
     const item = this.items[this.itemIndex];
-    if (!item) return [];
+    if (!item || item.rhythm) return [];
     const awaited = strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!);
     const step = this.step();
     if (step === 'copy' || step === 'pitfall') return awaited;
@@ -312,14 +332,14 @@ export class LessonRun {
    * user's auto-player); null on a watched step and when the lesson is done.
    */
   awaited(): { key: number; id: string } | null {
-    const key = this.playing()?.task === null ? undefined : this.items[this.itemIndex]?.answer[this.played];
+    const key = this.playing()?.task === null || this.barAsked() !== null ? undefined : this.items[this.itemIndex]?.answer[this.played];
     return key === undefined ? null : { key, id: `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
   }
 
   press(event: NoteEvent): LessonPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
     const item = this.items[this.itemIndex];
-    if (!item || this.played >= item.answer.length) return { verdict: 'ignored' };
+    if (!item || item.rhythm || this.played >= item.answer.length) return { verdict: 'ignored' };
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
       this.wrongOnItem += 1;
@@ -336,6 +356,39 @@ export class LessonRun {
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
     this.earned += this.pay(`lesson:${this.lesson.id}:${asWritten(item.answer, item.chords).join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
+  }
+
+  /** A bar asked in time is over (`RhythmRun` judged it): one that counts ends the item, any other is asked again. */
+  bar({ counts, ms }: BarPlayed): LessonPress {
+    const item = this.items[this.itemIndex];
+    if (!item?.rhythm) return { verdict: 'ignored' };
+    if (!counts) {
+      this.wrongOnItem += 1;
+      this.tally?.miss();
+      if (this.untilRun()) this.run = 0;
+      return { verdict: 'missed' };
+    }
+    this.played = item.answer.length;
+    const name = item.rhythm.lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`).join('-');
+    this.earned += this.pay(`lesson:${this.lesson.id}:${name}`, { notes: item.answer, ms, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
+    return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
+  }
+
+  /** The bar asked in time now, under a name of its own for each time it is asked; null where keys are asked. */
+  barAsked(): string | null {
+    return this.items[this.itemIndex]?.rhythm ? `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.wrongOnItem}` : null;
+  }
+
+  /** Whether the beats' numbers help under a bar: while it is taught, and in Try as the light on the keys does, first always and then after a miss. */
+  numbered(): boolean {
+    const step = this.step();
+    if (step === 'show' || step === 'copy' || step === 'pitfall') return true;
+    return step === 'try' && (this.finishedInStep < LESSON_RULES.fade.litUntil || this.wrongOnItem > 0);
+  }
+
+  /** The clean items in a row that finish Try here. */
+  runLength(): number {
+    return this.itemsKind() === 'rhythm' ? LESSON_RULES.rhythmRun : LESSON_RULES.tryRun;
   }
 
   /** The place of the item asked in a counted step (the check), from 1, and how many there are; else null. */
@@ -382,7 +435,7 @@ export class LessonRun {
     if (untilRun) this.run = clean ? this.run + 1 : 0;
     const medal = this.stepIndex === this.medalStep;
     if (medal && clean) this.firstTry += 1;
-    const stepDone = untilRun ? this.run >= LESSON_RULES.tryRun : this.itemIndex + 1 >= this.items.length;
+    const stepDone = untilRun ? this.run >= this.runLength() : this.itemIndex + 1 >= this.items.length;
     if (stepDone) {
       if (this.tally) this.finished.push({ ref: this.playing()!.ref, tally: this.tally });
       if (medal) {
@@ -428,10 +481,10 @@ export class LessonRun {
     else if (task.items) this.moreItems();
     else {
       // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it
-      if (step.staff && step.ownStaff) this.items = [staffItem(step.staff)];
+      if (step.staff && step.ownStaff) this.items = staffAsked(step.staff, step.kind);
       else if (step.keys.length > 0) this.items = [{ shown: step.keys, answer: step.keys }];
       else if (step.sound) this.items = [{ shown: step.sound.shown ? step.sound.notes : [], answer: step.sound.notes }];
-      else if (step.staff) this.items = [staffItem(step.staff)];
+      else if (step.staff) this.items = staffAsked(step.staff, step.kind);
     }
   }
 
@@ -439,7 +492,7 @@ export class LessonRun {
   private moreItems(): void {
     const step = this.playing()!;
     this.tryRound += 1;
-    const last = this.items.at(-1)?.shown ?? null;
+    const last = this.items.at(-1) ?? null;
     this.items = lessonItems(step.task!.items!, `${this.seed}#${step.ref}#${this.tryRound}`, LESSON_RULES.tryRun * 2, last);
     this.itemIndex = 0;
   }

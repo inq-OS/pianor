@@ -9,6 +9,7 @@ import type { CharacterId, Facing, ItemId, PieceId, ScriptId } from '../../core/
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
+import { dialsNow } from '../humming';
 import { motionAllowed } from '../motion';
 import { isLeaving, startScene } from '../scenes';
 import { watchKeyBash } from '../practice/bashDoor';
@@ -33,6 +34,7 @@ import { sprayAt } from '../ui/pixel/motes';
 import { GULL_FLIGHT, SCHOOL_SWIM, surfPoints } from './sceneAir';
 import { actorFrames, castAhead } from './actorSheets';
 import { SceneFigure, type FigureStage } from './sceneFigure';
+import { bearingOf, type Bearing } from '../../core/character/bearing';
 import { Noticing, type Noticed } from '../../core/scene/noticing';
 import { SceneWalkers, type Stance } from '../../core/scene/sceneWalkers';
 import { lineText, SceneScript } from './sceneScript';
@@ -80,6 +82,7 @@ import { madeQuestionsHere } from './madeQuestions';
 import { LAST_WORD_RULES, roundOf, songRequest, stepAfter } from '../../core/lastword';
 import { LastWordView } from './lastWordView';
 import { SongMaker } from './songMaker';
+import { companyOf } from '../../core/templates';
 import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
 import { bandStaff, tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
@@ -114,7 +117,7 @@ import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
 import type { Plays } from '../../core/voices';
-import { asInBook, playsLike, tuneTitle } from '../humming';
+import { playsLike, toldOf } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import type { Conversation } from '../../core/dialogue/conversation';
 import { Random } from '../../core/random';
@@ -236,6 +239,8 @@ export class AdventureScene extends PixelScene {
   private walkers: SceneWalkers;
   /** Who looks at whom, and listens (ft_1_24.AC12). */
   private noticing = new Noticing('');
+  /** How each moves by its nature, on this visit (ft_1_24.AC13). */
+  private readonly bearings = new Map<string, Bearing>();
   /** Whose conversation is open, or was last: with its tug, teaching or exchange it is the one heard. */
   private partner: CharacterId | null = null;
   /** Who is seen coming in, and from which scene. */
@@ -285,11 +290,13 @@ export class AdventureScene extends PixelScene {
   /** Back from a wanderer's ask: the play it hears once the documents are read (ft_1_37.AC7). */
   private wandererBack: NonNullable<AdventureData['wanderer']> | null = null;
   /** The line a wanderer says now over its head, whether it is its ask (a press then opens the piece), and its timer. */
-  private wandererLine: { id: string; text: string; ask: boolean } | null = null;
+  private wandererLine: { id: string; text: string; ask: 'help' | 'piece' | null } | null = null;
   /** Its mouth moves this long, however long an ask then waits for its answer. */
   private wandererSpeaksUntil = 0;
   /** The wanderers who said on this visit what they wait for (`wandererIdle`). */
   private readonly waitSaid = new Set<string>();
+  /** The wanderers whose ask for help was put off today: the next press hears the rest they have to say, their piece first (ft_1_73.AC10). */
+  private readonly helpPutOff = new Set<string>();
   /** Those who told on this visit which tune they were humming (ft_1_82.AC13): once, so the other things they say get their turn. */
   private readonly tuneSaid = new Set<string>();
   private wandererTimer: Phaser.Time.TimerEvent | null = null;
@@ -376,6 +383,7 @@ export class AdventureScene extends PixelScene {
     this.lookImage = null;
     this.learnedNow = null;
     this.waitSaid.clear();
+    this.helpPutOff.clear();
     this.tuneSaid.clear();
     this.curriculum = null;
     this.today = null;
@@ -387,8 +395,9 @@ export class AdventureScene extends PixelScene {
     this.wandererLineImage = null;
     this.talkVisit += 1;
     const seed = [contextOf(this).profiles.profile.id, this.todayString(), this.talkVisit].join('#');
-    this.walkers = new SceneWalkers(this.sceneData, seed);
-    this.noticing = new Noticing(seed);
+    this.bearings.clear();
+    this.walkers = new SceneWalkers(this.sceneData, seed, (id) => this.bearingNow(id));
+    this.noticing = new Noticing(seed, (id) => this.bearingNow(id));
     this.partner = null;
     this.coming = comingTo(this.castScene);
     this.warm.clear();
@@ -491,7 +500,7 @@ export class AdventureScene extends PixelScene {
       await this.talkTo(id);
       return;
     }
-    this.sayWanderer(id, t(words as StringKey), false);
+    this.sayWanderer(id, t(words as StringKey), null);
     this.redraw();
   }
 
@@ -1193,6 +1202,16 @@ export class AdventureScene extends PixelScene {
     for (const id of front) this.presses.get(id)!.layOver(this.figureStage.layer);
   }
 
+  /** How `id` moves by its nature, the hour and the wind as the visit began. */
+  private bearingNow(id: string): Bearing {
+    const known = this.bearings.get(id);
+    if (known) return known;
+    const nature = contextOf(this).castDefaults.latest().cast.characters?.[id]?.nature;
+    const bearing = bearingOf(this.look ? dialsNow(id, nature, this.look) : undefined);
+    if (this.look) this.bearings.set(id, bearing);
+    return bearing;
+  }
+
   /** Who is heard now, talking with the student or in the music. */
   private get heard(): string | null {
     if (this.talk || this.tug || this.teach || this.exchange) return this.partner;
@@ -1264,7 +1283,9 @@ export class AdventureScene extends PixelScene {
     if (!now.walking) put({ x: box.x, y: box.y, w: Math.max(1, Math.round(box.w)), h: Math.max(1, Math.round(box.h)) });
     const show = (time: number): void => {
       const s = stance();
-      figure.show(s, talking() ? 'talk' : going && s?.walking ? 'walk' : this.bearing(id), time);
+      const walks = going && s?.walking && !talking();
+      // the feet go as fast as the way does
+      figure.show(s, talking() ? 'talk' : walks ? 'walk' : this.poseNow(id), walks ? time * this.bearingNow(id).step : time);
       const button = this.presses.get(id);
       // one unwell stays, and its thought is pressed too
       if (!s || (button && this.staying.has(id))) return;
@@ -1278,7 +1299,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** How one at rest holds itself: it plays while the music lets it be heard, and listens to another. */
-  private bearing(id: string): ActorState {
+  private poseNow(id: string): ActorState {
     if (this.staying.has(id) || !motionAllowed()) return 'idle';
     if (contextOf(this).placeSounds?.playingNow === id) return 'play';
     return this.noticing.listens(id) ? 'listen' : 'idle';
@@ -1408,8 +1429,8 @@ export class AdventureScene extends PixelScene {
 
   /** The tune `id` was humming just now, unless it told of one on this visit already (ft_1_82.AC13): its title, as the student's book has it when it is there. */
   private hummedBy(id: CharacterId): RecallInput['hummed'] {
-    const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id), title = tune ? tuneTitle(tune) : null;
-    return title === null ? null : asInBook(title, pieces.list(), profiles.hiddenPieces);
+    const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id);
+    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces) : null;
   }
 
   /** The hour and the wind the scene shows. */
@@ -1646,6 +1667,7 @@ export class AdventureScene extends PixelScene {
     const curriculum = here.curriculum, stood = this.today === null ? null : this.standHere;
     this.curriculum = curriculum;
     this.today = { ...here.cast, characters: this.withHost(keptStanding(here.cast.characters, here.cast.picked, this.guest)) };
+    if (this.castDay !== day) this.helpPutOff.clear();
     this.castDay = day;
     this.learnedNow = here.learned;
     this.unwell = this.unwellNow();
@@ -1664,7 +1686,7 @@ export class AdventureScene extends PixelScene {
         text = t('wanderer.kept', { right: play.right, notes: play.notes, item: item ? t(item.name as StringKey) : '' });
         if (this.worldSaves) await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
       } else if (verdict.kept) text = t('wanderer.again', { right: play.right, notes: play.notes });
-      this.sayWanderer(back.id, text, false);
+      this.sayWanderer(back.id, text, null);
     }
     if (!this.sys.isActive()) return;
     if (stood) this.comeAndGo(stood);
@@ -1738,8 +1760,8 @@ export class AdventureScene extends PixelScene {
         const placed = lineSpot({ head, size: { w: words.width, h: words.height }, area: this.lineArea(at) });
         this.wandererLineImage = new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('wandererLine');
         this.root.add(this.wandererLineImage);
-        if (line.ask && ill) this.wandererBoard(at, () => this.openHelp(id), undefined, { word: t('wanderer.help'), name: 'wanderer:help', fine: ailmentPicture(ill.picture, true) });
-        else if (line.ask && ask.piece !== undefined) this.wandererBoard(at, () => this.playForWanderer(id, ask.piece!));
+        if (line.ask === 'help' && ill) this.wandererBoard(at, () => this.openHelp(id), undefined, { word: t('wanderer.help'), name: 'wanderer:help', fine: ailmentPicture(ill.picture, true) });
+        else if (line.ask === 'piece' && ask.piece !== undefined) this.wandererBoard(at, () => this.playForWanderer(id, ask.piece!));
       }
     }
   }
@@ -1782,6 +1804,7 @@ export class AdventureScene extends PixelScene {
   private closeWanderer(): void {
     this.wandererTimer?.remove();
     this.wandererTimer = null;
+    if (this.wandererLine?.ask === 'help') this.helpPutOff.add(this.wandererLine.id);
     this.wandererLine = null;
     if (this.sys.isActive()) this.redraw();
   }
@@ -1789,13 +1812,13 @@ export class AdventureScene extends PixelScene {
   /** Play it (ft_1_37.AC7): the piano on the wanderer's piece, one pass in Wait mode with the staff, heard back in this scene. */
   playForWanderer(id: string, piece: string): boolean {
     const screen = SCENE_SCREENS[this.sceneData.id]?.scene;
-    if (!screen || this.wandererLine?.id !== id || !this.wandererLine.ask) return false;
+    if (!screen || this.wandererLine?.id !== id || this.wandererLine.ask !== 'piece') return false;
     startScene(this, 'practice', { chartId: piece, checkup: { since: new Date().toISOString(), wanderer: { id, scene: screen } } });
     return true;
   }
 
   /** A wanderer says `text` over its head: an ask until it is answered, any other line for its reading time or until the next press. */
-  private sayWanderer(id: string, text: string, ask: boolean): void {
+  private sayWanderer(id: string, text: string, ask: 'help' | 'piece' | null): void {
     this.wandererTimer?.remove();
     this.wandererTimer = null;
     this.wandererLine = { id, text, ask };
@@ -1812,7 +1835,7 @@ export class AdventureScene extends PixelScene {
 
   /**
    * A press on a wanderer (ft_1_37.AC6, AC7): it asks for its piece over its head, with the board to answer it
-   * (`wandererBoard`). One unwell today asks for help with that first (ft_1_73). One that gave its keepsake today, or has no piece to ask for, says what it waits for or that it is done (`wandererIdle`).
+   * (`wandererBoard`). One unwell today asks for help with that first (ft_1_73), and after Not now for the rest, turn about. One that gave its keepsake today, or has no piece to ask for, says what it waits for or that it is done (`wandererIdle`).
    */
   pressWanderer(id: string): boolean {
     const ask = this.castNow.wanderers[id];
@@ -1821,21 +1844,21 @@ export class AdventureScene extends PixelScene {
     if (this.wandererLine?.ask) return false;
     this.castOpen = false;
     const own = this.unwell?.id === id ? wandererWords(WANDERER_RULES, id, this.unwell.ailment.picture) : undefined;
-    if (own) this.sayWanderer(id, t(own.ask as StringKey), true);
+    if (own && !this.helpPutOff.delete(id)) this.sayWanderer(id, t(own.ask as StringKey), 'help');
     else {
       const kept = keptToday(this.world, id, this.todayString());
       if (kept || ask.piece === undefined) {
         const { key, left, tune } = wandererIdle(WANDERER_RULES, id, { kept, learned: this.learnedNow, said: this.waitSaid.has(id), hummed: this.hummedBy(id) });
         if (left !== undefined) this.waitSaid.add(id);
         if (tune !== undefined) this.tuneSaid.add(id);
-        this.sayWanderer(id, t(key as StringKey, { ...(left === undefined ? {} : { left }), ...(tune === undefined ? {} : { tune }) }), false);
+        this.sayWanderer(id, t(key as StringKey, { ...(left === undefined ? {} : { left }), ...(tune === undefined ? {} : { tune }) }), null);
       } else {
         const title = (piece: PieceId | undefined) => { const chart = piece && pieces.find(piece)?.chart; return chart ? pieceTitle(chart) : undefined; };
         // a piece the game no longer has is not spoken of
         const last = playedFor(this.world, id, this.todayString()), played = title(last);
         const asks = wandererAsks(ask.piece, played === undefined ? undefined : last).map((key) => t(key, { piece: title(ask.piece) ?? ask.piece!, last: played ?? '' }));
         // one page is said: with long titles the plain ask
-        this.sayWanderer(id, asks.find((text) => spokenPages(text).length === 1) ?? asks.at(-1)!, true);
+        this.sayWanderer(id, asks.find((text) => spokenPages(text).length === 1) ?? asks.at(-1)!, 'piece');
       }
     }
     this.redraw();
@@ -1914,8 +1937,8 @@ export class AdventureScene extends PixelScene {
   }
 
   /** How somebody at rest holds itself now, for the tests. */
-  bearingOf(id: string): ActorState {
-    return this.bearing(id);
+  poseOf(id: string): ActorState {
+    return this.poseNow(id);
   }
 
   /** The helper standing here and whether its ask is open, for the tests. */
@@ -1926,7 +1949,7 @@ export class AdventureScene extends PixelScene {
   /** The wanderers here today, the line one says and whether it waits for an answer, for the tests and the demo. */
   get wanderersHere(): { ids: string[]; saying: string | null; asking: boolean } {
     return {
-      asking: this.wandererLine?.ask ?? false,
+      asking: Boolean(this.wandererLine?.ask),
       ids: Object.entries(this.castNow.wanderers).filter(([, w]) => w.scene === this.sceneData.id).map(([id]) => id),
       saying: this.wandererLine?.text ?? null,
     };
@@ -2155,7 +2178,7 @@ export class AdventureScene extends PixelScene {
     const ladder = GENERATOR_LADDERS.find((l) => l.id === concept?.ladder);
     if (!concept || !ladder || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
     const voice = CHARACTERS.get(visitor)?.voice;
-    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: profiles.ladderLevels };
+    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
   }
 
   /** The day's warm-up with a concept character (ft_1_52 rule 4); none after today's first answered exchange, or while Kiur shows the exchange. */

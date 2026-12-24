@@ -4,11 +4,11 @@
  */
 
 /** The steps' names as they are saved, in their order. */
-export const STEADY_STEP_IDS = ['beats', 'waits', 'halves', 'even', 'hands', 'close'] as const;
+export const STEADY_STEP_IDS = ['beats', 'waits', 'halves', 'even', 'hands', 'close', 'threes', 'rows'] as const;
 export type SteadyStepId = (typeof STEADY_STEP_IDS)[number];
 
-/** What a tune asks the student to keep even: `beats`, a key on every beat or two; `waits`, also longer waits and rests, on the beat; `halves`, also two keys to a beat. */
-export type SteadyRhythm = 'beats' | 'waits' | 'halves';
+/** What a tune asks the student to keep even: `beats`, a key on every beat or two; `waits`, also longer waits and rests, on the beat; `halves`, also two keys to a beat; `threes`, a beat of three parts, as in 6/8. */
+export type SteadyRhythm = 'beats' | 'waits' | 'halves' | 'threes';
 
 export interface SteadyStep {
   readonly id: SteadyStepId;
@@ -33,6 +33,9 @@ const halves = then(waits, { id: 'halves', rhythms: ['halves'] });
 const even = then(halves, { id: 'even', rhythms: ['beats', 'waits', 'halves'], band: PULSE_BRONZE, off: NONE });
 const hands = then(even, { id: 'hands', hands: 'both', off: FEW });
 const close = then(hands, { id: 'close', band: PULSE_SILVER, off: NONE });
+// two equal keys where a long and a short one stand come a sixth of a beat off, so the band is narrower than that
+const threes = then(close, { id: 'threes', hands: 'melody', rhythms: ['threes'], off: FEW });
+const rows = then(threes, { id: 'rows', hands: 'both' });
 
 /** AX-3 provisional: the order; step 1 is the first entry. */
-export const STEADY_STEPS: readonly SteadyStep[] = [FIRST, waits, halves, even, hands, close];
+export const STEADY_STEPS: readonly SteadyStep[] = [FIRST, waits, halves, even, hands, close, threes, rows];
