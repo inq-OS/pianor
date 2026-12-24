@@ -121,7 +121,7 @@ const slursSchema = z.array(z.tuple([z.number().int().min(0), z.number().int().m
 export function wrongArcs(count: number, { ties, slurs, chords, rhythm }: Pick<StaffWriting, 'ties' | 'slurs' | 'chords' | 'rhythm'>): string | null {
   if (!ties && !slurs) return null;
   if (chords || rhythm) return 'ties and slurs go over notes struck one by one';
-  if (ties?.some((at) => at >= count)) return 'a tie past its notes';
+  if (ties?.some((at) => at >= count) || new Set(ties).size !== (ties?.length ?? 0)) return 'a tie past its notes, or one written twice';
   if (slurs?.some(([from, to], i) => to <= from || to >= count || from <= (slurs[i - 1]?.[1] ?? -1))) return 'a slur that is over no two of its notes, or meets another';
   return null;
 }

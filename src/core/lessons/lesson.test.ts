@@ -706,6 +706,7 @@ describe('five-finger patterns, wide intervals, the whole-tone scale, voicings, 
     const bows = (more: object, marks: object[] = []) => load('G4 A4 B4 C5', marks, more);
     expect(bows({ ties: [0], slurs: [[0, 1], [2, 3]] }, [{ from: 0, to: 0, kind: 'tie' }, { from: 2, to: 3, kind: 'slur' }])).not.toThrow();
     expect(bows({ ties: [4] })).toThrow(/tie past/);
+    expect(bows({ ties: [0, 0] })).toThrow(/twice/);
     expect(bows({ slurs: [[0, 1], [1, 2]] })).toThrow(/slur/);
     expect(bows({ slurs: [[2, 2]] })).toThrow(/slur/);
     expect(bows({ ties: [0], chords: [2, 2] })).toThrow(/one by one/);

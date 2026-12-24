@@ -7,7 +7,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
-import { strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
+import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
@@ -158,7 +158,7 @@ export class KiurAsksScene extends PixelScene {
     const asked = now.phase === 'ask';
     // the ask: the given note and the "?"; the copy: the given note and the whole answer, the cursor on the awaited one
     const chart = lessonChart({ ...now.item, played: asked ? now.played : now.item.answer.length }, true);
-    const offset = now.item.read ? 0 : chart.notes.length - now.item.answer.length;
+    const ties = now.item.ties ?? [], offset = chart.notes.length - now.item.answer.length - ties.length;
     const top = this.mainTop + STAFF_TOP * scale;
     const left = (kiurW + 8) * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
@@ -174,6 +174,8 @@ export class KiurAsksScene extends PixelScene {
     } else {
       const at = (this.playing ?? strikeLeft(now.item.answer.length, now.item.chords, now.played)).map((i) => offset + i);
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i >= offset && i < offset + now.played ? 'correct' : 'pending'));
+      // a tied note's second head, after all the others, is held on from the first
+      ties.forEach((tie, i) => this.staff!.setNoteState(offset + now.item.answer.length + i, tie < now.played ? 'correct' : 'pending'));
       this.staff.setCursor(at.length > 0 ? at : null);
       if (wrong) this.staff.flashWrong(at);
     }
@@ -213,25 +215,25 @@ export class KiurAsksScene extends PixelScene {
   /** Kiur plays the answer to copy (the short form, `AX-3 provisional:` the item's own answer). */
   private playAnswer(): void {
     const now = this.run.current();
-    if (now?.phase === 'copy') this.playNotes(now.item.answer, now.item.chords);
+    if (now?.phase === 'copy') this.playNotes(now.item.answer, now.item.chords, now.item.ties);
   }
 
   /** Kiur plays `notes` one after another, each lighting its key and taking the staff's cursor. */
-  private playNotes(notes: readonly number[], chords?: readonly number[]): void {
+  private playNotes(notes: readonly number[], chords?: readonly number[], ties?: readonly number[]): void {
     const { piano } = contextOf(this).audio;
     this.stopPlaying();
-    const strikes = strikesOf(notes.length, chords);
+    const strikes = strikesOf(notes.length, chords), beats = beatsOf(strikes, ties), starts = startsOf(beats);
     strikes.forEach((strike, i) => {
       this.playTimers.push(
-        this.time.delayedCall(START_MS + i * NOTE_MS, () => {
+        this.time.delayedCall(START_MS + starts[i]! * NOTE_MS, () => {
           this.playing = strike;
           strike.forEach((n) => piano.noteOn(notes[n]!, VELOCITY));
           this.redraw();
         }),
-        this.time.delayedCall(START_MS + (i + 1) * NOTE_MS - 50, () => strike.forEach((n) => piano.noteOff(notes[n]!))),
+        this.time.delayedCall(START_MS + (starts[i]! + beats[i]!) * NOTE_MS - 50, () => strike.forEach((n) => piano.noteOff(notes[n]!))),
       );
     });
-    this.playTimers.push(this.time.delayedCall(START_MS + strikes.length * NOTE_MS, () => this.stopPlaying()));
+    this.playTimers.push(this.time.delayedCall(START_MS + beats.reduce((sum, n) => sum + n, 0) * NOTE_MS, () => this.stopPlaying()));
   }
 
   private stopPlaying(): void {
@@ -250,7 +252,7 @@ export class KiurAsksScene extends PixelScene {
     const now = this.run.current();
     if (!now) return;
     // a phrase read from the staff sounds only as far as it was played: hearing it would answer it
-    this.playNotes(now.phase === 'copy' ? now.item.answer : now.item.read ? now.item.shown.slice(0, now.played) : now.item.shown, now.phase === 'ask' && !now.item.read ? now.item.given : now.item.chords);
+    this.playNotes(now.phase === 'copy' ? now.item.answer : now.item.read ? now.item.shown.slice(0, now.played) : now.item.shown, now.phase === 'ask' && !now.item.read ? now.item.given : now.item.chords, now.item.ties);
   }
 
   protected override toolbarItems(): ToolbarItem[] {

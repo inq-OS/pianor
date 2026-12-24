@@ -35,7 +35,10 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const given = strikesOf(shown.length, now.given), over = given.length;
   const beats = question ? [...given.flatMap((strike, i) => strike.map(() => i)), ...answered.flatMap((strike, i) => strike.map(() => over + i - again)).slice(again)] : strikesOf(shown.length, now.chords).flatMap((strike, i) => strike.map(() => i));
   // a tied note takes two beats, so what comes after it stands a beat later
-  const ties = question ? [] : now.ties ?? [], slurs = question ? [] : now.slurs ?? [];
+  // they are told by the answer's notes, which in a question stand after the ones given, only as far as they are drawn
+  const from = question ? shown.length - again : 0;
+  const ties = (now.ties ?? []).map((tie) => from + tie).filter((tie) => tie < drawn.length);
+  const slurs = (now.slurs ?? []).map(([first, end]) => [from + first, from + end] as const).filter(([, end]) => end < drawn.length);
   const beatAt = (i: number) => beats[i]! + ties.filter((tie) => tie < i).length;
   const last = drawn.length === 0 ? 0 : beatAt(drawn.length - 1) + (ties.includes(drawn.length - 1) ? 1 : 0);
   const bars = Math.max(1, Math.ceil(((last + 1) * STRIKE) / BAR));
@@ -68,7 +71,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     tracks,
     notes,
     rests: [],
-    ...(slurs.length > 0 ? { slurs: slurs.map(([from, to]) => ({ track: heads[from]!.track, voice: 1, startTick: heads[from]!.tick, endTick: heads[to]!.tick })) } : {}),
+    ...(slurs.length > 0 ? { slurs: slurs.map(([first, end]) => ({ track: heads[first]!.track, voice: 1, startTick: heads[first]!.tick, endTick: heads[end]!.tick })) } : {}),
     bars: Array.from({ length: bars }, (_, index) => ({ index, startTick: index * BAR, endTick: (index + 1) * BAR })),
     phrases: [{ name: 'lesson', startBar: 0, endBar: bars - 1 }],
     range: { low, high },

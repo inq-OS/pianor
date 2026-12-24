@@ -20,7 +20,7 @@ import { standingMarks, lessonItems, spellingsOf, type LessonItem, type LessonIt
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
 import { rhythmItems, strikes } from './rhythm';
 import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
-import type { PitfallReason, StaffWriting } from './parts';
+import { type PitfallReason, type StaffWriting, wrongArcs } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -51,9 +51,10 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
     if (own) {
-      const { rhythm, ...writing } = writingOf(own);
-      // a rhythm that does not strike the staff's notes gives way to them, as names do
-      staff = { notes: [...own.notes], marks: standingMarks(own), ...writing, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+      const { rhythm, ties, slurs, ...writing } = writingOf(own);
+      // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties and slurs that are not over them
+      const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
+      staff = { notes: [...own.notes], marks: standingMarks(own), ...writing, ...arcs, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
     }
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');

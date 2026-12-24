@@ -294,6 +294,13 @@ describe('a lesson a teacher wrote plays as written (ft_1_43.AC2)', () => {
     ],
   });
 
+  it('leaves out ties and slurs that a change of the notes left behind', () => {
+    const over = (notes: number[]) => lessonSourceSchema.parse({ ...mine, steps: [{ kind: 'explain', blocks: [{ type: 'staff', notes, marks: [], ties: [2], slurs: [[0, 1]] }] }] });
+    expect(new LessonRun(over([60, 62, 64]), 's').playing()!.staff).toMatchObject({ ties: [2], slurs: [[0, 1]] });
+    const left = new LessonRun(over([60, 62]), 's').playing()!.staff!;
+    expect([left.ties, left.slurs]).toEqual([undefined, undefined]);
+  });
+
   it('ft_1_43.AC2 goes through its own steps in order, the watched one by next', () => {
     const run = new LessonRun(mine, 's');
     expect(run.count()).toBe(5);
