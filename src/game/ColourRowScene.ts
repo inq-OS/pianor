@@ -1,15 +1,16 @@
 import { keyLightAfterEvent, keyLightAwaited, keyLitNow, startKeyLightPlay, type KeyLightPlay } from '../core/judge/keyLightHint';
 import { showKeyStickers } from './young/keyStickers';
 import { BEADS_SHARE, colourRowLayout, keyPointer, sceneXOfPage } from '../core/layout/colourRow';
+import { bigStaffLayout, staffNeeds } from '../core/layout/bigStaff';
 import { countMark } from '../core/text/marks';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { lightWaitOf, lightWaitSeconds, youngWaitNote, type LightWait } from '../core/young/lightWait';
 import { RowPlay, ROW_KEYS, rowKeyOf, tuneClean, type RowSummary } from '../core/young/rowPlay';
 import { rowGoesOn, rowTunesFor, type RowTune } from '../core/young/rowTunes';
-import { songMark } from '../core/young/songRun';
+import { songKey, songMark } from '../core/young/songRun';
 import { CLEAN_TUNE, SHIMMER, shinePhase, sweepPhase, youngFeedbackOf, type YoungFeedback } from '../core/young/shine';
-import { lightSettingsFor, rowColoursOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { lightSettingsFor, rowColoursOf, staffTintOf, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { EFFECTS } from '../core/sound/effects';
 import { noteColour } from '../core/young/colours';
 import { contextOf } from './context';
@@ -184,6 +185,11 @@ export class ColourRowScene extends PixelScene {
     });
   }
 
+  /** The bubbles stand at their height on the big staff (rule 14). */
+  private get onStaff(): boolean {
+    return this.young?.stage === 'steps';
+  }
+
   private get letters(): boolean {
     return !this.young || youngHelpOn(this.young, 'letters');
   }
@@ -219,7 +225,11 @@ export class ColourRowScene extends PixelScene {
     const at = this.onDot()!;
     const beads = this.turns && { states: this.turns.run.beads, current: at.sounding?.phrase ?? this.turns.run.phrase };
     const under = beads ? height * BEADS_SHARE : 0;
-    const layout = colourRowLayout(at.tune.dots.length, at.dot, { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: height - under });
+    // the counts under the notes only where the teacher asked for them
+    const room = { x: sheet.width * 0.04, y: top + under, width: sheet.width * 0.92, height: (height - under) * (this.onStaff && this.feedback.marks ? 0.84 : 1) };
+    const layout = this.onStaff
+      ? bigStaffLayout(at.tune.dots, at.dot, staffNeeds((this.turns ? this.turns.song.phrases : [at.tune]).flatMap((p) => p.dots)), room, staffTintOf(this.young!))
+      : colourRowLayout(at.tune.dots.length, at.dot, room);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
     this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}) }, sheet);
     this.showRow(now);
@@ -232,7 +242,7 @@ export class ColourRowScene extends PixelScene {
     // the counts only with the teacher's marks on (rule 11): a clean tune otherwise says so in light and sound
     if (this.result !== null && this.feedback.marks) {
       const { right, full, notes } = this.result;
-      this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * 0.82);
+      this.rowView.showResult(countMark(right, notes), full === null ? null : countMark(full, notes), top + height * (this.onStaff ? 0.95 : 0.82));
     }
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
     const asked = at.sounding ? null : play.awaiting;
@@ -311,7 +321,7 @@ export class ColourRowScene extends PixelScene {
   private newTurn(turns: SongTurns): void {
     const { run } = turns;
     const mark = songMark(run);
-    if (mark && (run.phase === 'whole' || (run.phase === 'done' && !run.hear))) void contextOf(this).profiles.keepYoungSong(turns.song.id, mark);
+    if (mark && (run.phase === 'whole' || (run.phase === 'done' && !run.hear))) void contextOf(this).profiles.keepYoungSong(songKey(turns.song.id, this.onStaff), mark);
     if (run.phase === 'done') { this.leave(); return; }
     this.startTune();
     if (run.phase === 'whole') this.kiur?.setMood('cheer', 3000);

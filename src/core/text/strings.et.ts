@@ -785,6 +785,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.young.tint.all': 'Kõik',
   'teacher.young.tint.none': 'Ei',
   'teacher.young.stage.row': 'Rida',
+  'teacher.young.stage.steps': 'Suur joonestik',
   'teacher.young.stage.staff': 'Noodijoonestik',
   'teacher.young.colours.classroom': 'Vikerkaar',
   'teacher.young.colours.blind': 'Värvipimedale',

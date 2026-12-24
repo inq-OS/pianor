@@ -74,3 +74,6 @@ export const skipPhrase = (run: SongRun): SongRun => (run.phase === 'whole' || r
 export const songMark = (run: Pick<SongRun, 'beads'>): SongMark | null => (run.beads.includes('todo') ? null : run.beads.every((b) => b === 'clean') ? 'clean' : 'played');
 /** The better of two marks a card has earned: a song once clean stays so. */
 export const betterMark = (a: SongMark | undefined, b: SongMark): SongMark => (a === 'clean' ? 'clean' : b);
+
+/** What a song's mark is kept under (`youngSongs`): on the big staff (rule 14) it is learned anew, so it keeps a mark of its own. */
+export const songKey = (id: string, onStaff: boolean): string => (onStaff ? `${id}/staff` : id);

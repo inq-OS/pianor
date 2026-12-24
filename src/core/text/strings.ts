@@ -801,6 +801,7 @@ export const strings = {
   'teacher.young.tint.all': 'All',
   'teacher.young.tint.none': 'None',
   'teacher.young.stage.row': 'Row',
+  'teacher.young.stage.steps': 'Big staff',
   'teacher.young.stage.staff': 'Staff',
   'teacher.young.colours.classroom': 'Rainbow',
   'teacher.young.colours.blind': 'Color-blind',

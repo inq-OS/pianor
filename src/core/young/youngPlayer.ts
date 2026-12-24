@@ -16,7 +16,7 @@ export interface YoungPlayer {
   readonly ring?: false;
   /** The lamps on the score screen and the keepsake when the light goes off (rule 6); `false` shows neither. Absent: on. */
   readonly prizes?: false;
-  /** The stage the student plays at (rule 7): `row`, the colour row; absent, the staff. */
+  /** The stage the student plays at (rule 7): `row`, the colour row; `steps`, its songs on the big staff (rule 14); absent, the staff. */
   readonly stage?: YoungStage;
   /** The colour set (rule 7): `blind`, the colour-blind set with a shape for each colour; absent, the classroom rainbow. */
   readonly colours?: 'blind';
@@ -47,9 +47,11 @@ export interface YoungPlayer {
   readonly hear?: false;
 }
 
-/** The stages a young player can start at (rule 7); the colour staff, the lengths and the fading come in later slices. */
-export type YoungStage = 'row' | 'staff';
-export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'staff'];
+/** The stages a young player can start at, a ladder (rules 7 and 14): the row, its songs on the big staff, the colour staff of the pieces. */
+export type YoungStage = 'row' | 'steps' | 'staff';
+export const YOUNG_STAGES: readonly YoungStage[] = ['row', 'steps', 'staff'];
+/** Whether the student plays the shelf's songs behind the room's piano, on the row or on the big staff. */
+export const playsSongs = (young: YoungPlayer | undefined): boolean => young?.stage === 'row' || young?.stage === 'steps';
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
