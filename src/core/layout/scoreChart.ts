@@ -14,7 +14,7 @@ export interface ScoreChart {
   readonly deadlineX: number;
   /** The trend's line, point to point: flat along 0 or 100 from where it reaches it, as the predicted level stays there. */
   readonly trend: readonly { readonly x: number; readonly y: number }[];
-  /** The band's column at each x from its first: the rows it covers, both ends counted. */
+  /** The band's edges at each x from its first. */
   readonly band: readonly { readonly x: number; readonly top: number; readonly bottom: number }[];
   /** The first day on the picture. */
   readonly firstDay: number;
@@ -32,7 +32,9 @@ export function scoreChart(s: PieceStatistics, goal: number, plot: Rect): ScoreC
   const first = Math.min(last - LEAST_DAYS + 1, s.today, ...counted.slice(0, 1), ...(s.trend ? [s.trend.from] : []));
   const dayWidth = plot.w / (last - first + 1);
   const xOf = (day: number) => Math.round(plot.x + (day - first + 0.5) * dayWidth);
-  const yOf = (score: number) => plot.y + Math.round((1 - Math.min(100, Math.max(0, score)) / 100) * (plot.h - 1));
+  // the lines and the band on their own place between two units, so a slope is drawn smooth; what stands alone on a whole one
+  const fineY = (score: number) => plot.y + (1 - Math.min(100, Math.max(0, score)) / 100) * (plot.h - 1);
+  const yOf = (score: number) => Math.round(fineY(score));
   const shown = s.plays.filter((p) => p.day >= first);
   const onDay = new Map<number, number>();
   for (const p of shown) onDay.set(p.day, (onDay.get(p.day) ?? 0) + 1);
@@ -50,7 +52,7 @@ export function scoreChart(s: PieceStatistics, goal: number, plot: Rect): ScoreC
     const x1 = xOf(trend.bandFrom), x2 = xOf(trend.to);
     for (let x = x1; x <= x2; x++) {
       const at = Math.min(100, Math.max(0, lineAt(trend.bandFrom + ((trend.to - trend.bandFrom) * (x - x1)) / Math.max(1, x2 - x1))));
-      band.push({ x, top: yOf(at + trend.spread), bottom: yOf(at - trend.spread) });
+      band.push({ x, top: fineY(at + trend.spread), bottom: fineY(at - trend.spread) });
     }
   }
   return {
@@ -59,7 +61,7 @@ export function scoreChart(s: PieceStatistics, goal: number, plot: Rect): ScoreC
     goalY: yOf(goal),
     todayX: xOf(s.today),
     deadlineX: xOf(s.deadline),
-    trend: trend === null ? [] : [trend.from, ...bounds(trend), trend.to].map((day) => ({ x: xOf(day), y: yOf(lineAt(day)) })),
+    trend: trend === null ? [] : [trend.from, ...bounds(trend), trend.to].map((day) => ({ x: xOf(day), y: fineY(lineAt(day)) })),
     band,
     firstDay: first,
   };
