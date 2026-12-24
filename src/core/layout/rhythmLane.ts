@@ -84,7 +84,8 @@ export function countSigns(layout: StaffLayout, chart: Chart): CountSign[] {
   const meter = chart.meterMap[0]!, pulse = pulseTicks(meter), compound = isCompound(meter), beats = beatsOf(chart), end = chart.bars.at(-1)!.endTick;
   const numbers = new Map(beats.map(({ tick, number }) => [tick, String(number)]));
   const ticks = new Set(numbers.keys());
-  chart.notes.forEach((n, i) => { if (!chart.notes[i - 1]?.tieNext) ticks.add(n.tick); });
+  // a note tied on is no new one; with both hands each has its own line of notes
+  for (const { id } of chart.tracks) chart.notes.filter((n) => n.track === id).forEach((n, i, own) => { if (!own[i - 1]?.tieNext) ticks.add(n.tick); });
   for (const r of chart.rests) ticks.add(r.tick);
   if (compound) for (let tick = beats[0]!.tick % (pulse / 3); tick < end; tick += pulse / 3) ticks.add(tick);
   const halves = new Set(compound ? [] : beats.flatMap(({ tick }) => [tick - pulse / 2, tick + pulse / 2]));

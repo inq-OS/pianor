@@ -43,7 +43,7 @@ describe('the musicians of the island', () => {
     const said = Object.values(nodes).map((node) => JSON.stringify(node.when ?? null));
     // what the others ask, and what only an evening or a dance brings, is not its to speak of
     const asked = ASKINGS.filter((s) => s !== musician.asks), evenings = musician.evening === undefined ? [...EVENING_STAGES, 'played' as const] : [];
-    const silent = new Set<BandMoment>(['member', ...asked, ...evenings, ...(musician.asks === 'dance' ? [] : ['more' as const])]);
+    const silent = new Set<BandMoment>(['member', ...asked, ...evenings, ...(musician.asks === 'dance' ? [] : ['more' as const]), ...(musician.asks === 'dance' || musician.evening !== undefined ? [] : ['apart' as const])]);
     for (const stage of BAND_MOMENTS.filter((s) => !silent.has(s))) expect(said.some((when) => when.includes(`{"band":"${stage}"}`)), stage).toBe(true);
   });
 
