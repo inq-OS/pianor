@@ -190,6 +190,11 @@ export class BandScene extends PixelScene {
     return bandPace(this, this.ownPart);
   }
 
+  /** Back from the settings the page is on the tune it was left on. */
+  protected override settingsReturnData(): BandData {
+    return { tune: this.tune };
+  }
+
   protected override back(): void {
     startScene(this, 'profile');
   }
@@ -253,16 +258,18 @@ export class BandScene extends PixelScene {
     this.now = this.add.graphics();
     this.root.add(this.now);
     resting.forEach((member, i) => {
+      const jobs = member.jobs.filter((job) => sittersFor(this.seats, job, this.members).includes(member.character));
       const button = this.button({
         ...rectCentre(layout.resting[i]!), label: this.nameOf(member.character), keepCase: true, look: 'ink', inkBox: true, tooltip: t('band.resting'),
-        onClick: () => this.openJobs(button, member),
+        // the one job it can do is the student's, and no other is free for them
+        disabled: jobs.length === 0, onClick: () => this.openJobs(button, member.character, jobs),
       });
     });
   }
 
   /** The jobs of a musician who rests: picked, it takes one. */
-  private openJobs(anchor: { rect: { x: number; y: number; width: number; height: number } }, { character, jobs }: Member): void {
-    this.openMenu(anchor, jobs.filter((job) => sittersFor(this.seats, job, this.members).includes(character)).map((job) => ({
+  private openJobs(anchor: { rect: { x: number; y: number; width: number; height: number } }, character: string, jobs: readonly Job[]): void {
+    this.openMenu(anchor, jobs.map((job) => ({
       label: t(`band.job.${job}`), keepCase: true, onPick: () => this.change({ seats: seat(this.seats, job, character, this.members) }),
     })), { cell: SITTER_CELL, columns: 1 });
   }

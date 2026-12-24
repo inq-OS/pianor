@@ -7,6 +7,8 @@ import type { SongData } from './SongScene';
 export interface BandReturn {
   readonly bandTune: string;
   readonly seats: Seats;
+  /** The student sent the musicians out on the practice screen; kept with the way back, so it holds through its details and results. */
+  readonly out?: boolean;
 }
 
 /**

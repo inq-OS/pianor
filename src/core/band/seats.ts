@@ -23,15 +23,16 @@ export const jobAt = (seats: Seats, who: Sitter): Job | null => JOBS.find((job) 
 const freeJobs = (seats: Seats): Job[] => JOBS.filter((job) => seats[job] === undefined);
 const canDo = (members: readonly Member[], who: Sitter, job: Job): boolean => who === STUDENT || (members.find((m) => m.character === who)?.jobs.includes(job) ?? false);
 
-/** The first arrangement: each musician on the job it joined with, or the next free one it can do, and the student on the highest job left. */
+/** The first arrangement: each musician on the job it joined with, those who find it taken on the next free one they can do, and the student on the highest job left. */
 export function firstSeats(members: readonly Member[]): Seats {
   const seats: Partial<Record<Job, Sitter>> = {};
-  for (const { character, jobs, job } of members) {
-    const free = freeJobs(seats).filter((j) => jobs.includes(j));
+  const take = (who: CharacterId, jobs: readonly Job[]) => {
+    const free = freeJobs(seats), own = jobs.find((job) => free.includes(job));
     // the last free job stays the student's
-    const own = freeJobs(seats).length < 2 ? undefined : job !== undefined && free.includes(job) ? job : jobs.find((j) => free.includes(j));
-    if (own !== undefined) seats[own] = character;
-  }
+    if (own !== undefined && free.length > 1) seats[own] = who;
+  };
+  for (const { character, job } of members) if (job !== undefined) take(character, [job]);
+  for (const { character, jobs } of members) if (jobAt(seats, character) === null) take(character, jobs);
   return { ...seats, [freeJobs(seats)[0]!]: STUDENT };
 }
 

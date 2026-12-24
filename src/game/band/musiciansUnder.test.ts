@@ -43,6 +43,8 @@ describe('the musicians under the student (ft_1_83, slice 2)', () => {
     timers.advance(6000);
     expect(blown).toHaveLength(1);
     expect(blown[0]![1]).toBeLessThan(100);
+    // on the key it has in the whole part, not on the octave the bar alone would ask for
+    expect(blown[0]![0]).toBe(71);
   });
 
   it('ft_1_83.AC2 a tune only listened to has the student\'s part on the piano, and both fall silent when it is stopped', () => {

@@ -31,6 +31,11 @@ describe('who does which job in the band', () => {
     expect(firstSeats(ALL)).toEqual({ second: 'fisherman', chords: 'accordionist', bass: 'traveller', tune: STUDENT });
   });
 
+  it('a musician who finds its job taken never takes that of one who joined with it', () => {
+    const first: Member = { character: 'fiddler', jobs: ['tune', 'second'], job: 'tune' };
+    expect(firstSeats([FLUTE, first, HARMONICA])).toEqual({ tune: 'birdwatcher', second: 'fisherman', chords: STUDENT });
+  });
+
   it('two change places when both can do the other\'s job, and whoever cannot rests', () => {
     expect(seat({ tune: STUDENT, second: 'fisherman' }, 'second', STUDENT, [HARMONICA])).toEqual({ second: STUDENT, tune: 'fisherman' });
     expect(seat({ chords: STUDENT, second: 'fisherman' }, 'second', STUDENT, [HARMONICA])).toEqual({ second: STUDENT });

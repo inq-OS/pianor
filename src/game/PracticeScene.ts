@@ -1945,7 +1945,14 @@ export class PracticeScene extends PixelScene {
   }
 
   private get bandOn(): boolean {
-    return (this.startData.band ?? this.musicians !== null) && this.bandOffered;
+    return (this.musicians ? !bandOf(this.startData.fromSong)?.out : this.startData.band === true) && this.bandOffered;
+  }
+
+  /** Who plays under the student from now on: the song's band for this visit, the student's own for as long as they come from its page. */
+  private setBand(on: boolean): void {
+    const own = bandOf(this.startData.fromSong);
+    if (own) this.startData.fromSong = { ...own, out: !on };
+    else this.startData.band = on;
   }
 
   /** The musicians on the other parts of the tune, when it is played with the student's band (ft_1_83, slice 2); null for any other piece, and with nobody on them. */
@@ -1980,7 +1987,7 @@ export class PracticeScene extends PixelScene {
   private toggleBand(): void {
     if (this.leaving) return;
     const on = !this.bandOn;
-    this.startData.band = on;
+    this.setBand(on);
     const own = contextOf(this).profiles.playSettings;
     if (own.mode !== 'tempo' || followsPlayer(own)) {
       this.stopMetronome();
@@ -2271,6 +2278,11 @@ export class PracticeScene extends PixelScene {
     // the intro's lesson is learned: on to the room's next stage, practise (ft_1_31.AC8)
     if (this.intro) {
       startScene(this, 'profile', { intro: afterPlay('learn', true) });
+      return;
+    }
+    // a part of a tune of the student's band has no card in the book: back to the band, where its ✓ now stands
+    if (bandOf(this.startData.fromSong)) {
+      goBackFrom(this, this.startData.fromSong);
       return;
     }
     const teacher = this.startData.teacher;
@@ -3988,7 +4000,7 @@ export class PracticeScene extends PixelScene {
     const profiles = contextOf(this).profiles;
     if (playChoiceOf(this.modeShown) === choice) return;
     // a mode that waits has no band (ft_1_81 rule 16)
-    if (choice === 'wait' || choice === 'follow') this.startData.band = false;
+    if (choice === 'wait' || choice === 'follow') this.setBand(false);
     this.stopMetronome();
     this.loopTimer?.remove();
     void profiles.updatePlaySettings(choiceSettings(choice)).then(() => {

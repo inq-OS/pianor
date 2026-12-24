@@ -1,4 +1,4 @@
-import { breathsOf } from '../../core/band/playing';
+import { breathsOf, moveOf } from '../../core/band/playing';
 import type { BandNote } from '../../core/band/score';
 import { STUDENT, type Seats } from '../../core/band/seats';
 import { JOBS, partPieceId, type PartId } from '../../core/band/tune';
@@ -56,7 +56,7 @@ export interface Together {
 
 /** The musicians on their parts under the student's play on `transport` (ft_1_83, slice 2), going on from the lap `before`. */
 export function playTogether({ parts, section, percent, loops, own }: Together, transport: Transport, audio: Pick<GameAudio, 'musicians' | 'clock' | 'piano'>, before: BandPlayer | null): BandPlayer {
-  const breaths = parts.flatMap(({ chart, instrument }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent));
+  const breaths = parts.flatMap(({ chart, instrument }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, moveOf(chart, instrument)));
   const score = [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
   void loadMusicians(parts, audio);
   const player = before ?? new BandPlayer({

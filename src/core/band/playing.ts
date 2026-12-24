@@ -27,9 +27,12 @@ export function octaveFor(instrument: VoiceInstrument, midis: readonly number[])
   return [0, 12, -12, 24, -24].reduce((best, move) => (outside(move) < outside(best) ? move : best), 0);
 }
 
-/** The part as `instrument` plays it at `percent` of the tune's tempo: times in seconds from the first beat. */
-export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: number): VoiceNote[] {
-  const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0), move = octaveFor(instrument, notes.map((n) => n.midi));
+/** By how many half steps `instrument` moves a part: asked of the whole part, so a few bars of it sound where they do in the whole. */
+export const moveOf = (whole: Chart, instrument: VoiceInstrument): number => octaveFor(instrument, whole.notes.map((n) => n.midi));
+
+/** The part as `instrument` plays it at `percent` of the tune's tempo: times in seconds from the first beat. `move` is the whole part's when `chart` is only some bars of it. */
+export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument)): VoiceNote[] {
+  const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0);
   const written = notes.map((note) => chart.notes[note.noteIndexes[0]!]!);
   const phraseEnds = new Set(chart.bars.filter((_, i) => (i + 1) % PHRASE_BARS === 0 || i === chart.bars.length - 1).map((b) => b.endTick));
   // in a chord no note is joined to another: they sound together
@@ -57,10 +60,10 @@ export interface Breath {
 }
 
 /** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. */
-export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number): Breath[] {
+export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument)): Breath[] {
   const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
   const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
-  playedPart(chart, instrument, percent).forEach((note, i) => {
+  playedPart(chart, instrument, percent, move).forEach((note, i) => {
     const { first, last } = written[i]!, end = last.tick + last.dur, open = breaths.at(-1);
     if (note.slur && open) {
       open.notes.push(note);
