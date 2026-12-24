@@ -216,7 +216,7 @@ export class TeacherPieceScene extends TeacherPage {
     const steps = hardestSteps(rows[layer]);
     const said = ({ first, last, hand, most, now }: StepRow, i: number) => {
       const range = formatBarList([{ first, last }], chart);
-      const bars = i === 0 ? t('teacher.tries.at', { bars: range, count: last - first + 1 }) : range;
+      const bars = i === 0 ? t(last > first ? 'teacher.tries.bars' : 'teacher.tries.bar', { bars: range }) : range;
       const alone = hand ? ` ${t(hand === 'RH' ? 'homework.hand.right' : 'homework.hand.left')}` : '';
       return `${bars}${alone} ${timesMark(most)}${now > 0 ? ` ${t('teacher.tries.now')}` : ''}`;
     };
