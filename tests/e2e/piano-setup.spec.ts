@@ -1,7 +1,7 @@
-// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9, ft_1_89.AC10, ft_1_90.AC18.
+// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9, ft_1_89.AC10, ft_1_89.AC11, ft_1_90.AC18.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openAdminPage, openGame, openPiece, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { LITTLE_STEPS, clickButton, clickToolbar, expectNoErrors, openAdminPage, openGame, openPiece, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** A simulated piano behind the browser's own Web MIDI: what it is sent, keys to press on it, and whether it sends notes back. */
 interface FakePiano {
@@ -338,6 +338,33 @@ test('ft_1_89.AC10 a cable put back while the microphone is tried ends the try a
   expect(await microphone(page)).toBe('off ez-220');
   await clickToolbar(page, 'back');
   await expect.poll(() => step(page)).toBe('low');
+  expectNoErrors(errors);
+});
+
+test('ft_1_89.AC11 a piano left on Transpose is noticed while a piece is played, and the sign goes when the keys come right', async ({ page }) => {
+  await attachPiano(page, 'Digital Keyboard');
+  const errors = await openGame(page, '?');
+  await openPiece(page, 'Little Steps');
+  const practice = () => page.evaluate(() => {
+    const { playSession } = window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { pianoShiftShown: number }; controller: { getState(): { stepIndex: number } } } };
+    return { shift: playSession.staffView.pianoShiftShown, at: playSession.controller.getState().stepIndex };
+  });
+  // the player presses the right key, the piano sends the note above, and the player looks for the one that goes on
+  for (const [i, midi] of LITTLE_STEPS.slice(0, 5).entries()) {
+    expect((await practice()).shift).toBe(0);
+    await play(page, midi + 1);
+    if (i < 4) {
+      await play(page, midi);
+      await expect.poll(async () => (await practice()).at).toBe(i + 1);
+    }
+  }
+  await expect.poll(async () => (await practice()).shift).toBe(1);
+  await play(page, LITTLE_STEPS[4]!);
+  await expect.poll(async () => (await practice()).at).toBe(5);
+  expect((await practice()).shift).toBe(1);
+  // Transpose set back to 0
+  for (const midi of LITTLE_STEPS.slice(5, 8)) await play(page, midi);
+  await expect.poll(async () => (await practice()).shift).toBe(0);
   expectNoErrors(errors);
 });
 

@@ -86,6 +86,7 @@ import { postcard } from './room/postcard';
 import { lineText } from './adventure/sceneScript';
 import { TugView } from './adventure/tugView';
 import { goOnByKey } from './adventure/goOnByKey';
+import { ExerciseLight } from './young/ExerciseLight';
 import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { sightToday } from '../core/sight/assigned';
@@ -126,7 +127,7 @@ import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayo
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
 import { readExercise, type RoomExercise } from './pieceMap/exercise';
-import { readHand, type HeldPiece } from './pieceMap/hand';
+import { handLeft, readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
 import { PAPER } from './ui/sharp/pieceMapShapes';
@@ -682,6 +683,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.checkupPiece = null;
     this.teacherHere = false;
     // what is read a moment later stands as the student last saw it, so coming back from the map nothing jumps (ft_1_62.AC10)
+    this.held = handLeft(contextOf(this));
     const left = roomLeft(contextOf(this).profiles.profile.id);
     this.windowOpen = left.windowOpen;
     this.errandsLeft = left.errands;
@@ -2754,7 +2756,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       level: 1,
       rules: trainerRules(TUG_RULES),
       place: { area: { w: this.px.width, h: this.mainRows }, head: this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 } },
-      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
+      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: 'teacher', piece: lesson.id } }) },
       // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
       staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
     }, {
@@ -2805,7 +2807,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       level,
       rules: trainerRules(TUG_RULES),
       place: { area: { w: this.px.width, h: this.mainRows }, head },
-      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
+      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: 'kiur', piece: chart.id } }) },
       // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
       staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),

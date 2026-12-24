@@ -1,0 +1,68 @@
+{
+  "id": "burgmuller-pastorale",
+  "title": "The Shepherd's Tune",
+  "titles": {
+    "et": "Karjaseviis"
+  },
+  "composer": "Friedrich Burgmüller",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The shepherd alone",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "With soft chords",
+      "bars": [
+        3,
+        10
+      ]
+    },
+    {
+      "name": "Over the hill",
+      "bars": [
+        11,
+        18
+      ]
+    },
+    {
+      "name": "The tune again",
+      "bars": [
+        19,
+        26
+      ]
+    },
+    {
+      "name": "Farther and farther away",
+      "bars": [
+        27,
+        29
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "repeated-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Friedrich Burgmüller (1806-1874), 25 Études faciles et progressives Op. 100, No. 3 (La Pastorale); from the Collection Litolff edition as typeset by the Mutopia Project, public domain; the repeat left out; some of the finger numbers ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

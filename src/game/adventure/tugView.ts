@@ -2,10 +2,10 @@ import type Phaser from 'phaser';
 import { playbackLengthMs, playbackNotes, sliceChart, type Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTug, leaveTug, startTug, tugPrize, type TugRules, type TugSetup, type TugState } from '../../core/exchange/tug';
-import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars, type TugTurnStaff } from '../../core/exchange/tugPlay';
+import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars, withoutLit, type TugTurnStaff } from '../../core/exchange/tugPlay';
 import { TempoMode, WaitMode, type NoteJudged, type NoteProgress, type PieceResult, type PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
-import { awaitedStep } from '../../core/autoplay';
+import { awaitedStep, type AwaitedStep } from '../../core/autoplay';
 import { clickPlan } from '../../core/transport/practiceSpeed';
 import { Transport, clickIntervalMs } from '../../core/transport/transport';
 import { BOARD_ROWS } from '../../core/layout/frame';
@@ -18,6 +18,8 @@ import { strings, t, type StringKey } from '../../core/text/strings';
 import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
+import type { ExerciseLight } from '../young/ExerciseLight';
+import { keyPlanOf, plannedKey, type KeyPlan } from '../../core/piano/standIn';
 import { phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
@@ -53,6 +55,8 @@ export interface TugDevices {
   readonly metronome: MetronomeSound;
   /** The player's letter naming, for the notes a wrong key's mark names (d312); B when not given. */
   readonly naming?: NoteNaming;
+  /** A young player's key light over the reading turns (ft_1_61 rule 20), `showWait` drawing its ring; made for this tug and stopped with it. Absent: none. */
+  readonly light?: (showWait: (fraction: number | null) => void) => ExerciseLight;
 }
 
 export interface TugHandlers {
@@ -120,6 +124,10 @@ export class TugView {
   private judgedTurn = -1;
   /** The notes of the student's phrase right first try and the wrong keys so far: the rag leans with them (AC35). */
   private live = { right: 0, wrong: 0, notes: 0 };
+  /** The key light of the reading turns, in Wait mode; null without one. */
+  private readonly light: ExerciseLight | null;
+  /** The notes of the student's phrase played right only once their key was lit: they were not read. */
+  private litNotes = 0;
   /** The box following the character's phrase on the staff. */
   private follow: Phaser.Time.TimerEvent | null = null;
 
@@ -150,6 +158,7 @@ export class TugView {
     this.mode = rules.levels[level - 1]!.mode;
     this.state = startTug(setup, rules);
     this.player = new ChartPlayer(devices.piano, devices.clock);
+    this.light = this.mode === 'wait' ? devices.light?.((fraction) => this.showWait(fraction)) ?? null : null;
   }
 
   /**
@@ -273,6 +282,7 @@ export class TugView {
   /** The scene closes under the tug: silence it and stop listening, with nothing kept. */
   stop(): void {
     this.done = true;
+    this.light?.stop();
     this.halt();
     this.clear();
   }
@@ -290,7 +300,13 @@ export class TugView {
     this.controller?.dispose();
     this.controller = null;
     this.transport = null;
-    tellAwaited(this.scene, null);
+    this.tellAwaited(null);
+  }
+
+  /** The awaited keys to the auto-player, and to the key light while the student's phrase is asked. */
+  private tellAwaited(step: AwaitedStep | null, plan: KeyPlan | null = null): void {
+    tellAwaited(this.scene, step);
+    this.light?.ask(step, (midi) => plannedKey(midi, plan));
   }
 
   private play(): void {
@@ -390,20 +406,25 @@ export class TugView {
     const clock = mode instanceof TempoMode ? this.transport : null;
     const timeOfTick = clock ? (tick: number) => clock.timeOfTick(tick) : undefined;
     const mark = phraseMark('tug');
+    // on a short piano the judge takes the keys that stand in, and those light
+    const plan = keyPlanOf(phrase);
     this.live = { right: 0, wrong: 0, notes: phrase.notes.length };
+    this.litNotes = 0;
     this.judged = null;
     // Tempo mode listens from the character's turn on: the student's is the next one
     this.judgedTurn = mode instanceof TempoMode && this.playingNow === 'character' ? this.state.turn + 1 : this.state.turn;
     this.controller = new PracticeController(phrase, this.devices.keyboard, {
       onChange: (state) => {
-        tellAwaited(this.scene, awaitedStep(phrase, state, mark, timeOfTick));
+        this.tellAwaited(awaitedStep(phrase, state, mark, timeOfTick), plan);
         this.judged = state;
         this.showJudged();
       },
       onJudged: (event: NoteJudged, state) => {
         this.played();
         if (event.verdict !== 'wrong') {
-          if (event.firstTry) this.live.right += 1;
+          this.light?.noteRead(event.firstTry);
+          if (event.firstTry && this.light?.given) this.litNotes += 1;
+          else if (event.firstTry) this.live.right += 1;
           this.staff?.view.setPlayed(null);
           return;
         }
@@ -418,10 +439,10 @@ export class TugView {
         const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
         if (log) for (const event of events) log.judged(event);
         // the notes read go to the player's note record (ft_1_51 rule 1)
-        notesRead(events);
+        notesRead(events, this.light?.given === true);
       },
     }, undefined, mode);
-    tellAwaited(this.scene, awaitedStep(phrase, this.controller.getState(), mark, timeOfTick));
+    this.tellAwaited(awaitedStep(phrase, this.controller.getState(), mark, timeOfTick), plan);
     // Wait mode waits for the student for ever: after a while with no note, the student's token pulses (no line, d312)
     if (mode instanceof WaitMode && !this.nudged) {
       this.nudge = this.scene.time.delayedCall(NUDGE_MS, () => {
@@ -464,7 +485,9 @@ export class TugView {
     this.next(AFTER_PHRASE_MS);
   }
 
-  private afterStudent(result: PieceResult, reasons: readonly string[], miss?: Miss): void {
+  private afterStudent(played: PieceResult, reasons: readonly string[], miss?: Miss): void {
+    // a lit note was shown, not read: it goes on but does not pull the rag (ft_1_61 rule 20)
+    const result = withoutLit(played, this.litNotes);
     // the phrase is over: stop listening (the controller ignores its own callbacks once disposed)
     this.controller?.dispose();
     this.controller = null;
@@ -472,7 +495,7 @@ export class TugView {
     this.playingNow = null;
     this.listeningTo = null;
     this.transport = null;
-    tellAwaited(this.scene, null);
+    this.tellAwaited(null);
     // what the phrase needed, said once the stall kill raised it (AC17), read before the phrase counts
     const need = tugNeed(this.state, this.rules, result.notes);
     // a phrase of rests has nothing to play or say: on to the next turn
@@ -540,6 +563,7 @@ export class TugView {
     if (this.done) return;
     this.done = true;
     this.closing = false;
+    this.light?.stop();
     this.halt();
     this.clear();
     this.handlers.playing(false);
@@ -669,6 +693,13 @@ export class TugView {
       retried[to] = this.judged!.retried?.[i] ?? false;
     });
     this.staff.view.applyProgress(progress, this.judged.awaiting.map((i) => onStaff[i]!), retried);
+  }
+
+  /** The key light's wait as a ring by the awaited note; the phrase's first note has no arrow yet, so it stands by the note itself. */
+  private showWait(fraction: number | null): void {
+    const at = this.shown?.span.indexOf(this.judgedTurn) ?? -1;
+    const first = this.judged ? undefined : this.controller?.getState().awaiting[0];
+    this.staff?.view.setWaitRing(fraction, first === undefined ? undefined : this.shown?.charts.onStaff[at]?.[first]);
   }
 
   /** A wrong key: the key played, faint, with its name beside the awaited note (Learn's mark). */

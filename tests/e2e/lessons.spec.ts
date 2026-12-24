@@ -93,7 +93,7 @@ test.describe('theory lessons (ft_1_39)', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'lessonBook');
     // a placeholder of area D
-    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Double sharps and flats'));
+    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Courtesy accidentals'));
     await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Not written yet');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => sceneTexts(page, 'lessonBook')).not.toContain('Half steps');
@@ -343,6 +343,29 @@ test.describe('theory lessons (ft_1_39)', () => {
     while ((await run(page)).step !== 'check') await playItem(page);
     await expect.poll(async () => (await texts()).find((text) => /^[A-G]m?\/[A-G]♯?$/.test(text))).toBeTruthy();
     expect(await page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { staff: { layout: { systems: { staves: unknown[] }[] } } }).staff.layout.systems[0]!.staves.length)).toBe(2);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC8 ft_1_39.AC12 a line, a finger and a chord are asked by name, number and symbol, with the check\'s count apart from them, and chords are read to a medal', async ({ page }) => {
+    const errors = await openBook(page);
+    const texts = async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim());
+    const toCheck = async (id: string, shown?: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      if (shown) await expect.poll(texts).toContain(shown); // its name in words, for it has no sign
+      while ((await run(page)).step !== 'check') {
+        if ((await run(page)).step === 'show') await press(page, 60); // a key ends the show
+        else await playItem(page);
+      }
+    };
+    for (const [id, shown, sign] of [['lines-and-spaces', 'Line 1', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', 'C position', /^[ACDFG] position: finger [1-5]$/], ['chord-symbols', undefined, /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
+      await toCheck(id, shown);
+      await expect.poll(async () => (await texts()).some((text) => sign.test(text))).toBe(true);
+      expect(await texts()).toContain('(1/8)');
+    }
+    await toCheck('chords-on-the-staff');
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
     expectNoErrors(errors);
   });
 
