@@ -38,12 +38,12 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
     }
   });
 
-  it('ft_1_66.AC7 he flies between all his perches, one to two times a minute, and comes down on the perch', () => {
+  it('ft_1_66.AC7 he flies between all his perches, two or three times a minute, and comes down on the perch', () => {
     const all = SEEDS.map((seed) => flights(acts(seed, DAY)));
     expect(new Set(all.flat().map((act) => act.perch))).toEqual(new Set(PERCH_IDS));
     const aMinute = all.flat().length / SEEDS.length / 10;
-    expect(aMinute).toBeGreaterThan(1);
-    expect(aMinute).toBeLessThan(2.2);
+    expect(aMinute).toBeGreaterThan(1.8);
+    expect(aMinute).toBeLessThan(3);
     for (const act of all.flat()) {
       const { x, y, z, ground } = PERCHES[act.perch];
       expect(act.end.y).toBe(y);
@@ -135,13 +135,22 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
     expect(act.doing).toBe('look');
   });
 
-  it('ft_1_66.AC4 a room that learns a moment after it opens that its window is open finds him on the sill; later on he flies there', () => {
+  it('ft_1_66.AC4 a room that learns a moment after it opens that its window is open finds him on the sill; later on he flies there from his next act on, from his bed once he has woken', () => {
     const life = new KiurLife(2);
     life.at(0, DAY);
     expect(life.at(400, { ...DAY, window: true })).toMatchObject({ doing: 'look', perch: 'sill' });
     const later = new KiurLife(2);
     for (let time = 0; time < 10_000; time += 100) later.at(time, DAY);
-    expect(later.at(10_000, { ...DAY, window: true })).toEqual(later.at(10_000, DAY));
+    const seen: KiurAct[] = [];
+    for (let time = 10_000; seen.at(-1)?.perch !== 'sill'; time += 100) seen.push(later.at(time, { ...DAY, window: true }));
+    expect(new Set(seen.map((act) => act.seed)).size).toBeLessThanOrEqual(3);
+    const asleep = new KiurLife(3), night: KiurWish = { ...DAY, phase: 'night' };
+    const doing: string[] = [];
+    for (let time = 0; time < 9000; time += 100) {
+      const act = asleep.at(time, { ...night, window: time > 5000 });
+      if (doing.at(-1) !== `${act.doing} ${act.perch}`) doing.push(`${act.doing} ${act.perch}`);
+    }
+    expect(doing.slice(0, 3)).toEqual(['asleep bed', 'wake bed', 'fly sill']);
   });
 
   it('the same seed gives the same day', () => {

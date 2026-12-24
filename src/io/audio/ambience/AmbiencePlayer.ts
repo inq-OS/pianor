@@ -6,7 +6,7 @@
 import { SILENCE, type AmbienceSet } from '../../../core/sound/ambience';
 import type { AmbienceSound } from '../../audio';
 import type { BirdNote } from '../../../core/sound/kiurSong';
-import { birdSong, gullCall, noise, type Rng } from './sounds';
+import { BIRD_RATE, birdSong, gullCall, noise, type Rng } from './sounds';
 import { GULL_CALLS, plan, startPlan, type AmbienceEvent, type PlanState } from './plan';
 
 /** How the parts sit in the mix at full level, under the piano. AX-3 provisional: tuned by ear on the previews. */
@@ -59,8 +59,8 @@ class Samples {
 /** Seconds of each noise loop (started at a random point, so the loop is never heard). */
 const LOOP_S = 6;
 
-function buffer(context: BaseAudioContext, samples: Float32Array): AudioBuffer {
-  const b = context.createBuffer(1, samples.length, context.sampleRate);
+function buffer(context: BaseAudioContext, samples: Float32Array, rate = context.sampleRate): AudioBuffer {
+  const b = context.createBuffer(1, samples.length, rate);
   b.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
   return b;
 }
@@ -291,7 +291,7 @@ export class AmbiencePlayer implements AmbienceSound {
     if (notes.length === 0) return () => undefined;
     const { context } = this;
     const source = context.createBufferSource(), gain = context.createGain(), panner = context.createStereoPanner();
-    source.buffer = buffer(context, birdSong(notes, context.sampleRate, this.rng));
+    source.buffer = buffer(context, birdSong(notes, BIRD_RATE, this.rng), BIRD_RATE);
     gain.gain.value = MIX.bird;
     panner.pan.value = Math.max(-1, Math.min(1, pan));
     source.connect(gain).connect(panner).connect(this.master);

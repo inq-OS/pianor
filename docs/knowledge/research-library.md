@@ -650,6 +650,12 @@ Tools the game uses are in [dependencies.md](../dependencies.md); developer tool
 - **LLM-based NPCs in Video Games: A Systematic Mapping Study.** Mian, Bradbury, Guéhéneuc, Petrillo, Politowski, 2026. https://arxiv.org/abs/2611.05427. Read: abstract. Found: lasting memory and a steady identity come back as open problems. For: ft_1_22. Outcome: background; our characters say written lines, no model.
 - **Stardew Valley's schedule data.** https://stardewvalleywiki.com/Modding:Schedule_data. Read: part. Found: a day as lines of time, map, place, facing and speech, picked by season, weekday, rain and friendship. For: ft_1_24, ft_1_25. Outcome: passed over: a clock moves characters while a student with short sessions is away; the idea of picking a day by its weather stays useful.
 
+### How a tree pipit lives, for Kiur
+
+- **Tree pipit.** Wikipedia. https://en.wikipedia.org/wiki/Tree_pipit. Read: full. Found: it walks and does not hop, pumps its tail, sings from a tree top and in a song flight that climbs and parachutes down on stiff wings, ending in a slow falling "seea". For: ft_1_66. Outcome: used, his acts, his song flight and the phrases of his made song.
+- **Song in the tree pipit.** Petrusková and others, 2008. Read: listed, link not checked. For: ft_1_66: how its song is built of repeated phrases. Outcome: background.
+- **A free recording of a tree pipit's song.** xeno-canto XC805240, 26 seconds. https://xeno-canto.org/805240. Read: listed (the search says public domain; not opened, the site is closed to our machines). For: ft_1_66. Outcome: not tried; the fallback if the made song is refused, once its licence is seen on its page. Most recordings there are non-commercial, which we do not use.
+
 ### Games that music traditions play
 
 Looked for program-concepts section 9. Most is known from encyclopedias, teaching pages and search summaries, not from the scholars' own books.

@@ -84,6 +84,9 @@ const noSky: Stage['sky'] = (_ox, _oy, _oz, _dx, _dy, _dz, out) => { out.r = 0; 
 
 /** The fire's light at its three strengths: the room breathes with it. */
 export const FIRE_LOOKS = [0.78, 1, 1.24] as const;
+/** How much of a coloured light Kiur leaves out, so he stays the brown bird the student knows on his way through candlelight and firelight. */
+const KIUR_OWN_COLOUR = 0.45;
+
 /** How many drawings of the flames there are: one smooth loop the game goes round, blending each into the next (`flicker.ts`). */
 export const FLAME_FRAMES = 16;
 /** The index of the fire's middle strength in `FIRE_LOOKS`: what the window's open look is painted for. */
@@ -577,7 +580,9 @@ class RoomPainter {
         for (let k = 0; k < 3; k++) sum[k]! += light[k]!;
         n++;
       }
-      out.pixels.set(this.lit(inks, [sum[0]! / n, sum[1]! / n, sum[2]! / n]).pixels, (row * cols + col) * KIUR_INKS.length);
+      const grey = (sum[0]! + sum[1]! + sum[2]!) / 3;
+      const [r, g, b] = sum.map((v) => (v + (grey - v) * KIUR_OWN_COLOUR) / n) as [number, number, number];
+      out.pixels.set(this.lit(inks, [r, g, b]).pixels, (row * cols + col) * KIUR_INKS.length);
     }
     return { x: 0, y: 0, frames: [out] };
   }

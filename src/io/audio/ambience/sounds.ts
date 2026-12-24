@@ -103,6 +103,9 @@ function across(samples: Float32Array, sampleRate: number, cutoffHz: number): Fl
   return out;
 }
 
+/** Samples a second his song is made at: twice his highest octave, and half the work of a full rate, so the picture never waits for it. */
+export const BIRD_RATE = 24_000;
+
 /**
  * Kiur's song (ft_1_66 rule 9) from its notes (`core/sound/kiurSong.ts`): each a nearly pure whistle that slides through its three
  * pitches, as a small bird's is, with a breath of its octave and a soft start and end, heard in a room: a short scatter of
@@ -120,7 +123,7 @@ export function birdSong(notes: readonly BirdNote[], sampleRate: number, rng: Rn
       const slide = x < 0.33 ? from + (over - from) * Math.sin((x / 0.33) * (Math.PI / 2)) : over + (to - over) * ((x - 0.33) / 0.67) ** 1.2;
       phase += (2 * Math.PI * slide) / sampleRate;
       const envelope = Math.sin(Math.PI * Math.min(1, x / 0.36) * 0.5) ** 2 * Math.cos(Math.PI * 0.5 * Math.max(0, (x - 0.36) / 0.64)) ** 1.4;
-      const v = Math.sin(phase) + 0.07 * Math.sin(2 * phase) + 0.03 * Math.sin(3 * phase);
+      const v = Math.sin(phase) + 0.07 * Math.sin(2 * phase);
       dry[first + i] = dry[first + i]! + v * envelope * loud * (1 - 0.14 * Math.sin((2 * Math.PI * flutter * i) / sampleRate));
     }
   }

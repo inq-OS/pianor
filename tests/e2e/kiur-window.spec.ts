@@ -36,9 +36,8 @@ test.describe('the room while a character stands in a scene (ft_1_66)', () => {
     await expect.poll(async () => (await room(page)).open).toBe(true);
     // the redraw laid the window's two looks (calm and blown), and Kiur is awake on its sill, at the left of the picture
     await expect.poll(async () => (await room(page)).window).toBe(2);
-    const { awake } = await room(page);
-    expect(awake).not.toBeNull();
-    expect(awake!.x).toBeLessThan(60);
+    // a slow read of the day finds him elsewhere first: then he wakes, or ends what he does, and flies there
+    await expect.poll(async () => { const { awake } = await room(page); return awake !== null && awake.x < 24 && awake.y < 44; }, { timeout: 20_000 }).toBe(true);
     await page.screenshot({ path: 'test-results/kiur-window-open.png' });
     expectNoErrors(errors);
   });

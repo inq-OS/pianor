@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../core/random';
 import { kiurSong } from '../../../core/sound/kiurSong';
-import { birdSong, gullCall, noise } from './sounds';
+import { BIRD_RATE, birdSong, gullCall, noise } from './sounds';
 
 const RATE = 44_100;
 const peak = (s: Float32Array) => s.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
@@ -27,13 +27,13 @@ describe('the made sounds (ft_1_40)', () => {
   });
 
   it('ft_1_66.AC9 Kiur\'s song is as long as its notes and a short echo, starts softly, and is silent between its phrases\' echoes and the end', () => {
-    const notes = kiurSong(3, 4), s = birdSong(notes, RATE, mulberry32(3)), last = notes.at(-1)!;
-    expect(s.length / RATE).toBeCloseTo(last.at + last.lasts + 0.35, 2);
+    const notes = kiurSong(3, 4), s = birdSong(notes, BIRD_RATE, mulberry32(3)), last = notes.at(-1)!;
+    expect(s.length / BIRD_RATE).toBeCloseTo(last.at + last.lasts + 0.35, 2);
     expect(peak(s)).toBeCloseTo(0.9, 2);
-    expect(peak(s.subarray(0, Math.floor(0.14 * RATE)))).toBe(0);
+    expect(peak(s.subarray(0, Math.floor(0.14 * BIRD_RATE)))).toBe(0);
     expect(peak(s.subarray(s.length - 200))).toBeLessThan(0.03);
     // a note in the middle of the slow end is far louder than the air
-    const loud = Math.floor((last.at + last.lasts / 2) * RATE);
+    const loud = Math.floor((last.at + last.lasts / 2) * BIRD_RATE);
     expect(peak(s.subarray(loud, loud + 400))).toBeGreaterThan(0.2);
   });
 });
