@@ -300,7 +300,7 @@ export class RhythmRun {
 
   /**
    * What `play` tells of reading its notes, each once a bar: missed where a wrong key was struck for it; one struck early or late was
-   * read, even in a neighbour's place, and one not struck at all may have been lost to the rhythm, so it tells nothing.
+   * read; a right key far out of its time, or a note not struck at all, may be the rhythm's fault, so it tells nothing.
    */
   notesRead(): NoteAnswer[] {
     if (this.question.step !== 'play') return [];
