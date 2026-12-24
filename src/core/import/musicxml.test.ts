@@ -459,6 +459,12 @@ describe('the score inside a .mxl (ft_Y_04.AC4)', () => {
 
 describe('articulation marks (ft_Y_04.AC41)', () => {
   const marked = (inner: string) => `<notations>${inner}</notations>`;
+  it('ft_Y_04.AC41 two opposed signs on the notes of one chord come in as one, so the piece still compiles', () => {
+    const second = n('E', 5, 1, marked('<articulations><strong-accent/><staccatissimo/></articulations>')).replace('<note>', '<note><chord/>');
+    const { chart } = read(score([`${attrs('', 1)}${n('C', 5, 1, marked('<articulations><accent/><staccato/></articulations>'))}${second}${n('F', 5, 3)}`]));
+    expect(chart.notes.slice(0, 2).map((x) => x.articulations)).toEqual([['staccatissimo', 'accent'], ['staccatissimo', 'accent']]);
+  });
+
   it('ft_Y_04.AC41 staccato, accent and fermata are read onto their notes, a staccatissimo, a tenuto and a strong accent (a marcato) too', () => {
     const bar = [
       n('C', 5, 1, marked('<articulations><staccato/></articulations>')),

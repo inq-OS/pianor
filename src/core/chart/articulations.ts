@@ -45,13 +45,14 @@ export const ARTICULATION_DECORATION: Readonly<Record<Articulation, string>> = {
  * How playback sounds the marks, read at call time so a system config page can tune them:
  * - `staccatoShare`: the share of its written length a staccato note sounds, and the length the Tempo judge counts as its
  *   full hold. AX-3 provisional: TODO(R2) in core_09 (a shorter staccato at slow tempos).
- * - `staccatissimoShare`: the same for a staccatissimo, a quarter of the value as the teaching books write it out.
+ * - `staccatissimoShare`: the same for a staccatissimo, a little under the quarter of the value the teaching
+ *   books write out, so the touch judge hears it as one (`TOUCH_RULES.staccatoFrom`).
  * - `accentVelocity`: how much louder (MIDI velocity) an accented note sounds. AX-3 provisional: TODO(R2) in core_09.
  * - `marcatoVelocity`: how much louder a marcato note sounds, more than an accent. AX-3 provisional.
  * - `portatoShare`: the share a portato note (a staccato dot under a slur or with a tenuto line, `portatoNotes`) sounds, and its full hold in
  *   Tempo mode. AX-3 provisional: between staccato and legato, the teaching books' "half to nearly the full value"; TODO(R2) in ft_1_60.
  */
-export const ARTICULATION_PLAYBACK = { staccatissimoShare: 0.25, staccatoShare: 0.5, portatoShare: 0.75, accentVelocity: 24, marcatoVelocity: 34 };
+export const ARTICULATION_PLAYBACK = { staccatissimoShare: 0.2, staccatoShare: 0.5, portatoShare: 0.75, accentVelocity: 24, marcatoVelocity: 34 };
 
 /**
  * The notes written portato (ft_1_60 rule 6): a staccato dot with a tenuto line, or on a note under a slur of its
@@ -85,7 +86,12 @@ export function markedVelocity(velocity: number, marks: readonly Articulation[] 
   return Math.min(127, velocity + more);
 }
 
-/** The marks in the order they are written and drawn (the wedge or dot nearest the head, then the line, the accent, the hat, the fermata above all). */
+/**
+ * The marks in the order they are written and drawn (the wedge or dot nearest the head, then the line, the accent, the hat, the fermata above all). Of two that
+ * say opposite things (the marks of a chord's notes put together) the first stays.
+ */
 export function sortedMarks(marks: Iterable<Articulation>): Articulation[] {
-  return ARTICULATIONS.filter((a) => [...marks].includes(a));
+  const all = new Set(marks), kept = new Set<Articulation>();
+  for (const a of ARTICULATIONS) if (all.has(a) && !opposedMark(a, kept)) kept.add(a);
+  return [...kept];
 }
