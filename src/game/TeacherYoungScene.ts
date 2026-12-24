@@ -4,6 +4,7 @@ import { stickerSheet } from '../core/layout/stickerSheet';
 import { clipToWidth } from '../core/text/clip';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
+import { notesOnTheirOwn, type NoteFades } from '../core/young/fading';
 import { lightWaitOf, type LightWait } from '../core/young/lightWait';
 import { songCounts, type SongMark } from '../core/young/songRun';
 import { guardTeacher } from './adminGuard';
@@ -48,7 +49,7 @@ export class TeacherYoungScene extends TeacherPage {
   private saved: Curriculum | null = null;
   private draft: Curriculum | null = null;
   /** The student's songs and grown wait, read once; null until read or when it cannot be. */
-  private progress: { songs: Readonly<Record<string, SongMark>>; lightWait: LightWait | undefined } | null = null;
+  private progress: { songs: Readonly<Record<string, SongMark>>; lightWait: LightWait | undefined; notes: NoteFades } | null = null;
   private status = '';
   private saving = false;
   private leaving = false;
@@ -124,6 +125,8 @@ export class TeacherYoungScene extends TeacherPage {
   private steppedValue(line: YoungLine, young: Curriculum['young']): string {
     if (line === 'rowColours') return young ? String(rowColoursOf(young)) : '-';
     if (line === 'lightAfter') return young ? t('teacher.young.seconds', { n: young.lightAfterS }) : '-';
+    // how many notes stand as printed already, beside the switch that lets them
+    if (line === 'fades' && young && youngHelpOn(young, 'fades')) return this.fadedNow();
     return '';
   }
 
@@ -131,6 +134,12 @@ export class TeacherYoungScene extends TeacherPage {
   private songsOf(onStaff: boolean): string {
     const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, onStaff);
     return played === 0 ? t('teacher.young.progress.none', { of }) : t('teacher.young.progress', { played, clean, of });
+  }
+
+  /** How many of the notes read stand on the staff as printed (rule 17); nothing before the first. */
+  private fadedNow(): string {
+    const read = notesOnTheirOwn(this.progress?.notes ?? {});
+    return read === 0 ? '' : t('teacher.young.fades.now', { n: read });
   }
 
   /** The student's wait now where it has grown from the teacher's start (rule 4), else nothing. */

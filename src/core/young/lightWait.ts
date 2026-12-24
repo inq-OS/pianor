@@ -33,6 +33,12 @@ export function lightWaitSeconds(wait: LightWait): number {
   return wait.waitS ?? Number.POSITIVE_INFINITY;
 }
 
+/**
+ * The seconds after which a note whose colours are fading shows them all again while it is awaited (rule 17): when its key
+ * lights, or the highest wait once the light is off, so nobody is left before a note that says nothing.
+ */
+export const helpBackSeconds = (wait: LightWait): number => wait.waitS ?? topOf(wait);
+
 export interface WaitChange {
   readonly from: number | null;
   readonly to: number | null;

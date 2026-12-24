@@ -329,6 +329,24 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
     return { session, keyboard, clock, counted, lit };
   }
 
+  it('ft_1_61.AC22 a note read is told by its place on the staff, light or no light, and null after a wrong key', () => {
+    const { scene } = fakeScene();
+    const keyboard = new ScriptedKeyboard(composePerformance(chart, { mistakes: [{ stepIndex: 1, kind: 'neighbour-key', count: 1 }] }));
+    const clock = { ms: 0 };
+    const read: [string, number | null][] = [];
+    const session = new PlaySession(scene, {
+      chart, keyboard, now: () => clock.ms, noteRead: (place, ms) => read.push([place, ms]),
+      callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
+    });
+    session.drawStaff(area, prefs);
+    clock.ms = 700;
+    for (let i = 0; i < 6 && read.length < 2; i++) keyboard.step();
+    expect(read).toHaveLength(2);
+    expect(read[0]).toEqual([expect.stringMatching(/^treble:[A-G]\d$/), 700]);
+    expect(read[1]![1]).toBeNull();
+    session.destroy();
+  });
+
   it('ft_1_61.AC6 the ring\'s fraction runs with the wait and is gone once the key lights', () => {
     const { session, clock } = young();
     expect(session.lightWaitFraction(0)).toBe(0);

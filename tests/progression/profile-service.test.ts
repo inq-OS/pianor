@@ -576,6 +576,21 @@ describe('ft_1_61.AC4: a young player\'s grown wait is kept on the profile', () 
   });
 });
 
+describe('ft_1_61.AC22: how far a young player\'s notes have faded is kept on the profile', () => {
+  it('is empty until a note is read, then the player\'s own, after a switch away and back and on the teacher\'s page', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    expect(service.youngNotes).toEqual({});
+    const notes = { 'treble:E4': { step: 3, recent: '110', day: '2000-01-01' }, 'bass:C3': { step: 0, recent: '1' } } as const;
+    expect(await service.keepYoungNotes(notes)).toBe(true);
+    await service.createPlayer('Second');
+    expect(service.youngNotes).toEqual({});
+    expect((await service.youngProgressOf(first))?.notes).toEqual(notes);
+    expect(await service.switchTo(first)).toBe('ok');
+    expect(service.youngNotes).toEqual(notes);
+  });
+});
+
 describe('ft_1_07.AC6: rename and delete a player (admin)', () => {
   it('renames the player, trimmed, and refuses a blank name', async () => {
     const { service } = await setup();
