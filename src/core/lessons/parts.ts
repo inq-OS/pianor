@@ -3,12 +3,37 @@
  * two of a step's notes, an encompassing link, and the generators that make a step's items. Pure: no DOM, no engine.
  */
 import { z } from 'zod';
+import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch';
 
 /** The lowest and highest key a lesson may write: the EZ-220's range. */
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(['half', 'whole']) });
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted). */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave'] as const;
+export type MarkKind = (typeof MARK_KINDS)[number];
+export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
+
+/** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step. */
+export function intervalOf(kind: MarkKind): number | null {
+  return kind === 'half' || kind === 'whole' ? null : MARK_KINDS.indexOf(kind);
+}
+
+/** The notes of a phrase written as names, "F#4 Gb4 B4". Throws on a name that is none. */
+export const spelledNotes = (names: string): Spelling[] => names.trim().split(/\s+/).map(parseNoteName);
+
+/** Notes written by name, each on the keyboard and written as `noteName` writes it. */
+const namesSchema = z.string().refine((names) => {
+  try {
+    return spelledNotes(names).every((s) => spellingToMidi(s) >= KEY_RANGE.low && spellingToMidi(s) <= KEY_RANGE.high) && spelledNotes(names).map(noteName).join(' ') === names;
+  } catch {
+    return false;
+  }
+}, { message: 'not note names on the keyboard' });
+/** A key signature: sharps above 0, flats below. */
+const fifthsSchema = z.number().int().min(-7).max(7);
+/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp) and the key signature. */
+export const staffWriting = { names: namesSchema.exactOptional(), fifths: fifthsSchema.exactOptional() };
 
 /** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
 export const encompassesSchema = z.object({ from: z.string().min(1), to: z.string().min(1), weight: z.number().min(0).max(1) }).strict();
@@ -16,12 +41,27 @@ export const encompassesSchema = z.object({ from: z.string().min(1), to: z.strin
 export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
   z.object({ kind: z.literal('majorScale') }),
+  /** Phrases read from the staff whole, each written out: the student plays every note shown. */
+  z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2) }),
+  /** The white key an interval away from the one shown, by its number (2 to 8): the item's sign says which ("5▲"). */
+  z.object({ kind: z.literal('interval'), numbers: z.array(z.number().int().min(2).max(8)).min(1), direction: z.enum(['up', 'down', 'both']) }),
 ]);
 
 /** Why the pitfall's notes are the classic mistake (a wrong note's reason, CLAUDE.md's music conventions). */
 export const PITFALL_REASONS = ['wrong-octave', 'neighbour-key', 'wrong-letter'] as const;
 
-const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).min(1), marks: z.array(markSchema) });
+/**
+ * What the keyboard under the staff shows beside the lit keys (ft_1_39 rule 5): `groups`, the black keys numbered by their
+ * groups of 2 and 3.
+ */
+export const keyboardSchema = z.enum(['groups']);
+/**
+ * Whether the notes on the staff carry their letters: `all`, in every step, when the lesson asks where a named key lies and not
+ * what the note is called; `taught`, while it is shown, copied and met as the pitfall, and no longer in Try and after.
+ */
+export const lettersSchema = z.enum(['all', 'taught']);
+
+const notesStep = z.object({ line: z.string().min(1), notes: z.array(keySchema).min(1), marks: z.array(markSchema), ...staffWriting });
 
 /** A lesson in format 1 (`lesson.ts` says what each step is). */
 export const lessonSchema = z
@@ -30,6 +70,8 @@ export const lessonSchema = z
     id: z.string().regex(/^[a-z0-9-]+$/),
     topic: z.string().min(1),
     needs: z.array(z.string().min(1)),
+    keyboard: keyboardSchema.exactOptional(),
+    letters: lettersSchema.exactOptional(),
     encompasses: z.array(encompassesSchema).optional(),
     show: notesStep.extend({ line: z.string().min(1).optional() }),
     pitfall: notesStep.extend({ reason: z.enum(PITFALL_REASONS) }),

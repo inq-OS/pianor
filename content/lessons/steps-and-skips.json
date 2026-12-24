@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 2,
+  "id": "steps-and-skips",
+  "version": 1,
+  "topic": "B7",
+  "needs": ["A2"],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [60, 62, 64, 67], "marks": [{ "from": 0, "to": 1, "kind": "second" }, { "from": 1, "to": 2, "kind": "second" }, { "from": 2, "to": 3, "kind": "third" }] }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.stepsSkips.pitfall" },
+      { "type": "staff", "notes": [64, 67, 65, 69], "marks": [{ "from": 0, "to": 1, "kind": "third" }, { "from": 2, "to": 3, "kind": "third" }] },
+      { "type": "task", "reason": "neighbour-key" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "say", "text": "lessons.stepsSkips.try" },
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "C4 D4 E4" }, { "notes": "C4 E4 G4" }, { "notes": "C4 E4 F4" }, { "notes": "D4 E4 G4" }, { "notes": "D4 F4 E4" }, { "notes": "D4 F4 A4" }, { "notes": "E4 F4 G4" }, { "notes": "E4 G4 F4" }, { "notes": "E4 G4 A4" }, { "notes": "F4 E4 C4" }, { "notes": "F4 A4 G4" }, { "notes": "G4 F4 E4" }, { "notes": "G4 E4 C4" }, { "notes": "G4 E4 D4" }, { "notes": "A4 F4 E4" }, { "notes": "A4 G4 E4" }] } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [60, 64, 62, 65, 64, 67, 65, 64], "marks": [{ "from": 0, "to": 1, "kind": "third" }, { "from": 1, "to": 2, "kind": "second" }] },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "say", "text": "lessons.stepsSkips.try" },
+      { "type": "task", "items": { "kind": "read", "of": [{ "notes": "C4 D4 E4" }, { "notes": "C4 E4 G4" }, { "notes": "C4 E4 F4" }, { "notes": "D4 E4 G4" }, { "notes": "D4 F4 E4" }, { "notes": "D4 F4 A4" }, { "notes": "E4 F4 G4" }, { "notes": "E4 G4 F4" }, { "notes": "E4 G4 A4" }, { "notes": "F4 E4 C4" }, { "notes": "F4 A4 G4" }, { "notes": "G4 F4 E4" }, { "notes": "G4 E4 C4" }, { "notes": "G4 E4 D4" }, { "notes": "A4 F4 E4" }, { "notes": "A4 G4 E4" }] }, "count": 8 }
+    ] }
+  ]
+}

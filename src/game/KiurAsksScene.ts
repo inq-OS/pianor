@@ -6,6 +6,8 @@ import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
+import type { LessonItem } from '../core/lessons/lesson';
+import { askLine, drawRead } from './lessonAsk';
 import { LESSONS, shortFormNotes } from './lessonContent';
 import { startScene } from './scenes';
 import type { KeriScreen } from './visit/islandVisit';
@@ -151,7 +153,7 @@ export class KiurAsksScene extends PixelScene {
     this.drawDots();
     // what the answers raised, once the last card is done, so it is never read as part of a question (ft_1_79)
     if (!now) return void this.markLine(width / 2, LINE_Y, this.roseOnVisit(), C.gold);
-    this.markLine(width / 2, LINE_Y, this.lineParts(now.card, now.phase), C.white);
+    this.markLine(width / 2, LINE_Y, this.lineParts(now), C.white);
     const asked = now.phase === 'ask';
     // the ask: the given note and the "?"; the copy: the given note and the whole answer, the cursor on the awaited one
     const chart = lessonChart({ ...now.item, played: asked ? now.played : now.item.answer.length }, true);
@@ -161,9 +163,10 @@ export class KiurAsksScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width - left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
-    this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: left, y: top }, []);
+    this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => `${l.id}#check` === now.card.id)?.letters === 'all', fingers: false }, { x: left, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
-    if (asked) {
+    if (asked && now.item.read) drawRead(this.staff, chart.notes.length, now.played, wrong);
+    else if (asked) {
       const given = now.item.shown.length;
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i < given ? 'pending' : 'correct'));
       this.drawAnswerSlot(layout, top, left, wrong);
@@ -189,13 +192,12 @@ export class KiurAsksScene extends PixelScene {
    * The card's mark line (d312): a lesson's card its check line (½▲, 1▲, the scale icon before ▲), a `hear` card the ear;
    * while the answer is copied, listen again.
    */
-  private lineParts(card: RecallCard, phase: 'ask' | 'copy'): (string | Bitmap)[] {
+  private lineParts({ card, phase, item }: { card: RecallCard; phase: 'ask' | 'copy'; item: LessonItem }): (string | Bitmap)[] {
     if (phase === 'copy') return [TOOL_ICONS.listenRepeat];
     if (card.ask.kind === 'hear') return [ICONS.ear];
     const lesson = LESSONS.find((l) => `${l.id}#check` === card.id);
     if (!lesson) return ['?'];
-    const text = t(lesson.check.line as StringKey);
-    return lesson.check.items.kind === 'majorScale' ? [TOOL_ICONS.scale, text] : [text];
+    return askLine(lesson.check.items.kind, t(lesson.check.line as StringKey), item.sign);
   }
 
   /** A new card: a `hear` card's notes are played to it (rule 3); others wait for the answer. */
@@ -244,7 +246,8 @@ export class KiurAsksScene extends PixelScene {
   private listenAgain(): void {
     const now = this.run.current();
     if (!now) return;
-    this.playNotes(now.phase === 'copy' ? now.item.answer : now.item.shown);
+    // a phrase read from the staff sounds only as far as it was played: hearing it would answer it
+    this.playNotes(now.phase === 'copy' ? now.item.answer : now.item.read ? now.item.shown.slice(0, now.played) : now.item.shown);
   }
 
   protected override toolbarItems(): ToolbarItem[] {

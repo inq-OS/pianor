@@ -1,0 +1,45 @@
+/**
+ * The keyboard under a lesson's staff (ft_1_39 rule 5): the keys it spans, the same in every step so it never moves, on which
+ * steps it stands (those whose keys may be lit; the play-along and the check are read from the staff alone), and the groups
+ * of its black keys. Pure: no DOM, no engine. Never saved.
+ */
+import { isBlackKey, pitchClass } from '../chart/pitch';
+import { itemsRange } from './lesson';
+import { KEY_RANGE } from './parts';
+import type { PlayedStep } from './run';
+import type { StepKind } from './source';
+
+/** The steps whose keys are lit, at once or as the help fades. */
+const LIT_STEPS: ReadonlySet<StepKind> = new Set(['show', 'copy', 'pitfall', 'try']);
+
+/** Whether the keyboard stands under the staff on this step. */
+export function keyboardOn(step: PlayedStep): boolean {
+  return LIT_STEPS.has(step.kind) ? step.staff !== null || step.keys.length > 0 : step.keys.length > 0;
+}
+
+/**
+ * The keys from a C to a B or a C that hold every note the lesson's steps show, light or ask. `AX-3 provisional:` two octaves
+ * at least, so a small lesson still looks like a piano.
+ */
+export function keyboardRange(steps: readonly PlayedStep[]): { low: number; high: number } {
+  const keys = steps.flatMap((s) => {
+    const items = s.task?.items ? itemsRange(s.task.items) : null;
+    return [...(s.staff?.notes ?? []), ...s.keys, ...(items ? [items.low, items.high] : [])];
+  });
+  if (keys.length === 0) return { low: 48, high: 72 };
+  const lowest = Math.min(...keys), highest = Math.max(...keys);
+  const low = lowest - pitchClass(lowest);
+  const high = pitchClass(highest) === 0 ? highest : highest + 11 - pitchClass(highest);
+  return { low, high: Math.min(KEY_RANGE.high, Math.max(high, low + 24)) };
+}
+
+/** The groups of two and of three black keys that lie whole in the range, low to high. */
+export function blackGroups(range: { low: number; high: number }): number[][] {
+  const groups: number[][] = [];
+  for (let c = range.low - pitchClass(range.low); c <= range.high; c += 12) {
+    for (const group of [[c + 1, c + 3], [c + 6, c + 8, c + 10]]) {
+      if (group.every((m) => isBlackKey(m) && m >= range.low && m <= range.high)) groups.push(group);
+    }
+  }
+  return groups;
+}

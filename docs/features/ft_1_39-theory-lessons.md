@@ -3,8 +3,8 @@ id: "ft_1_39"
 title: "Theory lessons: a lesson book of everything there is to learn"
 scope: "A lesson book under Practice theory that lists every topic of the learning catalog, written lessons as lessons and the rest as ghosted placeholders; each lesson runs the same six steps (Kiur shows with lit keys, the student copies, a pitfall card, tries whose help fades, a play-along in real music, a check played on the keys); a medal per lesson, reviews on later days, nothing locked"
 effort: "large"
-status: "slice 1 built: the catalog as data, the lesson format and runner, the first three lessons, the lesson book on the stand and the lesson screen; slice 2 in progress: the medals kept and read back, the tree's loop check, the tree as the first plan of core_16; reviews, stages as data and the teacher's lesson are next"
-completeness: 40
+status: "slice 1 built: the catalog as data, the lesson format and runner, the lesson book on the stand and the lesson screen; slice 2 in progress: the medals kept and read back, the tree as a plan with its loop check and stages; slice 4 begun: 5 of the 173 topics have a lesson, with items spelled in flats, phrases read whole, intervals and a keyboard under the staff; reviews and the teacher's lesson are next"
+completeness: 43
 depends_on: ["ft_0_17", "ft_1_10", "ft_1_28", "ft_1_29", "ft_1_31", "ft_1_32", "ft_Y_06", "core_09"]
 ---
 # ft_1_39: Theory lessons
@@ -41,7 +41,7 @@ AX-0: every step ends with the student playing; no page is only read, and every 
 
 | Stage | Topics (catalog ids) | Needs |
 |---|---|---|
-| 1 First steps | A1, A2, A4, A5, B1, B2, C1, C2 | A2 needs A1; B2 needs B1; C2 needs C1 |
+| 1 First steps | A1, A2, A4, A5, B1, B2, B7, C1, C2 | A2 needs A1; B7 needs A2; B2 needs B1; C2 needs C1 |
 | 2 Both hands, first rhythms | B3, B4, C3, C8, D1, D2, D3, K1 | B4 needs B2, B3; D1 needs A1, A2; D2 needs D1; D3 needs D1; C8 needs C2 |
 | 3 The major scale | E1, C4, C6, C12, B5, D4, F1, I1 | E1 needs D2, D3; F1 needs B4; C6 needs C8; I1 needs C6 |
 | 4 First chords | G1, E6, E2, E3, E4, F2, F3, M1, M2 | G1 needs E1, F1; E2 needs E1; E3, E4 need E2; F2 needs F1, D2 |
@@ -72,15 +72,23 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - `LessonScene` runs one lesson: the step's icon and mark at the top (Try "½▲", the play-along ▶, the check's count "3/8"; no sentence, d312) and the numbered steps at the right (green done, gold current; AC7); Kiur plays the show note by note with the key lit and the staff's cursor on it; Copy, Pitfall and the play-along draw the notes with their marks (a bracket and "Half step" or "Whole step" over two notes in Show, the step that teaches the term, and ½ or 1 after it, red for half, blue for whole, written with no shadow; a mark whose name would touch the one before it goes under the staff); Try and Check show the given note and a "?" that breathes where the answer goes (`src/core/lessons/chart.ts` never draws the answer before it is played), Try with five boxes for the clean run; a wrong key turns the "?" red and flashes the emptied run's boxes red; the pitfall card comes back on a parchment card; the ear plays the notes again; the end shows the check's medal as a clef in its colour and the first-try count, with Again and the book. Each right note's XP is saved at once. Esc goes back to the book (halfway through it asks first). `tests/e2e/lessons.spec.ts` plays a whole lesson on the virtual keyboard.
 - `AX-3 provisional:` the Show step names its term in words over the bracket ("Half step"), the only words in a lesson's play (d312, `IN_PLAY_WORDS` in `src/core/text/inPlay.ts`), and only until the lesson that teaches the term (half steps, whole steps) has its medal: from then on every Show writes ½ or 1 alone (`src/core/lessons/knownMarks.ts`).
 - `AX-3 provisional:` Kiur plays a show note every 0.7 s, and a key ends his show early; the pitfall card stays until the next key; a wrong key's red lasts 0.7 s.
-- `AX-3 provisional:` step items are asked in the right hand between B3 and D5; the scales asked are C, G, D, A and E major, one octave up (flat keys wait until items are spelled, a TODO in `lesson.ts`); the major scale's check asks 4 scales, the steps' 8 items; the light is on at once for Try's first 2 items, after two wrong presses for the next 2, then off; the pitfall of all three lessons is the neighbour key.
+- `AX-3 provisional:` step items are asked in the right hand between B3 and D5; the scales asked are C, G, D, A, E, F, B flat and E flat major, one octave up; the major scale's check asks 4 scales, the steps' 8 items; the light is on at once for Try's first 2 items, after two wrong presses for the next 2, then off; the pitfall of all three lessons is the neighbour key.
 
 ## Slice 2 so far
 
 - The medals are kept in the knowledge document of [core_14](core_14-knowledge-and-evidence.md), by lesson id, raised and never lowered; the end of a lesson shows the medal kept, with this check's first-try count above it. Each finished step is kept as evidence of the lesson's topic.
-- The tree is the first plan of [core_16](core_16-curriculum-plans.md), `content/curricula/lesson-book.json`, whose needs links are the lessons' own needs (a test keeps them equal). The lesson book reads the medals back and suggests the lesson the plan's road suggests (`suggestedLesson` in `src/core/lessons/path.ts`): the suggested lesson and the spread the book opens at move past the lessons that have one. `AX-3 provisional:` one stage holds every lesson until stages are data.
+- The tree is the first plan of [core_16](core_16-curriculum-plans.md), `content/curricula/lesson-book.json`, whose needs links are the lessons' own needs (a test keeps them equal). The lesson book reads the medals back and suggests the lesson the plan's road suggests (`suggestedLesson` in `src/core/lessons/path.ts`): the suggested lesson and the spread the book opens at move past the lessons that have one. `AX-3 provisional:` the stages are the plan's groups, by the table above.
 - The tree is checked as the lessons load: every needed or encompassed id is in the catalog, and no loop (core_14.AC1).
 - A lesson with a medal wears it before its name in the book, the clef in gold, silver or bronze (`AX-3 provisional:` the end's clef, drawn small). The end offers the book's next lesson as its main action, for a shipped lesson, when the road suggests another.
 - Back and Esc in a lesson halfway through ask once ("Leave the lesson?", No first); one not begun, a finished one and a step played from the studio are left at once. A piano key under the question stays and is not judged. The numbered steps are boxes laid out by `src/core/layout/lessonTrack.ts`, a done one on a plate.
+
+## Slice 4 so far
+
+- Written after the first three: `black-keys` (A1, where C, E, F and B lie by the groups of two and three black keys) and `steps-and-skips` (B7, a next letter or one left out, up and down, in phrases of three notes).
+- Notes are written as they are spelled: a staff block may give its notes' `names` ("Bb4 A4") and a key signature (`fifths`); a flat key's scale is written in flats, and a whole step always as the next letter. Two more generators: `read` (phrases written out in the lesson, played whole from the staff, the cursor on the awaited note) and `interval` (the white key a number of letters away, the item's own sign, "5▲", saying which). Marks may name an interval by its number, 2 to 8, in one colour.
+- A keyboard stands under the staff in Show, Copy, the pitfall and Try, the keys to play in gold (rule 5); the play-along and the check have none. `keyboard: "groups"` numbers the black keys' groups on it. `letters` writes the notes' letters on the staff: `all`, when the lesson asks where a named key lies (A1), or `taught`, up to the pitfall.
+- Notes from F sharp 3 down together with notes from middle C up are drawn on the grand staff.
+- `AX-3 provisional:` the ear in the check of a phrase to read sounds only the notes already played, since hearing the rest would answer it; an interval item asks no tritone; the keyboard spans whole octaves, two at least; Show names an interval in words with its number ("Skip 3") until its lesson has a medal (B7 for 2 and 3, A3 for 8, F1 for the rest).
 
 ## Acceptance criteria
 
@@ -92,8 +100,11 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - **ft_1_39.AC6** Lessons are validated content naming a catalog id; a lesson naming an unknown id fails to load.
 - **ft_1_39.AC7** The number of a done step plays that step again, then the lesson goes on where it was at the furthest place reached, that step's done items kept; that place's own number goes back to it at once. An ended check begun again counts its first tries anew on other items.
 - **ft_1_39.AC8** A lesson's Show names a half or a whole step in words until the lesson on that step has a medal, and by its mark alone after it.
+- **ft_1_39.AC9** A lesson's notes are written as they are spelled: a flat key's scale in flats with every letter once, a whole step as the next letter, a staff by its names under its key signature.
+- **ft_1_39.AC10** A phrase to read is shown whole and played note by note from the staff, with the cursor on the awaited note.
+- **ft_1_39.AC11** The keyboard under the staff lights the keys to play in Show, Copy, the pitfall and Try as its help fades, and is gone in the play-along and the check.
 
 ## TODO
 
 - TODO(painter, R2): the book's picture on the stand (`lessonKeys` in `standArt.ts`) is a first sketch from shapes; paint it in the house manner.
-- TODO(R2): lesson items are bare MIDI, read with sharps, so the major scale asks only C, G, D, A and E; spell the items (`src/core/lessons/lesson.ts`), then add F, B flat and E flat major.
+- TODO(R2): **the rest of the catalog's lessons**, in the path's order: the next ones are the white keys, the treble and the bass staff, landmarks, octaves, sharps and flats, a sign's bar, interval numbers and the key signatures.

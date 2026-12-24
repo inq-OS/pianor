@@ -707,9 +707,9 @@ test.describe('an assigned lesson in the room (core_16 rule 6)', () => {
     });
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
-    expect((await readTalk(page)).map((l) => l.text)).toContain('Half steps: due in 3 days.');
+    expect((await readTalk(page)).map((l) => l.text)).toContain('Black keys in twos and threes: due in 3 days.');
     const phone = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { phoneNow: unknown }).phoneNow);
-    expect(await phone()).toEqual({ kind: 'lesson', id: 'half-step', ringing: true });
+    expect(await phone()).toEqual({ kind: 'lesson', id: 'black-keys', ringing: true });
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'The telephone rings: the teacher has a new lesson'));
     await waitForScene(page, 'lesson');
     expectNoErrors(errors);
@@ -726,7 +726,7 @@ test.describe('Kiur offers the road\'s next step (ft_1_45 rule 5)', () => {
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await expect.poll(() => roomTalk(page)).not.toBeNull();
-    expect((await roomTalk(page))!.text).toBe('Next on your road: Half steps.');
+    expect((await roomTalk(page))!.text).toBe('Next on your road: Black keys in twos and threes.');
     await pressTalk(page);
     await waitForScene(page, 'lesson');
     expectNoErrors(errors);
