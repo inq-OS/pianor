@@ -204,6 +204,54 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tuneOf('fisherman')).toBeNull();
   });
 
+  it('ft_1_82.AC19 the next character to play answers what the student played, once; where nothing fitted the one after it does, but not after a minute', async () => {
+    const student = [60, 62, 64, 65].map((midi, i) => ({ at: i, len: 1, midi }));
+    const asked: boolean[] = [];
+    let fits = false;
+    const { player, runTo } = setup((_voice, request) => {
+      asked.push(request.asked === true);
+      return { phrase: [], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ at: 0, length: 1, midi: 72, level: 0.4, slur: false }], answered: request.asked === true && fits };
+    });
+    player.setPresent(() => ['fisherman']);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    await runTo(20);
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked).not.toContain(true);
+    asked.length = 0;
+    player.answer(student);
+    await runTo(38);
+    expect(asked.length).toBeGreaterThan(1);
+    expect(asked).not.toContain(false);
+    fits = true;
+    await runTo(60);
+    expect(asked.lastIndexOf(true)).toBeLessThan(asked.length - 1);
+    asked.length = 0;
+    fits = false;
+    player.answer(student);
+    await runTo(200);
+    expect(asked[0]).toBe(true);
+    expect(asked.at(-1)).toBe(false);
+  });
+
+  it('ft_1_82.AC19 played between two tunes, the student\'s phrase brings the next tune at once where somebody can answer', async () => {
+    const student = [60, 62, 64, 65].map((midi, i) => ({ at: i, len: 1, midi }));
+    for (const [present, soon] of [[['fisherman'], true], [[], false]] as const) {
+      const { player, runTo } = setup();
+      player.setPresent(() => present);
+      player.play(at('day'));
+      player.setLevel(1);
+      await player.ready();
+      await runTo(5);
+      let t = 5;
+      while (player.tune !== null) await runTo(t += 0.5);
+      player.answer(student);
+      await runTo(t + 1);
+      expect(player.tune !== null).toBe(soon);
+    }
+  });
+
   it('ft_1_82.AC16 one who plays along takes no tune from the one it goes along with', async () => {
     const heard: string[] = [];
     const { context, player, runTo } = setup((voice, { seconds }) => ({

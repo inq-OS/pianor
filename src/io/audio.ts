@@ -9,7 +9,7 @@ import type { BirdNote } from '../core/sound/kiurSong';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
+import type { Phrase, PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -97,6 +97,8 @@ export interface MusicSound {
   play(place: (() => PlaceNow) | null): void;
   /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
   setPresent(present: () => readonly string[] | null): void;
+  /** The student has just played `phrase` and stopped: the next of them to play answers it (ft_1_82 rule 15). */
+  answer(phrase: Phrase): void;
   /** Who of them is heard at this moment, if any. */
   readonly playingNow: string | null;
   /** The id of the tune of its own a character was heard playing just now (ft_1_82.AC13), or null. */
