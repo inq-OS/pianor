@@ -6,7 +6,7 @@ import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 
 /** The paper, a ring's coin and its edge, and how strong a ring of what is done is. AX-3 provisional. */
-const LOOK = { paper: 0xf6e7bd, coin: 0xf2b630, coinEdge: 0x9a5b13, done: 0.9, spent: 0.6 } as const;
+const LOOK = { paper: 0xf6e7bd, coin: 0xf2b630, coinEdge: 0x9a5b13, strip: 0x1a1a2e, done: 0.9, spent: 0.6 } as const;
 /** The notes that rise over a character while it sounds. */
 const HUM = { notes: 3, ms: 2100, rise: 26 } as const;
 
@@ -50,7 +50,9 @@ export class SheetArt {
 
   /** How far the game is: a ring a part. */
   rings(name: string, rings: readonly Ring[], state: (i: number) => RingState): Phaser.GameObjects.Graphics {
-    const g = this.sharp(name);
+    const g = this.sharp(name), first = rings[0]!, last = rings.at(-1)!, pad = 2 * first.r;
+    // a dark strip behind them, so a coin shows over a fire and a spent ring over water
+    g.fillStyle(LOOK.strip, 0.75).fillRoundedRect(first.x - pad, first.y - pad, last.x - first.x + 2 * pad, 2 * pad, pad);
     rings.forEach(({ x, y, r }, i) => {
       const { ink, is, now } = state(i);
       if (is === 'coin') g.fillStyle(LOOK.coin, 1).fillCircle(x, y, r).lineStyle(2, LOOK.coinEdge, 1).strokeCircle(x, y, r);

@@ -1309,6 +1309,8 @@ export class AdventureScene extends PixelScene {
 
   /** The fire pressed while somebody is there: the first of them asks to pass the ember round. False: nobody is, or something is open. */
   openFire(): boolean {
+    // pressed twice: the talk is on its way
+    if (this.opening) return true;
     const [first] = this.fireside;
     if (!first || !this.free) return false;
     void this.openTalk(first.def, first.head, 'fire');

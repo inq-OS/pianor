@@ -120,18 +120,22 @@ export function emberRoundOf(step: EmberStep, clean: readonly boolean[], wrong: 
   return { kind: EMBER, step: step.id, of: clean.length, right, wrong, counted: !left && right >= EMBER_RULES.toMoveOn, ...(left ? { left: true as const } : {}) };
 }
 
-/** Whether a tune's last bar is worth playing three times over: three notes at least that do not all lie on one key. */
-export function endsWell(tune: RoundTune): boolean {
+/**
+ * Whether a tune suits the game: its last bar is worth playing three times over (three notes at least that do not all lie on
+ * one key), and no note fills a bar, for the staff draws that one in the bar's middle, where a beginner reads a late start.
+ */
+export function suitsEmber(tune: RoundTune): boolean {
+  if (pageNotes(tune).some((n) => n.dur >= EMBER_BAR)) return false;
   const last = pageNotes(tune).filter((n) => n.bar === EMBER_BARS - 1).map((n) => n.step);
   return last.length >= 3 && new Set(last).size > 1;
 }
 
-/** How many tunes are made at most until one ends well. */
+/** How many tunes are made at most until one suits. */
 const TRIES = 4;
 
-/** The tune of the game: one of the boat round's (its phrases stand on the same chords, so a bar may follow from any seat) that ends well. */
+/** The tune of the game: one of the boat round's (its phrases stand on the same chords, so a bar may follow from any seat) that suits. */
 export function* emberTuneInSteps(ask: TuneRequest, random: Random): Generator<undefined, RoundTune> {
   let tune = yield* tuneInSteps(ask, random);
-  for (let i = 1; i < TRIES && !endsWell(tune); i++) tune = yield* tuneInSteps(ask, random);
+  for (let i = 1; i < TRIES && !suitsEmber(tune); i++) tune = yield* tuneInSteps(ask, random);
   return tune;
 }

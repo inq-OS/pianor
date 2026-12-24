@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
-import { EMBER_BAR, EMBER_BARS, EMBER_COINS, EMBER_RULES, EMBER_STEPS, emberPage, emberRoundOf, emberStepAfter, emberTuneInSteps, endsWell, glowAfter, othersRound, paceAfter, pageNotes, isStudents, shownAsStudents, studentNotes, studentRound, togetherChart, togetherOthers, whoPlays } from './game';
+import { EMBER_BAR, EMBER_BARS, EMBER_COINS, EMBER_RULES, EMBER_STEPS, emberPage, emberRoundOf, emberStepAfter, emberTuneInSteps, suitsEmber, glowAfter, othersRound, paceAfter, pageNotes, isStudents, shownAsStudents, studentNotes, studentRound, togetherChart, togetherOthers, whoPlays } from './game';
 
 function made(seed: number): RoundTune {
   const steps = emberTuneInSteps({ low: 0, high: 7, eighths: true }, Random.derive('ember', seed));
@@ -49,7 +49,7 @@ describe('the end together (ft_1_87.AC2)', () => {
     expect(end.notes).toHaveLength(EMBER_RULES.together * last.length);
     expect(end.bars.at(-1)!.endTick).toBe(EMBER_RULES.together * EMBER_BAR);
     expect(togetherOthers(tune, 80).map((n) => n.midi + 12)).toEqual(end.notes.map((n) => n.midi));
-    expect([1, 2, 3, 4].map(made).every(endsWell)).toBe(true);
+    expect([1, 2, 3, 4].map(made).every(suitsEmber)).toBe(true);
   });
 });
 

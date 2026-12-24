@@ -6,9 +6,10 @@ import { TempoMode, type NoteProgress, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
 import { Transport } from '../../core/transport';
 import { EMBER_PICTURES } from '../ui/pixel/emberArt';
+import { ICONS } from '../ui/pixel/iconArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
-import { AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
+import { AHEAD_MS, COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
 
 /** The next round is made ready this long before it begins, so its first note may come early; its clicks a moment before. */
 const READY_MS = 420;
@@ -17,9 +18,11 @@ const END_MS = 3500;
 /** How strongly the others play in their own bars, and under the student at the end. */
 const VELOCITY = { alone: 74, together: 56 } as const;
 /** The inks of the others' bars, by who plays: neither the student's blue nor the green of a note played. */
-const OTHERS_INKS = [VISITOR_INK, 0x8a4b1f, 0x5b5b66] as const;
+const OTHERS_INKS = [0x8a4b1f, 0x5b5b66, VISITOR_INK] as const;
+/** The count in the student's own ink. */
+const COUNT_INK = `#${STUDENT_INK.toString(16).padStart(6, '0')}`;
 /** The ember over its bar: staff spaces over the staff, its size, how long it flies to the next bar. AX-3 provisional. */
-const FLY = { over: 2.1, times: 1, ms: 220 } as const;
+const FLY = { over: 2.4, times: 1, ms: 220 } as const;
 
 export interface EmberEnd { readonly round: ReturnType<typeof emberRoundOf>; readonly firstTry: number }
 
@@ -71,8 +74,12 @@ export class EmberView extends SheetGame {
   private readonly clean: boolean[] = [];
   private readonly right: number[] = [];
   private wrong = 0;
+  /** How the round that sounds began, for when it is begun again. */
+  private start = { bpm: this.bpm, glow: this.glow, wrong: 0 };
   private who: number | null = null;
   private count: number | null = null;
+  /** Whether the bar counted in is over. */
+  private counted = false;
   private fact: string | null = null;
   private stopKeys: (() => void) | null = null;
   private readonly plan: BoatRoundPlan;
@@ -132,6 +139,7 @@ export class EmberView extends SheetGame {
     if (!this.held || this.done) return;
     this.held = false;
     if (this.phase === 'ready') return this.getReady();
+    ({ bpm: this.bpm, glow: this.glow, wrong: this.wrong } = this.start);
     this.begin(this.now?.round ?? 0);
   }
 
@@ -167,6 +175,7 @@ export class EmberView extends SheetGame {
     this.next = null;
     this.bar = 0;
     this.count = null;
+    this.counted = false;
     this.phase = round < EMBER_RULES.rounds ? 'round' : 'together';
     this.now = this.turn(round, this.input.devices.clock.nowMs() + LEAD_MS, 1);
     this.click(this.now);
@@ -205,8 +214,10 @@ export class EmberView extends SheetGame {
   private click(turn: Turn): void {
     if (turn.clicking) return;
     turn.clicking = true;
-    const plan = turn.transport.metronome()!, bars = turn.chart.bars.length + turn.transport.countInBars;
-    this.input.devices.metronome.start({ ...plan, beats: bars * plan.beatsPerBar });
+    // from now on only: a page that stood still would sound all the clicks gone by at once
+    const { metronome, clock } = this.input.devices, plan = turn.transport.metronomeFrom(clock.nowMs())!;
+    const beats = (turn.chart.bars.length + turn.transport.countInBars) * plan.beatsPerBar - (plan.firstBeat ?? 0);
+    if (beats > 0) metronome.start({ ...plan, beats });
   }
 
   /** A moment of the game: the judge's clock, the others' notes, the ember, and the next turn made ready in time. */
@@ -217,17 +228,22 @@ export class EmberView extends SheetGame {
     const now = clock.nowMs(), endMs = turn.transport.timeOfTick(turn.chart.bars.at(-1)!.endTick)!;
     this.sound(turn, now);
     if (!this.next && turn.round < EMBER_RULES.rounds && now >= endMs - READY_MS && (turn.state!.done || now >= endMs - CLICKS_MS)) this.settle(turn, endMs);
+    if (this.next) this.sound(this.next, now);
     if (this.next && now >= endMs - CLICKS_MS) this.click(this.next);
     if (now >= endMs) {
       if (!this.next) return this.allOver(turn);
       this.passed(turn, this.bar);
-      this.right[turn.round] = turn.firstTry;
+      this.right[turn.round] = Math.max(this.right[turn.round] ?? 0, turn.firstTry);
       this.now = this.next;
       this.next = null;
-      this.sound(this.now, now);
+      this.start = { bpm: this.bpm, glow: this.glow, wrong: this.wrong };
       this.phase = this.now.round < EMBER_RULES.rounds ? 'round' : 'together';
       this.goTo(0);
     } else this.goTo(Math.max(0, Math.floor(turn.transport.tickAt(now)! / EMBER_BAR)));
+    if (!this.counted && this.now!.transport.tickAt(now)! >= 0) {
+      this.counted = true;
+      this.showNotes();
+    }
     this.countIn(this.now!, now);
   }
 
@@ -272,22 +288,32 @@ export class EmberView extends SheetGame {
   private drawnFor = -1;
 
   private passed(turn: Turn, bar: number): void {
-    if (turn.round < EMBER_RULES.rounds && isStudents(bar, turn.round)) this.glow = glowAfter(this.glow, !turn.amiss.has(bar));
+    if (turn.round === EMBER_RULES.rounds || !isStudents(bar, turn.round)) return;
+    // a last short note not played yet has no judgement at the bar line: it is late already
+    const open = turn.chart.notes.some((n, i) => n.bar === bar && turn.state!.noteProgress[i] === 'pending');
+    this.glow = glowAfter(this.glow, !open && !turn.amiss.has(bar));
   }
 
   private tellWho(who: number | null): void {
     if (who !== this.who) this.handlers.playing((this.who = who));
   }
 
-  /** While somebody else plays the bar before the student's, its beats are counted over the student's note; not by ear. */
+  /** The bar counted in; then, while somebody else plays the bar before the student's, its beats over the student's note, not by ear. */
   private countIn(turn: Turn, now: number): void {
     const tick = turn.transport.tickAt(now)!, bar = Math.floor(tick / EMBER_BAR), next = bar + 1;
+    if (tick < 0) return this.showCount(Math.floor(tick / (EMBER_BAR / 4)) + 5);
     const into = turn.round === EMBER_RULES.rounds ? -1 : next < EMBER_BARS ? turn.round : turn.round + 1;
     const counts = this.input.step.ember && tick >= 0 && into >= 0 && !isStudents(bar, turn.round) && (into === EMBER_RULES.rounds || isStudents(next % EMBER_BARS, into));
     const count = counts ? Math.floor((tick - bar * EMBER_BAR) / (EMBER_BAR / 4)) + 1 : null;
-    if (count === this.count) return;
+    this.showCount(count);
+  }
+
+  private showCount(count: number | null, again = false): void {
+    if (count === this.count && !again) return;
     this.count = count;
-    this.sheet?.view.setCountIn(count);
+    // the bar counted in may lead to somebody else's bar: then it is not in the student's ink
+    const theirs = !this.counted && this.phase === 'round' && !isStudents(0, this.now!.round);
+    this.sheet?.view.setCountIn(count, theirs ? undefined : COUNT_INK, COUNT_SIZE);
   }
 
   private allOver(turn: Turn): void {
@@ -334,11 +360,12 @@ export class EmberView extends SheetGame {
     this.pageShown = this.pageWanted;
     this.sheet = this.input.page(this.pageNow(), staff);
     this.showNotes();
+    if (this.phase === 'ready' && !this.input.step.ember) this.art.picture(ICONS.ear, sheet.x + sheet.w / 2 + 6 * this.plan.rings[0]!.r, this.plan.rings[0]!.y, 'emberByEar');
     if (this.phase === 'ready') this.art.goSign('emberReady', sheet.x + sheet.w / 2, this.plan.rings[0]!);
     else this.drawRings();
     if (this.phase !== 'over') this.placeEmber();
     if (this.phase === 'over') this.art.pennant('emberPennant', this.plan.rings[EMBER_RULES.toMoveOn - 1]!);
-    this.sheet.view.setCountIn(this.count);
+    this.showCount(this.count, true);
     if (this.fact !== null) this.art.fact(this.fact, sheet, 'emberFact');
   }
 
@@ -356,7 +383,7 @@ export class EmberView extends SheetGame {
     const progress: NoteProgress[] = notes.map(() => 'pending'), retried = notes.map(() => false);
     const inks = new Map<number, number>(), hidden: number[] = [];
     notes.forEach((note, i) => {
-      const mine = shownAsStudents(note.bar, this.bar, round), when = note.bar < this.bar ? round + 1 : round;
+      const mine = shownAsStudents(note.bar, this.bar, round), when = note.bar < this.bar ? Math.min(round + 1, EMBER_RULES.rounds - 1) : round;
       inks.set(i, mine ? STUDENT_INK : OTHERS_INKS[whoPlays(note.bar, when, others)]!);
       if (!mine && step.page === 'own') hidden.push(i);
     });
@@ -370,9 +397,10 @@ export class EmberView extends SheetGame {
         progress[i] = turn.state!.noteProgress[k]!;
         retried[i] = turn.state!.retried?.[k] ?? false;
       });
-      if (turn === this.heard) lit.push(...turn.state.awaiting.map((k) => turn.onPage[k]!));
+      // the note looked for is lit in its bar and in the one before, where the beats are counted, so a lit note is never too early to play
+      const soon = turn === this.now ? (this.counted ? this.bar + 1 : 0) : this.bar + 1 - EMBER_BARS;
+      if (turn === this.heard) lit.push(...turn.state.awaiting.filter((k) => turn.chart.notes[k]!.bar <= soon).map((k) => turn.onPage[k]!));
     }
-    if (this.phase === 'ready') lit.push(studentNotes(tune, 0)[0]!);
     view.setInks(inks);
     view.setHidden(hidden);
     view.applyProgress(progress, step.ember ? lit : [], retried);

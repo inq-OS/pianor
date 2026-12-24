@@ -86,6 +86,11 @@ const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evaluate(({ k
   step();
 }), { k: KNOLL, count, wrongAt, ROUND, END });
 
+/** Nobody plays: the round's clock is put half a bar before its end. */
+const toEndOfRound = (page: Page) => page.evaluate(({ k, tick }) => {
+  (window.__game.scene.getScene(k) as unknown as Knoll).exchange!.transport!.follow(tick, window.__game.registry.get('context').audio.clock.nowMs());
+}, { k: KNOLL, tick: ROUND - 960 });
+
 test.describe('pass the ember (ft_1_87)', () => {
   test('ft_1_87.AC4 ft_1_87.AC5 from the menu to the fire, the ember passed round to the end: a wrong key costs its round the coin, clean rounds go faster, and the game is kept and pays', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
@@ -112,11 +117,13 @@ test.describe('pass the ember (ft_1_87)', () => {
       game.goOn();
     }, KNOLL);
     expect(await state(page)).toMatchObject({ phase: 'round', round: 0, bar: 0, clean: [] });
-    // begun again and one note played: the three before the visit are what is paid
+    // begun again, one note played and the round gone by: the three before the visit are what is paid
     expect(await playOnTime(page, 1)).toBe(1);
+    await toEndOfRound(page);
+    await expect.poll(async () => (await state(page))!.round, { timeout: 10_000 }).toBe(1);
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
-    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', of: 0, right: 0, counted: false, left: true, xp: 3 });
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', of: 1, right: 0, counted: false, left: true, xp: 3 });
     expectNoErrors(errors);
   });
 
@@ -128,9 +135,7 @@ test.describe('pass the ember (ft_1_87)', () => {
     await expect.poll(async () => (await state(page))?.phase).toBe('round');
     // not in the bar counted in, then near the round's end
     await expect.poll(async () => (await state(page))!.glow, { timeout: 20_000 }).toBe(EMBER_RULES.glow.least);
-    await page.evaluate(({ k, tick }) => {
-      (window.__game.scene.getScene(k) as unknown as Knoll).exchange!.transport!.follow(tick, window.__game.registry.get('context').audio.clock.nowMs());
-    }, { k: KNOLL, tick: ROUND - 960 });
+    await toEndOfRound(page);
     await expect.poll(async () => (await state(page))!.round, { timeout: 10_000 }).toBe(1);
     expect(await state(page)).toMatchObject({ clean: [false], bpm: EMBER_RULES.pace, fact: null });
     await page.keyboard.press('Escape');

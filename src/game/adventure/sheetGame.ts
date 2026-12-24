@@ -20,6 +20,8 @@ import type { TugDevices } from './tugView';
 /** How often a game on the clock goes on, how far ahead of the clock its notes are handed over, and from a start to its first click (ms). */
 export const TICK_MS = 16;
 export const AHEAD_MS = 40;
+/** The count over the student's next note: as tall as this many staff spaces, so it is read from the keys. */
+export const COUNT_SIZE = 2;
 export const LEAD_MS = 150;
 
 /** What a game on a page of the staff is given: where it may draw, the instruments and the staff itself. */

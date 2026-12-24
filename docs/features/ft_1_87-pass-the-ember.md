@@ -15,7 +15,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 
 ## Rules
 
-1. **The tune** is one of the boat round's ([ft_1_86](ft_1_86-boat-round.md) rules 1 and 2), made anew each time to suit the student, with a last bar worth playing three times.
+1. **The tune** is one of the boat round's ([ft_1_86](ft_1_86-boat-round.md) rules 1 and 2), made anew each time to suit the student, with a last bar worth playing three times and no note as long as a bar.
 2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns; one is enough.
 3. **The clock never waits.** The student reads the page for as long as they like; any key, or a press, starts it with one bar counted in, and the click goes on to the end.
 4. **The pace** starts at 60 beats a minute; a clean round makes the next one a little faster, one with more than one bar amiss as much slower, never under the start.
@@ -24,7 +24,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
    - **the whole page:** the others' bars are written too, each in its player's ink, the student's in blue;
    - **the student's own bars:** the others' are empty, so the student counts;
    - **by ear:** there is no ember, count or lit note, so the student keeps the place by listening.
-7. **The screen:** the ones who play stay seen by the fire, and whoever has the bar moves. The ember lies over the bar that sounds and flies on with it; a clean bar of the student's makes it glow brighter, another dimmer, and it never goes out. A bar gone by is at once drawn as the next round has it, so what lies ahead is read as it will be played; the last bar three times is there one bar early. Before the student's bar its beats are counted over its first note. Seven rings are the rounds and the end: a clean one holds a coin. At the end the coins stand together, with a pennant where five reach, and the count (`5/7`); no sentence (d312).
+7. **The screen:** the ones who play stay seen by the fire, and whoever has the bar moves. The ember lies over the bar that sounds and flies on with it; a clean bar of the student's makes it glow brighter, another dimmer, and it never goes out. A bar gone by is at once drawn as the next round has it, so what lies ahead is read as it will be played; the last bar three times is there one bar early. The next note is lit only in its bar or while the beats of the bar before are counted over it, large and in the student's ink; the bar counted in at the start is counted over the first note. On the page to be read by ear an ear stands beside the sign to begin. Seven rings are the rounds and the end: a clean one holds a coin. At the end the coins stand together, with a pennant where five reach, and the count (`5/7`); no sentence (d312).
 8. **On to the next step** with five coins of seven; no round moves back.
 9. **Pay:** a note right at the first key pays as in a lesson, also in a game left early, which never counts for a step.
 10. **Where:** pressing the fire on the knoll while somebody well is there. With nobody there the fire is only looked at.
@@ -40,6 +40,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 | 3 | A bar shared note by note between two players, for who reads eighths | medium |
 | 4 | The left hand's turn: every other round on the bass staff | medium |
 | 5 | The numbers on System config | simple |
+| 6 | A small face over each of the others' bars, and once more from the end without going to the fire again | medium |
 
 - TODO(painter, R2): the ember in five glows (`src/game/ui/pixel/emberArt.ts` draws it from shapes).
 - NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast.
