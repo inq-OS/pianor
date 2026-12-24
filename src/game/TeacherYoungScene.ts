@@ -146,8 +146,8 @@ export class TeacherYoungScene extends TeacherPage {
   /** A line's name; the songs' says which songs are counted: the stage's, and the left hand's (rule 18). */
   private lineName(line: YoungLine, young: Curriculum['young']): string {
     if (line !== 'songs') return t(`teacher.young.line.${line}`);
-    const songs = t(songsOnStaff(young) ? 'teacher.young.line.staffSongs' : 'teacher.young.line.songs');
-    return songHand(young) === 'left' ? t('teacher.young.line.leftSongs', { songs }) : songs;
+    if (songHand(young) === 'left') return t(songsOnStaff(young) ? 'teacher.young.line.leftStaffSongs' : 'teacher.young.line.leftSongs');
+    return t(songsOnStaff(young) ? 'teacher.young.line.staffSongs' : 'teacher.young.line.songs');
   }
 
   /** The student's wait now where it has grown from the teacher's start (rule 4), else nothing. */

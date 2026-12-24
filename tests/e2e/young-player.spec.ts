@@ -134,6 +134,15 @@ test.describe('young player (ft_1_61)', () => {
     // the big staff's songs beside its stage
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', '2 Big staff'));
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the big staff', '1 of 11, 0 with no mistakes']));
+    // ft_1_61.AC23 and the left hand's own, the whole line readable
+    const turn = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
+    for (const [hand, line, count] of [['Left', 'Left hand, big staff', 'none of 11 yet'], ['Right', 'Songs on the big staff', '1 of 11, 0 with no mistakes']] as const) {
+      await turn('Next');
+      await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Star for a steady beat');
+      await turn(hand);
+      await turn('Previous');
+      await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining([line, count]));
+    }
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Color-blind'));
     const opened = page.waitForEvent('popup');
     await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Print'));
