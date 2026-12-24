@@ -25,6 +25,15 @@ export function questEye(size: number, won: boolean): SharpIcon {
   return { width: size, height: size, parts: [...seal(size, won), loop(lens, 0.8, PAPER.ink), iris] };
 }
 
+/** The sun beside the days a piece was practised (ft_1_62 rule 10), inked in the map's own ink: a round and eight rays. */
+export function daySun(size: number): SharpIcon {
+  const c = size / 2, ray = (k: number): SharpPart => {
+    const a = (k * Math.PI) / 4, out = c - 0.4;
+    return line([pt(c + c * 0.64 * Math.cos(a), c + c * 0.64 * Math.sin(a)), pt(c + out * Math.cos(a), c + out * Math.sin(a))], 0.9, PAPER.ink);
+  };
+  return { width: size, height: size, parts: [ellipse(c, c, c * 0.42, c * 0.42, { stroke: PAPER.ink, width: 0.9 }), ...Array.from({ length: 8 }, (_, k) => ray(k))] };
+}
+
 /** The seal a side quest's mark lies on: paper while open, gold once won. */
 function seal(size: number, won: boolean): SharpPart[] {
   const c = size / 2;

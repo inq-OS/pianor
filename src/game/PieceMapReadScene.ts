@@ -28,7 +28,7 @@ export class PieceMapReadScene extends PieceMapScene {
   private opened: PieceMapReadData = { from: 'teacherHome', room: false };
   private player = '';
   /** The player's piece with their records, null when they have none in hand, 'failed' when the save cannot be read; undefined while it is read. */
-  private records: { readonly chart: Chart; readonly of: PieceRecords } | null | 'failed' | undefined = undefined;
+  private records: { readonly chart: Chart; readonly of: PieceRecords; readonly days: number } | null | 'failed' | undefined = undefined;
 
   constructor() {
     super('pieceMapRead');
@@ -61,7 +61,7 @@ export class PieceMapReadScene extends PieceMapScene {
     void profiles.pieceRecordsOf(player, this.opened.from === 'teacherPiece' ? this.opened.left.draft.piece : undefined).then((found) => {
       if (!this.scene.isActive() || this.player !== player) return;
       const chart = found?.piece === undefined ? undefined : pieces.find(found.piece)?.chart;
-      this.records = found === null ? 'failed' : chart ? { chart, of: found } : null;
+      this.records = found === null ? 'failed' : chart ? { chart, of: found, days: found.days } : null;
       this.redraw();
     });
   }
@@ -84,7 +84,7 @@ export class PieceMapReadScene extends PieceMapScene {
       this.label(NAMES.pad, NAMES.top + 2 * NAMES.h, t(records === null ? 'pieceMap.none' : 'admin.failed'), C.cream);
       return;
     }
-    this.drawMap(records.chart, gatesFrom(records.of, records.chart), questsFrom(records.of, records.chart), false);
+    this.drawMap(records.chart, gatesFrom(records.of, records.chart), questsFrom(records.of, records.chart), records.days, false);
   }
 
   /** Every player's name in a row, the one shown lit; a second row when they do not fit. */
