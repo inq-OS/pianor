@@ -182,12 +182,18 @@ export function sceneScale({ chord, chords, range }: Pick<FigureRequest, 'chord'
 /** Whether a note can be held: none of the chord's own lies a half step beside it and rubs. */
 const clear = (midi: number, chord: SceneChord): boolean => !chord.notes.some((n) => Math.abs(n - midi) === 1);
 
+/** By chord: how each of the twelve pitch classes stands to it. Asked for every note of every try, so it is worked out once. */
+const strains = new WeakMap<SceneChord, readonly number[]>();
+
 /** How a note stands to the chord: 0 its own, more the worse a long one would sound. */
 function strain(midi: number, chord: SceneChord): number {
-  const own = [chord.bass, ...chord.notes].map(pitchClass);
-  const pc = pitchClass(midi);
-  if (own.includes(pc)) return 0;
-  return own.some((o) => (pc - o + 12) % 12 === 1) ? 3 : 1;
+  let table = strains.get(chord);
+  if (!table) {
+    const own = [chord.bass, ...chord.notes].map(pitchClass);
+    table = Array.from({ length: 12 }, (_, pc) => (own.includes(pc) ? 0 : own.some((o) => (pc - o + 12) % 12 === 1) ? 3 : 1));
+    strains.set(chord, table);
+  }
+  return table[pitchClass(midi)]!;
 }
 
 /** Whether a note can end a figure: the chord's root, third or fifth. */

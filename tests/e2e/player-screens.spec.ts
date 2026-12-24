@@ -1,4 +1,4 @@
-// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10, ft_1_32.AC25.
+// Covers ft_1_07.AC1, ft_1_07.AC2, ft_1_07.AC3, ft_1_07.AC4, ft_1_07.AC6, ft_1_07.AC8, ft_1_07.AC10, ft_1_32.AC25, ft_1_62.AC13.
 // The main menu (who is playing, and free play), the player's room (the profile screen, with Settings and Quit), the book
 // (song list) and the admin page with its name picker. progress.spec.ts covers the first checks; these tests add the
 // buttons and the paths it did not reach.
@@ -823,7 +823,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // the more urgent (here: higher priority) piece first, then the other, each with its deadline, priority and expected level
     expect(texts.slice(first, first + 7)).toEqual(['zz-nope', '1 Dec', '9', '-', '94', '-', '-']);
     expect(texts.slice(first + 7, first + 14)).toEqual([expect.stringMatching(/^Au Clair/), '20 Dec', '2', '-', '87', '-', '-']);
-    expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'delta']));
+    expect(texts).toEqual(expect.arrayContaining(['due', 'prio', 'level', 'goal', 'trend', 'gap']));
     // the key of the dots under the list
     expect(texts).toEqual(expect.arrayContaining(['few plays', 'learning', 'learned']));
     await page.screenshot({ path: 'test-results/teacher-list.png' });
@@ -907,6 +907,47 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacherPiece');
     await expect.poll(priority).toBe(6);
+    expectNoErrors(errors);
+  });
+
+  test("ft_1_62.AC13 Map on her piece page shows that player's piece map, with nothing on it to press, and Back returns to the page with its unsaved change", async ({ page }) => {
+    const errors = await openGame(page);
+    const first: string = await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      const { id, name } = context.profiles.profile as { id: string; name: string };
+      await context.profiles.saveLearnProgress('au-clair-de-la-lune', {
+        step: 9, wholeStreak: 0, recall: false, confirm: false, misses: 0, unsteady: 0, medals: ['gold', 'silver', 'gold', 'gold'], lastDay: '1998-10-05', bpm: [90], stepBars: 1,
+      });
+      // another player is active: the map comes from the first one's save
+      await context.profiles.createPlayer('Second');
+      await context.teacher.lock.check('pianor');
+      for (const scene of window.__game.scene.getScenes(true)) window.__game.scene.stop(scene.scene.key);
+      window.__game.scene.start('teacherPiece', { player: id, piece: 'au-clair-de-la-lune' });
+      return name;
+    });
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
+    await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '+1'))[1]!);
+    const priority = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { priority: number } | null }).draft?.priority);
+    await expect.poll(priority).toBe(6);
+    // her Tempo target and More left open survive the look too
+    const target = () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { tempoTarget: number | null }).tempoTarget);
+    await expect.poll(target).toBe(100);
+    await clickButton(page, 'teacherPiece', (await sceneButtonsLabelled(page, 'teacherPiece', '-5'))[0]!);
+    await expect.poll(target).toBe(95);
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'More'));
+    await expect.poll(() => sceneButton(page, 'teacherPiece', 'Less')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'teacherPiece', await sceneButton(page, 'teacherPiece', 'Map'));
+    await waitForScene(page, 'pieceMapRead');
+    // the player's own tempo stands under the learned Notes; no stage, quest, legend row or name is a button
+    await expect.poll(async () => (await sceneTexts(page, 'pieceMapRead')).some((text) => /90$/.test(text))).toBe(true);
+    expect(await sceneTexts(page, 'pieceMapRead')).toEqual(expect.arrayContaining(['Notes', first]));
+    expect(await page.evaluate(() => (window.__game.scene.getScene('pieceMapRead') as unknown as { buttons: { options: { label?: string } }[] }).buttons.map((b) => b.options.label))).toEqual(['Back']);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'teacherPiece');
+    await expect.poll(priority).toBe(6);
+    await expect.poll(target).toBe(95);
+    expect(await sceneButton(page, 'teacherPiece', 'Less')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 

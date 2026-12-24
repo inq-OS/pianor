@@ -22,6 +22,8 @@ describe('the marks a student knows from the lessons with a medal', () => {
     expect([saysTerm('whole', scale, new Set()), saysTerm('half', scale, new Set())]).toEqual([true, true]);
     expect(saysTerm('whole', scale, new Set(['whole']))).toBe(false);
     expect(saysTerm('half', everyNote, new Set())).toBe(false);
+    // the whole-tone scale: six whole steps have no room for their words
+    expect(saysTerm('whole', Array.from({ length: 6 }, () => ({ kind: 'whole' as const })), new Set())).toBe(false);
   });
 
   it('ft_1_39.AC8 names the seven chords of a key in one packed row, and writes a scale up and down by its marks alone', () => {

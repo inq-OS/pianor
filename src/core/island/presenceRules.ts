@@ -11,6 +11,7 @@ import { strings } from '../text/strings';
 import { dayNumber } from '../curriculum/evaluate';
 import { castSettingOf, mayComeOn } from './cast';
 import { Random } from '../random';
+import { FAIR_RULES, fairGoers } from './fairDay';
 import { onOuting, PLAIN_OUTING } from './habits';
 import { sceneAt } from './haunts';
 import type { Presence, PresenceInput, Whereabouts } from './presence';
@@ -148,7 +149,7 @@ export function headsUps(characters: Presence['characters'], boat: Presence['tea
  * Kiur's heads-ups name who is in which scene and the teacher's boat. AX-3 provisional.
  */
 export function presence(input: PresenceInput, rules: PresenceRules): Presence {
-  const n = dayNumber(input.day), outing = input.outing ?? PLAIN_OUTING;
+  const n = dayNumber(input.day), outing = input.outing ?? PLAIN_OUTING, fair = fairGoers(input, rules);
   const characters: Record<CharacterId, { where: Whereabouts; phase: 'arriving' | 'present' | 'leaving' }> = {};
   for (const def of input.characters) {
     let where: Whereabouts = { at: 'away' };
@@ -156,9 +157,9 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const cast = castSettingOf(input.curriculum, def.id, rules);
     const mayCome = (day: number) => cast.chance > 0 && mayComeOn(cast, dayString(day));
     // its own stream: the appearance draw must not decide the scene; a closed scene's share of the days goes to the open ones
-    const scene = sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
-    if (scene !== undefined && eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(input.world, input.day))
-      && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome)) {
+    const scene = fair.includes(def.id) ? FAIR_RULES.scene : sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
+    if (scene !== undefined && (fair.includes(def.id) || (eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(input.world, input.day))
+      && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome)))) {
       where = { at: 'scene', scene, place: scene };
     }
     characters[def.id] = { where, phase: 'present' };

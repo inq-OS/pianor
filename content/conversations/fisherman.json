@@ -40,6 +40,50 @@
           "leave": true
         }
       ],
+      "next": "wish-full"
+    },
+    "wish-full": {
+      "speaker": "character",
+      "line": "talk.fisherman.wish.full",
+      "when": {
+        "band": "wishFull"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-played"
+    },
+    "wish-played": {
+      "speaker": "character",
+      "line": "talk.fisherman.wish.played",
+      "when": {
+        "band": "wishPlayed"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-apart"
+    },
+    "wish-apart": {
+      "speaker": "character",
+      "line": "talk.fisherman.evening.apart",
+      "when": {
+        "band": "wishApart"
+      },
+      "choices": [
+        {
+          "text": "talk.wish.again",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "evening-played"
     },
     "evening-played": {
@@ -188,7 +232,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -220,7 +264,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -252,7 +296,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -284,7 +328,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -306,7 +350,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -577,6 +621,122 @@
         {
           "text": "talk.fisherman.askLater",
           "next": "bye"
+        }
+      ],
+      "next": "band-member"
+    },
+    "band-member": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askTrade",
+          "next": "trade"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wishes"
+    },
+    "wishes": {
+      "speaker": "character",
+      "line": "talk.fisherman.wish.asks",
+      "when": {
+        "all": [
+          {
+            "band": "wishes"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.yes",
+          "next": "wish-agreed"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-nears"
+    },
+    "wish-nears": {
+      "speaker": "character",
+      "line": "talk.fisherman.wish.nears",
+      "when": {
+        "all": [
+          {
+            "band": "wishNears"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-ready"
+    },
+    "wish-ready": {
+      "speaker": "character",
+      "line": "talk.fisherman.wish.ready",
+      "when": {
+        "all": [
+          {
+            "band": "wishReady"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.play",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "wish-else"
         }
       ],
       "next": "hello"
@@ -903,6 +1063,102 @@
       "effects": [
         {
           "band": "evening"
+        }
+      ]
+    },
+    "wish-agreed": {
+      "speaker": "character",
+      "line": "talk.fisherman.wish.agreed",
+      "effects": [
+        {
+          "band": "agree"
+        }
+      ]
+    },
+    "wish-room": {
+      "speaker": "character",
+      "line": "talk.fisherman.wish.agreed",
+      "effects": [
+        {
+          "band": "room"
+        }
+      ]
+    },
+    "wish-plays": {
+      "speaker": "character",
+      "line": "talk.wish.plays",
+      "effects": [
+        {
+          "band": "evening"
+        }
+      ]
+    },
+    "other": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.member",
+      "when": {
+        "all": [
+          {
+            "any": [
+              {
+                "band": "member"
+              },
+              {
+                "band": "wishes"
+              },
+              {
+                "band": "wishNears"
+              },
+              {
+                "band": "wishReady"
+              }
+            ]
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askTrade",
+          "next": "trade"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "ask"
+    },
+    "trade": {
+      "speaker": "character",
+      "line": "talk.fisherman.trade",
+      "effects": [
+        {
+          "trade": true
+        }
+      ]
+    },
+    "wish-else": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.member",
+      "choices": [
+        {
+          "text": "talk.fisherman.askTrade",
+          "next": "trade"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
         }
       ]
     }

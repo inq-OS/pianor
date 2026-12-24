@@ -81,6 +81,7 @@ Full studies: [ft_Y_23](../features/ft_Y_23-piece-from-audio.md) for models that
 | Aria-AMT, Onsets and Frames | the same | looked at | needs a graphics card; older and 75 MB | not foreseen |
 | PM2S | played MIDI to a score with beats and hands, MIT | open | reads some 6/8 as 4/4 | MIDI files become a source (ft_Y_24) |
 | [Windows MIDI Services](https://github.com/microsoft/MIDI) loopback | sends MIDI between programs | looked at | older MIDI programs do not see it, so a listening helper beside the game was left out | the browser uses the new interface |
+| [Upright Piano KW](https://github.com/freepats/upright-piano-KW), [old piano FB](https://github.com/freepats/old-piano-FB) | an upright in a living room and an old out-of-tune one, recorded where the player's head is, CC0 | in use to train the listener (ft_Y_25) | the nearest free sound to a laptop on the music desk | not foreseen |
 | QRS PNOscan III | a strip of sensors under the keys, sends MIDI | looked at | the best fit for a grand that stays in place; costs well over a thousand dollars | an acoustic piano is to be used daily |
 | Silent systems, Moog PianoBar, Gulbransen strip | other ways to get MIDI from a piano | looked at | some drill the frame; no longer made; nothing confirmed | not foreseen |
 

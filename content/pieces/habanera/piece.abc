@@ -1,0 +1,17 @@
+X:291
+T:Habanera
+M:2/4
+L:1/8
+Q:1/4=60
+K:Dm
+% A dance from the opera Carmen: a tune that slides down over a steady dance step.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+Z | Z | z2 !mf!!4!d !3!^c | (3!2!ccc !1!=B !3!_B | !1!A A/!1!A/ !3!^G !1!=G | (3!2!F/!3!G/!2!F/ !1!E/!2!F/ !3!G !2!F | !1!E z !4!d !3!^c | (3!2!ccc !1!=B !3!_B |
+!2!A A/A/ !1!G !3!F | (3!2!E/!3!F/!2!E/ !1!D/!2!E/ !3!F !2!E | !1!D z z2 | !p![!1!F!3!A]3/2 [FA]/2 [FA] [FA] | [!1!F!3!A]3/2 [FA]/2 [FA] [FA] | [!1!F!3!A]3/2 [FA]/2 [FA] [FA] | [!1!F!3!A]3/2 [FA]/2 [FA] [FA] | [!1!E!3!G]3/2 [EG]/2 [EG] [EG] |
+[!1!F!3!A]3/2 [FA]/2 [FA] [FA] | [!1!F!3!A]3/2 [FA]/2 [FA] [FA] | [!1!E!3!G]3/2 [EG]/2 [EG] [EG] | [!1!F!3!A]3/2 [FA]/2 [FA] [FA] | [!1!F!2!A!4!d] z z2 |]
+V:LH
+!p!!5!D, z/ !1!A,/ !3!F, !1!A, | !5!D, z/ !1!A,/ !3!F, !1!A, | !5!D, z/ !1!A,/ !3!F, !1!A, | !5!D, z/ !1!A,/ !3!F, !1!A, | !5!D, z/ !1!A,/ !3!F, !1!A, | !5!D, z/ !1!A,/ !3!F, !1!A, | !5!D, z/ !1!A,/ !2!G, !1!A, | !5!D, z/ !1!A,/ !3!F, !1!A, |
+!5!D, z/ !1!A,/ !3!F, !1!A, | !5!D, z/ !1!A,/ !2!G, !1!A, | !5!D, z/ !1!A,/ !3!F, !1!A, | z2 !mf!!1!D !3!^C | (3!1!CCC !2!=B, !3!_B, | !1!A, A,/A,/ !3!^G, !1!=G, | (3!2!F,/!1!G,/!2!F,/ !3!E,/!2!F,/ !1!G, !2!F, | !3!E, z !1!D !3!^C |
+(3!1!CCC !2!=B, !3!_B, | !1!A, A,/A,/ !2!G, !3!F, | (3!4!E,/!3!F,/!4!E,/ !5!D,/!4!E,/ !3!F, !4!E, | !5!D, z z2 | [!5!D,!1!A,] z z2 |]

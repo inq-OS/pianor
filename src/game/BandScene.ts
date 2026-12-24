@@ -1,7 +1,6 @@
 import { bandGain } from '../core/backing/book';
-import { bandMembers } from '../core/band/persuade';
 import { ROUNDS, flipRound, restsIn, roundsOf, seatsInRound, type Rests } from '../core/band/rounds';
-import { STUDENT, jobAt, keepRoom, seat, seatsOf, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
+import { STUDENT, jobAt, keepRoom, seat, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
 import { jobOf, partPieceId, type Job, type PartId } from '../core/band/tune';
 import { characterKnown } from '../core/character/character';
 import type { Chart } from '../core/chart';
@@ -12,26 +11,32 @@ import { pieceLearned } from '../core/learn/route';
 import { MARK, lapMark } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { bandPace } from './adventure/bandTalk';
-import { CHARACTERS, MUSICIANS } from './adventure/scenesData';
+import { eveningAhead, kindOfTune, roomSet } from './adventure/bandWishes';
+import { CHARACTERS } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { bandTitle } from './band/bandTitle';
 import { loadMusicians, partsTaken, type PartTaken } from './band/musiciansUnder';
 import { RoundsHeard } from './band/RoundsHeard';
 import { contextOf } from './context';
+import { dayString } from '../io/teacher/teacherDesk';
 import { startScene } from './scenes';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { talkColour } from './ui/pixel/talkArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { chairShape, eveningPlate, kindShape, type EveningAhead } from './ui/sharp/wishShapes';
 
 export interface BandData {
   /** The tune to open on; absent: the one the student left. */
   tune?: string;
+  /** Whose evening the band is set up for: the host who sent the student here. */
+  host?: string;
 }
 
 /** Time before the first sound, so the audio clock, the instruments and the screen are ready. */
 const LEAD_IN_MS = 300;
-const TUNE_CELL = { w: 146, h: 14 };
+const TUNE_CELL = { w: 178, h: 14 };
 /** Two columns: a dozen tunes under one another are higher than the screen, and the menu opens off it. */
 const TUNE_COLUMNS = 2;
 /** The switch of the student's fuller part, at the end of their own line's button. */
@@ -41,6 +46,10 @@ const SITTER_CELL = { w: 104, h: 16 };
 const NOBODY_ALPHA = 0.22;
 /** The student's rounds: a pale tint with no frame, for they play in all and there is nothing to press. */
 const OWN_ROUND = { fill: 0.16, text: 0.75 };
+/** Between the tune's title and the evening ahead. */
+const AHEAD_GAP = 6;
+/** From a musician's chair to the end of its button. */
+const CHAIR_PAD = 5;
 /** A round a musician rests in. */
 const RESTS_ALPHA = 0.45;
 
@@ -96,15 +105,12 @@ export class BandScene extends PixelScene {
       if (!this.sys.isActive() || profiles.profile.id !== id) return;
       this.ready = true;
       this.world = world ?? null;
-      this.members = (world ? bandMembers(world) : []).flatMap(({ character, job }) => {
-        const musician = MUSICIANS.get(character);
-        return musician ? [{ character, jobs: musician.jobs, job }] : [];
-      });
-      const room = world?.band?.room;
-      this.seats = seatsOf(room?.seats, this.members);
-      this.tune = this.known(this.opened.tune) ?? this.known(room?.tune) ?? this.tune;
-      this.full = room?.full === true;
-      this.rests = room?.rests ?? {};
+      const room = roomSet(this, this.world);
+      this.members = room.members;
+      this.seats = room.seats;
+      this.tune = this.known(this.opened.tune) ?? room.tune;
+      this.full = room.full;
+      this.rests = room.rests;
       void loadMusicians(this.taken, contextOf(this).audio);
       this.redraw();
     });
@@ -151,6 +157,12 @@ export class BandScene extends PixelScene {
 
   private titleOf(tune: string): string {
     return bandTitle(this.chartOf(partPieceId(tune, 'tune'))!);
+  }
+
+  /** The kind of a tune as its picture, for the list of tunes: what a host wishes for is found there. */
+  private kindOf(tune: string): Pick<MenuItem, 'beside'> {
+    const kind = kindOfTune(this, tune);
+    return kind ? { beside: kindShape(kind) } : {};
   }
 
   private nameOf(who: Sitter | null): string {
@@ -206,7 +218,7 @@ export class BandScene extends PixelScene {
 
   /** Back from the settings the page is on the tune it was left on. */
   protected override settingsReturnData(): BandData {
-    return { tune: this.tune };
+    return { ...this.opened, tune: this.tune };
   }
 
   protected override back(): void {
@@ -219,8 +231,8 @@ export class BandScene extends PixelScene {
 
   protected override toolbarItems(): ToolbarItem[] {
     if (!this.ready || this.tunes.length === 0) return [];
-    const own = this.ownPart, fromSong = { bandTune: this.tune, seats: this.seats, rests: this.rests };
-    const tunes = (): MenuItem[] => this.tunes.map((tune) => ({ label: this.titleOf(tune), keepCase: true, active: tune === this.tune, onPick: () => this.change({ tune }) }));
+    const own = this.ownPart, { host } = this.opened, fromSong = { bandTune: this.tune, seats: this.seats, rests: this.rests, ...(host === undefined ? {} : { host }) };
+    const tunes = (): MenuItem[] => this.tunes.map((tune) => ({ label: this.titleOf(tune), ...this.kindOf(tune), keepCase: true, active: tune === this.tune, onPick: () => this.change({ tune }) }));
     return [
       { label: t('band.tunes'), icon: TOOL_ICONS.songs, iconOnly: true, tooltip: t('band.tunes'), menu: { cell: TUNE_CELL, columns: TUNE_COLUMNS, items: tunes }, onClick: () => undefined },
       { label: t(this.heard ? 'band.stop' : 'band.hear'), icon: this.heard ? TOOL_ICONS.stop : TOOL_ICONS.sound, iconOnly: true, active: this.heard !== null, onClick: () => this.toggle() },
@@ -238,7 +250,8 @@ export class BandScene extends PixelScene {
     this.parchmentCard(layout.card);
     this.inkWriting = true;
     const { left, right } = this.cornerStrip;
-    this.topBarTitle(this.titleOf(this.tune), right - left - 4).x = left + 2;
+    const today = dayString(new Date(contextOf(this).flags.sky.now ?? Date.now())), ahead = this.world && eveningAhead(this, this.world, today, this.opened.host), plate = ahead ? this.drawAhead(ahead, right) : 0;
+    this.topBarTitle(this.titleOf(this.tune), right - left - 4 - plate).x = left + 2;
     this.lines = layout.lines;
     const ink = this.add.graphics();
     this.root.add(ink);
@@ -251,6 +264,7 @@ export class BandScene extends PixelScene {
         tooltip: t('band.who'), onClick: () => this.openSitters(button, job),
       });
       button.setActive(own);
+      if (ahead && sitter !== null && !own) this.drawChair(who, sitter, ahead.come.includes(sitter));
       if (own) {
         this.button({
           ...rectCentre({ ...who, x: who.x + who.w - FULL.w, w: FULL.w }), look: 'ink', inkBox: true, inkFilled: true, label: t('band.full'), icon: TOOL_ICONS.triad, iconOnly: true,
@@ -273,6 +287,20 @@ export class BandScene extends PixelScene {
         disabled: jobs.length === 0, onClick: () => this.openJobs(button, member.character, jobs),
       });
     });
+  }
+
+  /** The evening a host waits for, left of the gear: what it wishes for and which of it this band brings; gives the width it takes. */
+  private drawAhead(ahead: EveningAhead, right: number): number {
+    const plate = eveningPlate(ahead);
+    this.root.add(new SharpImage(this, right - plate.width, (this.cornerStrip.rows - plate.height) / 2, plate, new Map(), this.root.scaleX).setName('eveningAhead'));
+    this.takeTop(right - plate.width, plate.width);
+    return plate.width + AHEAD_GAP;
+  }
+
+  /** On the line of a musician, whether it comes to the evening ahead: its chair, or one crossed out where the seats are taken. */
+  private drawChair(who: BandLine['who'], character: string, comes: boolean): void {
+    const chair = chairShape(talkColour('character', character), !comes);
+    this.root.add(new SharpImage(this, who.x + who.w - chair.width - CHAIR_PAD, who.y + (who.h - chair.height) / 2, chair, new Map(), this.root.scaleX).setName(`${comes ? 'comes' : 'stays'}:${character}`));
   }
 
   /** The notes of each line, in the color of whoever has it: faint where nobody does, and while its musician rests in the round heard. */

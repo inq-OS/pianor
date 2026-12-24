@@ -16,7 +16,7 @@ import { contextOf } from './context';
 import { gatesOf, LAYER_NAME, openLayer, pressGate, questsOf } from './pieceMap/pieceInHand';
 import { readHand, readOtherWeekPiece, type HeldPiece } from './pieceMap/hand';
 import { loadRoad } from './road/roadData';
-import { startScene } from './scenes';
+import { startScene, type SceneKey } from './scenes';
 import type { Chart } from '../core/chart';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
 import { createBitmap } from './ui/pixel/bitmap';
@@ -31,7 +31,7 @@ import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { PAPER, questEye, questFox, questMend, questTouch } from './ui/sharp/pieceMapShapes';
+import { dayLeaf, PAPER, questEye, questFox, questMend, questTouch } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect, type SharpIcon } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
@@ -114,17 +114,17 @@ export class PieceMapScene extends RoomPictureScene {
   /** The map is swinging shut: the room opens once it lies tucked. */
   private rolling = false;
   /** The hour the room under the map is painted for: the map's paper takes the room's light. */
-  private phase: SkyPhase = 'day';
+  protected phase: SkyPhase = 'day';
   private backTo: 'road' | 'profile' = 'profile';
   /** The gates drawn, for the tests. */
-  gatesShown: Gate[] = [];
+  gatesShown: readonly Gate[] = [];
   /** The side quests drawn beside their stages (ft_1_68 rule 1), for the tests. */
   questsShown: SideQuest[] = [];
   /** The stages inked on the paper, in their looks, for the tests. */
   stagesShown: StageOnMap[] = [];
 
-  constructor() {
-    super('pieceMap');
+  constructor(key: SceneKey = 'pieceMap') {
+    super(key);
   }
 
   init(data?: PieceMapData): void {
@@ -142,6 +142,11 @@ export class PieceMapScene extends RoomPictureScene {
 
   override create(): void {
     super.create();
+    this.readMap();
+  }
+
+  /** Reads what lies on the map, and draws it once read. */
+  protected readMap(): void {
     void readHand(contextOf(this)).then(({ held }) => {
       if (!this.scene.isActive()) return;
       this.held = held;
@@ -187,7 +192,11 @@ export class PieceMapScene extends RoomPictureScene {
     this.swung = null;
     if (!this.read || !held || this.rolling) return;
     const context = contextOf(this);
-    const gates = gatesOf(context, held.chart);
+    this.drawMap(held.chart, gatesOf(context, held.chart), questsOf(context, held.chart), context.profiles.practiceDaysFor(held.chart.id), true);
+  }
+
+  /** The map of `chart` with its `gates`, side quests and the `days` it was practised; not `live`, it is only looked at (rule 9): no legend, nothing to press, and it lies open at once. */
+  protected drawMap(chart: Chart, gates: readonly Gate[], pieceQuests: readonly SideQuest[], days: number, live: boolean): void {
     this.gatesShown = gates;
     const screen = { w: this.px.width, h: this.mainRows };
     // the map lies flat over the room's lower middle, as on a table (the maintainer's call): what is on it goes through the table
@@ -198,7 +207,7 @@ export class PieceMapScene extends RoomPictureScene {
     const stages = layout.gates.map((g, i) => stageOnMap(gates[i], { x: g.gate.x + g.gate.w / 2, y: g.gate.y + g.gate.h / 2 }));
     // the side quests off the path beside their stages, the mark and its count (ft_1_68 rule 1); each stage's quests side by side
     const besides = new Map<string, number>();
-    const quests = questsOf(context, held.chart).flatMap((quest) => {
+    const quests = pieceQuests.flatMap((quest) => {
       const i = gates.findIndex((g) => g.layer === quest.beside), stage = layout.gates[i];
       if (!stage) return [];
       const k = besides.get(quest.beside) ?? 0;
@@ -207,30 +216,18 @@ export class PieceMapScene extends RoomPictureScene {
     });
     this.questsShown = quests.map((q) => q.quest);
     this.stagesShown = stages;
-    const title = clipToWidth(pieceTitle(held.chart), layout.title.w, (text) => this.textWidth(text, true));
+    const title = clipToWidth(pieceTitle(chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
-    const written = [{ ...layout.title, y: layout.title.y - 8, h: ROOM_MAP.title.foot + 10 }, { x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }, ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : []))];
+    const written = [{ ...layout.title, y: layout.title.y - 8, h: ROOM_MAP.title.foot + 10 }, ...(live ? [{ x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }] : []), ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : [])), ...(days > 0 ? [layout.days!.leaf, layout.days!.count] : [])];
     // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first, then
     // the student's road when they have one, a row between them, so a finished road stays in reach (core_26 rule 12); the
     // other rows wait for what the map will do
     const marks = legend.rows.map((_, i): LegendMark => (i === 0 ? 'swap' : i === ROAD_ROW && this.hasRoad ? 'road' : null));
-    const sheet = this.mapPaper(flat, this.phase, stages, written, { legend: { box: legend.box, marks } });
+    const sheet = this.mapPaper(flat, this.phase, stages, written, live ? { legend: { box: legend.box, marks } } : {});
     const onPaper = this.root.length;
-    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); its row shows only
-    // its inked mark, no word (the maintainer's call), the whole row its press
-    const swap = t('pieceMap.swap');
-    const rowSeen = drawnBox(table, layout.swap);
-    // the teacher's week piece waits for the swap: the hat its card wears in the book, its title in the swap's bubble
-    if (this.week) this.root.add(new PixelImage(this, Math.round(rowSeen.x + rowSeen.w - HAT.w), Math.round(rowSeen.y + (rowSeen.h - HAT.h) / 2), hatPicture()).setName('weekHat'));
-    this.button({ ...rectCentre(rowSeen), label: swap, tooltip: this.week ? `${swap}: ${pieceTitle(this.week)}` : swap, picture: createBitmap(Math.ceil(rowSeen.w), Math.ceil(rowSeen.h)), onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
-    if (this.hasRoad) {
-      // every row under the swap is its press, larger than its mark for a finger
-      const [under] = legend.rows.slice(1), last = legend.rows.at(-1)!;
-      const row = drawnBox(table, { ...under!, h: last.y + last.h - under!.y }), road = t('room.roadChart');
-      this.button({ ...rectCentre(row), label: road, tooltip: road, picture: createBitmap(Math.ceil(row.w), Math.ceil(row.h)), onClick: () => startScene(this, 'road', { from: 'pieceMap' }) });
-    }
-    this.mapTitle(table, layout.title, pieceTitle(held.chart), title);
+    if (live) this.legendButtons(table, layout);
+    this.mapTitle(table, layout.title, pieceTitle(chart), title);
     gates.forEach((gate, i) => {
       const place = layout.gates[i];
       if (!place) return;
@@ -239,7 +236,7 @@ export class PieceMapScene extends RoomPictureScene {
       // the pin is part of the stage: one press over both
       const pin = this.mistakePin(table, gate, place);
       const mark = pin ? around(stage, pin) : stage;
-      this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => pressGate(this, gate, held.chart.id, 'pieceMap', rectCentre(mark)) });
+      if (live) this.button({ ...rectCentre(mark), label: name, tooltip: name, picture: createBitmap(Math.ceil(mark.w), Math.ceil(mark.h)), onClick: () => pressGate(this, gate, chart.id, 'pieceMap', rectCentre(mark)) });
       const under = place.under, middle = under.x + under.w / 2;
       const named = this.labelOnTable(table, middle, under.y, name, PAPER.ink, { centre: true, hang: true, scale: ROOM_MAP.words.scale });
       // what follows starts under the words as drawn: upright words stand taller than the flat rows they lie on
@@ -270,17 +267,42 @@ export class PieceMapScene extends RoomPictureScene {
       const [count] = gateNumbers(quest);
       // the count under its own seal, in the seal's dark ink, so it is never read as a stage's number (ergonomics review)
       if (count !== undefined) this.labelOnTable(table, place.count.x + place.count.w / 2, place.count.y, count, PAPER.ink, { centre: true, hang: true }).setName(`questCount:${quest.layer}`);
+      if (!live) continue;
       // one press target over the seal and its count, a few cells wider for a finger (ergonomics review)
       const left = Math.min(place.mark.x, place.count.x);
       const box = drawnBox(table, { x: left, y: place.mark.y - 2, w: place.count.x + place.count.w - left, h: Math.max(place.mark.y + place.mark.h, place.count.y + place.count.h) - place.mark.y + 4 });
-      this.button({ ...rectCentre(box), label: name, tooltip: name, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => openLayer(this, quest.layer, held.chart.id, 'pieceMap') });
+      this.button({ ...rectCentre(box), label: name, tooltip: name, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => openLayer(this, quest.layer, chart.id, 'pieceMap') });
     }
+    // the days the piece was practised, a calendar leaf and its number (rule 10)
+    if (days > 0) {
+      const { leaf, count } = layout.days!;
+      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(dayLeaf(leaf.w), pt(leaf.x, leaf.y), table, paper), new Map(), this.root.scaleX).setName('dayLeaf'));
+      this.labelOnTable(table, count.x, count.y, String(days), PAPER.ink, { hang: true }).setName('practiceDays');
+    }
+    if (!live) return;
     // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away
     const roomFoot = paper.y;
     const room = { x: 0, y: this.cornerStrip.rows, w: this.px.width, h: roomFoot - this.cornerStrip.rows };
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
     this.pullOut(sheet, this.root.list.slice(onPaper), table, flat, tuckedLayout(screen, gates.length, AHEAD));
+  }
+
+  /** The presses of the legend: another piece, and the student's road when they have one. */
+  private legendButtons(table: Table, layout: MapLayout): void {
+    // the swap first: it sits in the top row, read before the gates under it (the keyboard's order, d293); its row shows only
+    // its inked mark, no word (the maintainer's call), the whole row its press
+    const swap = t('pieceMap.swap');
+    const rowSeen = drawnBox(table, layout.swap);
+    // the teacher's week piece waits for the swap: the hat its card wears in the book, its title in the swap's bubble
+    if (this.week) this.root.add(new PixelImage(this, Math.round(rowSeen.x + rowSeen.w - HAT.w), Math.round(rowSeen.y + (rowSeen.h - HAT.h) / 2), hatPicture()).setName('weekHat'));
+    this.button({ ...rectCentre(rowSeen), label: swap, tooltip: this.week ? `${swap}: ${pieceTitle(this.week)}` : swap, picture: createBitmap(Math.ceil(rowSeen.w), Math.ceil(rowSeen.h)), onClick: () => startScene(this, 'menu', { forKiur: 'hand' }) });
+    if (this.hasRoad) {
+      // every row under the swap is its press, larger than its mark for a finger
+      const [under] = layout.legend!.rows.slice(1), last = layout.legend!.rows.at(-1)!;
+      const row = drawnBox(table, { ...under!, h: last.y + last.h - under!.y }), road = t('room.roadChart');
+      this.button({ ...rectCentre(row), label: road, tooltip: road, picture: createBitmap(Math.ceil(row.w), Math.ceil(row.h)), onClick: () => startScene(this, 'road', { from: 'pieceMap' }) });
+    }
   }
 
   /**

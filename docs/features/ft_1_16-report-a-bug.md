@@ -37,3 +37,5 @@ The game sends nothing: the person edits the text and presses GitHub's own Submi
 - **ft_1_16.AC3** [human] The maintainer presses *Teata veast* in `npm run start:local` and gets the filled-in issue page in a browser signed in to GitHub.
 
 Not verified by an agent: how Edge or Chrome in app mode opens the new window (a separate window of the same profile is expected) and the GitHub sign-in in that profile.
+
+- TODO(R3): a release build still carries the repository's address in the admin's device request (`DEVICE_SUPPORT_URL`) and in the system configuration page, whose sweep keeps whole modules (`src/sysconfig/sweep.ts`).
