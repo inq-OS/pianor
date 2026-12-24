@@ -163,6 +163,8 @@ export interface SceneData {
   'docks': VisitData | undefined;
   'docks-hut': VisitData | undefined;
   'docks-hut-inside': VisitData | undefined;
+  'lighthouse-foot': VisitData | undefined;
+  'lighthouse-back': VisitData | undefined;
   'plaza': VisitData | undefined;
 }
 

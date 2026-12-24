@@ -8,10 +8,11 @@ import type { Rect } from './rect.ts';
 /** One ring of a row that shows how far a game is. */
 export interface Ring { readonly x: number; readonly y: number; readonly r: number }
 
-/** `count` rings in a row about the middle of a strip `h` high along the top of a sheet. */
-export function ringRow(sheet: Rect, h: number, count: number): Ring[] {
-  const r = Math.round(h * 0.3), pitch = r * 3.4, first = sheet.x + sheet.w / 2 - ((count - 1) * pitch) / 2;
-  return Array.from({ length: count }, (_, i) => ({ x: Math.round(first + i * pitch), y: sheet.y + Math.round(h * 0.6), r }));
+/** `count` rings in a row about the middle of a strip `h` high along the top of a sheet, with a gap after every `group`. */
+export function ringRow(sheet: Rect, h: number, count: number, group = count): Ring[] {
+  const r = Math.round(h * 0.3), pitch = r * 3.4, place = (i: number) => i * pitch + Math.floor(i / group) * r * 2;
+  const first = sheet.x + sheet.w / 2 - place(count - 1) / 2;
+  return Array.from({ length: count }, (_, i) => ({ x: Math.round(first + place(i)), y: sheet.y + Math.round(h * 0.6), r }));
 }
 
 export interface LastWordPlan {

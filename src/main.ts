@@ -369,7 +369,7 @@ async function startGame(): Promise<void> {
     }
   });
   inputs.keyboard.onNote((event) => {
-    if (event.kind === 'on') placeSounds.noteHeard();
+    if (event.kind === 'on') placeSounds.noteHeard({ midi: event.midi, atMs: event.timeMs });
   });
   debug?.watch(game, inputs.keyboard);
   // Dev only: lets browser checks and e2e tests look at the running game and drive the virtual EZ-220.
