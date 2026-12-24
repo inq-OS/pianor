@@ -1,0 +1,46 @@
+{
+  "id": "turk-allegretto-in-d",
+  "title": "Allegretto in D",
+  "titles": {
+    "et": "Allegretto D-duur"
+  },
+  "composer": "Daniel Gottlob Türk",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Up",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Up again, and home",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "d-major",
+    "two-four",
+    "eighths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Daniel Gottlob Türk (1750-1813), Sechzig Handstücke für angehende Klavierspieler, second part, No. 11; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar, public domain; the loud and soft marks ours, the mordents left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
