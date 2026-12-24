@@ -37,7 +37,7 @@ import { GRADE_STARS } from '../../core/scoring/stars';
 import { durationMarks, type DurationHelp } from '../../core/layout/durationHelp';
 import { playheadAt } from '../../core/layout/playhead';
 import type { StaffLayout, StaffLayoutOptions } from '../../core/layout/staff';
-import { followOf, layoutForSettings, layoutSection, type StaffSettings } from '../../core/layout/staffSettings';
+import { followOf, layoutForSettings, layoutSection, type StaffAsked } from '../../core/layout/staffSettings';
 import { playedMark } from '../../core/layout/playedMark';
 import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
@@ -103,7 +103,7 @@ export interface PlaySessionCallbacks {
 
 /** The player's staff settings the staff is laid out with (`ProfileService` has them). */
 export interface StaffPrefs {
-  readonly staffSettings: StaffSettings;
+  readonly staffSettings: StaffAsked;
   readonly staffGap: NonNullable<StaffLayoutOptions['staffGap']>;
   readonly noteNaming: NonNullable<StaffLayoutOptions['noteNaming']>;
   readonly barNumberSettings: BarNumberSettings;
