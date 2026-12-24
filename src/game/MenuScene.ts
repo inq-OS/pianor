@@ -3,7 +3,7 @@ import { pieceTitle } from '../core/text/pieceTitle';
 import { cardGrid } from '../core/layout/cardGrid';
 import { pageOf, stepItem, type PagingOptions } from '../core/layout/paging';
 import { rectCentre } from '../core/layout/rect';
-import { t } from '../core/text/strings';
+import { type StringKey, t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
 import { BOOKMARKS, SUPERUSER_BOOKMARKS, byPlace, composersOf, groupsOf, isStudy, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
@@ -26,6 +26,7 @@ import type { ToolbarItem } from './ui/pixel/PixelScene';
 import type { PieceRecord } from '../core/progression';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, LINE_HEIGHT } from './ui/pixel/font';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { PixelBar, PixelButton, PixelImage, SHARP_INK_BOX, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import { panelBitmap } from './ui/pixel/frames';
 import type { SceneText } from './ui/pixel/SharpText';
@@ -119,6 +120,8 @@ function flightKind(flight: ClefFlight): 'barline' | 'mark' | 'signature' | 'cle
 }
 
 const CARD_HEIGHT = 32;
+/** So many pieces have a note on the first page of notes (ft_1_90); its last one is for the turn of the page. */
+const BOOK_NOTES = 7;
 /** Under the band (ft_1_20) a card's row is at least 28 high; a page's rows share out its whole height (`cardGrid`'s `pageCell`). */
 const BAND_CARD_ROW = 28;
 const CARD_GAP = 2;
@@ -362,6 +365,22 @@ export class MenuScene extends PixelScene {
   protected override focusables(): PixelButton[] {
     if (this.tidy !== null) return this.tidyButtons;
     return [...this.buttons, ...this.partsButtons.values(), ...this.editButtons.values(), ...this.starsButtons.values(), ...this.hideButtons.values(), ...this.worksetChoices.values(), ...this.pinButtons.values(), ...this.bookmarkButtons.values(), ...this.worksetButtons.values()];
+  }
+
+  /** The first page of notes holds the pieces and the turn to the next page of the book; then its other pages and ribbons, and the small tools of the rows last. */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = this.focusables();
+    if (this.menuOpen || this.tidy !== null) return super.pianoTargets(all);
+    const named = (key: StringKey) => all.filter((b) => b.labelText === t(key));
+    const pieces = this.pieceButtons.filter((b) => b.labelText !== t('menu.newPiece'));
+    const wanted = [
+      // the sets a piece may be put in, while they are open over its row
+      ...this.worksetChoices.values(),
+      ...pieces.slice(0, BOOK_NOTES), ...named('menu.next'), ...pieces.slice(BOOK_NOTES), ...named('menu.previous'),
+      ...this.bookmarkButtons.values(), ...this.worksetButtons.values(),
+    ];
+    const small = [...this.starsButtons.values(), ...this.partsButtons.values(), ...this.editButtons.values(), ...this.pinButtons.values(), ...this.hideButtons.values()];
+    return super.pianoTargets([...new Set([...wanted, ...all.filter((b) => !small.includes(b)), ...small])]);
   }
 
   /** Esc and the toolbar's Back: go back to the player's room, or to the main menu from the piece maker. */

@@ -2662,11 +2662,46 @@ export class PracticeScene extends PixelScene {
   /** What is wanted most on the first page of notes: the way out, hear it, again, the tempo; the gear and the on-screen keys last. */
   protected override pianoTargets(): PianoTarget[] {
     const all = super.pianoTargets();
-    if (this.menuOpen) return all;
+    // the bars of a section are marked by their notes too, so these come up again after it
+    const mark = (target: PianoTarget): PianoTarget => (target.name === t('practice.section') && this.picking === null ? { ...target, stays: true } : target);
+    if (this.menuOpen) return all.map(mark);
+    if (this.picking !== null) return [...this.barTargets(), ...all.filter(({ name }) => name === t('practice.pagePrevious') || name === t('practice.pageNext')).map((target) => ({ ...target, stays: true }))];
     const { settings, keys, items } = this.toolbarButtons;
     const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
     const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
-    return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+    return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : mark(target))).sort((a, b) => rank(a) - rank(b));
+  }
+
+  /** The bars in sight while a section is being marked, each tinted while its key is down. */
+  private barTargets(): PianoTarget[] {
+    const { layout, staffView } = this.playSession;
+    if (!layout || !staffView) return [];
+    const { scale } = this.px, top = this.staffTop(), view = layout.scroll?.view ?? Infinity, last = this.picking === 'last';
+    return layout.bars.flatMap((bar) => {
+      const system = layout.systems[bar.system]!, y = system.topLineY - staffView.scrollY, height = system.bottomLineY - system.topLineY;
+      if (system.page !== staffView.currentPage || y < 0 || y + height > view) return [];
+      return [{
+        name: String(bar.index + 1), order: bar.index - layout.bars.length, stays: !last, press: () => this.pickBar(bar.index),
+        rect: { x: bar.x / scale, y: (top + y) / scale, width: bar.width / scale, height: height / scale },
+        // where its number would stand, clear of the notes
+        smallTagAt: { x: (bar.x + bar.width / 2) / scale, y: (top + y) / scale - 9 },
+        point: (on: boolean) => {
+          if (!on) return this.markSection();
+          const from = last ? Math.min(this.firstPicked, bar.index) : bar.index, to = last ? Math.max(this.firstPicked, bar.index) : bar.index;
+          staffView.setSectionMarks({ tint: Array.from({ length: to - from + 1 }, (_, i) => from + i), letters: [{ bar: from, text: t('practice.markStart') }] });
+        },
+      }];
+    });
+  }
+
+  /** While a section is being marked the lowest key gives that up, as Esc does. */
+  protected override pianoHome(): boolean {
+    return super.pianoHome() && this.picking === null;
+  }
+
+  protected override pianoBack(): void {
+    if (this.picking !== null && !this.menuOpen) this.cancelPicking();
+    else super.pianoBack();
   }
 
   /** Whether the play can wait now, for Kiur at the door or the notes of the piano's keys (ft_1_90 rule 11). */
@@ -4473,7 +4508,7 @@ export class PracticeScene extends PixelScene {
     if (!layout || !staffView || this.isBubblePress(pointer) || this.menuOpen) return;
     // a press on a button over the staff (the page buttons, with the band) is the button's
     if (this.pointerOnButton(pointer)) return;
-    const top = this.bandShown && this.staffOrigin !== null ? this.staffOrigin : this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
+    const top = this.staffTop();
     // on a strip only the window's lines can be pressed, at the strip's scroll
     const view = layout.scroll?.view;
     const outside = view !== undefined && (pointer.y < top || pointer.y >= top + view);
@@ -4499,6 +4534,16 @@ export class PracticeScene extends PixelScene {
       this.markSection();
       return;
     }
+    this.pickBar(bar);
+  }
+
+  /** The top of the staff's picture, in screen pixels. */
+  private staffTop(): number {
+    return this.bandShown && this.staffOrigin !== null ? this.staffOrigin : this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
+  }
+
+  /** The first, then the last bar of the section being marked. */
+  private pickBar(bar: number): void {
     this.armedBar = null;
     if (this.picking === 'first') {
       this.firstPicked = bar;

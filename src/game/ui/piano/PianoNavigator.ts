@@ -26,6 +26,8 @@ export interface PianoTarget {
   readonly twice?: boolean;
   /** On a screen that plays, the notes come up again after the press, for one press after another (a step of the tempo). */
   readonly stays?: boolean;
+  /** Its place among the notes where that is not from left to right: the bars of a staff follow one another over its lines. */
+  readonly order?: number;
   press(): void;
   /** Its key went down (true) or it is let go again: the ring and the name, as with the pointer on it. */
   point(on: boolean): void;
@@ -338,7 +340,7 @@ export class PianoNavigator {
     }
     this.wipe();
     this.shown = shown;
-    this.pages = tagPages(this.targets.map((t) => ({ ...t.rect, disabled: t.disabled === true })), chooseKeys(ends).length, this.screen.firstPage());
+    this.pages = tagPages(this.targets.map((t) => ({ ...t.rect, ...(t.order === undefined ? {} : { x: t.order, width: 0 }), disabled: t.disabled === true })), chooseKeys(ends).length, this.screen.firstPage());
     if (this.state.page >= this.pages.length) this.state = { ...this.state, page: 0 };
   }
 

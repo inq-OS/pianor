@@ -1224,10 +1224,10 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** What the piano's keys can press here: the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
-  protected pianoTargets(): PianoTarget[] {
+  protected pianoTargets(buttons: readonly PixelButton[] = this.focusables()): PianoTarget[] {
     // the corner's Back is what the lowest key does already
     const back = this.pianoBackIsCorner() ? this.toolbarButtons.back : null;
-    return this.focusables().filter((button) => button !== back).map((button) => ({
+    return buttons.filter((button) => button !== back).map((button) => ({
       name: button.labelText, rect: button.rect, disabled: button.disabled, twice: button === this.toolbarButtons.back,
       press: () => button.press(),
       point: (on) => { if (on) this.focusOn(button); else this.hideFocus(); },
