@@ -26,6 +26,15 @@ describe('a character asks for its tune again (ft_1_22.AC17)', () => {
     expect(wait(0.95)).toBeLessThan(wait(1));
   });
 
+  it('ft_1_22.AC17 played lately it is not asked for, however many slips the play had', () => {
+    const plays = [{ day: '1998-11-05', share: 0.4 }];
+    expect(tuneDue([tune(plays)], '1998-11-07', TARGET)).toBeNull();
+    expect(tuneDue([tune(plays)], '1998-11-08', TARGET)).toBe('song');
+    // played with slips each time it is asked for, it still leaves days between
+    for (let i = 0; i < 5; i++) plays.push({ day: tuneDueOn(tune(plays), TARGET), share: 0.85 });
+    expect(plays.slice(1).every(({ day }, i) => daysAfter(plays[i]!.day, day) >= 3)).toBe(true);
+  });
+
   it('ft_1_22.AC17 a play on the day it was taught is still the learning, and a play before it is not of it', () => {
     expect(tuneDueOn(tune([{ day: '1998-10-20', share: 1 }, { day: '1998-11-01', share: 1 }]), TARGET)).toBe(tuneDueOn(tune(), TARGET));
   });

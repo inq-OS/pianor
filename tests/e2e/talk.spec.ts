@@ -208,12 +208,19 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     };
     await press('tune');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-asked.png` });
-    // asked once a visit: left with Esc, the next press opens his menu
+    // asked once a day: left with Esc, the next press opens his menu, on the next visit too
     await page.keyboard.press('Escape');
     await press('menu');
     await page.keyboard.press('Escape');
-    await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('knoll', {}); });
-    await waitForScene(page, 'knoll');
+    const reopen = async () => {
+      await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('knoll', {}); });
+      await waitForScene(page, 'knoll');
+    };
+    await reopen();
+    await press('menu');
+    await page.keyboard.press('Escape');
+    // as on another day, he asks again
+    await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { tuneAsked: Set<string> }).tuneAsked.clear());
     await press('tune');
     await page.keyboard.press('Space');
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'choices', choices: ['talk.puuvaim.playTune', 'talk.puuvaim.askOther', 'talk.puuvaim.askLater'] });

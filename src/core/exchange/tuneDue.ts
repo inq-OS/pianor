@@ -14,6 +14,9 @@ export interface TaughtTune {
   readonly plays: readonly { readonly day: DayString; readonly share: number }[];
 }
 
+/** AX-3 provisional: the least days from any whole play to the next ask, so a tune played with slips is not asked for day after day. */
+const REST_DAYS = 3;
+
 const noon = (day: DayString): string => `${day}T12:00:00.000Z`;
 
 /** AX-3 provisional: every note right is good, a play well enough to count is hard, less is forgotten. */
@@ -22,8 +25,10 @@ const ratingOf = (share: number): Rating => (share >= 1 ? 3 : share >= PLAYED_WE
 /** The day the tune is asked for again; learning it counts as a first good answer. `retention` is the share still remembered then. */
 export function tuneDueOn({ taughtOn, plays }: TaughtTune, retention: number): DayString {
   const taught = nextSchedule(newSchedule(noon(taughtOn)), 3, noon(taughtOn), retention);
-  const last = plays.filter(({ day }) => day > taughtOn).reduce<CardSchedule>((s, { day, share }) => nextSchedule(s, ratingOf(share), noon(day), retention), taught);
-  return last.due.slice(0, 10);
+  const later = plays.filter(({ day }) => day > taughtOn);
+  const { due } = later.reduce<CardSchedule>((s, { day, share }) => nextSchedule(s, ratingOf(share), noon(day), retention), taught);
+  const rested = new Date(Date.parse(noon(later.at(-1)?.day ?? taughtOn)) + REST_DAYS * 86_400_000).toISOString();
+  return (due > rested ? due : rested).slice(0, 10);
 }
 
 /** Of a character's tunes the one that has waited longest past its day, or null when none is due `today`. */

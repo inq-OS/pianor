@@ -269,8 +269,10 @@ export class AdventureScene extends PixelScene {
   private helped: CharacterId | null = null;
   /** The character whose tune the student just played for it, and how it went (ft_1_22.AC17), until it has said so. */
   private tuneHeard: { readonly id: CharacterId; readonly right: number; readonly total: number } | null = null;
-  /** Who asked for its tune on this visit: once, so another press goes to its menu. */
-  private readonly tuneAsked = new Set<CharacterId>();
+  /** Who asked whom for its tune on which day: once a day, so another press goes to its menu (`tuneAskKey`). */
+  private readonly tuneAsked = new Set<string>();
+  /** The character the student comes back to from playing its tune: it stays for this visit, its hours over or not, so its answer is heard. */
+  private listener: CharacterId | null = null;
   /** The one made well stays for this visit, its hours over or not, so its thanks is heard. */
   private stays: CharacterId | null = null;
   /** Back from a wanderer's ask: the play it hears once the documents are read (ft_1_37.AC7). */
@@ -325,6 +327,7 @@ export class AdventureScene extends PixelScene {
     this.scriptId = data?.script ?? null;
     this.wandererBack = data?.wanderer ?? null;
     this.helped = this.stays = data?.helped ?? null;
+    this.listener = data?.wanderer && CHARACTERS.has(data.wanderer.id) ? data.wanderer.id : null;
   }
 
   /** Back from Settings the place opens as it was started, but a thanks or a play once heard is not said again (ft_1_73, ft_1_22.AC17). */
@@ -362,7 +365,6 @@ export class AdventureScene extends PixelScene {
     this.learnedNow = null;
     this.waitSaid.clear();
     this.tuneSaid.clear();
-    this.tuneAsked.clear();
     this.tuneHeard = null;
     this.curriculum = null;
     this.today = null;
@@ -1427,11 +1429,11 @@ export class AdventureScene extends PixelScene {
     return { x, y: y0, w: Math.max(box.x + box.w, spot.x + size.w) - x, h: Math.max(box.y + box.h, spot.y + size.h) - y0 };
   }
 
-  /** The tune `id` taught that is due to be played again, asked for once a visit, and how it just went (ft_1_22.AC17). */
+  /** The tune `id` taught that is due to be played again, asked for once a day, and how it just went (ft_1_22.AC17). */
   private tuneFacts(id: CharacterId, world: WorldState): Pick<TalkFacts, 'tuneDue' | 'tunePlayed'> {
     if (this.tuneHeard?.id === id) return { tunePlayed: { right: this.tuneHeard.right, total: this.tuneHeard.total } };
     const met = world.met[id];
-    if (!met || this.tuneAsked.has(id)) return {};
+    if (!met || this.tuneAsked.has(this.tuneAskKey(id))) return {};
     const { profiles, pieces } = contextOf(this), dayOf = (iso: string) => dayString(new Date(iso));
     // a tune from a save without the day it was taught has no day to count from
     const tunes = met.taught.flatMap((piece) => {
@@ -1444,13 +1446,19 @@ export class AdventureScene extends PixelScene {
 
   private noteTuneAsked(id: CharacterId, conversation: Conversation): void {
     const opened = conversation.nodes[this.talk?.state?.node ?? ''];
-    if (opened?.when && 'tuneDue' in opened.when) this.tuneAsked.add(id);
+    if (opened?.when && 'tuneDue' in opened.when) this.tuneAsked.add(this.tuneAskKey(id));
+  }
+
+  private tuneAskKey(id: CharacterId): string {
+    return `${contextOf(this).profiles.profile.id}|${this.todayString()}|${id}`;
   }
 
   /** The student plays `id` its tune: one pass in Wait mode from the staff, as for a wanderer, heard back in this scene. */
   private playTuneFor(id: CharacterId, piece: PieceId): boolean {
     const screen = SCENE_SCREENS[this.sceneData.id]?.scene;
     if (!screen) return false;
+    // left before the end, it may ask again
+    this.tuneAsked.delete(this.tuneAskKey(id));
     startScene(this, 'practice', { chartId: piece, checkup: { since: new Date().toISOString(), wanderer: { id, scene: screen } } });
     return true;
   }
@@ -1532,7 +1540,7 @@ export class AdventureScene extends PixelScene {
     if (visit !== this.talkVisit || !this.world || !wanted()) return;
     const curriculum = here.curriculum, stood = this.today === null ? null : this.standHere;
     this.curriculum = curriculum;
-    this.today = { ...here.cast, characters: keptStanding(here.cast.characters, here.cast.picked, this.stays) };
+    this.today = { ...here.cast, characters: keptStanding(here.cast.characters, here.cast.picked, this.stays ?? this.listener) };
     this.castDay = day;
     this.learnedNow = here.learned;
     this.unwell = this.unwellNow();
@@ -1572,7 +1580,7 @@ export class AdventureScene extends PixelScene {
       void this.readCast(this.talkVisit, idle);
       return;
     }
-    const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays);
+    const characters = keptStanding(inHours(today.picked, curriculum, this.castDay, this.minuteOfDay(), DEFAULT_PRESENCE_RULES), today.picked, this.stays ?? this.listener);
     const before = this.standHere;
     this.today = { ...today, characters };
     if (!this.comeAndGo(before)) return;
