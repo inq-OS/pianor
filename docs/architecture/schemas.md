@@ -45,6 +45,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Mastery ladder | `content/curriculum/knowledge.json` | 1 | `ladderRulesSchema` in `src/core/knowledge/ladder.ts` | none yet | none yet |
 | Skill axes | `content/curriculum/skills.json` | 1 | `skillTableSchema` in `src/core/knowledge/skills.ts` | none yet | none yet |
 | Ear levels | `content/trainer/ear-levels.json` | 1 | `earLevelsSchema` in `src/core/trainer/earLevels.ts` | none yet | none yet |
+| Songs of the colour row | `content/young/songs.json` | 1 | `songsFileSchema` in `src/core/young/songs.ts` | none yet | none yet |
 | Backing progressions | `content/backing/progressions.json` | 1 | `progressionsSchema` in `src/core/backing/track.ts` | none yet | none yet |
 | Backing track | the player's profile (`backings`) | 1 | `backingTrackSchema` in `src/core/backing/track.ts` | none yet | none yet |
 | Piece styles | `content/pieces/styles.json` | 1 | `styleListSchema` in `src/core/properties/styles.ts` | none yet | none yet |

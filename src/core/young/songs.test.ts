@@ -1,0 +1,59 @@
+// Covers ft_1_61.AC15 (the songs of the colour row: content, phrases, playback) and ft_1_61.AC16's order of cards.
+import { describe, expect, it } from 'vitest';
+import songsJson from '../../../content/young/songs.json';
+import { ROW_LAYOUT } from '../layout/colourRow';
+import { dotInSong, parseSongs, phraseNotes, readSongLine, songsFor, SONG_PHRASE_NOTES, wholeSong } from './songs';
+
+const songs = parseSongs(songsJson);
+const file = (change: Record<string, unknown>) => ({ schemaVersion: 1, songs: [{ ...songsJson.songs[0], ...change }] });
+
+describe('the songs of the colour row (ft_1_61)', () => {
+  it('ft_1_61.AC15 reads a written line: letters, the low octave and lengths', () => {
+    expect(readSongLine('E2 D/ C3/2 | G,')).toEqual([[{ letter: 'E', midi: 64, beats: 2 }, { letter: 'D', midi: 62, beats: 0.5 }, { letter: 'C', midi: 60, beats: 1.5 }], [{ letter: 'G', midi: 55, beats: 1 }]]);
+    for (const bad of ['H', 'C#', 'c', 'C |', 'C0', 'C/0', '']) expect(readSongLine(bad), bad).toBeNull();
+  });
+
+  it('ft_1_61.AC15 a phrase fits one page, and the first songs use the fewest colours', () => {
+    expect(SONG_PHRASE_NOTES).toBe(ROW_LAYOUT.perPage);
+    expect(songs.slice(0, 3).map((s) => s.letters.length)).toEqual([2, 3, 3]);
+    expect(songs.every((s) => s.phrases.every((p) => p.dots.length >= 3))).toBe(true);
+  });
+
+  it('ft_1_61.AC15 refuses a bar that does not add up, a phrase longer than a page, chords for another number of bars and a picture used twice', () => {
+    expect(() => parseSongs(file({ phrases: ['G2 E2 | G G E', 'G G E E | G G E2'] }))).toThrow(/add up/);
+    expect(() => parseSongs(file({ phrases: ['G G E E | G G E E | C4', 'C4'] }))).toThrow(/one page/);
+    expect(() => parseSongs(file({ chords: 'C | C' }))).toThrow(/bars of chords/);
+    expect(() => parseSongs(file({ chords: 'C | X | C | C' }))).toThrow(/cannot be read/);
+    expect(() => parseSongs({ schemaVersion: 1, songs: [songsJson.songs[0], { ...songsJson.songs[1], picture: 'rain' }] })).toThrow(/share a picture/);
+  });
+
+  it('ft_1_61.AC15 plays a phrase in time, each note naming its dot', () => {
+    const { notes, lengthMs } = phraseNotes({ bpm: 60 }, songs[0]!.phrases[0]!);
+    expect(notes.map((n) => [n.midi, n.startMs, n.noteIndexes[0]])).toEqual([[67, 0, 0], [64, 2000, 1], [67, 4000, 2], [67, 5000, 3], [64, 6000, 4]]);
+    expect(lengthMs).toBe(8000);
+  });
+
+  it('ft_1_61.AC15 plays the whole song in time with its chords under the tune, every dot once in order', () => {
+    for (const song of songs) {
+      const { notes, lengthMs } = wholeSong(song);
+      const tune = notes.filter((n) => n.noteIndexes.length > 0);
+      const dots = song.phrases.flatMap((p) => p.dots);
+      expect(tune.map((n) => n.noteIndexes[0]), song.id).toEqual(dots.map((_, i) => i));
+      expect(tune.map((n) => n.midi), song.id).toEqual(dots.map((d) => d.midi));
+      // the chords stay under middle C and softer than the tune
+      expect(notes.filter((n) => n.noteIndexes.length === 0).every((n) => n.midi < 60 && n.velocity < tune[0]!.velocity), song.id).toBe(true);
+      expect(Math.max(...notes.map((n) => n.endMs)), song.id).toBeCloseTo(lengthMs);
+      // short enough to listen to
+      expect(lengthMs, song.id).toBeLessThanOrEqual(30_000);
+    }
+    const mary = songs.find((s) => s.id === 'mary-had-a-little-lamb')!;
+    expect(dotInSong(mary, 0)).toEqual({ phrase: 0, dot: 0 });
+    expect(dotInSong(mary, 7)).toEqual({ phrase: 1, dot: 0 });
+    expect(dotInSong(mary, 999)).toEqual({ phrase: 3, dot: 4 });
+  });
+
+  it('ft_1_61.AC16 every song is offered until the teacher sets the colours of a tune, then those within it', () => {
+    expect(songsFor(songs, undefined)).toHaveLength(songs.length);
+    expect(songsFor(songs, 3).map((s) => s.id)).toEqual(['rain-rain', 'hot-cross-buns', 'au-clair-de-la-lune']);
+  });
+});

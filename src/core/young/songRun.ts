@@ -1,0 +1,72 @@
+/**
+ * One song of the colour row learned phrase by phrase, the game's turn and then the student's (ft_1_61 rule 12): the game
+ * plays a phrase, the student plays it at their own pace, and a phrase right at every first try goes on to the next; any
+ * other comes again, and after `tries` times the song goes on all the same, so no phrase holds a small child. After the last
+ * phrase the whole song is played back. Pure: the screen keeps the clock and the sound.
+ */
+import type { YoungSong } from './songs';
+
+/**
+ * `AX-3 provisional:` three tries at a phrase, the last heard first again; two seconds from a phrase to the next (and
+ * to the same again); keys count for nothing in the first 1.5 s of the game's turn, and its turn ends this long after its
+ * last note; the phrase is played again after 10 s with no key; the shelf comes back after 45 s with none. Read at call time
+ * (the admin's system settings).
+ */
+export const SONG_RULES: { tries: number; phraseOnMs: number; listenHoldMs: number; turnMs: number; againAfterMs: number; leaveAfterMs: number } = {
+  tries: 3, phraseOnMs: 2000, listenHoldMs: 1500, turnMs: 600, againAfterMs: 10_000, leaveAfterMs: 45_000,
+};
+
+/** A phrase's bead over the row: not yet, played (after a slip), or played right at every first try. */
+export type Bead = 'todo' | SongMark;
+/** How a finished song stands on its card. */
+export type SongMark = 'played' | 'clean';
+
+/** Whose turn it is: the game's (`listen`), the student's (`play`), a phrase just over (`over`), the whole song (`whole`), the end. */
+export type SongPhase = 'listen' | 'play' | 'over' | 'whole' | 'done';
+
+export interface SongRun {
+  readonly phase: SongPhase;
+  readonly phrase: number;
+  /** How often this phrase was played already. */
+  readonly tries: number;
+  readonly beads: readonly Bead[];
+  /** The game plays each phrase first, and the whole song at the end (the teacher's `hear` switch). */
+  readonly hear: boolean;
+}
+
+const turn = (run: Omit<SongRun, 'phase'>): SongRun => ({ ...run, phase: run.hear && (run.tries === 0 || run.tries === SONG_RULES.tries - 1) ? 'listen' : 'play' });
+
+export const startSong = (song: Pick<YoungSong, 'phrases'>, hear: boolean): SongRun => turn({ phrase: 0, tries: 0, beads: song.phrases.map(() => 'todo' as const), hear });
+
+/** The game's turn is over, by itself or by a key: the student's. */
+export const heardPhrase = (run: SongRun): SongRun => (run.phase === 'listen' ? { ...run, phase: 'play' } : run);
+
+/** The student asks to hear the phrase (again): the game's turn, whatever the teacher's switch. */
+export const hearAgain = (run: SongRun): SongRun => (run.phase === 'play' || run.phase === 'listen' ? { ...run, phase: 'listen' } : run);
+
+/** The phrase was played to its end, `clean` with every dot right at first try (and every bubble full where holding is on). */
+export function phrasePlayed(run: SongRun, clean: boolean): SongRun {
+  if (run.phase !== 'play') return run;
+  const tries = run.tries + 1;
+  const passed = clean || tries >= SONG_RULES.tries;
+  const bead: Bead = clean ? 'clean' : passed ? 'played' : run.beads[run.phrase]!;
+  return { ...run, phase: 'over', tries, beads: run.beads.map((b, i) => (i === run.phrase ? bead : b)) };
+}
+
+/** What comes after a phrase that is over: the next one, the same again, or after the last the whole song. */
+export function goOn(run: SongRun): SongRun {
+  if (run.phase === 'whole') return { ...run, phase: 'done' };
+  if (run.phase !== 'over') return run;
+  if (run.beads[run.phrase] === 'todo') return turn(run);
+  if (run.phrase + 1 < run.beads.length) return turn({ ...run, phrase: run.phrase + 1, tries: 0 });
+  return { ...run, phase: run.hear ? 'whole' : 'done' };
+}
+
+/** On to the next phrase at any time (the toolbar): the one left counts as played over, never as clean. */
+export const skipPhrase = (run: SongRun): SongRun =>
+  run.phase === 'whole' || run.phase === 'done' ? { ...run, phase: 'done' } : goOn({ ...run, phase: 'over', beads: run.beads.map((b, i) => (i === run.phrase && b === 'todo' ? 'played' : b)) });
+
+/** How a finished song stands on its card: `clean` when every phrase was. */
+export const songMark = (run: Pick<SongRun, 'beads'>): SongMark => (run.beads.every((b) => b === 'clean') ? 'clean' : 'played');
+/** The better of two marks a card has earned: a song once clean stays so. */
+export const betterMark = (a: SongMark | undefined, b: SongMark): SongMark => (a === 'clean' ? 'clean' : b);

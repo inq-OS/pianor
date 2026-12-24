@@ -34,6 +34,8 @@ import { MIDI_LATENCY } from '../transport/latency';
 import { HOLD_RULES } from '../young/hold';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
 import { ROW_RULES } from '../young/rowTunes';
+import { SHELF_RULES } from '../young/shelf';
+import { SONG_RULES } from '../young/songRun';
 import { TIDY_RULES, WORKSET_RULES } from '../progression/worksets';
 import { KEYBOARD_MODELS, KEYBOARD_VELOCITY, TOUCH_MEASURE_RULES } from '../velocity/velocity';
 
@@ -262,6 +264,19 @@ export const TUNABLES: readonly Tunable[] = [
     shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
     goOnMs: { feature: 'ft_1_61', note: 'A colour-row tune over goes on by itself after this long (the next if clean, else the same again)', unit: 'ms', min: 1000, max: 30000, step: 500 },
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
+  ...fieldsOf('young', 'SONG_RULES', 'song', SONG_RULES, {
+    tries: { feature: 'ft_1_61', note: 'A phrase of a colour-row song is tried this often, then the song goes on all the same', unit: 'count', min: 1, max: 10, step: 1 },
+    phraseOnMs: { feature: 'ft_1_61', note: 'From a phrase played to the next, or to the same again', unit: 'ms', min: 1000, max: 10000, step: 500 },
+    listenHoldMs: { feature: 'ft_1_61', note: 'Keys do nothing this long after the game starts to play a phrase', unit: 'ms', min: 0, max: 5000, step: 250 },
+    turnMs: { feature: 'ft_1_61', note: 'The quiet between the game\'s phrase and the student\'s turn', unit: 'ms', min: 0, max: 3000, step: 100 },
+    againAfterMs: { feature: 'ft_1_61', note: 'The game plays the phrase again after this long with no key', unit: 'ms', min: 4000, max: 60000, step: 1000 },
+    leaveAfterMs: { feature: 'ft_1_61', note: 'A song left alone this long goes back to the shelf', unit: 'ms', min: 15000, max: 300000, step: 5000 },
+  }, { context: ['ROW_RULES', 'SHELF_RULES'] }),
+  ...fieldsOf('young', 'SHELF_RULES', 'shelf', SHELF_RULES, {
+    againWithinMs: { feature: 'ft_1_61', note: 'A card lifted on the shelf of songs waits this long for the second press', unit: 'ms', min: 2000, max: 30000, step: 500 },
+    palmMs: { feature: 'ft_1_61', note: 'Keys pressed closer together than this pick no card', unit: 'ms', min: 0, max: 500, step: 10 },
+    settleMs: { feature: 'ft_1_61', note: 'Keys pick nothing this long after the shelf opens', unit: 'ms', min: 0, max: 5000, step: 250 },
+  }, { context: ['SONG_RULES'] }),
   ...fieldsOf('book', 'TIDY_RULES', 'tidy', TIDY_RULES, {
     overPieces: { feature: 'ft_1_65', note: 'The tidy card is offered when the open workset holds more pieces than this', unit: 'count', min: 5, max: 100, step: 1 },
     masteredDays: { feature: 'ft_1_65', note: 'A piece with a gold clef is offered for taking out after this many days unplayed', unit: 'days', min: 1, max: 90, step: 1 },

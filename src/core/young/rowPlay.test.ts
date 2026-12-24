@@ -30,6 +30,18 @@ describe('playing the colour row (ft_1_61)', () => {
     expect(play.rightAtFirst(0)).toBe(false);
   });
 
+  it('ft_1_61.AC15 a palm on the keys is no try: three wrong keys at once leave the dot at its first try, a slip before them stays', () => {
+    const play = new RowPlay(tune, true, 0, rules);
+    expect([62, 64, 65].map((midi, i) => play.press(midi, 100 + i * 20).verdict)).toEqual(['wrong', 'wrong', 'splash']);
+    expect(play.press(60, 900)).toMatchObject({ verdict: 'right' });
+    expect(play.rightAtFirst(0)).toBe(true);
+    const slipped = new RowPlay(tune, true, 0, rules);
+    slipped.press(62, 0);
+    for (const [i, midi] of [62, 64, 65].entries()) slipped.press(midi, 1000 + i * 20);
+    slipped.press(60, 2000);
+    expect(slipped.rightAtFirst(0)).toBe(false);
+  });
+
   it('ft_1_61.AC9 each bubble fills while its key is held, by its own length; let go early it stays short', () => {
     const play = new RowPlay(tune, true, 0, rules);
     play.press(60, 0);

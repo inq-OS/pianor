@@ -275,7 +275,7 @@ test.describe('young player (ft_1_61)', () => {
       await profiles.saveCurriculum(profiles.profile.id, { ...(now ?? { base: 85, pieces: [], calendar: [] }), young: { lightAfterS: 5, holds: true, marks: true } });
     });
     await openFromStand(page, 'Colors in a row');
-    await waitForScene(page, 'colourRow');
+    await openFromShelf(page, 'mix');
     await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
     const tune = (await rowView(page, (v) => v.tune))!;
     expect(new Set(tune.dots.map((d) => d.letter)).size).toBeLessThanOrEqual(3);
@@ -318,7 +318,7 @@ test.describe('young player (ft_1_61)', () => {
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
     await waitForScene(page, 'profile');
     await openFromStand(page, 'Colors in a row');
-    await waitForScene(page, 'colourRow');
+    await openFromShelf(page, 'mix');
     await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
     const tune = (await rowView(page, (v) => v.tune))!;
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.dot ?? null)).toBe(0);
@@ -353,7 +353,7 @@ test.describe('young player (ft_1_61)', () => {
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
     await waitForScene(page, 'profile');
     await openFromStand(page, 'Colors in a row');
-    await waitForScene(page, 'colourRow');
+    await openFromShelf(page, 'mix');
     await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
     const tune = (await rowView(page, (v) => v.tune))!;
     const keyOf = (midi: number) => 60 + (((midi - 60) % 12) + 12) % 12;
@@ -371,7 +371,9 @@ test.describe('young player (ft_1_61)', () => {
     await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
     await expect.poll(keysShown).toBe(false);
     await expect.poll(() => rowView(page, (v) => (v.kiurShown ? v.kiurShown.pointsAt : 'gone'))).toBeNull();
-    // off the row, the whole keyboard again
+    // off the row and its shelf, the whole keyboard again
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'colourShelf');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'profile');
     expect(await keysSeen()).toBe(61);
@@ -390,7 +392,7 @@ test.describe('young player (ft_1_61)', () => {
     // once the room has read the teacher's settings, its piano opens the row
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { curriculum: { young?: { stage?: string } } | null }).curriculum?.young?.stage)).toBe('row');
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Piano'));
-    await waitForScene(page, 'colourRow');
+    await openFromShelf(page, 'mix');
     await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
     const tune = (await rowView(page, (v) => v.tune))!;
     // no letters in the dots
@@ -418,7 +420,7 @@ test.describe('young player (ft_1_61)', () => {
       await profiles.saveCurriculum(profiles.profile.id, { ...(now ?? { base: 85, pieces: [], calendar: [] }), young: { lightAfterS: 5 } });
     });
     await openFromStand(page, 'Colors in a row');
-    await waitForScene(page, 'colourRow');
+    await openFromShelf(page, 'mix');
     await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
     const tune = (await rowView(page, (v) => v.tune))!;
     await countEffects(page);
@@ -440,7 +442,74 @@ test.describe('young player (ft_1_61)', () => {
     expect(await effectsPlayed(page)).toHaveLength(1);
     expectNoErrors(errors);
   });
+
+  test('ft_1_61.AC15 and AC16 from the piano alone: a card lifted, opened, a song learned phrase by phrase in turns, heard whole, and its card marked', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'Colors in a row');
+    await waitForScene(page, 'colourShelf');
+    await expect.poll(() => shelf(page, (v) => v.shown.cards.map((c) => c.key).join(''))).toBe('CDEFGA');
+    expect(await shelf(page, (v) => v.kiurOn)).toBe('C');
+    await page.waitForTimeout(1100);
+    // one press lifts a card and opens nothing
+    await playWithVirtualPiano(page, [64]);
+    await expect.poll(() => shelf(page, (v) => v.shown.lifted)).toBe('E');
+    await expect.poll(() => shelf(page, (v) => v.kiurOn)).toBe('E');
+    await page.screenshot({ path: 'test-results/colour-shelf.png' });
+    await openFromShelf(page, 'rain-rain');
+    const turn = (phase: string, phrase: number) => expect.poll(() => rowView(page, (v) => (v.turn ? `${v.turn.phase} ${v.turn.phrase}` : '')), { timeout: 20_000 }).toBe(`${phase} ${phrase}`);
+    // the game plays the phrase first; nothing is asked of the student
+    await turn('listen', 0);
+    await page.screenshot({ path: 'test-results/colour-song-listen.png' });
+    await turn('play', 0);
+    const play = async () => playWithVirtualPiano(page, (await rowView(page, (v) => v.tune))!.dots.map((d) => d.midi));
+    // a slip: the same phrase again, the student's turn at once, and a clean one goes on
+    await playWithVirtualPiano(page, [71]);
+    await play();
+    await turn('over', 0);
+    await turn('play', 0);
+    await play();
+    await turn('over', 0);
+    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'todo']);
+    await turn('listen', 1);
+    await turn('play', 1);
+    await play();
+    await turn('over', 1);
+    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'clean']);
+    // the whole song sounds, then the shelf comes back by itself with the card marked
+    await turn('whole', 1);
+    await page.screenshot({ path: 'test-results/colour-song-whole.png' });
+    await expect.poll(() => activeScene(page, 'colourShelf'), { timeout: 20_000 }).toBe(true);
+    await expect.poll(() => shelf(page, (v) => v.shown.cards[0]?.mark)).toBe('clean');
+    await expect.poll(() => shelf(page, (v) => v.kiurOn)).toBe('D');
+    expectNoErrors(errors);
+  });
 });
+
+type ShelfView = { shown: { page: number; pages: number; lifted: string | null; cards: { id: string; key: string; mark: string | null }[] }; kiurOn: string | null };
+const shelf = <T>(page: Page, read: (v: ShelfView) => T) =>
+  page.evaluate(([fn]) => (0, eval)(fn)(window.__game.scene.getScene('colourShelf')), [read.toString()] as const) as Promise<T>;
+const activeScene = (page: Page, key: string) => page.evaluate((k) => window.__game.scene.getScenes(true).some((s) => s.scene.key === k), key);
+
+/** Opens a card of the shelf of songs from the piano: the page turned with the B, the card's colour pressed twice. */
+async function openFromShelf(page: Page, id: string): Promise<void> {
+  await waitForScene(page, 'colourShelf');
+  await expect.poll(() => shelf(page, (v) => v.shown.cards.length)).toBeGreaterThan(0);
+  await page.waitForTimeout(1100); // keys pick nothing in the shelf's first moment
+  const twice = async (midi: number) => {
+    await playWithVirtualPiano(page, [midi]);
+    await page.waitForTimeout(250); // two keys at once are a palm
+    await playWithVirtualPiano(page, [midi]);
+    await page.waitForTimeout(250);
+  };
+  const keyOf = () => shelf(page, (v) => v.shown.cards.map((c) => `${c.id}=${c.key}`));
+  for (let turns = 0; turns < 3 && !(await keyOf()).some((c) => c.startsWith(`${id}=`)); turns++) await twice(71);
+  const key = (await keyOf()).find((c) => c.startsWith(`${id}=`))!.at(-1)!;
+  await twice({ C: 60, D: 62, E: 64, F: 65, G: 67, A: 69 }[key]!);
+  await waitForScene(page, 'colourRow');
+}
 
 type RowView = {
   tune: { id: string; dots: { letter: string; midi: number; beats: number }[] } | null;
@@ -448,6 +517,7 @@ type RowView = {
   wrongShown: boolean;
   kiurShown: { dot: number; hopping: boolean; pointsAt: number | null } | null;
   rowView: unknown;
+  turn: { phase: string; phrase: number; beads: string[] } | null;
 };
 const rowView = <T>(page: Page, read: (v: RowView) => T) =>
   page.evaluate(([fn]) => (0, eval)(fn)(window.__game.scene.getScene('colourRow')), [read.toString()] as const) as Promise<T>;
