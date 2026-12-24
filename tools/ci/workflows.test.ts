@@ -482,6 +482,16 @@ describe('one screenshot baseline per screen for every machine (d288, d289)', ()
     expect(job('update-snapshots.yml', 'update')).toContain('path: tests/e2e/*-snapshots/*-chromium.png');
   });
 
+  it('what passed is kept for the pull request also when the part fails or a push stops it, each part its own, and a full run plays everything', () => {
+    const e2e = job('browser-tests.yml', 'e2e');
+    const steps = e2e.split(/^ {6}- /m);
+    const restore = steps.find((x) => x.includes('actions/cache/restore'))!, save = steps.find((x) => x.includes('actions/cache/save'))!;
+    expect(restore).toMatch(/restore-keys: browser-seen-\$\{\{ github\.event\.pull_request\.number \}\}-\$\{\{ matrix\.shard \}\}-$/m);
+    expect(save).toContain('always() && !inputs.full');
+    expect(steps.find((x) => x.includes('part-cli.ts remember'))).toContain('always() && !inputs.full');
+    expect(steps.find((x) => x.startsWith('name: End-to-end tests, every area'))).not.toContain('part-cli');
+  });
+
   it('a failed browser test can be told on its pull request at once: both callers give the right to write there, the two-hourly run on main does not', () => {
     for (const name of ['ci.yml', 'pr-events.yml']) expect(job(name, 'browser')).toMatch(/permissions:\n\s+contents: read\n\s+pull-requests: write/);
     expect(job('main-browser.yml', 'browser')).not.toContain('write');
