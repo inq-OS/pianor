@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { topSpot, type TopSpan } from './topSpot';
 
-const spot = (...taken: TopSpan[]) => topSpot({ width: 320, hand: 20, playing: 52, left: 27, right: 292, gap: 6, taken });
+const TOP = { width: 320, hand: 20, playing: 52, left: 27, right: 292, gap: 6 };
+const spot = (...taken: TopSpan[]) => topSpot({ ...TOP, taken }).x;
 const covers = (x: number, w: number, s: TopSpan) => x < s.x + s.width && x + w > s.x;
 
 describe("where the auto-player's hand stands at the top", () => {
@@ -27,6 +28,12 @@ describe("where the auto-player's hand stands at the top", () => {
   });
 
   it('ft_1_57.AC4 takes a stretch wide enough for the hand alone when there is no wider one', () => {
-    expect(spot({ x: 60, width: 190 })).toBe(256);
+    expect(topSpot({ ...TOP, taken: [{ x: 60, width: 190 }] })).toEqual({ x: 256, roomToPlay: false });
+    expect(topSpot({ ...TOP, taken: [{ x: 150, width: 20 }] }).roomToPlay).toBe(true);
+  });
+
+  it('ft_1_57.AC4 stays where it was while that is free, so it does not move under a press', () => {
+    expect(topSpot({ ...TOP, taken: [{ x: 155, width: 10 }], last: 180 }).x).toBe(180);
+    expect(topSpot({ ...TOP, taken: [{ x: 150, width: 40 }], last: 180 }).x).toBe(196);
   });
 });

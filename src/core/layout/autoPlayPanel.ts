@@ -26,18 +26,19 @@ export interface AutoPlayPanel {
 }
 
 /**
- * The power user's auto-player panel (ft_1_57 rule 5), hung centred under the hand at the top (`corner` is the size of a
- * top-bar corner): grades 1 to 5 and the dice in a row, then one row per tunable number with its minus and plus, and on
+ * The power user's auto-player panel (ft_1_57 rule 5), hung centred under the hand at the top (`hand`, a top-bar
+ * corner's size), as far as the screen's sides let it: grades 1 to 5 and the dice in a row, then one row per tunable number with its minus and plus, and on
  * the right the seed, the reset and the play key. It is open only while choosing; play closes it.
  */
-export function autoPlayPanel(width: number, corner: Rect): AutoPlayPanel {
-  const chipsW = 6 * corner.w + 5 * GAP;
-  const box = { x: Math.round(width / 2 - (chipsW + 2 * PAD) / 2), y: corner.y + corner.h + GAP, w: chipsW + 2 * PAD, h: 0 };
+export function autoPlayPanel(width: number, hand: Rect): AutoPlayPanel {
+  const chipsW = 6 * hand.w + 5 * GAP;
+  const w = chipsW + 2 * PAD;
+  const box = { x: Math.max(GAP, Math.min(width - w - GAP, Math.round(hand.x + hand.w / 2 - w / 2))), y: hand.y + hand.h + GAP, w, h: 0 };
   const left = box.x + PAD;
-  const chipAt = (i: number) => ({ x: left + i * (corner.w + GAP), y: box.y + PAD, w: corner.w, h: corner.h });
+  const chipAt = (i: number) => ({ x: left + i * (hand.w + GAP), y: box.y + PAD, w: hand.w, h: hand.h });
   const grades = [0, 1, 2, 3, 4].map(chipAt);
   const dice = chipAt(5);
-  const top = box.y + PAD + corner.h + 4;
+  const top = box.y + PAD + hand.h + 4;
   const rowY = (i: number) => top + i * (ROW_H + ROW_GAP);
   const rows = AUTO_PANEL_ROWS.map((_, i) => {
     const y = rowY(i);
