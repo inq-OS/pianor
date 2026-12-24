@@ -91,7 +91,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'))).toBe(true);
     await pressToChoices(page);
-    expect(await talk(page)).toMatchObject({ node: 'menu', choices: ['talk.puuvaim.askTeach', 'talk.puuvaim.askLater'] });
+    expect(await talk(page)).toMatchObject({ node: 'menu', choices: ['talk.puuvaim.askTeach', 'talk.puuvaim.askPlay', 'talk.puuvaim.askLater'] });
     expectNoErrors(errors);
   });
 
