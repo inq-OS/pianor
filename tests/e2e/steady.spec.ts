@@ -131,8 +131,8 @@ test.describe('A steady beat (ft_1_77)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_77.AC3 ft_1_77.AC5 both hands together clear their step with a third counted round', async ({ page }) => {
-    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even', 'threes'], row: 2, rowOf: 'hands', rounds: 17 });
+  test('ft_1_77.AC3 ft_1_77.AC5 both hands together clear the fifth step with a third counted round', async ({ page }) => {
+    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even'], row: 2, rowOf: 'hands', rounds: 14 });
     const { step, notes } = await snap(page);
     expect(step).toBe('hands');
     await shot(page, '5-hands');
@@ -145,7 +145,7 @@ test.describe('A steady beat (ft_1_77)', () => {
   });
 
   test('ft_1_77.AC7 a tune in 6/8, long and short on a beat of three parts, is played evenly, first alone and then with both hands', async ({ page }) => {
-    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even'], row: 2, rowOf: 'threes', rounds: 14 });
+    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even', 'hands', 'close'], row: 2, rowOf: 'threes', rounds: 20 });
     const meter = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { round: { tune: { meterMap: { num: number; den: number }[] } } }).round.tune.meterMap[0], SCENE);
     const alone = await snap(page);
     expect([alone.step, await meter()]).toMatchObject(['threes', { num: 6, den: 8 }]);
@@ -157,7 +157,7 @@ test.describe('A steady beat (ft_1_77)', () => {
   });
 
   test('ft_1_77.AC7 the last step is a tune in 6/8 with both hands', async ({ page }) => {
-    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even', 'threes', 'hands', 'close'], row: 0, rounds: 21 });
+    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even', 'hands', 'close', 'threes'], row: 0, rounds: 21 });
     const { step, notes } = await snap(page);
     expect(step).toBe('rows');
     await playAtPace(page, notes, 500);

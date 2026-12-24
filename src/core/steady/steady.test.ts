@@ -26,6 +26,7 @@ const threes = tune('C3/2 D3/2 | E3/2 C3/2 | D/E/F/ D3/2 | C3 |]', 'threes', '6/
 const oars = tune('C3/2 D3/2 | E3/2 C3/2 | D3/2 D3/2 | C3 |]', 'oars', '6/8');
 const finerThrees = tune('C3/4D/4E/ D3/2 | E3/2 C3/2 | D/E/F/ D3/2 | C3 |]', 'finer-threes', '6/8');
 const rowing = tune('V:RH clef=treble\nC D/ E3/2 | E F/ G3/2 | A/G/F/ E D/ | C3 |]\nV:LH clef=bass\nC,3/2 G,3/2 | C,3/2 G,3/2 | F,3/2 G,3/2 | C,3 |]', 'rowing', '6/8');
+const boat = tune('V:RH clef=treble\nC3/2 C3/2 | C D/ E3/2 | E D/ E F/ | G3 |]\nV:LH clef=bass\nC,3 | C,3 | C,3/2 G,,3/2 | C,3 |]', 'boat', '6/8');
 const both = tune('V:RH clef=treble\nC C G G | A A G2 | F F E E | D D C2 |]\nV:LH clef=bass\nC,2 E,2 | F,2 E,2 | D,2 C,2 | G,,2 C,2 |]', 'both');
 
 /** The tune played in Wait mode, each key `off(i)` beats from its place at `beatMs` a beat; a wrong key before the steps of `wrong`. */
@@ -44,7 +45,7 @@ describe('the tunes and the steps (ft_1_77 rules 2 to 4)', () => {
 
   it('ft_1_77.AC1 each step takes the tunes of its rhythm and hands only', () => {
     const takes = (id: SteadyStepId) => [beats, waits, rests, halves, finer, threes, both, rowing].filter((c) => steadyRoundOf(c, WHOLE, step(id), 's')).map((c) => c.id);
-    expect(STEADY_STEP_IDS.map(takes)).toEqual([['beats', 'both'], ['waits', 'rests'], ['halves'], ['beats', 'waits', 'rests', 'halves', 'both'], ['threes', 'rowing'], ['both'], ['both'], ['rowing']]);
+    expect(STEADY_STEP_IDS.map(takes)).toEqual([['beats', 'both'], ['waits', 'rests'], ['halves'], ['beats', 'waits', 'rests', 'halves', 'both'], ['both'], ['both'], ['threes', 'rowing'], ['rowing']]);
   });
 
   it('ft_1_77.AC2 the tune sways: the same notes, and beside each other beats that last a third longer or more', () => {
@@ -78,13 +79,14 @@ describe('a round played (ft_1_77 rule 5)', () => {
     for (const beatMs of [500, 700, 1200]) for (const s of [step('threes'), step('rows')]) {
       expect(steadyRun(rowing, played(rowing, () => 0, beatMs), s), `${s.id} at ${beatMs}`).toMatchObject({ counts: true, off: 0 });
     }
-    // the short note after each long one comes a third of a beat too soon; the first bar sets the pace
-    const steps = buildSteps(rowing), dotted = (tick: number) => tick % 720 === 480;
-    expect(steps.some((s) => dotted(s.tick))).toBe(true);
-    for (const s of [step('threes'), step('rows')]) {
-      const run = steadyRun(rowing, played(rowing, (i) => (i > 2 && dotted(steps[i]!.tick) ? -0.5 : 0)), s);
-      expect(run.counts, s.id).toBe(false);
-      expect(run.notes.some((n) => n.side === 'early')).toBe(true);
+    // two equal notes where a long and a short one stand: each short one a sixth of its beat, a quarter of a quarter, too soon
+    for (const chart of [rowing, boat]) for (const s of [step('threes'), step('rows')]) for (const beatMs of [400, 700, 1000]) {
+      const steps = buildSteps(chart), short = (i: number) => steps[i]!.tick % 720 === 480;
+      expect(steps.some((_, i) => short(i))).toBe(true);
+      expect(steadyRun(chart, played(chart, () => 0, beatMs), s).counts, `${chart.id} ${s.id} at ${beatMs}`).toBe(true);
+      const alike = steadyRun(chart, played(chart, (i) => (short(i) ? -0.25 : 0), beatMs), s);
+      expect(alike.counts, `${chart.id} ${s.id} at ${beatMs}`).toBe(false);
+      expect(alike.notes.some((n) => n.side === 'early')).toBe(true);
     }
   });
 
