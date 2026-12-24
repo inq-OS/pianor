@@ -10,7 +10,7 @@ describe('place sounds (ft_1_40)', () => {
     expect(ambientPlace('docks')).toBe('shore');
     expect(ambientPlace('plaza')).toBe('village');
     for (const key of ['practice', 'results', 'editor', 'menu', 'noteTrainer', 'settings']) expect(ambientPlace(key)).toBeNull();
-    expect(keepsPlaceSounds('lessonBook') && keepsPlaceSounds('road') && !keepsPlaceSounds('practice')).toBe(true);
+    expect(keepsPlaceSounds('lessonBook') && keepsPlaceSounds('road') && keepsPlaceSounds('look') && !keepsPlaceSounds('practice')).toBe(true);
   });
 
   it('ft_1_40.AC2 the sea is loudest at the docks, fainter in the village, and heard through the planks of the hut; only the knoll and the room have a fire', () => {

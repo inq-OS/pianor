@@ -23,7 +23,7 @@ function cut(f: FigureFrame, rows = Infinity): RgbaArt {
 const made = new Map<string, RgbaArt>();
 function drawn(key: string, look: StudentLook, options: FigureOptions, rows?: number, bare = false): RgbaArt {
   let art = made.get(key);
-  if (!art) made.set(key, art = cut(figureFrames({ ...studentFeatures(look), ...(bare ? { headwear: 'none' } : {}) }, 'idle', options)[0]!, rows));
+  if (!art) made.set(key, art = cut(figureFrames({ ...studentFeatures(look), ...(bare ? { headwear: 'none' } : {}) }, 'idle', { ...options, pose: 0 })[0]!, rows));
   return art;
 }
 
@@ -42,7 +42,9 @@ const SHIRT = 52;
  */
 export function choiceArt(part: LookPart, value: string, look: StudentLook, rows: number): RgbaArt {
   const bare = { ...DEFAULT_STUDENT_LOOK, stripes: look.stripes, hairColour: look.hairColour, [part]: value };
-  const key = `${part}:${Object.values(bare).join()}:${rows}`;
+  // named by what the picture shows and no more: a press then draws only the pictures it changes, or the page stands still
+  const shows = { hat: value === 'sunhat' ? look.stripes : '', stripes: '', hair: `${look.stripes}:${look.hairColour}:${rows}`, hairColour: '' }[part];
+  const key = `${part}:${value}:${shows}`;
   if (part === 'hat') return drawn(key, bare, { part: 'hat', scale: THING, ...(value === 'kerchief' ? {} : { facing: 'toward' }) });
   if (part === 'stripes') return drawn(key, bare, { part: 'shirt', scale: THING, facing: 'toward' }, SHIRT);
   return drawn(key, bare, { scale: THING, facing: 'toward' }, part === 'hair' ? rows : TUFT, true);
