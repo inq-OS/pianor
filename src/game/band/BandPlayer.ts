@@ -33,6 +33,8 @@ export const byJob = (players: Readonly<Partial<Record<Job, Instrument>>>): Play
 /** One time through the play: what the band plays in it, and the next note to hand over, counted on into the lap that follows. */
 interface Lap {
   readonly score: BandScore;
+  /** What the lap after it plays: the same again, or the other part where student and band swap theirs. */
+  readonly then: BandScore;
   readonly time: PlayTime;
   next: number;
 }
@@ -51,15 +53,18 @@ export class BandPlayer {
 
   constructor(private readonly players: Players, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers) {}
 
-  /** Plays `score` as `time` runs, from now on or from its start; a lap that begins where the one before ends goes on with it. */
-  play(score: BandScore, time: PlayTime, loops: boolean): void {
+  /**
+   * Plays `score` as `time` runs, from now on or from its start; a lap that begins where the one before ends goes on with it.
+   * A play that `loops` leads into `then`, which `score` of the next call has to be.
+   */
+  play(score: BandScore, time: PlayTime, loops: boolean, then: BandScore = score): void {
     const from = time.evenTimeOfTick(0);
     const last = this.laps.at(-1);
     const goesOn = last !== undefined && this.loops && from !== null && last.time.endMs !== null && Math.abs(from - last.time.endMs) < 1;
     // counted, not timed: the new lap may run at another tempo
     const next = goesOn ? Math.max(0, last.next - last.score.length) : 0;
     if (!goesOn) this.stop();
-    this.laps = [...this.laps.filter((lap) => lap.next < lap.score.length), { score, time, next }];
+    this.laps = [...this.laps.filter((lap) => lap.next < lap.score.length), { score, then, time, next }];
     this.loops = loops;
     this.handle ??= this.timers.setInterval(() => this.tick(), TICK_MS);
     this.tick();
@@ -87,14 +92,14 @@ export class BandPlayer {
 
   /** Hands over what of a lap is due, and with `again` what is due of the same lap after it. */
   private hand(lap: Lap, again: boolean): void {
-    const { score, time } = lap;
+    const { score, then, time } = lap;
     const start = time.evenTimeOfTick(0);
     if (start === null) return;
     const now = this.clock.nowMs();
     const lapMs = time.endMs! - start;
-    const notes = score.length * (again ? 2 : 1);
+    const notes = score.length + (again ? then.length : 0);
     for (; lap.next < notes; lap.next++) {
-      const note = score[lap.next % score.length]!;
+      const note = lap.next < score.length ? score[lap.next]! : then[lap.next - score.length]!;
       const later = lap.next < score.length ? 0 : lapMs;
       const at = time.evenTimeOfTick(note.tick)! + later;
       if (at >= now + LOOKAHEAD_MS) return;

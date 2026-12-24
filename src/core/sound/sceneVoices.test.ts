@@ -137,4 +137,34 @@ describe('the voices of those present (ft_1_41)', () => {
     expect(play([[1, [a, b]], [2, [a, b]], [0, [a, b]], [1, [a, b]]])).toEqual([false, false, false]);
     expect(play([[1, [a, b]], [2, [a, b]], [3, [a, b]]], 5)).toEqual([false, false, false]);
   });
+
+  it('ft_1_82.AC16 the one whose turn is next often plays along with the last phrase before it, never alone, over the first of a turn, or with one that has nothing under it', () => {
+    const note = { length: 1, level: 0.4, slur: false };
+    const asked: [string, string][] = [];
+    const hum = (fits: boolean): Hum => (voice) => ({
+      phrase: [], said: 'a note', tune: 'own', line: 0, midi: 72, notes: [{ ...note, at: 0, midi: 72 }],
+      second: (other) => { asked.push([voice.character, other.character]); return fits ? [{ ...note, at: 1, midi: 64 }] : null; },
+    });
+    const play = (present: readonly string[], fits = true) => {
+      asked.length = 0;
+      const state = startVoices(), rng = mulberry32(3);
+      return Array.from({ length: 40 }, (_, i) => planVoices(tunes[0]!, i + 1, i * 7, present, voices, state, rng, { hum: hum(fits) }));
+    };
+    const planned = play(ALL);
+    const joined = planned.flatMap(({ turn, joins }, i) => (joins ? [{ i, turn: turn!, joins }] : []));
+    expect(joined.length).toBeGreaterThan(5);
+    expect(joined.length).toBeLessThan(20);
+    for (const { i, turn, joins } of joined) {
+      // the second phrase of a turn, and whoever joined goes on with the next
+      expect(planned[i - 1]!.turn!.character).toBe(turn.character);
+      expect(joins.character).not.toBe(turn.character);
+      expect(planned[i + 1]?.turn?.character ?? joins.character).toBe(joins.character);
+      // its times count from the same start as the tune's, and it tells no tune of its own
+      expect(joins.notes[0]!.at - turn.notes[0]!.at).toBeCloseTo(1);
+      expect(joins.tune).toBeUndefined();
+    }
+    expect(asked.every(([one, other]) => one !== other)).toBe(true);
+    expect(play([ALL[0]!]).some((p) => p.joins)).toBe(false);
+    expect(play(ALL, false).some((p) => p.joins)).toBe(false);
+  });
 });

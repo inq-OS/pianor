@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { playbackLengthMs, playbackNotes, sliceChart, type Chart } from '../../core/chart';
+import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTug, leaveTug, startTug, tugPrize, type TugRules, type TugSetup, type TugState } from '../../core/exchange/tug';
 import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars, type TugTurnStaff } from '../../core/exchange/tugPlay';
 import { TempoMode, WaitMode, type NoteJudged, type NoteProgress, type PieceResult, type PlayState } from '../../core/judge';
@@ -139,6 +140,8 @@ export class TugView {
     private readonly door: Rect | undefined,
     /** Makes the staff a span of phrases is read from (AC33); none draws no staff (the unit tests of the board). */
     private readonly makeStaff: ((chart: Chart) => ExchangeStaff) | undefined,
+    /** How the character plays its phrases (ft_1_82 rule 11), in the time of the piece: the student plays on in it. */
+    private readonly plays: Plays,
   ) {
     const setup = tugSetupOf(chart, kind, level);
     this.pickup = setup.pickup;
@@ -156,10 +159,10 @@ export class TugView {
   static open(
     scene: Phaser.Scene,
     layer: Phaser.GameObjects.Container,
-    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; rules: TugRules; place: TalkPlace; devices: TugDevices; notYet?: string; kind?: TugSetup['kind']; prize?: string; door?: Rect; staff?: (chart: Chart) => ExchangeStaff },
+    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; rules: TugRules; place: TalkPlace; devices: TugDevices; notYet?: string; kind?: TugSetup['kind']; prize?: string; door?: Rect; staff?: (chart: Chart) => ExchangeStaff; plays?: Plays },
     handlers: TugHandlers,
   ): TugView {
-    const view = new TugView(scene, layer, input.chart, input.character, input.rules, input.place, input.devices, handlers, input.level, input.kind ?? 'tug', input.prize ?? '', input.door, input.staff);
+    const view = new TugView(scene, layer, input.chart, input.character, input.rules, input.place, input.devices, handlers, input.level, input.kind ?? 'tug', input.prize ?? '', input.door, input.staff, input.plays ?? playsPlainly);
     if (input.notYet === undefined) view.play();
     else view.say(input.notYet);
     return view;
@@ -277,7 +280,8 @@ export class TugView {
     if (this.mode === 'tempo') return this.playInTempo(turn.who, phrase);
     if (turn.who === 'character') {
       this.handlers.playing(true);
-      this.player.start(playbackNotes(phrase), playbackLengthMs(phrase), () => this.afterCharacter());
+      const { notes, lengthMs } = this.plays(phrase);
+      this.player.start(notes, lengthMs, () => this.afterCharacter());
       this.followCharacter(phrase, 0);
       return;
     }
@@ -327,7 +331,7 @@ export class TugView {
     const studentPhrase = who === 'student' ? phrase : next?.who === 'student' ? this.phraseOf(this.state.turn + 1) : null;
     const countInMs = new Transport(phrase).countInMs;
     const characterMs = who === 'character' ? playbackLengthMs(phrase) : 0;
-    const notes = who === 'character' ? playbackNotes(phrase).map((n) => ({ ...n, startMs: n.startMs + countInMs, endMs: n.endMs + countInMs })) : [];
+    const notes = who === 'character' ? this.plays(phrase).notes.map((n) => ({ ...n, startMs: n.startMs + countInMs, endMs: n.endMs + countInMs })) : [];
     // the player starts its lead-in now: its time 0 is the count-in's first beat
     this.player.start(notes, countInMs + characterMs, () => (who === 'character' ? this.afterCharacter() : undefined));
     const startMs = this.devices.clock.nowMs() - (this.player.elapsedMs() ?? 0);

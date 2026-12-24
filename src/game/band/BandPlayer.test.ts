@@ -81,6 +81,20 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     expect(chords.ons).toEqual([[60, 2000], [61, 6000], [60, 10000]]);
   });
 
+  it('ft_1_81.AC18 leads into the other part where student and band swap theirs, each note once', () => {
+    const { band, bass, tune, transport, run } = rig(0);
+    const other: BandScore = [{ job: 'tune', midi: 72, velocity: 70, tick: 0, end: 480 }, { job: 'tune', midi: 74, velocity: 70, tick: 480, end: 960 }, { job: 'tune', midi: 76, velocity: 70, tick: 3360, end: 3840 }];
+    transport.start(0);
+    band.play(score, transport, true, other);
+    run(7950);
+    const lap = new Transport(chart, { countInBars: 0 });
+    lap.start(8000);
+    band.play(other, lap, true, score);
+    run(9000);
+    expect(bass.ons).toEqual([[36, 0], [37, 4000], [36, 16000]]);
+    expect(tune.ons).toEqual([[72, 8000], [74, 9000], [76, 15000]]);
+  });
+
   it('ft_1_81.AC15 joins a play under way at its next note, and leaves out what a held-up screen missed', () => {
     const { band, bass, chords, transport, run, stall } = rig(0);
     transport.start(0);

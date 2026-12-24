@@ -1,5 +1,6 @@
 import { bandMembers } from '../core/band/persuade';
 import { firstPrintedBar } from '../core/chart';
+import { playsSongs } from '../core/young/youngPlayer';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
@@ -22,7 +23,7 @@ import type { CornerSymbol } from './ui/pixel/cornerArt';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { type Overlay } from './ui/pixel/pack';
-import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
+import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
 import { tunePieces } from './pieceList';
 import { startScene } from './scenes';
@@ -81,6 +82,8 @@ import { TUG_RULES } from './adventure/scenesData';
 import { TugView } from './adventure/tugView';
 import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
+import { sightToday } from '../core/sight/assigned';
+import { localDay } from '../core/sight/log';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import type { PieceStatus } from '../core/curriculum/play';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
@@ -836,9 +839,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return new Date(this.opened.at + Date.now() - this.opened.real);
   }
 
-  /** A young player the teacher starts on the colour row finds its songs at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
+  /** A young player the teacher starts on the colour row, or on its songs on the big staff, finds its songs at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
   private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourShelf' {
-    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourShelf' : target;
+    return target === 'menu' && playsSongs(this.curriculum?.young) ? 'colourShelf' : target;
   }
 
   /**
@@ -2652,8 +2655,22 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const light = this.brassMark(cell);
       const art = choice.picture();
       this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`stand:${choice.id}`);
+      if (choice.id === 'sight') this.sightAsked(cell);
       return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => startScene(this, choice.scene) });
     });
+  }
+
+  /** The day's First sight passages read of those the teacher asks, under its picture (ft_1_49 rule 13); nothing when none are asked. */
+  private sightAsked(cell: Rect): void {
+    const task = this.curriculum?.sight;
+    if (!task) return;
+    const { done, of } = sightToday(task, contextOf(this).profiles.sightLog, localDay(new Date()));
+    // the teacher's sheet, as beside the trainer's own count
+    const count = t('sight.count', { n: done, of });
+    const sheet = recolor(TOOL_ICONS.homework, { [C.white]: C.ink, [C.gold]: C.redDark });
+    const x = Math.round(cell.x + (cell.w - sheet.width - 2 - this.textWidth(count)) / 2);
+    this.iconImage(x, cell.y + cell.h - 1, sheet);
+    this.label(x + sheet.width + 2, cell.y + cell.h, count, done >= of ? C.goldDark : C.ink, { shadow: false });
   }
 
   /**

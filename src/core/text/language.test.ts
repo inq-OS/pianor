@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { defaultLetterCase, displayText, language, parseLanguage, setLanguage } from './language';
+import { defaultLetterCase, displayText, language, letterCase, pageLanguage, parseLanguage, setLanguage, showTextOf } from './language';
 import { strings, t, type StringKey } from './strings';
 import { stringsEt } from './strings.et';
 
@@ -60,5 +60,17 @@ describe('the letter case (ft_0_18)', () => {
     expect(parseLanguage('et')).toBe('et');
     expect(parseLanguage('fr')).toBe('et');
     expect(parseLanguage(null)).toBe('et');
+  });
+
+  it('ft_0_18.AC8 the open player\'s choice wins over the page, and the next player with none sees the page\'s own again', () => {
+    setLanguage('et');
+    showTextOf({ language: 'en' });
+    expect([language(), letterCase(), t('menu.settingsButton'), pageLanguage()]).toEqual(['en', 'normal', 'Settings', 'et']);
+    showTextOf({ language: 'en', letterCase: 'smallCaps' });
+    expect(letterCase()).toBe('smallCaps');
+    showTextOf({ letterCase: 'normal' });
+    expect([language(), letterCase()]).toEqual(['et', 'normal']);
+    showTextOf(undefined);
+    expect([language(), letterCase()]).toEqual(['et', 'smallCaps']);
   });
 });
