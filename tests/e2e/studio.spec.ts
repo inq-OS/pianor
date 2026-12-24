@@ -28,6 +28,20 @@ async function pressStaff(studio: Page, midi: number, up: number, along = 0) {
   await studio.mouse.click(head.x + head.width / 2 + along * space, head.y + head.height / 2 - (up * space) / 2);
 }
 
+/** The first player opens a lesson given to them: their room, the wall chart's road, the lesson's node. */
+async function openFromRoad(page: Page, name: string) {
+  await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+  await waitForScene(page, 'profiles');
+  await clickButton(page, 'profiles', 0);
+  await waitForScene(page, 'profile');
+  await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
+  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
+  await waitForScene(page, 'road');
+  await expect.poll(async () => (await sceneButton(page, 'road', name)) >= 0).toBe(true);
+  await clickButton(page, 'road', await sceneButton(page, 'road', name));
+  await waitForScene(page, 'lesson');
+}
+
 /** Looks for a shipped lesson by its name: the areas are closed until then. */
 const find = (studio: Page, word: string) => studio.locator('[data-action="find"]').fill(word);
 
@@ -345,17 +359,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', `✓ ${row}`)) >= 0).toBe(true);
     expect(await sceneButton(page, 'teacherPlans', 'Half steps  Due -')).toBeGreaterThanOrEqual(0);
 
-    // the student's room: the wall chart opens the road, and the lesson's node opens it
-    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
-    await waitForScene(page, 'profiles');
-    await clickButton(page, 'profiles', 0);
-    await waitForScene(page, 'profile');
-    await expect.poll(async () => (await sceneButton(page, 'profile', 'Your road')) >= 0).toBe(true);
-    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Your road'));
-    await waitForScene(page, 'road');
-    await expect.poll(async () => (await sceneButton(page, 'road', 'Half steps')) >= 0).toBe(true);
-    await clickButton(page, 'road', await sceneButton(page, 'road', 'Half steps'));
-    await waitForScene(page, 'lesson');
+    await openFromRoad(page, row);
 
     // played on the keys to its medal, as a shipped lesson
     const run = () => page.evaluate(() => {
@@ -408,6 +412,68 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await play([[62, 0]]);
     await studio.waitForTimeout(200);
     expect(await notes()).toEqual([48, 52, 55, 60]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_43.AC6 core_17.AC4 a version of a lesson for one student is written, seen as that student gets it, and played by them from the road', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await find(studio, 'half steps');
+    await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
+    await studio.locator('[data-lesson="my-half-step"]').getByRole('button', { name: /Open/ }).click();
+    const words = studio.locator('[data-part="tools"] textarea'), cards = studio.locator('svg.stage text.card');
+    const write = async (text: string) => { await words.fill(text); await words.press('Tab'); };
+    await studio.locator('[data-block-type="say"]').click();
+    await write('Look at the keys.');
+    await studio.locator('[data-block-type="note"]').click();
+    await studio.locator('[data-part="teacher-notes"] textarea').fill('Slowly today.');
+    await studio.locator('[data-part="teacher-notes"] textarea').press('Tab');
+    // a version for the first player: other words, and no Copy step
+    await studio.locator('[data-action="add-version"]').click();
+    await studio.locator('[data-gives]').first().click();
+    const player = (await studio.locator('[data-gives][aria-pressed="true"]').getAttribute('aria-label'))!;
+    await cards.first().click();
+    await write('Find two neighbours.');
+    await expect(studio.locator('[data-standing="words"]')).toHaveCount(1);
+    await studio.locator('[data-step="1"]').click();
+    await studio.getByRole('button', { name: 'Remove the step' }).click();
+    await expect(studio.locator('[data-hidden-step="1"]')).toHaveCount(1);
+    // the check stays: a version without it is refused with the reason (core_17.AC3)
+    await studio.locator('[data-step="4"]').click();
+    await studio.getByRole('button', { name: 'Remove the step' }).click();
+    await expect(studio.getByRole('alert')).toContainText('keeps the check');
+    await expect(studio.locator('[data-step]')).toHaveCount(5);
+    // the master is as it was; its words changed show both ways in the version, until one is kept
+    await studio.locator('[data-version="master"]').click();
+    await studio.locator('[data-step="0"]').click();
+    await expect(studio.locator('[data-step]')).toHaveCount(6);
+    await cards.first().click();
+    await write('Look at two keys.');
+    await studio.locator('[data-version="my-half-step-v1"]').click();
+    await expect(studio.locator('[data-part="stale"]')).toContainText('Look at two keys.');
+    await studio.locator('[data-action="keep-mine"]').click();
+    await expect(studio.locator('[data-part="stale"]')).toHaveCount(0);
+    // seen as the player: their words, nothing of the teacher's, and no way to change it
+    await studio.getByLabel('See it as').selectOption({ label: player });
+    await expect(cards.first()).toContainText('Find two neighbours.');
+    await expect(studio.locator('[data-step]')).toHaveCount(5);
+    await expect(studio.locator('textarea')).toHaveCount(0);
+    await expect(studio.getByText('Slowly today.')).toHaveCount(0);
+    // another player gets the master
+    await studio.getByLabel('See it as').selectOption({ index: 2 });
+    await expect(cards.first()).toContainText('Look at two keys.');
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    await studio.close();
+
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Plans'));
+    await waitForScene(page, 'teacherPlans');
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Half steps')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Half steps'));
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', '✓ Half steps')) >= 0).toBe(true);
+    await openFromRoad(page, 'Half steps');
+    const steps = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { ownLesson: { steps: { kind: string; blocks: { text?: string }[] }[] } }).ownLesson.steps.map((step) => [step.kind, step.blocks.find((b) => b.text)?.text ?? '']));
+    expect((await steps()).map(([kind]) => kind)).toEqual(['show', 'pitfall', 'try', 'playAlong', 'check']);
+    expect((await steps())[0]![1]).toBe('Find two neighbours.');
     expectNoErrors(errors);
   });
 

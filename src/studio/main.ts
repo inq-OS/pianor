@@ -8,7 +8,10 @@ import type { LessonSource } from '../core/lessons/source';
 import { changedStep } from '../core/studio/edit';
 import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
-import { draftLesson, lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
+import { ProfileRepository } from '../core/progression/repository';
+import { staleTexts } from '../core/lessons/variant';
+import { editMaster, editVersion, giveVersion, keepWords, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf } from '../core/studio/variants';
+import { lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { drawDesk } from './desk';
 import { h } from './dom';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
@@ -16,7 +19,7 @@ import { setLanguage } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { LESSON_CATALOG, LESSON_SOURCES } from '../game/lessonContent';
 import { loadStaffFont } from '../game/ui/staff/staffFont';
-import { chooseStore } from '../profileSetup';
+import { chooseStore, progressionConfig } from '../profileSetup';
 import { KNOWN_KEYBOARD_NAME } from '../io/midi/keyboardProfiles';
 import { MidiUnavailableError, WebMidiKeyboard } from '../io/midi/WebMidiKeyboard';
 import { VirtualEz220 } from '../io/mock/VirtualEz220';
@@ -25,6 +28,7 @@ import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
 import { previewAddress } from './preview';
 import { drawStartPage, type StartPage } from './startPage';
 import type { DeskState } from './tools';
+import type { VersionDesk } from './versions';
 import { History } from './view';
 
 const SHIPPED = [...LESSON_SOURCES.values()];
@@ -50,6 +54,7 @@ async function start(): Promise<void> {
     page.replaceChildren(h('p', { class: 'trouble', role: 'alert' }, t('studio.damaged', { reason: read.errors.join('; ') })));
     return;
   }
+  const players = await new ProfileRepository(store, progressionConfig).listPlayers().then((all) => all.players).catch(() => []);
   // a lesson left open when the tab was closed gets its next version now (core_17 rule 5), before anything is shown
   const started = saveDrafts(read.studio);
   const history = new History(started);
@@ -57,8 +62,30 @@ async function start(): Promise<void> {
   let added: string | null = null;
   /** The name of the lesson the last edit removed, whose way back stands where it was listed. */
   let removed: string | null = null;
-  /** The lesson open on the desk, the step and block chosen there, and the lesson as it was when it was opened. */
-  let open: { id: string; desk: DeskState; opened: LessonSource } | null = null;
+  /**
+   * The lesson open on the desk, the step and block chosen there, and the lesson as it was when it was opened; the version of
+   * it edited (null: the master), the player it is looked at as, and why the last edit of a version was not made (rule 4).
+   */
+  let open: { id: string; desk: DeskState; opened: LessonSource; version: string | null; seenAs: string | null; refused: VersionDesk['refused'] } | null = null;
+  const versionIn = (studio: Studio) => studio.variants.find((v) => v.id === open?.version) ?? null;
+  /** The lesson as the desk shows it in `studio`: the master, a version of it, or what a player gets. */
+  const shownIn = (studio: Studio): LessonSource | null => {
+    const master = open && studioLesson(studio, open.id)?.source;
+    if (!open || !master) return null;
+    if (open.seenAs !== null) return lessonFor(studio, open.id, open.seenAs);
+    const version = versionIn(studio);
+    return version ? versionView(master, version).lesson : master;
+  };
+  /** An edit on the desk, made on the lesson as kept now: of the master, or of the version open. */
+  const editOpen = (change: (lesson: LessonSource) => LessonSource, then: Partial<DeskState>) => {
+    if (!open || open.seenAs !== null) return;
+    const version = versionIn(history.current);
+    const made = version ? editVersion(history.current, version.id, change) : { studio: editMaster(history.current, open.id, change), refused: null };
+    open.refused = made.refused;
+    if (made.refused) return draw();
+    open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...then };
+    keep(made.studio);
+  };
   const look: StartPage['look'] = { find: '', open: new Set() };
   let saving: Promise<void> = Promise.resolve();
   /** Edits not yet in the store: "Saved" shows only when none is left (rule 8: nothing shown as saved is lost on a closed tab). */
@@ -90,7 +117,7 @@ async function start(): Promise<void> {
     const held = studioLesson(history.current, id);
     if (!held) return;
     piano.on = false;
-    open = { id, desk: { step: 0, chosen: null }, opened: held.source };
+    open = { id, desk: { step: 0, chosen: null }, opened: held.source, version: null, seenAs: null, refused: null };
     draw();
   };
   /** Leaving the desk makes the lesson's next version when it changed (core_17 rule 5); a draft keeps it till then. */
@@ -115,13 +142,12 @@ async function start(): Promise<void> {
       const follow = () => { piano.trouble = keyboard.getStatus().state === 'connected' ? null : 'none'; if (piano.on) draw(); };
       keyboard.onStatus(follow);
       keyboard.onNote((event) => {
-        const held = open && studioLesson(history.current, open.id);
-        if (event.kind !== 'on' || !piano.on || !open || !held) return;
-        const played = playKey(held.source, open.desk, event.midi, event.timeMs - piano.lastMs);
+        const shown = shownIn(history.current);
+        if (event.kind !== 'on' || !piano.on || !open || !shown) return;
+        const since = event.timeMs - piano.lastMs, { desk } = open;
         piano.lastMs = event.timeMs;
-        if (!played) return;
-        open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...played.then };
-        keep(draftLesson(history.current, played.lesson));
+        const played = playKey(shown, desk, event.midi, since);
+        if (played) editOpen((lesson) => playKey(lesson, desk, event.midi, since)?.lesson ?? lesson, played.then);
       });
       follow();
     } catch (error) {
@@ -141,8 +167,9 @@ async function start(): Promise<void> {
     if (back) history.undo(); else history.redo();
     history.current = rememberGone(before, history.current);
     // the desk goes to the step that changed, where the teacher sees what came back
-    const was = open && studioLesson(before, open.id), is = open && studioLesson(history.current, open.id);
-    const at = was && is ? changedStep(was.source, is.source) : null;
+    const was = shownIn(before), is = shownIn(history.current);
+    const at = was && is ? changedStep(was, is) : null;
+    if (open) open.refused = null;
     if (open) open.desk = at !== null && at !== open.desk.step ? { step: at, chosen: null } : { ...open.desk, upTo: null };
     keep(null);
   };
@@ -199,6 +226,31 @@ async function start(): Promise<void> {
     return () => alike()[at]?.focus({ preventScroll: true });
   }
 
+  /** The versions of the lesson open, for its bar and tools (rule 4). */
+  function versionDesk(master: LessonSource): VersionDesk {
+    const all = versionsOf(history.current, master.id), version = versionIn(history.current), seenAs = open?.seenAs ?? null;
+    /** Another layer: the same step where it has one, nothing chosen on it. */
+    const go = (to: { version?: string | null; seenAs?: string | null }) => { if (open) open = { ...open, seenAs: null, ...to, refused: null, desk: { step: open.desk.step, chosen: null } }; };
+    const change = (make: (studio: Studio, id: string) => Studio) => { if (version) keep(make(history.current, version.id)); };
+    return {
+      all, players, open: version, view: version && seenAs === null ? versionView(master, version) : null, seenAs, readOnly: seenAs !== null,
+      stale: new Map(all.map((v) => [v.id, staleTexts(master, v)])),
+      refused: open?.refused ?? null,
+      choose: (id) => { go({ version: id }); draw(); },
+      seeAs: (player) => { go({ seenAs: player }); draw(); },
+      add: () => {
+        const next = newVersion(history.current, master.id);
+        go({ version: next.variants.at(-1)!.id });
+        keep(next);
+      },
+      remove: () => { const id = version?.id; go({ version: null }); if (id) keep(removeVersion(history.current, id)); },
+      rename: (name) => change((s, id) => nameVersion(s, id, name)),
+      give: (player, on) => change((s, id) => giveVersion(s, id, player, on)),
+      takeMaster: (step, block) => change((s, id) => takeMaster(s, id, step, block)),
+      keepWords: (text) => change((s, id) => keepWords(s, id, text.step, text.block)),
+    };
+  }
+
   function draw(): void {
     drawAfter = pressing;
     if (pressing) return showSaved();
@@ -212,19 +264,18 @@ async function start(): Promise<void> {
     showSaved();
     const held = open && studioLesson(history.current, open.id);
     if (open && held) {
-      const desk = open.desk;
-      const at = Math.min(desk.step, held.source.steps.length - 1);
+      const versions = versionDesk(held.source), shown = shownIn(history.current) ?? held.source;
+      const { desk, seenAs } = open;
+      const at = Math.min(desk.step, shown.steps.length - 1);
       const back = focused();
-      page.replaceChildren(drawDesk(held.source, { ...desk, step: at },
-        (change, then) => {
-          if (open) open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...then };
-          const now = studioLesson(history.current, held.source.id);
-          if (now) keep(draftLesson(history.current, change(now.source)));
-        },
-        (next) => { if (open) open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...next }; draw(); },
+      // what the player looked at as gets: their version, or the master
+      const playedVersion = seenAs === null ? versions.open?.id : versions.all.find((v) => v.players?.includes(seenAs))?.id;
+      page.replaceChildren(drawDesk(shown, { ...desk, step: at },
+        (change, then) => editOpen(change, then ?? {}),
+        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...next }; open.refused = null; } draw(); },
         leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
-        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano } }));
+        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions }));
       // the step's card is brought into its row, the page itself staying where it is
       const cards = page.querySelector<HTMLElement>('.stepCards'), card = page.querySelector<HTMLElement>('.stepCard.on');
       if (cards && card) cards.scrollLeft = card.offsetLeft - cards.offsetLeft - (cards.clientWidth - card.offsetWidth) / 2;

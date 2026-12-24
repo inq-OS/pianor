@@ -1,3 +1,5 @@
+import { removeStep } from '../../core/studio/edit';
+import { editVersion, giveVersion, newVersion } from '../../core/studio/variants';
 import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
 import { TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
@@ -48,6 +50,14 @@ describe("the teacher's own lessons (ft_1_43.AC7)", () => {
     expect(await desk.lessons()).toEqual([]);
     await writeStudio(store, newLesson({ lessons: [], variants: [] }, 'D1'));
     expect((await desk.lessons()).map((l) => l.id)).toEqual(['my-lesson']);
+  });
+
+  it('ft_1_43.AC6 gives each player their own version of a lesson, the others the master', async () => {
+    const store = new MemoryStore();
+    const studio = giveVersion(newVersion(newLesson({ lessons: [], variants: [] }, 'D1'), 'my-lesson'), 'my-lesson-v1', 'p1', true);
+    await writeStudio(store, editVersion(studio, 'my-lesson-v1', (l) => removeStep(l, 1)).studio);
+    const steps = async (player?: string) => (await createTeacherDesk(store).lessons(player))[0]!.steps.length;
+    expect([await steps('p1'), await steps('p2'), await steps()]).toEqual([5, 6, 6]);
   });
 
   it('a studio document that cannot be read gives no lessons, and is left as it is', async () => {

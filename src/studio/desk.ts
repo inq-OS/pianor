@@ -29,6 +29,7 @@ import { h, hex, svg } from './dom';
 import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } from './stage';
 import { INK, drawMarks, drawStaff } from './staffSvg';
 import { RAIL, blockName, blockTools, editStaff, writtenName, type Desk, type DeskState, type Fingers } from './tools';
+import { changedTag, drawVersionBar, hiddenHere, standingTools, staleWords, versionCard, type VersionDesk } from './versions';
 import { STEP_SYMBOL } from './view';
 
 const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
@@ -63,9 +64,10 @@ function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement
 /**
  * The desk for `lesson` at `state`; `edit` keeps the lesson as
  * `change` makes it from the one kept now (text just typed may be newer than what is drawn), `choose` moves to another step or block, `leave` goes back,
- * `play` plays the lesson from a step in the lesson screen; `exercises` are the questions a task can ask, by the catalog's areas.
+ * `play` plays the lesson from a step in the lesson screen; `versions` is the layer edited or looked at (rule 4); `exercises` are the questions a task can ask, by the catalog's areas.
  */
-export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog, playing }: { exercises: readonly Exercise[]; catalog: Catalog; playing: Desk['playing'] }): HTMLElement {
+export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog, playing, versions }: { exercises: readonly Exercise[]; catalog: Catalog; playing: Desk['playing']; versions: VersionDesk }): HTMLElement {
+  const { view, readOnly } = versions;
   const medalAt = medalStepOf(lesson);
   const step = lesson.steps[state.step] ?? lesson.steps[0]!;
   const at = lesson.steps.indexOf(step);
@@ -112,7 +114,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     if (block.type === 'staff') {
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
       if (isChosen) g.append(chosenOutline(PAPER.x, PAPER.y - 2, PAPER.w, PAPER.h + 3));
-      g.append(drawStaffBlock(block, i, isChosen ? noteNow : null));
+      g.append(drawStaffBlock(block, i, isChosen ? noteNow : null), ...changedTag(view, at, i, PAPER.x, PAPER.y));
       stage.append(g);
     }
     if ((block.type === 'keys' || (block.type === 'sound' && block.shown)) && lastFingers) {
@@ -138,6 +140,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
         });
         g.append(rect);
       }
+      g.append(...changedTag(view, at, i, KEYS.x, KEYS.y));
       if (isChosen) g.append(chosenOutline(KEYS.x - 3, KEYS.y - 3, KEYS.w + 6, 48));
       stage.append(g);
     }
@@ -151,6 +154,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
       const y = CARD_BAND + CARD_ROW * says++;
       g.append(svg('rect', { x: 60, y, width: 200, height: 16, rx: 2, fill: '#fffaf0', stroke: '#683212' }));
+      g.append(...changedTag(view, at, i, 60, y));
       g.append(svg('text', { x: 66, y: y + 11, class: 'card' }, `🎓 ${block.text.length > CARD_CHARS ? `${block.text.slice(0, CARD_CHARS - 1)}…` : block.text}`));
       if (isChosen) g.append(chosenOutline(58, y - 2, 204, 20));
       g.addEventListener('click', () => choose({ chosen: i }));
@@ -219,7 +223,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     const task = blocks[taskAt] as Task | undefined;
     if (!task) return;
     const g = svg('g', { class: 'blk', 'data-block': taskAt });
-    g.append(svg('rect', { x: 60, y: CARD_BAND, width: 200, height: 16, fill: 'transparent' }), svg('text', { x: 66, y: CARD_BAND + 11, class: 'card' }, `▶ ${taskWords(task)}${medalAt === at ? ' 🏅' : ''}`));
+    g.append(svg('rect', { x: 60, y: CARD_BAND, width: 200, height: 16, fill: 'transparent' }), svg('text', { x: 66, y: CARD_BAND + 11, class: 'card' }, `▶ ${taskWords(task)}${medalAt === at ? ' 🏅' : ''}`), ...changedTag(view, at, taskAt, 60, CARD_BAND));
     if (state.chosen === taskAt) g.append(chosenOutline(58, CARD_BAND - 2, 204, 20));
     g.addEventListener('click', () => choose({ chosen: taskAt }));
     stage.append(g);
@@ -267,21 +271,22 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, playing, chordsBefore, note: noteNow, upTo: state.upTo ?? null, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const side = h('aside', { class: 'side' },
-    h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools),
+    ...(state.chosen === null ? versionCard(versions) : []),
+    ...staleWords(versions, (at) => choose({ step: at, chosen: null })),
+    h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools, ...(state.chosen === null ? [] : standingTools(versions, at, state.chosen))),
+    ...hiddenHere(versions, at),
     h('div', { class: 'card teacherOnly', 'data-part': 'teacher-notes' },
       h('h3', {}, '📝 ', t('studio.teacherOnly')),
       ...notes.map(([b, i]) => h('textarea', { 'aria-label': t('studio.teacherOnly'), placeholder: '…', 'data-block': String(i), onchange: (e) => edit((l) => setBlock(l, at, i, { ...b, text: (e.target as HTMLTextAreaElement).value.trim() || '…' }), { chosen: null }) }, b.text === '…' ? '' : b.text)),
       notes.length === 0 && h('p', { class: 'note' }, t('studio.noTeacherNote'))),
   );
 
-  // the steps along the foot: choose one, move it, add one after it, take it out
-  const strip = h('div', { class: 'strip', 'data-part': 'steps' },
-    h('div', { class: 'stepCards' }, ...lesson.steps.map((s, i) => h('button', { class: i === at ? 'stepCard on' : 'stepCard', 'data-step': String(i), onclick: () => choose({ step: i, chosen: null }) },
-      h('span', { class: 'num' }, String(i + 1)), ` ${STEP_SYMBOL[s.kind]} ${stepName(s.kind)}`, h('span', { class: 'count', title: t('studio.blockCount', { n: s.blocks.length }) }, ` ▦ ${s.blocks.length}${i === medalAt ? ' 🏅' : ''}`)))),
+  // the steps along the foot: choose one, move it, add one after it, take it out; a version's stand in the master's order
+  const steps = () => h('div', { class: 'strip', 'data-part': 'steps' }, stepCards(),
     medalAt < 0 && h('span', { class: 'note', 'data-part': 'no-medal' }, `🏅 ${t('studio.noMedal')}`),
-    h('span', { class: 'stepTools' },
-      h('button', { title: t('studio.stepEarlier'), 'aria-label': t('studio.stepEarlier'), disabled: at === 0, onclick: () => edit((l) => moveStep(l, at, -1), { step: at - 1, chosen: null }) }, '◂ ', t('studio.earlier')),
-      h('button', { title: t('studio.stepLater'), 'aria-label': t('studio.stepLater'), disabled: at === lesson.steps.length - 1, onclick: () => edit((l) => moveStep(l, at, 1), { step: at + 1, chosen: null }) }, t('studio.later'), ' ▸'),
+    !readOnly && h('span', { class: 'stepTools' },
+      h('button', { title: t(view ? 'studio.version.order' : 'studio.stepEarlier'), 'aria-label': t('studio.stepEarlier'), disabled: view !== null || at === 0, onclick: () => edit((l) => moveStep(l, at, -1), { step: at - 1, chosen: null }) }, '◂ ', t('studio.earlier')),
+      h('button', { title: t(view ? 'studio.version.order' : 'studio.stepLater'), 'aria-label': t('studio.stepLater'), disabled: view !== null || at === lesson.steps.length - 1, onclick: () => edit((l) => moveStep(l, at, 1), { step: at + 1, chosen: null }) }, t('studio.later'), ' ▸'),
       h('select', { 'aria-label': t('studio.addStep'), onchange: (e) => {
         const kind = (e.target as HTMLSelectElement).value as StepKind;
         if (kind) edit((l) => addStep(l, at, kind), { step: at + 1, chosen: null });
@@ -289,8 +294,24 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
       h('button', { title: t('studio.removeStep.undo'), 'aria-label': t('studio.removeStep'), disabled: lesson.steps.length <= 1, onclick: () => edit((l) => removeStep(l, at), { step: Math.max(0, at - 1), chosen: null }) }, '🗑')),
   );
 
-  return h('div', { class: 'desk', 'data-part': 'desk', 'data-lesson-open': lesson.id },
+  /** The steps' cards; in a version, a step it leaves out stands struck through at its place, a press brings it back. */
+  function stepCards(): HTMLElement {
+    const left = readOnly ? [] : [...(view?.hiddenSteps ?? [])];
+    const struck = (before: number) => left.splice(0, left.filter((s) => s.at < before).length).map(({ step: s, at: origin }) =>
+      h('button', { class: 'stepCard struck', 'data-hidden-step': String(origin), title: t('studio.version.back'), 'aria-label': `${t('studio.version.back')}: ${stepName(s.kind)}`, onclick: () => versions.takeMaster(origin, null) }, '↶ ', h('s', {}, `${STEP_SYMBOL[s.kind]} ${stepName(s.kind)}`)));
+    const cards = lesson.steps.flatMap((s, i) => {
+      const stands = view?.steps[i];
+      const mark = stands?.own || stands?.blocks.some((b) => b.standing !== 'master') || (stands?.hidden.length ?? 0) > 0 ? ' ◆' : '';
+      return [...(stands?.origin == null ? [] : struck(stands.origin)),
+        h('button', { class: i === at ? 'stepCard on' : 'stepCard', 'data-step': String(i), onclick: () => choose({ step: i, chosen: null }) },
+          h('span', { class: 'num' }, String(i + 1)), ` ${STEP_SYMBOL[s.kind]} ${stepName(s.kind)}`, h('span', { class: 'count', title: t('studio.blockCount', { n: s.blocks.length }) }, ` ▦ ${s.blocks.length}${i === medalAt ? ' 🏅' : ''}${mark}`))];
+    });
+    return h('div', { class: 'stepCards' }, ...cards, ...struck(Infinity));
+  }
+
+  return h('div', { class: readOnly ? 'desk seen' : 'desk', 'data-part': 'desk', 'data-lesson-open': lesson.id },
     h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name),
+      drawVersionBar(versions),
       h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help', { n: at + 1 }), onclick: () => play(at) }, '▶ ', t('studio.playStep'))),
-    rail, h('div', { class: 'stageWrap' }, stage), side, strip);
+    !readOnly && rail, h('div', { class: 'stageWrap' }, stage), !readOnly && side, steps());
 }

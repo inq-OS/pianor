@@ -7,7 +7,7 @@
  * lesson's `short` blocks in order, else its Show step. Pure: no DOM, no engine.
  */
 import { z } from 'zod';
-import { blockSchema, stepSchema, type Block, type BlockWhen, type LessonSource, type LessonStep } from './source';
+import { LESSON_TITLE_MAX, blockSchema, stepSchema, type Block, type BlockWhen, type LessonSource, type LessonStep } from './source';
 
 /** A step by its id, else by its kind (the first of that kind). */
 const stepRef = z.string().min(1);
@@ -25,6 +25,10 @@ export const variantSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   /** The master lesson's id. */
   lesson: z.string().min(1),
+  /** The name the teacher gave it; without one it is called by its players. */
+  title: z.string().trim().min(1).max(LESSON_TITLE_MAX).exactOptional(),
+  /** The players who get it (their profile ids); a player has at most one variant of a lesson. */
+  players: z.array(z.string().min(1)).exactOptional(),
   /** The variant this one builds on; absent, the master. */
   basedOn: z.string().min(1).optional(),
   /** The master's version it was written against (rule 5); a pinned variant keeps it, others follow the latest. */
@@ -54,12 +58,12 @@ export function textHash(text: string): string {
 }
 
 /** A block while overlays are applied: its place in the master's step (none for one a variant added), hidden or not. */
-interface Working {
+export interface Working {
   block: Block;
   readonly origin: number | null;
   hidden: boolean;
 }
-interface WorkingStep {
+export interface WorkingStep {
   readonly step: LessonStep;
   readonly blocks: Working[];
   hidden: boolean;
@@ -69,7 +73,7 @@ interface WorkingStep {
  * The master with the overlays applied in order (`chain`: the furthest base first), every block kept with its conditions.
  * Throws, naming it, for a step or a block an op names that the lesson does not have.
  */
-function overlay(master: LessonSource, chain: readonly Variant[]): WorkingStep[] {
+export function overlay(master: LessonSource, chain: readonly Variant[]): WorkingStep[] {
   const steps: WorkingStep[] = master.steps.map((step) => ({ step, blocks: step.blocks.map((block, origin) => ({ block, origin, hidden: false })), hidden: false }));
   const find = (variant: string, ref: string): WorkingStep => {
     const at = steps.find((s) => s.step.id === ref) ?? steps.find((s) => s.step.kind === ref);

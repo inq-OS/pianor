@@ -103,3 +103,22 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .side .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .side .pair select { width: 100%; }
 .tools h3, .tools .note { margin: 0; }
+
+/* the versions of a lesson (rule 4): the bar over it, a ◆ on what a version changed, struck through what it leaves out */
+.deskHead { flex-wrap: wrap; }
+.versionBar { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.versionBar .choices { align-items: center; }
+.versionBar .choices button { font-size: 15px; }
+.versionBar .note, .versionBar .trouble { margin: 0; }
+.seeAs { display: flex; align-items: center; gap: 8px; margin-left: 24px; }
+.seeAs select { min-height: 44px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); }
+.stage .changedTag { font: 700 9px system-ui, sans-serif; fill: #00707a; }
+[data-standing-is] { color: #00606a; }
+.stepCard.struck { opacity: 0.75; border-style: dashed; background: transparent; }
+.hiddenRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stale p { margin: 4px 0; }
+.stale { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border-top: 1px solid var(--paper3); padding-top: 8px; }
+/* looked at as a player: only the picture and the steps */
+.desk.seen { grid-template-columns: minmax(0, 1fr); }
+.desk.seen .deskHead, .desk.seen .stageWrap, .desk.seen .strip { grid-column: 1; }
+.desk.seen .stage { pointer-events: none; }
