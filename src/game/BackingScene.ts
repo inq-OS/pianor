@@ -35,6 +35,7 @@ import { ICONS } from './ui/pixel/iconArt';
 import { recolor, type Bitmap } from './ui/pixel/bitmap';
 import { CAP_HEIGHT } from './ui/pixel/font';
 import { C, PALETTE } from './ui/pixel/palette';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { PixelScene, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { SharpText, type SceneText } from './ui/pixel/SharpText';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -110,10 +111,6 @@ export class BackingScene extends PixelScene {
   /** A screen of the application layer (d338). */
   protected override sharpText = true;
   protected override keyboardNavigation = true;
-  /** The piano's keys are music here (ft_1_90 rule 12). */
-  protected override pianoFree(): boolean {
-    return false;
-  }
 
   private opened: BackingData = {};
   private place: BackingPlace = { own: 0 };
@@ -216,6 +213,8 @@ export class BackingScene extends PixelScene {
       unsubscribe();
       this.stop();
     });
+    // the band plays on under the notes: nothing is judged, and what is chosen is heard at once (ft_1_90 rule 11)
+    this.playsPiano({ runs: true });
     super.create();
   }
 
@@ -392,6 +391,14 @@ export class BackingScene extends PixelScene {
   }
 
   // the strip: what is heard
+
+  /** On the first page of notes (ft_1_90): the way out, play or stop, the tempo's steps, whose notes stay up for the next one. */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = super.pianoTargets(), steps = [t('backing.slower'), t('backing.faster')], first = [t('backing.play'), t('backing.stop'), ...steps];
+    if (this.menuOpen) return all;
+    const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : 1);
+    return all.map((target) => (steps.includes(target.name) ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+  }
 
   protected override toolbarItems(): ToolbarItem[] {
     const { profiles } = contextOf(this);

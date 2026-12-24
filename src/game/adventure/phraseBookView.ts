@@ -173,6 +173,29 @@ export class PhraseBookView {
     if (pair) this.open(pair.pair);
   }
 
+  /** Whether a pair is being played now, its count not yet shown. */
+  get listening(): boolean {
+    return this.playing !== null && this.fact === null;
+  }
+
+  /** What can be pressed on the open pages, with its place in layout cells: the tunes and pairs as they stand, then the corners. */
+  places(): { name: string; rect: { x: number; y: number; width: number; height: number }; press: () => void; point: (on: boolean) => void }[] {
+    if (this.playing) return [];
+    const all = [...this.hits.map(({ pair, rect }) => ({ name: pair, rect, press: () => this.open(pair) })), ...this.turnHits.map(({ step, rect }) => ({ name: `page ${step}`, rect, press: () => this.turn(step) }))];
+    return all.map(({ name, rect, press }) => {
+      const from = this.cell(rect.x, rect.y), to = this.cell(rect.x + rect.w, rect.y + rect.h), size = { width: to.x - from.x, height: to.y - from.y };
+      return { name, rect: { ...from, ...size }, press, point: (on) => this.ringOn(on ? { ...from, ...size } : null) };
+    });
+  }
+
+  private ring: Phaser.GameObjects.Graphics | null = null;
+  /** The ring on the thing a note points at. */
+  private ringOn(at: { x: number; y: number; width: number; height: number } | null): void {
+    this.ring?.destroy();
+    this.ring = null;
+    if (at && !this.done) this.ring = this.add(this.scene.add.graphics().lineStyle(2, GOLD, 1).strokeRect(at.x, at.y, at.width, at.height).setName('bookRing'));
+  }
+
   /** Opens a pair to play, or a taught tune at the piano (a press on it; the tests call it directly). */
   open(pair: string): void {
     const tune = this.tunes.get(pair);

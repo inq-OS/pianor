@@ -38,6 +38,8 @@ export interface PianoPlay {
   /** Just before a thing chosen is pressed; `back` follows unless the press led elsewhere. */
   readonly pressing?: () => void;
   readonly back?: () => void;
+  /** The music goes on under the notes (a band that waits for nobody): only the keys are the notes'. */
+  readonly runs?: boolean;
 }
 
 /** What the navigation needs of the screen it stands on (`PixelScene`). */
@@ -111,10 +113,14 @@ export class PianoNavigator {
     const key = (e: KeyboardEvent) => { if (/^(Arrow|Enter$|Escape$|Tab$| $)/.test(e.key)) away(); };
     // let go, not pressed: the screen's own handlers keep a pressed key to themselves
     window.addEventListener('keyup', key, true);
+    // an overlay over this screen closed by a note: its notes come up again here
+    const resumed = () => { if (!this.stopped && !this.chosen && !this.screen.plays()) this.carried(); };
+    scene.events.on('resume', resumed);
     let here = true;
     scene.events.once('shutdown', () => {
       here = false;
       off();
+      scene.events.off('resume', resumed);
       scene.game.events.off('poststep', update);
       window.removeEventListener('pointerdown', pressed, true);
       window.removeEventListener('keyup', key, true);
@@ -124,8 +130,13 @@ export class PianoNavigator {
       this.close();
     });
     void context.profiles.curriculumOf?.(context.profiles.profile.id).then((curriculum) => { if (here) this.young = curriculum?.young; }).catch(() => undefined);
-    const carried = scene.registry.get(CARRY_KEY) as number | undefined;
-    if (carried !== undefined && performance.now() - carried < CARRY_MS && this.ends() && !screen.home()) this.state = navOpened(this.state, performance.now());
+    this.carried();
+  }
+
+  /** The notes are up from the start where a note led here (rule 7). */
+  private carried(): void {
+    const at = this.screen.scene.registry.get(CARRY_KEY) as number | undefined;
+    if (at !== undefined && performance.now() - at < CARRY_MS && this.ends() && !this.screen.home()) this.state = navOpened(this.state, performance.now());
   }
 
   /** Whether the notes are up, on which keys the things stand, and the page: for the tests. */
@@ -168,7 +179,7 @@ export class PianoNavigator {
     this.stopped = true;
     contextOf(this.screen.scene).keyboard.shut?.(true);
     play.held?.();
-    this.screen.scene.scene.pause();
+    if (!play.runs) this.screen.scene.scene.pause();
   }
 
   /** The screen runs again; `back`: and goes on with its play. */
@@ -176,7 +187,7 @@ export class PianoNavigator {
     if (!this.stopped) return;
     this.stopped = false;
     contextOf(this.screen.scene).keyboard.shut?.(false);
-    this.screen.scene.scene.resume();
+    if (this.screen.scene.sys.isPaused()) this.screen.scene.scene.resume();
     if (back) this.screen.plays()?.back?.();
   }
 
@@ -196,7 +207,9 @@ export class PianoNavigator {
       this.comeBack();
       if (this.stopped) return;
     }
-    if (!this.screen.menu()) return this.screen.plays()?.back?.();
+    // the play was left and its screen is still here: what comes after it has its notes up (rule 7)
+    const play = this.screen.plays();
+    if (play && !this.screen.menu()) return play.back?.();
     this.state = navOpened(this.state, performance.now());
     this.stop();
   }
@@ -314,6 +327,11 @@ export class PianoNavigator {
       else if (this.layer || this.lit) this.wipe();
       return;
     }
+    // a screen that plays never comes with its notes up, but one that is all choices does
+    if (this.state.open && !this.stopped && this.screen.plays()) {
+      if (this.screen.home()) this.close();
+      else this.stop();
+    }
     if (this.state.open) {
       // a play that waits goes on only when somebody is there
       if (!this.stopped && navIdle(this.state, now)) return this.close();
@@ -365,8 +383,8 @@ export class PianoNavigator {
   private drawNotes(ends: EndKeys): void {
     const { scene } = this.screen, { area, scale } = this.screen.view(), page = this.pages[this.state.page] ?? [], keys = pageKeys(ends, page.length);
     const layer = this.newLayer();
-    // over a play the notes to choose from stand out from the notes to read, and the screen reads as waiting
-    if (this.stopped) layer.add(scene.add.rectangle(area.x, area.y, area.w, area.h, PALETTE[C.duskDeep], VEIL).setOrigin(0));
+    // over a play the notes to choose from stand out from the notes to read, and the screen reads as waiting; a screen that is all choices needs neither
+    if (this.stopped && this.screen.home()) layer.add(scene.add.rectangle(area.x, area.y, area.w, area.h, PALETTE[C.duskDeep], VEIL).setOrigin(0));
     layer.add(this.tails = scene.add.graphics().setScale(1 / scale));
     const taken = [this.sign('low', { does: this.screen.home() ? 'away' : 'back' })];
     if (this.pages.length > 1) taken.push(this.sign('high', { does: 'next', page: this.state.page, pages: this.pages.length }));

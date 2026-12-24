@@ -74,7 +74,7 @@ export class PianoSetupScene extends PixelScene {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
-  /** The piano's keys answer the setup's own questions here (ft_1_90 rule 12). */
+  /** The piano's keys answer the setup's own questions here (ft_1_90 rule 13). */
   protected override pianoFree(): boolean {
     return false;
   }

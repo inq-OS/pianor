@@ -218,6 +218,11 @@ export class ExchangeView {
     else if (this.state.done) this.finish();
   }
 
+  /** The last line stands and waits for a press (`goOnByKey`). */
+  get atEnd(): boolean {
+    return this.state.done !== undefined && !this.showing;
+  }
+
   /** Esc or Back: the exchange ends here; what was played is kept. */
   leave(): void {
     // the bars of an answer left midway that were finished are practice too (AC29)

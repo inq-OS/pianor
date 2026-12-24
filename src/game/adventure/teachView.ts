@@ -131,6 +131,11 @@ export class TeachView {
     if (this.closing) this.onwards();
   }
 
+  /** The last line stands and waits for a press (`goOnByKey`). */
+  get atEnd(): boolean {
+    return this.closing;
+  }
+
   /** Esc: the teaching ends here, with nothing kept. */
   leave(): void {
     this.finish();

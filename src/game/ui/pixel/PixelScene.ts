@@ -1161,11 +1161,22 @@ export abstract class PixelScene extends Phaser.Scene {
     if (this.buttons.length > 0) this.navigatePiano();
   }
 
+  /** What is played here now; a scene that has a play over it only for a while says when. */
+  protected playedHere(): PianoPlay | null {
+    return this.pianoPlay;
+  }
+
+  /** Under a play that lies over the scene only the way out can be pressed: the corner's Back, by its note twice. */
+  protected pianoWayOut(): PianoTarget[] {
+    const { back } = this.toolbarButtons;
+    return back ? [{ name: back.labelText, rect: back.rect, twice: true, press: () => this.back(), point: (on) => { if (on) this.focusOn(back); else this.hideFocus(); } }] : [];
+  }
+
   private navigatePiano(): void {
     if (this.pianoNavigator) return;
     this.events.once('shutdown', () => { this.pianoNavigator = null; });
     this.pianoNavigator = new PianoNavigator({
-      scene: this, plays: () => this.pianoPlay, menu: () => this.menuOpen,
+      scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
       free: () => this.pianoFree(), targets: () => this.pianoTargets(), home: () => this.pianoHome(), back: () => this.pianoBack(),
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
@@ -1206,7 +1217,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
-   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 12).
+   * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 13).
    */
   protected pianoFree(): boolean {
     return this.keyboardNavigation || this.pianoPlay !== null;
@@ -1225,7 +1236,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** Whether the corner's Back does what the lowest key does. */
   protected pianoBackIsCorner(): boolean {
-    return !this.menuOpen && !this.pianoPlay;
+    return !this.menuOpen && !this.playedHere();
   }
 
   /** The row the signs of the piano's end keys stand on: over the strip, in the bottom corners. */
@@ -1235,7 +1246,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /** Whether the lowest key only puts the notes away (`PianoScreen.home`): in the room as it stands, and on a screen that plays, which goes on. */
   protected pianoHome(): boolean {
-    return this.pianoPlay !== null && !this.menuOpen;
+    return this.playedHere() !== null && !this.menuOpen;
   }
 
   /** The lowest key: back as Esc goes, or as the corner's Back on a screen that binds Esc itself. */

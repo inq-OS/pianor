@@ -26,7 +26,7 @@ import { PixelImage, PixelText, type PixelButton, type PixelButtonOptions, type 
 import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '../ui/pixel/swimMotion';
 import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
-import type { PianoTarget } from '../ui/piano/PianoNavigator';
+import type { PianoPlay, PianoTarget } from '../ui/piano/PianoNavigator';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
 import { GUST_MS, cloudCourses, daySky, lookMs } from '../ui/pixel/windMotion';
 import { blownAt, blownBox } from '../ui/pixel/sway';
@@ -78,6 +78,7 @@ import { bandKeeper, bandWith, danceKeeper, danceOf, persuasionOf, startBandAsk,
 import { BandView } from './bandView';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
+import { goOnByKey } from './goOnByKey';
 import { backpackOf, keptEntries, toolsCarried } from './backpack';
 import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
@@ -350,9 +351,19 @@ export class AdventureScene extends PixelScene {
     return this.visiting ? 'back' : 'map';
   }
 
-  /** A tug, a teaching, an exchange, the band's evening and the phrase book are played, and a script runs by itself: the keys are theirs (ft_1_90 rule 12). */
+  /** A script runs by itself, and a view that opens or pans is on its way: nothing is to be chosen (ft_1_90 rule 13). */
   protected override pianoFree(): boolean {
-    return !(this.tug || this.teach || this.exchange || this.evening || this.book || this.opening || this.panning || (this.scripted && !this.scripted.done) || isLeaving(this));
+    return !(this.opening || this.panning || (this.scripted && !this.scripted.done) || isLeaving(this));
+  }
+
+  /** A tug, a teaching, an exchange, the band's evening or a pair of the phrase book is played over the scene. */
+  protected override playedHere(): PianoPlay | null {
+    const { evening, book } = this, view = this.tug ?? this.teach ?? this.exchange;
+    // at the end any key goes on (`goOnByKey`)
+    if (view) return { when: () => !view.atEnd, held: () => view.hold(), back: () => view.goOn() };
+    // the band waits for nobody
+    if (evening) return { when: () => !evening.atEnd, runs: true };
+    return book?.listening ? {} : null;
   }
 
   /** Over the board of a talk's choices, off their words. */
@@ -363,6 +374,8 @@ export class AdventureScene extends PixelScene {
   /** While somebody talks, the talk's own choices; while a board asks, its choices alone. */
   protected override pianoTargets(): PianoTarget[] {
     if (this.talk) return this.talk.pianoTargets();
+    if (this.playedHere()) return this.pianoWayOut();
+    if (this.book) return this.book.places();
     const all = super.pianoTargets();
     if (this.menuOpen || !(this.wandererLine?.ask || this.helperAsking)) return all;
     const board = all.filter(({ name }) => this.boardWords.includes(name));
@@ -538,6 +551,7 @@ export class AdventureScene extends PixelScene {
       held: () => { this.exchange?.hold(); this.teach?.hold(); },
       back: () => { this.exchange?.goOn(); this.teach?.goOn(); },
     });
+    goOnByKey(this, () => this.tug ?? this.teach ?? this.exchange);
     super.create();
   }
 

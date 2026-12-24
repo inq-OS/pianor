@@ -141,6 +141,11 @@ export class LastWordView {
     else if (this.phase === 'whole' || this.phase === 'over') this.finish(false);
   }
 
+  /** The last line stands and waits for a press (`goOnByKey`). */
+  get atEnd(): boolean {
+    return this.phase === 'over';
+  }
+
   leave(): void {
     // once every line was played, leaving is no song left early
     this.finish(!(this.phase === 'whole' || this.phase === 'over' || (this.phase === 'next' && this.at === this.input.song.lines.length - 1)));

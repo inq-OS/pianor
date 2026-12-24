@@ -3,8 +3,8 @@ id: "ft_1_90"
 title: "Round the game from the piano's keys"
 scope: "The two lowest keys of the piano together put a note on a small staff over everything that can be pressed; playing the note chooses it, so the student goes round the room, the map, the scenes and the talks without touching the mouse, and reads a note at every step; in the end every action of the game"
 effort: "large"
-status: "slices 1 and 2 built: the room, the map, the scenes, talks and every menu screen, with key lights and signs; practice, the trainers, lessons and quests, which wait while the notes are up. Tugs, trades and the phrase book come next"
-completeness: 55
+status: "slices 1 to 3 built: the room, the map, the scenes, talks and every menu screen, with key lights and signs; practice, the trainers, lessons, quests, tugs, trades, the phrase book and backing tracks, which wait while the notes are up. The bubble, the settings bar and the piece book's pages come next"
+completeness: 65
 depends_on: ["ft_0_06", "ft_0_13", "ft_Y_06", "ft_1_89"]
 ---
 # ft_1_90: Round the game from the piano's keys
@@ -28,8 +28,9 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 9. **Key lights:** while the notes are up, all the keys that do something light alike. They tell where to play and never which thing a key is; that is read. They show only where the device lights keys (ft_Y_06 rule 8), need no switch of the student's since they give no answer away (as rule 11 there), and lie over what the screen lights itself, which shows again after them. `lights` 0 switches them off.
 10. **A young player** ([ft_1_61](ft_1_61-young-player.md)) sees the note as a bubble in its colour, with its letter, as their teacher set it.
 11. **On a screen that plays** (practice, the trainers, the lessons, the quests) the same call works, and the play stops under the notes as it does when Kiur points at the door ([ft_1_15](ft_1_15-kiur-at-the-door.md)): the picture is dimmed, no key is judged and no wait counts. The two calling keys are held back from the judge until it is clear that they call or play (a lone one at most 0.25 s; two that are held longer than 1.5 s are a resting hand; `CallHold`), and a calling key the piece asks for is music at once. In a rhythm bar that runs every key is a tap, so nothing is called until it is over. The lowest key goes on with the play, a chosen thing is pressed and the play goes on (after a step of the tempo the notes come up again, for the next one), and a menu opened by it carries notes too. Wait mode goes on where it stood, Tempo mode from the start of the pass. The way out takes its note twice in a row, the first time only showing it, since that note may be the piece's own. On practice the first page holds the way out, Listen, Start again and the tempo's steps. There is no sign of the calling keys while somebody reads, and the notes never go away by themselves.
-12. **Where it is still off** (`pianoFree()`): the piano's setup, a tug, a trade, a tune taught, the band's evening, the phrase book, the player's own backing tracks, and the summary screens that any key closes. No screen has code of its own for the notes: they read the buttons a `PixelScene` already has, and a screen that shows some alone (a talk) says which.
-13. **Which piano:** the two end keys come from the keyboard being played (`pianoEnds` of the context): 36 and 96 on the EZ-220, those found in its setup on any other ([ft_1_89](ft_1_89-any-piano-setup.md)). With the ends unknown, or the piano heard by a microphone, it is off.
+12. **Over a scene** a tug (also Kiur's in the room), a taught tune, a trade, a round and a pair of the phrase book are played, so rule 11 holds there: only the way out has a note, and the lowest key begins the same turn again. A line or a count that waits at their end goes on by any key of the piano, once it has stood 1.2 s (`KEY_GOES_ON_MS`), so the last note of the play skips nothing. The open phrase book is a screen to choose on: its tunes, its pairs and its page corners have notes, and the lowest key closes it. A band that waits for nobody (the band's evening, backing tracks) plays on under the notes, which only take the keys. The choice at a gate and the box of an ear session hear every key themselves, so the call is held back from them too; the choice comes with its notes up when a note led to it, and the lowest key puts it away. In the box the notes to train are ticked by their own keys, and the other things have notes.
+13. **Where it is still off** (`pianoFree()`): the piano's setup, a script that runs by itself, and the summary of a trainer, which any key closes. No screen has code of its own for the notes: they read the buttons a `PixelScene` already has, and a screen that shows some alone (a talk, the phrase book) says which.
+14. **Which piano:** the two end keys come from the keyboard being played (`pianoEnds` of the context): 36 and 96 on the EZ-220, those found in its setup on any other ([ft_1_89](ft_1_89-any-piano-setup.md)). With the ends unknown, or the piano heard by a microphone, it is off.
 
 ## Ways weighed
 
@@ -47,7 +48,7 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 |---|---|---|
 | 1 | The room, the map, the scenes, talks, menu screens (built) | large |
 | 2 | Practice, the trainers, lessons and quests: the same call; the judge hears nothing and the song waits while they are up (built) | large |
-| 3 | The same in tugs, trades and the phrase book, and in the summary screens | medium |
+| 3 | The same in tugs, trades and the phrase book, the band's evening, backing tracks and the choices that hear keys (built) | medium |
 | 4 | The right-click bubble and the settings bar; the pages of the piece book; the yes and no of the piano's setup by the same rule | medium |
 | 5 | The piece maker, the teacher's pages: numbers and lists | large |
 | 6 | Harder reading as the student grows: the bass staff, notes further out; the switch per player on the teacher's page; a thing's key lit after a wait for a young player | medium |
@@ -64,11 +65,13 @@ All numbers are `AX-3 provisional:` (`PIANO_NAV_RULES`, on Admin > System config
 - **ft_1_90.AC8** While the notes are up, the keys that do something are lit, and no others.
 - **ft_1_90.AC10** On a screen that plays, neither the call nor a choice is judged, the play waits, and a lone low key is still heard.
 - **ft_1_90.AC11** From practice and from a trainer the student switches a tool and leaves with the piano's keys alone.
+- **ft_1_90.AC12** A tug stops under the notes and goes on with the same turn, a line at its end goes on by any key but not by one pressed at once, and the phrase book is opened, used and closed by the piano.
+- **ft_1_90.AC13** The choice at a gate is made and put away by the piano, and the backing tracks' band plays on while things are chosen.
 - **ft_1_90.AC9** On a real EZ-220 with a beginner: are the two lowest keys found and pressed together with no help, and do nine lights at once show well? [human]
 
 ## TODO
 
-- TODO(R2): slice 3, tugs, trades and the phrase book.
+- TODO(R2): slice 4, the right-click bubble, the settings bar and the piece book's pages.
 - TODO(R2): a run on its own clock (a chord pair, a passage at first sight) does not stop its clock under the notes, and the trainers count that time in the time to the key; the shared pause of the waiting time (ft_1_61) is to be used here once it exists.
 - TODO(painter, R2): the look of the tags and of the two end keys' signs.
 - IDEA: a quick tap only points and a second one presses, if children press wrong things often.

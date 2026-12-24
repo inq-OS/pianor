@@ -98,6 +98,7 @@ export class TugView {
   /** The first turn was played (the standing shows from then on). */
   private started = false;
   private done = false;
+  private held = false;
   private readonly pickup: boolean;
   private readonly level: 1 | 2 | 3;
   private readonly mode: 'wait' | 'tempo';
@@ -214,6 +215,27 @@ export class TugView {
   /** A press on the screen: only the closing line takes it (a phrase is never skipped, AX-0). */
   press(): void {
     if (this.closing) this.onwards();
+  }
+
+  /** The last line stands and waits for a press (`goOnByKey`). */
+  get atEnd(): boolean {
+    return this.closing;
+  }
+
+  /** The notes of the piano's keys come up (ft_1_90 rule 12): the tug falls silent, the turn begun not counted. */
+  hold(): void {
+    if (this.done || this.closing || this.saying !== null) return;
+    this.held = true;
+    this.halt();
+    this.handlers.playing(false);
+  }
+
+  /** The student goes on: the same turn from its start. */
+  goOn(): void {
+    if (!this.held || this.done) return;
+    this.held = false;
+    if (this.state.outcome !== undefined) return this.next(AFTER_PHRASE_MS);
+    this.play();
   }
 
   /** Esc: the tug ends here; nothing is won or lost (`leaveTug`). */
