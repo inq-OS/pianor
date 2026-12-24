@@ -93,6 +93,8 @@ const STAY_KEY = 'pianoNavStays';
 const CARRY_KEY = 'pianoNavPressedAt';
 /** Registry key: how many times notes came up, so the staves take turns (`staffOf`). */
 const VISIT_KEY = 'pianoNavVisits';
+/** Registry key: what a player reads, as last read, for a screen whose notes are up before its own reading is done. */
+const RECORD_KEY = 'pianoNavRecord';
 
 /**
  * The piano's keys as the way round a screen (ft_1_90): the state machine is `core/navigation/pianoNavigation.ts`; this hears
@@ -126,8 +128,6 @@ export class PianoNavigator {
   /** When the sign of the calling keys shows, once the playing has paused. */
   private hintFrom = -Infinity;
   private young: YoungPlayer | undefined;
-  /** What the student reads, for the staves the notes stand on; null until it is read. */
-  private record: PracticeRecord | null = null;
   /** Which turn of the staves this is, and those it has: both stay as they are until the notes come up anew. */
   private visit = 0;
   private staves: readonly NavStaff[] | null = null;
@@ -168,29 +168,35 @@ export class PianoNavigator {
       this.close();
     });
     void context.profiles.curriculumOf?.(context.profiles.profile.id).then((curriculum) => { if (here) this.young = curriculum?.young; }).catch(() => undefined);
-    void context.profiles.practiceRecordOf?.().then((record) => { if (here) this.record = record; }).catch(() => undefined);
-    this.turn();
+    const player = context.profiles.profile.id;
+    void context.profiles.practiceRecordOf?.().then((record) => scene.registry.set(RECORD_KEY, { player, record })).catch(() => undefined);
     this.carried();
   }
 
   /** The notes come up anew: the next staff's turn. */
-  private turn(visit?: number): void {
+  private turn(): void {
     const { registry } = this.screen.scene;
-    this.visit = visit ?? ((registry.get(VISIT_KEY) as number | undefined) ?? -1) + 1;
+    this.visit = ((registry.get(VISIT_KEY) as number | undefined) ?? -1) + 1;
     this.staves = null;
     registry.set(VISIT_KEY, this.visit);
   }
 
   /** The staff the notes of the page shown stand on. */
   private staff(ends: EndKeys): NavStaff {
-    this.staves ??= navStaves(ends, contextOf(this.screen.scene).profiles.learnSettings?.pianoStaves, this.record);
+    if (!this.staves) {
+      const { profiles } = contextOf(this.screen.scene), known = this.screen.scene.registry.get(RECORD_KEY) as { player: string; record: PracticeRecord } | undefined;
+      this.staves = navStaves(ends, profiles.learnSettings?.pianoStaves, known?.player === profiles.profile.id ? known.record : null);
+    }
     return staffOf(this.staves, this.visit, this.state.page);
   }
 
   /** The notes are up from the start where a note led here (rule 7). */
   private carried(): void {
     const at = this.screen.scene.registry.get(CARRY_KEY) as number | undefined;
-    if (at !== undefined && performance.now() - at < CARRY_MS && this.ends() && !this.screen.home()) this.state = navOpened(this.state, performance.now());
+    if (at !== undefined && performance.now() - at < CARRY_MS && this.ends() && !this.screen.home()) {
+      this.turn();
+      this.state = navOpened(this.state, performance.now());
+    }
   }
 
   /** Whether the notes are up, on which keys the things stand, and the page: for the tests. */
@@ -300,7 +306,7 @@ export class PianoNavigator {
       this.point(null);
       this.carry();
       if (this.stopped) {
-        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: this.state.page, visit: this.visit, at: performance.now() });
+        if (target?.stays) this.screen.scene.registry.set(STAY_KEY, { page: this.state.page, visit: this.visit, staves: this.staves, at: performance.now() });
         this.state = navClosed(this.state);
         this.wipe();
         this.go(false);
@@ -330,13 +336,13 @@ export class PianoNavigator {
 
   /** The notes come up again on the page they were on, after a `stays` press. */
   private comeBack(): void {
-    const { registry } = this.screen.scene, stay = registry.get(STAY_KEY) as { page: number; visit: number; at: number } | undefined;
+    const { registry } = this.screen.scene, stay = registry.get(STAY_KEY) as { page: number; visit: number; staves: readonly NavStaff[] | null; at: number } | undefined;
     if (!stay || this.stopped || !this.screen.plays() || !this.usable()) return;
     registry.remove(STAY_KEY);
     if (performance.now() - stay.at > CARRY_MS) return;
     this.state = { ...navOpened(this.state, performance.now()), page: stay.page };
     // one step after another by the same key
-    this.turn(stay.visit);
+    ({ visit: this.visit, staves: this.staves } = stay);
     this.stop();
   }
 
@@ -411,7 +417,7 @@ export class PianoNavigator {
     const now = performance.now(), ends = this.ends();
     if (!ends || !this.usable()) {
       // the piano whose keys were known is gone: nothing could put the notes away any more
-      if (this.stopped) this.close();
+      if (this.stopped || (!ends && this.state.open)) this.close();
       else if (this.layer || this.lit) this.wipe();
       return;
     }
@@ -440,7 +446,10 @@ export class PianoNavigator {
   }
 
   private standForAnswer(): void {
-    if (this.screen.asking() !== null && !this.state.open && this.usable()) this.state = navOpened(this.state, performance.now());
+    if (this.screen.asking() !== null && !this.state.open && this.usable()) {
+      this.turn();
+      this.state = navOpened(this.state, performance.now());
+    }
   }
 
   private wipe(): void {

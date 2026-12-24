@@ -31,7 +31,7 @@ const setPiano = async (page: Page, ...presses: string[]) => {
     expect(await sceneTexts(page, 'teacherLearnHelp')).toContain('Choose by playing a note');
   }).toPass();
   // what the numbers mean has room on the page
-  expect((await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ')).toContain('4: also low bass');
+  expect((await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ')).toContain('4: + low bass');
   for (const label of presses) await press(page, label);
   await shot(page, `61-learn-help-${presses.join('-')}`);
   await press(page, 'Save');
@@ -42,6 +42,11 @@ const room = async (page: Page) => {
   await waitForScene(page, 'profile');
   await letGameRun(page, 3, 50);
 };
+/** The student reads four notes of the bass staff well, by the note trainer's record. */
+const readsBass = (page: Page) => page.evaluate(async () => {
+  const { profiles } = window.__game.registry.get('context');
+  await profiles.keepAnswers([48, 50, 52, 53].flatMap((midi) => Array.from({ length: 6 }, () => ({ item: `note:${midi}`, firstTry: true, latencyMs: 1200 }))), false);
+});
 const keys = async (page: Page) => Object.keys((await nav(page, 'profile')).on).map(Number);
 /** The staves met in the room, a call after a call: the lowest key of each first page. */
 const met = async (page: Page, calls: number, name = '') => {
@@ -74,14 +79,54 @@ test('ft_1_90.AC19 the bass staff joins once the student reads its notes, and no
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   await profile(page);
   expect(await met(page, 2)).toEqual([60, 60]);
-  await page.evaluate(async () => {
-    const { profiles } = window.__game.registry.get('context');
-    const answers = [48, 50, 52, 53].flatMap((midi) => Array.from({ length: 6 }, () => ({ item: `note:${midi}`, firstTry: true, latencyMs: 1200 })));
-    await profiles.keepAnswers(answers, false);
-  });
+  await readsBass(page);
   await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('profile'); });
   await letGameRun(page, 5, 50);
   expect(await met(page, 2)).toEqual([48, 60]);
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC19 the staves the student reads turn on the screens a note leads to as well', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await profile(page);
+  await readsBass(page);
+  await room(page);
+  const lowest = async (scene: string) => {
+    await expect.poll(async () => Object.keys((await nav(page, scene)).on).length).toBeGreaterThan(0);
+    return Number(Object.keys((await nav(page, scene)).on)[0]);
+  };
+  await call(page, 'profile');
+  const inRoom = await lowest('profile');
+  // the door stands on the first page, so no turn of the page moves the staff
+  await choose(page, 'profile', /^Door$/);
+  await waitForScene(page, 'keriMap');
+  expect([inRoom, await lowest('keriMap')].sort()).toEqual([48, 60]);
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC19 a step of the tempo pressed again and again keeps its key on the bass staff', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await profile(page);
+  await readsBass(page);
+  await page.evaluate(() => { window.__game.scene.stop('profile'); window.__game.scene.start('practice', { chartId: 'little-steps' }); });
+  await waitForScene(page, 'practice');
+  await letGameRun(page, 5, 50);
+  const slower = async () => Number(Object.entries((await nav(page, 'practice')).on).find(([, name]) => name === '-')?.[0] ?? 0);
+  // the staff that is not the first one
+  for (let i = 0; i < 2; i++) {
+    await call(page, 'practice');
+    await expect.poll(slower).toBeGreaterThan(0);
+    if ((await slower()) < 60) break;
+    await key(page, LOW);
+    await expect.poll(async () => (await nav(page, 'practice')).open).toBe(false);
+  }
+  const at = await slower();
+  expect(at).toBeLessThan(60);
+  for (let i = 0; i < 2; i++) {
+    await key(page, at);
+    await expect.poll(async () => (await nav(page, 'practice')).open).toBe(true);
+    await expect.poll(slower).toBe(at);
+  }
   expectNoErrors(errors);
 });
 

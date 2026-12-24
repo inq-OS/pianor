@@ -41,8 +41,8 @@ describe('the staves of the piano navigation', () => {
     expect(navStaves(EZ, undefined, record([72, 74, 76, 77]))).toEqual([MIDDLE, HIGH]);
   });
 
-  it('ft_1_90.AC19 misses of long ago do not count once the last days are right', () => {
-    const items = Object.fromEntries([48, 50, 52, 53].map((m) => [`note:${m}`, { days: { '2000-01-01': [20, 18] as const, '2000-01-02': [12, 0] as const }, times: [['2000-01-02', 900] as const], lates: [] }]));
+  it('ft_1_90.AC19 misses and slow answers of long ago do not count once the last days are right', () => {
+    const items = Object.fromEntries([48, 50, 52, 53].map((m) => [`note:${m}`, { days: { '2000-01-01': [20, 18] as const, '2000-01-02': [12, 0] as const }, times: [...Array.from({ length: 5 }, () => ['2000-01-01', 9000] as const), ['2000-01-02', 900] as const], lates: [] }]));
     expect(staffRead({ drill: [], items }, BASS)).toBe(true);
   });
 

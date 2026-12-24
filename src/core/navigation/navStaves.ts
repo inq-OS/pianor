@@ -36,13 +36,14 @@ function noteRead(record: PracticeRecord, midi: number): boolean {
   return [`note:${midi}`, reachItem(midi)].some((item) => {
     const stat = record.items[item];
     if (!stat) return false;
-    let asked = 0, missed = 0;
+    let asked = 0, missed = 0, since = '';
     for (const day of Object.keys(stat.days).sort().reverse()) {
       if (asked >= PIANO_NAV_RULES.growAsks) break;
       asked += stat.days[day]![0];
       missed += stat.days[day]![1];
+      since = day;
     }
-    const ms = median(stat.times.map(([, time]) => time));
+    const ms = median(stat.times.flatMap(([day, time]) => (day >= since ? [time] : [])));
     return asked >= PIANO_NAV_RULES.growAsks && missed <= asked * PIANO_NAV_RULES.growMissed && ms !== null && ms <= PIANO_NAV_RULES.growMs;
   });
 }
