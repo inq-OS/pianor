@@ -125,9 +125,9 @@ export class ColourRowScene extends PixelScene {
   }
 
   /** The dot Kiur stands on and whether he is hopping, for the tests; null while he is not shown. */
-  get kiurShown(): { dot: number; hopping: boolean; pointsAt: number | null; points: readonly number[] } | null {
+  get kiurShown(): { dot: number; hopping: boolean; pointsAt: number | null; points: readonly number[]; wing: 'left' | 'right' | null } | null {
     const dot = this.kiur?.dot ?? null;
-    return dot === null ? null : { dot, hopping: this.kiur!.hopping, pointsAt: this.kiur!.pointsAt[0] ?? null, points: this.kiur!.pointsAt };
+    return dot === null ? null : { dot, hopping: this.kiur!.hopping, pointsAt: this.kiur!.pointsAt[0] ?? null, points: this.kiur!.pointsAt, wing: this.kiur!.wing };
   }
 
   /** A wrong key is shown crossed out over the awaited dot, for the tests. */

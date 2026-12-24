@@ -593,6 +593,8 @@ test.describe('young player (ft_1_61)', () => {
     await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[1]!.midi));
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.hopping ?? true)).toBe(false);
+    // his wing goes out to the key's side
+    expect(await rowView(page, (v) => v.kiurShown?.wing ?? null)).toMatch(/left|right/);
     await page.screenshot({ path: 'test-results/colour-row-kiur-points.png' });
     // the keys hidden: he points at nothing
     await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));

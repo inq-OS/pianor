@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { KeyPointer } from '../../../core/layout/colourRow';
 import { PixelImage } from '../pixel/PixelObjects';
+import { KIUR_POINTING } from '../pixel/kiur/kiurFrames';
 import { MASCOT, type MascotFrame } from '../pixel/sprites';
 
 /** A hop from one bubble to the next: how long it takes (ms) and how high it goes, in bubble radii. */
@@ -38,12 +39,14 @@ export class KiurHopper {
 
   /**
    * Point at the keys asked for, two for a pair, each along its `pointer` (layout's `keyPointer`), in its bubble's `colour` edged
-   * with `ink` so it reads on any sky. AX-3 provisional: a dashed line and an arrowhead; TODO(painter, R2) in ft_1_61.
+   * with `ink` so it reads on any sky, his wing held out to the first key's side. AX-3 provisional: a dashed line and an arrowhead.
    */
   pointAt(targets: readonly { readonly key: number; readonly pointer: KeyPointer; readonly colour: number }[], ink: number): void {
     const drawn = JSON.stringify(targets.map(({ key, pointer, colour }) => [key, pointer.dashes.length, pointer.head.map(Math.round), colour]));
     if (this.pointed?.drawn === drawn) return;
     this.pointed = { keys: targets.map(({ key }) => key), drawn };
+    const [first] = targets;
+    if (first) this.rest(first.pointer.head[0] < this.image.x + this.image.displayWidth / 2 ? 'left' : 'right');
     const g = this.pointer.clear();
     for (const { pointer, colour } of targets) {
       for (const [width, tint] of [[pointer.width + 4, ink], [pointer.width, colour]] as const) {
@@ -61,6 +64,23 @@ export class KiurHopper {
     if (this.pointed === null) return;
     this.pointed = null;
     this.pointer.clear();
+    this.rest(null);
+  }
+
+  /** Which side his wing points to, for the tests; null while he only stands. */
+  get wing(): 'left' | 'right' | null {
+    return this.resting;
+  }
+  private resting: 'left' | 'right' | null = null;
+
+  /** How he stands between two moods: his wing out to the side he points to, or idle. */
+  private rest(side: 'left' | 'right' | null): void {
+    this.resting = side;
+    if (!this.moodTimer) this.showRest();
+  }
+
+  private showRest(): void {
+    this.image.setBitmap(this.resting ? KIUR_POINTING[this.resting] : MASCOT.idle);
   }
 
   /** The dot he stands on, for the tests; null while hidden. */
@@ -109,11 +129,14 @@ export class KiurHopper {
     });
   }
 
-  /** A face for `forMs`, then the idle one again (a cheer at a tune's end, a "hmm" at a wrong key). */
+  /** A face for `forMs`, then how he stood again (a cheer at a tune's end, a "hmm" at a wrong key). */
   setMood(frame: MascotFrame, forMs: number): void {
     this.moodTimer?.remove();
     this.image.setBitmap(MASCOT[frame]);
-    this.moodTimer = this.scene.time.delayedCall(forMs, () => this.image.setBitmap(MASCOT.idle));
+    this.moodTimer = this.scene.time.delayedCall(forMs, () => {
+      this.moodTimer = null;
+      this.showRest();
+    });
   }
 
   hide(): void {

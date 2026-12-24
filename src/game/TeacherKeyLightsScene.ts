@@ -26,6 +26,8 @@ export interface TeacherKeyLightsData {
 /** A step button, a wider word button, and the room between two (an inked box each, d130). */
 const STEP = { w: 26, gap: 3 } as const;
 const WORD = 30;
+/** As many characters as have room for their names on one line. */
+const ONE_LINE = 3;
 
 /** The characters a teaching run can belong to (never the teacher herself), with their names. */
 function characters(): { id: string; name: string }[] {
@@ -149,8 +151,11 @@ export class TeacherKeyLightsScene extends TeacherPage {
     };
     // the characters and the level only narrow an offer: greyed, and their buttons off, while nothing is offered
     const narrows = (line: KeyLightsLine) => line === 'characters' || line === 'level';
+    // the characters' names stand on two lines once one is too short for them
+    const castLines = cast.length > ONE_LINE ? 2 : 1;
+    const lineAt = (row: number) => first + (row + (row > KEY_LIGHTS_LINES.indexOf('characters') ? castLines - 1 : 0)) * REGISTER.row;
     KEY_LIGHTS_LINES.forEach((line, row) => {
-      const y = first + row * REGISTER.row;
+      const y = lineAt(row);
       const shown = clipToWidth(valueOf[line], left.w - 30, (v) => this.textWidth(v));
       this.label(left.x + left.w - this.textWidth(shown), y, shown, narrows(line) && !allowed ? C.dim : C.ink);
       // one line a setting: a name too long beside its value is cut, never wrapped onto the next line
@@ -167,7 +172,10 @@ export class TeacherKeyLightsScene extends TeacherPage {
         { label: t('teacher.keys.yes'), chosen: allowed, onClick: () => { if (!allowed) this.change(toggleAllow(draft)); } },
         { label: t('teacher.keys.no'), chosen: !allowed, onClick: () => { if (allowed) this.change(toggleAllow(draft)); } },
       ]);
-      if (line === 'characters') this.choiceBoxes(right, x, y, cast.map((c) => ({ label: c.name, chosen: chosen.includes(c.id), onClick: () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))) })), !allowed);
+      if (line === 'characters') {
+        const each = Math.ceil(cast.length / castLines);
+        for (let at = 0; at < castLines; at++) this.choiceBoxes(right, x, y + at * REGISTER.row, cast.slice(at * each, (at + 1) * each).map((c) => ({ label: c.name, chosen: chosen.includes(c.id), onClick: () => this.change(toggleCharacter(draft, c.id, cast.map((m) => m.id))) })), !allowed);
+      }
       if (line === 'level') {
         box('-1', () => this.change(stepMaxLevel(draft, -1, this.level)), STEP.w, !allowed || policy.maxLevel === 1);
         box('+1', () => this.change(stepMaxLevel(draft, 1, this.level)), STEP.w, !allowed || policy.maxLevel === undefined);
@@ -181,7 +189,7 @@ export class TeacherKeyLightsScene extends TeacherPage {
       if (line === 'pieces') box(t('teacher.keys.set'), () => { this.picking = 0; this.redraw(); }, WORD);
     });
     // under the settings: the player decides (left), and pieces she picks are free (right); what is not saved is on the bar
-    const notes = first + KEY_LIGHTS_LINES.length * REGISTER.row;
+    const notes = lineAt(KEY_LIGHTS_LINES.length);
     const last = this.ruleToFoot(book, first);
     this.ruledText(right, notes, t('teacher.keys.noteWhere'), C.umberDark);
     if (this.status) this.drawStatus(book, last);
