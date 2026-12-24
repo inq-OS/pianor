@@ -2848,10 +2848,10 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The "?" where the answer goes, after the last note on the staff, on a layer over the staff: a pale box the height of the
-   * staff with a big "?", red after a wrong key. `left` is the staff's left edge in the main area. Returns what a screen adds
+   * staff with a big "?", red after a wrong key; close by that note when it is of the same chord (`begun`). `left` is the staff's left edge in the main area. Returns what a screen adds
    * to it (Learn's breathing and clean run), or null when the staff has no notes.
    */
-  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1): AnswerSlot | null {
+  protected drawAnswerSlot(layout: StaffLayout, top: number, left: number, wrong: boolean, waiting = 1, begun = false): AnswerSlot | null {
     const last = layout.notes.at(-1);
     if (!last) return null;
     const layer = this.overStaff();
@@ -2859,7 +2859,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const S = layout.staffSpace * k;
     const lines = layout.staffLines.map((l) => (l.y + top - this.mainTop) * k);
     const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
-    const x = Math.round((last.x + left) * k + 3 * S), w = Math.round(2.4 * S);
+    const x = Math.round((last.x + left) * k + (begun ? 1 : 3) * S), w = Math.round(2.4 * S);
     const g = this.add.graphics();
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);

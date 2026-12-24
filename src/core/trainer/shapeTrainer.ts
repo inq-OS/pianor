@@ -10,6 +10,8 @@ import { spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { KeyMode } from '../editor/key.ts';
 import { WaitMode } from '../judge/wait.ts';
+import type { PlayMode } from '../judge/types.ts';
+import { onPianoKeys } from '../piano/standIn.ts';
 import type { NoteEvent, PlayState, WrongReason } from '../judge/types.ts';
 import { scaleSpellings } from './scaleChart.ts';
 import { flatExercisePay, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay.ts';
@@ -125,7 +127,7 @@ export type ShapePress =
 
 /** One round of a shape: Wait mode with three lives. The same chart, the same round. */
 export class ShapeRound {
-  private readonly wait: WaitMode;
+  private readonly wait: PlayMode;
   private lives = SHAPE_LIVES;
   private xp = 0;
   private right = 0;
@@ -136,7 +138,7 @@ export class ShapeRound {
 
   /** `item` names the shape (`shape:...`): the round is one answer of it, paid by `pay` when settled (ft_0_10 reward signals). */
   constructor(readonly chart: Chart, private readonly item = 'shape', private readonly pay: ExercisePay = flatExercisePay) {
-    this.wait = new WaitMode(chart);
+    this.wait = onPianoKeys(chart, new WaitMode(chart));
     this.score = payScore(chart);
   }
 

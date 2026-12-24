@@ -3,10 +3,10 @@
  * with what they know, and never far ahead of it nor behind. A question is answered only where the three theories of memory
  * agree. Pure and seeded.
  */
-import { PPQ } from '../chart';
+import { PPQ, pulseTicks } from '../chart';
 import { itemOfThing, type Ladder } from '../concepts';
 import { mulberry32 } from '../random';
-import { askedLevels, levelToAsk, placesFor, placesOf, RHYTHM_TRAINER, RhythmRound, thingsAt, type RhythmBar } from '../rhythm';
+import { askedLevels, bpmOf, levelToAsk, placesFor, placesOf, RHYTHM_TRAINER, RhythmRound, thingsAt, type RhythmBar } from '../rhythm';
 import { emptyRecord, keepAnswers } from '../trainer/practiceRecord';
 import { Learner, type LearnerNumbers } from './learner';
 import { tap, type Tapping } from './rhythmTaps';
@@ -57,14 +57,14 @@ const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0
  * and every tap strays as far as the learner is unsteady in its values. In `hear` the ear tells the lengths.
  */
 function tappingOf(round: RhythmRound, learner: Learner, day: number, random: () => number): Tapping {
-  const { chart, step } = round.run.question, { sounds, rests } = placesOf(chart), beatMs = 60_000 / chart.tempoMap[0]!.bpm;
+  const { chart, step } = round.run.question, { sounds, rests } = placesOf(chart), beat = pulseTicks(chart.meterMap[0]!), beatMs = 60_000 / bpmOf(chart);
   const knows = (items: readonly string[]) => random() < learner.player(items, day).rightShare;
   const ways = sounds.map(({ items, from, to }) => {
     const stray = (random() * 2 - 1) * learner.player(items, day).spreadMs, known = step === 'hear' || knows(items);
-    const short = !known && to - from > PPQ && random() < 0.5;
-    return { late: known || short ? stray : stray + (random() < 0.5 ? -1 : 1) * beatMs / 2, held: short ? PPQ / (to - from) : 0.9 };
+    const short = !known && to - from > beat && random() < 0.5;
+    return { late: known || short ? stray : stray + (random() < 0.5 ? -1 : 1) * beatMs / 2, held: short ? beat / (to - from) : 0.9 };
   });
-  const struck = rests.filter(({ items, from, to }) => to - from >= PPQ && step !== 'hear' && !knows(items));
+  const struck = rests.filter(({ items, from, to }) => to - from >= beat && step !== 'hear' && !knows(items));
   return { late: (i) => ways[i]!.late, held: (i) => ways[i]!.held, extra: struck.map((rest) => rest.from / PPQ) };
 }
 
@@ -75,11 +75,11 @@ export function trialRhythm(bars: readonly RhythmBar[], ladder: Ladder, options:
   const places = { RH: placesFor('RH', () => false), LH: placesFor('LH', () => false) };
   const live = (learner: Learner, born: number) => {
     const random = mulberry32(born * 104_729 + 7);
-    let record = emptyRecord();
+    let record = emptyRecord(), last = 0;
     return Array.from({ length: days }, (_, day) => {
       let asked = 0, of = 0, right = 0, counted = 0;
       for (let r = 0; r < rounds; r++) {
-        const level = levelToAsk(bars, ladder, record, 0), round = new RhythmRound(bars, { level, hands: 'RH', bpm: RHYTHM_TRAINER.bpm, seed: `${born}/${day}/${r}`, places });
+        const level = last = levelToAsk(bars, ladder, record, 0, last), round = new RhythmRound(bars, { level, hands: 'RH', bpm: RHYTHM_TRAINER.bpm, seed: `${born}/${day}/${r}`, places });
         asked = levels.indexOf(level) + 1;
         while (!round.over) {
           const { run, returned } = round, met = placesOf(run.question.chart);
