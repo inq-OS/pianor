@@ -55,48 +55,42 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
     await waitForScene(page, 'teacherYoung');
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Young player', 'Starts at', 'For a child who plays before reading notes.']));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Young player', 'For a child who plays before reading notes.']));
     const press = async (label: string) => clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', label));
-    /** The `nth` button with this label: the colours per tune and the wait each have a - and a +. */
-    const nthButton = (label: string, nth: number) => page.evaluate(([l, n]) => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[])
-      .flatMap((b, i) => (b.options.label === l ? [i] : []))[n] ?? -1, [label, nth] as const);
+    /** The `nth` button with this label from the page's top. */
     const pressNth = async (label: string, nth: number) => {
+      const at = () => page.evaluate(([l, n]) => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[])
+        .flatMap((b, i) => (b.options.label === l ? [i] : []))[n] ?? -1, [label, nth] as const);
       // the page is drawn again after each press: wait for the button to be back
-      await expect.poll(() => nthButton(label, nth)).toBeGreaterThan(-1);
-      await clickButton(page, 'teacherYoung', await nthButton(label, nth));
+      await expect.poll(at).toBeGreaterThan(-1);
+      await clickButton(page, 'teacherYoung', await at());
     };
-    /** Pages on until a line shows (the page is cut into pages where it is too short for every line). */
-    const nextUntil = async (line: string) => {
-      for (let i = 0; i < 4 && !(await sceneTexts(page, 'teacherYoung')).includes(line); i++) {
-        await press('Next');
-        await page.waitForTimeout(100);
-      }
-    };
+    const shows = (...lines: string[]) => expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(lines));
+    // ft_1_61.AC18 one question until the player is young
+    expect(await sceneTexts(page, 'teacherYoung')).not.toContain('Starts at');
     await press('Yes');
+    // ft_1_61.AC18 the first page: what every grown-up sets, how far the student is and the stickers
+    await shows('Starts at', 'Colors', 'Letters in notes', 'Key light after', 'Songs on the big staff', 'none of 11 yet', 'Key stickers');
     // ft_1_61.AC8 the stage, the colour set, the letters, the holds and the colours per tune are each the teacher's
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Starts at', 'Colors', 'Colored notes', 'Tinted lines and spaces', 'Letters in notes']));
     await press('Row');
+    await shows('Songs on the row');
     await press('Color-blind');
-    // the No of the letters (the young line's No is first, the coloured staff's second), then no tint; the letters' first, as
-    // the page's lines can move once something is not saved
-    await pressNth('No', 2);
-    await press('None');
-    // the last colour lines on the next page where the page is too short for all of them
-    await nextUntil('Colors per tune');
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Hold to fill', 'Colors per tune', '3']));
+    // the letters' No, under the young line's
+    await pressNth('No', 1);
+    await press('+');
+    await shows('8 s');
+    await page.screenshot({ path: 'test-results/teacher-young-main.png' });
+    // the notes' and songs' helps on the second page
+    await press('Next');
+    await shows('Notes and songs', 'Hold to fill', 'Colors per tune', '3');
     await press('-');
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('2');
-    await page.screenshot({ path: 'test-results/teacher-young-colours.png' });
-    // the key light's lines on the next page where the page is too short for all of them
-    // the wait's + (the last + where it shows with the colours per tune)
-    await nextUntil('Key light after');
-    await pressNth('+', (await page.evaluate(() => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[]).filter((b) => b.options.label === '+').length)) - 1);
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('8 s');
-    await nextUntil('Wait grows');
-    // ft_1_61.AC6 each help is a switch: the ring off
-    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Wait grows', 'Ring while waiting', 'Lamps and keepsake']));
-    // the wait growing's No, then the ring's
-    await pressNth('No', (await page.evaluate(() => (window.__game.scene.getScene('teacherYoung').buttons as { options: { label: string } }[]).filter((b) => b.options.label === 'No').length)) - 2);
+    await shows('2');
+    // the staff's and the light's on the third; ft_1_61.AC6 each help is a switch: the ring off
+    await press('Next');
+    await shows('Staff and light', 'Colored notes', 'Tinted lines and spaces', 'Wait grows', 'Ring while waiting', 'Lamps and keepsake');
+    await press('None');
+    // the coloured notes' No, the growing wait's, then the ring's
+    await pressNth('No', 2);
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved yet');
     expect((await curriculum(page))?.young).toBeUndefined();
     await page.screenshot({ path: 'test-results/teacher-young.png' });
@@ -107,7 +101,7 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('✓ Saved');
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.keyLights.enabled)).toBe(true);
     // Back with something not saved says so first
-    await press('No');
+    await press('All');
     await clickToolbar(page, 'back');
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain('Not saved. Back again leaves without saving.');
     expect(await sceneTexts(page, 'teacherYoung')).not.toContain('✓ Saved');
@@ -115,6 +109,36 @@ test.describe('young player (ft_1_61)', () => {
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacher');
     expect((await curriculum(page))?.young).toEqual(saved);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_61.AC18 ft_1_61.AC19 the teacher sees the songs played and prints the key stickers in the colours chosen', async ({ page }) => {
+    const errors = await openGame(page);
+    await makeYoung(page, 5, { stage: 'row' });
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      await profiles.keepYoungSong('hot-cross-buns', 'clean');
+      await profiles.keepYoungSong('rain-rain', 'played');
+      await profiles.keepYoungSong('rain-rain/staff', 'played');
+    });
+    await openTeacher(page);
+    await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
+    await waitForScene(page, 'teacherYoung');
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the row', '2 of 11, 1 all right']));
+    // the big staff's songs beside its stage
+    await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Big staff'));
+    await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Songs on the big staff', '1 of 11, 0 all right']));
+    await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Color-blind'));
+    const opened = page.waitForEvent('popup');
+    await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Print'));
+    const sheet = await opened;
+    await expect(sheet.getByRole('heading', { name: 'Key stickers' })).toBeVisible();
+    await expect(sheet.locator('.sticker')).toHaveCount(36);
+    // the colour-blind C, though the choice is not saved yet
+    await expect(sheet.locator('.sticker polygon').first()).toHaveAttribute('fill', '#d55e00');
+    await sheet.screenshot({ path: 'test-results/key-stickers.png' });
+    await sheet.close();
     expectNoErrors(errors);
   });
 
@@ -322,7 +346,7 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => rowView(page, (v) => v.tune?.dots.length ?? 0)).toBeGreaterThanOrEqual(4);
     const tune = (await rowView(page, (v) => v.tune))!;
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.dot ?? null)).toBe(0);
-    expect(await rowView(page, (v) => (v.rowView as { look: { arrow: boolean } }).look.arrow)).toBe(false);
+    expect(await rowView(page, (v) => v.rowView!.look.arrow)).toBe(false);
     // the first dot played: he hops on to the second
     await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.dot ?? null)).toBe(1);
@@ -342,7 +366,7 @@ test.describe('young player (ft_1_61)', () => {
       await profiles.saveCurriculum(profiles.profile.id, { ...(now ?? { base: 85, pieces: [], calendar: [] }), young: { lightAfterS: 5, stage: 'row', kiur: false } });
       (window.__game.scene.getScene('colourRow') as unknown as { scene: { restart(): void } }).scene.restart();
     });
-    await expect.poll(() => rowView(page, (v) => (v.rowView as { look: { arrow: boolean } } | null)?.look.arrow ?? null)).toBe(true);
+    await expect.poll(() => rowView(page, (v) => v.rowView?.look.arrow ?? null)).toBe(true);
     expect(await rowView(page, (v) => v.kiurShown)).toBeNull();
     expectNoErrors(errors);
   });
@@ -443,6 +467,29 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_61.AC17 a student on the big staff learns the shelf\'s songs as bubbles at their height, marked apart from the row\'s', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await makeYoung(page, 5, { stage: 'steps', hear: false });
+    await page.evaluate(() => window.__game.registry.get('context').profiles.keepYoungSong('hot-cross-buns', 'clean'));
+    await openFromStand(page, 'Colors in a row');
+    await waitForScene(page, 'colourShelf');
+    // the row's mark does not count here
+    await expect.poll(() => shelf(page, (v) => v.shown.cards.map((c) => c.mark))).toEqual([null, null, null, null, null, null]);
+    await openFromShelf(page, 'hot-cross-buns');
+    // E, D, C, each lower on the staff than the one before
+    const [e, d, c] = await rowView(page, (v) => v.rowView!.layout.dots.map((dot) => dot.y));
+    expect(e!).toBeLessThan(d!);
+    expect(d!).toBeLessThan(c!);
+    await expect.poll(() => rowView(page, (v) => v.turn?.phase)).toBe('play');
+    await playWithVirtualPiano(page, [64]);
+    await expect.poll(() => rowView(page, (v) => v.shown.fills[0])).toBe(1);
+    await page.screenshot({ path: 'test-results/big-staff-song.png' });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_61.AC15 and AC16 from the piano alone: a card lifted, opened, a song learned phrase by phrase in turns, heard whole, and its card marked', async ({ page }) => {
     test.slow();
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
@@ -516,7 +563,7 @@ type RowView = {
   shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[] };
   wrongShown: boolean;
   kiurShown: { dot: number; hopping: boolean; pointsAt: number | null } | null;
-  rowView: unknown;
+  rowView: { layout: { dots: { y: number }[] }; look: { arrow: boolean } } | null;
   turn: { phase: string; phrase: number; beads: string[] } | null;
 };
 const rowView = <T>(page: Page, read: (v: RowView) => T) =>

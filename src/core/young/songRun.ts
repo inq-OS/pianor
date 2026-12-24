@@ -77,3 +77,9 @@ export const betterMark = (a: SongMark | undefined, b: SongMark): SongMark => (a
 
 /** What a song's mark is kept under (`youngSongs`): on the big staff (rule 14) it is learned anew, so it keeps a mark of its own. */
 export const songKey = (id: string, onStaff: boolean): string => (onStaff ? `${id}/staff` : id);
+
+/** How many of the songs the student has played to their end, and how many of those with every phrase right at first try, on the row or on the big staff. */
+export function songCounts(ids: readonly string[], marks: Readonly<Record<string, SongMark>>, onStaff: boolean): { played: number; clean: number; of: number } {
+  const found = ids.map((id) => marks[songKey(id, onStaff)]);
+  return { played: found.filter(Boolean).length, clean: found.filter((m) => m === 'clean').length, of: ids.length };
+}
