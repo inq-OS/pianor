@@ -68,6 +68,14 @@ export function roundRow(now: RhythmStep | null, boxes: readonly RhythmBox[]): S
   return { width: BOXES_FROM + boxes.length * (BOX.w + BOX.gap) + 4, height: FRAME.h, parts };
 }
 
+/** The click over a measure: a metronome, struck out where it falls silent and the student keeps the beat alone. */
+export function clickSign(clicks: boolean): SharpIcon {
+  const ink = clicks ? C.umberDark : C.buffDark;
+  const parts: SharpPart[] = [loop([pt(4.4, 1), pt(7.6, 1), pt(10, 11), pt(2, 11)], 0.8, ink), line([pt(2.8, 8), pt(9.2, 8)], 0.6, ink, 'butt'), line([pt(6, 8), pt(8.8, 2.4)], 0.8, ink)];
+  if (!clicks) parts.push(line([pt(1, 1.5), pt(11, 11)], 1.4, C.red));
+  return { width: 12, height: 12, parts };
+}
+
 /** What stands before a lane: the loudspeaker (the game's) or keys (the student's); bright while it is that one's turn. */
 export function laneSign(who: 'game' | 'student', turn: boolean): SharpIcon {
   const ink = turn ? C.umberDark : C.buffDark;

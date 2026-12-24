@@ -2,7 +2,7 @@ import { dotInSong, phraseNotes, wholeSong, type YoungSong } from '../../core/yo
 import { goOn, heardPhrase, hearAgain, phrasePlayed, skipPhrase, SONG_RULES, startSong, type SongRun } from '../../core/young/songRun';
 import { whiteKeyLetter } from '../../core/young/colours';
 import type { PlaybackNote } from '../../core/chart/playback';
-import type { RowTune } from '../../core/young/rowTunes';
+import { rowNotes, type RowTune } from '../../core/young/rowTunes';
 import type { ChartPlayer } from '../preview/ChartPlayer';
 
 /** The dot the game sounds now, and how much of its length has passed (0 to 1). */
@@ -90,11 +90,11 @@ export class SongTurns {
     if (this.run.phase !== 'listen' || nowMs - this.sinceMs < SONG_RULES.listenHoldMs) return 'none';
     const letter = whiteKeyLetter(midi);
     const at = this.sounding();
-    if (at !== null && this.tune.dots.slice(at.dot, at.dot + 2).some((dot) => dot.letter === letter)) return 'none';
+    if (at !== null && rowNotes(this.tune.dots.slice(at.dot, at.dot + 2)).some((note) => note.letter === letter)) return 'none';
     // the key that takes the turn sounds on
     this.player.stop(midi);
     this.enter(heardPhrase(this.run), nowMs);
-    return this.tune.dots[0]!.letter === letter ? 'play' : 'turn';
+    return rowNotes(this.tune.dots.slice(0, 1)).some((note) => note.letter === letter) ? 'play' : 'turn';
   }
 
   /** The student played the phrase to its end, `clean` with no slip and `steady` in time too. */

@@ -24,7 +24,6 @@ export interface RhythmQuestion {
 
 /** The key a tapped bar is written and heard on: the middle line of the treble staff, the one line drawn. */
 export const TAP_MIDI = 71;
-const BAR = 4 * PPQ;
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
 /** The lowest keys of the five-finger places a bar may be played in, by hand, the first the one everybody can read. */
 const PLACES: Readonly<Record<BarHand, readonly number[]>> = { RH: [60, 67, 65, 72], LH: [48, 43, 53, 41] };
@@ -69,17 +68,18 @@ export function lineOf(count: number, random: Random): number[] {
   return line;
 }
 
-/** The bar as a chart, its struck notes on `keys` in turn. */
+/** The bar as a chart, its struck notes on `keys` in turn; lengths of more than one measure make a chart of as many. */
 export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: readonly number[]): Chart {
   const track = 'play', clef = hand === 'RH' ? 'treble' : 'bass';
+  const beats = bar.beats ?? 4, measure = beats * PPQ;
   const notes: Chart['notes'] = [], rests: Chart['rests'] = [], tuplets: NonNullable<Chart['tuplets']> = [];
   let tick = 0, struck = -1, triplet: number | null = null;
   bar.lengths.forEach((l, i) => {
-    if (l.rest) rests.push({ tick, dur: l.ticks, track, voice: 1, bar: 0 });
+    if (l.rest) rests.push({ tick, dur: l.ticks, track, voice: 1, bar: Math.floor(tick / measure) });
     else {
       if (isStruck(bar.lengths, i)) struck += 1;
       const midi = keys[struck % keys.length]!;
-      notes.push({ tick, dur: l.ticks, midi, spelling: midiToSpelling(midi), track, voice: 1, bar: 0, ...(l.tie ? { tieNext: true } : {}) });
+      notes.push({ tick, dur: l.ticks, midi, spelling: midiToSpelling(midi), track, voice: 1, bar: Math.floor(tick / measure), ...(l.tie ? { tieNext: true } : {}) });
     }
     // three triplet eighths are one group
     if (l.ticks !== TRIPLET_EIGHTH) triplet = null;
@@ -90,12 +90,12 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
     }
     tick += l.ticks;
   });
-  const midis = notes.map((n) => n.midi);
+  const midis = notes.map((n) => n.midi), count = Math.max(1, Math.ceil(tick / measure));
   return {
     schemaVersion: 2, id: 'rhythm-trainer', contentVersion: 1, title: 'Rhythm', level: 1, ppq: PPQ,
-    tempoMap: [{ tick: 0, bpm }], meterMap: [{ tick: 0, num: 4, den: 4 }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
+    tempoMap: [{ tick: 0, bpm }], meterMap: [{ tick: 0, num: beats, den: 4 }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
     tracks: [{ id: track, role: 'play', hand, clef }], notes, rests, ...(tuplets.length > 0 ? { tuplets } : {}),
-    bars: [{ index: 0, startTick: 0, endTick: BAR }], phrases: [{ name: 'bar', startBar: 0, endBar: 0 }],
+    bars: Array.from({ length: count }, (_, index) => ({ index, startTick: index * measure, endTick: (index + 1) * measure })), phrases: [{ name: 'bar', startBar: 0, endBar: count - 1 }],
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 }

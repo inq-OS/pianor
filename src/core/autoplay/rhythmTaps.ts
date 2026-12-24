@@ -52,7 +52,7 @@ export function tap(run: RhythmRun, { late = () => 0, held = () => 0.9, keys, do
   const beatMs = at(PPQ) - at(0), beatAt = (beat: number) => at(0) + beat * beatMs;
   for (const beat of extra) events.push(key('on', 90, beatAt(beat)), key('off', 90, beatAt(beat) + 60));
   for (const event of events.sort((a, b) => a.timeMs - b.timeMs || (a.kind === 'off' ? -1 : 1))) run.key(event);
-  run.advance(at(BAR_BEATS * PPQ) + 1);
+  run.advance(at(run.length) + 1);
 }
 
 /** What a way of tapping needs to know of the bar: its sounds in ticks, the ms of a tick, whether its notes are given, and chance. */

@@ -11,13 +11,10 @@ import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge'
 import { DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
 import type { ItemAnswer } from '../trainer/noteBook';
-import { Transport } from '../transport';
+import { Transport, type MetronomePlan } from '../transport';
 import { RHYTHM_TRAINER } from './progress.ts';
 import { placesOf, TAP_MIDI, type RhythmPlace, type RhythmQuestion } from './question.ts';
 
-/** Bars counted before the student's: the clicks, and in `hear` the game's own. */
-const COUNTED = { hear: 2, read: 1, play: 1 } as const;
-const BAR = 4 * PPQ;
 
 /**
  * How a sound was met, or one press: `open`, not asked yet; `right`; `early` or `late`, outside the on-time band; `short`, let go
@@ -46,6 +43,8 @@ interface Press {
 const isDown = (event: NoteEvent): boolean => event.kind === 'on' && event.velocity > 0;
 
 export class RhythmRun {
+  /** Where the bar ends, in ticks: past its last measure, where it has more than one. */
+  readonly length: number;
   readonly transport: Transport;
   private readonly mode: TempoMode;
   private readonly sounds: RhythmPlace[];
@@ -62,7 +61,9 @@ export class RhythmRun {
 
   constructor(readonly question: RhythmQuestion) {
     const { chart, step } = question;
-    this.transport = new Transport(chart, { countInBars: COUNTED[step] });
+    this.length = chart.bars.at(-1)!.endTick;
+    // counted before the student's own: a measure of clicks, and in `hear` the game's playing
+    this.transport = new Transport(chart, { countInBars: step === 'hear' ? 1 + chart.bars.length : 1 });
     this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
     ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
     this.sounds.forEach((sound, i) => sound.notes.forEach((note) => this.soundOf.set(note, i)));
@@ -73,10 +74,23 @@ export class RhythmRun {
     return this.ended;
   }
 
+  /** The click of the count and the bar; it falls silent after the measures that have it (`RhythmBar.clicked`), in the game's own playing too. Null before the start. */
+  metronome(): MetronomePlan | null {
+    const plan = this.transport.metronome(), { clicked } = this.question.bar;
+    if (!plan || clicked === undefined) return plan;
+    return { ...plan, beats: (1 + clicked) * plan.beatsPerBar };
+  }
+
+  /** Whether the click is silent at `tick`: the student keeps the beat alone there. */
+  silentAt(tick: number): boolean {
+    const { clicked } = this.question.bar, { bars } = this.question.chart;
+    return clicked !== undefined && tick >= (bars[clicked]?.startTick ?? this.length);
+  }
+
   /** Where the game's own playing of the bar stands on the clock (`hear`), each sound; none before the start, nor in another step. */
   heardAt(): { fromMs: number; toMs: number }[] {
     if (this.question.step !== 'hear' || !this.transport.started) return [];
-    const barMs = this.msAt(BAR) - this.msAt(0);
+    const barMs = this.msAt(this.length) - this.msAt(0);
     return this.sounds.map((s) => ({ fromMs: this.msAt(s.from) - barMs, toMs: this.msAt(s.to) - barMs }));
   }
 
@@ -143,7 +157,7 @@ export class RhythmRun {
     if (!this.transport.started || this.ended) return;
     this.nowMs = Math.max(this.nowMs, nowMs);
     for (const event of this.mode.advance(nowMs)) if (event.type === 'NoteMissed') this.missed.add(this.soundOf.get(event.noteIndex)!);
-    if (nowMs >= this.msAt(BAR)) this.ended = true;
+    if (nowMs >= this.msAt(this.length)) this.ended = true;
   }
 
   /** Where the clock stands in the bar, in ticks: below 0 in the count; null before the start. */
@@ -153,7 +167,7 @@ export class RhythmRun {
 
   /** The bar has one tempo, so its time runs straight, on both sides of it too. */
   private tick(ms: number): number {
-    return ((ms - this.msAt(0)) / (this.msAt(BAR) - this.msAt(0))) * BAR;
+    return ((ms - this.msAt(0)) / (this.msAt(this.length) - this.msAt(0))) * this.length;
   }
 
   private msAt(tick: number): number {
@@ -165,7 +179,7 @@ export class RhythmRun {
    * beat too, to half a beat before its end, where the next one's first may come; and always as far as core_01 calls it on time.
    */
   private inBar(timeMs: number): boolean {
-    const start = this.msAt(0), end = this.msAt(BAR), half = this.msAt(PPQ / 2) - start, last = this.msAt(this.sounds.at(-1)!.from);
+    const start = this.msAt(0), end = this.msAt(this.length), half = this.msAt(PPQ / 2) - start, last = this.msAt(this.sounds.at(-1)!.from);
     const onTime = DEFAULT_TEMPO_WINDOWS.goodMs;
     return timeMs >= start - Math.max(half / 2, onTime) && timeMs <= Math.max(end - half, last + Math.max((end - last) / 2, onTime));
   }
@@ -176,13 +190,13 @@ export class RhythmRun {
     const { from, to } = this.sounds[press.sound]!, slack = RHYTHM_TRAINER.holdSlack * PPQ;
     const upAt = press.offMs === null ? null : this.tick(press.offMs);
     if (upAt !== null && to - from > PPQ && upAt < to - slack) return 'short';
-    const silence = this.silenceAfter(to), heldTo = Math.min(BAR, upAt ?? this.tick(this.nowMs));
+    const silence = this.silenceAfter(to), heldTo = Math.min(this.length, upAt ?? this.tick(this.nowMs));
     return silence > 0 && heldTo - to > Math.min(slack, silence / 2) ? 'long' : 'right';
   }
 
   /** The rests from `tick` to the next sound or the bar's end, in ticks. */
   private silenceAfter(tick: number): number {
-    return (this.sounds.find((s) => s.from >= tick)?.from ?? BAR) - tick;
+    return (this.sounds.find((s) => s.from >= tick)?.from ?? this.length) - tick;
   }
 
   /** Each sound of the bar as it was met so far. */
