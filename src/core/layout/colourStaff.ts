@@ -25,10 +25,14 @@ export interface TintBand {
   readonly letter: Letter;
 }
 
-/** Each line and space of every played staff, tinted by the note it holds (a resting staff stays plain). */
-export function tintBands(layout: StaffLayout): TintBand[] {
+/**
+ * The lines and spaces of every played staff, tinted by the note each holds (a resting staff stays plain): only those the
+ * piece writes a note on (`used`), so the few colours the student plays stand out, or every one.
+ */
+export function tintBands(layout: StaffLayout, which: 'used' | 'all' = 'all'): TintBand[] {
   const S = layout.staffSpace;
   const bands: TintBand[] = [];
+  const used = new Set(layout.notes.map((n) => `${n.staff}:${n.position}`));
   for (const system of layout.systems) {
     for (const staff of system.staves) {
       if (staff.resting) continue;
@@ -37,6 +41,7 @@ export function tintBands(layout: StaffLayout): TintBand[] {
       const x1 = Math.min(...lines.map((l) => l.x1));
       const x2 = Math.max(...lines.map((l) => l.x2));
       for (let position = COLOUR_STAFF.lowest; position <= COLOUR_STAFF.highest; position++) {
+        if (which === 'used' && !used.has(`${staff.index}:${position}`)) continue;
         const height = (position % 2 === 0 ? COLOUR_STAFF.lineBand : 1 - COLOUR_STAFF.lineBand) * S;
         const y = staff.bottomLineY - (position * S) / 2;
         bands.push({ system: system.index, staff: staff.index, x1, x2, top: y - height / 2, height, letter: naturalAtPosition(position, staff.clef).step });

@@ -1,6 +1,6 @@
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import type { ColourSet } from '../../core/young/colours';
-import { COLOUR_SWITCHES, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
+import { staffTintOf, COLOUR_SWITCHES, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOURS_DEFAULT, rowColoursOf, YOUNG_DEFAULTS, YOUNG_SWITCHES, type StaffTint, type YoungPlayer, type YoungStage, type YoungSwitch } from '../../core/young/youngPlayer';
 
 /**
  * The teacher's young-player page for one player (ft_1_61 slice 1): young or not, and the seconds before the key lights.
@@ -8,11 +8,11 @@ import { COLOUR_SWITCHES, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_CO
  * `young` out of the curriculum (d069.3).
  */
 
-export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'lightAfter' | YoungSwitch;
+export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'tint' | 'lightAfter' | YoungSwitch;
 
 /** The lines of the page, top to bottom: the stage and the colours, then the light's lines only where the device lights keys (ft_Y_06 rule 8). */
 export const youngLines = (lights: boolean): readonly YoungLine[] =>
-  ['young', 'stage', 'colours', ...COLOUR_SWITCHES, 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : [])];
+  ['young', 'stage', 'colours', 'staffColours', 'tint', ...COLOUR_SWITCHES.filter((s) => s !== 'staffColours'), 'rowColours', ...(lights ? (['lightAfter', ...YOUNG_SWITCHES] as const) : [])];
 
 export const youngOf = (curriculum: Curriculum): YoungPlayer | undefined => curriculum.young;
 
@@ -61,6 +61,16 @@ function withField(curriculum: Curriculum, field: 'stage' | 'colours' | 'rowColo
 
 /** The stage the student starts at (rule 7): the staff is the default, left out of the save. */
 export const setStage = (curriculum: Curriculum, stage: YoungStage): Curriculum => withField(curriculum, 'stage', stage === 'staff' ? undefined : stage);
+
+/** Which lines and spaces are tinted (rule 10): those the piece uses is the default, left out of the save. */
+export function setTint(curriculum: Curriculum, tint: StaffTint): Curriculum {
+  const young = curriculum.young;
+  if (young === undefined || staffTintOf(young) === tint) return curriculum;
+  const rest: { -readonly [K in keyof YoungPlayer]: YoungPlayer[K] } = { ...young };
+  delete rest.tint;
+  delete rest.tintAll;
+  return withYoung(curriculum, { ...rest, ...(tint === false ? { tint } : tint === 'all' ? { tintAll: true as const } : {}) });
+}
 
 /** The colour set (rule 7): the classroom rainbow is the default, left out of the save. */
 export const setColours = (curriculum: Curriculum, set: ColourSet): Curriculum => withField(curriculum, 'colours', set === 'classroom' ? undefined : set);
