@@ -2,7 +2,7 @@
 id: "ft_1_89"
 title: "Set up any piano"
 scope: "A piano the game does not know is offered a short setup on the main menu: play its two end keys, play the key that is lit, say whether the piano itself plays and clicks; what was found is kept for that piano and the game plays by it, instead of by what it assumes about the EZ-220. A tap test finds how late its keys come. A piece with notes a short piano lacks is played an octave away. A piano without MIDI is tried through the microphone. A piano left on Transpose is noticed while it is played"
-effort: "done (preliminary)"
+effort: "done"
 status: "all six slices built: the setup of a MIDI piano (keys, transpose, lights, sound, click, tap test), kept per piano and used by the lights, the game's notes, the click and the judge's times, pieces played on a piano too short for them (and everything else that asks for notes), and a piano without MIDI tried through the microphone; tested with simulated pianos and synthetic sound only"
 completeness: 100
 depends_on: ["ft_0_06", "ft_0_07", "ft_Y_06"]
