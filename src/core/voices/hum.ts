@@ -23,6 +23,7 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>): Hum {
     if (id === undefined || !own) return null;
     const recorded = VOICE_SAMPLES[voice.instrument];
     const range = { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH };
-    return makeFigure({ ...own, manner: now ? mannerNow(own.manner, now) : own.manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after, answers }, new Random(rng()));
+    const figure = makeFigure({ ...own, manner: now ? mannerNow(own.manner, now) : own.manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after, answers }, new Random(rng()));
+    return figure && { ...figure, quotes: figure.way !== 'new' && figure.way !== 'answer' };
   };
 }

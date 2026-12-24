@@ -31,7 +31,7 @@ The student opens the map of Keri and goes to a place; each place is one painted
 AC2 to AC9 are AX-3 provisional (d112, d113).
 
 - **ft_1_19.AC1** Each scene is a real place on Keri named by the maintainer, drawn as one painted picture ([d111](../decisions/art.md#d111)): seen from inside the place, lit by the hour, never darkened at its corners by a laid-on shadow (a corner is closed by placed things or left open, d111), a strip free under it.
-- **ft_1_19.AC2** The map of Keri shows a painted place for every scene of the world model, where the maintainer marked it. A scene is open when it is not marked `closed` (levels open nothing). Pressing an open place opens the scene; Back returns to the map. A closed scene is painted but is no button.
+- **ft_1_19.AC2** The map of Keri shows a painted place for every scene of the world model, where the maintainer marked it. A scene is open when it is not marked `closed` (levels open nothing). Pressing an open place opens the scene; Back returns to the map. A closed scene is a button that only says it is not open yet.
 - **ft_1_19.AC5** A scene shows the sky phase of the hour ([ft_1_14](ft_1_14-sky-follows-the-day.md)) and the one wind of all scenery (AC12).
 - **ft_1_19.AC7** [human] The maintainer and a student visit the scenes on the laptop and say whether each feels like its place.
 - **ft_1_19.AC9** Scene 1 is the grassy knoll with the bonfire place: a ring of stones with embers that glow and smoke that drifts with the wind, grass that is blades all over on ground that swells, the view south-south-west over the hill to a wide sea, the land carrying on to the left and rocky shore right-back, painted as pixel art (d111; flat tones for small things, whole runs of small steps for what shades off, point 19) in the colours of the hour from Keri's shared palette (d111), the left corners closed by placed things (dry stems, a stone among dog roses), the right side open to the sea, and a strip free below.
@@ -44,7 +44,7 @@ AC2 to AC9 are AX-3 provisional (d112, d113).
 
 The agent does not invent places on Keri or what lives there. Still to come from the maintainer (`KERI-TODO`):
 
-- KERI-TODO: which other places are scenes (first answer: the grassy knoll, between the warden's house and the lighthouse, photographs 18 to 20; the next scene after the knoll, docks and crossroads) and what each looks like (the knoll has photograph 21).
+- KERI-TODO: which other places are scenes (first answer: the grassy knoll, between the warden's house and the lighthouse, photographs 18 to 20; the next scene after the knoll, docks, crossroads and plaza) and what each looks like (the knoll has photograph 21).
 - KERI-TODO: who the characters are: speaking spirits and nature from Estonian folk belief, visitors of the kinds that really come to Keri, ghosts of its past (ft_1_21); the cast after Puuvaim and the fisherman, and how each looks, is the maintainer's call.
 - A closed scene on the map is painted as it is and is pressable: its name bubble says it is not open yet ([d113](../decisions/game.md#d113)), and a press opens nothing.
 - KERI-TODO: whether a closed scene should also look closed on the map (dim, or another mark): painted as an open one for now.

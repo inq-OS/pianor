@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import { defaultPlan } from '../core/plans/assignment';
+import { firstPrintedBar } from '../core/chart';
+import { printedSpan } from '../core/errands/printedBars';
 import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, sendHelperAgain, type Helper, type HelperAsk } from '../core/plans/helper';
 import { barAtPoint } from '../core/layout/barPick';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -173,6 +175,16 @@ export class TeacherHelperScene extends PixelScene {
     return `${before}${this.names.fit(piece, room - width(`${before} ${mark}`), width)} ${mark}`;
   }
 
+  /** What the staff prints at the piece's first bar: 0 for a pick-up. */
+  private firstOf(piece: string): 0 | 1 {
+    const chart = this.chartOf(piece);
+    return chart ? firstPrintedBar(chart) : 1;
+  }
+
+  private markOf(piece: string, helper: Parameters<typeof helperMark>[0]): string {
+    return helperMark(helper, this.firstOf(piece));
+  }
+
   private get names(): PieceNames {
     return pieceNames(contextOf(this).pieces);
   }
@@ -186,14 +198,14 @@ export class TeacherHelperScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const { names } = this;
     for (const h of this.open) {
-      this.label(book.left.x, first, this.titled(h.piece, helperMark(h), book.right.x + book.right.w - book.left.x), C.umberDark);
+      this.label(book.left.x, first, this.titled(h.piece, this.markOf(h.piece, h), book.right.x + book.right.w - book.left.x), C.umberDark);
       first += REGISTER.row;
     }
     this.proposals.forEach((p, i) => {
       const chart = this.chartOf(p.piece);
       if (!chart) return;
       const y = first + i * REGISTER.row;
-      const mark = helperMark({ from: p.from, to: p.to, ...(p.hand === undefined ? {} : { hand: p.hand }), plays: p.plays ?? HELPER_RULES.playsDefault, clean: 0 });
+      const mark = this.markOf(p.piece, { from: p.from, to: p.to, ...(p.hand === undefined ? {} : { hand: p.hand }), plays: p.plays ?? HELPER_RULES.playsDefault, clean: 0 });
       this.button({
         x: book.left.x + book.left.w / 2, y: y + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
         label: this.titled(p.piece, mark, book.left.w - 6, `${i + 1} `), labelWidth: book.left.w - 6,
@@ -209,7 +221,7 @@ export class TeacherHelperScene extends PixelScene {
         if (!chart) return;
         this.button({
           x: book.left.x + book.left.w / 2, y: first + i * REGISTER.row + 4, width: book.left.w, height: REGISTER.row + 2, look: 'ink', align: 'left', inkBox: true,
-          label: this.titled(h.piece, helperMark(h), book.left.w - 6), labelWidth: book.left.w - 6,
+          label: this.titled(h.piece, this.markOf(h.piece, h), book.left.w - 6), labelWidth: book.left.w - 6,
           onClick: () => void this.again(h.id),
         });
       });
@@ -243,7 +255,7 @@ export class TeacherHelperScene extends PixelScene {
     this.label(8, 1, marking ? hint : t('teacher.helper.previewTitle', { name: this.playerName }), C.gold, { maxWidth: width - 48 });
     if (marking) this.label(8, 10, this.names.fit(draft.piece, width - 48, (value) => this.textWidth(value)), C.white);
     if (!marking && ask) {
-      const mark = helperMark({ from: ask.from, to: ask.to, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays ?? draft.plays, clean: 0 });
+      const mark = this.markOf(draft.piece, { from: ask.from, to: ask.to, ...(ask.hand === undefined ? {} : { hand: ask.hand }), plays: ask.plays ?? draft.plays, clean: 0 });
       this.label(8, 10, `${mark}  ${t('teacher.helper.days', { n: draft.days })}`, C.white, { maxWidth: width - 16 });
     }
     const top = this.mainTop + STAFF_TOP * scale;
@@ -288,7 +300,7 @@ export class TeacherHelperScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const bars = draft.bars;
     const rows: [string, string][] = [
-      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + 1}-${bars.last + 1}` : '-'],
+      [t('teacher.snippet.field.bars'), bars && bars.last !== null ? `${bars.first + this.firstOf(draft.piece)}-${bars.last + this.firstOf(draft.piece)}` : '-'],
       ...HELPER_FIELDS.map((field): [string, string] => [t(`teacher.helper.field.${field}`), this.fieldValue(draft, field)]),
     ];
     rows.forEach(([name, value], i) => {
@@ -355,7 +367,7 @@ export class TeacherHelperScene extends PixelScene {
     if (!this.scene.isActive()) return;
     if (outcome === 'sent') {
       this.stage = 'sent';
-      this.status = t('teacher.helper.sent', { name: this.playerName, from: ask.from, to: ask.to });
+      this.status = t('teacher.helper.sent', { name: this.playerName, ...printedSpan(ask, this.firstOf(ask.piece)) });
     } else {
       this.stage = 'form';
       this.status = outcome === 'full' ? t('teacher.helper.full', { name: this.playerName }) : t('admin.failed');
