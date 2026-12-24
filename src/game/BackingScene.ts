@@ -378,7 +378,7 @@ export class BackingScene extends PixelScene {
     return [
       { label: t('backing.feel', { feel: t(`backing.feel.${track.feel}`) }), icon: TOOL_ICONS[FEEL_ICONS[track.feel]], ref: (button) => { feel = button; }, onClick: () => { if (feel) this.openFeels(feel); } },
       { label: t('backing.swingOn'), icon: TOOL_ICONS.swing, active: track.swing && swings, disabled: !swings, onClick: () => this.change({ ...this.track, swing: !this.track.swing }) },
-      { label: t('backing.sound', { sound: t(`backing.sound.${soundNow(track)}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, ref: (button) => { sound = button; }, onClick: () => { if (sound) this.openSounds(sound); } },
+      { label: t('backing.sound', { sound: t(`backing.sound.${soundNow(track)}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.band : TOOL_ICONS.pianoKeys, ref: (button) => { sound = button; }, onClick: () => { if (sound) this.openSounds(sound); } },
       ...(this.tune ? [{ label: t('backing.tune'), icon: TOOL_ICONS.songs, active: this.tuneOn, onClick: () => this.toggleTune() }] : []),
       { label: t('backing.trade'), icon: TOOL_ICONS.trade, active: this.trade !== null, disabled: !this.trades, onClick: () => this.toggleTrade() },
     ];
@@ -390,7 +390,7 @@ export class BackingScene extends PixelScene {
   }
 
   /** What plays the chords, by name: the guitars, and the piano; under them how loud the band is, in five steps. */
-  private openSounds(anchor: MenuAnchor): void {
+  private openSounds(anchor: MenuAnchor, focus?: number): void {
     const now = soundNow(this.track);
     const { audio, profiles } = contextOf(this);
     const sounds = [...GUITARS, 'piano' as const].map((sound): MenuItem => ({
@@ -398,18 +398,19 @@ export class BackingScene extends PixelScene {
       onPick: () => this.change(sound === 'piano' ? { ...this.track, sound } : { ...this.track, sound: 'guitar', guitar: sound }),
     }));
     const levels = BAND_LEVELS.map((level): MenuItem => {
+      const set = level === levelOf(profiles.backings);
       const label = t('practice.bandVolume', { level, most: BAND_LEVELS.length });
       return {
-        label, icon: TOOL_ICONS[`volume${level}`], tooltip: label, active: level === levelOf(profiles.backings),
+        label, icon: set ? recolor(TOOL_ICONS[`volume${level}`], { [C.white]: C.ink }) : TOOL_ICONS[`volume${level}`], tooltip: label, active: set,
         onPick: () => {
           const book = { ...profiles.backings, level };
           audio.band.setVolume(bandGain(book));
           // the menu stays, for the ear to try another
-          void this.keep(book).then(() => { if (this.sys.isActive() && !this.menuOpen) this.openSounds(anchor); });
+          void this.keep(book).then(() => { if (this.sys.isActive() && !this.menuOpen) this.openSounds(anchor, sounds.length + level - 1); });
         },
       };
     });
-    this.openMenu(anchor, [...sounds, ...levels], { cell: FEEL_CELL, columns: 1, open: 'above', groups: [sounds.length], foot: levels.length });
+    this.openMenu(anchor, [...sounds, ...levels], { cell: FEEL_CELL, columns: 1, open: 'above', groups: [sounds.length], foot: levels.length, ...(focus === undefined ? {} : { focus }) });
   }
 
   /** The player's own tracks: one opens, a new one begins, the open one goes. */

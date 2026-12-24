@@ -1,5 +1,5 @@
 import progressionsJson from '../../../content/backing/progressions.json';
-import { BAND_LEVELS, EMPTY_BOOK, bandGain, backingBookSchema, levelOf, nextLevel, withTrack } from './book';
+import { BAND_LEVELS, EMPTY_BOOK, bandGain, backingBookSchema, levelOf, levelBeside, withTrack } from './book';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../chart/schema';
 import { METERS, pulsesPerBar } from '../chart/time';
@@ -241,11 +241,12 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
 });
 
 describe('how loud the band is (ft_1_81 rule 21)', () => {
-  it('ft_1_81.AC21 is as it was balanced until it is set, each step louder than the one before, and after the loudest the softest', () => {
+  it('ft_1_81.AC21 is as it was balanced until it is set, each step louder than the one before, with an end on either side', () => {
     expect(bandGain(EMPTY_BOOK)).toBe(1);
     const gains = BAND_LEVELS.map((level) => bandGain({ ...EMPTY_BOOK, level }));
-    expect(gains).toEqual([...gains].sort((a, b) => a - b));
-    expect(BAND_LEVELS.map((level) => nextLevel({ ...EMPTY_BOOK, level }))).toEqual([2, 3, 4, 5, 1]);
+    expect(gains.every((gain, i) => i === 0 || gain > gains[i - 1]!)).toBe(true);
+    expect(BAND_LEVELS.map((level) => levelBeside({ ...EMPTY_BOOK, level }, 1))).toEqual([2, 3, 4, 5, null]);
+    expect(BAND_LEVELS.map((level) => levelBeside({ ...EMPTY_BOOK, level }, -1))).toEqual([null, 1, 2, 3, 4]);
   });
 
   it('ft_1_81.AC21 stays while tracks change, and a book kept before it had one reads as it was', () => {

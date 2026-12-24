@@ -26,8 +26,8 @@ export const EMPTY_BOOK: BackingBook = { own: [], last: 0, songs: {} };
 
 export const levelOf = (book: BackingBook): BandLevel => book.level ?? BALANCED;
 export const bandGain = (book: BackingBook): number => BAND_GAINS[levelOf(book) - 1]!;
-/** The step after the one set, from the loudest round to the softest. */
-export const nextLevel = (book: BackingBook): BandLevel => BAND_LEVELS[levelOf(book) % BAND_LEVELS.length]!;
+/** The level a step louder (1) or softer (-1) than the one set, or null at the end of the row. */
+export const levelBeside = (book: BackingBook, step: 1 | -1): BandLevel | null => BAND_LEVELS[levelOf(book) - 1 + step] ?? null;
 
 /** Which track is open: one of the player's own by its place, or a song's by its id. */
 export type BackingPlace = { readonly own: number } | { readonly song: string };

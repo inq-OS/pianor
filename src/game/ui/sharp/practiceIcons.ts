@@ -53,6 +53,8 @@ const repeatLoop = (): Parts => [
 
 /** Rising bars, `level` of the five at their height and the rest a stub. */
 const volume = (level: number): Parts => [0, 1, 2, 3, 4].map((i) => { const h = i < level ? 2 + 2 * i : 1; return rect(2.55 * i, 10 - h, 1.8, h, W, 0.3); });
+/** The same bars with a minus or a plus in the corner they leave free. */
+const step = (level: number, plus: boolean): Parts => [...volume(level), rect(0, 2, 5, 1.2, W, 0.3), ...(plus ? [rect(1.9, 0.1, 1.2, 5, W, 0.3)] : [])];
 
 /** The hourglass of Wait and of the deadline, its glass between two plates. */
 const hourglass = (width: number, height: number, sand: number): Parts => {
@@ -226,6 +228,16 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.volume3': () => icon(12, 10, volume(3)),
   'tool.volume4': () => icon(12, 10, volume(4)),
   'tool.volume5': () => icon(12, 10, volume(5)),
+  'tool.softer1': () => icon(12, 10, step(1, false)),
+  'tool.softer2': () => icon(12, 10, step(2, false)),
+  'tool.softer3': () => icon(12, 10, step(3, false)),
+  'tool.softer4': () => icon(12, 10, step(4, false)),
+  'tool.softer5': () => icon(12, 10, step(5, false)),
+  'tool.louder1': () => icon(12, 10, step(1, true)),
+  'tool.louder2': () => icon(12, 10, step(2, true)),
+  'tool.louder3': () => icon(12, 10, step(3, true)),
+  'tool.louder4': () => icon(12, 10, step(4, true)),
+  'tool.louder5': () => icon(12, 10, step(5, true)),
   'tool.chordLine': () => icon(11, 10, [letter('C7', 5.5, 0, 6), ...lines(11, [7, 9])]),
   'tool.halves': () => icon(13, 8, [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 7.5), pt(0.5, 7.5)], 1, W), column(6.5, 1, 7, 1)]),
   // two beamed eighths over their lengths: long, short

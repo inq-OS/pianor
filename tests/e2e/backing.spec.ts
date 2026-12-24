@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, lastButton, openFromStand, openGame, openPiece, pickChoice, pressPracticeButton, profileButton, sceneButton, sceneTexts, totalXp, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, lastButton, openFromStand, openGame, openPiece, pickChoice, pressPracticeButton, profileButton, sceneButton, sceneTexts, settingOpen, totalXp, waitForScene } from './helpers';
 
 /** Backing tracks (ft_1_81): the player's own from the room's stand, and a song's from its practice screen. */
 
@@ -505,10 +505,24 @@ test.describe('backing tracks (ft_1_81)', () => {
     await openPiece(page, 'Jingle Bells');
     await pickChoice(page, 'practice', 'Beat', 'Band');
     await expect.poll(gain).toBe(0.63);
-    await expect.poll(() => sceneButton(page, 'practice', 'Band volume 2/5')).toBeGreaterThanOrEqual(0);
-    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Band volume 2/5'));
+    const step = async (label: string) => {
+      // it looks into the settings bar's groups for it: switched on in Wait, the band began the piece anew and closed them
+      await expect.poll(() => sceneButton(page, 'practice', label), label).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'practice', await sceneButton(page, 'practice', label));
+    };
+    await step('Band louder (now 2/5)');
     await expect.poll(gain).toBe(1);
-    expect(await level()).toBe(3);
+    await step('Band softer (now 3/5)');
+    await step('Band softer (now 2/5)');
+    await expect.poll(gain).toBe(0.4);
+    expect(await level()).toBe(1);
+    // the Beat button pressed again closes its choices and changes none of them (ft_1_20.AC31)
+    await expect.poll(() => settingOpen(page, 'practice')).not.toBeNull();
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Beat'));
+    await expect.poll(() => settingOpen(page, 'practice')).toBeNull();
+    await page.waitForTimeout(300);
+    expect(await settingOpen(page, 'practice')).toBeNull();
+    expect(await level()).toBe(1);
     expectNoErrors(errors);
   });
 });

@@ -127,9 +127,10 @@ export interface ToolbarItem {
   keepCase?: boolean;
   /**
    * An opening item (ft_1_20 rule 2) that opens a drop-down of choices from its own cell or slot (`openMenu`); its
-   * `onClick` is then not called.
+   * `onClick` is then not called. A `group` holds settings of their own, not the values of one: pressed again on the settings
+   * bar it closes, and never steps one of them (ft_1_20.AC31).
    */
-  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number };
+  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number; group?: boolean };
   /**
    * The wheel over the item in the strip (ft_1_20.AC16): by default an item with choices steps through them; `false` leaves
    * it alone (a choice a stray scroll must not change, practice's way to play); a function is told one notch up (1) or down (-1).
@@ -1190,7 +1191,7 @@ export abstract class PixelScene extends Phaser.Scene {
    * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
    * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
@@ -1240,7 +1241,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.buttons.push(...buttons);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
-      this.focusIndex = Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
+      this.focusIndex = options.focus ?? Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
       this.paintFocus();
     }
   }
@@ -2548,7 +2549,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // the next of the choices themselves, never of the settings that stand apart from them
       const apart = all.findIndex((c) => c?.apart);
       const choices = apart < 0 ? all : all.slice(0, apart);
-      const next = nextChoice(choices);
+      const next = cell.item.menu.group ? null : nextChoice(choices);
       const choice = next === null ? null : choices[next];
       this.closeMenu();
       if (!choice) return;
