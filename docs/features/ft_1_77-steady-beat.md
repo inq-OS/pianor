@@ -34,7 +34,7 @@ A tune that sways like a boat has every note right and is hardly a tune. AX-0: t
 | 3 | (built) The traveler is seasick and asks for it (ft_1_73 slice 5) | small |
 | 4 | A tune in 6/8, first its melody and then both hands | small |
 
-- TODO(R2): tunes in 6/8 with four-bar phrases and a melody of single notes, for slice 4: no approved piece is in 6/8.
+- TODO(R2): tunes in 6/8 with four-bar phrases and a melody of single notes, for slice 4: only one approved piece is in 6/8 (`rowing-home`, the melody alone).
 - TODO(R2): `band` and `off` of each step set from the spread of real rounds once the round log holds some (core_24 rule 6).
 - TODO(painter, R2): the plain first shape on the stand (`evenBeats` in `ui/pixel/standArt.ts`) painted.
 - IDEA: from the ergonomics review: a round that did not count empties the row at once and without a word; fade the ticks out as the notes off their beat pulse (all trainers on known tunes).
