@@ -46,6 +46,38 @@ const openBook = async (page: Page, medals: readonly string[] = []) => {
   return errors;
 };
 
+type Bar = { running: boolean; waits: boolean; run: { question: { step: string; chart: { notes: { midi: number; tick: number; dur: number }[] } }; transport: { timeOfTick(tick: number): number } } };
+/** The step, the bar asked, whether it waits for its first key, and whether the game plays it. */
+const barOn = (page: Page) => page.evaluate(() => {
+  const scene = window.__game.scene.getScene('lesson') as unknown as { bar: Bar | null; run: Run & { barAsked(): string | null } };
+  return { step: scene.run.step(), asked: scene.run.barAsked(), waits: scene.bar?.running === true && scene.bar.waits, heard: scene.bar?.run.question.step };
+});
+/** Taps the bar asked, each key held for `held` of its length. */
+const tapBar = async (page: Page, held = 1) => {
+  await expect.poll(async () => (await barOn(page)).waits, { timeout: 15_000 }).toBe(true);
+  await page.waitForTimeout(300); // the key that brought the bar does not start it
+  const { asked } = await barOn(page);
+  await page.evaluate(async (share) => {
+    const { run: played } = (window.__game.scene.getScene('lesson') as unknown as { bar: Bar }).bar;
+    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
+    const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, ms - audio.clock.nowMs())); });
+    const { press: down, release: up } = window.__virtualDevice!;
+    const strike = async (midi: number, from: number, to: number) => {
+      await at(from);
+      down.call(window.__virtualDevice, midi, 80);
+      await at(to);
+      up.call(window.__virtualDevice, midi);
+    };
+    await strike(60, 0, 0);
+    await new Promise((done) => { setTimeout(done, 50); });
+    for (const note of played.question.chart.notes) {
+      const from = played.transport.timeOfTick(note.tick), to = played.transport.timeOfTick(note.tick + note.dur);
+      await strike(60, from, from + (to - from) * share - 40);
+    }
+  }, held);
+  await expect.poll(async () => (await barOn(page)).asked, { timeout: 15_000 }).not.toBe(asked);
+};
+
 test.describe('theory lessons (ft_1_39)', () => {
   test('ft_1_39.AC1 the book lists every topic of the open areas; a placeholder says not yet; Right turns the page', async ({ page }) => {
     const errors = await openBook(page, BEFORE_HALF);
@@ -218,51 +250,62 @@ test.describe('theory lessons (ft_1_39)', () => {
     const errors = await openBook(page, ORDER.slice(0, ORDER.indexOf('note-values')));
     await page.keyboard.press('Enter');
     await waitForScene(page, 'lesson');
-    type Bar = { running: boolean; waits: boolean; run: { question: { step: string; chart: { notes: { midi: number; tick: number; dur: number }[] } }; transport: { timeOfTick(tick: number): number } } };
-    const bar = () => page.evaluate(() => {
-      const scene = window.__game.scene.getScene('lesson') as unknown as { bar: Bar | null; run: Run & { barAsked(): string | null } };
-      return { step: scene.run.step(), asked: scene.run.barAsked(), waits: scene.bar?.running === true && scene.bar.waits, heard: scene.bar?.run.question.step };
-    });
-    await expect.poll(async () => (await bar()).heard).toBe('hear');
+    await expect.poll(async () => (await barOn(page)).heard).toBe('hear');
     await press(page, 60); // a key in the show is a tap along
-    expect(await bar()).toMatchObject({ step: 'show' });
+    expect(await barOn(page)).toMatchObject({ step: 'show' });
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
-    /** Taps the bar asked, each key held for `held` of its length. */
-    const tapBar = async (held: number) => {
-      await expect.poll(async () => (await bar()).waits, { timeout: 15_000 }).toBe(true);
-      await page.waitForTimeout(300); // the key that brought the bar does not start it
-      const { asked } = await bar();
-      await page.evaluate(async (share) => {
-        const { run: played } = (window.__game.scene.getScene('lesson') as unknown as { bar: Bar }).bar;
-        const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
-        const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, ms - audio.clock.nowMs())); });
-        const { press: down, release: up } = window.__virtualDevice!;
-        const strike = async (midi: number, from: number, to: number) => {
-          await at(from);
-          down.call(window.__virtualDevice, midi, 80);
-          await at(to);
-          up.call(window.__virtualDevice, midi);
-        };
-        await strike(60, 0, 0);
-        await new Promise((done) => { setTimeout(done, 50); });
-        for (const note of played.question.chart.notes) {
-          const from = played.transport.timeOfTick(note.tick), to = played.transport.timeOfTick(note.tick + note.dur);
-          await strike(60, from, from + (to - from) * share - 40);
-        }
-      }, held);
-      await expect.poll(async () => (await bar()).asked, { timeout: 15_000 }).not.toBe(asked);
-    };
-    await tapBar(1);
-    expect(await bar()).toMatchObject({ step: 'copy' });
-    const second = (await bar()).asked!;
-    await tapBar(0.3); // two half notes let go at once are none
-    expect((await bar()).asked!.split(':').slice(0, -1)).toEqual(second.split(':').slice(0, -1));
+    await tapBar(page);
+    expect(await barOn(page)).toMatchObject({ step: 'copy' });
+    const second = (await barOn(page)).asked!;
+    await tapBar(page, 0.3); // two half notes let go at once are none
+    expect((await barOn(page)).asked!.split(':').slice(0, -1)).toEqual(second.split(':').slice(0, -1));
     await page.evaluate(() => { (window.__game.scene.getScene('lesson') as unknown as { run: { startAt(index: number): void }; redraw(): void }).run.startAt(5); });
     await page.evaluate(() => { (window.__game.scene.getScene('lesson') as unknown as { redraw(): void }).redraw(); });
-    for (let i = 0; i < 5; i++) await tapBar(1);
+    for (let i = 0; i < 5; i++) await tapBar(page);
     expect(await run(page)).toMatchObject({ step: 'done', medal: 'gold' });
+    // how the last bar went stands a while before the end
+    await expect.poll(async () => (await barOn(page)).heard).toBeUndefined();
     await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Rhythm: hear it, tap it, play it'));
     await waitForScene(page, 'rhythm');
+    expectNoErrors(errors);
+  });
+
+  test('a teacher\'s lesson goes on past its bars to a step read and to notes played, and a medal won is kept when the student leaves at once', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => {
+      const own = {
+        schemaVersion: 2, id: 'own-rhythm', version: 1, topic: 'C2', needs: [], encompasses: [],
+        steps: [
+          { kind: 'copy', blocks: [{ type: 'staff', notes: [71], marks: [], rhythm: '1' }, { type: 'task' }] },
+          { kind: 'explain', blocks: [{ type: 'say', text: 'Now the notes' }] },
+          { kind: 'explain', id: 'heard', blocks: [{ type: 'staff', notes: [71], marks: [], rhythm: '1' }] },
+          { kind: 'copy', id: 'notes', blocks: [{ type: 'staff', notes: [60, 62], marks: [] }, { type: 'task' }] },
+          { kind: 'check', blocks: [{ type: 'task', items: { kind: 'rhythm', bars: ['1', '2 2'] }, count: 1 }] },
+        ],
+      };
+      window.__game.scene.stop('lessonBook');
+      window.__game.scene.start('lesson', { id: own.id, own });
+    });
+    await waitForScene(page, 'lesson');
+    const at = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { at(): number } }).run.at());
+    await tapBar(page);
+    // how the bar went stands a while; then the words, which a key ends
+    await page.waitForTimeout(1_500);
+    await press(page, 60);
+    expect(await at()).toBe(2);
+    // the game's bar plays to its end, and the step waits to be read
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { showing: unknown }).showing), { timeout: 12_000 }).toBeNull();
+    expect(await at()).toBe(2);
+    await press(page, 60);
+    expect(await at()).toBe(3);
+    await press(page, 60);
+    await press(page, 62);
+    expect(await at()).toBe(4);
+    await tapBar(page);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'road');
+    const medals = () => page.evaluate(() => (window.__game.registry.get('context') as unknown as { profiles: { knowledge(): Promise<{ medals: unknown }> } }).profiles.knowledge().then(({ medals: kept }) => JSON.stringify(kept)));
+    await expect.poll(medals).toContain('own-rhythm');
     expectNoErrors(errors);
   });
 });

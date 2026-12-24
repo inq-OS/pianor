@@ -141,6 +141,8 @@ export class LessonScene extends PixelScene {
   private awaitedId: string | number | null = null;
   /** Which of the show's bars plays. */
   private showBar = 0;
+  /** A step was reached and has not begun yet (`enterStep`), while how the last answer went still stands. */
+  private toEnter = false;
   private showTimers: Phaser.Time.TimerEvent[] = [];
   /** A wrong key: flash until this time (wall ms). */
   private wrongUntil = 0;
@@ -200,7 +202,7 @@ export class LessonScene extends PixelScene {
     this.onWindowKey((event) => this.answerKey(event));
     this.events.once('shutdown', () => this.stop());
     this.runMark = ++lessonRuns;
-    watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
+    watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.dropBar(), back: () => this.takeUp() });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       // a piano key under the question stays in the lesson, and is not an answer to it
@@ -233,25 +235,15 @@ export class LessonScene extends PixelScene {
   /** What a key, or a bar played in time, made of the item asked: it is kept, paid and drawn; `runBefore`, the clean run it met. */
   private answered(runBefore: number, result: LessonPress): void {
     if (result.verdict === 'ignored') return;
+    this.keepAnswer(result);
+    this.showAnswer(runBefore, result);
+  }
+
+  private showAnswer(runBefore: number, result: LessonPress): void {
     // the pitfall card stays until the next key (the ergonomics review)
     if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
     if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
-    if (result.verdict === 'right' && !this.preview && (this.lesson || this.ownLesson)) {
-      const { lesson, source } = this;
-      const { profiles } = contextOf(this);
-      // a finished step is kept as evidence, and the check's medal and the lesson's recall cards in the knowledge document (core_14, core_15, ft_1_39 slice 2)
-      if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
-      const medal = this.run.medal();
-      if (result.stepDone && medal) {
-        const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
-        void profiles.keepLessonMedal(source.id, medal, cards).then(async (kept) => {
-          this.keptMedal = kept;
-          await this.readKnown();
-          if (lesson) await this.findNext(lesson);
-          if (this.scene.isActive()) this.redraw();
-        });
-      }
-    } else if (result.verdict === 'missed') {
+    if (result.verdict === 'missed') {
       this.lostRun = runBefore;
       this.wrongUntil = performance.now() + WRONG_FLASH_MS;
       this.wrongKey = null;
@@ -264,6 +256,27 @@ export class LessonScene extends PixelScene {
       if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
     }
     this.redraw();
+  }
+
+  private keepAnswer(result: LessonPress): void {
+    if (result.verdict !== 'right') return;
+    if (result.stepDone) this.toEnter = true;
+    if (!this.preview && (this.lesson || this.ownLesson)) {
+      const { lesson, source } = this;
+      const { profiles } = contextOf(this);
+      // a finished step is kept as evidence, and the check's medal and the lesson's recall cards in the knowledge document (core_14, core_15, ft_1_39 slice 2)
+      if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
+      const medal = this.run.medal();
+      if (result.stepDone && medal) {
+        const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
+        void profiles.keepLessonMedal(source.id, medal, cards).then(async (kept) => {
+          this.keptMedal = kept;
+          await this.readKnown();
+          if (lesson) await this.findNext(lesson);
+          if (this.scene.isActive() && !this.bar?.standing) this.redraw();
+        });
+      }
+    }
   }
 
   /** Reads the marks the student knows by their medals; a lesson tried from the studio shows the words, as a new student sees it. */
@@ -300,8 +313,13 @@ export class LessonScene extends PixelScene {
   /** No: the lesson goes on where it was; a watched step plays from its start. */
   private stay(): void {
     this.asking = false;
+    this.takeUp();
+  }
+
+  /** The lesson goes on after it was held: the step on the staff, which begins if it is watched or had not begun. */
+  private takeUp(): void {
     this.redraw();
-    if (this.watched()) this.enterStep();
+    if (this.watched() || this.toEnter) this.enterStep();
   }
 
   /** The question's keys: Left and Right move between its answers, Enter and Space press one. */
@@ -349,7 +367,7 @@ export class LessonScene extends PixelScene {
     this.hush();
     this.wrongUntil = 0;
     this.cardUntil = 0;
-    if (!(index === this.run.furthest() ? this.run.resume() : this.run.replay(index))) return;
+    if (!(index === this.run.furthest() ? this.run.resume() : this.run.replay(index))) return this.takeUp();
     this.redraw();
     this.enterStep();
   }
@@ -390,10 +408,13 @@ export class LessonScene extends PixelScene {
       this.drawLeaveQuestion();
       return;
     }
+    // how a bar went stands before what comes next is shown
+    if (this.bar?.standing) return this.drawBar();
     const litKeys = this.showing === null ? this.run.lit() : this.showing.map((i) => this.showNotes()[i]!);
     lights.setLitKeys(litKeys);
 
     if (step === 'done') {
+      this.dropBar();
       this.drawDone();
       return;
     }
@@ -407,6 +428,7 @@ export class LessonScene extends PixelScene {
     // a watched step draws only its own staff (a staff before it is the one its task would ask)
     const staff = this.run.playing()?.ownStaff ? this.run.playing()!.staff : null;
     if (this.rhythmNow()) return this.drawBar();
+    this.dropBar();
     const now = watched ? (staff ? { ...staffItem(staff), played: 0, marks: staff.marks } : null) : this.run.current();
     // a step with nothing on the staff (a sound asked back by ear) draws none
     if (!now || now.shown.length === 0) return;
@@ -750,9 +772,10 @@ export class LessonScene extends PixelScene {
    * sound is played one note after another, as the show (a chord played at once waits on a block flag; TODO in ft_1_43).
    */
   private enterStep(): void {
+    this.toEnter = false;
     if (this.run.step() === 'done') return;
     const playing = this.run.playing()!;
-    if (this.watched() && playing.staff?.rhythm !== undefined) this.playBars();
+    if (this.watched() && this.rhythmNow()) this.playBars();
     else if (this.watched() && this.showNotes().length > 0) this.playShow();
     else if (playing.sound) this.playNotes(playing.sound.notes);
   }
@@ -775,7 +798,8 @@ export class LessonScene extends PixelScene {
 
   /** Whether the step is one of rhythm: its bars are heard, tapped or played in time. */
   private rhythmNow(): boolean {
-    return this.watched() ? this.run.playing()!.staff?.rhythm !== undefined : this.run.barAsked() !== null;
+    const playing = this.run.playing();
+    return this.watched() ? playing!.ownStaff && playing!.staff?.rhythm !== undefined : this.run.barAsked() !== null;
   }
 
   /** The show of a rhythm: the game plays its bars one after another, each with a bar of clicks before it. */
@@ -789,20 +813,29 @@ export class LessonScene extends PixelScene {
 
   /** The bar of the step made anew unless it is the one on the screen: the show's, or the one asked. */
   private barNow(): LessonBar {
+    if (this.bar?.standing) return this.bar;
     const { audio } = contextOf(this), shows = this.watched();
     const id = shows ? `show:${this.showBar}` : this.run.barAsked()!;
     if (this.bar?.id === id) return this.bar;
     this.dropBar();
-    if (!shows) return (this.bar = new LessonBar(id, this.run.current()!, audio, false, (played) => {
-      const before = this.run.cleanRun();
-      this.answered(before, this.run.bar(played));
-    }));
+    if (!shows) {
+      let before = 0, result: LessonPress = { verdict: 'ignored' };
+      return (this.bar = new LessonBar(id, this.run.current()!, audio, false, {
+        judged: (played) => {
+          before = this.run.cleanRun();
+          result = this.run.bar(played);
+          this.keepAnswer(result);
+        },
+        over: () => this.showAnswer(before, result),
+      }));
+    }
     const bars = rhythmItems(this.run.playing()!.staff!.rhythm!);
-    const bar = this.bar = new LessonBar(id, bars[this.showBar]!, audio, true, () => {
+    const bar = this.bar = new LessonBar(id, bars[this.showBar]!, audio, true, { over: () => {
+      // the last bar stays on the staff where the step waits to be read
+      if (this.showBar + 1 >= bars.length) return this.endShow();
       this.showBar += 1;
-      if (this.showBar < bars.length) this.redraw();
-      else this.endShow();
-    });
+      this.redraw();
+    } });
     bar.begin();
     return bar;
   }
@@ -833,7 +866,7 @@ export class LessonScene extends PixelScene {
     const { bar } = this;
     if (!bar || this.asking) return;
     bar.update();
-    if (this.bar !== bar || this.showing !== null) return;
+    if (this.bar !== bar || this.showing !== null || this.watched()) return;
     const awaited = bar.running ? bar.run.awaited(`${this.runMark}:${bar.id}`) : null;
     if ((awaited?.id ?? null) === this.awaitedId) return;
     this.awaitedId = awaited?.id ?? null;
@@ -867,7 +900,6 @@ export class LessonScene extends PixelScene {
 
   private silenceShow(): void {
     this.stopShow();
-    if (this.watched()) this.dropBar();
     const { piano } = contextOf(this).audio;
     for (const midi of this.showNotes()) piano.noteOff(midi);
     this.showing = null;
@@ -891,7 +923,7 @@ export class LessonScene extends PixelScene {
     if (this.asking) return [];
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
     // a bar to read is not heard first; the show plays again
-    if (this.lesson?.check.items.kind === 'rhythm' && !this.watched()) items.length = 0;
+    if ((this.rhythmNow() || this.lesson?.check.items.kind === 'rhythm') && !this.watched()) items.length = 0;
     if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
@@ -935,7 +967,7 @@ export class LessonScene extends PixelScene {
     if (!awaited) return;
     const now = this.run.awaited();
     // a bar in time tells its own, frame by frame (`update`)
-    if (this.bar && !this.asking && this.showing === null) return;
+    if (this.bar && !this.asking && this.showing === null && !this.watched()) return;
     if (this.asking || this.showing !== null || step === 'done') awaited(null);
     else if (now) awaited({ keys: [now.key], id: `${this.runMark}:${now.id}` });
     else if (this.watched()) awaited({ keys: [WATCHED_GO_KEY], id: `${this.runMark}:${this.run.at()}:watched`, gapMs: WATCHED_GO_MS });

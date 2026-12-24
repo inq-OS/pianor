@@ -18,7 +18,7 @@ import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
 import { lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
-import { rhythmItems } from './rhythm';
+import { rhythmItems, strikes } from './rhythm';
 import { asWritten, strikeLeft, strikesOf, takeKey } from './strikes';
 import type { PitfallReason, StaffWriting } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
@@ -50,7 +50,11 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const blocks = step.blocks.filter((b) => !b.teacherOnly && b.type !== 'note');
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
-    if (own) staff = { notes: [...own.notes], marks: [...own.marks], ...writingOf(own) };
+    if (own) {
+      const { rhythm, ...writing } = writingOf(own);
+      // a rhythm that does not strike the staff's notes gives way to them, as names do
+      staff = { notes: [...own.notes], marks: [...own.marks], ...writing, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+    }
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
     const fingers = first('fingers');
@@ -69,6 +73,11 @@ export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
   const { notes, names, fifths, fingers, chords } = staff;
   const written = spellingsOf(notes, names);
   return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
+}
+
+/** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
+function staffAsked(staff: NonNullable<PlayedStep['staff']>, kind: LessonStep): LessonItem[] {
+  return staff.rhythm === undefined ? [staffItem(staff)] : rhythmItems(staff.rhythm, kind === 'playAlong' ? staff.notes : null);
 }
 
 /** Several staves as one item to play, one after another: each written its own way, under the first one's key signature. */
@@ -472,11 +481,10 @@ export class LessonRun {
     else if (task.items) this.moreItems();
     else {
       // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it
-      if (step.staff?.rhythm !== undefined) this.items = rhythmItems(step.staff.rhythm, step.kind === 'playAlong' ? step.staff.notes : null);
-      else if (step.staff && step.ownStaff) this.items = [staffItem(step.staff)];
+      if (step.staff && step.ownStaff) this.items = staffAsked(step.staff, step.kind);
       else if (step.keys.length > 0) this.items = [{ shown: step.keys, answer: step.keys }];
       else if (step.sound) this.items = [{ shown: step.sound.shown ? step.sound.notes : [], answer: step.sound.notes }];
-      else if (step.staff) this.items = [staffItem(step.staff)];
+      else if (step.staff) this.items = staffAsked(step.staff, step.kind);
     }
   }
 
@@ -484,7 +492,7 @@ export class LessonRun {
   private moreItems(): void {
     const step = this.playing()!;
     this.tryRound += 1;
-    const last = this.items.at(-1)?.shown ?? null;
+    const last = this.items.at(-1) ?? null;
     this.items = lessonItems(step.task!.items!, `${this.seed}#${step.ref}#${this.tryRound}`, LESSON_RULES.tryRun * 2, last);
     this.itemIndex = 0;
   }

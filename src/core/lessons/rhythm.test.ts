@@ -152,4 +152,26 @@ describe('a lesson on rhythm (ft_1_39.AC13)', () => {
     const wrong = JSON.parse(JSON.stringify(noteValues).replace('[71,71,71]', '[71,71]')) as unknown;
     expect(() => loadLessons([wrong], loadCatalog(catalogJson), isStringKey)).toThrow(/does not strike/);
   });
+
+  const written = (steps: unknown[]) => new LessonRun(lessonSourceSchema.parse({ ...rests, steps }), 'seed');
+  const bars = { type: 'staff', notes: [71, 71], marks: [], rhythm: '2 2' }, task = { type: 'task' };
+
+  it('a step with keys or a sound of its own asks those, not the bars before it', () => {
+    const run = written([{ kind: 'copy', blocks: [bars, task] }, { kind: 'copy', blocks: [{ type: 'keys', notes: [60] }, task] }, { kind: 'copy', blocks: [task] }]);
+    run.bar(right);
+    expect([run.barAsked(), run.current()!.answer]).toEqual([null, [60]]);
+    run.press(on(60, 0));
+    // with nothing of its own it asks the staff before it again
+    expect(run.barAsked()).not.toBeNull();
+  });
+
+  it('a rhythm that no longer strikes the notes a teacher changed gives way to them', () => {
+    const run = written([{ kind: 'playAlong', blocks: [{ ...bars, notes: [60, 62, 64] }, task] }]);
+    expect([run.barAsked(), run.current()!.answer]).toEqual([null, [60, 62, 64]]);
+  });
+
+  it('a new batch of bars does not open with the bar just asked', () => {
+    const items = { kind: 'rhythm' as const, bars: ['4 4 2', '2 4 4', '1'] }, [last] = rhythmItems('1');
+    for (let seed = 0; seed < 50; seed++) expect(lessonItems(items, `${seed}`, 1, last!)[0]!.rhythm).not.toEqual(last!.rhythm);
+  });
 });

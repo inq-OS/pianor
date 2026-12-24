@@ -38,6 +38,9 @@ export function isRhythm(text: string): boolean {
 /** How many keys a bar asks: a rest none, a tie one for both its notes. */
 export const strikesIn = (lengths: readonly RhythmLength[]): number => lengths.filter((_, i) => isStruck(lengths, i)).length;
 
+/** Whether a rhythm has a key for each of `notes`, no more and no fewer: a teacher may have changed the notes and not the rhythm. */
+export const strikes = (text: string, notes: readonly number[]): boolean => parseRhythm(text).reduce((sum, bar) => sum + strikesIn(bar), 0) === notes.length;
+
 /** A rhythm's bars as items, one each: `notes` in turn on their staff to be played with the bar's lengths, or with none the bar tapped on any key. */
 export function rhythmItems(text: string, notes: readonly number[] | null = null): LessonItem[] {
   let at = 0;

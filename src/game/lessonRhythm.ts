@@ -23,7 +23,8 @@ let broughtAt = -Infinity;
 
 /**
  * One bar of a lesson on rhythm (ft_1_39.AC13): the rhythm trainer's judge and its click, for a lesson's own bars. `heard`: the
- * game plays it and nothing is asked. The scene draws it (`RhythmBarView`) and says what comes after.
+ * game plays it and nothing is asked. `judged` tells how it went as soon as it ends, so nothing is lost when the student leaves then;
+ * `over` comes when that has stood long enough to be seen. The scene draws it (`RhythmBarView`).
  */
 export class LessonBar {
   readonly run: RhythmRun;
@@ -33,7 +34,7 @@ export class LessonBar {
   private overAt: number | null = null;
   private done = false;
 
-  constructor(readonly id: string, item: LessonItem, private readonly audio: GameContext['audio'], private readonly heard: boolean, private readonly after: (played: BarPlayed) => void) {
+  constructor(readonly id: string, item: LessonItem, private readonly audio: GameContext['audio'], private readonly heard: boolean, private readonly on: { readonly judged?: (played: BarPlayed) => void; readonly over: () => void }) {
     this.run = new RhythmRun(rhythmQuestion(item, LESSON_BPM, heard));
   }
 
@@ -45,6 +46,11 @@ export class LessonBar {
   /** Whether the bar is still to be begun or runs; false while how it went stands. */
   get running(): boolean {
     return this.overAt === null;
+  }
+
+  /** Whether the bar is judged and still shown. */
+  get standing(): boolean {
+    return this.overAt !== null && !this.done;
   }
 
   /** Whether the bar waits for the key that starts its count. */
@@ -76,6 +82,7 @@ export class LessonBar {
         this.hush();
         this.overAt = performance.now();
         if (this.heard) this.finish();
+        else this.on.judged?.({ counts: run.counts, ms: run.lane().map((press) => (press.from / PPQ) * (60_000 / LESSON_BPM)) });
       }
     } else if (performance.now() - this.overAt! > SHOWN_MS[run.counts ? 'right' : 'missed']) this.finish();
     if (!this.done) this.view?.paint(now, { running: this.running, asks: this.running && this.waits });
@@ -100,8 +107,7 @@ export class LessonBar {
   private finish(): void {
     if (this.done) return;
     this.done = true;
-    const beatMs = 60_000 / LESSON_BPM;
-    this.after({ counts: this.run.counts, ms: this.run.lane().map((press) => (press.from / PPQ) * beatMs) });
+    this.on.over();
   }
 
   /** The click and the game's notes stop. */
