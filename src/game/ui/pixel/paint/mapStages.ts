@@ -121,38 +121,45 @@ export const BEACON = [
 ] as const;
 
 /**
- * Tempo's prize (ft_1_35 rule 13), the metronome mark: a quarter note, its stem up the head's right, and the equals sign
- * beside it, as a score writes ♩ =, the note's head on the hill. A hand grid as the beacon's. TODO(painter, R2) in ft_1_62:
- * a plain shape until painted.
+ * Tempo's prize (ft_1_35 rule 13), the metronome mark as a score writes it, ♩ =: a quarter note as a solid thing, its head
+ * a leaning egg lit at the upper left, its stem a square rod up the head's right, and the equals sign's two bars, each lit
+ * on its upper edge. A hand grid as the beacon's.
  */
 export const MARK = [
-  '.....#d.........',
-  '.....lod........',
-  '.....lod........',
-  '.....lod........',
-  '.....lod........',
-  '.....lod........',
-  '.....lod..looodd',
-  '.....lod..looodd',
-  '.....lod........',
-  '.....lod........',
-  '.....lod..looodd',
-  '.....lod..looodd',
-  '.....lod........',
-  '...looodd.......',
-  '.loooood........',
-  'looooodd........',
-  'loooodd.........',
-  '.loodd..........',
+  '......lod..........',
+  '......lod..........',
+  '......lod..........',
+  '......lod..........',
+  '......lod..........',
+  '......lod..........',
+  '......lod..........',
+  '......lod..........',
+  '......lod...llllllo.',
+  '......lod...looooodd',
+  '......lod....ddddddd',
+  '......lod..........',
+  '......lod..........',
+  '......lod...llllllo.',
+  '......lod...looooodd',
+  '..lllllod....ddddddd',
+  '.lwwllood..........',
+  'llwlooood..........',
+  'llloooodd..........',
+  'looooodd...........',
+  '.ooooddd...........',
+  '..dddd.............',
 ] as const;
 
 /**
- * Performance's prize (ft_1_67 rule 8), the piece's final double barline: a thin line and a thick one standing on the hill. A
- * hand grid as the beacon's. TODO(painter, R2) in ft_1_62: a plain shape until painted.
+ * Performance's prize (ft_1_67 rule 8), the piece's final double barline as a score ends: the staff's five lines run into a
+ * thin post and a thick one standing on the hill, both capped, lit at their left. A hand grid as the beacon's.
  */
 export const BARLINE = [
-  ...Array.from({ length: 17 }, () => '.lod..looooodd.'),
-  '.ldd..lodddddd.',
+  '...loddlwwlooddd',
+  '...loddllllooddd',
+  ...Array.from({ length: 17 }, (_, row) => (row % 4 === 0 ? '----lod.llooodd-' : '....lod.llooodd.')),
+  '...loddllllooddd',
+  '..looddllooooddd',
 ] as const;
 
 export interface Pen {
@@ -220,7 +227,7 @@ function clefGrid(): string[] {
  * A prize drawn from its hand grid, standing with its foot's middle at (`x`, `y`): every cell of it `STAGE_INK.cell` fine
  * pixels. With `paint` (a won stage) its cells take the medal's light, middle and dark, the bands its dark; without, it is
  * the prize's outline (the stage worked on): the ring of cells round its shape and its own `#` lines in ink, the shape
- * inside washed in the light ink only.
+ * inside washed in the light ink only. A `-` cell is a bare thin line of ink, with no outline round it.
  */
 function prizeGrid(inker: Inker, inks: Inks, grid: readonly string[], x: number, y: number, paint: Inks['medal'][Medal] | null): void {
   const { x: cw, y: ch } = STAGE_INK.cell;
@@ -235,7 +242,7 @@ function prizeGrid(inker: Inker, inks: Inks, grid: readonly string[], x: number,
   for (let gy = -1; gy <= h; gy++) {
     for (let gx = -1; gx <= w; gx++) {
       const c = at(gx, gy);
-      const place = c === '#' ? inks.sepia : c !== '.' ? tone[c] : NEIGHBOURS.some(([dx, dy]) => at(gx + dx, gy + dy) !== '.') ? inks.sepia : undefined;
+      const place = c === '#' || c === '-' ? inks.sepia : c !== '.' ? tone[c] : NEIGHBOURS.some(([dx, dy]) => !'.-'.includes(at(gx + dx, gy + dy))) ? inks.sepia : undefined;
       if (place !== undefined) cell(gx, gy, place);
     }
   }
