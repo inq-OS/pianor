@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_64.AC14, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -390,6 +390,35 @@ test('ft_1_35.AC6 the book\'s card shows the metronome mark beside the time sign
   const shown = await signs();
   expect(shown.some((n) => n.startsWith('signaturePrize:'))).toBe(true);
   expect(shown.some((n) => n.startsWith('clefPrize:'))).toBe(true);
+  expectNoErrors(errors);
+});
+
+test('ft_1_64.AC14 a Pulse step that gives way for the day leaves its faint time signature beside Notes\' arriving clef', async ({ page }) => {
+  const errors = await toRoom(page);
+  // the first chunk is confirmed in Notes, and its Pulse step has one try left today
+  await page.evaluate(async () => {
+    const { profiles } = window.__game.registry.get('context');
+    profiles.holdPiece('both-hands');
+    const today = new Date();
+    const day = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const missed = { day, step: 0, kind: 'confirm', firstBar: 0, bpm: 100, spread: 30, drift: 0, stops: 0, counts: false, bars: [40, 40, 40, 40] };
+    await profiles.saveLearnProgress('both-hands', {
+      ...profiles.learnProgressOf('both-hands'), step: 5, lastDay: day, medals: ['gold', 'gold', 'gold', 'gold', 'gold'], stepBars: 1,
+      pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: day, units: [], chunks: [], bpm: 100, tests: Array.from({ length: 5 }, () => missed) },
+    });
+    window.__game.scene.stop('profile');
+    window.__game.scene.start('pieceMap');
+  });
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Pulse');
+  await waitForScene(page, 'practice');
+  const { layer, keys } = await pulseKeys(page);
+  expect(layer).toBe('pulse');
+  await playInTime(page, keys, 600, { stretch: (i) => (i % 2 === 0 ? 1.35 : 0.7) });
+  await page.waitForFunction(() => {
+    const { learn, playSession } = window.__game.scene.getScene('practice') as unknown as { learn: { layer?: string } | null; playSession: { gaveWayShown: boolean; signArriving: boolean } | null };
+    return learn?.layer === undefined && playSession?.signArriving === true && playSession.gaveWayShown;
+  }, undefined, { timeout: 10_000 });
   expectNoErrors(errors);
 });
 

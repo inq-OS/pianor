@@ -7,6 +7,7 @@ import { handChart, LEARN_RULES, learnPlan, type LearnStep } from '../../core/le
 import {
   afterRun, best, currentRun, halfLearned, isLearned, isMeasured, learnHands, learnNoteLoop, learnRewards, learnStepBars, measuredOutcome, playsOn, relearn, shiningBars, sitDown, slipsAllowed, startOver, withTest, type LearnProgress, type LearnRewards, type LearnRun, type LearnSettings, type RunOutcome,
 } from '../../core/learn/progress';
+import { askedAgain, type AskedAgain } from '../../core/learn/askedAgain';
 import { afterLap, afterMisses, loopChart, loopedRun, loopShown, NOTE_LOOP_RULES, withoutLoop, type NoteLoop } from '../../core/learn/noteLoop';
 import { learnedPart } from '../../core/progression/learnPay';
 import type { Round } from '../../core/progression/roundLog';
@@ -256,9 +257,12 @@ export class LearnSession {
     // with note names shown, or of one hand, clears none
     const { step, firstBar, lastBar, loop } = this.run;
     const before = this.progress;
+    const allowed = this.played ? slipsAllowed(this.run, before, buildSteps(this.played).length) : 0;
+    const why = () => askedAgain({ outcome, verdict: this.verdict, allowed, startsLoop: !loop && this.progress.loop !== undefined });
     if (loop) {
       // a lap moves nothing but its loop: no step, no medal, no mistake cleared (rule 24)
       this.progress = afterLap(this.progress, outcome, this.today);
+      this.askedAgain = why();
       if (!this.progress.loop) this.logLoop(loop, outcome === 'perfect');
       return this.save();
     }
@@ -271,6 +275,7 @@ export class LearnSession {
     const { xp, progress: after } = learnedPart(this.piece, this.plan, kept, afterRun(this.plan, kept, outcome, this.today, bpm, this.now().toISOString()), this.measured?.bpm ?? bpm);
     this.earned = Math.round(xp);
     this.progress = learnNoteLoop(this.profile.learnSettings) ? afterMisses(this.piece, this.run, kept, after, outcomes) : withoutLoop(after);
+    this.askedAgain = why();
     this.measured = null;
     if (this.takesTurns) this.nextLayer = layerAfterRun('notes', this.piece, before, this.progress, this.profile.learnSettings, this.today);
     if (this.nextLayer === 'pulse') this.confirmed = step;
@@ -282,6 +287,9 @@ export class LearnSession {
     const laps = loop.laps + 1, right = clean ? loop.clean + 1 : 0;
     void this.profile.logRound?.({ kind: 'note-loop', step: this.run.step.kind, piece: this.piece.id, asked: this.run.step.hand ? `${loop.tick} ${this.run.step.hand}` : String(loop.tick), of: laps, right, wrong: laps - right, counted: right >= NOTE_LOOP_RULES.clean });
   }
+
+  /** Why the run just ended is asked again, for the next run's sign (rule 22); null when it counted or its wrong key shows it. */
+  askedAgain: AskedAgain | null = null;
 
   /** The XP the part this run secured paid (ft_0_10.AC16); 0 for any other run. */
   earned = 0;

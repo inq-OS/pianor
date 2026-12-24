@@ -1266,9 +1266,10 @@ export class PlaySession {
   /**
    * The sitting went over to this layer (ft_1_64 rule 17): its sign, Pulse's time signature or Notes' clef, stands big on the
    * sheet and drops onto its place in the prize column; with reduced motion it stands there and goes. `endArrival` ends it. Called again it starts over
-   * (the hands still play on, ft_1_64.AC13).
+   * (the hands still play on, ft_1_64.AC13). `left`: the time signature of a Pulse step that gave way stands beside the clef in
+   * the faint ink of a prize still to earn, and stays there until the clef has landed.
    */
-  arriveSign(): void {
+  arriveSign(left: { num: number; den: number } | null = null): void {
     const layout = this.layoutNow;
     const view = this.view;
     if (!layout || !view) return;
@@ -1282,6 +1283,10 @@ export class PlaySession {
     const sign = drawLayerSign(this.scene, signature ? { num: signature.num ?? 4, den: signature.den ?? 4 } : null, { x: width / 2, y: height * 0.45 }, S)
       .setScale(SIGN_ARRIVAL.grow).setDepth(OVER_STRIP_DEPTH + 1).setName('arrivingSign');
     this.arriving = sign;
+    if (left) {
+      const beside = { x: width / 2 - SIGN_ARRIVAL.besideSpaces * S, y: height * 0.45 };
+      this.leftSign = drawMedalSignature(this.scene, left.num, left.den, null, beside, S).setScale(SIGN_ARRIVAL.grow).setDepth(OVER_STRIP_DEPTH + 1).setName('leftSign');
+    }
     const drop = motionAllowed() ? { x: view.origin.x + box.x + box.w / 2, y: view.origin.y + box.y + box.h / 2, scale: 1 } : { alpha: 1 };
     this.scene.tweens.add({ targets: sign, ...drop, delay: SIGN_ARRIVAL.holdMs, duration: SIGN_ARRIVAL.dropMs, ease: 'Quad.easeIn', onComplete: () => this.endArrival() });
   }
@@ -1291,9 +1296,17 @@ export class PlaySession {
     if (this.arriving) this.scene.tweens.killTweensOf(this.arriving);
     this.arriving?.destroy();
     this.arriving = null;
+    this.leftSign?.destroy();
+    this.leftSign = null;
   }
 
   private arriving: Phaser.GameObjects.Graphics | null = null;
+  private leftSign: Phaser.GameObjects.Graphics | null = null;
+
+  /** The faint sign of the layer that gave way stands beside the arriving one, for the tests. */
+  get gaveWayShown(): boolean {
+    return this.leftSign !== null;
+  }
 
   /** A layer's sign is arriving now, for the tests. */
   get signArriving(): boolean {
