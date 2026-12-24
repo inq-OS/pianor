@@ -7,7 +7,7 @@ const key = (stepIndex: number, midi: number, awaited: number): NoteJudged => ({
   v: 1, type: 'NoteJudged', timeMs: stepIndex * 500, stepIndex, bar: 0, midi, hints: HINTS,
   ...(midi === awaited ? { verdict: 'correct', noteIndex: stepIndex, firstTry: true, intervalErrorMs: null }
     : { verdict: 'wrong', expectedMidi: awaited, reason: 'wrong-letter', direction: midi > awaited ? 'higher' : 'lower' }),
-} as NoteJudged);
+});
 /** Plays `notes` with every key off by what `off` says for it; returns the shift noticed after each. */
 const play = (watch: ShiftWatch, notes: readonly number[], off: (note: number) => number, run = 'a') =>
   notes.map((note, i) => { watch.judged(key(i, note + off(note), note), note, run); return watch.shift; });
@@ -109,6 +109,13 @@ describe('ft_1_89.AC11 a piano left on Transpose is noticed', () => {
     play(watch, FIVE, () => 2);
     let i = 0;
     expect(play(watch, FIVE.slice(0, 5), () => [0, 0, 4, 0, 0][i++]!, 'b').at(-1)).toBe(0);
+  });
+
+  it('on a mended piano one slip by the old step does not bring the sign back', () => {
+    const watch = new ShiftWatch();
+    play(watch, FIVE.slice(0, 5), () => 2);
+    let i = 0;
+    expect(play(watch, [60, 62, 64, 65, 67, 65], () => [0, 0, 0, 2, 0, 2][i++]!, 'b')).toEqual([2, 2, 0, 0, 0, 0]);
   });
 
   it('another piano starts with nothing noticed', () => {

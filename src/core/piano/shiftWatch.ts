@@ -80,6 +80,8 @@ export class ShiftWatch {
   /** One first key that the shift noticed does not explain: a slip or a found key, or the piano was put right. */
   private notThis(): void {
     if (this.shiftNow === 0 || ++this.against < SHIFT_RULES.againstInARow) return;
+    // its evidence goes with it, or one slip by the same step would bring the sign back
+    if (this.row?.off === this.shiftNow) this.row = null;
     this.shiftNow = 0;
     this.against = 0;
   }
