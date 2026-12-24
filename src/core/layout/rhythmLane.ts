@@ -29,23 +29,27 @@ const GAP = 0.25;
 /** A press as short as a touch still shows (staff spaces). */
 const LEAST = 0.3;
 
-/** Where `tick` of the bar stands: as the notes do, on past the bar's end too. */
-export function rhythmX(layout: StaffLayout, tick: number): number {
-  const bar = layout.bars[0]!, inner = barInner(bar, layout.staffSpace);
-  return inner.left + (tick / (4 * PPQ)) * inner.width;
+/** The ticks of one measure of a rhythm's chart: they are all as long as the first. */
+const measureOf = (chart: Chart): number => chart.bars[0]!.endTick;
+
+/** Where `tick` of the bar stands: as the notes do, on past its end too. On a bar line it is the start of the next measure, or with `ends` the end of the one before. */
+export function rhythmX(layout: StaffLayout, chart: Chart, tick: number, ends = false): number {
+  const measure = measureOf(chart), at = ends ? Math.ceil(tick / measure) - 1 : Math.floor(tick / measure);
+  const index = Math.max(0, Math.min(chart.bars.length - 1, at)), inner = barInner(layout.bars[index]!, layout.staffSpace);
+  return inner.left + (tick / measure - index) * inner.width;
 }
 
 /** The empty boxes of the sounds asked. */
-export const askedBoxes = (layout: StaffLayout, asked: readonly { from: number; to: number }[]): LaneBox[] => asked.map(({ from, to }) => {
-  const x = rhythmX(layout, from);
-  return { x, w: rhythmX(layout, to) - x - GAP * layout.staffSpace };
+export const askedBoxes = (layout: StaffLayout, chart: Chart, asked: readonly { from: number; to: number }[]): LaneBox[] => asked.map(({ from, to }) => {
+  const x = rhythmX(layout, chart, from);
+  return { x, w: rhythmX(layout, chart, to, true) - x - GAP * layout.staffSpace };
 });
 
 /** The boxes of what was played, up to `now` for a key still down; none past the bar's end. */
-export function pressBoxes(layout: StaffLayout, presses: readonly RhythmPress[], now: number): LanePress[] {
-  const S = layout.staffSpace, end = rhythmX(layout, 4 * PPQ);
+export function pressBoxes(layout: StaffLayout, chart: Chart, presses: readonly RhythmPress[], now: number): LanePress[] {
+  const S = layout.staffSpace, end = rhythmX(layout, chart, chart.bars.at(-1)!.endTick);
   return presses.map(({ from, to, mark }) => {
-    const x = rhythmX(layout, from), until = Math.min(end, rhythmX(layout, to ?? Math.max(from, now)));
+    const x = rhythmX(layout, chart, from), until = Math.min(end, rhythmX(layout, chart, to ?? Math.max(from, now), true));
     return { x, w: Math.max(LEAST * S, until - x), mark, arrow: mark === 'early' ? -1 : mark === 'late' ? 1 : 0 };
   });
 }
@@ -56,16 +60,19 @@ export function lackOf(box: LaneBox, press: LanePress): LaneBox | null {
   return press.mark === 'short' && w > 0 ? { x: from, w } : null;
 }
 
-/** The marks of the beats on a lane. */
-export const beatMarks = (layout: StaffLayout): number[] => [0, 1, 2, 3, 4].map((beat) => rhythmX(layout, beat * PPQ));
+/** Every beat of a rhythm's chart, in ticks. */
+const beatsOf = (chart: Chart): number[] => Array.from({ length: chart.bars.at(-1)!.endTick / PPQ }, (_, beat) => beat * PPQ);
 
-/** The count to say aloud under the notes: every beat's number, and between them only where a note or a rest starts. */
+/** The marks of the beats on a lane, and of the bar's end. */
+export const beatMarks = (layout: StaffLayout, chart: Chart): number[] => [...beatsOf(chart), chart.bars.at(-1)!.endTick].map((tick) => rhythmX(layout, chart, tick));
+
+/** The count to say aloud under the notes: every beat's number, from 1 in each measure, and between them only where a note or a rest starts. */
 export function countSigns(layout: StaffLayout, chart: Chart): CountSign[] {
-  const ticks = new Set([0, 1, 2, 3].map((beat) => beat * PPQ));
+  const ticks = new Set(beatsOf(chart)), measure = measureOf(chart);
   chart.notes.forEach((n, i) => { if (!chart.notes[i - 1]?.tieNext) ticks.add(n.tick); });
   for (const r of chart.rests) ticks.add(r.tick);
   return [...ticks].sort((a, b) => a - b).map((tick) => {
-    const text = tick % PPQ === 0 ? String(tick / PPQ + 1) : tick % PPQ === PPQ / 2 ? '+' : '·';
-    return { x: rhythmX(layout, tick), text };
+    const text = tick % PPQ === 0 ? String((tick % measure) / PPQ + 1) : tick % PPQ === PPQ / 2 ? '+' : '·';
+    return { x: rhythmX(layout, chart, tick), text };
   });
 }

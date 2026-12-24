@@ -14,7 +14,7 @@ import { dialsNow } from '../humming';
 import { motionAllowed } from '../motion';
 import { isLeaving, startScene } from '../scenes';
 import { watchKeyBash } from '../practice/bashDoor';
-import { askedInSceneOn, askedInSceneToday } from '../room/kiurDay';
+import { askedOn, askedToday } from '../room/kiurDay';
 import { kiurComesInScene } from '../../core/recall/shoulder';
 import type { ShoulderBack } from '../KiurAsksScene';
 import { castSceneHere, SCENE_SCREENS, watchVisit, type KeriScreen, type VisitData } from '../visit/islandVisit';
@@ -128,7 +128,8 @@ import type { TalkFacts } from '../../core/dialogue/talk';
 import type { Conversation } from '../../core/dialogue/conversation';
 import { Random } from '../../core/random';
 import { phraseBook } from '../../core/exchange/phraseBook';
-import { cleanPlayDays } from '../../core/curriculum/fromLog';
+import { tuneMissed } from '../../core/exchange/tuneMissed';
+import { cleanPlayDays, lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
 
@@ -296,6 +297,12 @@ export class AdventureScene extends PixelScene {
   /** The character unwell today (ft_1_73), once the world is read, and the one just made well. */
   private unwell: Unwell | null = null;
   private helped: CharacterId | null = null;
+  /** The character whose tune the student just played for it, and how it went (ft_1_22.AC17), until it has said so. */
+  private tuneHeard: { readonly id: CharacterId; readonly right: number; readonly total: number } | null = null;
+  /** Who asked whom for its tune on which day: once a day, so another press goes to its menu (`tuneAskKey`). */
+  private readonly tuneAsked = new Set<string>();
+  /** The character the student comes back to from playing its tune: it stays for this visit, its hours over or not, so its answer is heard. */
+  private listener: CharacterId | null = null;
   /** The puzzle the student comes back from solved (ft_1_84): its line is said once the world is read, also where something new stands on its spot. */
   private solved: string | null = null;
   /** The one made well stays for this visit, its hours over or not, so its thanks is heard. */
@@ -362,15 +369,16 @@ export class AdventureScene extends PixelScene {
     this.scriptId = data?.script ?? null;
     this.wandererBack = data?.wanderer ?? null;
     this.helped = this.stays = data?.helped ?? null;
+    this.listener = data?.wanderer && CHARACTERS.has(data.wanderer.id) ? data.wanderer.id : null;
     this.solved = data?.solved ?? null;
     this.bandBack = data?.band ?? null;
     this.bandTold = false;
   }
 
-  /** Back from Settings the place opens as it was started, but a thanks or a solved puzzle's line once heard is not said again (ft_1_73, ft_1_84). */
+  /** Back from Settings the place opens as it was started, but a thanks, a play or a solved puzzle's line once heard is not said again (ft_1_73, ft_1_22.AC17, ft_1_84). */
   protected override settingsReturnData(): object | undefined {
-    const data = super.settingsReturnData();
-    return { ...data, ...(this.stays !== null && this.helped === null ? { helped: undefined } : {}), ...(this.bandTold ? { band: undefined } : {}), solved: undefined };
+    const data = super.settingsReturnData(), heard = this.wandererBack === null && this.tuneHeard === null;
+    return { ...data, ...(this.stays !== null && this.helped === null ? { helped: undefined } : {}), ...(heard ? { wanderer: undefined } : {}), ...(this.bandTold ? { band: undefined } : {}), solved: undefined };
   }
 
   /** The script of this visit: whether one runs, is done, what it gave and the line said now. For the demo and the tests. */
@@ -407,6 +415,7 @@ export class AdventureScene extends PixelScene {
     this.waitSaid.clear();
     this.helpPutOff.clear();
     this.tuneSaid.clear();
+    this.tuneHeard = null;
     this.curriculum = null;
     this.today = null;
     this.castOpen = false;
@@ -432,6 +441,9 @@ export class AdventureScene extends PixelScene {
       // the scene may have been opened anew meanwhile: what it was opened for is that visit's own
       if (visit !== this.talkVisit) return;
       this.helped = null;
+      if (this.tuneHeard && this.sys.isActive()) await this.talkTo(this.tuneHeard.id);
+      if (visit !== this.talkVisit) return;
+      this.tuneHeard = null;
       const { bandBack } = this;
       // the night of an evening may not be loaded yet, and nobody stands in a picture that is not there
       if (bandBack?.evening) await this.life.pictures.load('night').catch(() => null);
@@ -537,8 +549,8 @@ export class AdventureScene extends PixelScene {
       || this.panning || isLeaving(this);
     const player = profiles.profile.id;
     const day = this.todayString();
-    if (!kiurComesInScene({ askedInSceneToday: askedInSceneToday(player, day), due: due.length, busy })) return;
-    askedInSceneOn(player, day);
+    if (!kiurComesInScene({ askedInSceneToday: askedToday(player, 'scene', day), due: due.length, busy })) return;
+    askedOn(player, 'scene', day);
     startScene(this, 'kiurAsks', { cards: due, back: this.sceneData.id as ShoulderBack });
   }
 
@@ -1488,7 +1500,7 @@ export class AdventureScene extends PixelScene {
     this.prepareMade();
     const before = this.world;
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
-    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.bandFacts(def.id), ...this.recallFacts(def, before) };
+    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...this.bandFacts(def.id), ...this.recallFacts(def, before) };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.partner = def.id;
@@ -1513,29 +1525,34 @@ export class AdventureScene extends PixelScene {
       },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       // `checkup` only ends the talk: a check-up starts from `checkupsDue` (ft_1_27)
-      ended: (outcome) => {
-        this.talk = null;
-        if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;
-        if (outcome && 'teach' in outcome && this.openTeach(def, head, outcome.teach)) return;
-        if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
-        if (outcome && 'lastWord' in outcome && this.openLastWord(def, head)) return;
-        if (outcome && 'boatRound' in outcome && this.openBoatRound(def, head)) return;
-        if (outcome && 'ember' in outcome && this.openEmber(def, head)) return;
-        if (outcome && 'help' in outcome && this.openHelp(def.id)) return;
-        if (outcome && 'band' in outcome && this.openBand(def.id, outcome.band)) return;
-        this.talkLayer?.destroy();
-        this.talkLayer = null;
-      },
+      ended: (outcome) => this.talkOver(def, head, facts, outcome),
     });
     if (!this.talk) {
       this.talkLayer?.destroy();
       this.talkLayer = null;
       return false;
     }
+    this.noteTuneAsked(def.id, conversation);
     // the student met the character: only once its talk has opened (A.8 `firstDay`, `lastDay`)
     this.world = meetCharacter(this.world ?? before, def.id, this.todayString());
     save();
     return true;
+  }
+
+  /** The talk with `def` is over: what it ended on opens over the scene or in its place, else the scene is free again. */
+  private talkOver(def: CharacterDef, head: { x: number; y: number }, facts: TalkFacts, outcome: Outcome | undefined): void {
+    this.talk = null;
+    if (outcome && 'tug' in outcome && this.openTug(def, head, outcome)) return;
+    if (outcome && 'teach' in outcome && this.openTeach(def, head, outcome.teach)) return;
+    if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
+    if (outcome && 'lastWord' in outcome && this.openLastWord(def, head)) return;
+    if (outcome && 'boatRound' in outcome && this.openBoatRound(def, head)) return;
+    if (outcome && 'ember' in outcome && this.openEmber(def, head)) return;
+    if (outcome && 'help' in outcome && this.openHelp(def.id)) return;
+    if (outcome && 'band' in outcome && this.openBand(def.id, outcome.band)) return;
+    if (outcome && 'playTune' in outcome && facts.tuneMissed && this.playTuneFor(def.id, facts.tuneMissed)) return;
+    this.talkLayer?.destroy();
+    this.talkLayer = null;
   }
 
   /** The characters who can pass the ember round (ft_1_87): those here and well. */
@@ -1636,12 +1653,13 @@ export class AdventureScene extends PixelScene {
 
   /** Who stays for this visit, its hours over or not. */
   private get guest(): CharacterId | null {
-    return this.stays ?? this.bandBack?.character ?? null;
+    return this.stays ?? this.listener ?? this.bandBack?.character ?? null;
   }
 
   /** What a talk knows of the character as a musician (ft_1_83.AC1); one whose part has just been played clean joins the band here, before it says so. */
   private bandFacts(id: CharacterId): Pick<TalkFacts, 'band'> {
-    if (!this.world) return {};
+    // it speaks of the tune just played for it first, and of the band at the next press
+    if (!this.world || this.tuneHeard?.id === id) return {};
     const day = this.todayString(), now = persuasionOf(this, this.world, id, day);
     if (now === null) return {};
     if (now.stage === 'joins' && now.job !== undefined) this.world = joinBand(this.world, id, now.job, day);
@@ -1734,6 +1752,40 @@ export class AdventureScene extends PixelScene {
     return { x, y: y0, w: Math.max(box.x + box.w, spot.x + size.w) - x, h: Math.max(box.y + box.h, spot.y + size.h) - y0 };
   }
 
+  /** The tune `id` taught that it has missed for some days, asked for once a day, and how it just went (ft_1_22.AC17). */
+  private tuneFacts(id: CharacterId, world: WorldState): Pick<TalkFacts, 'tuneMissed' | 'tunePlayed'> {
+    if (this.tuneHeard?.id === id) return { tunePlayed: { right: this.tuneHeard.right, total: this.tuneHeard.total } };
+    const met = world.met[id];
+    if (!met || this.tuneAsked.has(this.tuneAskKey(id))) return {};
+    const { profiles, pieces } = contextOf(this), dayOf = (iso: string) => dayString(new Date(iso));
+    // a tune from a save without the day it was taught has no day to count from
+    const tunes = met.taught.flatMap((piece) => {
+      const bars = pieces.find(piece)?.chart.bars.length, taughtOn = met.taughtOn?.[piece];
+      return bars === undefined || taughtOn === undefined ? [] : [{ piece, taughtOn, playedOn: lastPlayDay(profiles.profile.practice, piece, bars, dayOf) }];
+    });
+    const missed = tuneMissed(tunes, this.todayString());
+    return missed === null ? {} : { tuneMissed: missed };
+  }
+
+  private noteTuneAsked(id: CharacterId, conversation: Conversation): void {
+    const opened = conversation.nodes[this.talk?.state?.node ?? ''];
+    if (opened?.when && 'tuneMissed' in opened.when) this.tuneAsked.add(this.tuneAskKey(id));
+  }
+
+  private tuneAskKey(id: CharacterId): string {
+    return `${contextOf(this).profiles.profile.id}|${this.todayString()}|${id}`;
+  }
+
+  /** The student plays `id` its tune: one pass in Wait mode from the staff, as for a wanderer, heard back in this scene. */
+  private playTuneFor(id: CharacterId, piece: PieceId): boolean {
+    const screen = SCENE_SCREENS[this.sceneData.id]?.scene;
+    if (!screen) return false;
+    // left before the end, it may ask again
+    this.tuneAsked.delete(this.tuneAskKey(id));
+    startScene(this, 'practice', { chartId: piece, checkup: { since: new Date().toISOString(), wanderer: { id, scene: screen } } });
+    return true;
+  }
+
   /** The rounds that help `id` with what it is unwell with today, then back here (ft_1_73.AC1). */
   private openHelp(id: string): boolean {
     const scene = SCENE_SCREENS[this.sceneData.id]?.scene;
@@ -1822,7 +1874,11 @@ export class AdventureScene extends PixelScene {
     this.wandererBack = null;
     const bars = back ? barCount(back.piece) : undefined;
     const play = back && bars !== undefined ? wandererPlay(log, back.piece, bars, back.since) : null;
-    if (back && play) {
+    if (back && play && CHARACTERS.has(back.id)) {
+      this.tuneHeard = { id: back.id, right: play.right, total: play.notes };
+      // one tune a day, though another may be missed
+      this.tuneAsked.add(this.tuneAskKey(back.id));
+    } else if (back && play) {
       const verdict = wandererVerdict(curriculum, back.id, play.share, WANDERER_RULES);
       let text = t('wanderer.notYet', { right: play.right, notes: play.notes });
       if (verdict.kept && !keptToday(this.world, back.id, day)) {
