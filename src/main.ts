@@ -347,6 +347,7 @@ async function startGame(): Promise<void> {
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
+    // one a line: several pull requests a day add a scene, and on one line each would conflict with all the others
     scene: [
       BootScene,
       MenuScene,
