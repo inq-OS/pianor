@@ -58,10 +58,14 @@ export const strings = {
   'room.phone.ringing.errand': 'The telephone rings: a call from home',
   'room.phone.teacher': 'The teacher\'s piece',
   'room.kiur': 'Kiur',
+  // the open lighthouse window: Kiur flies out and brings who can be met (ft_1_66 rule 14)
+  'room.window': 'Who is out there?',
+  'room.window.meet': '{name}: {place}',
   // Kiur's question in the room (ft_1_32 rule 14): learn a song bar by bar, or tug one; a tug waits for the song to be learned
   'room.kiur.learn': 'Learn',
   'room.kiur.tug': 'Tug',
   'room.kiur.tunes': 'New tunes',
+  'room.kiur.meet': 'Meet',
   'kiurTunes.offer1': 'I found some new tunes.',
   'kiurTunes.offer2': 'Shall we play a few?',
   'kiurTunes.play': 'Play',

@@ -105,7 +105,18 @@ function pace(length: number): { seconds: number; gone: (t: number) => number } 
 
 /** His way from `start` to `end`; the same seed gives the same way. */
 export function flightWay(start: RoomPoint, end: RoomPoint, seed: number): FlightWay {
-  const line = rounded(corners(start, end, seed)), far = [0];
+  return along(corners(start, end, seed));
+}
+
+/** With the student on his back (rule 14): one round through the room, near enough to be seen, then out through the window. */
+export function rideWay(start: RoomPoint): FlightWay {
+  const round: RoomPoint[] = [{ x: -2.1, y: 1.2, z: 1.75 }, { x: -0.7, y: 1.3, z: 2.7 }, { x: -0.1, y: 1.62, z: 1.7 }, { x: -1.7, y: 1.7, z: 1.15 }];
+  return along([start, ...round, ...corners(WINDOW, OUTSIDE, 1).slice(-3)]);
+}
+
+function along(points: readonly RoomPoint[]): FlightWay {
+  const start = points[0]!, end = points[points.length - 1]!;
+  const line = rounded(points), far = [0];
   for (let i = 1; i < line.length; i++) far.push(far[i - 1]! + size(minus(line[i]!, line[i - 1]!)));
   const length = far[far.length - 1]!, { seconds, gone } = pace(length);
   return {

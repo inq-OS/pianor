@@ -1,5 +1,5 @@
 import { projectPoint, type RoomCamera } from '../../../../core/layout/room.ts';
-import { beyondWindow, flightWay, type FlightWay } from '../../../../core/room/kiurFlight.ts';
+import { beyondWindow, flightWay, rideWay, type FlightWay } from '../../../../core/room/kiurFlight.ts';
 import { LEAP, songflightTop, wayTo, type KiurAct } from '../../../../core/room/kiurLife.ts';
 import type { RoomPoint } from '../../../../core/room/kiurPerches.ts';
 import motifsJson from '../../../../../content/world/kiur-motifs.json' with { type: 'json' };
@@ -76,6 +76,8 @@ export function actSong(act: KiurAct): BirdNote[] {
   const seconds = (act.until - act.from) / 1000;
   if (act.doing === 'sing') return kiurSong(act.seed, seconds - 0.3, MOTIFS);
   if (act.doing === 'land') return act.seed % 10 < 3 ? kiurCall(act.seed).map((note) => ({ ...note, at: note.at + 0.35 })) : [];
+  // outside he sings now and then too, farther off
+  if (act.doing === 'away') return seconds > 5 && act.seed % 10 < 6 ? kiurSong(act.seed, Math.min(5, seconds - 1.5), MOTIFS).map((note) => ({ ...note, at: note.at + 1, loud: note.loud * 0.3 })) : [];
   if (act.doing !== 'songflight') return [];
   const from = seconds * TOP_PART * 0.7;
   return kiurSong(act.seed, seconds - from - 0.3).map((note) => ({ ...note, at: note.at + from }));
@@ -165,7 +167,7 @@ function flightPath(act: KiurAct, t: number): RoomPoint {
 /** The way of the flight he is on: asked for several times at every frame, worked out once. */
 let flown: { act: KiurAct; way: FlightWay } | null = null;
 function wayOf(act: KiurAct): FlightWay {
-  if (flown?.act.seed !== act.seed || flown.act.start !== act.start) flown = { act, way: flightWay(act.start, act.end, act.seed) };
+  if (flown?.act.seed !== act.seed || flown.act.start !== act.start) flown = { act, way: act.doing === 'ride' ? rideWay(act.start) : flightWay(act.start, act.end, act.seed) };
   return flown.way;
 }
 
@@ -213,7 +215,7 @@ function flying(act: KiurAct, t: number): KiurLook {
 /** How he looks at `time` ms of the game's clock in the middle of `act`. */
 export function kiurLook(act: KiurAct, time: number): KiurLook {
   const t = clamp(time - act.from, 0, act.until - act.from);
-  if (act.doing === 'fly' || act.doing === 'songflight') return flying(act, t);
+  if (act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'ride') return flying(act, t);
   if (act.doing === 'away') return { at: act.end, pose: { yaw: act.toYaw } };
   return act.doing === 'walk' ? walking(act, t) : perched(act, t);
 }

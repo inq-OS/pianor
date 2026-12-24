@@ -15,7 +15,8 @@ export interface Motif {
 
 /** He sings this many semitones over the written notes. */
 const UP = 36;
-const NOTE = /^([A-G])([#b]?)(\d):(\d+(?:\.\d+)?)$/;
+/** A note (`F#4:0.5`: its name, octave and beats) or a rest (`r:0.5`). */
+const NOTE = /^(?:([A-G])([#b]?)(\d)|r):(\d+(?:\.\d+)?)$/;
 
 const motifsSchema = z.strictObject({
   schemaVersion: z.literal(1),
@@ -23,19 +24,19 @@ const motifsSchema = z.strictObject({
   motifs: z.array(z.strictObject({
     id: z.string(), work: z.string().min(1), composer: z.string().min(1), license: z.literal('Public Domain'),
     beat: z.number().positive(), shift: z.int().optional(),
-    notes: z.string().transform((line) => line.split(' ')).pipe(z.array(z.string().regex(NOTE)).min(3).max(10)),
+    notes: z.string().transform((line) => line.split(' ')).pipe(z.array(z.string().regex(NOTE)).min(3).max(12)),
   })).min(1),
 });
 
 export function parseMotifs(raw: unknown): Motif[] {
   return motifsSchema.parse(raw).motifs.map(({ id, beat, shift = 0, notes }) => {
     let at = 0;
-    const sung = notes.map((note) => {
-      const [, step, sign, octave, beats] = NOTE.exec(note)!;
+    const sung = notes.flatMap((note) => {
+      const [, step, sign, octave, beats] = NOTE.exec(note)!, from = at, lasts = Number(beats) * beat;
+      at += lasts;
+      if (step === undefined) return [];
       const midi = 12 * (Number(octave) + 1) + STEP_SEMITONES[step as Step] + (sign === '#' ? 1 : sign === 'b' ? -1 : 0) + shift + UP;
-      const one = { hz: 440 * 2 ** ((midi - 69) / 12), at, lasts: Number(beats) * beat };
-      at += one.lasts;
-      return one;
+      return [{ hz: 440 * 2 ** ((midi - 69) / 12), at: from, lasts }];
     });
     return { id, notes: sung, seconds: at };
   });

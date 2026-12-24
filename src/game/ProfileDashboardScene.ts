@@ -6,7 +6,8 @@ import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
 import { strings, t, type StringKey as TextKey } from '../core/text/strings';
 import { ROOM_OBJECTS, roomPlan, type RoomObject } from '../core/layout/room';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
-import { PixelBar, PixelButton, PixelImage, PixelText } from './ui/pixel/PixelObjects';
+import { windowButton } from '../core/layout/roomWindow';
+import { PixelBar, PixelButton, PixelImage, PixelText, type RgbaArt } from './ui/pixel/PixelObjects';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { panelBitmap } from './ui/pixel/frames';
 import { C, PALETTE } from './ui/pixel/palette';
@@ -71,13 +72,16 @@ import { BRASS_PALETTE, PLATE_MARGIN, brassCorners, brassPlate } from './ui/pixe
 import { paintedOnce } from './ui/pixel/paintedOnce';
 import { motionAllowed } from './motion';
 import { idleLongEnough } from '../core/visit/islandVisit';
-import { visitable, visitNext } from './visit/islandVisit';
+import { SCENE_SCREENS, sceneKinds, visitable, visitNext } from './visit/islandVisit';
 import { helperToday } from '../core/plans/helper';
 import type { WorldState } from '../core/island/worldState';
 import { trainerLevel, trainerRules } from '../core/exchange/tugPlay';
 import { tugGate } from '../core/exchange/tugGate';
 import { playResultsFromLog } from '../core/curriculum/fromLog';
-import { TUG_RULES } from './adventure/scenesData';
+import { ACTORS, CHARACTERS, TUG_RULES, WANDERER_RULES } from './adventure/scenesData';
+import { characterKnown } from '../core/character/character';
+import { postcard } from './room/postcard';
+import { lineText } from './adventure/sceneScript';
 import { TugView } from './adventure/tugView';
 import { tugStaff } from './adventure/tugStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
@@ -104,7 +108,7 @@ import { fullAccess } from './fullAccess';
 import { teacherStatuses } from './teacher/teacherStatuses';
 import { pieceChoices, playerWeek, settlePhoneAsks, type PhoneLessonsDeps } from './teacher/phoneLessons';
 import { remindedOn, roomVisit, toldOfOn } from './room/kiurDay';
-import { charactersAvailable } from '../core/island/available';
+import { charactersAvailable, whoToMeet } from '../core/island/available';
 import { placeKey } from '../core/island/presenceRules';
 import type { CastToday } from '../core/island/castToday';
 import { castHere, startOuting } from './visit/castHere';
@@ -212,6 +216,8 @@ const INTRO_SKIP = { pad: 10, margin: 4 } as const;
  * ft_1_20.AC15); the shield gets a contour instead (ft_1_20.AC14). The picture is a low band; the strip under it is kept free for the verb buttons and the inventory to come.
  * Placement is `core/layout/room.ts`.
  */
+/** Kiur sent out through the window has this long to be back, in milliseconds: then what he brings is shown without him (ft_1_66 rule 14). */
+const MEET_AT_MOST_MS = 4500;
 /** A press this soon after a finger lifted is that finger's (ms). */
 const TOUCH_JUST_MS = 500;
 /** How far the lit gate's press reaches round its mark on the room's strip, in layout cells (ft_1_62 rule 5; d293). */
@@ -262,6 +268,13 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** Kiur's question is open over the room (ft_1_32 rule 14): learn a song bar by bar, or tug one; its two buttons are then the only ones the keyboard reaches. */
   private kiurOpen = false;
   private kiurButtons: PixelButton[] = [];
+  /** The open window pressed (ft_1_66 rule 14): Kiur is on his way out and back, then the faces of who can be met lie over the room; one picked, he takes the student there. */
+  private meet: 'shut' | 'sent' | 'open' | 'ride' = 'shut';
+  /** Goes to the place picked, as the two are out of sight or the student will not wait. */
+  private rideTo: (() => void) | null = null;
+  private meetButtons: PixelButton[] = [];
+  /** Who stands where now, as last read. */
+  private cast: CastToday | null = null;
   /** Kiur offers his new tunes (ft_1_74 rule 7): the board with Play and Later is open. */
   private tunesOpen = false;
   private tunesButtons: PixelButton[] = [];
@@ -428,6 +441,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.showKiur(false);
       return;
     }
+    if (this.meet === 'ride') return this.kiurHasLeft();
+    if (this.meetOver) {
+      this.showMeet('shut');
+      return;
+    }
     if (this.tunesOpen) {
       this.showTunes(false);
       return;
@@ -445,15 +463,19 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // so the player list and its management stay reachable (ft_Y_17.AC44)
     if (this.sheetOpen && this.takenOver() && !this.leaveOpen) return this.showLeave(true);
     // the list sheet, the carrier's ask, a cash-in and the desk too: the door the student knows closes what they look at
-    if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
+    if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
   }
 
   /**
    * On the card the right arrow opens a skill's row and goes to the button that trains it (or stays on the row while
-   * nothing does), and the left arrow goes back to that row.
+   * nothing does), and the left arrow goes back to that row. While Kiur carries the student off any key is there at once.
    */
   protected override screenKey(e: KeyboardEvent): boolean {
+    if (this.meet === 'ride') {
+      this.kiurHasLeft();
+      return true;
+    }
     const { focusedButton } = this;
     if (!this.cardOpen || !focusedButton) return false;
     if (e.key === 'ArrowLeft' && focusedButton === this.cardTrain) {
@@ -482,6 +504,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (this.deskBoard) return this.deskButtons;
     if (this.cardOpen) return this.cardButtons;
     if (this.kiurOpen) return this.kiurButtons;
+    if (this.meetOver) return this.meetButtons;
     if (this.tunesOpen) return this.tunesButtons;
     return this.standOpen ? this.standButtons : super.focusables();
   }
@@ -508,6 +531,58 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.redraw();
   }
 
+  /** The faces lie over the room, or he is taking the student along. */
+  private get meetOver(): boolean {
+    return this.meet === 'open' || this.meet === 'ride';
+  }
+
+  private showMeet(meet: ProfileDashboardScene['meet']): void {
+    this.meet = meet;
+    this.redraw();
+  }
+
+  /**
+   * The open window is pressed (ft_1_66 rule 14): Kiur flies out and brings who can be met; pressed again while he is on his way, or
+   * with reduced motion, they are shown at once.
+   */
+  private pressWindow(): void {
+    if (this.meet === 'sent' || !motionAllowed()) return this.showMeet('open');
+    this.meet = 'sent';
+    // a slow machine never leaves the student waiting for a bird
+    const visit = this.worldVisit;
+    this.time.delayedCall(MEET_AT_MOST_MS, () => { if (visit === this.worldVisit) this.kiurIsBack(); });
+  }
+
+  protected override get kiurSent(): boolean {
+    return this.meet === 'sent';
+  }
+
+  /** Off on Kiur's back to whom the student picked; any press or key meanwhile is there at once, and so it is with reduced motion. */
+  private rideOff(go: () => void): void {
+    if (!motionAllowed()) return go();
+    this.rideTo = go;
+    this.showMeet('ride');
+    const visit = this.worldVisit;
+    this.time.delayedCall(MEET_AT_MOST_MS, () => { if (visit === this.worldVisit) this.kiurHasLeft(); });
+  }
+
+  protected override get kiurCarries(): boolean {
+    return this.meet === 'ride';
+  }
+
+  protected override kiurHasLeft(): void {
+    const go = this.rideTo;
+    this.rideTo = null;
+    if (go && this.sys.isActive()) go();
+  }
+
+  protected override kiurIsBack(): void {
+    if (this.meet !== 'sent') return;
+    // something else was opened meanwhile: that stays, and he brings nothing
+    this.meet = 'shut';
+    if (this.roomFree) this.time.delayedCall(0, () => { if (this.sys.isActive() && this.roomFree) this.showMeet('open'); });
+  }
+
   private showTunes(open: boolean): void {
     this.tunesOpen = open;
     this.redraw();
@@ -515,7 +590,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** Nothing lies open over the room and nobody plays or speaks. */
   private get roomFree(): boolean {
-    return !(this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard);
+    return !(this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard);
   }
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
@@ -528,6 +603,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.cardOpen = false;
     this.standOpen = false;
     this.kiurOpen = false;
+    this.meet = 'shut';
+    this.rideTo = null;
+    this.cast = null;
     this.tunesOpen = false;
     this.bringsTunes = false;
     this.leaveOpen = false;
@@ -658,8 +736,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
     }
     // the shield opens the player's card; under the band alone the player's name is written into it (ft_1_20.AC13)
     const shield = { x: at.x + Math.floor(plan.shield.x / ART_DETAIL), y: at.y + Math.floor(plan.shield.y / ART_DETAIL), w: Math.ceil(plan.shield.w / ART_DETAIL), h: Math.ceil(plan.shield.h / ART_DETAIL) };
-    const last = this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
-    this.kiur(room.kiur, last);
+    const card = this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
+    // while somebody can be met the lighthouse window stands open and is pressed (ft_1_66 rule 14); it lies under Kiur on its sill
+    const window = box(windowButton()), lit = shown.windowOpen ? this.brassMark({ x: window.x + 2, y: window.y + 2, w: window.w - 4, h: window.h - 4 }) : null;
+    this.kiur(room.kiur, lit ? this.button({ ...rectCentre(window), label: t('room.window'), tooltip: t('room.window'), picture: createBitmap(window.w, window.h), onHover: lit, onClick: () => this.pressWindow() }) : card);
     // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7);
     // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
     this.deskButton(at, plan.desk);
@@ -684,6 +764,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     }
     this.standButtons = this.standOpen ? this.stand(at) : [];
     this.kiurButtons = this.kiurOpen ? this.kiurAsks(at) : [];
+    this.meetButtons = this.meet === 'open' ? this.meetBoard(at) : [];
+    if (this.meet === 'ride') this.root.add(this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive().on('pointerdown', () => this.kiurHasLeft()));
     this.tunesButtons = this.tunesOffer();
     this.cardButtons = this.cardOpen ? this.card() : [];
     this.leaveButtons = this.leaveOpen ? this.leaveQuestion() : [];
@@ -931,6 +1013,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   private showAvailable(cast: CastToday | null): void {
     if (!this.sys.isActive()) return;
+    this.cast = cast;
     const open = charactersAvailable(cast);
     if (open === this.windowOpen) return;
     this.windowOpen = open;
@@ -1167,7 +1250,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
    */
   private kiur({ box, head, wake, follow, picture }: LivingKiur, last: PixelButton): void {
     // while someone speaks he can still be pressed (the line closes, `pressThrough`)
-    if (this.tug || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
+    if (this.tug || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.introStage) return;
     const r = box();
     const button = this.button({ ...rectCentre(r), label: t('room.kiur'), picture: createBitmap(r.w, r.h), onHover: wake, onClick: () => { wake(false); this.showKiur(true); } });
     let passing = false;
@@ -1190,31 +1273,58 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * tablet has no hover to show a bubble; AX-3 provisional). A press beside the board closes it. Placement is the stand's (`standPanel`).
    */
   private kiurAsks(at: Rect): PixelButton[] {
-    const choices: readonly { id: 'learn' | 'tug' | 'tunes'; name: TextKey; picture: () => Bitmap }[] = [
+    const choices: readonly { id: 'learn' | 'tug' | 'tunes' | 'meet'; name: TextKey; picture: () => Bitmap | RgbaArt }[] = [
       { id: 'learn', name: 'room.kiur.learn', picture: learnBook }, { id: 'tug', name: 'room.kiur.tug', picture: tugRope },
       // the tunes put off wait here (ft_1_74 rule 7)
       ...(tunesWait(contextOf(this).profiles.placing) ? [{ id: 'tunes', name: 'room.kiur.tunes', picture: tunesPicture } as const] : []),
+      // on the open window's sill he lies over half of it: whoever meant the window finds the same here (ft_1_66 rule 14)
+      ...this.toMeet().slice(0, 1).map(({ art }) => ({ id: 'meet', name: 'room.kiur.meet', picture: () => art }) as const),
     ];
+    const open = { learn: () => startScene(this, 'menu', { forKiur: 'learn' }), tug: () => startScene(this, 'menu', { forKiur: 'tug' }), tunes: () => startScene(this, 'kiurTunes'), meet: () => { this.showKiur(false); this.pressWindow(); } };
+    return this.kiurBoard(at, 'kiur', choices.map(({ id, name, picture }) => ({ id, word: t(name), label: t(name), art: picture(), pick: open[id] })), () => this.showKiur(false));
+  }
+
+  /**
+   * Who can be met now, brought by Kiur (ft_1_66 rule 14): a picture postcard of each at the place where they stand, with the name
+   * on a plate ("???" until the student has asked it, ft_1_22.AC10). A press on one takes the student there.
+   */
+  private meetBoard(at: Rect): PixelButton[] {
+    return this.kiurBoard(at, 'meet', this.toMeet(), () => this.showMeet('shut'));
+  }
+
+  /** Who can be met now, each with their postcard and the way there. */
+  private toMeet(): { id: string; word: string; label: string; art: RgbaArt; pick: () => void }[] {
+    return whoToMeet(this.cast).flatMap(({ id, kind, scene }) => {
+      const screen = SCENE_SCREENS[scene];
+      if (!screen) return [];
+      const character = CHARACTERS.get(id), wanderer = WANDERER_RULES.wanderers.find((w) => w.id === id);
+      const name = kind === 'helper' ? t('helper.label') : wanderer ? lineText(wanderer.name) : !character || !characterKnown(this.world?.flags ?? [], id) ? t('character.unknown') : character.name.kind === 'generated' ? id : lineText(character.name.name);
+      const actor = kind === 'helper' ? undefined : ACTORS.get((wanderer ?? character)?.actor ?? '');
+      return [{ id, word: name, label: t('room.window.meet', { name, place: screen.label() }), art: postcard(actor ?? null, sceneKinds(scene)), pick: () => this.rideOff(() => startScene(this, screen.scene)) }];
+    });
+  }
+
+  /** A scroll of parchment over the room with pictures to choose from, each its word on a brass plate under it; a press beside it closes it. */
+  private kiurBoard(at: Rect, board: 'kiur' | 'meet', choices: readonly { id: string; word: string; label: string; art: Bitmap | RgbaArt; pick: () => void }[], close: () => void): PixelButton[] {
     const { panel, cells } = standPanel(at, choices.length, WORDED_GAP);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
-    outside.on('pointerup', () => this.showKiur(false));
+    outside.on('pointerup', close);
     this.root.add(outside);
     // the board is a scroll of parchment, grown by a row for the words under the pictures; it takes its own presses
     // a word's plate may be wider than its picture (Köievedu): the scroll widens on both sides to hold it
-    const reach = Math.max(0, ...choices.map((choice, i) => Math.ceil((measure(drawnText(t(choice.name))) + PLATE_MARGIN.x) / 2 - cells[i]!.w / 2)));
-    this.choiceScroll(panel, reach, panel.h + KIUR_WORD_ROWS, 'kiurPanel');
-    return choices.map((choice, i) => {
+    const reach = Math.max(0, ...choices.map(({ word }, i) => Math.ceil((measure(drawnText(word)) + PLATE_MARGIN.x) / 2 - cells[i]!.w / 2)));
+    this.choiceScroll(panel, reach, panel.h + KIUR_WORD_ROWS, `${board}Panel`);
+    return choices.map(({ id, word, label, art, pick }, i) => {
       const cell = cells[i]!;
       // a picture, its word engraved on a brass plate under it; under the pointer brass corners mark it and the plate brightens
       const frame = this.brassMark(cell);
-      const plate = this.brassWord(cell.x + cell.w / 2, cell.y + cell.h + 4, t(choice.name), `kiurWord:${choice.id}`);
-      const art = choice.picture();
-      this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`kiur:${choice.id}`);
+      const plate = this.brassWord(cell.x + cell.w / 2, cell.y + cell.h + 4, word, `${board}Word:${id}`);
+      this.fineImage(cell.x * ART_DETAIL + Math.floor((cell.w * ART_DETAIL - art.width) / 2), cell.y * ART_DETAIL + Math.floor((cell.h * ART_DETAIL - art.height) / 2), art).setName(`${board}:${id}`);
       const light = (over: boolean) => {
         frame(over);
         plate(over);
       };
-      return this.button({ ...rectCentre(cell), label: t(choice.name), picture: createBitmap(cell.w, cell.h), onHover: light, onClick: () => (choice.id === 'tunes' ? startScene(this, 'kiurTunes') : startScene(this, 'menu', { forKiur: choice.id })) });
+      return this.button({ ...rectCentre(cell), label, picture: createBitmap(cell.w, cell.h), onHover: light, onClick: pick });
     });
   }
 
@@ -1400,7 +1510,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private showBoard(): void {
     this.boardRing = false;
     const r = this.phoneRect;
-    if (!r || !this.sys.isActive() || this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
+    if (!r || !this.sys.isActive() || this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.introStage || this.deskBoard || this.sheetOpen || this.cashIn) return;
     this.phoneBubbleAt = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
     this.openBubble(this.phoneBubbleAt, { page: 0 });
     this.phoneBubbleAt = null;
@@ -2323,7 +2433,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.button({
       ...rectCentre(r), label: t(this.boardRing ? 'room.phone.ringing.board' : errand ? 'room.phone.ringing.errand' : call?.ringing ? (call.kind === 'lesson' ? 'room.phone.ringing.lesson' : 'room.phone.ringing') : 'room.phone'), picture: createBitmap(r.w, r.h),
       onClick: () => {
-        if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
+        if (this.tug || this.talk || this.cardOpen || this.standOpen || this.kiurOpen || this.meetOver || this.tunesOpen || this.leaveOpen || this.introStage) return;
         // ringing for an open task on the whiteboard: the press answers it and the tasks show (ft_Y_17.AC40)
         if (this.boardRing) {
           this.stopErrandRing();

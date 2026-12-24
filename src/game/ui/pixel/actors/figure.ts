@@ -35,6 +35,8 @@ export interface FigureOptions {
   readonly seat?: Seat;
   /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
   readonly water?: number;
+  /** Sampled on single fine pixels, for a figure so small that blocks of two would lose its face (the student on Kiur's back). */
+  readonly fine?: boolean;
   /** Only this frame of the state: a scene casts a walker's frames one by one, so it never stands still for them. */
   readonly pose?: number;
 }
@@ -54,7 +56,7 @@ function asLook(person: Look | Readonly<Record<string, string>>): Look {
 /** The frames of a state; a state the person has no frames for (play without an instrument) is idle (A.4). */
 export function figureFrames(person: Look | Readonly<Record<string, string>>, state: ActorState, options: FigureOptions = {}): FigureFrame[] {
   const look = asLook(person);
-  const scale = options.scale ?? 1, grid = FIGURE_GRID / Math.max(1, scale);
+  const scale = options.scale ?? 1, grid = options.fine ? 1 : FIGURE_GRID / Math.max(1, scale);
   const body = scaled(options.body ?? (look.child ? BODY_CHILD : BODY_A), Math.min(1, scale));
   const reach = body.upperArm + body.foreArm;
   let poses = TEMPLATE_STATES[state].frames(look, reach);
@@ -64,7 +66,7 @@ export function figureFrames(person: Look | Readonly<Record<string, string>>, st
   if (options.pose !== undefined) poses = [poses[options.pose % poses.length]!];
   return poses.map((pose) => {
     const coarse = options.facing === undefined ? castFigure(body, look, pose, grid) : castFacing(body, look, options.facing, pose, grid);
-    const frame = doubled(coarse, grid);
+    const frame = options.fine ? { w: coarse.w, h: coarse.h, rgba: coarse.rgba, anchor: { x: Math.round(coarse.ox), y: Math.floor(coarse.oy) } } : doubled(coarse, grid);
     return options.hour && options.hour !== 'day' && !look.ghost ? atHour(frame, options.hour) : frame;
   });
 }

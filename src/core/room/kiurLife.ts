@@ -1,7 +1,7 @@
 import { mulberry32 } from '../random.ts';
 import { roomCamera } from '../layout/room.ts';
 import type { SkyPhase } from '../sky/skyPhase.ts';
-import { flightWay, OUTSIDE } from './kiurFlight.ts';
+import { flightWay, OUTSIDE, rideWay } from './kiurFlight.ts';
 import { PERCHES, PERCH_IDS, type PerchId, type RoomPoint } from './kiurPerches.ts';
 
 /**
@@ -25,6 +25,8 @@ export type KiurDoing =
   | 'fly'
   /** The song flight: up from his perch, then down on spread wings, singing. */
   | 'songflight'
+  /** Once round the room and out through the window with the student on his back. */
+  | 'ride'
   /** Outside, past the open window, where nobody sees him; heard at times. */
   | 'away';
 
@@ -62,6 +64,8 @@ export interface KiurWish {
   readonly without?: readonly PerchId[];
   /** The student pressed the open window: he goes out at once, is back in a moment and waits on its sill (rule 13). */
   readonly fetch?: boolean;
+  /** The student has picked whom to meet: he takes them there, out through the window, and stays out. */
+  readonly ride?: boolean;
 }
 
 /**
@@ -73,7 +77,7 @@ export interface KiurWish {
 export const KIUR_PACE = { first: [2, 4], stay: [4, 9], homeStay: [6, 11], dart: 0.28, songflight: 0.12, outing: 0.22, out: [6000, 16_000], sent: 300, gap: 20_000, settling: 1500, turnBack: 0.75 } as const;
 
 /** How long each act takes, in ms: the shortest and the longest. */
-const LASTS: Readonly<Record<Exclude<KiurDoing, 'fly' | 'songflight' | 'walk' | 'away'>, readonly [number, number]>> = {
+const LASTS: Readonly<Record<Exclude<KiurDoing, 'fly' | 'songflight' | 'ride' | 'walk' | 'away'>, readonly [number, number]>> = {
   asleep: [2000, 2000], doze: [7000, 14000], wake: [2600, 2600], attend: [500, 500], look: [2200, 5200], wag: [900, 1500], land: [900, 1500], preen: [2600, 5200],
   stretch: [1900, 2300], shake: [900, 1100], peck: [1100, 2200], sing: [3200, 5600],
 };
@@ -165,8 +169,9 @@ export class KiurLife {
 
   /** The act cut short where the room asks for something else at once; a flight and a walk are always finished. */
   private cut(act: KiurAct, time: number, wish: KiurWish): KiurAct {
-    if (act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'walk' || time >= act.until) return act;
+    if (act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'ride' || act.doing === 'walk' || time >= act.until) return act;
     if (wish.abed) return act;
+    if (wish.ride) return act.doing === 'away' ? act : { ...act, until: time };
     // sent, or wanted in the room while he is outside
     if (act.doing === 'away' ? (wish.hold || wish.fetch) && this.sent === 'no' : wish.fetch && wish.window && this.sent === 'no') return { ...act, until: time };
     if (act.doing === 'away') return act;
@@ -190,6 +195,7 @@ export class KiurLife {
 
   private next(last: KiurAct, from: number, wish: KiurWish): KiurAct {
     const { perch, end, toYaw } = last;
+    if (wish.ride && !wish.abed) return perch === 'out' ? this.away(last, from, wish) : this.rides(last, from);
     if (perch === 'out' && wish.fetch) this.sent = 'out';
     if (perch === 'out') return last.doing === 'away' ? this.flies(last, from, 'sill', wish) : this.away(last, from, wish);
     if (wish.fetch && wish.window && !wish.abed && this.sent === 'no') {
@@ -245,7 +251,11 @@ export class KiurLife {
   private away(last: KiurAct, from: number, wish: KiurWish): KiurAct {
     const lasts = this.sent === 'out' ? KIUR_PACE.sent : this.between(KIUR_PACE.out);
     this.called = false;
-    return { ...last, doing: 'away', from, until: from + (wish.hold && this.sent !== 'out' ? 0 : lasts), start: last.end, yaw: last.toYaw, seed: Math.floor(this.rng() * 1e9) };
+    return { ...last, doing: 'away', from, until: from + (wish.hold && !wish.ride && this.sent !== 'out' ? 0 : lasts), start: last.end, yaw: last.toYaw, seed: Math.floor(this.rng() * 1e9) };
+  }
+
+  private rides(last: KiurAct, from: number): KiurAct {
+    return { doing: 'ride', from, until: from + LEAP + rideWay(last.end).ms, start: last.end, end: OUTSIDE, perch: 'out', yaw: last.toYaw, toYaw: 60, seed: Math.floor(this.rng() * 1e9) };
   }
 
   private flies(last: KiurAct, from: number, to: KiurSpot, wish: KiurWish, doing: 'fly' | 'songflight' = 'fly'): KiurAct {

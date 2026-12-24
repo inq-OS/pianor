@@ -2,6 +2,7 @@ import { ART_DETAIL } from '../../core/layout/frame';
 import type { Rect } from '../../core/layout/rect';
 import { ROOM_OBJECTS, STRIP_ROWS, doorwayFigure, hallSpot, roomCamera, roomPlan, roomView, sunBeam, type RoomObject } from '../../core/layout/room';
 import type { KiurAct, KiurWish } from '../../core/room/kiurLife';
+import { beyondWindow, OUTSIDE } from '../../core/room/kiurFlight';
 import { PERCHES, type PerchId } from '../../core/room/kiurPerches';
 import type { Carrier } from '../../core/errands/errands';
 import type { SceneLook } from '../../core/sky/sceneLook';
@@ -17,6 +18,8 @@ import type { RoomPicture } from '../ui/pixel/keri/roomPicture';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { drawKiur, KIUR_BOX, roomPlace } from '../ui/pixel/kiur/kiurInRoom';
 import { kiurLook } from '../ui/pixel/kiur/kiurMotion';
+import { rider, type Rider } from '../ui/pixel/kiur/rider';
+import { ACTORS } from '../adventure/scenesData';
 import { dustIn } from '../ui/pixel/motes';
 import type { Overlay } from '../ui/pixel/pack';
 import { lensPlace } from '../ui/pixel/paint/painter';
@@ -38,10 +41,14 @@ const ROOM_BEAM = sunBeam();
 const TICK_MS = 500;
 /** How long the ringing telephone shows each look of its shaken bells (ft_1_34). */
 const RING_MS = 120;
-/** How often Kiur is drawn anew, in milliseconds: in the air, and sitting (as the room's other live things). */
-const FLYING_STEP_MS = 33, SITTING_STEP_MS = 66;
+/** How often Kiur is drawn anew, in milliseconds: in the air (his wings beat fourteen times a second), walking, and sitting (as the room's other live things). */
+const FLYING_STEP_MS = 16, WALKING_STEP_MS = 33, SITTING_STEP_MS = 66;
 /** The room round Kiur that takes a press, in layout cells: a little more than the bird, for a small finger. */
 const KIUR_PRESS = { w: 24, h: 21 } as const;
+/** Sent out by the student, he is back this long before he touches the sill, in milliseconds. */
+const BACK_MS = 200;
+/** This far outside the wall, in metres, he and the student on his back are out of sight. */
+const GONE = 0.85;
 
 /** Kiur in the room as the scene over him needs him: all in layout cells of the main area. */
 export interface LivingKiur {
@@ -227,6 +234,24 @@ export abstract class RoomPictureScene extends PixelScene {
     return false;
   }
 
+  /** The student sent Kiur out through the open window (ft_1_66 rule 14); `kiurIsBack` is called once he is. */
+  protected get kiurSent(): boolean {
+    return false;
+  }
+
+  protected kiurIsBack(): void {
+    // a screen that never sends him has nothing to do
+  }
+
+  /** Kiur takes the student along on his back, out through the window (ft_1_66 rule 14); `kiurHasLeft` is called once they are out of sight. */
+  protected get kiurCarries(): boolean {
+    return false;
+  }
+
+  protected kiurHasLeft(): void {
+    // a screen that never sends the student along has nothing to do
+  }
+
   /** Perches with something else to press where he would sit. */
   protected get kiurWithout(): readonly PerchId[] {
     return [];
@@ -243,7 +268,7 @@ export abstract class RoomPictureScene extends PixelScene {
     let over = false, now: KiurAct | null = null;
     const wish = (): KiurWish => ({
       phase: look.phase, window: shown.windowOpen, hold: this.kiurHeld || (over && now?.doing !== 'asleep'), abed, hush: !(sounds?.birdMaySing ?? false),
-      without: [...(shown.errands.busy ? ['chair' as const] : []), ...this.kiurWithout],
+      fetch: this.kiurSent, ride: this.kiurCarries, without: [...(shown.errands.busy ? ['chair' as const] : []), ...this.kiurWithout],
     });
     const side = (now: KiurAct): number => (roomPlace(camera, now.start).x / (picture.looks[0]!.width / 2) - 1) * 0.7;
     const still: KiurAct | null = motionAllowed() ? null : sittingStill(shown.windowOpen && !abed ? 'sill' : 'bed', shown.windowOpen && !abed);
@@ -263,27 +288,33 @@ export abstract class RoomPictureScene extends PixelScene {
     const bird = new LiveImage(this, 0, 0, KIUR_BOX.w, KIUR_BOX.h, palette).setScale(1 / ART_DETAIL).setName('kiur');
     this.root.add(bird);
     const pixels = new Uint8Array(KIUR_BOX.w * KIUR_BOX.h);
+    // the student on his back, cast when they first ride
+    let student: Rider | undefined;
+    const riding = (): Rider | undefined => (act.doing === 'ride' ? (student ??= rider(ACTORS.get('student')?.template?.features ?? {}, look.phase, palette)) : undefined);
 
     let drawn = -1;
     let moved: (box: Rect, flying: boolean) => void = () => undefined;
     const box = (): Rect => {
-      const feet = roomPlace(camera, act.doing === 'asleep' ? act.end : kiurLook(act, drawn).at);
+      // out of sight outside he is pressed, by the keyboard, at the window he comes back to
+      const feet = roomPlace(camera, act.doing === 'away' ? PERCHES.sill : act.doing === 'asleep' ? act.end : kiurLook(act, drawn).at);
       return { x: at.x + Math.round(feet.x / ART_DETAIL) - Math.floor(KIUR_PRESS.w / 2), y: at.y + Math.round(feet.y / ART_DETAIL) + 1 - KIUR_PRESS.h, w: KIUR_PRESS.w, h: KIUR_PRESS.h };
     };
     const place = (time: number): void => {
       act = now = doing(time);
+      if (this.kiurSent && act.perch === 'sill' && (act.doing !== 'fly' || (act.start.x === OUTSIDE.x && act.until - time < BACK_MS))) this.kiurIsBack();
+      if (this.kiurCarries && (act.doing === 'away' || (act.doing === 'ride' && beyondWindow(kiurLook(act, time).at) > GONE))) this.kiurHasLeft();
       const sleeps = act.doing === 'asleep', inward = breathAt(time, seed).part < BREATH_OUT;
       asleep.forEach((frame, i) => frame.setVisible(sleeps && !over && i === (inward && !still ? 1 : 0)));
       letters.setVisible(sleeps && !over);
       awake.setAlpha(sleeps && over ? 1 : 0);
-      bird.setVisible(!sleeps);
-      const flies = act.doing === 'fly' || act.doing === 'songflight', step = flies || act.doing === 'walk' ? FLYING_STEP_MS : SITTING_STEP_MS;
+      bird.setVisible(!sleeps && act.doing !== 'away');
+      const flies = act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'ride' || act.doing === 'away', step = flies ? FLYING_STEP_MS : act.doing === 'walk' ? WALKING_STEP_MS : SITTING_STEP_MS;
       const tick = Math.floor(time / step) * step;
       if (tick === drawn) return;
       drawn = tick;
-      if (!sleeps) {
+      if (!sleeps && act.doing !== 'away') {
         pixels.fill(0);
-        const corner = drawKiur(act, tick, camera, picture, pixels);
+        const corner = drawKiur(act, tick, camera, picture, pixels, riding());
         bird.setPosition(at.x + corner.x / ART_DETAIL, at.y + corner.y / ART_DETAIL).show(pixels);
       }
       moved(box(), flies);
@@ -293,7 +324,7 @@ export abstract class RoomPictureScene extends PixelScene {
     return {
       box,
       head: () => {
-        const feet = roomPlace(camera, act.end);
+        const feet = roomPlace(camera, act.perch === 'out' ? PERCHES.sill : act.end);
         return { x: at.x + Math.round(feet.x / ART_DETAIL), y: at.y + Math.round(feet.y / ART_DETAIL) - KIUR_PRESS.h };
       },
       wake: (on) => {

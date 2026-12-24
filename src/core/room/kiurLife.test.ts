@@ -227,6 +227,21 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
     }
   });
 
+  it('ft_1_66.AC14 with the student on his back he goes round the room and out, from wherever he is, and stays out', () => {
+    for (const seed of SEEDS) for (const start of [500, 20_000, 47_300]) {
+      const life = new KiurLife(seed), open = { ...DAY, window: true };
+      let time = 0;
+      for (; time < start; time += 100) life.at(time, open);
+      const doing: string[] = [];
+      for (const end = time + 9000; time < end; time += 20) {
+        const act = life.at(time, { ...open, hold: true, ride: true });
+        if (doing.at(-1) !== act.doing) doing.push(act.doing);
+      }
+      expect(doing.at(-1), doing.join()).toBe('away');
+      if (!doing.slice(0, 1).includes('away') && doing[0] !== 'fly') expect(doing.slice(-2), doing.join()).toEqual(['ride', 'away']);
+    }
+  });
+
   it('the same seed gives the same day', () => {
     expect(acts(9, DAY, 3)).toEqual(acts(9, DAY, 3));
   });
