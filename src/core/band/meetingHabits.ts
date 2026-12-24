@@ -152,7 +152,7 @@ function echo(held: readonly number[], units: number, tune: readonly VoiceNote[]
     // the tune's note is still held: nothing a half step from it
     const fits = move !== undefined && held.includes(end + move) && again.every((n) => ![1, 11].includes(pitchClass(n.midi - end))) && again.every((n, i) => held.includes(n.midi + move) || (i < count - 1 && Math.abs(again[i + 1]!.midi - n.midi) <= 2));
     if (again.length < count || units < count || !fits || new Set(again.map((n) => n.midi)).size < 2) continue;
-    return again.map((n, i) => ({ on: i, long: i === count - 1 ? units - i : 1, midi: n.midi + move! }));
+    return again.map((n, i) => ({ on: i, long: i === count - 1 ? units - i : 1, midi: n.midi + move }));
   }
   return null;
 }
