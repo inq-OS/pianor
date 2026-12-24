@@ -1,4 +1,5 @@
-import type { BandScore, Job } from '../../core/band/score';
+import type { BandScore, Handed } from '../../core/band/score';
+import type { Job } from '../../core/band/tune';
 import type { SongClock } from '../../io/audio';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 import { LOOKAHEAD_MS, TICK_MS, handNote, type Instrument } from './handNote';
@@ -13,6 +14,21 @@ export interface PlayTime {
   /** The clock time the last bar ends, or null before the play has begun. */
   readonly endMs: number | null;
 }
+
+/** Whoever plays the notes: takes one a little ahead of its time, with its start and end on the song clock, and falls silent when told. */
+export interface Players {
+  give(note: Handed, startMs: number, endMs: number): void;
+  silence(): void;
+}
+
+/** The instruments of a song's band, each on its job. */
+export const byJob = (players: Readonly<Partial<Record<Job, Instrument>>>): Players => ({
+  give: (note, startMs, endMs) => {
+    const player = 'job' in note ? players[note.job] : undefined;
+    if (player && 'job' in note) handNote(player, note, startMs, endMs);
+  },
+  silence: () => { for (const player of new Set(Object.values(players))) player.allNotesOff(); },
+});
 
 /** One time through the play: what the band plays in it, and the next note to hand over, counted on into the lap that follows. */
 interface Lap {
@@ -33,7 +49,7 @@ export class BandPlayer {
   private laps: Lap[] = [];
   private loops = false;
 
-  constructor(private readonly players: Readonly<Record<Job, Instrument>>, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers) {}
+  constructor(private readonly players: Players, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers) {}
 
   /** Plays `score` as `time` runs, from now on or from its start; a lap that begins where the one before ends goes on with it. */
   play(score: BandScore, time: PlayTime, loops: boolean): void {
@@ -54,7 +70,7 @@ export class BandPlayer {
     this.rest();
     this.laps = [];
     this.loops = false;
-    for (const player of new Set(Object.values(this.players))) player.allNotesOff();
+    this.players.silence();
   }
 
   private tick(): void {
@@ -84,7 +100,7 @@ export class BandPlayer {
       if (at >= now + LOOKAHEAD_MS) return;
       // what is past stays out, on joining in and after a held-up main thread: the play's clock did not wait for it
       const end = time.evenTimeOfTick(note.end)! + later;
-      if (at >= now - LATE_MS && end > now) handNote(this.players[note.job], note, Math.max(now, at), end);
+      if (at >= now - LATE_MS && end > now) this.players.give(note, Math.max(now, at), end);
     }
   }
 }

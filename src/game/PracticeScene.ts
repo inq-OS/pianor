@@ -28,6 +28,7 @@ import { takesInHand } from '../core/learn/pieceMap';
 import { onlySuggested } from '../core/suggest';
 import { baselinePercent } from '../core/learn/tempo';
 import type { BandPlayer } from './band/BandPlayer';
+import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
 import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
@@ -83,7 +84,7 @@ import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
-import { goBackFrom, type SongReturn } from './songReturn';
+import { bandOf, goBackFrom, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
@@ -1936,11 +1937,17 @@ export class PracticeScene extends PixelScene {
   /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys. */
   private get bandOffered(): boolean {
     if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
-    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && hasBacking(this.fullChart);
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || hasBacking(this.fullChart));
   }
 
   private get bandOn(): boolean {
-    return this.startData.band === true && this.bandOffered;
+    return (this.startData.band ?? this.musicians !== null) && this.bandOffered;
+  }
+
+  /** The musicians on the other parts of the tune, when it is played with the student's band (ft_1_83, slice 2); null for any other piece, and with nobody on them. */
+  private get musicians(): readonly PartTaken[] | null {
+    const band = bandOf(this.startData.fromSong), parts = band ? partsTaken(this, band.bandTune, band.seats) : [];
+    return parts.length > 0 ? parts : null;
   }
 
   private get keptBacking(): BackingTrack | null {
@@ -1948,14 +1955,16 @@ export class PracticeScene extends PixelScene {
   }
 
   private fetchBand(): void {
-    if (this.bandOn) loadBand(this.keptBacking, contextOf(this).audio);
+    if (!this.bandOn) return;
+    const { audio } = contextOf(this), { musicians } = this;
+    if (musicians) void loadMusicians(musicians, audio);
+    else loadBand(this.keptBacking, audio);
   }
 
   private bandUnder(transport: Transport): void {
-    this.band = playUnder({
-      piece: this.fullChart, kept: this.keptBacking, play: this.playSession.play, firstBar: this.startData.section?.first ?? 0,
-      hand: this.handNow, percent: this.percent, loops: this.startData.section !== undefined || this.handNow !== undefined,
-    }, transport, contextOf(this).audio, this.band);
+    const { musicians, percent } = this, { audio } = contextOf(this), { section } = this.startData, loops = section !== undefined || this.handNow !== undefined;
+    this.band = musicians ? playTogether({ parts: musicians, section, percent, loops }, transport, audio, this.band)
+      : playUnder({ piece: this.fullChart, kept: this.keptBacking, play: this.playSession.play, firstBar: section?.first ?? 0, hand: this.handNow, percent, loops }, transport, audio, this.band);
     this.bandLaid = true;
   }
 
@@ -1967,8 +1976,7 @@ export class PracticeScene extends PixelScene {
   private toggleBand(): void {
     if (this.leaving) return;
     const on = !this.bandOn;
-    if (on) this.startData.band = true;
-    else delete this.startData.band;
+    this.startData.band = on;
     const own = contextOf(this).profiles.playSettings;
     if (own.mode !== 'tempo' || followsPlayer(own)) {
       this.stopMetronome();
@@ -3976,7 +3984,7 @@ export class PracticeScene extends PixelScene {
     const profiles = contextOf(this).profiles;
     if (playChoiceOf(this.modeShown) === choice) return;
     // a mode that waits has no band (ft_1_81 rule 16)
-    if (choice === 'wait' || choice === 'follow') delete this.startData.band;
+    if (choice === 'wait' || choice === 'follow') this.startData.band = false;
     this.stopMetronome();
     this.loopTimer?.remove();
     void profiles.updatePlaySettings(choiceSettings(choice)).then(() => {

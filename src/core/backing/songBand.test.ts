@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { JOBS, jobsWithout, type BandScore } from '../band/score';
+import { SONG_JOBS, jobsWithout, type BandScore } from '../band/score';
 import { sliceChart, unrollRepeats, type Chart } from '../chart';
 import { toKey } from './edit';
 import { songBacking } from './songBacking';
@@ -38,7 +38,7 @@ describe('the band under a song (ft_1_81 rule 16)', () => {
 
   it('ft_1_81.AC15 waits through a pick-up, which only a tune of its own plays, and gives a short last bar no more than its beats', () => {
     const chart = chartFromAbc('G | c2 e c | g3 e | d2 B G | c3 |]'), played = whole(chart);
-    const score = bandScore(songBand(chart, null)!, played, JOBS);
+    const score = bandScore(songBand(chart, null)!, played, SONG_JOBS);
     expect(inBar(score, played, 0).map((n) => [n.job, n.midi, n.tick])).toEqual([['tune', 67, 0]]);
     const tune = score.filter((n) => n.job === 'tune').map((n) => [Math.round(n.tick), n.midi]);
     expect(tune).toEqual(chart.notes.map((n) => [n.tick, n.midi]));

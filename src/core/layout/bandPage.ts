@@ -1,0 +1,54 @@
+/**
+ * The page of the student's band (ft_1_83, slice 2): the four jobs of a tune as four lines, the highest on top as on a score, each
+ * with who does it at its left and its notes beside it. Pure, in layout cells of the main area.
+ */
+import type { Chart } from '../chart/schema.ts';
+import { JOBS, JOB_PLACE, type Job } from '../band/tune.ts';
+import type { Rect } from './rect.ts';
+
+const CARD = { x: 6, foot: 4 } as const;
+const PAD = 8;
+const GAP = 4;
+/** The button that says who does the job. */
+const WHO = { w: 104, most: 26 } as const;
+/** Room between a line's notes and its edge. */
+const ROLL_PAD = 3;
+
+export interface BandLine {
+  readonly job: Job;
+  readonly who: Rect;
+  readonly roll: Rect;
+}
+
+export interface BandPageLayout {
+  readonly card: Rect;
+  readonly lines: readonly BandLine[];
+}
+
+/** `top` is the first free row under the door and the gear. */
+export function bandPageLayout(area: { readonly width: number; readonly rows: number; readonly top: number }): BandPageLayout {
+  const card = { x: CARD.x, y: area.top, w: area.width - 2 * CARD.x, h: area.rows - area.top - CARD.foot };
+  const step = (card.h - 2 * PAD + GAP) / JOBS.length, h = Math.floor(step) - GAP;
+  const left = card.x + PAD, roll = left + WHO.w + PAD;
+  return {
+    card,
+    lines: JOBS.map((job, i) => {
+      const y = Math.round(card.y + PAD + i * step), high = Math.min(WHO.most, h);
+      return { job, who: { x: left, y: y + Math.floor((h - high) / 2), w: WHO.w, h: high }, roll: { x: roll, y, w: card.x + card.w - PAD - roll, h } };
+    }),
+  };
+}
+
+/** The notes of a part as dashes on its line: along it by time, up and down by pitch within the keys of its job. */
+export function rollDashes(chart: Chart, job: Job, roll: Rect): Rect[] {
+  const { low, high } = JOB_PLACE[job], end = chart.bars.at(-1)!.endTick;
+  const across = (roll.w - 2 * ROLL_PAD) / end, up = (roll.h - 2 * ROLL_PAD) / (high - low + 1), h = Math.max(1, Math.min(2.5, up));
+  return chart.notes.map((n) => ({
+    x: roll.x + ROLL_PAD + n.tick * across, y: roll.y + roll.h - ROLL_PAD - (Math.max(low, Math.min(high, n.midi)) - low + 0.5) * up - h / 2,
+    // a hair between two notes on one key
+    w: Math.max(0.8, n.dur * across - 0.6), h,
+  }));
+}
+
+/** Where on the lines the tick stands. */
+export const rollX = (chart: Chart, tick: number, roll: Rect): number => roll.x + ROLL_PAD + (tick / chart.bars.at(-1)!.endTick) * (roll.w - 2 * ROLL_PAD);

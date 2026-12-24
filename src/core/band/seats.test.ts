@@ -1,7 +1,7 @@
 // Covers ft_1_83.AC3, ft_1_83.AC5: who does which job in the student's room, chosen by the student.
 import { describe, expect, it } from 'vitest';
 import { worldDocument } from '../save/documents';
-import { STUDENT, firstSeats, jobAt, keepSeats, seat, seatsOf, sittersFor, type Member, type Seats } from './seats';
+import { STUDENT, firstSeats, jobAt, keepRoom, seat, seatsOf, sittersFor, type Member, type Seats } from './seats';
 import { JOBS } from './tune';
 
 const HARMONICA: Member = { character: 'fisherman', jobs: ['tune', 'second'], job: 'second' };
@@ -69,7 +69,7 @@ describe('who does which job in the band', () => {
   });
 
   it('is kept in the world save', () => {
-    const world = keepSeats(worldDocument.empty(), { tune: 'fisherman', bass: STUDENT });
+    const world = keepRoom(worldDocument.empty(), { tune: 'up-she-rises', seats: { tune: 'fisherman', bass: STUDENT }, full: true });
     expect(worldDocument.parse(JSON.stringify({ schemaVersion: worldDocument.schemaVersion, ...world }))).toEqual(world);
   });
 });

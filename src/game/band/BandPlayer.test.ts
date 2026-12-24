@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import type { BandScore, Job } from '../../core/band/score';
+import type { BandScore } from '../../core/band/score';
 import { Transport } from '../../core/transport';
-import { BandPlayer } from './BandPlayer';
+import { BandPlayer, byJob } from './BandPlayer';
 
 class Recorder {
   readonly ons: [midi: number, at: number][] = [];
@@ -25,8 +25,8 @@ const score: BandScore = [0, 1].flatMap((bar) => [
 function rig(countInBars = 1, tempoPercent = 100) {
   const timers = new FakeTimers();
   let held = 0;
-  const players: Record<Job, Recorder> = { tune: new Recorder(), chords: new Recorder(), bass: new Recorder() };
-  const band = new BandPlayer(players, { nowMs: () => timers.now + held }, timers);
+  const players = { tune: new Recorder(), chords: new Recorder(), bass: new Recorder() };
+  const band = new BandPlayer(byJob(players), { nowMs: () => timers.now + held }, timers);
   return { band, ...players, transport: new Transport(chart, { countInBars, tempoPercent }), run: (ms: number) => timers.advance(ms), stall: (ms: number) => { held += ms; } };
 }
 

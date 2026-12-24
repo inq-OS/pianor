@@ -32,9 +32,11 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
   const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0), move = octaveFor(instrument, notes.map((n) => n.midi));
   const written = notes.map((note) => chart.notes[note.noteIndexes[0]!]!);
   const phraseEnds = new Set(chart.bars.filter((_, i) => (i + 1) % PHRASE_BARS === 0 || i === chart.bars.length - 1).map((b) => b.endTick));
+  // in a chord no note is joined to another: they sound together
+  const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
   const slurs = written.map((note, i) => {
     const before = written[i - 1];
-    return before !== undefined && note.tick % chart.ppq !== 0 && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= JOINED;
+    return before !== undefined && alone[i] === true && alone[i - 1] === true && note.tick % chart.ppq !== 0 && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= JOINED;
   });
   return notes.map((note, i) => {
     const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, whole = (note.endMs - note.startMs) / MS_PER_SECOND;
@@ -42,4 +44,28 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
     const length = slurs[i + 1] ? whole : phraseEnds.has(last.tick + last.dur) ? Math.max(whole * SHORTEST, whole - BREATH_S) : whole * HELD;
     return { at, length, midi: note.midi + move, level, slur: slurs[i]!, slide: 0 };
   });
+}
+
+/** Notes of a part blown in one breath, one joined to the next: what a musician is handed at once, for the joining is in how they are played. */
+export interface Breath {
+  readonly instrument: VoiceInstrument;
+  /** Where it begins and ends on the part, in ticks. */
+  readonly tick: number;
+  readonly end: number;
+  /** Their times in seconds from the breath's own beginning. */
+  readonly notes: readonly VoiceNote[];
+}
+
+/** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. */
+export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number): Breath[] {
+  const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
+  const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
+  playedPart(chart, instrument, percent).forEach((note, i) => {
+    const { first, last } = written[i]!, end = last.tick + last.dur, open = breaths.at(-1);
+    if (note.slur && open) {
+      open.notes.push(note);
+      open.end = end;
+    } else breaths.push({ instrument, tick: first.tick, end, notes: [note] });
+  });
+  return breaths.map((breath) => ({ ...breath, notes: breath.notes.map((n) => ({ ...n, at: n.at - breath.notes[0]!.at })) }));
 }

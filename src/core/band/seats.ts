@@ -69,5 +69,8 @@ export function sittersFor(seats: Seats, job: Job, members: readonly Member[]): 
   return [STUDENT, ...able, ...(students ? [] : [null])];
 }
 
-/** The world with the band seated so. */
-export const keepSeats = (world: WorldState, seats: Seats): WorldState => ({ ...world, band: { ...world.band, musicians: world.band?.musicians ?? {}, seats } });
+/** The band in the student's room: the tune, who does which job, and whether the student plays the fuller part. */
+export type BandRoom = NonNullable<NonNullable<WorldState['band']>['room']>;
+
+/** The world with the band's room left so. */
+export const keepRoom = (world: WorldState, room: BandRoom): WorldState => ({ ...world, band: { ...world.band, musicians: world.band?.musicians ?? {}, room } });
