@@ -153,7 +153,12 @@ export class BackingPlayer {
 
   /** When bar `endBar` of the play begins, on the song clock. */
   get endMs(): number {
-    return this.round ? this.startAtMs + (this.endBar - this.firstBar) * this.round.barMs : Infinity;
+    return this.msOf(this.endBar);
+  }
+
+  /** The other way round from `barOf`: when a moment of the round now playing, in bars from the start of the play, is due. */
+  msOf(bar: number): number {
+    return this.round ? this.startAtMs + (bar - this.firstBar) * this.round.barMs : Infinity;
   }
 
   private shift(ms: number): void {
@@ -182,7 +187,7 @@ export class BackingPlayer {
     const { barMs, bars } = round;
     for (let own = Math.floor((from + SAME_MS - this.startAtMs) / barMs); this.startAtMs + own * barMs < to - SAME_MS; own++) {
       const bar = this.firstBar + own;
-      if (this.lead?.bar !== bar) this.lead = { bar, notes: round.lead!.notesAt(bar, ((own % bars) + bars) % bars, round, this.startAtMs + own * barMs) };
+      if (this.lead?.bar !== bar) this.lead = { bar, notes: round.lead!.notesAt(bar, ((own % bars) + bars) % bars, round) };
       const base = this.startAtMs + own * barMs;
       for (const note of this.lead.notes) {
         const at = base + note.startMs;

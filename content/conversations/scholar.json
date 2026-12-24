@@ -401,8 +401,8 @@
           "next": "teach"
         },
         {
-          "text": "talk.scholar.askPlay",
-          "next": "games",
+          "text": "talk.scholar.askTug",
+          "next": "exchange",
           "when": {
             "any": [
               {

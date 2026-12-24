@@ -143,6 +143,8 @@ export class Trade implements Lead {
   alternates = false;
   /** The game's turns since the trade began. */
   private told = 0;
+  /** The player's bars that come next, kept so that they are written once. */
+  private coming: TradeTurn | null = null;
   private readonly drawn = new Map<TradeTurn, { keys: string; chart: Chart }>();
 
   /** `grid` is the shortest note an answer is written in; `tune` the song's own, which the game plays in its bars; `blown`, a saxophone says them. */
@@ -318,6 +320,12 @@ export class Trade implements Lead {
     return { chart, hints: chart.notes.flatMap((n, i) => (n.tick >= from ? [i] : [])) };
   }
 
+  /** The player's four bars from bar `from` of a play from the form's beginning, before they come. */
+  ahead(track: BackingTrack, from: number): TradeTurn {
+    if (this.coming?.from !== from || this.coming.track !== track) this.coming = emptyTurn(track, from, from % playedBars(track).length);
+    return this.coming;
+  }
+
   /** A turn's four bars on the staff: the game's as it plays them, the player's as far as they were played by `at`. */
   written(turn: TradeTurn, at = Infinity): Chart {
     return this.write(turn, turn.who === 'game' ? turn.notes : this.answer(turn, Math.min(at, this.endOf(turn))));
@@ -335,7 +343,7 @@ export class Trade implements Lead {
     const { piece } = writeTake(page, 0, keys, { staff: low ? 'auto' : 'RH', grid: LINE_GRID, now: TRADE_BARS * full, spell });
     const chart = toChart(piece, { id: `trade-${turn.who}` });
     this.drawn.set(turn, { keys: id, chart });
-    for (const old of this.drawn.keys()) if (old !== turn && !this.turns.includes(old)) this.drawn.delete(old);
+    for (const old of this.drawn.keys()) if (old !== turn && old !== this.coming && !this.turns.includes(old)) this.drawn.delete(old);
     return chart;
   }
 }

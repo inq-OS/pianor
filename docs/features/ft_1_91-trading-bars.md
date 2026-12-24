@@ -18,10 +18,10 @@ Release R2. Index: [FEATURES.md](FEATURES.md). Musicians who meet trade fours: o
 1. **Asked in the talk.** The Tartu student's "Shall we play?" leads to the games there are: the tug, and trading bars.
 2. **The page first, with no hurry:** the character's opening on the upper line, the chords' names over both lines, the notes of the first four chords on the student's. Any key, or a press, begins; one bar is counted in.
 3. **Four bars each, four times,** over piano and bass that go on without a gap, at four fifths of the tune's tempo. The character plays the tune's opening, then a phrase that takes up the rhythm the student has just played, then the tune again, then a phrase once more. After an answer that was silence it makes a phrase of its own.
-4. **The chords' notes stand pale on the student's bars** until they play: root, third and fifth from middle C up, where the right hand lies. They come two bars before the turn, so there is time to read them. A bar begun by the student shows only what is played, and the pale notes go on from the next beat.
+4. **The chords' notes stand pale on the student's bars** until they play: root, third and fifth from middle C up, where the right hand lies. They come two bars before the turn, so there is time to read them. A bar begun by the student shows only what is played, and the pale notes go on from the next beat. A light line shows where they are in their bars, and so which chord sounds.
 5. **What the student plays is written as it is played,** and stays for two bars while the character takes it up.
 6. **Nothing is judged and nothing is paid.** Every key is an answer, so is silence, and playing wildly is never taken for bashing. A ring for each answer fills once something was played in it. No sentence is shown (d312): the turn is seen by who plays, the count is a number over the student's line.
-7. **It ends at home:** a chord on the key's first note held by all, then the page lies there with the last answer to be read; a key or a press goes on, or it goes by itself after 12 s. Esc and the door leave at any moment.
+7. **It ends at home:** a chord on the key's first note held by all, then the page lies there with the last answer to be read; once the chord is over a sign shows that a press goes on, as does a key after a second without playing, or the page goes by itself after 12 s; who plays on keeps it. Esc and the door leave at any moment.
 
 ## Left
 

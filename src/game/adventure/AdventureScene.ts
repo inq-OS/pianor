@@ -2805,6 +2805,7 @@ export class AdventureScene extends PixelScene {
     if (!musician || !song) return false;
     const door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
+    audio.band.setVolume(bandGain(profiles.backings));
     this.exchange = TradeView.open(this, (this.talkLayer ??= this.overlayLayer()), {
       song, seed: `${def.id}|${new Date().toISOString()}`,
       phrases: phraseContent(profiles.ladderLevels, song.track.meter),

@@ -218,10 +218,10 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     expect(sax.notes).toEqual([]);
   });
 
-  it('ft_1_91.AC1 plays so many bars and no more, asks its lead nothing after them, and tells it when each bar sounds', () => {
+  it('ft_1_91.AC1 plays so many bars and no more, asks its lead nothing after them, and tells when each bar sounds', () => {
     const { player, bass, run } = rig();
     const asked: [number, number][] = [];
-    const lead = { notesAt: (bar: number, _place: number, _round: Round, atMs: number) => { asked.push([bar, Math.round(atMs)]); return []; } };
+    const lead = { notesAt: (bar: number) => { asked.push([bar, player.msOf(bar)]); return []; } };
     player.start({ ...round(2), lead }, 1000, 0, 5);
     expect(player.endMs).toBe(6000);
     run(1500);
@@ -232,6 +232,7 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     expect(asked).toEqual([[0, 1000], [1, 2000], [2, 3000]]);
     // the clock goes on, so whoever asks sees that it is over
     expect(player.barOf(4500)).toBe(3.5);
+    expect(player.msOf(3.5)).toBe(4500);
   });
 
   it('ft_1_81.AC11 tells which bar of the play a moment is in, through a change of tempo and a jump', () => {

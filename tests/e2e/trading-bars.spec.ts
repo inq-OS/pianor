@@ -58,6 +58,8 @@ test.describe('bars traded with a character (ft_1_91)', () => {
     await down(page, 60);
     await up(page, 60);
     await toBar(page, 1.2);
+    // the piano and the bass under it are fetched with the trade
+    expect(await page.evaluate(() => { const { band } = window.__game.registry.get('context').audio; return [band.piano.playable, band.bass.playable]; })).toEqual([true, true]);
     expect(await state(page)).toMatchObject({ phase: 'trade', turn: 'game', written: 0 });
     await shot(page, 'trade-2-theirs');
     await toBar(page, 3.3);
@@ -80,7 +82,11 @@ test.describe('bars traded with a character (ft_1_91)', () => {
     await toBar(page, 11);
     expect((await state(page))!.hints).toBeGreaterThan(11);
     await expect.poll(async () => (await state(page))?.phase, { timeout: 30_000 }).toBe('over');
-    await page.waitForTimeout(1700);
+    // the last chord sounds first, and playing along with it keeps the page
+    await down(page, 64);
+    await up(page, 64);
+    expect(await state(page)).toMatchObject({ phase: 'over' });
+    await page.waitForTimeout(4000);
     await shot(page, 'trade-6-over');
     await down(page, 60);
     await up(page, 60);

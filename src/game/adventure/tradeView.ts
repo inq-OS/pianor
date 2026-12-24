@@ -1,12 +1,12 @@
 import type Phaser from 'phaser';
 import type { Touch } from '../../core/band/playing';
-import { playedPart } from '../../core/band/playing';
+import { breathsOf } from '../../core/band/playing';
 import { chordText } from '../../core/backing/chordNames';
 import type { PhraseContent } from '../../core/backing/phrase';
 import { TRADE_BARS } from '../../core/backing/phrase';
 import { roundOf, type Lead } from '../../core/backing/round';
 import { emptyTurn, Trade, type TradeTurn } from '../../core/backing/trade';
-import type { PlayedBar } from '../../core/backing/track';
+import { guitarOf, type PlayedBar } from '../../core/backing/track';
 import type { Chart } from '../../core/chart';
 import { MS_PER_SECOND } from '../../core/chart';
 import { beatQuarters, PPQ, pulseTicks, pulsesPerBar, ticksPerBar } from '../../core/chart/time';
@@ -21,17 +21,22 @@ import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { answerLine, answersOver, TRADING, TRADING_BARS, type AnswerLine, type TradeSong } from '../../core/trading';
 import type { GameAudio } from '../../io/audio';
 import { BackingPlayer } from '../backing/BackingPlayer';
+import { BandPlayer } from '../band/BandPlayer';
 import type { StaffView } from '../ui/staff/StaffView';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
-import { COUNT_SIZE, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
+import { AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
 
 /** The notes of the chords the student may play over: there to be read, faint beside what is played. */
 const HINT_INK = 0x9c8660;
 const COUNT_INK = `#${STUDENT_INK.toString(16).padStart(6, '0')}`;
-/** The last chord is held so many beats, then the page lies there to be read; a press or a key goes on, but not one of the last bar's. */
+/** The count before the student's bars, in staff spaces: it is read while the eye is on the line above. */
+const COUNT_SIZE = 3;
+/** Where the student is in their bars: a line over the staff, light enough to read the notes through. */
+const NOW = { width: 6, alpha: 0.35 } as const;
+/** The last chord is held so many beats, then the page lies there to be read; a press goes on, or a key after the student has played nothing for a while. */
 const CLOSE_BEATS = 4;
 const END_MS = 12_000;
-const END_LEAST_MS = 1500;
+const QUIET_MS = 1000;
 /** How loud the last chord and its bass are, and the character's last note (0 to 1). */
 const CLOSE = { chord: 60, level: 0.6 } as const;
 
@@ -66,6 +71,8 @@ export class TradeView extends SheetGame {
   private phase: Phase = 'ready';
   private readonly trade: Trade;
   private readonly player: BackingPlayer;
+  /** The character's bars, breath by breath a little ahead of their time, so that they stay with the band when the game is held up. */
+  private readonly voice: BandPlayer;
   private readonly plan: TradePlan;
   private readonly played: boolean[] = Array.from({ length: TRADING.answers }, () => false);
   private lines: { game: Line | null; answer: Line | null } = { game: null, answer: null };
@@ -74,7 +81,10 @@ export class TradeView extends SheetGame {
   private count: number | null = null;
   private sounds: boolean | null = null;
   private stopKeys: (() => void) | null = null;
-  private overSince = 0;
+  /** Over, and the last chord too: from now on a press or a key goes on. */
+  private closed = false;
+  private lastKeyMs = -Infinity;
+  private nowMark: Phaser.GameObjects.Graphics | null = null;
   private ringsKey = '';
   private rings: Phaser.GameObjects.Graphics | null = null;
 
@@ -85,12 +95,18 @@ export class TradeView extends SheetGame {
     this.trade.alternates = true;
     // the student's own keys may sound on the piano itself; the band stays on the computer, where the character is heard
     this.player = new BackingPlayer({ ...band.guitars, piano: band.piano, bass: band.bass, sax: band.sax }, clock);
+    const { musicians } = input.audio;
+    this.voice = new BandPlayer({
+      give: (what, startMs) => { if ('notes' in what) musicians.play(what.instrument, what.notes, startMs); },
+      silence: () => musicians.stop(),
+    }, clock);
     this.plan = tradePlan(input.area, TRADING.answers);
   }
 
   static open(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, input: TradeInput, handlers: TradeHandlers): TradeView {
     const view = new TradeView(scene, layer, input, handlers);
-    void input.audio.musicians.load(input.instrument);
+    const { musicians, band } = input.audio;
+    void Promise.all([musicians.load(input.instrument), band.load(guitarOf(input.song.track))]);
     view.getReady();
     return view;
   }
@@ -113,7 +129,7 @@ export class TradeView extends SheetGame {
 
   press(): void {
     if (this.phase === 'ready') this.begin();
-    else if (this.phase === 'over' && this.scene.time.now - this.overSince >= END_LEAST_MS) this.finish();
+    else if (this.closed) this.finish();
   }
 
   /** The tests: the student's turn that comes is the last. */
@@ -134,6 +150,7 @@ export class TradeView extends SheetGame {
     super.halt();
     this.stopKeys?.();
     this.stopKeys = null;
+    this.voice?.stop();
     this.player?.stop();
     this.input?.audio.musicians.stop();
   }
@@ -142,22 +159,24 @@ export class TradeView extends SheetGame {
     super.clear();
     for (const line of [this.lines.game, this.lines.answer]) line?.view.destroy();
     this.lines = { game: null, answer: null };
-    this.rings = null;
+    this.rings = this.nowMark = null;
     this.ringsKey = '';
+    // a scene drawn anew has its people idle
+    this.sounds = null;
   }
 
   /** The chords are there to be read for as long as the student likes; any key, or a press, begins. */
   private getReady(): void {
     this.stopKeys = this.keyboard.onNote((event) => {
       const on = event.kind === 'on' && event.velocity > 0;
-      if (this.phase !== 'trade') return on ? this.press() : undefined;
+      const quiet = event.timeMs - this.lastKeyMs;
+      if (on) this.lastKeyMs = event.timeMs;
+      // who plays on past the end keeps the page
+      if (this.phase !== 'trade') return on && (this.phase === 'ready' || quiet >= QUIET_MS) ? this.press() : undefined;
       const at = this.player.barOf(event.timeMs);
       if (at === null) return;
       if (!on) return this.trade.release(event.midi, at);
       this.trade.press(event.midi, at);
-      // a key a moment before the bar line belongs to the bars it leads into
-      const turn = this.trade.now(at + 1 / ticksPerBar(this.input.song.track.meter, PPQ));
-      if (turn.turn === 'player') this.played[Math.floor(at / (2 * TRADE_BARS))] = true;
     });
     this.draw();
   }
@@ -175,16 +194,17 @@ export class TradeView extends SheetGame {
 
   /** Asked bar by bar by the band; the character plays a whole turn of its own at once, for its breaths lie over the bar lines. */
   private readonly lead: Lead = {
-    notesAt: (bar, place, round, atMs) => {
+    notesAt: (bar, place, round) => {
       this.trade.notesAt(bar, place, round);
-      if (bar % (2 * TRADE_BARS) === 0 && bar < this.bars) this.say(this.trade.now(bar).game!, atMs);
+      if (bar % (2 * TRADE_BARS) === 0) this.say(this.trade.now(bar).game!);
       return [];
     },
   };
 
-  private say(turn: TradeTurn, atMs: number): void {
-    const { instrument, touch, audio: { musicians } } = this.input, chart = this.trade.written(turn);
-    musicians.play(instrument, playedPart(chart, instrument, (100 * turn.track.bpm) / chart.tempoMap[0]!.bpm, undefined, touch), atMs);
+  private say(turn: TradeTurn): void {
+    const { instrument, touch } = this.input, { player } = this, chart = this.trade.written(turn), full = ticksPerBar(turn.track.meter, PPQ);
+    const breaths = breathsOf(chart, instrument, (100 * turn.track.bpm) / chart.tempoMap[0]!.bpm, undefined, touch);
+    this.voice.play(breaths, { evenTimeOfTick: (tick) => player.msOf(turn.from + tick / full), get endMs() { return player.msOf(turn.from + TRADE_BARS); } }, false);
   }
 
   private goOnPlaying(): void {
@@ -192,7 +212,8 @@ export class TradeView extends SheetGame {
     const now = this.input.devices.clock.nowMs();
     const at = this.player.barOf(now);
     if (at === null) return;
-    if (at >= this.bars) return this.close(this.player.endMs);
+    // a moment ahead, so that the last chord is on the beat
+    if (this.player.endMs - now <= AHEAD_MS) return this.close(this.player.endMs);
     this.at = at;
     this.show();
   }
@@ -212,10 +233,11 @@ export class TradeView extends SheetGame {
     this.ticker = null;
     this.at = this.bars;
     this.phase = 'over';
-    this.overSince = this.scene.time.now;
     this.show();
     this.after(CLOSE_BEATS * beatMs, () => {
       this.tell(false);
+      this.closed = true;
+      this.showGoOn();
       this.after(END_MS, () => this.finish());
     });
   }
@@ -241,6 +263,13 @@ export class TradeView extends SheetGame {
     this.catchPresses();
     this.show();
     if (this.phase === 'ready') this.art.goSign('tradeReady', this.plan.sheet.x + this.plan.sheet.w / 2, this.plan.rings[0]!);
+    this.showGoOn();
+  }
+
+  /** The page may go: the sign beside the rings, once the last chord is over. */
+  private showGoOn(): void {
+    const last = this.plan.rings.at(-1)!;
+    if (this.closed) this.art.goSign('tradeGoOn', last.x + 6 * last.r, last);
   }
 
   /** The two lines, the place in the one that sounds, and the count before the student's bars. */
@@ -251,6 +280,8 @@ export class TradeView extends SheetGame {
     this.drawGame(now.game, mine);
     this.shown = answerLine(trade, track, phase === 'ready' ? 0 : at, this.bars);
     this.drawAnswer(this.shown, mine);
+    if (this.shown.chart.notes.length > this.shown.hints.length) this.played[Math.floor(this.shown.turn.from / (2 * TRADE_BARS))] = true;
+    this.markNow(mine ? trade.tickOf(this.shown.turn, at) : null);
     // the character's line greys as it is passed; the student's keeps the ink of what was just played, and the chords' notes begin where they are
     const { game } = this.lines;
     if (game) game.view.setPlayhead(phase === 'trade' && at >= 0 && !mine && now.game ? playheadAt(game.layout, game.chart, Math.max(0, trade.tickOf(now.game, at))) : null);
@@ -259,6 +290,16 @@ export class TradeView extends SheetGame {
     const first = at < 0 && phase === 'trade' ? beats - Math.ceil(-at * beats) + 1 : null, next = now.countIn && phase === 'trade' ? beats - now.countIn.left + 1 : null;
     this.showCount(first, next);
     if (phase !== 'ready') this.drawRings();
+  }
+
+  /** Where the student is in their bars, and so which chord sounds; what they played keeps its ink. */
+  private markNow(tick: number | null): void {
+    const line = this.lines.answer;
+    this.nowMark ??= this.art.sharp('tradeNow');
+    this.nowMark.clear();
+    if (tick === null || !line) return;
+    const { x, y1, y2 } = playheadAt(line.layout, line.chart, Math.max(0, tick)), { answer } = this.plan;
+    this.nowMark.fillStyle(STUDENT_INK, NOW.alpha).fillRect(answer.x + x - NOW.width / 2, answer.y + y1, NOW.width, y2 - y1);
   }
 
   private showCount(first: number | null, next: number | null): void {

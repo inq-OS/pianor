@@ -7,7 +7,7 @@ import { TRADE_BARS } from '../backing/phrase.ts';
 import type { BackingTune } from '../backing/round.ts';
 import { songBacking } from '../backing/songBacking.ts';
 import { playedBars, type BackingTrack } from '../backing/track.ts';
-import { emptyTurn, type Trade, type TradeTurn } from '../backing/trade.ts';
+import type { Trade, TradeTurn } from '../backing/trade.ts';
 import type { Chart } from '../chart/schema.ts';
 
 /** AX-3 provisional, all of them. */
@@ -53,8 +53,7 @@ export function answerLine(trade: Trade, track: BackingTrack, at: number, bars =
   // the character's bars: first the answer before them, then those ahead
   const begun = Math.floor(Math.max(0, at) / (2 * TRADE_BARS)) * 2 * TRADE_BARS;
   if (player && at < begun + TRADING.stays) return { turn: player, chart: trade.written(player), hints: [] };
-  const next = begun + TRADE_BARS;
-  const turn = emptyTurn(track, next, next % playedBars(track).length);
+  const next = begun + TRADE_BARS, turn = trade.ahead(track, next);
   return { turn, ...trade.guided(turn, next) };
 }
 
