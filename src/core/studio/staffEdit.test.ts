@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockSchema } from '../lessons/source';
 import { midiToSpelling } from '../chart/pitch';
-import { addNote, alterNote, fingerNote, keyedPitch, moveNote, removeNote, setSignature, type StaffBlock } from './staffEdit';
+import { addNote, alterNote, fingerNote, keyedPitch, moveNote, removeNote, setMeasure, setSignature, type StaffBlock } from './staffEdit';
 
 const staff = (over: Partial<StaffBlock> = {}): StaffBlock => ({ type: 'staff', notes: [60, 64, 67], marks: [], ...over });
 /** What an edit made, checked to be a block the lesson format takes. */
@@ -95,6 +95,9 @@ describe('the notes of a lesson\'s staff (ft_1_43 rule 3)', () => {
     expect(moveNote(moved, 2, 1).block.notes[2]).toBe(65);
     // the first key set to the new one: no change is left
     expect(setSignature(moved, 1).block.change).toBeUndefined();
+    // written in quarters of 4/4 only
+    expect(setMeasure(moved, 'three')).toEqual(staff({ notes: moved.notes, measure: 'three' }));
+    expect(setMeasure(moved, null)).toEqual(moved);
   });
 
   it('a key signature keeps every sound; none in C', () => {

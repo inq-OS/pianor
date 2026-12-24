@@ -10,7 +10,7 @@ import { MARKS_MODES } from '../core/lessons/source';
 import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exercise, type Task } from '../core/studio/exercises';
 import { topicName } from '../core/studio/names';
 import { removeBlock, setBlock } from '../core/studio/edit';
-import { alterNote, fingerNote, moveNote, removeNote, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
+import { alterNote, fingerNote, moveNote, removeNote, setMeasure, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
 import { chordOf, fittingMarks, hasMark, markSpan, toggleMark, withoutSteps } from '../core/studio/staffMarks';
 import { inkOf, MARK_INK, markText } from '../game/markText';
 import { keyTonic } from '../core/editor/key';
@@ -121,11 +121,7 @@ function staffTools(desk: Desk, block: StaffBlock, i: number): Child[] {
       ...SIGNATURES.map((fifths) => { const [major, minor] = (['major', 'minor'] as const).map((mode) => keyTonic(fifths, mode, naming, language()).replace('#', '♯')); return h('option', { value: String(fifths), selected: fifths === (block.fifths ?? 0) }, `${signsOf(fifths)}  ${major} · ${minor}`); }))),
     h('label', {}, `${t('studio.staff.lengths')} `, h('select', { 'aria-label': t('studio.staff.lengths'), onchange: (e) => {
       const measure = picked(e) as NonNullable<StaffBlock['measure']> | '';
-      own((kept) => {
-        const next = { ...kept };
-        if (measure === '') delete next.measure; else next.measure = measure;
-        return next;
-      });
+      own((kept) => setMeasure(kept, measure === '' ? null : measure));
     } }, ...(['', 'three', 'whole'] as const).map((measure) => h('option', { value: measure, selected: measure === (block.measure ?? '') }, t(`studio.staff.lengths.${measure || 'four'}`)))))),
     block.rhythm !== undefined && h('p', { class: 'note', 'data-part': 'staff-rhythm' }, t(strikes(block.rhythm, block.notes) ? 'studio.staff.rhythm' : 'studio.staff.rhythmOff', { rhythm: block.rhythm })),
   ];

@@ -117,3 +117,10 @@ export function setSignature(block: StaffBlock, fifths: number): Edited {
   if (fifths === 0) delete next.fifths;
   return { block: writable(next), at: 0 };
 }
+
+/** How long the notes last: `three` in 3/4, `whole` a strike a bar, null quarters in 4/4. A new key stands only among those quarters and goes with the others. */
+export function setMeasure(block: StaffBlock, measure: StaffBlock['measure'] | null): StaffBlock {
+  const next = { ...block };
+  if (measure) next.measure = measure; else delete next.measure;
+  return writable(next);
+}
