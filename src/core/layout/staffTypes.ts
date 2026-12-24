@@ -83,6 +83,13 @@ export interface StaffLayoutOptions {
    * smallest staff space is used). By default every bar of the piece has the same width.
    */
   spacing?: readonly BarSpacing[];
+  /**
+   * A rhythm on one line (ft_1_78 rule 6): of each staff only the middle line is drawn, with the percussion clef's two bars in
+   * place of the clef, short bar lines, every stem up and a whole rest hanging from the line. The notes are written on it (B4).
+   */
+  oneLine?: boolean;
+  /** Nothing alone in its bar is centred: every note stands at its beat, so what runs under the staff in time stands under it (ft_1_78). */
+  atBeats?: boolean;
 }
 
 /**
@@ -462,6 +469,8 @@ export interface StaffLayout {
   /** The brace that joins the two staves of a grand staff, one per system; empty for a single staff. */
   braces: { system: number; x: number; y1: number; y2: number }[];
   clefs: { system: number; staff: number; clef: Clef; x: number; y: number; w: number; h: number }[];
+  /** The percussion clef of a rhythm on one line (`oneLine`), its two bars `h` tall around `y`, in place of `clefs`. */
+  percussion?: { system: number; x: number; y: number; h: number }[];
   /** The key signature on every staff of every system, after the clef. Empty in C. */
   keySignature: KeyAccidentalGlyph[];
   /** Time signature of the first staff in the first system. */

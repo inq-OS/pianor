@@ -1671,6 +1671,9 @@ export class StaffView {
         for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
       }
     }
+    // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
+    g.fillStyle(theme.ink, 1);
+    for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
     for (const k of here(layout.keySignature)) this.drawAccidental(g, k.alter, k.x, k.y, theme.ink);
     for (const ts of here(layout.timeSignatures)) {
       this.drawNumber(g, ts.num, ts.x, ts.yNum, ts.digitHeight);

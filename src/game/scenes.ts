@@ -85,6 +85,7 @@ export interface SceneData {
   'ending': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
+  'rhythm': undefined;
   'backing': BackingData | undefined;
   'mixedBars': QuestSceneData;
   'wrongSignature': QuestSceneData;

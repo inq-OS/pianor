@@ -275,6 +275,9 @@ export const learnSettingsSchema = z.object({
   modes: z.boolean().optional(),
   /** The steady-beat trainer on the stand (ft_1_77 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   steady: z.boolean().optional(),
+  /** The rhythm trainer on the stand, and the beats' numbers under its new rhythms (ft_1_78 rules 7 and 11), the teacher's switches per player; absent reads as on. Optional fields, no version bump (d069.3). */
+  rhythm: z.boolean().optional(),
+  rhythmCount: z.boolean().optional(),
   /**
    * The laps in a row of a section (core_03 rule 11): the count and the slower tempo offered, each switched off for the player by
    * the teacher, and their numbers over the System config values. Absent: both on, as configured. An optional field, no version bump (d069.3).
@@ -364,6 +367,16 @@ export function modesOn(settings: { readonly modes?: boolean | undefined }): boo
 /** Whether the steady-beat trainer stands among the stand's pictures (ft_1_77 rule 7): on unless the teacher switched it off. */
 export function steadyOn(settings: { readonly steady?: boolean | undefined }): boolean {
   return settings.steady !== false;
+}
+
+/** Whether the rhythm trainer stands among the stand's pictures (ft_1_78 rule 11): on unless the teacher switched it off. */
+export function rhythmOn(settings: { readonly rhythm?: boolean | undefined }): boolean {
+  return settings.rhythm !== false;
+}
+
+/** Whether the rhythm trainer may show the beats' numbers (ft_1_78 rule 7): on unless the teacher switched them off. */
+export function rhythmCountOn(settings: { readonly rhythmCount?: boolean | undefined }): boolean {
+  return settings.rhythmCount !== false;
 }
 
 export type LearnSettings = z.infer<typeof learnSettingsSchema>;
