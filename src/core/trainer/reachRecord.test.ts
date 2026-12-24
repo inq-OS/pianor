@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC3 (the time from a note awaited to its right key is kept per note, in Wait mode).
 import { describe, expect, it } from 'vitest';
 import { JUDGE_EVENT_VERSION, type JudgeEvent } from '../judge/types';
-import { PieceReachTally, reachItem } from './reachRecord';
+import { PieceReachTally, reachTimes, reachItem } from './reachRecord';
 
 const hints = { noteNames: false, fingers: false };
 const right = (stepIndex: number, midi: number, firstTry = true, names = false): JudgeEvent => ({
@@ -48,5 +48,13 @@ describe('time to the right key (ft_1_61 rule 3)', () => {
 
   it('reachItem names the kind reach, apart from the note trainer\'s notes', () => {
     expect(reachItem(60)).toBe('reach:60');
+  });
+});
+
+describe('each note\'s time to its key (ft_1_61 rule 20)', () => {
+  it('ft_1_61.AC28 lists the notes by their middle time, the slowest first, without those never right at once and without other kinds', () => {
+    const stat = (...ms: number[]) => ({ days: {}, times: ms.map((m) => ['1998-11-20', m] as const), lates: [] });
+    const record = { items: { 'reach:60': stat(900, 1100, 5000), 'reach:64': stat(2400), 'reach:67': stat(), 'note:62': stat(9000) }, drill: [] };
+    expect(reachTimes(record)).toEqual([{ midi: 64, medianMs: 2400 }, { midi: 60, medianMs: 1100 }]);
   });
 });

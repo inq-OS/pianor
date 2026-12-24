@@ -32,9 +32,9 @@ export function selectAreas(changed: string[], areas: E2eArea[] = E2E_AREAS, sha
       continue;
     }
     const hit = ofSpec.length > 0 ? ofSpec : areas.filter((a) => a.sources.some((p) => matchesPath(file, p)));
-    if (hit.length === 0) {
+    if (ofSpec.length === 0 && hit.every((a) => a.beside)) {
       all = true;
-      reasons.push(`${file} is in no area → all areas`);
+      reasons.push(`${file} is in no area of its own → all areas`);
       continue;
     }
     for (const a of hit) chosen.add(a.name);
