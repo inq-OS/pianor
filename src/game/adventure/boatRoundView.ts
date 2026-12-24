@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { BOAT_RULES, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, type BoatStep, type RoundTune } from '../../core/boatround';
+import { aloneChart, BOAT_RULES, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, type BoatStep, type RoundTune } from '../../core/boatround';
 import type { Chart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
@@ -43,7 +43,7 @@ type Phase = 'alone' | 'next' | 'round' | 'over';
 /**
  * "The boat round" drawn over a scene (ft_1_86): the student plays the page alone in Wait mode, which sets the boat's pace;
  * then both go round it twice, the fisherman's boat on the water under the notes he plays. In the first step the clock follows
- * the student and the boat waits with it. No sentence is shown (d312). The rules are in `core/boatround`.
+ * the student and the boat waits with it; in the last the student plays both parts, one in each hand. No sentence is shown (d312). The rules are in `core/boatround`.
  */
 export class BoatRoundView extends SheetGame {
   private phase: Phase = 'alone';
@@ -101,7 +101,7 @@ export class BoatRoundView extends SheetGame {
 
   private get playing(): Chart | null {
     const { tune, step } = this.input;
-    if (this.phase === 'alone') return pageChart(tune, this.bpm);
+    if (this.phase === 'alone') return aloneChart(tune, step, this.bpm);
     return this.phase === 'round' ? studentChart(tune, step, this.bpm) : null;
   }
 
@@ -152,7 +152,7 @@ export class BoatRoundView extends SheetGame {
     this.phase = 'alone';
     this.presses = [];
     this.alone = 0;
-    const chart = pageChart(this.input.tune, this.bpm);
+    const chart = aloneChart(this.input.tune, this.input.step, this.bpm);
     this.hear(chart, undefined, (event) => {
       if (event.firstTry) this.alone += 1;
       this.presses.push({ tick: chart.notes[event.noteIndex]!.tick, timeMs: event.timeMs });
@@ -210,7 +210,7 @@ export class BoatRoundView extends SheetGame {
         this.wrong += this.phase === 'round' ? 1 : 0;
         if (this.phase === 'alone') this.offer();
         if (awaiting[0] !== undefined) this.spoil(awaiting[0]);
-        this.showWrong(pageChart(this.input.tune, this.bpm), awaiting.map((i) => onPage(this.input.tune, i).note), midi);
+        this.showWrong(this.pageNow(), awaiting.map((i) => (this.phase === 'round' ? onPage(this.input.tune, this.input.step, i).note : i)), midi);
       },
       missed: (note) => this.spoil(note),
       completed,
@@ -219,7 +219,7 @@ export class BoatRoundView extends SheetGame {
 
   /** The phrase of the round the student's note is in has something amiss: it gets no coin. */
   private spoil(note: number): void {
-    if (this.phase === 'round') this.amiss.add(phraseOf(this.input.tune, note));
+    if (this.phase === 'round') this.amiss.add(phraseOf(this.input.tune, this.input.step, note));
   }
 
   /** A moment of the round: the judge's clock goes on, the boat's notes that are due sound, the boat moves. */
@@ -228,7 +228,7 @@ export class BoatRoundView extends SheetGame {
     if (!transport || !voice || !controller || !transport.started) return;
     // kept waiting only once every key pressed until then was heard: the keys come a little after the clock
     const heard = clock.keysUntilMs(), kept = this.state?.awaiting[0];
-    if (kept !== undefined && controller.standsAt(heard) < heard) this.spoil(kept);
+    if (kept !== undefined && !mayLook(this.input.tune, this.input.step, kept) && controller.standsAt(heard) < heard) this.spoil(kept);
     controller.advance(heard);
     const now = clock.nowMs(), stands = controller.standsAt(now), waits = this.input.step.clock === 'waits';
     const first = this.state?.awaiting[0], notes = this.playing!.notes;
@@ -242,7 +242,7 @@ export class BoatRoundView extends SheetGame {
     }
     this.showCount(waits ? null : countAt(this.input.step, this.atTick));
     this.moveBoat();
-    if (this.atTick >= roundTicks(this.input.tune)) this.roundOver();
+    if (this.atTick >= roundTicks(this.input.tune, this.input.step)) this.roundOver();
   }
 
   private roundOver(): void {
@@ -261,7 +261,7 @@ export class BoatRoundView extends SheetGame {
     this.done = true;
     const { tune, step } = this.input, first = this.state?.awaiting[0], all = roundPhrases(tune);
     // the phrase left in the middle is not played
-    const played = this.phase === 'over' ? all : this.phase === 'round' ? (first === undefined ? all : phraseOf(tune, first)) : 0;
+    const played = this.phase === 'over' ? all : this.phase === 'round' ? (first === undefined ? all : phraseOf(tune, step, first)) : 0;
     this.halt();
     this.clear();
     this.handlers.playing(false);
@@ -272,9 +272,10 @@ export class BoatRoundView extends SheetGame {
     this.clear();
     if (this.done) return;
     this.catchPresses();
-    const { sheet, staff } = this.plan, page = pageChart(this.input.tune, this.bpm);
-    // in the round the page is gone through twice, and says so by its repeat signs
-    this.sheet = this.input.page(this.phase === 'alone' ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
+    const { sheet, staff } = this.plan, page = this.pageNow();
+    // in the round the page is gone through twice, and says so by its repeat signs, or it has a second page
+    this.sheet = this.input.page(this.phase === 'alone' || this.input.step.hands === 2 ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
+    this.art.leftHand(page, this.plan.rings[0]!);
     this.sheet.view.setInks(new Map(page.notes.map((_, i) => [i, STUDENT_INK])));
     if (this.phase !== 'alone') {
       this.drawWater();
@@ -288,6 +289,12 @@ export class BoatRoundView extends SheetGame {
     this.sheet.view.setCountIn(this.count === 0 ? null : this.count);
     if (this.fact !== null) this.art.fact(this.fact, sheet, 'boatRoundFact');
     this.showPlayed();
+  }
+
+  /** The page on the sheet. */
+  private pageNow(): Chart {
+    const { tune, step } = this.input;
+    return this.phase === 'alone' ? aloneChart(tune, step, this.bpm) : pageChart(tune, this.bpm, step, this.lap);
   }
 
   /** The water each line of the page stands over. */
@@ -310,20 +317,26 @@ export class BoatRoundView extends SheetGame {
     return view.origin.y + layout.systems[system]!.bottomLineY + WATER.under * layout.staffSpace;
   }
 
-  /** The boat has set out. */
+  /** The boat has set out: the one it goes with has begun. */
   private get sets(): boolean {
-    return this.phase === 'round' && this.voice?.begun === true;
+    return this.phase === 'round' && (this.input.step.hands === 2 ? this.transport?.started === true : this.voice?.begun === true);
+  }
+
+  /** Where in the round the boat is: with both hands under the note looked for while it waits, for the clock has gone a little past it. */
+  private boatTick(): number {
+    const awaited = this.input.step.hands === 2 && this.phase === 'round' ? this.state?.awaiting[0] : undefined;
+    return awaited === undefined ? this.atTick : Math.min(this.atTick, this.playing!.notes[awaited]!.tick);
   }
 
   /** The boat under the note it plays; before its turn at the page's beginning; through, it is gone. */
   private moveBoat(): void {
     const { boats, sheet } = this;
     if (!boats || !sheet) return;
-    const { tune, step } = this.input, at = boatOnPage(tune, step, Math.max(0, this.atTick)), seen = at !== null && this.phase !== 'over';
+    const { tune, step } = this.input, at = boatOnPage(tune, step, Math.max(0, this.boatTick())), seen = at !== null && this.phase !== 'over';
     boats.goes.setVisible(seen && !this.stands);
     boats.lies.setVisible(seen && this.stands);
     if (at === null) return;
-    const { view, layout } = sheet, spot = playheadAt(layout, pageChart(tune, this.bpm), at);
+    const { view, layout } = sheet, spot = playheadAt(layout, this.pageNow(), at);
     // before its turn it lies left of the first note
     const x = this.sets ? spot.x : layout.bars[0]!.x - 2 * layout.staffSpace;
     const to = this.art.at(view.origin.x + x, this.waterY(spot.system));
@@ -349,7 +362,7 @@ export class BoatRoundView extends SheetGame {
 
   private playedPhrases(): number {
     const first = this.state?.awaiting[0];
-    return this.phase === 'over' || first === undefined ? roundPhrases(this.input.tune) : phraseOf(this.input.tune, first);
+    return this.phase === 'over' || first === undefined ? roundPhrases(this.input.tune) : phraseOf(this.input.tune, this.input.step, first);
   }
 
   /** The student is counted in over their first note, which is lit from that bar on: before it the boat goes alone. */
@@ -363,10 +376,16 @@ export class BoatRoundView extends SheetGame {
   /** Notes of the round as notes of the page: the lap now. */
   private showPlayed(): void {
     const { state, sheet } = this;
-    if (!state || !sheet) return;
-    const { tune } = this.input, count = pageChart(tune, this.bpm).notes.length, first = state.awaiting[0];
-    const lap = first === undefined ? this.lap : onPage(tune, first).lap;
-    if (this.phase === 'round' && (lap !== this.lap || this.ringsAt !== this.playedPhrases())) {
+    // both hands' first page is there before anything of it was played
+    if (!state || !sheet || (this.phase === 'next' && this.input.step.hands === 2)) return;
+    const { tune, step } = this.input, count = this.pageNow().notes.length, first = state.awaiting[0], round = this.phase === 'round';
+    const lap = first === undefined || !round ? this.lap : onPage(tune, step, first).lap;
+    // the second page of both hands is another one
+    if (lap !== this.lap && step.hands === 2) {
+      this.lap = lap;
+      return this.draw();
+    }
+    if (round && (lap !== this.lap || this.ringsAt !== this.playedPhrases())) {
       this.lap = lap;
       this.ringsAt = this.playedPhrases();
       this.drawRings();
