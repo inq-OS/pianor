@@ -93,9 +93,46 @@ function spread(marks: readonly number[], u: number): number {
   return marks[i]! + (x - AT[i]!) * slope;
 }
 
-const chordAt = (chords: readonly SoloChord[], tick: number): SoloChord => chords.find((c) => tick < c.tick + c.ticks) ?? chords.at(-1)!;
+export const chordAt = (chords: readonly SoloChord[], tick: number): SoloChord => chords.find((c) => tick < c.tick + c.ticks) ?? chords.at(-1)!;
 const scaleHas = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].scale.includes(pitchClass(midi - c.root));
-const restsOn = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].rests.includes(pitchClass(midi - c.root));
+export const restsOn = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].rests.includes(pitchClass(midi - c.root));
+
+/**
+ * An idea `shift` ticks later over the chords there, begun near `near`: the same rhythm and shape, each note moved to where it
+ * fits; null where it fits badly.
+ */
+export function movedOver(notes: readonly SoloNote[], shift: number, chords: readonly SoloChord[], near: number, plays: (midi: number) => boolean, random: Random): SoloNote[] | null {
+  let best: { cost: number; notes: SoloNote[] } | null = null;
+  for (let move = -9; move <= 9; move++) {
+    let cost = Math.abs(notes[0]!.midi + move - near) / 14 + random.next() * 0.5 + (move === 0 ? 0.5 : 0);
+    const moved = notes.map((n, i): SoloNote => {
+      const tick = n.tick + shift;
+      const chord = chordAt(chords, tick);
+      const midi = n.midi + move;
+      const next = notes[i + 1];
+      // a note that is held must be one to rest on
+      if (n.dur > EIGHTH && !restsOn(chord, midi)) {
+        const rest = [1, -1, 2, -2].map((d) => midi + d).find((m) => restsOn(chord, m));
+        cost += rest === undefined ? 9 : 0.8;
+        return { ...n, tick, midi: rest ?? midi };
+      }
+      // a note from outside may stay where it leans into the next
+      if (scaleHas(chord, midi) || (next && tick % PPQ !== 0 && Math.abs(next.midi - n.midi) === 1)) {
+        if (tick % PPQ === 0 && !restsOn(chord, midi)) cost += 0.6;
+        return { ...n, tick, midi };
+      }
+      cost += 0.7;
+      return { ...n, tick, midi: scaleHas(chord, midi - 1) ? midi - 1 : midi + 1 };
+    });
+    const tail = moved.at(-1)!;
+    if (!restsOn(chordAt(chords, tail.tick), tail.midi)) cost += 1;
+    // the shape is what is known again
+    if (moved.some((n, i) => i > 0 && Math.sign(n.midi - moved[i - 1]!.midi) !== Math.sign(notes[i]!.midi - notes[i - 1]!.midi))) continue;
+    if (moved.some((n) => !plays(n.midi))) continue;
+    if (!best || cost < best.cost) best = { cost, notes: moved };
+  }
+  return best && best.cost < 0.45 * notes.length ? best.notes : null;
+}
 
 /** A cell laid on the keys at a moment. */
 interface Laid {
@@ -268,36 +305,7 @@ class Soloist {
     }
     const shift = from - notes[0]!.tick;
     if (((shift % PPQ) + PPQ) % PPQ !== 0 && notes.some((n) => n.dur < EIGHTH)) return null;
-    let best: { cost: number; notes: SoloNote[] } | null = null;
-    for (let move = -9; move <= 9; move++) {
-      let cost = Math.abs(notes[0]!.midi + move - near) / 14 + this.random.next() * 0.5 + (move === 0 ? 0.5 : 0);
-      const moved = notes.map((n, i): SoloNote => {
-        const tick = n.tick + shift;
-        const chord = chordAt(this.r.chords, tick);
-        const midi = n.midi + move;
-        const next = notes[i + 1];
-        // a note that is held must be one to rest on
-        if (n.dur > EIGHTH && !restsOn(chord, midi)) {
-          const rest = [1, -1, 2, -2].map((d) => midi + d).find((m) => restsOn(chord, m));
-          cost += rest === undefined ? 9 : 0.8;
-          return { ...n, tick, midi: rest ?? midi };
-        }
-        // a note from outside may stay where it leans into the next
-        if (scaleHas(chord, midi) || (next && tick % PPQ !== 0 && Math.abs(next.midi - n.midi) === 1)) {
-          if (tick % PPQ === 0 && !restsOn(chord, midi)) cost += 0.6;
-          return { ...n, tick, midi };
-        }
-        cost += 0.7;
-        return { ...n, tick, midi: scaleHas(chord, midi - 1) ? midi - 1 : midi + 1 };
-      });
-      const tail = moved.at(-1)!;
-      if (!restsOn(chordAt(this.r.chords, tail.tick), tail.midi)) cost += 1;
-      // the shape is what is known again
-      if (moved.some((n, i) => i > 0 && Math.sign(n.midi - moved[i - 1]!.midi) !== Math.sign(notes[i]!.midi - notes[i - 1]!.midi))) continue;
-      if (moved.some((n) => !this.plays(n.midi))) continue;
-      if (!best || cost < best.cost) best = { cost, notes: moved };
-    }
-    return best && best.cost < 0.45 * notes.length ? best.notes : null;
+    return movedOver(notes, shift, this.r.chords, near, (midi) => this.plays(midi), this.random);
   }
 
   /**

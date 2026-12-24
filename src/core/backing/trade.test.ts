@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import cellsJson from '../../../content/templates/rhythm-cells.json';
 import progressionsJson from '../../../content/backing/progressions.json';
+import soloJson from '../../../content/solo/jazz-cells.json';
 import tonalJson from '../../../content/bank/tonal-model.json';
 import { pitchClass } from '../chart/pitch';
 import { swungTick } from '../chart/swing';
 import { PPQ, ticksPerBar } from '../chart/time';
 import { Random } from '../random';
+import { loadCells } from '../solo/cells';
+import { riffLengths } from '../solo/riffTrade';
 import { parseTemplates, type RhythmCell } from '../templates';
 import { chordInKey, numeralOf, parseNumeral } from './degree';
 import { trackFrom } from './edit';
@@ -177,6 +180,33 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     const high = bars(8);
     expect(high.map((n) => n.midi).slice(0, 5)).toEqual([80, 81, 82, 83, 84]);
     expect(high.every((n) => n.blown === undefined)).toBe(true);
+  });
+
+  it('ft_1_81.AC20 on a saxophone opens with a riff the student reads, then takes up the player\'s rhythm, then has a riff of another rhythm', () => {
+    const riffs = loadCells(soloJson).filter((c) => c.role !== 'line' && riffLengths(c));
+    const track: BackingTrack = { ...four, swing: true };
+    const played = (blown: boolean, reads: PhraseContent = { ...content, riffs }) => {
+      const trade = new Trade(reads, 'seed', 'eighth');
+      trade.blown = blown;
+      const round = roundOf(track, null, trade);
+      const lines = [0, 8, 16].map((from) => {
+        ask(trade, round, from, from + 4);
+        const said = line(trade, 'game', from + 1);
+        ask(trade, round, from + 4, from + 8);
+        // the answer: a half note and two quarters
+        for (const [at, long] of [[0, 0.5], [0.5, 0.25], [0.75, 0.25]] as const) { trade.press(67, from + 4 + at); trade.release(67, from + 4 + at + long * 0.95); }
+        return said;
+      });
+      return lines.map((said) => [0, 2].map((bar) => said.filter(([, tick]) => Math.floor(tick! / FULL) === bar).map(([, tick, dur]) => `${tick! % FULL}:${dur}`).join(' ')));
+    };
+    const [first, second, third] = played(true);
+    expect(first![0]).toBe(first![1]);
+    expect(second![0]).toBe('0:960 960:480 1440:480');
+    expect(third![0]).toBe(third![1]);
+    expect(third![0]).not.toBe(first![0]);
+    // the guitar or piano, and a student who reads none of the riffs, keep the made phrase
+    expect(played(false)[0]).toEqual(played(true, content)[0]);
+    expect(played(false)[0]).not.toEqual(first);
   });
 
   it('stays on a turn\'s last bar when the next turn is asked for late, as after a stutter', () => {
