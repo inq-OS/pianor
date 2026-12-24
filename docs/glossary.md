@@ -19,7 +19,8 @@ exception is code that reads an old save to migrate it.
 | item, backpack | what the student carries, shown in the backpack (d282) |
 | scene | one painted place on Keri (ft_1_19) |
 | map | the map of Keri, where an open scene is pressed (ft_1_19) |
-| level | the student's level from total XP, and a tug's level 1 to 3 |
+| rank | how far the student is, from total XP (d356) |
+| level | how far one piece or exercise is from its own XP (ft_1_13), and a tug's level 1 to 3 |
 | hearts | a trainer's lives (note, shape and chord trainers) |
 
 ## Old words

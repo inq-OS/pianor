@@ -1,0 +1,67 @@
+{
+  "id": "schumann-little-piece",
+  "title": "A Little Piece",
+  "titles": {
+    "et": "Väike pala"
+  },
+  "composer": "Robert Schumann",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Song",
+      "bars": [
+        0,
+        8
+      ]
+    },
+    {
+      "name": "The middle",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Song, home",
+      "bars": [
+        13,
+        16
+      ]
+    },
+    {
+      "name": "The middle again",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Song, home again",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "eighths",
+    "slurs",
+    "broken-chords",
+    "two-hands"
+  ],
+  "source": "Robert Schumann (1810-1856), Album für die Jugend Op. 68 (1848), No. 5, public domain; from an open score file of the PDMX dataset (CC0-1.0, QmbfyiJud1qMHTrUYSMq6dwgouNxVWTjkg9ViBSLLYQGTz.mxl), every note compared with a second typesetting from the Peters edition, all alike; the tempo ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

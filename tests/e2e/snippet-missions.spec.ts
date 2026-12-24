@@ -19,6 +19,18 @@ async function tapBar(page: Page, bar: number): Promise<void> {
   }, bar);
 }
 
+/** Presses the piece whose name starts with `name`, on whichever page of the list it stands: the list grows with the book. */
+async function pickPiece(page: Page, name: string): Promise<void> {
+  const find = (start: string) => page.evaluate((start) => (window.__game.scene.getScene('teacherSnippet').buttons as { options: { label: string }; disabled: boolean }[]).findIndex((b) => b.options.label.startsWith(start) && !b.disabled), start);
+  for (let turn = 1; (await find(name)) < 0; turn++) {
+    const next = await find('Next');
+    expect(next, `"${name}" is on a page of the list`).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'teacherSnippet', next);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherSnippet') as unknown as { start: { page?: number } }).start.page)).toBe(turn);
+  }
+  await clickButton(page, 'teacherSnippet', await find(name));
+}
+
 const openLists = (page: Page) => page.evaluate(async () => {
   const { teacher, profiles } = window.__game.registry.get('context');
   const read = await teacher.home.readBook();
@@ -38,8 +50,7 @@ test.describe('snippet missions: the teacher writes and sends one (ft_Y_21, d318
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Snippet'));
     await waitForScene(page, 'teacherSnippet');
     await expect.poll(() => sceneTexts(page, 'teacherSnippet')).toContain('Snippet: pick a piece');
-    const au = await page.evaluate(() => (window.__game.scene.getScene('teacherSnippet').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
-    await clickButton(page, 'teacherSnippet', au);
+    await pickPiece(page, 'Au Clair');
     await expect.poll(async () => (await sceneTexts(page, 'teacherSnippet')).join(' ')).toContain('Tap the first bar, then the last');
     // nothing can go on before both bars are marked (no silent step, d286)
     const next = await sceneButton(page, 'teacherSnippet', 'Next');

@@ -51,7 +51,7 @@ The room's piano is training only: it plays pieces and improves each piece; play
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - NEEDS-HUMAN: the try-out with the student of the one piece list, looping play, the score screen and the stats pane.
-- TODO(painter, R2): a card's own level (ft_1_13) stands only after its title on the title's line, and a long title or many signs leave it no room there; find it a place.
+- TODO(painter, R2): a card's own level (ft_1_13) stands after its title, or on the second line when the title leaves no room (`AX-3 provisional:`); a long composer's name can still leave it none; look at its place.
 - TODO(painter, R2): the difficulty insignia (ft_1_12.AC17) is a sharp sketch: paint its stars, laurel and wings finer (a highlight on the metal, oak or laurel leaves by eye).
 - `AX-3 provisional:` (ft_1_12.AC14): the title's one small size (`TITLE_SCALES`, 0.6), the composer's size, ink and surname fallback (`COMPOSER` in `MenuScene.ts`).
 - `AX-3 provisional:` (ft_1_12.AC10, AC11, AC15): the book's bookmark, order and composer are kept for this visit of the game only (not saved).
