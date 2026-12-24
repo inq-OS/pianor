@@ -8,8 +8,10 @@ import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
 import bassStaff from '../../content/lessons/bass-staff.json';
 import blackKeys from '../../content/lessons/black-keys.json';
+import chordsOneFourFive from '../../content/lessons/chords-one-four-five.json';
 import chromaticScale from '../../content/lessons/chromatic-scale.json';
 import diminishedAugmented from '../../content/lessons/diminished-augmented.json';
+import dominantSeventh from '../../content/lessons/dominant-seventh.json';
 import dottedNotes from '../../content/lessons/dotted-notes.json';
 import eighthNotes from '../../content/lessons/eighth-notes.json';
 import enharmonicNames from '../../content/lessons/enharmonic-names.json';
@@ -24,12 +26,15 @@ import inversions from '../../content/lessons/inversions.json';
 import landmarks from '../../content/lessons/landmarks.json';
 import ledgerLines from '../../content/lessons/ledger-lines.json';
 import majorScale from '../../content/lessons/major-scale.json';
+import majorSeventh from '../../content/lessons/major-seventh.json';
+import minorSeventh from '../../content/lessons/minor-seventh.json';
 import naturalMinor from '../../content/lessons/natural-minor.json';
 import noteValues from '../../content/lessons/note-values.json';
 import octaves from '../../content/lessons/octaves.json';
 import perfectIntervals from '../../content/lessons/perfect-intervals.json';
 import relativeMinor from '../../content/lessons/relative-minor.json';
 import rests from '../../content/lessons/rests.json';
+import scaleDegrees from '../../content/lessons/scale-degrees.json';
 import sharpsAndFlats from '../../content/lessons/sharps-and-flats.json';
 import sharpSignatures from '../../content/lessons/sharp-signatures.json';
 import signInTheBar from '../../content/lessons/sign-in-the-bar.json';
@@ -69,6 +74,7 @@ const WRITTEN = [
   majorScale, dottedNotes, ties, ledgerLines, fiveCs, signInTheBar, intervalNumbers, twelveMajorScales, sharpSignatures,
   flatSignatures, thirds, perfectIntervals, triads, diminishedAugmented,
   inversions, enharmonicNames, chromaticScale, relativeMinor, naturalMinor, harmonicMinor,
+  scaleDegrees, chordsOneFourFive, dominantSeventh, majorSeventh, minorSeventh,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);
 /** The shipped lessons' sources in format 2 (core_17), by id. */
