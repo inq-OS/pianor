@@ -2,9 +2,12 @@ import type Phaser from 'phaser';
 import levelsJson from '../../content/curriculum/levels.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import sightJson from '../../content/trainer/sight.json';
+import { pageNeeds, pageRead } from '../core/band/evening';
+import { askedRound, PERSUADE_RULES } from '../core/band/persuade';
+import type { CharacterId, DayString } from '../core/contracts';
 import { keyName } from '../core/editor/key';
 import { levelsFileSchema } from '../core/chart';
-import type { JudgeEvent } from '../core/judge';
+import { buildSteps, type JudgeEvent } from '../core/judge';
 import { coverSpans, type CoverMode } from '../core/layout/sightCover';
 import { parseProgressionConfig } from '../core/progression/config';
 import { baselineDue, localDay, pulseShare } from '../core/sight/log';
@@ -20,17 +23,21 @@ import { heldFrame, type Frame } from '../core/sight/staircase';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { trainerRound } from '../core/knowledge/trainerTopics';
+import type { KeyboardInput } from '../io/keyboard';
 import { contextOf } from './context';
 import { TRAINER_TOPICS } from './lessonContent';
 import { GENERATOR_LADDERS, passageContext } from './generatorContent';
 import { PlaySession } from './practice/PlaySession';
 import { watchKeyBash } from './practice/bashDoor';
-import { CANCELLED, openOverlay, startScene } from './scenes';
+import { CANCELLED, isLeaving, openOverlay, startScene } from './scenes';
 import { C } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { PixelScene, type MarkPart, type MenuItem, type ToolbarItem } from './ui/pixel/PixelScene';
 import { barStrip, SIGHT_ICONS } from './ui/pixel/sightArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { slipRow } from './ui/sharp/slipShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
+import type { KeriScreen } from './visit/islandVisit';
 
 const LEVELS = levelsFileSchema.parse(levelsJson).levels;
 const MAX_LEVEL = Math.max(...LEVELS.map((l) => l.level));
@@ -47,6 +54,12 @@ const AGAIN_PAUSE_MS = 2000;
 const FRAME_SETTLE_MS = 400;
 /** The teacher's task and its count, beside Back on the strip's line. */
 const TASK = { x: 30, y: 13 };
+/** Beside them, the notes a page needs. */
+const ASKED_NEEDS_X = 74;
+/** A tick of the pages a musician asks for, in the task's place. */
+const TICK = 7;
+/** A page a key brought stands so long before the next key starts it, so a second tap does not spend the first look at it (ms). */
+const LOOK_MS = 1000;
 /** A level reached, at the right of the numbers. */
 const LEVEL_RIGHT = 18;
 /** The widest intervals the focus offers, in steps of the scale: a second, a third, a fourth, a fifth, an octave. */
@@ -60,6 +73,11 @@ const MENU_CELL = { w: 16, h: 16 };
 export interface FirstSightData {
   piece?: string;
   from?: 'pieceMap' | 'profile';
+  /**
+   * A musician asks for pages read at sight (ft_1_83 rule 1): who, how many counted so far, on which day, and the place to go
+   * back to. The passages are any music at the student's own frame, and nothing else of the trainer is on offer meanwhile.
+   */
+  ask?: { readonly character: CharacterId; readonly helped: number; readonly day: DayString; readonly scene: KeriScreen };
 }
 
 /** What the focus menu chose, kept apart from the passage's focus so a key or a width is remembered when the kind changes. */
@@ -113,12 +131,18 @@ export class FirstSightScene extends PixelScene {
   private lastBeat: number | null = null;
   private counting = false;
   private overAtMs: number | null = null;
+  /** Until then no key starts the page on the screen. */
+  private lookUntilMs = 0;
   private seeds = 0;
   private unsubscribe: (() => void) | null = null;
   private settle: Phaser.Time.TimerEvent | null = null;
   /** The piece of the quest this was opened from, else null: the piece being learned gives the piece focus (d335). */
   private questPiece: string | null = null;
   private backTo: 'pieceMap' | 'profile' = 'profile';
+  /** The musician who asks for the pages, with those read so far; null in the trainer itself. */
+  private ask: NonNullable<FirstSightData['ask']> | null = null;
+  /** The pages read for the musician, being written to the player's world. */
+  private keeping: Promise<unknown> = Promise.resolve();
   /** What the teacher asks of the trainer a day (rule 13); null when nothing. */
   private task: SightTask | null = null;
 
@@ -129,6 +153,19 @@ export class FirstSightScene extends PixelScene {
   init(data?: FirstSightData): void {
     this.questPiece = data?.piece ?? null;
     this.backTo = data?.from ?? 'profile';
+    this.ask = data?.ask ?? null;
+    this.keeping = Promise.resolve();
+    this.lookUntilMs = 0;
+  }
+
+  /** The musician has heard every page it asked for. */
+  private get askedAll(): boolean {
+    return this.ask !== null && this.ask.helped >= PERSUADE_RULES.rounds;
+  }
+
+  /** Back from Settings the pages read so far stand where they stood. */
+  protected override settingsReturnData(): object | undefined {
+    return this.ask ? { ask: this.ask } : super.settingsReturnData();
   }
 
   override create(): void {
@@ -145,7 +182,10 @@ export class FirstSightScene extends PixelScene {
     // after a passage any key brings the next one (rule 8)
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
-      if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.newPassage();
+      if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) {
+        this.next();
+        this.lookUntilMs = performance.now() + LOOK_MS;
+      }
     });
     this.events.once('shutdown', () => {
       this.unsubscribe?.();
@@ -155,7 +195,8 @@ export class FirstSightScene extends PixelScene {
     });
     this.newPassage(false);
     super.create();
-    void this.readTask();
+    // a musician's pages are not the teacher's task, and never change what the trainer opens at
+    if (!this.ask) void this.readTask();
   }
 
   protected override back(): void {
@@ -171,6 +212,7 @@ export class FirstSightScene extends PixelScene {
     const { profiles } = contextOf(this);
     this.sky();
     this.drawTask();
+    this.drawAsked();
     const result = this.result;
     if (result) this.drawNumbers(result);
     else if (this.baseline) this.markLine(width / 2, NUMBERS_Y, [SIGHT_ICONS.baseline, displayText(t('sight.count', { n: this.baseline.done, of: RULES.baseline.passages }))], C.white);
@@ -212,6 +254,19 @@ export class FirstSightScene extends PixelScene {
     this.markLine(TASK.x + this.markWidth(parts) / 2, TASK.y, parts, done >= of ? C.gold : other ? C.lock : C.white);
   }
 
+  /** The pages the musician asked for, ticked off as they are read, in the task's place. */
+  private drawAsked(): void {
+    if (!this.ask) return;
+    // the same page again is practice: what it would count toward is dim
+    const { result } = this, practice = result ? result.counted === null : this.again, color = practice ? C.lock : C.white;
+    const sign = this.markLine(TASK.x + 5, TASK.y, [SIGHT_ICONS.newPassage], color);
+    const row = new SharpImage(this, sign.x + sign.width + 3, TASK.y, slipRow(this.ask.helped, PERSUADE_RULES.rounds, TICK), new Map(), this.root.scaleX).setName('askedRow').setAlpha(practice ? 0.4 : 1);
+    this.root.add(row);
+    // the notes a page needs to count, gold once they came
+    const needs = pageNeeds(buildSteps(this.passage.chart).reduce((sum, step) => sum + step.noteIndices.length, 0)), parts = [TOOL_ICONS.noteNames, `${needs}+`];
+    this.markLine(ASKED_NEEDS_X + this.markWidth(parts) / 2, TASK.y, parts, practice ? C.lock : result && pageRead(result.measures) ? C.gold : C.white);
+  }
+
   /** The numbers after a passage (rule 8): right on time, pulse kept, recovery, the XP, and the strip of bars under them. */
   private drawNumbers({ measures, counted }: PlayResult): void {
     const { width } = this.px;
@@ -237,6 +292,7 @@ export class FirstSightScene extends PixelScene {
 
   /** The passage's focus from the choice; the piece's when it is still being learned, else any music. */
   private passageFocus(): SightFocus {
+    if (this.ask) return { kind: 'any' };
     const { kind, widest, fifths, chromatic } = this.focus;
     switch (kind) {
       case 'piece': {
@@ -254,6 +310,25 @@ export class FirstSightScene extends PixelScene {
   /** The frame passages are written to now: the baseline set's while one runs. */
   private get playFrame(): Frame {
     return this.baseline?.frame ?? this.frame;
+  }
+
+  /** On from a passage that is over: the next one, or back to the musician who has heard enough. */
+  private next(): void {
+    if (this.askedAll) this.leave();
+    else this.newPassage();
+  }
+
+  /** A page read at sight counts for the musician who asked (`pageRead`); kept in the player's world at once. */
+  private keepAsked(measures: SightMeasures): void {
+    const { ask } = this;
+    if (!ask || this.askedAll || !pageRead(measures)) return;
+    this.ask = { ...ask, helped: ask.helped + 1 };
+    const { profiles } = contextOf(this), player = profiles.profile.id;
+    this.keeping = this.keeping.then(async () => {
+      const world = await profiles.worldOf(player);
+      // a save that cannot be read is never written over
+      if (world) await this.watchSave(`world:${player}`, profiles.saveWorld(player, askedRound(world, ask.character, ask.day)));
+    });
   }
 
   /** A new passage, composed for the frame and the focus, shown whole and waiting for the first key. */
@@ -288,7 +363,7 @@ export class FirstSightScene extends PixelScene {
     this.counting = false;
     this.session = new PlaySession(this, {
       chart: this.passage.chart,
-      keyboard: contextOf(this).keyboard,
+      keyboard: this.patientKeys(),
       hints: { noteNames: false, fingers: false },
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),
@@ -302,6 +377,20 @@ export class FirstSightScene extends PixelScene {
       },
     });
     if (draw) this.redraw();
+  }
+
+  /** The keys as the session hears them: none until a page that a key brought was looked at (`LOOK_MS`). */
+  private patientKeys(): KeyboardInput {
+    const { keyboard } = contextOf(this);
+    return {
+      id: keyboard.id,
+      getStatus: () => keyboard.getStatus(),
+      onStatus: (listener) => keyboard.onStatus(listener),
+      dispose: () => keyboard.dispose(),
+      onNote: (listener) => keyboard.onNote((event) => {
+        if (performance.now() >= this.lookUntilMs) listener(event);
+      }),
+    };
   }
 
   /** When the passage came on the screen. */
@@ -327,6 +416,7 @@ export class FirstSightScene extends PixelScene {
     this.overAtMs = performance.now();
     this.again = true; // played once: from now on the same passage is practice
     if (counted) {
+      this.keepAsked(measures);
       this.frame = counted.next;
       if (set) this.baseline = set.done + 1 >= RULES.baseline.passages ? null : { ...set, done: set.done + 1 };
       const before = profiles.progress;
@@ -352,7 +442,8 @@ export class FirstSightScene extends PixelScene {
     if (!transport.started || this.result) return;
     if (!this.coverFixed) {
       this.coverFixed = true;
-      this.playCover = this.baseline ? 'none' : this.cover;
+      // the cover is chosen in the trainer, and a musician's pages have no way to take it off
+      this.playCover = this.baseline || this.ask ? 'none' : this.cover;
     }
     if (!this.metronomeOn && this.clickOn) {
       const plan = transport.metronome();
@@ -524,13 +615,16 @@ export class FirstSightScene extends PixelScene {
     };
     // the loop keeps its cell while a passage waits or plays (dim), so nothing on the strip moves when a result comes
     const again: ToolbarItem = { label: displayText(t('sight.againTip')), icon: TOOL_ICONS.repeat, iconOnly: true, disabled: this.result === null, tooltip: t('sight.againTip'), onClick: () => this.samePassage() };
-    const fresh: ToolbarItem = { label: displayText(t('sight.newTip')), icon: SIGHT_ICONS.newPassage, iconOnly: true, tooltip: t('sight.newTip'), main: true, onClick: () => this.newPassage() };
+    // once the musician has heard enough it leads back to them
+    const onward = this.askedAll ? { label: displayText(t('ui.back')), icon: TOOL_ICONS.tick, tooltip: t('ui.back') } : { label: displayText(t('sight.newTip')), icon: SIGHT_ICONS.newPassage, tooltip: t('sight.newTip') };
+    const fresh: ToolbarItem = { ...onward, iconOnly: true, main: true, onClick: () => this.next() };
     return { focus, chromatic, cover, level, bars: barsItem, tempo, click, baseline, again, fresh };
   }
 
   /** Every choice, for a screen drawn with the old toolbar. */
   protected override toolbarItems(): ToolbarItem[] {
     const i = this.items();
+    if (this.ask) return [i.click, i.again, i.fresh];
     return [i.focus, i.chromatic, i.cover, i.level, i.bars, i.tempo, i.click, i.baseline, i.again, i.fresh].filter((x): x is ToolbarItem => x !== null);
   }
 
@@ -540,6 +634,7 @@ export class FirstSightScene extends PixelScene {
    */
   protected override stripActions(): ToolbarItem[] {
     const i = this.items();
+    if (this.ask) return [i.again, i.fresh];
     return [i.focus, i.cover, i.tempo, i.again, i.fresh].filter((x): x is ToolbarItem => x !== null);
   }
 
@@ -549,6 +644,7 @@ export class FirstSightScene extends PixelScene {
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
     const i = this.items();
+    if (this.ask) return [null, null, i.click, null, null, null, null, null];
     return [i.level, i.bars, i.click, i.chromatic, i.baseline, null, null, null];
   }
 
@@ -572,8 +668,16 @@ export class FirstSightScene extends PixelScene {
     if (next !== kept) await profiles.saveLearnProgress(id, next);
   }
 
+  /** Back to where the trainer was opened from; or, once the pages are kept, to the musician who asked. */
   private leave(): void {
-    startScene(this, this.backTo);
+    const { ask } = this;
+    if (!ask) {
+      startScene(this, this.backTo);
+      return;
+    }
+    void this.keeping.then(() => {
+      if (!isLeaving(this)) startScene(this, ask.scene, this.askedAll ? { band: { character: ask.character } } : undefined);
+    });
   }
 }
 

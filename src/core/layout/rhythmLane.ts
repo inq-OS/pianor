@@ -73,15 +73,19 @@ function beatsOf(chart: Chart): { tick: number; number: number }[] {
   });
 }
 
-/** The marks of the beats on a lane, and of the bar's end. */
-export const beatMarks = (layout: StaffLayout, chart: Chart): number[] => [...beatsOf(chart).map(({ tick }) => tick), chart.bars.at(-1)!.endTick].map((tick) => rhythmX(layout, chart, tick));
+/** The marks of the beats on a lane, each measure's end among them. */
+export const beatMarks = (layout: StaffLayout, chart: Chart): number[] => {
+  const beats = beatsOf(chart);
+  return chart.bars.flatMap(({ startTick, endTick }) => [...beats.filter(({ tick }) => tick >= startTick && tick < endTick).map(({ tick }) => rhythmX(layout, chart, tick)), rhythmX(layout, chart, endTick, true)]);
+};
 
 /** The count to say aloud under the notes: every beat's number, from 1 in each measure, and between them only where a note or a rest starts; in a compound meter the two eighths after each beat too. */
 export function countSigns(layout: StaffLayout, chart: Chart): CountSign[] {
   const meter = chart.meterMap[0]!, pulse = pulseTicks(meter), compound = isCompound(meter), beats = beatsOf(chart), end = chart.bars.at(-1)!.endTick;
   const numbers = new Map(beats.map(({ tick, number }) => [tick, String(number)]));
   const ticks = new Set(numbers.keys());
-  chart.notes.forEach((n, i) => { if (!chart.notes[i - 1]?.tieNext) ticks.add(n.tick); });
+  // a note tied on is no new one; with both hands each has its own line of notes
+  for (const { id } of chart.tracks) chart.notes.filter((n) => n.track === id).forEach((n, i, own) => { if (!own[i - 1]?.tieNext) ticks.add(n.tick); });
   for (const r of chart.rests) ticks.add(r.tick);
   if (compound) for (let tick = beats[0]!.tick % (pulse / 3); tick < end; tick += pulse / 3) ticks.add(tick);
   const halves = new Set(compound ? [] : beats.flatMap(({ tick }) => [tick - pulse / 2, tick + pulse / 2]));

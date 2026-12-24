@@ -58,6 +58,27 @@ export function teachLevelOf(def: Pick<CharacterDef, 'phrases'>, piece: PieceId)
   return 1;
 }
 
+/** What the choice of the next tune reads. */
+export interface TunesKnown {
+  /** The student has learned the piece, or a character has taught it. */
+  readonly knows: (piece: PieceId) => boolean;
+  /** The day it was last played whole; null when never. */
+  readonly playedOn: (piece: PieceId) => DayString | null;
+  /** The piece the character's next tug asks for, while it is not learned; absent: learned, or there is no tug. */
+  readonly tug?: PieceId;
+}
+
+/**
+ * The tune a character teaches when asked for one (ft_1_22.AC19), of the `tunes` it may teach now in the order of its
+ * levels: the one its next tug asks for, else the first the student does not know; with all known, the one not played for
+ * the longest. Null when it has none to teach.
+ */
+export function nextTune(tunes: readonly PieceId[], { knows, playedOn, tug }: TunesKnown): PieceId | null {
+  if (tug !== undefined && tunes.includes(tug)) return tug;
+  const day = (piece: PieceId) => playedOn(piece) ?? '';
+  return tunes.find((piece) => !knows(piece)) ?? [...tunes].sort((a, b) => day(a).localeCompare(day(b)))[0] ?? null;
+}
+
 /**
  * The world once the pieces the student has learned bar by bar are kept as taught (ft_1_32.AC15): a character teaches its
  * piece through learning, so each piece of a met character's `phrases` that `learned` says is learned joins its `taught`

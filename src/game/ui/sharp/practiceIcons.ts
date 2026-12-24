@@ -73,7 +73,7 @@ const runningNote = (noteColour: number, arrowY: number, height: number): Parts 
 ];
 
 /** An open hand seen from above, palm down, its thumb on the left. */
-const handRight = (): Parts => [
+export const handRight = (): Parts => [
   ...[3.5, 5.5, 7.5].map((x) => line([pt(x, 0.7), pt(x, 5)], 1.25, W)),
   line([pt(9.35, 1.7), pt(9.35, 5)], 1.2, W),
   line([pt(1.1, 3.6), pt(2.4, 6.4)], 1.25, W),

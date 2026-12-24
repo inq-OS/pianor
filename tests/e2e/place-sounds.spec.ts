@@ -21,7 +21,7 @@ const open = (page: Page, key: string, data: object = {}) => page.evaluate(([k, 
 }, [key, data] as const);
 
 test.describe('place sounds (ft_1_40)', () => {
-  test('ft_1_40.AC1 the room plays its stove, the knoll its wind, waves and embers, and the settings book keeps the knoll sounds', async ({ page }) => {
+  test('ft_1_40.AC1 the room plays its stove, the knoll its wind, waves and embers, the docks a nearer sea, and the settings book keeps the knoll sounds', async ({ page }) => {
     // the screens are opened directly, so the page stops at the player list
     const errors = await openGame(page, undefined, 'en', 'profiles');
     await open(page, 'profile');
@@ -33,6 +33,17 @@ test.describe('place sounds (ft_1_40)', () => {
     const knoll = await playing(page);
     expect(knoll.fire).toBe('embers');
     expect(knoll.surf).toBeGreaterThan(0);
+    // the music goes on over the map to the next place, where the sea is nearer
+    await open(page, 'keriMap');
+    await waitForScene(page, 'keriMap');
+    await expect.poll(() => playing(page)).toMatchObject({ fire: null });
+    expect(await musicFor(page)).not.toBeNull();
+    await open(page, 'docks');
+    await waitForScene(page, 'docks');
+    await expect.poll(async () => (await playing(page)).surf).toBeGreaterThan(knoll.surf);
+    expect(await musicFor(page)).not.toBeNull();
+    await open(page, 'knoll');
+    await waitForScene(page, 'knoll');
     await open(page, 'settings', { page: 2 });
     await waitForScene(page, 'settings');
     // the settings book is a browsing screen: the knoll's sounds go on over it (a play screen's silence is in placeSounds.test.ts)
@@ -67,6 +78,34 @@ test.describe('place sounds (ft_1_40)', () => {
       (window as unknown as { ahead?: number }).ahead = last + 4;
       return music.hummed as string[];
     }), { timeout: 30_000 }).toContain('puuvaim');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC21 two musicians of the student\'s band who stand on the knoll play one of its tunes together', async ({ page }) => {
+    const errors = await openGame(page, '?actors=1&now=1998-11-25T12:00:00&wind=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman', 'met-accordionist', 'known-accordionist'], band: { musicians: { fisherman: won('second'), accordionist: won('chords') }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } } });
+    });
+    await open(page, 'knoll');
+    await waitForScene(page, 'knoll');
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(expect.arrayContaining(['fisherman', 'accordionist']));
+    // the plan is stepped ahead of the audio clock, as above, from tune to tune
+    await expect.poll(() => page.evaluate(() => {
+      const { music, context } = window.__game.registry.get('context').audio, w = window as unknown as { ahead?: number };
+      w.ahead = (w.ahead ?? (context.currentTime as number)) + 4;
+      music.tick(w.ahead);
+      return music.tune as string | null;
+    }), { timeout: 60_000 }).toMatch(/^(up-she-rises|dear-augustin)$/);
+    // both have something to play of it
+    await expect.poll(() => page.evaluate(() => {
+      const { music, context } = window.__game.registry.get('context').audio, w = window as unknown as { ahead?: number };
+      w.ahead = (w.ahead ?? (context.currentTime as number)) + 4;
+      music.tick(w.ahead);
+      return ['fisherman', 'accordionist'].filter((id) => (music.tunes.get(id) as { tune: string | null }[] | undefined)?.some(({ tune }) => tune?.startsWith('band:')));
+    }), { timeout: 30_000 }).toEqual(['fisherman', 'accordionist']);
     expectNoErrors(errors);
   });
 

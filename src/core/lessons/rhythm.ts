@@ -5,7 +5,7 @@
  * "4 4 4 4 + (4 4 4 4)", the click is silent. The file also makes the questions they are for the rhythm trainer's own judge
  * (`RhythmRun`, ft_1_78). A bar is asked whole and answered whole. Pure: no DOM, no engine. Never saved.
  */
-import { beatQuarters, inMeterNotes, isCompound, meterName, METERS, PPQ, ticksPerBar, type Meter } from '../chart/time';
+import { inMeterNotes, isCompound, meterName, METERS, PPQ, ticksPerBar, type Meter } from '../chart/time';
 import { askBar, barChart, COMMON_TIME, isStruck, TAP_MIDI, type RhythmBar, type RhythmLength, type RhythmQuestion } from '../rhythm';
 import { Random } from '../random';
 import { cellIdOf, TRIPLET_EIGHTH } from '../templates';
@@ -107,9 +107,8 @@ export function rhythmItems(text: string, notes: readonly number[] | null = null
 
 /** The question an item asks at `beats` a minute, whatever note its meter's beat is, for the rhythm trainer's judge and its picture: heard first (`hear`), tapped, or played with its notes. */
 export function rhythmQuestion(item: LessonItem, beats: number, heard = false): RhythmQuestion {
-  const { tapped, ...written } = item.rhythm!;
-  const meter = written.meter ?? COMMON_TIME, bpm = beats * beatQuarters(meter);
-  const bar: RhythmBar = { ...written, id: cellIdOf(meter, written.lengths), level: 1, weight: 1 };
-  if (tapped || heard) return askBar(heard ? 'hear' : 'read', bar, 'RH', bpm, [], Random.derive('lesson', bar.id));
-  return { step: 'play', bar, hand: 'RH', chart: barChart(bar, 'RH', bpm, item.answer) };
+  const { tapped, meter = COMMON_TIME, ...written } = item.rhythm!;
+  const bar: RhythmBar = { ...written, meter, id: cellIdOf(meter, written.lengths), level: 1, weight: 1 };
+  if (tapped || heard) return askBar(heard ? 'hear' : 'read', bar, 'RH', beats, [], Random.derive('lesson', bar.id));
+  return { step: 'play', bar, hand: 'RH', chart: barChart(bar, 'RH', beats, item.answer) };
 }
