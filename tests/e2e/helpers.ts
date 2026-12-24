@@ -87,6 +87,8 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   if (!params.has('newcard')) params.set('newcard', '0');
   // the book's first open would fill workset 1 from what a test played and open there (ft_1_65 rule 3): only its own tests ask for it
   if (!params.has('fill')) params.set('fill', '0');
+  // awake, Kiur flies about the room (ft_1_66): only his own tests let him, with `kiur=free`
+  if (!params.has('kiur')) params.set('kiur', 'abed');
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
   if (!params.has('players')) params.set('players', 'test');
   await page.goto(`/?${params.toString()}`);
@@ -655,9 +657,10 @@ export async function playOnTheClock(page: Page, key: string, notes: readonly { 
   await page.evaluate(({ scene, due }) => new Promise<void>((done) => {
     const left = [...due].sort((a, b) => a.tick - b.tick);
     const step = () => {
-      const { session } = window.__game.scene.getScene(scene) as unknown as { session: { transport: { timeOfTick(tick: number): number | null } | null } | null };
+      const { session, playSession } = window.__game.scene.getScene(scene) as unknown as Record<'session' | 'playSession', { transport?: { timeOfTick(tick: number): number | null } | null } | null | undefined>;
+      const transport = session?.transport ?? playSession?.transport; // the practice screen's own `session` is its score so far
       const now = window.__game.registry.get('context').audio.clock.nowMs();
-      while (left.length > 0 && (session?.transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
+      while (left.length > 0 && (transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
         const { midi } = left.shift()!;
         window.__virtualDevice!.press(midi, 80);
         window.__virtualDevice!.release(midi);
@@ -963,3 +966,10 @@ export const roundsKept = (page: Page) => page.evaluate(() => {
   const rounds = (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; plays?: number; left?: true }[];
   return rounds.map(({ kind, step, of, right, wrong, counted, plays, left }) => ({ kind, step, of, right, wrong, counted, ...(plays ? { plays } : {}), ...(left ? { left } : {}) }));
 });
+
+/** How many loudnesses the phrase a character plays now has, in the scene's exchange, teaching or tug: one when it is played plainly. */
+export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach' | 'tug'): Promise<number> =>
+  page.evaluate(([key, of]) => {
+    const { player } = (window.__game.scene.getScene(key!) as unknown as Record<string, { player: { notes: { velocity: number }[] } }>)[of!]!;
+    return new Set(player.notes.map((n) => n.velocity)).size;
+  }, [scene, view]);

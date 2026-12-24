@@ -34,6 +34,11 @@ export interface StaffLayoutOptions {
    * one bar per note of its biggest chord. Only while a touch is asked, so other pieces keep their size.
    */
   touchRoom?: boolean;
+  /**
+   * Reserve a row at the top of every line for the names of the song's chords (`layout/chordLine`, ft_1_81 rule 19), over
+   * everything else that stands above the staff. Only while they are shown, so other staves keep their size.
+   */
+  chordRoom?: boolean;
   maxStaffSpace?: number;
   minStaffSpace?: number;
   /** Bars on every line (system); the last line may hold fewer. By default as many as fit, spread evenly over the lines. */
@@ -48,6 +53,11 @@ export interface StaffLayoutOptions {
    * keeps the room of the widest signature and of the accidentals of the bars over and under it (ft_1_72, ft_1_76).
    */
   aligned?: boolean;
+  /**
+   * A note that fills its bar stands where the bar starts, not in its middle: its stripe of colour runs on from it
+   * (ft_1_61 rule 16).
+   */
+  fullNotesAtStart?: boolean;
   /**
    * Lines shown at once, a page: the staff is sized so one page fits the viewport, and the lines of later pages take the
    * same places on the screen. By default every line is shown (one page).
@@ -387,6 +397,8 @@ export interface SystemLayout {
   topLineY: number;
   /** Bottom line of the last staff. */
   bottomLineY: number;
+  /** The row of chord names, with `StaffLayoutOptions.chordRoom`: the middle of the names, and the foot no other mark over the staff goes above. */
+  chords?: { y: number; foot: number };
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;

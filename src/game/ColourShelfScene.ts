@@ -6,7 +6,7 @@ import { noteColour, type ColourSet } from '../core/young/colours';
 import { ROW_KEYS } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
 import { phraseNotes, type YoungSong } from '../core/young/songs';
-import { songKey, type SongMark } from '../core/young/songRun';
+import { isClean, songKey, type SongMark } from '../core/young/songRun';
 import { songsOnStaff, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
@@ -16,7 +16,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
 import { SharpImage } from './ui/sharp/SharpImage';
 import type { SharpIcon } from './ui/sharp/shapes';
-import { drawGlint, fillShape, letterStyle, strokeShape, YOUNG_INK } from './ui/young/colourDraw';
+import { drawBead, fillShape, letterStyle, strokeShape, YOUNG_INK } from './ui/young/colourDraw';
 import { KiurHopper } from './ui/young/KiurHopper';
 import { MIX_PICTURE, songPicture, TURN_PICTURE } from './ui/young/songPictures';
 import { showKeyStickers } from './young/keyStickers';
@@ -31,7 +31,7 @@ export interface ColourShelfData {
 type Card = YoungSong | 'mix';
 
 /** The shelf's colours, of the application layer (d338): a wall, a card, its edge, the gold of a clean song. */
-const SHELF_INK = { wall: 0xcfc4a6, card: 0xf8efd2, edge: YOUNG_INK.ink, plain: 0xd9d9e6, gold: 0xffc83d } as const;
+const SHELF_INK = { wall: 0xcfc4a6, card: 0xf8efd2, edge: YOUNG_INK.ink } as const;
 /** Kiur's bubble radius over a card's width, as he stands on a card. */
 const KIUR_SIZE = 0.26;
 /** Half steps from the octave's C to each column's white key. */
@@ -274,8 +274,7 @@ export class ColourShelfScene extends PixelScene {
       const r = card.w * 0.075;
       const x = card.x + card.w - r * 1.7;
       const y = card.y + card.h - r * 1.7;
-      over.fillStyle(mark === 'clean' ? SHELF_INK.gold : SHELF_INK.plain, 1).fillCircle(x, y, r).lineStyle(Math.max(2, r * 0.16), SHELF_INK.edge, 1).strokeCircle(x, y, r);
-      if (mark === 'clean') drawGlint(over, x + r * 0.5, y - r * 0.5, r * 0.6);
+      drawBead(over, mark, x, y, r);
     }
     const zone = this.keep(this.add.zone(card.x, card.y, card.w, card.h).setOrigin(0, 0).setInteractive({ useHandCursor: true }));
     // the press must begin here too, with the main button, and not be the end of a double click on the screen before
@@ -302,7 +301,7 @@ export class ColourShelfScene extends PixelScene {
   private placeKiur(area: Box): void {
     if (this.young && !youngHelpOn(this.young, 'kiur')) { this.kiur?.hide(); return; }
     const lifted = this.liftedColumn ?? -1;
-    const next = this.cards.findIndex((c) => this.markOf(c) !== 'clean');
+    const next = this.cards.findIndex((c) => !isClean(this.markOf(c)));
     const at = lifted >= 0 ? lifted : next >= 0 ? next : SHELF_KEYS.length;
     const { card } = shelfCard(at, area, lifted >= 0);
     const r = card.w * KIUR_SIZE;

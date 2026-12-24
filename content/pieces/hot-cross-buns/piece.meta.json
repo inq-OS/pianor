@@ -1,0 +1,42 @@
+{
+  "id": "hot-cross-buns",
+  "title": "Hot Cross Buns",
+  "titles": {
+    "et": "Kuumad kuklid"
+  },
+  "level": 3,
+  "unlockLevel": 1,
+  "status": "draft",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Hot cross buns",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "One a penny",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "c-position",
+    "stepwise",
+    "loud-and-soft"
+  ],
+  "source": "Traditional street cry and nursery tune (England, 18th century), public domain; the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
