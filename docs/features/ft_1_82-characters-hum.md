@@ -3,8 +3,8 @@ id: "ft_1_82"
 title: "Characters hum: each makes up its own music in the background"
 scope: "What a character plays into a place's quiet music, phrase after phrase without a gap, is made anew each time from three things kept apart: its style (the lines of its own tunes), its nature (a few dials, from slow to quick and from few words to many) and the moment (alone, in company, later the weather and its mood); so each is known by ear, does not repeat itself, and hums the tunes it will ask the student to play"
 effort: "large"
-status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; blind readers find most of it natural and tell them apart; left: the moment beyond alone or in company, the border guard, telling what was hummed, the dashboard, exchanges and trades; nobody has judged them by ear"
-completeness: 21
+status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, and night and storm change how each plays; blind readers find most of it natural and tell them apart; left: mood, the border guard, telling what was hummed, the dashboard, exchanges and trades; nobody has judged them by ear"
+completeness: 27
 depends_on: ["ft_1_41", "ft_1_70"]
 ---
 # ft_1_82: Characters hum
@@ -15,10 +15,11 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 
 ## Rules
 
-1. **A figure is one phrase, and the next follows after a breath,** as from one person who plays a piece through, never a bar and then a gap. It is three to eleven notes over the chord sounding now, free in time (the music has no beat). It fills the time it is given: played a little slower or quicker than the character's nature, its last note held on toward the next phrase. `makeFigure` (`src/core/voices/figure.ts`) answers with notes in seconds, or with nothing where nothing of the character's fits.
+1. **A figure is one phrase, and the next follows after a breath,** as from one person who plays a piece through, never a bar and then a gap. It is four to eleven notes over the chord sounding now, free in time (the music has no beat). It fills the time it is given: played a little slower or quicker than the character's nature, its last note held on toward the next phrase. `makeFigure` (`src/core/voices/figure.ts`) answers with notes in seconds, or with nothing where nothing of the character's fits.
 2. **Its style is its tunes' own lines.** `npm run voices:build` cuts each tune of the character's tunebook after its long notes, none of them lost, and writes the lines, counted from the home note, to `content/voices/<id>/sayings.json` (`sayings.ts`). A figure is such a line laid over the chord (**whole**), its beginning (**head**), its beginning again a step away (**twice**), or its rhythm with new notes that move as the character's tunes do (**new**, by the exact chain of core_21). **It plays on through a tune:** after a line comes the tune's next one, or the one after where that does not fit the chord, begun near the note the last one ended on; after `FIGURE_RULES.verse` lines at most, or at the tune's end, another tune begins at its beginning.
 3. **Its nature is five dials** from 0 to 1 and a call, set by hand in `content/voices/<id>/manner.json` (`manner.ts`): `pace`, `talk` (how many notes), `firm` (loudness), `high` (where in its instrument), `wander` (its tunes as they are, to making up its own). Style and nature are apart: the same songs played by a shy character are the same songs, slower and shorter.
-4. **The moment turns the dials.** Alone, a character says more than in company. Weather, hour and mood (ft_1_73) turn the same dials when they come, so there is no second set of figures for a sad day.
+4. **The moment turns the dials.** Alone, a character says more than in company. Dawn, dusk, night and a storm turn the dials by what the character feels (`feels` in its `manner.json`, `mannerNow`), each in its own way: the fisherman hums softly at night and sings against a storm, the oak spirit wakes at night and groans low in a storm, the traveler keeps small in shelter. The rain (ft_Y_14) and mood (ft_1_73) turn the same dials when they come, so there is no second set of figures for a sad day.
+   **They listen to each other:** when one takes over from another, about every other time it answers the phrase just played: the same rhythm, with the same shape or that turned upside down, in notes that move as its own tunes do. An answer is not answered, and its own tune goes on after it.
 5. **One tune is its call:** about three times in ten a new tune begins with the call's first line. A character is known by what comes back, so endless new music would make it nobody's; and a short, plain line is remembered best. The same notes in the same lengths do not come again within six figures, whichever line they are of.
 6. **It fits the chord:** the scale is read from the tune's chords, this chord's notes first; a long note is the chord's and no other note of the chord lies a half step beside it; a note off the chord goes on by step, a short one from outside the scale only leans into its neighbour a half step away, the end rests on the root, the third or the fifth. What the readers marked as a mistake or a stammer is a rule in `wrong`.
 7. **On strings that ring** (the harp) the chord's notes sound on over one low note, until a neighbour a half step away would rub against them; the notes between are let go. The tune keeps out of the lowest notes, and where it waits the chord is picked softly under it, so the strings never stop.
@@ -54,6 +55,8 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - A third character was made for the first three rounds, to test a style far from the others: the border guard, from five jazz standards (ft_1_58). His figures were read as his 14 times in 24, the figures written by hand for him never.
 - Over the twelve tunes no chord was left without a figure; one takes a few milliseconds, seldom more than 30 on the cloud machine (not measured on the laptop).
 
+**Answers** were read as phrases of two characters, the second either answering or going its own way, 18 of each, two readers to each: how much it seemed to have heard the other, from 1 to 5, was 3.8 for answers and 2.3 for the rest, and 21 of 36 readings of answers gave 4 or 5, none of the rest. With the rhythm alone, and cut to as few words as the character uses in company, it was 3.3 to 2.5: the rhythm carries it, the whole of it and the shape make it plain. **Night and storm** in passages of one character: 53 of 66 readings fine, then 61 of 66 once a phrase had four notes at least and no longer dwelt on a note that pulls against the bass (a half step or six over it); the fisherman's night was named 16 times of 16 over two rounds and his storm 9 of 14, the oak spirit's storm 10 of 14; the oak's night (since made livelier) and all of the traveler's moments were mostly guessed.
+
 ## Slices
 
 | Slice | What | Effort |
@@ -61,7 +64,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 1 | (built) The figures: lines, dials, alone or in company, the call, ringing strings | medium |
 | 2 | (built) Heard in the game: the voices of those present (ft_1_41) play these figures, one phrase running into the next | medium |
 | 2b | (built) The traveler's old ballads, so a third character plays on through its own tunes | simple |
-| 3 | The moment: rain, hour and mood turn the dials; a character takes up the rhythm another has just played | medium |
+| 3 | (built, but for rain and mood, which wait for ft_Y_14 and ft_1_73 slice 4) The moment: hour and storm turn the dials; a character answers the phrase another has just played | medium |
 | 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos | large |
 | 5 | "What was that?": the character says which tune it hummed (ft_1_70 slice 6) | simple |
 | 6 | The dials on the character dashboard, each change heard before it is saved (ergonomics review) | medium |
@@ -82,4 +85,6 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - **ft_1_82.AC9** A character plays on: its phrases fill the time they are given but for a breath, most of them are the next line of the tune before, and hardly a second passes in which nothing of it sounds; strings pick the chord where the tune waits.
 - **ft_1_82.AC8** In a scene a character with tunes plays figures made up from them and hardly ever the same one, in any company, by the rules of ft_1_41.AC6 and AC7; one without tunes plays what is written for it.
 - **ft_1_82.AC10** Every ballad of the traveler is free in the US and in the EU: its source names the year it was published, over 95 years ago, and the people who set it down, each dead over 70 years or, in a tune over 200 years old, of an unknown year (d365).
+- **ft_1_82.AC11** The hour and a storm turn each character's dials by what it feels, never past a dial's end, and it plays audibly otherwise: louder or softer, higher or lower than by day.
+- **ft_1_82.AC12** In company a character answers the phrase of the one it takes over from now and then, in that phrase's rhythm and its shape or that turned over; its own tune goes on after, and an answer is not answered.
 - **ft_1_82.AC7** [human] A listener tells the characters apart by ear.
