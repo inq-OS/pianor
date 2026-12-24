@@ -103,7 +103,7 @@ const changeWords = (change: RemakeChange): string => {
   }
 };
 const PIN_KEYS: Readonly<Partial<Record<string, StringKey>>> = {
-  form: 'bench.pin.form', meter: 'bench.pin.meter', key: 'bench.pin.key', hand: 'bench.pin.hand', texture: 'bench.pin.texture', style: 'bench.pin.style',
+  form: 'bench.pin.form', meter: 'bench.pin.meter', key: 'bench.pin.key', hand: 'bench.pin.hand', texture: 'bench.pin.texture',
 };
 const pinName = (name: string) => {
   const key = PIN_KEYS[name];
@@ -392,7 +392,6 @@ export class GeneratorBenchScene extends PixelScene {
     switch (name) {
       case 'ladder': return t('bench.knob.ladder');
       case 'level': return t('bench.knob.level');
-      case 'style': return t('bench.knob.style');
       case 'count': return t('bench.knob.count');
       case 'seed': return t('bench.knob.seed');
       default: return name;

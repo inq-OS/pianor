@@ -92,7 +92,7 @@ export function serializeBenchMarks(record: BenchMarks): string {
 }
 
 /**
- * A pair's key on the bench: its id and a hash of its notes, since two requests that differ only in the company or the style
+ * A pair's key on the bench: its id and a hash of its notes, since two requests that differ only in the company
  * give the same id to different pairs.
  */
 export function benchKey(pair: Pick<MadePair, 'id' | 'abc'>): string {
@@ -205,7 +205,7 @@ export function remakeCandidates(pair: MadePair, kind: RemakeKind, bar: number, 
     }
     case 'figure': {
       const own = d.bars[bar]?.figures[0];
-      const ids = [...context.repo.figures, ...context.repo.beatFigures, ...(context.repo.styleFigures ?? [])].map((f) => f.id).filter((id) => id.startsWith('fig-') && id !== own);
+      const ids = [...context.repo.figures, ...context.repo.beatFigures].map((f) => f.id).filter((id) => id !== own);
       return [...new Set(ids)].map((figure) => ({ kind: 'figure', bar, figure }));
     }
     case 'neighbours':

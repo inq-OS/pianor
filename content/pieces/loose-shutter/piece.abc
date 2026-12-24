@@ -1,0 +1,20 @@
+X:275
+T:Loose Shutter
+M:4/4
+L:1/8
+Q:1/4=104
+R:swing
+K:Dm
+% The diminished chord over the fifth: C sharp E G B flat, falling home into D minor.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mp!!5!d4 A4 | !1!F2 !3!G2 !5!A4 | !2!^C!3!E!1!GB A4 | !1!F2 !3!E2 D4 |
+!2!f4 !1!d4 | !3!B2 d2 e2 d2 | !4!bg!1!e!4!^c B2 A2 | !1!F6 z2 |
+!mf!!5!d4 !3!A4 | !2!^FA!4!c!5!_e d4 | B2 !3!d2 !5!g4 | !4!e2 d2 !2!B4 |
+A2 d2 !1!f2 !2!a2 | b!2!g!1!e!3!^c B!1!G!3!E!2!^C | !mp!D2 !1!F2 !2!A2 =B2 | d6 z2 |]
+V:LH
+!4!D,4 [!2!F,!1!=B,]4 | D,4 [F,=B,]4 | !5!A,,4 [!5!G,!2!^C]4 | !5!D,4 [!2!F,!1!=B,]4 |
+!4!D,4 [!2!F,!1!=B,]4 | !5!G,,4 [!5!E,!2!B,]4 | !5!E,,4 [!5!G,!2!^C]4 | !5!D,4 [!2!F,!1!=B,]4 |
+!4!D,4 [!2!F,!1!=B,]4 | D,4 [!3!^F,!1!C]4 | !5!G,,4 [!5!E,!2!B,]4 | G,,4 [E,B,]4 |
+!4!D,4 [!2!F,!1!=B,]4 | !5!E,,4 [!5!G,!2!^C]4 | !4!D,4 [!2!F,!1!=B,]4 | [!4!D,!1!A,]6 z2 |]
