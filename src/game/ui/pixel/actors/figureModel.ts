@@ -11,6 +11,7 @@
  * characters.md); change one and look at the sheet: `npm run art:render -- figures`.
  */
 import { isSmall, nearTone } from './nearFigure';
+import { hatOn, underHat, type StudentHat } from './hats';
 
 /** A point in fine pixels: x toward where the figure faces, y up, the feet on y = 0. */
 export type P = [number, number];
@@ -66,8 +67,8 @@ export const BODY_CHILD: Body = { head: 19, neck: 0.5, torso: 16, leg: 20, foot:
 export interface Look {
   name: string;
   ramps: Record<'skin' | 'hair' | 'top' | 'bottom' | 'feet' | 'accent' | 'held' | 'trim', Ramp>;
-  hair: 'none' | 'short' | 'bun' | 'long' | 'bald' | 'curly';
-  headwear: 'none' | 'cap' | 'brimhat' | 'beanie' | 'stocking' | 'papercap';
+  hair: 'none' | 'short' | 'bun' | 'long' | 'bald' | 'curly' | 'plaits';
+  headwear: 'none' | 'cap' | 'brimhat' | 'beanie' | StudentHat | 'papercap';
   beard: 'none' | 'full' | 'moustache';
   nose: 'button' | 'long' | 'bulb';
   top: 'shirt' | 'coat' | 'longcoat' | 'jacket' | 'sweater' | 'vest' | 'striped';
@@ -407,12 +408,19 @@ function hairShapes(r: Rig, tip: P): void {
     add({ kind: 'ell', z: 6.75, mat: 'hair', gloss: true, c: [head[0] - hw * 0.98, head[1] + hr * 0.62], rx: hw * 0.55, ry: hr * 0.46 });
   }
   if (k.hair === 'long') {
-    hairCap(0.12);
+    hairCap(k.headwear === 'none' ? 0.12 : 0.02);
     add({ kind: 'poly', z: 3.6, mat: 'hair', pts: [[head[0] - hw * 1.2, head[1] + hr * 0.3], [head[0] + hw * 0.1, head[1] + hr * 0.1], [head[0] + hw * 0.0, shY - 5], [head[0] - hw * 0.6, shY - 8], [head[0] - hw * 1.35, shY - 5]] });
   }
   if (k.hair === 'curly') {
     for (const [dx, dy, r] of [[-0.9, 0.5, 0.42], [-0.4, 0.95, 0.42], [0.25, 0.95, 0.4], [-1.0, -0.1, 0.38], [0.6, 0.65, 0.34]] as const)
-      add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [head[0] + hw * dx, head[1] + hr * dy], rx: hw * r * 1.1, ry: hr * r, clip: faceFree });
+      if (!underHat(k, dy)) add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [head[0] + hw * dx, head[1] + hr * dy], rx: hw * r * 1.1, ry: hr * r, clip: faceFree });
+  }
+  if (k.hair === 'plaits') {
+    // the near plait hangs from behind the ear over the shoulder, knot by knot, its end tied in the shirt's second colour
+    hairCap(0.04);
+    for (let i = 0; i < 4; i++) add({ kind: 'ell', z: 6.86 + i * 0.01, mat: 'hair', band: i % 2 ? 2 : 3, c: [head[0] - hw * (0.74 + i * 0.05), head[1] - hr * (0.42 + i * 0.34)], rx: 2.2, ry: hr * 0.24 });
+    add({ kind: 'ell', z: 6.95, mat: 'trim', band: 3, c: [head[0] - hw * 0.92, head[1] - hr * 1.72], rx: 1.7, ry: 1 });
+    add({ kind: 'ell', z: 6.9, mat: 'hair', band: 2, c: [head[0] - hw * 0.94, head[1] - hr * 1.94], rx: 1.7, ry: 1.7 });
   }
   if (k.hair === 'bald') {
     // the fringe hangs down the nape to the collar, as it does seen from behind
@@ -444,7 +452,7 @@ function wearShapes(r: Rig): void {
   if (k.headwear === 'stocking') {
     // a knitted stocking cap, the student's (a red hat): a snug crown, a ribbed cuff, and the long
     // tip flopped back and down behind the head, our own shape (no brim, no bobble)
-    add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.12, head[1] + hr * 0.5], rx: hw * 1.04, ry: hr * 0.58, clip: (_x, y) => y > head[1] + hr * 0.2 });
+    add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.12, head[1] + hr * 0.5], rx: hw * 1.08, ry: hr * 0.72, clip: (_x, y) => y > head[1] + hr * 0.2 });
     add({ kind: 'cap', z: 7.1, mat: 'accent', band: 2, a: [head[0] - hw * 1.1, head[1] + hr * 0.26], b: [head[0] + hw * 0.62, head[1] + hr * 0.3], r1: 1.5, r2: 1.4 });
     add({ kind: 'cap', z: 6.95, mat: 'accent', a: [head[0] - hw * 0.55, head[1] + hr * 0.7], b: [head[0] - hw * 1.55, head[1] - hr * 0.45], r1: hw * 0.42, r2: 1.2 });
     add({ kind: 'ell', z: 7.06, mat: 'accent', band: 1, c: [head[0] - hw * 1.6, head[1] - hr * 0.55], rx: 1.4, ry: 1.6 });
@@ -458,6 +466,7 @@ function wearShapes(r: Rig): void {
     add({ kind: 'ell', z: 7, mat: 'accent', c: [head[0] - hw * 0.1, head[1] + hr * 0.75], rx: hw * 0.95, ry: hr * 0.5 });
     add({ kind: 'ell', z: 7.1, mat: 'accent', gloss: true, c: [head[0] + hw * 0.05, head[1] + hr * 0.42], rx: hw * 1.9, ry: 1.4 });
   }
+  hatOn(k, { c: head, w: hw, h: hr }, 'side', add);
   if (k.neckwear === 'scarf') {
     add({ kind: 'ell', z: 5.5, mat: 'trim', c: [neckTop[0] - 0.2, shY + 0.6], rx: 4.4 * b, ry: 2.6 });
     add({ kind: 'cap', z: 5.6, mat: 'trim', a: T(sh * 0.3, shY), b: T(sh * 0.42, shY - 11), r1: 1.8, r2: 1.5 });
@@ -656,9 +665,9 @@ function bandAt(shapes: readonly Shape[], i: number, v: number, [right, down, le
   return band;
 }
 
-/** A striped top's stripe rows: one grid row of stripe, one of ground, counted up from the hip. */
+/** A striped top's stripe rows: one grid row of stripe, one of ground, counted from the hip up the body and down the sleeves. */
 function stripeRow(y: number, hipY: number, g: number): boolean {
-  return Math.floor((y - hipY) / g) % 2 === 1;
+  return Math.abs(Math.floor((y - hipY) / g)) % 2 === 1;
 }
 
 /** A child's shaded hair: the hair's mid tone taken most of the way to its deepest, still the hair's colour. */
@@ -707,8 +716,8 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
       const band = g < LIFE_GRID && !s.flat && s.band === undefined && !isSmall(s)
         ? nearTone(s, (px + 0.5) * g - ox, oy - (py + 0.5) * g, v, over(at(px, py - 1)) || over(at(px - 1, py)))
         : bandAt(shapes, i, v, [at(px + 1, py), at(px, py + 1), at(px - 1, py), at(px, py - 1)]);
-      // a child's skin is never the deepest tone: on a small face it reads as stubble (art review, d154)
-      const tone = Math.max(k.child && s.mat === 'skin' ? 1 : 0, Math.min(4, band));
+      // a child's face is never in the skin's two deepest tones, nor its hands in the deepest: on a small face they read as a beard (art review, d154)
+      const tone = Math.max(k.child && s.mat === 'skin' ? (s.z >= 5 && s.z < 7 ? 2 : 1) : 0, Math.min(4, band));
       // a dark hair ramp's two shade tones are near black: on a child figure's big round head they make a black slab, so a
       // child figure's shaded hair is one deep tone of its own colour (art review, d154)
       // a striped top (the student's sailor shirt): every other grid row of the top and its sleeves in the trim
@@ -722,22 +731,35 @@ export function paint(r: Rig): { rgba: Uint8Array; put: Put } {
 /** The grid of a figure at life size and smaller (MI2's); one larger than life is cast finer. */
 export const LIFE_GRID = 2;
 
+/** The grid of a figure cast finer than life, for what is thinner than a block. */
+export interface Fine { readonly g: number; readonly ox: number; readonly oy: number; readonly put: Put }
+
 /**
  * What is set by hand, block by block (an eye, a mouth, a fish), is set on the life-size grid at every size: on a figure cast
  * finer, `put` fills all the pixels of its block, so an eye stays as large in the face.
  */
-export function byHand(r: Rig, put: Put): { r: Rig; put: Put } {
+export function byHand(r: Rig, put: Put): { r: Rig & { fine?: Fine }; put: Put } {
   const { g } = r;
   if (g >= LIFE_GRID) return { r, put };
   const first = (block: number): number => Math.ceil((block * LIFE_GRID) / g - 0.5);
-  return { r: { ...r, g: LIFE_GRID }, put: (bx, by, c, a) => { for (let py = first(by); py < first(by + 1); py++) for (let px = first(bx); px < first(bx + 1); px++) put(px, py, c, a); } };
+  return { r: { ...r, g: LIFE_GRID, fine: { g, ox: r.ox, oy: r.oy, put } }, put: (bx, by, c, a) => { for (let py = first(by); py < first(by + 1); py++) for (let px = first(bx); px < first(bx + 1); px++) put(px, py, c, a); } };
+}
+
+/** The red-brown of a near child's mouth, which shows on every skin. */
+const SMILE = 0x8a3024;
+/** A near child's shut mouth: one thin row of the figure's own pixels turned up at the ends, where a whole block reads as a beard. */
+export function smile({ g, ox, oy, put }: Fine, [from, to]: readonly [number, number], y: number, both = false): void {
+  const x0 = Math.round((from + ox) / g), x1 = Math.round((to + ox) / g), py = Math.round((oy - y) / g), c = SMILE;
+  for (let px = x0; px < x1; px++) put(px, py, c);
+  put(x0 - 1, py - 1, c);
+  if (both) put(x1, py - 1, c);
 }
 
 /** Whether a raised brow is seen: a hat pulled down to the brow covers it. */
 export const browsShow = (k: Look): boolean => k.headwear === 'none' || k.headwear === 'papercap';
 
 /** The face, set by hand on MI2's grid (facing right, three quarters): an eye is one dark pixel, a mouth one pixel, a brow only when raised. */
-function profile(r: Rig, put: Put): void {
+function profile(r: Rig & { fine?: Fine }, put: Put): void {
   const { k, pose, g, hr, hw, head, ox, oy } = r;
   const fx = (x: number) => Math.floor((x + ox) / g);
   const fy = (y: number) => Math.floor((oy - y) / g);
@@ -749,7 +771,9 @@ function profile(r: Rig, put: Put): void {
   const mx = fx(head[0] + hw * 0.8);
   const my = fy(head[1] - hr * (k.child ? 0.66 : 0.58));
   const mouth = pose.mouth ?? 'shut';
-  if (mouth === 'shut') {
+  if (mouth === 'shut' && k.child && r.fine) {
+    smile(r.fine, [head[0] + hw * 0.62, head[0] + hw * 0.98], head[1] - hr * 0.7);
+  } else if (mouth === 'shut') {
     if (k.beard !== 'full') put(mx, my, k.lips ? LIPS : k.ramps.skin[k.child ? 1 : 0]);
   } else {
     put(mx, my, MOUTH);
