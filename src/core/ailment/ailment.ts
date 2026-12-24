@@ -57,7 +57,10 @@ export function helpedWith(world: WorldState, id: CharacterId): number {
 /** Whether `id` was helped in part within the last `AILMENT_RULES.waitDays` days, `day` counted: it is the one who asks. Help from before its day was kept (`on`) is long ago. */
 export function helpGoesOn(world: WorldState, id: CharacterId, day: DayString): boolean {
   const on = world.helped?.[id]?.on;
-  return helpedWith(world, id) > 0 && on !== undefined && dayNumber(day) - dayNumber(on) < AILMENT_RULES.waitDays;
+  if (on === undefined || helpedWith(world, id) === 0) return false;
+  const days = dayNumber(day) - dayNumber(on);
+  // a day still to come is a clock that was wrong
+  return days >= 0 && days < AILMENT_RULES.waitDays;
 }
 
 /**

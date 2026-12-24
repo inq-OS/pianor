@@ -58,6 +58,11 @@ describe('who is unwell today (ft_1_73 rule 3)', () => {
     expect(unwellToday([oak, singer], after(after(empty, 'oak', DAY, 1), 'singer', '2000-05-11', 1), '2000-05-12', can, 'p')).toBe('singer');
   });
 
+  it('ft_1_73.AC9 help kept on a day still to come, by a clock that was wrong, holds nobody back', () => {
+    const ahead = after(empty, 'singer', '2000-08-10', 1);
+    expect(new Set(Array.from({ length: 18 }, (_, i) => unwellToday([oak, singer], ahead, `2000-05-${10 + i}`, can, 'p')))).toEqual(new Set(['oak', 'singer']));
+  });
+
   it('ft_1_73.AC9 help begun before its day was kept holds nobody back', () => {
     const old: WorldState = { ...empty, helped: { singer: { rounds: 1, of: 'sore-throat' } } };
     expect(new Set(Array.from({ length: 18 }, (_, i) => unwellToday([oak, singer], old, `2000-05-${10 + i}`, can, 'p')))).toEqual(new Set(['oak', 'singer']));

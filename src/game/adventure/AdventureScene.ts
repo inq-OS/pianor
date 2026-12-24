@@ -286,7 +286,7 @@ export class AdventureScene extends PixelScene {
   private wandererSpeaksUntil = 0;
   /** The wanderers who said on this visit what they wait for (`wandererIdle`). */
   private readonly waitSaid = new Set<string>();
-  /** The wanderers whose ask for help was put off: the next press hears the rest they have to say, their piece first (ft_1_73.AC10). */
+  /** The wanderers whose ask for help was put off today: the next press hears the rest they have to say, their piece first (ft_1_73.AC10). */
   private readonly helpPutOff = new Set<string>();
   /** Those who told on this visit which tune they were humming (ft_1_82.AC13): once, so the other things they say get their turn. */
   private readonly tuneSaid = new Set<string>();
@@ -1617,6 +1617,7 @@ export class AdventureScene extends PixelScene {
     const curriculum = here.curriculum, stood = this.today === null ? null : this.standHere;
     this.curriculum = curriculum;
     this.today = { ...here.cast, characters: this.withHost(keptStanding(here.cast.characters, here.cast.picked, this.guest)) };
+    if (this.castDay !== day) this.helpPutOff.clear();
     this.castDay = day;
     this.learnedNow = here.learned;
     this.unwell = this.unwellNow();
