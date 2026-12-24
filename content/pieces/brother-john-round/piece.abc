@@ -1,0 +1,13 @@
+X:1
+T:Brother John as a Round
+M:4/4
+L:1/4
+Q:1/4=88
+K:C
+% The oak spirit's round (difficulty 1): the first half of Frere Jacques, the left hand two bars behind the right, each hand in the C position.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!C D E C | C D E C | E F G2 | E F G2 | C D E C | C D E C | E F G2 | E4 |]
+V:LH
+z4 | z4 | !5!C, D, E, C, | C, D, E, C, | E, F, G,2 | E, F, G,2 | C, D, E, C, | C,4 |]

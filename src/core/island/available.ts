@@ -6,6 +6,18 @@
 import type { CastToday } from './castToday';
 
 export function charactersAvailable(cast: CastToday | null): boolean {
-  if (cast === null) return false;
-  return Object.keys(cast.characters).length > 0 || Object.keys(cast.wanderers).length > 0 || cast.helper !== null;
+  return whoToMeet(cast).length > 0;
+}
+
+/** One who can be met now, and the scene where (ft_1_66 rule 14): Kiur brings the student there. */
+export interface ToMeet { readonly id: string; readonly kind: 'character' | 'wanderer' | 'helper'; readonly scene: string }
+
+/** Everybody who can be met now: the characters, the wanderers, then the teacher's helper. */
+export function whoToMeet(cast: CastToday | null): ToMeet[] {
+  if (cast === null) return [];
+  return [
+    ...Object.entries(cast.characters).map(([id, scene]) => ({ id, kind: 'character' as const, scene })),
+    ...Object.entries(cast.wanderers).map(([id, { scene }]) => ({ id, kind: 'wanderer' as const, scene })),
+    ...(cast.helper ? [{ id: 'helper', kind: 'helper' as const, scene: cast.helper.scene }] : []),
+  ];
 }

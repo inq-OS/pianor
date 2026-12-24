@@ -1,3 +1,4 @@
+import { keyPlanOf, octavesOff } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -155,7 +156,7 @@ export class ShapeTrainerScene extends PixelScene {
     this.sky();
     const state = this.round.state();
     for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
-    this.topCentreTaken = heartRowWidth(SHAPE_LIVES);
+    this.takeTop((width - heartRowWidth(SHAPE_LIVES)) / 2, heartRowWidth(SHAPE_LIVES));
     this.drawPot(this.drillRound ? null : this.round.worth);
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
@@ -178,6 +179,8 @@ export class ShapeTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(this.round.chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
+    const plan = keyPlanOf(this.round.chart);
+    this.staff.setStandIns(octavesOff(this.round.chart, plan), plan?.move !== 0);
     this.staff.applyProgress(play.noteProgress, play.awaiting);
     // the wrong key as practice shows it: its ghost beside the awaited note with its name and sharp or flat, an 8 for an octave off
     if (this.playedWrong) {

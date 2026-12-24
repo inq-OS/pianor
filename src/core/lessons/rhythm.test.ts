@@ -42,8 +42,8 @@ describe('rhythm as text', () => {
   });
 
   it('ft_1_39.AC13 reads a meter from its bar on, and measures joined into one bar', () => {
-    expect(parseRhythm('2 2 | 3/4: 2 4 | 4 4 4 + 2 4 | 2/4: 2 | 4/4: 1').map((b) => [b.beats, b.lengths.length])).toEqual([[undefined, 2], [3, 2], [3, 5], [2, 1], [undefined, 1]]);
-    for (const text of ['3/4: 4 4 4 4', '2/4: 2 4', '5/4: 1 4', '3/8: 4', '3/4 2 4', '3/4: 2 + 4 4 4 4', '4 4 2 +']) expect(isRhythm(text), text).toBe(false);
+    expect(parseRhythm('2 2 | 3/4: 2 4 | 4 4 4 + 2 4 | 2/4: 2 | 4/4: 1').map((b) => [b.meter?.num, b.lengths.length])).toEqual([[undefined, 2], [3, 2], [3, 5], [2, 1], [undefined, 1]]);
+    for (const text of ['3/4: 4 4 4 4', '2/4: 2 4', '5/4: 1 4', '3/8: 4', '7/8: 2.. 8', '3/4 2 4', '3/4: 2 + 4 4 4 4', '4 4 2 +', '1 + 1 + 1 + 1 + 1']) expect(isRhythm(text), text).toBe(false);
   });
 
   it('ft_1_39.AC13 takes a tie over the bar line of one bar, but not out of it nor into a rest', () => {
@@ -63,6 +63,25 @@ describe('rhythm as text', () => {
     const [item] = rhythmItems('8t 8t 8t 4 8t 8t 8t 4');
     expect(rhythmQuestion(item!, 60).chart.tuplets).toMatchObject([{ startTick: 0, actual: 3 }, { startTick: 960, actual: 3 }]);
     for (const text of ['8t 8t 4 2 8', '8 8t 8t 8t 8 2', '8t 8t 8 8t 8 2', '8t. 8t 2 4']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 reads 2/2 and the meters of three eighths to a beat, and asks each at the same beats a minute', () => {
+    const quarters = ['4 4 4 4', '2/2: 2 2', '6/8: 4. 8 8 8', '9/8: 4. 4 8 4.', '12/8: 2. 4 8 4.'].map((text) => {
+      const { chart } = rhythmQuestion(rhythmItems(text)[0]!, 72);
+      return [`${chart.meterMap[0]!.num}/${chart.meterMap[0]!.den}`, chart.tempoMap[0]!.bpm, chart.bars.length];
+    });
+    expect(quarters).toEqual([['4/4', 72, 1], ['2/2', 144, 1], ['6/8', 108, 1], ['9/8', 108, 1], ['12/8', 108, 1]]);
+    for (const text of ['6/8: 2 2', '6/8: 8t 8t 8t 4. 8', '2/2: 2. 2']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 reads a pick-up, whose beats its last measure gives back, and no silent click with one', () => {
+    const [item] = rhythmItems('3/4: 4 ^ 2 4 + 2');
+    expect(item!.rhythm).toMatchObject({ pickup: 480 });
+    const { chart } = rhythmQuestion(item!, 60);
+    expect(chart.bars.map((b) => b.endTick)).toEqual([480, 1920, 2880]);
+    expect(chart.notes.map((n) => n.bar)).toEqual([0, 1, 1, 2]);
+    for (const text of ['3/4: 4 ^ 2 4 + 2.', '3/4: 2. ^ 2 4 + 2', '3/4: 4 ^ 2 4 + (2)', '3/4: ^ 2 4 + 2', '4 ^ 1 + 1 + 1 + 2.']) expect(isRhythm(text), text).toBe(false);
+    expect(isRhythm('8 ^ 4 4 4 4 + 4 4 4 8')).toBe(true);
   });
 
   it('ft_1_39.AC13 makes one item a bar, tapped on one line, or played with its own notes', () => {
@@ -138,22 +157,22 @@ describe('a lesson on rhythm (ft_1_39.AC13)', () => {
   });
 
   it('ft_0_10.AC17 the same lengths in another meter, or with the click gone, are another bar', () => {
-    const paid = ['4/4: 4 4 4 4 + 4 4 4 4', '2/4: 4 4 + 4 4 + 4 4 + 4 4', '4 4 4 4 + (4 4 4 4)'].map((rhythm) => {
+    const paid = ['4/4: 4 4 4 4 + 4 4 4 4', '2/4: 4 4 + 4 4 + 4 4 + 4 4', '2/2: 4 4 4 4 + 4 4 4 4', '4 ^ 4 4 4 4 + 4 4 4', '4 4 4 4 + (4 4 4 4)'].map((rhythm) => {
       let name = '';
       const source = lessonSourceSchema.parse({ ...rests, steps: [{ kind: 'copy', blocks: [{ type: 'staff', notes: Array(8).fill(71), marks: [], rhythm }, { type: 'task' }] }] });
       new LessonRun(source, 'seed', (item) => { name = item; return 1; }).bar(right);
       return name;
     });
-    expect(new Set(paid).size).toBe(3);
+    expect(new Set(paid).size).toBe(5);
   });
 
   it('every bar of the lessons is one the trainer\'s judge counts when it is tapped as written', () => {
-    for (const item of [...rhythmItems('4 4 4 4 | 2 2 | 1 | 4. 8 4. 8 | 8 8 8 8 2 | r4 4 4 4 | 2 r2')]) {
+    for (const item of [...rhythmItems('4 4 4 4 | 2 2 | 1 | 4. 8 4. 8 | 8 8 8 8 2 | r4 4 4 4 | 2 r2 | 4 ^ 2 2 + 2. | 4 4 4 ^ 1~ + 4 | 8 ^ 4 4 4 4 + 4 4 4 r8 | 2/2: 2 4 4 | 6/8: 8 8 8 4. | 4 8 4 8 | 8 ^ 4 8 4 8 + 4. 4 | 9/8: 4. 4. 4. | 12/8: 2. 4 8 4.')]) {
       const run = new RhythmRun(rhythmQuestion(item, 72));
       run.key(on(60, 0));
-      for (const note of run.question.chart.notes) {
-        run.key(on(60, run.transport.timeOfTick(note.tick)!));
-        run.key({ ...on(60, run.transport.timeOfTick(note.tick + note.dur)! - 40), kind: 'off' });
+      for (const { from, to } of run.asked()) {
+        run.key(on(60, run.transport.timeOfTick(from)!));
+        run.key({ ...on(60, run.transport.timeOfTick(to)! - 40), kind: 'off' });
       }
       run.advance(run.transport.timeOfTick(run.length)! + 1);
       expect(run.counts, run.question.bar.id).toBe(true);

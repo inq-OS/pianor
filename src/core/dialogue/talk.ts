@@ -3,6 +3,7 @@
  * linter with the AX-0 test (every branch reaches playing or leaving within 4 presses). Pure: the caller (the scene
  * 10x dev part) draws each step and hands the effects to the world state and the exchange.
  */
+import type { HalfHeld } from '../halves/held';
 import type { AilmentPicture } from '../ailment/ailment';
 import type { BandMoment } from '../band/evening';
 import type { CharacterId, ItemId, NodeId, PieceId, StringKey } from '../contracts';
@@ -29,6 +30,12 @@ export interface TalkFacts {
   readonly helped?: boolean;
   /** What with, by its picture. */
   readonly ails?: AilmentPicture;
+  /** Which half of a tune the student carries, as this character sees it (ft_1_88); absent: none. */
+  readonly half?: HalfHeld;
+  /** A tune the character taught that has not been played for some days (ft_1_22.AC17); absent: none. */
+  readonly tuneMissed?: PieceId;
+  /** The student comes back from playing it: the notes right first try of its notes. */
+  readonly tunePlayed?: { readonly right: number; readonly total: number };
   /** Where the student stands with it as a musician of their band (ft_1_83); absent: it does not think of one. */
   readonly band?: BandMoment;
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
@@ -39,8 +46,8 @@ export interface TalkFacts {
   readonly recallSeed?: string;
 }
 
-/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `help`, `band`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true } | { ember: true } | { help: true } | { band: string } | { checkup: PieceId } | { leave: true }>;
+/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `help`, `playTune`, `band`, `checkup`) or leave: a node that has one ends the talk. */
+export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true } | { ember: true } | { halves: true } | { help: true } | { playTune: true } | { band: string } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -75,13 +82,16 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('pleasure' in c) return (f.pleasure ?? false) === c.pleasure;
   if ('helped' in c) return (f.helped ?? false) === c.helped;
   if ('ails' in c) return f.ails === c.ails;
+  if ('half' in c) return (f.half ?? 'none') === c.half;
+  if ('tuneMissed' in c) return (f.tuneMissed !== undefined) === c.tuneMissed;
+  if ('tunePlayed' in c) return f.tunePlayed !== undefined && (f.tunePlayed.right === f.tunePlayed.total) === (c.tunePlayed === 'whole');
   if ('band' in c) return f.band === c.band;
   if ('all' in c) return c.all.every((x) => conditionHolds(x, f));
   return c.any.some((x) => conditionHolds(x, f));
 }
 
 function outcomeOf(e: Effect): e is Outcome {
-  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'help' in e || 'band' in e || 'checkup' in e || 'leave' in e;
+  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'halves' in e || 'help' in e || 'playTune' in e || 'band' in e || 'checkup' in e || 'leave' in e;
 }
 
 function applyEffect(f: TalkFacts, e: Effect): TalkFacts {
@@ -97,6 +107,15 @@ function teachesAllowed(node: ConversationNode | undefined, f: TalkFacts): boole
   const teachable = f.teachable;
   if (teachable === undefined || node === undefined) return true;
   return (node.effects ?? []).every((e) => !('teach' in e) || teachable.includes(e.teach));
+}
+
+/** `conv` with every node that teaches teaching `piece` and saying `line` of it (ft_1_22.AC19): its talk is written with the first of a character's tunes. */
+export function talkTeaching(conv: Conversation, { piece, line }: { readonly piece: PieceId; readonly line: StringKey }): Conversation {
+  const nodes = Object.entries(conv.nodes).map(([id, node]) => {
+    if (!node.effects?.some((e) => 'teach' in e)) return [id, node];
+    return [id, { ...node, line, effects: node.effects.map((e) => ('teach' in e ? { teach: piece } : e)) }];
+  });
+  return { ...conv, nodes: Object.fromEntries(nodes) as Conversation['nodes'] };
 }
 
 /** Show `id`, skipping nodes whose condition fails to their `next`; null when the talk ends on the way. */
@@ -122,6 +141,7 @@ function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): Tal
       line: node.line,
       choices,
       effects,
+      ...(node.when && 'tunePlayed' in node.when && facts.tunePlayed ? { words: { ...facts.tunePlayed } } : {}),
       // said once a talk: a node come back to says its own line
       ...(recalled ? { ...recalled, recalled: true, facts: { ...after, recalls: [] } } : { facts: after }),
       ...(outcome !== undefined ? { outcome } : {}),

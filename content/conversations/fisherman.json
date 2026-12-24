@@ -1,8 +1,34 @@
 {
   "schemaVersion": 1,
   "id": "fisherman",
-  "start": "band-joins",
+  "start": "tune-whole",
   "nodes": {
+    "tune-whole": {
+      "speaker": "character",
+      "line": "talk.fisherman.tuneWhole",
+      "when": {
+        "tunePlayed": "whole"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-slips"
+    },
+    "tune-slips": {
+      "speaker": "character",
+      "line": "talk.fisherman.tuneSlips",
+      "when": {
+        "tunePlayed": "slips"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-joins"
+    },
     "band-joins": {
       "speaker": "character",
       "line": "talk.fisherman.band.joins",
@@ -265,7 +291,38 @@
           "next": "bye"
         }
       ],
+      "next": "tune"
+    },
+    "tune": {
+      "speaker": "character",
+      "line": "talk.fisherman.tuneAgain",
+      "when": {
+        "tuneMissed": true
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.playTune",
+          "next": "play-tune"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-beat"
+    },
+    "play-tune": {
+      "speaker": "character",
+      "line": "talk.fisherman.listening",
+      "effects": [
+        {
+          "playTune": true
+        }
+      ]
     },
     "band-beat": {
       "speaker": "character",
@@ -643,8 +700,8 @@
           "next": "round"
         },
         {
-          "text": "talk.fisherman.askLater",
-          "next": "bye"
+          "text": "talk.fisherman.askHalves",
+          "next": "halves-other"
         }
       ]
     },
@@ -787,6 +844,41 @@
         }
       ]
     },
+    "halves-other": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesOther",
+      "when": {
+        "half": "other"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-mine"
+    },
+    "halves-mine": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesMine",
+      "when": {
+        "half": "mine"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-first"
+    },
+    "halves-first": {
+      "speaker": "character",
+      "line": "talk.fisherman.halvesFirst",
+      "effects": [
+        {
+          "halves": true
+        }
+      ]
+    },
     "evening-agreed": {
       "speaker": "character",
       "line": "talk.fisherman.evening.agreed",
@@ -839,6 +931,12 @@
     "unfinished": [
       "talk.fisherman.recall.unfinished1",
       "talk.fisherman.recall.unfinished2"
+    ],
+    "tugWon": [
+      "talk.fisherman.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.fisherman.recall.tugLost"
     ],
     "away": [
       "talk.fisherman.recall.away"

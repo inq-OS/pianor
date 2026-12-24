@@ -23,39 +23,45 @@ export class TouchWatch {
   private readonly played: (PlayedKey | null)[];
   /** Per key, its last press and release (null while down). */
   private readonly keys = new Map<number, { onMs: number; offMs: number | null }>();
-  /** Per key, the chart note it was last matched to, until its release. */
-  private readonly down = new Map<number, number>();
+  /** Per key, the chart notes its last press was matched to, until its release: several when a short piano's key plays more. */
+  private readonly down = new Map<number, number[]>();
   /** When each wrong key went down, in time order. */
   private readonly wrongs: number[] = [];
   private over = false;
 
-  constructor(readonly chart: Chart) {
+  /** `keyOf`: the key a note is played on, another than its own on a short piano (ft_1_89 rule 7). */
+  constructor(readonly chart: Chart, private readonly keyOf: (midi: number) => number = (midi) => midi) {
     this.played = chart.notes.map(() => null);
   }
 
   /** A key event of the pass, before the judge hears it. Returns whether a note's hold became known. */
   key(event: NoteEvent): boolean {
     const release = event.kind === 'off' || event.velocity === 0;
-    const open = this.down.get(event.midi);
+    const notes = this.down.get(event.midi);
     if (release) {
       const k = this.keys.get(event.midi);
       if (k && k.offMs === null) k.offMs = event.timeMs;
       this.down.delete(event.midi);
-      if (open !== undefined && this.played[open]!.releaseMs === null) {
-        this.played[open]!.releaseMs = event.timeMs;
-        return true;
-      }
-      return false;
+      return this.release(notes, event.timeMs);
     }
     // a key's last press only: the judge reports a right note at once, before the key can be pressed again
     this.keys.set(event.midi, { onMs: event.timeMs, offMs: null });
     // a key pressed again with no release between (a lost note-off): its note was held until now
-    if (open !== undefined && this.played[open]!.releaseMs === null) {
-      this.played[open]!.releaseMs = event.timeMs;
-      this.down.delete(event.midi);
-      return true;
-    }
-    return false;
+    this.down.delete(event.midi);
+    return this.release(notes, event.timeMs);
+  }
+
+  /** The notes a key was matched to end now. Returns whether one was still held. */
+  private release(notes: readonly number[] | undefined, timeMs: number): boolean {
+    const held = notes?.filter((i) => this.played[i]!.releaseMs === null) ?? [];
+    for (const i of held) this.played[i]!.releaseMs = timeMs;
+    return held.length > 0;
+  }
+
+  /** The key pressed for a note the judge tells of. */
+  private pressedFor(midi: number): number {
+    const key = this.keyOf(midi);
+    return this.keys.has(key) ? key : midi;
   }
 
   /** The judge's events: a right note takes its key's last press (and its release, when the judge came after it). */
@@ -63,14 +69,15 @@ export class TouchWatch {
     for (const e of events) {
       if (e.type === 'PieceCompleted') this.over = true;
       if (e.type === 'NoteJudged' && e.verdict === 'wrong') {
-        const at = this.keys.get(e.midi)?.onMs;
+        const at = this.keys.get(this.pressedFor(e.midi))?.onMs;
         if (at !== undefined && at !== this.wrongs.at(-1)) this.wrongs.push(at);
       }
       if (e.type !== 'NoteJudged' || e.verdict !== 'correct' || this.played[e.noteIndex]) continue;
-      const k = this.keys.get(e.midi);
+      const key = this.pressedFor(e.midi);
+      const k = this.keys.get(key);
       if (!k) continue;
       this.played[e.noteIndex] = { pressMs: k.onMs, releaseMs: k.offMs };
-      if (k.offMs === null) this.down.set(e.midi, e.noteIndex);
+      if (k.offMs === null) this.down.set(key, [...(this.down.get(key) ?? []), e.noteIndex]);
     }
   }
 

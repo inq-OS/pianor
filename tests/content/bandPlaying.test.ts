@@ -1,9 +1,11 @@
-// Covers ft_1_83.AC2: a musician plays its part in time, where its instrument sounds like itself, with a player's breaths and slurs.
+// Covers ft_1_82.AC15 and ft_1_83.AC2: a musician plays its part in time, where its instrument sounds like itself, with a player's breaths and slurs.
 import { describe, expect, it } from 'vitest';
+import { meetingTune } from '../../src/core/band/meeting';
 import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
 import { playbackLengthMs, playbackNotes, sliceChart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
+import { SCENE_VOICES, shippedDials } from '../../src/game/humming';
 import { BAND_DIR, checkBandTune, listBandTunes } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
@@ -68,6 +70,56 @@ describe('a part breath by breath', () => {
   });
 });
 
+describe('a musician playing its part by its nature', () => {
+  const mean = (all: readonly number[]) => all.reduce((a, b) => a + b, 0) / all.length;
+  const parts = tunes.flatMap(([tune, charts]) => (['tune', 'second', 'chords'] as const).map((job) => charts.get(`${tune}-${job}`)!));
+  const ENDS = [0, 0.5, 1].flatMap((pace) => [0, 0.5, 1].map((firm) => ({ pace, firm })));
+
+  it('ft_1_82.AC15 whatever its nature a musician of the band keeps the beat and the notes, and none runs into the next', () => {
+    for (const chart of parts) {
+      const plain = playedPart(chart, 'harmonica', 80);
+      for (const nature of ENDS) {
+        const part = playedPart(chart, 'harmonica', 80, undefined, nature);
+        expect(part.map(({ at, midi }) => [at, midi])).toEqual(plain.map(({ at, midi }) => [at, midi]));
+        for (const [i, { at, length, level }] of part.entries()) {
+          expect(length).toBeGreaterThan(0);
+          const next = part.slice(i + 1).find((n) => n.at > at);
+          if (next) expect(at + length).toBeLessThanOrEqual(next.at + 0.001);
+          expect(level).toBeGreaterThan(0.2);
+          expect(level).toBeLessThanOrEqual(1);
+        }
+      }
+    }
+  });
+
+  it('ft_1_82.AC15 in the band a firm musician is louder and leans on the bar, a slow one joins more notes and holds them longer', () => {
+    const heard = (nature: { pace: number; firm: number }) => parts.map((chart) => ({ chart, part: playedPart(chart, 'harmonica', 80, undefined, nature) }));
+    const loud = (all: ReturnType<typeof heard>) => mean(all.flatMap(({ part }) => part.map((n) => n.level)));
+    const lean = (all: ReturnType<typeof heard>) => mean(all.map(({ chart, part }) => {
+      const beats = new Set(playbackNotes(chart, { tempoScale: 0.8 }).filter((n) => chart.bars.some((b) => b.startTick === chart.notes[n.noteIndexes[0] ?? -1]?.tick)).map((n) => (n.startMs / 1000).toFixed(3)));
+      const on = part.filter((n) => beats.has(n.at.toFixed(3))), off = part.filter((n) => !beats.has(n.at.toFixed(3)));
+      return off.length === 0 ? 0 : mean(on.map((n) => n.level)) - mean(off.map((n) => n.level));
+    }));
+    const [soft, firm, slow, quick] = [{ pace: 0.5, firm: 0.2 }, { pace: 0.5, firm: 0.7 }, { pace: 0.2, firm: 0.5 }, { pace: 0.8, firm: 0.5 }].map(heard) as [ReturnType<typeof heard>, ReturnType<typeof heard>, ReturnType<typeof heard>, ReturnType<typeof heard>];
+    expect(loud(firm)).toBeGreaterThan(loud(soft) * 1.15);
+    expect(lean(firm)).toBeGreaterThan(lean(soft) * 1.3);
+    const joined = (all: ReturnType<typeof heard>) => mean(all.flatMap(({ part }) => part.map((n) => (n.slur ? 1 : 0))));
+    expect(joined(slow)).toBeGreaterThan(joined(quick) * 1.2);
+    expect(mean(slow.flatMap(({ part }) => part.map((n) => n.length)))).toBeGreaterThan(mean(quick.flatMap(({ part }) => part.map((n) => n.length))) * 1.03);
+  });
+
+  it('ft_1_82.AC15 no two characters of the island play the same part alike', () => {
+    const ways = SCENE_VOICES.flatMap(({ character }) => { const dials = shippedDials(character); return dials ? [JSON.stringify(playedPart(parts[0]!, 'harmonica', 80, undefined, dials))] : []; });
+    expect(ways.length).toBeGreaterThan(2);
+    expect(new Set(ways).size).toBe(ways.length);
+  });
+
+  it('ft_1_82.AC15 the breaths of a part are played by the same nature', () => {
+    const nature = { pace: 0.1, firm: 0.9 }, chart = parts[0]!;
+    expect(breathsOf(chart, 'harmonica', 80, undefined, nature).flatMap((b) => b.notes.map((n) => [n.midi, n.length, n.level]))).toEqual(playedPart(chart, 'harmonica', 80, undefined, nature).map((n) => [n.midi, n.length, n.level]));
+  });
+});
+
 describe('the band at the staff', () => {
   it.each(tunes)('ft_1_83.AC4 every part of %s stands on one page whatever lines the student has, so its beginning is in view when it goes round', (_, charts) => {
     const options = { viewport: { width: 1920, height: 345 }, minStaffSpace: MIN_STAFF_SPACE, maxStaffSpace: MAX_STAFF_SPACE };
@@ -79,5 +131,23 @@ describe('the band at the staff', () => {
         }
       }
     }
+  });
+});
+
+describe('a tune of the band played where its musicians meet', () => {
+  it.each(tunes)('ft_1_82.AC21 every note of %s is in one of its stretches, on its beat', (tune, charts) => {
+    const jobs = ['tune', 'chords', 'bass'] as const, parts = jobs.map((job, i) => ({ job, character: `m${i}`, instrument: 'accordion' as const, chart: charts.get(`${tune}-${job}`)! }));
+    const { stretches } = meetingTune(tune, parts), whole = playbackLengthMs(parts[0]!.chart) / 1000, rounds = Math.round(stretches.reduce((s, { seconds }) => s + seconds, 0) / whole);
+    expect(rounds).toBeGreaterThanOrEqual(2);
+    parts.forEach(({ job, character, instrument, chart }, i) => {
+      let from = 0;
+      const heard = stretches.flatMap(({ seconds, plays }) => {
+        const own = plays.filter((p) => p.character === character).flatMap((p) => p.notes.map((n) => ({ midi: n.midi, at: from + n.at })));
+        from += seconds;
+        return own;
+      });
+      const once = playedPart(chart, instrument, 100), first = i === 0 ? 0 : 1;
+      expect(heard, job).toEqual(Array.from({ length: rounds - first }, (_, r) => once.map((n) => ({ midi: n.midi, at: expect.closeTo(n.at + (r + first) * whole, 2) }))).flat());
+    });
   });
 });

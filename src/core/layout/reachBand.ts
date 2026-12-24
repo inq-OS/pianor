@@ -1,6 +1,6 @@
 import { midiToSpelling, staffPosition, type Chart, type Spelling } from '../chart';
 import { keyAt } from '../chart/key';
-import type { StaffLayout } from './staffTypes';
+import type { StaffLayout, SystemLayout } from './staffTypes';
 
 /**
  * The band of the keys the tune may use (ft_1_72 rule 2), on every line of the staff: from the lowest key's place to the
@@ -21,9 +21,11 @@ const EDGE = 0.25;
 /** `reach` on each line of `layout`, the staff of `chart`: on the first staff of a line, where the melody stands. */
 export function reachBands(layout: StaffLayout, chart: Chart, reach: { readonly low: number; readonly high: number }): ReachBand[] {
   const S = layout.staffSpace;
-  // as a note of the tune writes the key, so the band's edge is that note's own place
-  const written = (midi: number): Spelling => chart.notes.filter((n) => n.midi === midi).at(-1)?.spelling ?? midiToSpelling(midi, keyAt(chart.keyMap, chart.notes.at(-1)!.tick).fifths < 0);
-  const low = written(reach.low), high = written(reach.high);
+  // as a note of that line writes the key, else one of the tune, so the band's edge is the note's own place
+  const written = (midi: number, { firstBar, barCount }: SystemLayout): Spelling => {
+    const same = chart.notes.filter((n) => n.midi === midi), onLine = same.filter((n) => n.bar >= firstBar && n.bar < firstBar + barCount);
+    return (onLine.at(-1) ?? same.at(-1))?.spelling ?? midiToSpelling(midi, keyAt(chart.keyMap, chart.notes.at(-1)!.tick).fifths < 0);
+  };
   return layout.systems.flatMap((system, s) => {
     const staff = system.staves[0]!;
     const notes = layout.notes.filter((n) => n.system === s);
@@ -31,7 +33,7 @@ export function reachBands(layout: StaffLayout, chart: Chart, reach: { readonly 
     const x = Math.min(...notes.map((n) => n.column)) - LEFT * S;
     const right = Math.max(...layout.staffLines.filter((l) => l.system === s).map((l) => l.x2));
     const at = (spelling: Spelling) => staff.bottomLineY - (staffPosition(spelling, staff.clef) * S) / 2;
-    const y = at(high) - EDGE * S;
-    return [{ system: s, x, y, w: right - x, h: at(low) + EDGE * S - y }];
+    const y = at(written(reach.high, system)) - EDGE * S;
+    return [{ system: s, x, y, w: right - x, h: at(written(reach.low, system)) + EDGE * S - y }];
   });
 }

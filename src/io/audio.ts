@@ -5,11 +5,13 @@
  */
 import type { Dials } from '../core/character/nature';
 import type { Guitar } from '../core/backing/track';
+import type { MeetingTune } from '../core/band/meeting';
 import type { BirdNote } from '../core/sound/kiurSong';
+import type { Rng } from '../core/sound/music';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
+import type { Phrase, PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -92,13 +94,20 @@ export interface AmbienceSound {
 }
 
 /** The quiet music (ft_1_41): the tunes of a time of day, one after another, under the piano. */
+/** What those of the student's band among the characters `present` play together (ft_1_82 rule 17), at this hour and in this wind; `heard` are the ids of the tunes they played already. Null where there is no band. */
+export type Together = (present: readonly string[], now: PlaceNow, heard: readonly string[], rng: Rng) => MeetingTune | null;
+
 export interface MusicSound {
   /** Music of the time of day `place` reads when each tune begins, or none (null): left for a screen without music, it fades out. The characters' phrases follow the hour and the wind as they change. */
   play(place: (() => PlaceNow) | null): void;
   /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
-  setPresent(present: () => readonly string[] | null): void;
+  setPresent(present: () => readonly string[] | null, together?: Together): void;
+  /** The student has just played `phrase` and stopped: the next of them to play answers it (ft_1_82 rule 15). */
+  answer(phrase: Phrase): void;
   /** Who of them is heard at this moment, if any. */
   readonly playingNow: string | null;
+  /** Whether a character is heard at this moment, also one of several who play together. */
+  plays(character: string): boolean;
   /** The id of the tune of its own a character was heard playing just now (ft_1_82.AC13), or null. */
   tuneOf(character: string): string | null;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */

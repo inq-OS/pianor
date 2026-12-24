@@ -52,6 +52,7 @@ import type { MapData } from './KeriMapScene';
 import type { LessonBookData } from './LessonBookScene';
 import type { RoadSceneData } from './RoadScene';
 import type { LessonData } from './LessonScene';
+import type { RhythmData } from './RhythmScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { TeacherSightData } from './TeacherSightScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
@@ -62,6 +63,7 @@ import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
 import type { AdminCastData } from './AdminCastScene';
 import type { GeneratorBenchData } from './GeneratorBenchScene';
+import type { PianoSetupData } from './PianoSetupScene';
 import type { PowerUserData } from './PowerUserGateScene';
 
 /**
@@ -75,6 +77,7 @@ export interface SceneData {
   'profilePassword': ProfilePasswordData;
   'profile': RoomData | undefined;
   'noteTrainer': undefined;
+  'pianoSetup': PianoSetupData | undefined;
   'earTrainer': undefined;
   'shapeTrainer': ShapeTrainerData | undefined;
   'touchTrainer': undefined;
@@ -88,7 +91,7 @@ export interface SceneData {
   'ending': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
-  'rhythm': undefined;
+  'rhythm': RhythmData | undefined;
   'backing': BackingData | undefined;
   'storyPuzzle': StoryPuzzleData;
   'band': BandData | undefined;
@@ -161,6 +164,8 @@ export interface SceneData {
   'docks': VisitData | undefined;
   'docks-hut': VisitData | undefined;
   'docks-hut-inside': VisitData | undefined;
+  'lighthouse-foot': VisitData | undefined;
+  'lighthouse-back': VisitData | undefined;
   'plaza': VisitData | undefined;
 }
 

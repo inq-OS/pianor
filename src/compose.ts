@@ -1,7 +1,7 @@
 import { appConfig } from './appConfig';
 import tunesJson from '../content/music/tunes.json';
 import { tunesFileSchema } from './core/sound/music';
-import type { Line } from './core/voices';
+import type { HeardLine } from './core/voices';
 import { SCENE_VOICES, shippedHum } from './game/humming';
 import type { Nature } from './core/character/nature';
 import { createAudio } from './io/audio/createAudio';
@@ -11,6 +11,7 @@ import { RoutedPiano } from './io/audio/RoutedPiano';
 import { createKeyboardInputs } from './io/createInputs';
 import { KeyboardBand } from './io/midi/KeyboardBand';
 import { KeyboardPiano } from './io/midi/KeyboardPiano';
+import { PianoSetupRecord } from './io/midi/PianoSetups';
 import { MidiTimingLog } from './core/timing/midiLog';
 import { midiKeyTime } from './core/transport/latency';
 import { loudnessOf, type KeyboardModel, type VelocityRange } from './core/velocity/velocity';
@@ -31,7 +32,7 @@ export interface SoundAndInputOptions {
  */
 export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAndInputOptions = {}) {
   // what the game tells the characters' music: the dials the admin turned for one (ft_1_50) and the student's own tunes (ft_1_82.AC17); neither until it has read them
-  const cast: { natureOf: (character: string) => Nature | undefined; tunes: () => readonly Line[] } = { natureOf: () => undefined, tunes: () => [] };
+  const cast: { natureOf: (character: string) => Nature | undefined; tunes: () => readonly HeardLine[] } = { natureOf: () => undefined, tunes: () => [] };
   const system = createAudio({ baseUrl: `${import.meta.env.BASE_URL}audio/salamander/`, deferLoad: true, bandUrl: `${import.meta.env.BASE_URL}audio/`, fireUrl: `${import.meta.env.BASE_URL}audio/ambience/fireplace.mp3`, tunes: tunesFileSchema.parse(tunesJson).tunes, voices: SCENE_VOICES, hum: shippedHum((character) => cast.natureOf(character), () => cast.tunes()) });
   system.unlock(window);
   const { clock } = system;
@@ -40,8 +41,10 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   // the player's own touch (core_23 layer 3): none until the game knows the player and the System config record
   const touch: { rangeOf: (model: KeyboardModel) => VelocityRange | null } = { rangeOf: () => null };
   const virtual = appConfig.flags.virtualDevice;
+  // the pianos set up on this computer (ft_1_89): none until the game has read them
+  const pianos = new PianoSetupRecord();
   const inputs = createKeyboardInputs({
-    virtual, parent: keyboardHost, keyTarget: window,
+    pianos, virtual, parent: keyboardHost, keyTarget: window,
     // a real keyboard's delay (System config, core_01 slice d) comes off its keys here, before any rule sees them
     now: () => clock.fromDomTime(performance.now()), toSongTimeMs: (t) => midiKeyTime(clock.fromDomTime(t), virtual),
     loudness: (velocity, model) => loudnessOf(velocity, model, touch.rangeOf(model)),
@@ -70,5 +73,5 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs, midiLog, touch, cast };
+  return { audio, inputs, midiLog, touch, cast, pianos };
 }

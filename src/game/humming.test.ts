@@ -4,7 +4,7 @@ import { setLanguage } from '../core/text/language';
 import { chartWith } from '../../tests/helpers/charts';
 import type { PlaceNow } from '../core/sound/sceneVoices';
 import { playsPlainly } from '../core/voices';
-import { playsLike, toldOf, yourLines } from './humming';
+import { comingLines, playsLike, toldOf, yourLines } from './humming';
 import type { Piece } from './pieceList';
 
 afterEach(() => setLanguage('en'));
@@ -32,6 +32,32 @@ describe('the tune a character was humming (ft_1_82)', () => {
     // six are learned, the seventh only begun: the newest five
     expect(ids.map((id) => toldOf(id, pieces, [])!)).toEqual([6, 5, 4, 3, 2].map((n) => ({ title: `Tune ${n}`, as: 'hummedYours' })));
     expect(yourLines(pieces, [], {})).toEqual([]);
+  });
+
+  it('ft_1_82.AC20 the first piece before the student goes round too, exactly as it is written, told as one of the book', () => {
+    const pieces = [tune('next', 'Next'), tune('later', 'Later')], charts = pieces.map((p) => p.chart);
+    const lines = comingLines(charts, pieces, []), [id] = new Set(lines.map((l) => l.tune));
+    expect(lines.every((l) => l.exact && l.tune === id)).toBe(true);
+    expect(toldOf(id!, pieces, [])).toEqual({ title: 'Next', as: 'hummedBook' });
+    // turned off after it was hummed
+    expect(toldOf(id!, pieces, ['next'])).toBeNull();
+    // learned, it is the student's own
+    expect(yourLines(pieces, [], { next: on(1) }).some((l) => l.exact)).toBe(false);
+  });
+
+  it('ft_1_82.AC20 no study is hummed beforehand, no piece turned off, none a character knows anyway, none too long a name to tell: the one beside it is', () => {
+    const beside = tune('beside', 'Beside');
+    for (const piece of [tune('study', 'Five Fingers', { styles: ['exercise'] }), tune('off', 'Turned Off'), tune('syne', 'Auld Lang Syne'), tune('long', 'A Tune with a Name That Goes On and On and On')]) {
+      expect(comingLines([piece.chart], [piece], ['off']), piece.chart.title).toEqual([]);
+      const [line] = comingLines([piece.chart, beside.chart], [piece, beside], ['off']);
+      expect(toldOf(line!.tune, [piece, beside], ['off']), piece.chart.title).toEqual({ title: 'Beside', as: 'hummedBook' });
+    }
+  });
+
+  it('ft_1_82.AC21 a tune played with others of the band is told by its title', () => {
+    const titleOf = (id: string) => (id === 'up-she-rises' ? 'Up She Rises' : undefined);
+    expect(toldOf('band:up-she-rises', [], [], titleOf)).toEqual({ title: 'Up She Rises', as: 'hummed' });
+    expect(toldOf('band:gone', [], [], titleOf)).toBeNull();
   });
 
   it('ft_1_82.AC17 no study, no tune turned off, none a character knows anyway, none too long a name to tell', () => {
