@@ -1,0 +1,60 @@
+{
+  "id": "vivaldi-spring",
+  "title": "Spring",
+  "titles": {
+    "et": "Kevad"
+  },
+  "composer": "Antonio Vivaldi",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Spring has come",
+      "bars": [
+        0,
+        3
+      ]
+    },
+    {
+      "name": "An echo",
+      "bars": [
+        4,
+        6
+      ]
+    },
+    {
+      "name": "The birds greet it",
+      "bars": [
+        7,
+        9
+      ]
+    },
+    {
+      "name": "Softly once more",
+      "bars": [
+        10,
+        13
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "sixteenths",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Antonio Vivaldi (1678-1741), the opening of Spring from The Four Seasons Op. 8 (1725), moved from E major to C major, public domain; the left hand, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

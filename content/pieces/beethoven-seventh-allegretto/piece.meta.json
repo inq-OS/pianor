@@ -1,0 +1,61 @@
+{
+  "id": "beethoven-seventh-allegretto",
+  "title": "Allegretto from the Seventh Symphony",
+  "titles": {
+    "et": "Allegretto seitsmendast sümfooniast"
+  },
+  "composer": "Ludwig van Beethoven",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Walking",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Walking on",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "A tune above",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "The tune comes home",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "two-four",
+    "repeated-chords",
+    "grace-notes",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Ludwig van Beethoven (1770-1827), Symphony No. 7 Op. 92 (1812), second movement, bars 3 to 18 and the new tune of bars 27 to 42 over them, public domain; set for piano by us with fewer notes in the chords, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
