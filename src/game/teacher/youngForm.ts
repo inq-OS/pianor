@@ -66,7 +66,9 @@ export const setStage = (curriculum: Curriculum, stage: YoungStage): Curriculum 
 export function setTint(curriculum: Curriculum, tint: StaffTint): Curriculum {
   const young = curriculum.young;
   if (young === undefined || staffTintOf(young) === tint) return curriculum;
-  const { tint: _none, tintAll: _all, ...rest } = young;
+  const rest: { -readonly [K in keyof YoungPlayer]: YoungPlayer[K] } = { ...young };
+  delete rest.tint;
+  delete rest.tintAll;
   return withYoung(curriculum, { ...rest, ...(tint === false ? { tint } : tint === 'all' ? { tintAll: true as const } : {}) });
 }
 
