@@ -1,0 +1,15 @@
+X:270
+T:Happy Birthday
+M:3/4
+L:1/8
+Q:1/4=92
+K:G
+% The birthday tune twice: first in the left hand under long notes, then in the right hand over a turning left hand.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+z2 | !mf!!3!B6 | !2!A4 z2 | !4!c6 | !3!B4 z2 | !1!G2 !3!B2 !5!d2 | !4!A2 !3!G2 !1!E2 | !3!G4 !2!F2 | !3!G4 !f!!1!DD |
+!2!E2 !1!D2 !4!G2 | !3!F4 !1!DD | !2!E2 !1!D2 !5!A2 | !4!G4 !1!DD | !5!d2 !3!B2 !1!G2 | !2!F2 !1!E2 !5!cc | !4!B2 !2!G2 !3!A2 | !2!G4 |]
+V:LH
+!f!!5!D,D, | !4!E,2 !5!D,2 !2!G,2 | !3!F,4 !5!D,D, | !4!E,2 !5!D,2 !1!A,2 | !2!G,4 !5!D,D, | !1!D2 !2!B,2 !3!G,2 | !4!F,2 !5!E,2 !1!CC | !2!B,2 !4!G,2 !3!A,2 | !4!G,4 z2 |
+!mf!!1!G,2 !2!D,2 !4!B,,2 | !1!A,2 !3!F,2 !5!D,2 | !1!C2 !2!A,2 !4!F,2 | !1!B,2 !2!G,2 !5!D,2 | !5!G,,2 !3!B,,2 !1!D,2 | !5!C,2 !3!E,2 !1!G,2 | !5!D,4 D,2 | !1!G,2 !5!G,,2 |]

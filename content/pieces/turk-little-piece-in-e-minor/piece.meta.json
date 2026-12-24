@@ -1,0 +1,46 @@
+{
+  "id": "turk-little-piece-in-e-minor",
+  "title": "Little Piece in E minor",
+  "titles": {
+    "et": "Väike pala e-moll"
+  },
+  "composer": "Daniel Gottlob Türk",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "A question",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "An answer",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "e-minor",
+    "three-beats",
+    "pick-up",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Daniel Gottlob Türk (1750-1813), Sechzig Handstücke für angehende Klavierspieler, first part, No. 9; the second edition of the first print (IMSLP #299257); typed from the scan and checked against it bar by bar, public domain; the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

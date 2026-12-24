@@ -1,0 +1,23 @@
+X:288
+T:The Moth
+M:6/8
+L:1/8
+Q:3/8=60
+K:C
+% Soft fluttering chords that keep changing colour over long low notes.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!pp!!5!e c !1!G !4!_e !2!c !1!G | d c G d B G | !5!g !2!d !1!B !5!g d !1!_B | g d !1!A !4!^f d A |
+^f d A !5!=f !3!d !1!A | e d A e ^c A | !5!a !2!e !1!^c !5!a e !1!=c | a e !1!B !4!^g e B |
+!mf!!5!g !3!e !1!B !5!g e !1!_B | g e !1!A !4!^f d A | !5!f !3!d !1!A !5!f d !1!_A | f d !1!G !5!e c G |
+!4!_e !2!c !1!G !4!e c G | _e !3!c !1!^F !4!e !2!c !1!G | !4!_e c !1!A d c A | !5!g !2!B !1!G !5!f B G |
+!pp!!5!e c G !4!_e !2!c !1!G | d c G d B G | !5!g !2!d !1!B !5!g d !1!_B | g d !1!A !4!^f d A |
+!5!f !3!d !1!A !5!f d !1!_A | f d !1!G !5!e c G | !5!d A !1!F !5!B !2!F !1!D | !5!c G !1!E z3 |]
+V:LH
+!1!C6 | !2!G,6- | G,6 | !5!D,6 |
+!1!D6 | !2!A,6- | A,6 | E,6 |
+!1!E3 D3 | ^C3 !1!D3- | D3 C3 | B,3 C3- |
+C3 _B,3 | !1!A,3 G,3 | ^F,6 | G,3 z3 |
+!1!C6 | !2!G,6- | G,6 | !3!D,6- |
+D,3 C,3 | B,,3 C,3 | !2!F,3 G,3 | !4!C,3 !1!C3 |]
