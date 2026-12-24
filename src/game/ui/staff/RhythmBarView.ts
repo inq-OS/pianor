@@ -50,7 +50,7 @@ export class RhythmBarView {
   private readonly lane: { readonly game: number; readonly student: number; readonly height: number };
   private readonly signs: { readonly game: SharpImage | null; readonly student: SharpImage };
   /** The click over each measure, where it falls silent in some. */
-  private readonly clicks: readonly SharpImage[];
+  private readonly clicks: readonly (SharpImage | Phaser.GameObjects.Graphics)[];
   private readonly numbers: Phaser.GameObjects.Text[] = [];
   /** Where the hand's picture stands beside the student's lane, in the layer's art pixels. */
   readonly handAt: { readonly x: number; readonly y: number };
@@ -78,11 +78,14 @@ export class RhythmBarView {
       place.layer.add(image);
       return image;
     };
-    this.clicks = run.question.bar.clicked === undefined ? [] : chart.bars.map(({ startTick }, i) => {
+    this.clicks = run.question.bar.clicked === undefined ? [] : chart.bars.flatMap(({ startTick, endTick }, i) => {
       const image = new SharpImage(scene, 0, 0, clickSign(!run.silentAt(startTick)), new Map(), scale, k);
       image.setPosition(rhythmX(layout, chart, startTick) / scale - 6 * k, place.layerTop + (height * SHARES.clicks) / scale - 6 * k).setName(`click:${i}`);
       place.layer.add(image);
-      return image;
+      // the line after it: the sign is the whole measure's
+      const y = height * SHARES.clicks, to = rhythmX(layout, chart, endTick, true) - S;
+      const line = scene.add.graphics().setPosition(0, top).lineStyle(Math.max(1, S * 0.08), COLOURS.faint, 0.8).lineBetween(rhythmX(layout, chart, startTick) + 9 * k * scale, y, to, y);
+      return [image, line];
     });
     this.signs = { game: step === 'hear' ? sign('game', this.lane.game) : null, student: sign('student', this.lane.student) };
     this.handAt = { x: this.signs.student.x - 14, y: this.signs.student.y + 6 * k - 5 };
@@ -113,7 +116,7 @@ export class RhythmBarView {
     this.lightSigns(now, asks ? 'start' : !running ? '' : plays || (step === 'hear' && waiting) ? 'game' : 'student');
     this.paintLanes(tick, this.place.boxes !== false || !running);
     // the line keeps the beat as the click does, so it goes with it
-    if (running && tick !== null && (plays || (!waiting && !run.silentAt(tick)))) {
+    if (running && tick !== null && (plays || !waiting) && !run.silentAt(plays ? tick + run.length : tick)) {
       const x = rhythmX(layout, chart, plays ? tick + run.length : tick), staffTop = layout.systems[0]!.topLineY - 1.2 * S;
       g.lineStyle(Math.max(2, S * 0.16), COLOURS.line, 1).lineBetween(x, staffTop, x, (plays ? game : student) + height * 0.8);
     }

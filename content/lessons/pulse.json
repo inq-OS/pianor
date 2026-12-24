@@ -13,7 +13,7 @@
       { "type": "task" }
     ] },
     { "kind": "pitfall", "blocks": [
-      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 + (4 4 4 4) + (4 4 4 4)"},
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 + 4 4 4 4 + (4 4 4 4)"},
       { "type": "task", "reason": "length" }
     ] },
     { "kind": "try", "blocks": [

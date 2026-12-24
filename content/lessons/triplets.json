@@ -7,13 +7,13 @@
   "encompasses": [{"from": "C14", "to": "C20", "weight": 0.5}, {"from": "C14", "to": "C2", "weight": 0.25}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 | 8 8 8 8 4 4 | 8t 8t 8t 8t 8t 8t 4 4"}
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 | 8 8 8 8 4 4 | 4 8t 8t 8t 4 4 | 8t 8t 8t 8t 8t 8t 4 4"}
     ] },
     { "kind": "copy", "blocks": [
       { "type": "task" }
     ] },
     { "kind": "pitfall", "blocks": [
-      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "8 8 8t 8t 8t 8 8 4"},
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "8 8 8t 8t 8t 4 4"},
       { "type": "task", "reason": "length" }
     ] },
     { "kind": "try", "blocks": [

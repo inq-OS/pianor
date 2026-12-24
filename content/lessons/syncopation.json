@@ -7,7 +7,7 @@
   "encompasses": [{"from": "C13", "to": "C6", "weight": 0.5}, {"from": "C13", "to": "C20", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "8 8 8 8 2 | 8 8~ 8 8 2 | 8 4 8 2 | 4. 8~ 2"}
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "8 8 8 8 2 | 8 8~ 8 8 2 | 8 4 8 2 | 4. 8 2 | 4. 8~ 2"}
     ] },
     { "kind": "copy", "blocks": [
       { "type": "task" }
