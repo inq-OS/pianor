@@ -12,9 +12,10 @@ export interface BandReturn {
   readonly out?: boolean;
 }
 
-/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18). */
+/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18): the place, and the book's pages it lay open at. */
 export interface PlaceReturn {
   readonly place: KeriScreen;
+  readonly book: number;
 }
 
 /**
@@ -26,10 +27,13 @@ export type SongReturn = SongData | 'songs' | BandReturn | PlaceReturn;
 /** The band a play belongs to; null for any other play. */
 export const bandOf = (from: SongReturn | undefined): BandReturn | null => (typeof from === 'object' && 'bandTune' in from ? from : null);
 
+/** The place on Keri whose phrase book a play was opened from; null for any other play. */
+export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
+
 export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): void {
   if (to === undefined) startScene(scene, 'menu');
   else if (to === 'songs') startScene(scene, 'songs');
   else if ('bandTune' in to) startScene(scene, 'band', { tune: to.bandTune });
-  else if ('place' in to) startScene(scene, to.place, {});
+  else if ('place' in to) startScene(scene, to.place, { book: to.book });
   else startScene(scene, 'song', to);
 }

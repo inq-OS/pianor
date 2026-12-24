@@ -53,7 +53,7 @@ All AX-3 provisional (d132) until it has been playtested.
 - **ft_1_22.AC15** (built) A character met again may tell of another who stands elsewhere on the island at that moment, and where, in a line of its own for that one; it is true when it is said, and one it has no line for is not mentioned.
 - **ft_1_22.AC16** (built) A wanderer that comes again speaks of the piece the student last earned its keepsake with, as it asks: "I remember Little Steps. Would you play me Twinkle?". It asks for another learned piece than that one, unless it is the only one or the teacher named it; then it asks for it once more.
 - **ft_1_22.AC17** (built) A character asks for a tune it taught once a week has gone by without it being played whole. The student plays it from the staff, and the character says how many notes were right first try; the student may also say no, and is asked once a day. A grown-up can turn it off.
-- **ft_1_22.AC18** (built) The tunes the characters taught come first in the phrase book, on pages of their own: heard on the left, mine on the right, by character, each with its teacher's face, its title and its first four bars. A tune pressed opens the piano on it, as a piece like any other, and Back leads to the place the student came from. An end-to-end test presses one.
+- **ft_1_22.AC18** (built) The tunes the characters taught come first in the phrase book, on pages of their own: heard on the left, mine on the right, by character, each with its teacher's face, its title and its first four bars. A tune pressed opens the piano on it, as a piece like any other; Back, the score screen and a tune just learned lead to the place the student came from, and from the first two the book lies open again at the same pages. End-to-end tests press one, play one to its end and learn one.
 
 ## TODO
 
@@ -61,7 +61,7 @@ All AX-3 provisional (d132) until it has been playtested.
 - TODO(R3): the border guard, the third character, after the fisherman (d135): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
 - IDEA(Later): the student's figure (d154, `content/actors/student.json`) stands in the scene facing the character, their line over their head; needs a place for the student in each scene.
 
-- TODO(R2): the phrase book (AC13, the ergonomics review's later points; waits on the home trial, ft_1_21.AC30): a pair lit under the pointer with a play mark, the book's notes as big as the play staff, a shape cue beside the two colours for a student who cannot tell violet from blue.
+- TODO(R2): the phrase book (AC13, the ergonomics review's later points; waits on the home trial, ft_1_21.AC30): a pair or a taught tune lit under the pointer, a pair with a play mark, the book's notes as big as the play staff, a shape cue beside the two colours for a student who cannot tell violet from blue.
 - TODO(R3): the student's style, the one that fills most of the book, shown there (AC8). Waits on ft_1_22 "the border guard, the third character": with two teachers and four tunes in all there is nothing to see yet.
 - TODO(R3): the phrase book in the room's backpack too (AC5): it opens only in the places on Keri. Waits on the home trial of the book (ft_1_21.AC30).
 

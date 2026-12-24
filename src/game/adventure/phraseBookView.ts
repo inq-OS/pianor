@@ -40,6 +40,8 @@ const INK_FAINT = 0xd9c79c;
 
 /** What a taught tune's title takes, in rows: its teacher's face stands beside it. */
 const TUNE_HEAD = 1;
+/** The room between two tunes, in screen pixels on a 1920 wide screen. */
+const TUNE_GAP = 24;
 
 /** A staff's rows: two for two hands (a grand staff). */
 function rowsOf(staff: Chart): number {
@@ -71,8 +73,8 @@ export interface BookPairEntry {
 export interface PhraseBookHandlers {
   /** A pair was played (to its end, or left midway): its judge events, kept as practice of the piece's bars. */
   played(events: readonly JudgeEvent[], turn: TurnCharts, firstTry: number): void;
-  /** A taught tune was pressed: the piano opens on it. */
-  tune(piece: string): void;
+  /** A taught tune was pressed on the open pages `at`: the piano opens on it. */
+  tune(piece: string, at: number): void;
   /** The book is closed. */
   ended(): void;
 }
@@ -111,6 +113,8 @@ export class PhraseBookView {
     private readonly input: {
       readonly entries: readonly BookPairEntry[];
       readonly tunes: readonly BookTuneEntry[];
+      /** The pages it opens at; the first by default. */
+      readonly at?: number;
       /** The book's area on the screen, in screen pixels. */
       readonly area: Rect;
       /** A staff of `chart` fitted into `rect` (a page's row), or the big staff under the scene when no rect is given. */
@@ -130,6 +134,7 @@ export class PhraseBookView {
       input.tunes.map((e) => ({ pair: e.id, piece: e.id, state: e.state, rows: rowsOf(e.start), head: TUNE_HEAD })),
       input.entries.map((e) => ({ ...e, rows: rowsOf(e.turn.staff) })), input.perPage ?? rows,
     );
+    this.spread = Math.max(0, Math.min(input.at ?? 0, this.spreads.length - 1));
     this.draw();
   }
 
@@ -161,16 +166,17 @@ export class PhraseBookView {
   pressAt(x: number, y: number): void {
     if (this.playing) return;
     const inside = (r: Rect) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-    const pair = this.hits.find((h) => inside(h.rect));
-    if (pair) return this.open(pair.pair);
+    // the corner first: on a full page it lies over the last tune or pair
     const turn = this.turnHits.find((h) => inside(h.rect));
-    if (turn) this.turn(turn.step);
+    if (turn) return this.turn(turn.step);
+    const pair = this.hits.find((h) => inside(h.rect));
+    if (pair) this.open(pair.pair);
   }
 
   /** Opens a pair to play, or a taught tune at the piano (a press on it; the tests call it directly). */
   open(pair: string): void {
     const tune = this.tunes.get(pair);
-    if (tune && !this.playing && !this.done) return this.handlers.tune(tune.piece);
+    if (tune && !this.playing && !this.done) return this.handlers.tune(tune.piece, this.spread);
     const entry = this.byId.get(pair);
     if (!entry || this.playing || this.done) return;
     this.playing = entry;
@@ -422,10 +428,13 @@ export class PhraseBookView {
         g.lineStyle(Math.max(1, 2 * z / scale), INK_FAINT, 1);
         for (let line = 0; line < 5; line++) g.lineBetween(a.x, a.y + line * 3 * z * 4 / scale, b.x, a.y + line * 3 * z * 4 / scale);
       }
+      // the tunes of a page stand a little apart where it has the room, so a title is not read as the staff's above it
+      const tall = groups.reduce((sum, { piece }) => { const tune = this.tunes.get(piece); return sum + (tune ? (TUNE_HEAD + rowsOf(tune.start)) * ROW_H * z : 0); }, 0);
+      const gap = Math.max(0, Math.min(TUNE_GAP * z, (area.y + area.h - m - y - tall) / Math.max(1, groups.length - 1)));
       for (const group of groups) {
         const tune = this.tunes.get(group.pairs[0]!);
         if (tune) {
-          y += this.drawTune(tune, page.x, y, pageW);
+          y += this.drawTune(tune, page.x, y, pageW) + gap;
           continue;
         }
         const first = this.byId.get(group.pairs[0]!);

@@ -297,6 +297,8 @@ export class AdventureScene extends PixelScene {
   private stays: CharacterId | null = null;
   /** Back from what a musician of the band asked (ft_1_83): it stays for this visit, and until `bandTold` it has yet to speak of it. */
   private bandBack: AdventureData['band'] | null = null;
+  /** The phrase book's pages to open again as the student comes back from one of its tunes (ft_1_22.AC18). */
+  private bookBack: number | null = null;
   private bandTold = false;
   /** The band playing over the scene now, and how the evening just played went, until its host has spoken of it (ft_1_83, "Events"). */
   private evening: BandView | null = null;
@@ -359,6 +361,7 @@ export class AdventureScene extends PixelScene {
     this.listener = data?.wanderer && CHARACTERS.has(data.wanderer.id) ? data.wanderer.id : null;
     this.solved = data?.solved ?? null;
     this.bandBack = data?.band ?? null;
+    this.bookBack = data?.book ?? null;
     this.bandTold = false;
   }
 
@@ -440,6 +443,9 @@ export class AdventureScene extends PixelScene {
       if (visit !== this.talkVisit) return;
       this.bandTold = true;
       if (this.solved && this.sys.isActive()) this.lookAt(this.solved);
+      const { bookBack } = this;
+      this.bookBack = null;
+      if (bookBack !== null && this.sys.isActive() && this.openPhraseBook(bookBack)) return;
       void this.askOnShoulder(visit);
     });
     // while a conversation is open its keys are its own, ahead of the screen's keyboard navigation
@@ -2330,7 +2336,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The phrase book opened from the backpack (ft_1_22.AC13): over the scene, the taught tunes, then its pairs by piece, heard and mine apart. */
-  openPhraseBook(): boolean {
+  openPhraseBook(at = 0): boolean {
     const context = contextOf(this);
     if (this.book || this.talk || this.tug || this.teach || this.exchange || this.scripted) return false;
     const entries = this.bookEntries(), tunes = this.bookTunes(), place = SCENE_SCREENS[this.sceneData.id]?.scene;
@@ -2342,6 +2348,7 @@ export class AdventureScene extends PixelScene {
     this.book = new PhraseBookView(this, this.talkLayer, {
       entries,
       tunes,
+      at,
       // under the top bar's buttons, so the door and the backpack stay seen
       area: this.gameArea(door),
       staff: (chart, rect) => (rect ? this.bookStaff(chart, rect) : this.exchangeStaff(chart)),
@@ -2355,8 +2362,8 @@ export class AdventureScene extends PixelScene {
         void context.profiles.recordBarPlays(pairBarPlays(events, turn, new Date().toISOString()));
         if (firstTry > 0) void context.profiles.addTrainerXp('repertoire', firstTry);
       },
-      // the piano on the tune, a piece like any other; Back leads here again
-      tune: (piece) => { if (place) startScene(this, 'practice', { chartId: piece, fromSong: { place } }); },
+      // the piano on the tune, a piece like any other; Back leads here again, to the same pages
+      tune: (piece, book) => { if (place) startScene(this, 'practice', { chartId: piece, fromSong: { place, book } }); },
       ended: () => {
         this.book = null;
         this.talkLayer?.destroy();

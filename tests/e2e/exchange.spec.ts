@@ -4,7 +4,7 @@
 import { type Page } from '@playwright/test';
 import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
-import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
+import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, LITTLE_STEPS, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, waitForScene } from './helpers';
 
 interface ExchangeView { showing: boolean; who: 'visitor' | 'student' | null; turn: number; pair: string | null; student: number; visitor: number; token: 'whole' | 'cracked' | 'visitor' | null; fact: string | null; done?: 'won' | 'lost' | 'left'; staffPair: string | null; made: 'level' | 'next' | null; level: number | null; warmUp: 'plain' | 'changed' | 'echo' | null }
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
@@ -168,22 +168,31 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
   });
 });
 
+/** Three tunes taught by two characters, the first of them played whole with no wrong key days after it was taught. */
+async function seedTaught(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const { profiles, pieces } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+    const met = (taughtOn: Record<string, string>) => ({ firstDay: '1998-11-10', lastDay: '1998-11-12', taught: Object.keys(taughtOn), taughtOn, tugs: { won: 0, lost: 0, bestLevel: 0 } });
+    await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: met({ 'little-steps': '1998-11-10', 'both-hands': '1998-11-12' }), fisherman: met({ 'fisherman-1': '1998-11-12' }) } });
+    // the first of them played whole with no wrong key, days after it was taught
+    const bars = pieces.find('little-steps').chart.bars.length as number;
+    profiles.profile.practice = { bars: Array.from({ length: bars }, (_, bar) => ({ at: new Date(1998, 10, 15, 11, 0, bar * 3).toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] })) };
+  });
+}
+
+/** From the menu to the knoll, and its backpack's phrase book. */
+async function openTheBook(page: Page): Promise<void> {
+  await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
+  await waitForScene(page, knoll);
+  await expect.poll(() => sceneButton(page, knoll, 'Backpack')).toBeGreaterThanOrEqual(0);
+  await pressInPanel(page, knoll, 'Backpack', 'Phrase book');
+}
+
 test.describe('the tunes the characters taught, in the phrase book (ft_1_22.AC18)', () => {
   test('ft_1_22.AC18 each stands first in the book with its teacher\'s face, mine once played clean on a later day; pressed, the piano opens on it, and Back leads to the place again', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&now=1998-11-20T12:00:00&wind=1');
-    await page.evaluate(async () => {
-      const { profiles, pieces } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
-      const met = (taughtOn: Record<string, string>) => ({ firstDay: '1998-11-10', lastDay: '1998-11-12', taught: Object.keys(taughtOn), taughtOn, tugs: { won: 0, lost: 0, bestLevel: 0 } });
-      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: met({ 'little-steps': '1998-11-10', 'both-hands': '1998-11-12' }), fisherman: met({ 'fisherman-1': '1998-11-12' }) } });
-      // the first of them played whole with no wrong key, days after it was taught
-      const bars = pieces.find('little-steps').chart.bars.length as number;
-      profiles.profile.practice = { bars: Array.from({ length: bars }, (_, bar) => ({ at: new Date(1998, 10, 15, 11, 0, bar * 3).toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] })) };
-      window.__game.scene.stop('menu');
-      window.__game.scene.start('knoll');
-    });
-    await waitForScene(page, knoll);
-    await expect.poll(() => sceneButton(page, knoll, 'Backpack')).toBeGreaterThanOrEqual(0);
-    await pressInPanel(page, knoll, 'Backpack', 'Phrase book');
+    await seedTaught(page);
+    await openTheBook(page);
     await expect.poll(() => book(page)).toMatchObject({ spread: 0, heard: ['puuvaim:both-hands', 'fisherman:fisherman-1'], mine: ['puuvaim:little-steps'], playing: null });
     const drawn = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { children: { list: { name: string; list?: { name: string; getBounds(): { centerX: number; centerY: number } }[] }[] } }).children.list.flatMap((o) => o.list ?? []).filter((o) => o.name === 'bookFace').map((o) => { const b = o.getBounds(); return { x: b.centerX, y: b.centerY }; }), knoll);
     const faces = await drawn();
@@ -203,7 +212,35 @@ test.describe('the tunes the characters taught, in the phrase book (ft_1_22.AC18
     expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe('both-hands');
     await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Back'));
     await waitForScene(page, knoll);
-    expect(await activeScenes(page)).not.toContain('menu');
+    // the book lies open again
+    await expect.poll(() => book(page)).toMatchObject({ spread: 0, mine: ['puuvaim:little-steps'] });
+    // a tune played to its end: the score screen, whose way back is Keri too
+    await page.evaluate(({ k, p }) => (window.__game.scene.getScene(k) as unknown as { openBookPair(p: string): void }).openBookPair(p), { k: knoll, p: 'puuvaim:little-steps' });
+    await waitForScene(page, 'practice');
+    await letGameRun(page, 5, 200);
+    await playWithVirtualPiano(page, LITTLE_STEPS);
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Back'));
+    await waitForScene(page, 'results');
+    await expect.poll(() => sceneButton(page, 'results', 'Back to Keri')).toBeGreaterThanOrEqual(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/taught-results.png` });
+    await clickButton(page, 'results', await sceneButton(page, 'results', 'Back to Keri'));
+    await waitForScene(page, knoll);
+    await expect.poll(async () => (await book(page))?.mine).toEqual(['puuvaim:little-steps']);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC18 a taught tune not learned yet opens in learning, and once learned leads back to the place', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&learn=1&now=1998-11-20T12:00:00&wind=1');
+    await seedTaught(page);
+    await openTheBook(page);
+    await expect.poll(async () => (await book(page))?.heard).toContain('puuvaim:both-hands');
+    await page.evaluate(({ k, p }) => (window.__game.scene.getScene(k) as unknown as { openBookPair(p: string): void }).openBookPair(p), { k: knoll, p: 'puuvaim:both-hands' });
+    await waitForScene(page, 'practice');
+    const practice = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { learn: unknown }).learn !== null);
+    await expect.poll(practice).toBe(true);
+    // as the last bar's learning ends (ft_1_32.AC22)
+    await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { afterLearned(): void }).afterLearned());
+    await waitForScene(page, knoll);
     expectNoErrors(errors);
   });
 });
