@@ -86,6 +86,43 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_81.AC16 a section is made longer than the screen by hand, bar by bar, and every bar of it can be reached', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { boxes: { bar: number }[] }).boxes.map((b) => b.bar));
+    // four bars, C G Am F; F is split and its second half borrowed from C minor
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'F'));
+    await press(page, 'Split this chord in two');
+    await expect.poll(() => section(page, 'A')).toBe('I | V | vi | IV IV');
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'F'));
+    await press(page, 'Fm');
+    await expect.poll(() => section(page, 'A')).toBe('I | V | vi | IV iv');
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'Fm'));
+    await press(page, 'Take this chord out');
+    await expect.poll(() => section(page, 'A')).toBe('I | V | vi | IV');
+    await pick(page, 'Chords of section A', '12-bar blues');
+    await expect.poll(async () => (await section(page, 'A'))?.split('|').length).toBe(12);
+    expect(await sceneButton(page, 'backing', 'Next page')).toBe(-1);
+    const last = (await section(page, 'A'))!.split('|').at(-1)!.trim();
+    // the last bar stands twice, and the lines turn to the new one
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'G7'));
+    await press(page, 'One more bar like this one');
+    await expect.poll(async () => (await section(page, 'A'))?.split('|').map((bar) => bar.trim()).slice(-2)).toEqual([last, last]);
+    await expect.poll(shown).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    await press(page, 'Previous page');
+    await expect.poll(shown).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    await press(page, 'Next page');
+    await expect.poll(async () => (await shown()).at(-1)).toBe(12);
+    await clickButton(page, 'backing', await lastButton(page, 'backing', 'G7'));
+    await press(page, 'Take this bar out');
+    await expect.poll(async () => (await section(page, 'A'))?.split('|').length).toBe(12);
+    await expect.poll(shown).toHaveLength(12);
+    // undo shows the bar it brings back
+    await press(page, 'Undo');
+    await expect.poll(async () => (await shown()).at(-1)).toBe(12);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC9 ft_1_81.AC12 from a song: its written chords stand there, one is set by hand and undone, and Back is the song again', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Jingle Bells');
@@ -260,6 +297,37 @@ test.describe('backing tracks (ft_1_81)', () => {
     expect(over.left).toBeGreaterThan(500);
     await pickChoice(page, 'practice', 'Beat', 'Band');
     await expect.poll(async () => (await practice()).band).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_81.AC17 the teacher switches the backing tracks off, and the practice screen and the stand have none', async ({ page }) => {
+    const errors = await openGame(page);
+    const start = (from: string, key: string, data: object = {}) => page.evaluate(({ from, key, data }) => {
+      window.__game.scene.stop(from);
+      window.__game.scene.start(key, data);
+    }, { from, key, data });
+    await openPiece(page, 'Jingle Bells');
+    expect(await sceneButton(page, 'practice', 'Chords and backing track')).toBeGreaterThanOrEqual(0);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { bandOffered: boolean }).bandOffered)).toBe(true);
+    await start('practice', 'teacherGate');
+    await waitForScene(page, 'teacherGate');
+    await page.keyboard.type('pianor');
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'teacher');
+    await start('teacher', 'teacherLearnHelp', { player: await page.evaluate(() => window.__game.registry.get('context').profiles.profile.id as string) });
+    await waitForScene(page, 'teacherLearnHelp');
+    await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
+    const texts = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ');
+    while (!(await texts()).includes('Playing with a band')) await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', 'Next'));
+    await expect.poll(texts).toContain('the band under a song.');
+    await clickButton(page, 'teacherLearnHelp', await lastButton(page, 'teacherLearnHelp', 'No'));
+    await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', 'Save'));
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.learnSettings.backing as boolean | undefined)).toBe(false);
+    await start('teacherLearnHelp', 'practice', { chartId: 'jingle-bells' });
+    await waitForScene(page, 'practice');
+    await expect.poll(() => sceneButton(page, 'practice', 'Beat')).toBeGreaterThanOrEqual(0);
+    expect(await sceneButton(page, 'practice', 'Chords and backing track')).toBe(-1);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { bandOffered: boolean }).bandOffered)).toBe(false);
     expectNoErrors(errors);
   });
 });

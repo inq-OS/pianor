@@ -84,10 +84,20 @@ const OWN: Readonly<Record<KeyMode, { plain: readonly ChordSuffix[]; seventh: re
 /** The steps that lie a half step lower in a minor key. */
 const LOWERED: readonly number[] = [3, 6, 7];
 
-/** The chords to choose from in a key, a row of seven each: its own, its own with a seventh, and a dominant seventh on every step. */
+/**
+ * `AX-3 provisional:` the chords from outside the key songs use most: those of the key's other mode on the same home note, then
+ * the ones that pass or lead (a sixth on home, chords in minor thirds and raised fifths between two steps, sevenths a half step over their goal).
+ */
+const OUTSIDE: Readonly<Record<KeyMode, { borrowed: readonly string[]; passing: readonly string[] }>> = {
+  major: { borrowed: ['iv', 'iv6', 'bIII', 'bVI', 'bVII', 'bVII7', 'iiø7'], passing: ['I6', 'V+', '#i°7', '#ii°7', '#iv°7', 'bII7', 'bVI7'] },
+  minor: { borrowed: ['I', 'ii', 'ii7', 'IV', 'v', 'v7', 'bII'], passing: ['i6', 'iv6', 'V+', '#iv°7', '#vii°7', 'bII7', 'III+'] },
+};
+
+/** The chords to choose from in a key, a row of seven each: its own, its own with a seventh, a dominant seventh on every step, the borrowed ones and the passing ones. */
 export function chordChoices(mode: KeyMode): DegreeChord[][] {
   const row = (suffixes: readonly ChordSuffix[]) => suffixes.map((suffix, i): DegreeChord => ({ degree: i + 1, alter: 0, suffix }));
-  return [row(OWN[mode].plain), row(OWN[mode].seventh), row(NUMERALS.map(() => '7' as const))];
+  const { borrowed, passing } = OUTSIDE[mode];
+  return [row(OWN[mode].plain), row(OWN[mode].seventh), row(NUMERALS.map(() => '7' as const)), ...[borrowed, passing].map((numerals) => numerals.map((n) => parseNumeral(n)!))];
 }
 
 /** The chord that does in a key of the other mode what this one does in its own: I IV V7 of a major key is i iv V7 of a minor one. */
