@@ -69,6 +69,14 @@ describe('the pianos set up on this computer', () => {
     }
   });
 
+  it('ft_1_89.AC3 the band keeps the voices known by the name, unless one of them would light keys or the piano gave no sound', () => {
+    const own: PianoSetup = { low: 36, high: 96, light: { channel: 0, velocity: 1 }, sound: { channel: 1 }, drums: true };
+    expect(profileOfSetup(own, EZ220_PROFILE).band).toEqual(EZ220_PROFILE.band);
+    expect(profileOfSetup({ ...own, light: { channel: 3, velocity: 1 } }, EZ220_PROFILE).band).toBeNull();
+    expect(profileOfSetup({ ...own, sound: null }, EZ220_PROFILE).band).toBeNull();
+    expect(profileOfSetup(SETUP, UNKNOWN_PROFILE).band).toBeNull();
+  });
+
   it('ft_1_89.AC5 a record that cannot be read is not written over', async () => {
     const store = new MemoryStore();
     const read = store.get.bind(store);

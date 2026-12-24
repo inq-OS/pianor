@@ -9,6 +9,7 @@ import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
 import { RoutedPiano } from './io/audio/RoutedPiano';
 import { createKeyboardInputs } from './io/createInputs';
+import { KeyboardBand } from './io/midi/KeyboardBand';
 import { KeyboardPiano } from './io/midi/KeyboardPiano';
 import { PianoSetupRecord } from './io/midi/PianoSetups';
 import { MidiTimingLog } from './core/timing/midiLog';
@@ -53,13 +54,20 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
     // an acoustic piano (ft_Y_25): heard through the microphone into the game's own audio context, on its clock
     microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate },
   });
-  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime: (songMs) => clock.toDomTime(songMs) }), { waitForSound: options.waitForSound ?? false });
+  const toDomTime = (songMs: number) => clock.toDomTime(songMs);
+  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime }), { waitForSound: options.waitForSound ?? false });
   system.metronome.keyboardClick = (accent, atMs) => piano.click(accent, atMs);
+  const band = system.band.keyboard = new KeyboardBand({ toDomTime }, () => piano.playsOnKeyboard);
+  piano.leavesKeyboard = () => band.silence();
   const waited = setTimeout(() => piano.stopWaiting(), MIDI_WAIT_MS);
   void inputs.ready.then(() => {
     clearTimeout(waited);
     // the virtual keyboard makes no sound of its own, so nothing goes to it by itself: only when the admin page says `keyboard`
-    const follow = () => piano.attachKeyboard(inputs.keyboardOutput(), virtual ? { ...inputs.keyboardProfile(), autoSound: false } : inputs.keyboardProfile());
+    const follow = () => {
+      const [output, profile] = [inputs.keyboardOutput(), inputs.keyboardProfile()];
+      piano.attachKeyboard(output, virtual ? { ...profile, autoSound: false } : profile);
+      band.attach(output, profile);
+    };
     follow();
     inputs.onKeyboardChange(follow);
   });

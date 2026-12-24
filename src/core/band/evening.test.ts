@@ -28,10 +28,11 @@ describe('an evening the band plays', () => {
     expect(playedEvening(agreed, 'fisherman', '2000-02-28', well)).toBe(agreed);
     expect(playedEvening(agreed, 'fisherman', '2000-03-01', well.slice(1))).toBe(agreed);
     expect(playedEvening(agreed, 'fisherman', '2000-03-01', well.map(() => round(5)))).toBe(agreed);
-    expect(hostsWon(agreed)).toEqual([]);
+    expect(hostsWon(agreed, '2000-03-05')).toEqual([]);
     const played = playedEvening(agreed, 'fisherman', '2000-03-04', well);
     expect(played.band?.evenings).toEqual({ fisherman: { on: '2000-03-01', playedOn: '2000-03-04' } });
-    expect(hostsWon(played)).toEqual(['fisherman']);
+    expect(hostsWon(played, '2000-03-04')).toEqual([]);
+    expect(hostsWon(played, '2000-03-05')).toEqual(['fisherman']);
     expect(eveningStage(played, 'fisherman', '2000-03-05')).toBeNull();
     expect(worldDocument.parse(JSON.stringify({ schemaVersion: worldDocument.schemaVersion, ...played }))).toEqual(played);
   });
