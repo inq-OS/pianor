@@ -118,6 +118,29 @@ describe('the music player (ft_1_41)', () => {
     for (const s of late) expect(s.startedAt).toBeGreaterThan(90);
   });
 
+  it('ft_1_82.AC16 nobody plays along with a phrase that came too late to be played', async () => {
+    const note = { length: 1, level: 0.4, slur: false };
+    const { context, player, runTo } = setup((voice) => ({
+      phrase: [], said: voice.character, tune: 'own', line: 0, midi: 72, notes: [{ ...note, at: 0, midi: 72 }], second: () => [{ ...note, at: 1, midi: 66 }],
+    }));
+    player.setPresent(() => ['fisherman', 'puuvaim']);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    await runTo(20);
+    // a hidden tab holds the timer back again and again, so now and then a phrase has begun and what goes along with it has not
+    const before = context.sources.length;
+    for (let k = 0; k < 200; k++) {
+      context.currentTime += 2.6;
+      player.tick();
+    }
+    const sung = context.sources.slice(before).filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE);
+    // 72 is recorded for both, 66 for neither; a tune up to 0.2 s late begins at once
+    const tunes = sung.filter((s) => s.playbackRate.value === 1), along = sung.filter((s) => s.playbackRate.value !== 1);
+    expect(along.length).toBeGreaterThan(5);
+    for (const s of along) expect(tunes.some((t) => Math.abs(t.startedAt! + 1 - s.startedAt!) < 0.25), `at ${s.startedAt}`).toBe(true);
+  });
+
   it('ft_1_82.AC8 a character with tunes of its own plays what is made up for it, once its turn comes', async () => {
     const asked: string[] = [];
     const { player, runTo } = setup((voice) => {
@@ -179,6 +202,24 @@ describe('the music player (ft_1_41)', () => {
     expect(player.tuneOf('fisherman')).toBe('tune-2');
     await runTo(context.currentTime + 30);
     expect(player.tuneOf('fisherman')).toBeNull();
+  });
+
+  it('ft_1_82.AC16 one who plays along takes no tune from the one it goes along with', async () => {
+    const heard: string[] = [];
+    const { context, player, runTo } = setup((voice, { seconds }) => ({
+      phrase: [], said: voice.character, tune: voice.character, line: 0, midi: 72, quotes: true, notes: [{ at: 0, length: seconds, midi: 72, level: 0.4, slur: false }],
+      second: (other) => { heard.push(other.character); return [{ at: 1, length: 1, midi: 64, level: 0.2, slur: false }]; },
+    }));
+    player.setPresent(() => ['fisherman', 'puuvaim']);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    // once they have both been fetched the turns go round
+    for (const until = context.currentTime + 90; heard.length === 0 && context.currentTime < until;) await runTo(context.currentTime + 0.5);
+    await runTo(context.currentTime + 2.5);
+    const [along] = heard, leads = along === 'puuvaim' ? 'fisherman' : 'puuvaim';
+    expect(player.tuneOf(leads)).toBe(leads);
+    expect([null, along]).toContain(player.tuneOf(along!));
   });
 
   it('ft_1_41.AC8 the voices are silent while somebody talks, also when the student has just played', async () => {

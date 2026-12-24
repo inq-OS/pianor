@@ -34,7 +34,7 @@ export interface VisitData {
   /** The character the student has just made well (ft_1_73): it speaks as the student comes back to it. */
   helped?: string;
   /** Back from what a musician asked (ft_1_83): it speaks as the student comes back; `played` when it was its part, played to it to the end. */
-  band?: { character: string; played?: true };
+  band?: { character: string; played?: true; /** The evening it asked the band to begins (ft_1_83, "Events"). */ evening?: true };
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
 }

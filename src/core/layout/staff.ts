@@ -1003,13 +1003,15 @@ interface Placer {
   xAt(bar: BarLayout, tick: number, centred: boolean): number;
   /** Bars where something is shorter than the bar, on any staff: nothing in them is centred. */
   open: ReadonlySet<number>;
+  /** A note that fills its bar stands at the bar's start all the same (`StaffLayoutOptions.fullNotesAtStart`). */
+  fullNotesAtStart: boolean;
   /** With a reserve (the piece editor): the furthest stem tips, in staff positions, a beam may reach without moving the staff. */
   tipLimits: { low: number; high: number } | undefined;
 }
 
 const yOf = (staff: StaffInfo, position: number, S: number) => staff.bottomLineY - (position * S) / 2;
 
-function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, placed: Systems, naming: NoteNaming, chordNames: StaffLayoutOptions['chordNames'], reserve: StaffReserve | undefined, atBeats: boolean): Placer {
+function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, placed: Systems, naming: NoteNaming, chordNames: StaffLayoutOptions['chordNames'], reserve: StaffReserve | undefined, fullNotesAtStart: boolean): Placer {
   const S = frame.plan.staffSpace;
   const { fullOf } = frame;
   // A bar is "open" when something in it is shorter than the bar, on any staff. Only in a bar where every event on every
@@ -1032,7 +1034,7 @@ function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, pl
     const length = Math.min(fullOf(bar.index), span.endTick - span.startTick);
     if (spacing) return inner.left + spacedOffset(spacing[bar.index]?.columns ?? [], offset, length) * S + room;
     const width = inner.width - bar.roomTotal * S;
-    if (centred && !atBeats) return inner.left + width / 2 + room;
+    if (centred) return inner.left + width / 2 + room;
     return inner.left + (offset / length) * width + room;
   };
   if (spacing) {
@@ -1041,7 +1043,7 @@ function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, pl
       bar.columns = (spacing[bar.index]?.columns ?? []).map((c) => ({ tick: c.tick, x: xAt(bar, startTick + c.tick, false) }));
     }
   }
-  return { S, naming, chordNames, chart, fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open, tipLimits: reserve ? reserveTipLimits(reserve) : undefined };
+  return { S, naming, chordNames, chart, fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open, fullNotesAtStart, tipLimits: reserve ? reserveTipLimits(reserve) : undefined };
 }
 
 /** The stem direction a chord gets on its own: from its lowest and highest heads. */
@@ -1131,7 +1133,7 @@ function chordGlyphs(
   const low = positions[0]!;
   const high = positions[positions.length - 1]!;
   const up = beam.stemUp ?? chordStemUp(low, high);
-  const column = p.xAt(bar, first.note.tick, first.note.dur === p.fullOf(bar.index) && !p.open.has(bar.index)) + shift;
+  const column = p.xAt(bar, first.note.tick, !p.fullNotesAtStart && first.note.dur === p.fullOf(bar.index) && !p.open.has(bar.index)) + shift;
   const headRx = (value === 'whole' ? GLYPH.head.rxWhole : GLYPH.head.rx) * S;
   const headRy = GLYPH.head.ry * S;
   // From the end where the stem starts: a head a second from the one before it goes to the other side of the stem.
@@ -1718,7 +1720,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...placed.timeSignatures,
   ];
 
-  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.oneLine === true || options.atBeats === true);
+  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.oneLine === true || options.fullNotesAtStart === true);
   const perStaff = staves.map((staffSpec, staffIndex) => {
     const rests = layoutStaffRests(placer, staffSpec, staffIndex);
     const notesAndBeams = layoutStaffNotes(placer, staffSpec, staffIndex, rests);

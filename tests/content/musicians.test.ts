@@ -1,9 +1,10 @@
-// Covers ft_1_83.AC1, ft_1_83.AC2: the musicians the game ships, each with a tune its parts are written for, and the beat the fisherman asks.
+// Covers ft_1_83.AC1, ft_1_83.AC2, ft_1_83.AC4: the musicians the game ships, each with a tune its parts are written for, and the beat the fisherman asks.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chartSchema } from '../../src/core/chart';
 import { haulRound } from '../../src/core/band/haul';
-import { BAND_STAGES, PERSUADE_RULES, parseMusicians, musicianPart } from '../../src/core/band/persuade';
+import { BAND_MOMENTS } from '../../src/core/band/evening';
+import { PERSUADE_RULES, parseMusicians, musicianPart } from '../../src/core/band/persuade';
 import { STEADY_STEPS } from '../../src/core/steady';
 import { BAND_DIR, checkBandTune } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -20,10 +21,11 @@ describe('the musicians of the island', () => {
     for (const job of musician.jobs) expect(chartsOf(musician.tune).has(musicianPart(musician, job))).toBe(true);
   });
 
-  it.each(musicians.map((m) => [m.character] as const))('ft_1_83.AC1 %s has something to say wherever the student stands with the band', (id) => {
+  it.each(musicians.map((m) => [m.character, m] as const))('ft_1_83.AC1 %s has something to say wherever the student stands with the band', (id, musician) => {
+    if (musician.evening !== undefined) expect(read(`content/scenes/${musician.evening}.json`)).toMatchObject({ id: musician.evening });
     const { nodes } = read(`content/conversations/${id}.json`) as { nodes: Record<string, { when?: unknown }> };
     const said = Object.values(nodes).map((node) => JSON.stringify(node.when ?? null));
-    for (const stage of [...BAND_STAGES.filter((s) => s !== 'member'), 'again']) expect(said.some((when) => when.includes(`{"band":"${stage}"}`)), stage).toBe(true);
+    for (const stage of BAND_MOMENTS.filter((s) => s !== 'member')) expect(said.some((when) => when.includes(`{"band":"${stage}"}`)), stage).toBe(true);
   });
 
   it.each(musicians.filter((m) => m.asks === 'beat').map((m) => [m.character, m] as const))('ft_1_83.AC1 the beat %s asks grows from half the tune to all of it, and the tune sounds over it', (_, { tune }) => {

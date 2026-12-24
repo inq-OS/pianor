@@ -1,0 +1,15 @@
+X:235
+T:Old Rowboat
+M:4/4
+L:1/4
+Q:1/4=69
+K:C
+% The left hand has the tune; the right hand holds long notes above it.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!5!G4 | F4 | G4 | F4 |
+!5!G4 | F4 | E2 F2 | E4 |]
+V:LH
+!5!C, E, G, E, | F,2 D,2 | E, G, E, C, | D,4 |
+!5!C, E, G, E, | F,2 D,2 | E, C, D, D, | C,4 |]

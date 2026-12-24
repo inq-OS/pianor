@@ -10,7 +10,7 @@ import { staffTintOf, OFF_TO_START, LIGHT_AFTER_SECONDS, ROW_COLOURS, ROW_COLOUR
 
 export type YoungLine = 'young' | 'stage' | 'colours' | 'rowColours' | 'tint' | 'lightAfter' | 'songs' | 'stickers' | YoungSwitch;
 /** What a page of lines is about; its heading. */
-export type YoungGroup = 'main' | 'songs' | 'staff';
+export type YoungGroup = 'main' | 'songs' | 'notes' | 'light';
 export interface YoungPage {
   readonly group: YoungGroup;
   readonly lines: readonly YoungLine[];
@@ -18,15 +18,16 @@ export interface YoungPage {
 
 /**
  * The pages of the form (rule 15): first what every grown-up sets, how far the student is and the key stickers; then the
- * songs' helps, then the staff's and the light's. The light's lines show only where the device lights keys (ft_Y_06 rule 8).
+ * songs' helps, the notes' (on the songs and the staff alike), the light's. The light's lines show only where the device lights keys (ft_Y_06 rule 8).
  * A page too short for its group (`fit` lines) goes on over the next one. A player not young has the one question alone.
  */
 export function youngPages(young: boolean, lights: boolean, fit = Number.POSITIVE_INFINITY): YoungPage[] {
   if (!young) return [{ group: 'main', lines: ['young'] }];
   const groups: YoungPage[] = [
     { group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', ...(lights ? (['lightAfter'] as const) : [])] },
-    { group: 'songs', lines: ['hear', 'kiur', 'holds', 'shine', 'shimmer', 'marks', 'rowColours'] },
-    { group: 'staff', lines: ['staffColours', 'tint', ...(lights ? YOUNG_SWITCHES : [])] },
+    { group: 'songs', lines: ['hear', 'kiur', 'steady', 'holds', 'rowColours'] },
+    { group: 'notes', lines: ['staffColours', 'tint', 'stripes', 'shine', 'shimmer', 'marks'] },
+    ...(lights ? [{ group: 'light', lines: YOUNG_SWITCHES } as const] : []),
   ];
   const per = Math.max(1, fit);
   return groups.flatMap(({ group, lines }) => Array.from({ length: Math.ceil(lines.length / per) || 1 }, (_, i) => ({ group, lines: per === Number.POSITIVE_INFINITY ? lines : lines.slice(i * per, (i + 1) * per) })));

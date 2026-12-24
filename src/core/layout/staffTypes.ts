@@ -49,6 +49,11 @@ export interface StaffLayoutOptions {
    */
   aligned?: boolean;
   /**
+   * A note that fills its bar stands where the bar starts, not in its middle: its stripe of colour runs on from it
+   * (ft_1_61 rule 16).
+   */
+  fullNotesAtStart?: boolean;
+  /**
    * Lines shown at once, a page: the staff is sized so one page fits the viewport, and the lines of later pages take the
    * same places on the screen. By default every line is shown (one page).
    */
@@ -88,8 +93,6 @@ export interface StaffLayoutOptions {
    * place of the clef, short bar lines, every stem up and a whole rest hanging from the line. The notes are written on it (B4).
    */
   oneLine?: boolean;
-  /** Nothing alone in its bar is centred: every note stands at its beat, so what runs under the staff in time stands under it (ft_1_78). */
-  atBeats?: boolean;
 }
 
 /**

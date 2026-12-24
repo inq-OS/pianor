@@ -59,6 +59,8 @@ export type Way = 'whole' | 'head' | 'twice' | 'new' | 'answer';
 
 export interface Figure extends TunePlace {
   readonly notes: readonly FigureNote[];
+  /** The tune alone, without what strings play under it. */
+  readonly melody: readonly FigureNote[];
   /** The note it begins on, without what strings play under it. */
   readonly first: number;
   /** What was made of the line. */
@@ -321,9 +323,10 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
     midis = found.length > 0 ? random.weighted(found) : null;
   }
   if (!midis || wrong(sung, midis, request, new Set(scale))) return null;
-  const played = ringing(timed(notes, midis, beat, request, random), request, beat).map((n) => ({ ...n, length: Math.min(n.length, seconds - n.at) }));
+  const melody = timed(notes, midis, beat, request, random);
+  const played = ringing(melody, request, beat).map((n) => ({ ...n, length: Math.min(n.length, seconds - n.at) }));
   const said = notes.map((n, i) => `${midis[i]! - midis[0]!}:${n.len}`).join(' ');
-  return { notes: played, tune: line.tune, line: line.line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
+  return { notes: played, melody, tune: line.tune, line: line.line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
 }
 
 /** Beats made seconds, as a person would: no two alike, slower into the last note, which is held on toward the next phrase; louder toward the top. */
