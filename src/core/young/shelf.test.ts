@@ -20,7 +20,7 @@ describe('the shelf of songs (ft_1_61)', () => {
   it('ft_1_61.AC16 the same key struck twice at once only lifts: the second press counts a moment later', () => {
     const first = pressShelf(SHELF_START, 62, 1000, counts).shelf;
     const twice = pressShelf(first, 62, 1000 + SHELF_RULES.againFromMs - 1, counts);
-    expect(twice).toMatchObject({ ask: { kind: 'none' }, shelf: { lifted: { letter: 'D' } } });
+    expect(twice).toMatchObject({ ask: { kind: 'wait' }, shelf: { lifted: { letter: 'D' } } });
     expect(pressShelf(twice.shelf, 62, 1000 + SHELF_RULES.againFromMs + 200, counts).ask.kind).toBe('open');
   });
 

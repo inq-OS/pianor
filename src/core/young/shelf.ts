@@ -30,7 +30,8 @@ export interface Shelf {
 }
 export const SHELF_START: Shelf = { page: 0, lifted: null, lastPressMs: null };
 
-export type ShelfAsk = { readonly kind: 'none' } | { readonly kind: 'lift'; readonly card: number | null } | { readonly kind: 'open'; readonly card: number } | { readonly kind: 'turn' };
+/** `wait`: the lifted card's key struck again too soon; the card stays up and its beginning plays on. */
+export type ShelfAsk = { readonly kind: 'none' } | { readonly kind: 'wait' } | { readonly kind: 'lift'; readonly card: number | null } | { readonly kind: 'open'; readonly card: number } | { readonly kind: 'turn' };
 
 /** A key pressed on the shelf, `counts` the cards of each page: what it asks for. */
 export function pressShelf(shelf: Shelf, midi: number, nowMs: number, counts: readonly number[]): { shelf: Shelf; ask: ShelfAsk } {
@@ -42,7 +43,7 @@ export function pressShelf(shelf: Shelf, midi: number, nowMs: number, counts: re
   const card = letter === null ? -1 : SHELF_KEYS.indexOf(letter);
   if (letter === null || (!turns && (card < 0 || card >= (counts[shelf.page] ?? 0)))) return { shelf: seen, ask: { kind: 'none' } };
   const again = shelf.lifted?.letter === letter && nowMs - shelf.lifted.atMs <= SHELF_RULES.againWithinMs;
-  if (again && nowMs - shelf.lifted.atMs < SHELF_RULES.againFromMs) return { shelf: seen, ask: { kind: 'none' } };
+  if (again && nowMs - shelf.lifted.atMs < SHELF_RULES.againFromMs) return { shelf: seen, ask: { kind: 'wait' } };
   if (!again) return { shelf: { ...seen, lifted: { letter, atMs: nowMs } }, ask: { kind: 'lift', card: turns ? null : card } };
   if (turns) return { shelf: { page: (shelf.page + 1) % counts.length, lifted: null, lastPressMs: nowMs }, ask: { kind: 'turn' } };
   return { shelf: { ...seen, lifted: null }, ask: { kind: 'open', card } };

@@ -57,6 +57,8 @@ export class ColourShelfScene extends PixelScene {
   private lifted: ReturnType<typeof liftedKey> = null;
   private openedMs = 0;
   private leaving = false;
+  /** Kiur stands at the door over the shelf: its keys pick nothing. */
+  private atDoor = false;
   private player!: ChartPlayer;
   private kiur: KiurHopper | null = null;
   /** The cards' room as last drawn, and the ring round the lifted card's key bubble. */
@@ -98,6 +100,8 @@ export class ColourShelfScene extends PixelScene {
 
   override create(): void {
     this.leaving = false;
+    this.atDoor = false;
+    this.pressed = null;
     this.read = false;
     this.shelf = SHELF_START;
     this.lifted = null;
@@ -106,7 +110,9 @@ export class ColourShelfScene extends PixelScene {
     this.player = new ChartPlayer(context.audio.piano, context.audio.clock);
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     context.keyboardSwitch.setRange?.(ROW_KEYS);
-    watchKeyBash(this, context.keyboard, () => this.leave(), { held: () => this.player.stop() });
+    watchKeyBash(this, context.keyboard, () => this.leave(), { held: () => { this.atDoor = true; this.player.stop(); }, back: () => { this.atDoor = false; } });
+    // a press let go off its card opens nothing later (this comes after the cards' own)
+    this.input.on('pointerup', () => { this.pressed = null; });
     this.unsubscribe = context.keyboard.onNote((event) => {
       if (event.kind === 'on' && event.velocity > 0) this.press(event.midi);
     });
@@ -145,11 +151,12 @@ export class ColourShelfScene extends PixelScene {
 
   private press(midi: number): void {
     const now = performance.now();
-    if (!this.read || this.leaving || !this.scene.isActive() || now - this.openedMs < SHELF_RULES.settleMs) return;
+    if (!this.read || this.leaving || this.atDoor || !this.scene.isActive() || now - this.openedMs < SHELF_RULES.settleMs) return;
     const { shelf, ask } = pressShelf(this.shelf, midi, now, this.pages.map((cards) => cards.length));
     this.shelf = shelf;
     this.lifted = liftedKey(shelf, now);
     if (ask.kind === 'open') { this.open(ask.card); return; }
+    if (ask.kind === 'wait') return;
     this.player.stop(midi);
     if (ask.kind === 'lift' && ask.card !== null) this.playBeginning(this.cards[ask.card]!);
     this.redraw();
