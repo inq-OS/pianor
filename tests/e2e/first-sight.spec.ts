@@ -93,9 +93,9 @@ test.describe('First sight (ft_1_49)', () => {
       if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-menu-${style}.png` });
       await clickButton(page, SCENE, await sceneButton(page, SCENE, label));
       await expect.poll(() => page.evaluate((key) => {
-        const v = window.__game.scene.getScene(key) as unknown as { passage: { chart: { swing?: boolean }; derivation: { style?: string } } };
-        return [v.passage.chart.swing, v.passage.derivation.style];
-      }, SCENE)).toEqual([true, style]);
+        const v = window.__game.scene.getScene(key) as unknown as { passage: { chart: { swing?: boolean }; meta: string } };
+        return [v.passage.chart.swing, (JSON.parse(v.passage.meta) as { tags: string[] }).tags];
+      }, SCENE)).toEqual([true, [style]]);
       if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-${style}.png` });
     }
     await playWithVirtualPiano(page, [60]);
