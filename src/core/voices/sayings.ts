@@ -17,6 +17,8 @@ const sayingsSchema = z
   .object({
     schemaVersion: z.literal(SAYINGS_SCHEMA_VERSION),
     id: z.string().min(1),
+    /** What each tune is called, by its id: the character tells it when asked (ft_1_82.AC13). */
+    titles: z.record(z.string().min(1), z.string().min(1)).optional(),
     /** Each line with the tune it is of, and which of its lines, the first 0. */
     lines: z.array(z.object({ tune: z.string().min(1), line: z.int().min(0), notes: z.array(lineNote).min(3) }).strict()).min(1),
   })

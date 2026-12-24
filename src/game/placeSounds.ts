@@ -71,6 +71,11 @@ export class PlaceSounds {
     };
   }
 
+  /** The tune of its own a character of the scene was heard playing just now (ft_1_82.AC13), by id; null when none was, or the music is off. */
+  tuneOf(character: string): string | null {
+    return this.options.musicVolume?.() ? this.options.music?.tuneOf(character) ?? null : null;
+  }
+
   /** A tug or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */
   setPlaying(on: boolean): void {
     if (this.playing === on) return;

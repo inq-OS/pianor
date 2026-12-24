@@ -578,18 +578,19 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await pairMine(page);
     const shown = await page.evaluate(() => window.__game.scene.getScene('teacherHome').shown);
     const player = 'e2e-piece';
-    type Book = { players: { id: string }[]; lists: { player: string; state: string; takeover?: boolean; errands: { picture?: string; snippet?: Record<string, unknown> }[] }[]; pieces?: { id: string; title: string; bars?: number; bpm?: number }[] };
+    type Book = { players: { id: string }[]; lists: { player: string; state: string; takeover?: boolean; errands: { picture?: string; snippet?: Record<string, unknown> }[] }[]; pieces?: { id: string; title: string; bars?: number; bpm?: number; first?: 0 }[] };
     // the pieces the game offers, each with its bars and its own tempo
     await expect.poll(() => page.evaluate(async () => {
       const read = await window.__game.registry.get('context').teacher.home.readBook();
       return read.ok ? ((read.book as Book).pieces ?? []).filter((p) => p.bars !== undefined && p.bpm !== undefined).length : 0;
     })).toBeGreaterThan(3);
+    // one with a pick-up, whose first bar the staff prints as 0
     const offered = await page.evaluate(async (player) => {
       const { teacher } = window.__game.registry.get('context');
       // the test server's file outlives a run: this player's lists of an earlier run go
       await teacher.home.change((book: Book) => ({ ok: true, book: { ...book, players: [...book.players.filter((p) => p.id !== player).slice(-8), { id: player, name: 'Pia' }], lists: book.lists.filter((l) => l.player !== player) } }));
       const read = await teacher.home.readBook();
-      return ((read.book as Book).pieces ?? []).find((p) => (p.bars ?? 0) >= 4 && p.bpm !== undefined)!;
+      return ((read.book as Book).pieces ?? []).find((p) => (p.bars ?? 0) >= 4 && p.bpm !== undefined && p.first === 0)!;
     }, player);
     const list = () => page.evaluate(async (player) => {
       const read = await window.__game.registry.get('context').teacher.home.readBook();
@@ -607,7 +608,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('searchbox').fill(offered.title.slice(0, 6));
     await parent.locator('.choices button', { hasText: offered.title }).first().click();
     // the whole piece at its own tempo to start; then bars 2 to 3, the right hand, the goal 5 faster and 4 runs
-    await expect(parent.getByText(`1-${offered.bars}  ♩${Math.max(20, offered.bpm! - 20)} → ♩${offered.bpm}  ✓×3`)).toBeVisible();
+    await expect(parent.getByText(`0-${offered.bars! - 1}  ♩${Math.max(20, offered.bpm! - 20)} → ♩${offered.bpm}  ✓×3`)).toBeVisible();
     await parent.locator('.bars button', { hasText: /^2$/ }).click();
     await parent.locator('.bars button', { hasText: /^3$/ }).click();
     await parent.getByRole('button', { name: 'Right' }).click();
@@ -631,7 +632,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
     await parent.getByRole('button', { name: 'Send' }).click();
     await expect.poll(list).toMatchObject({
       state: 'sent', takeover: true,
-      errands: [{ picture: 'snippet', snippet: { piece: offered.id, from: 2, to: 3, goalBpm: goal, startBpm: goal - 20, stepBpm: 5, goalLaps: 4, hand: 'right' } }],
+      errands: [{ picture: 'snippet', snippet: { piece: offered.id, from: 3, to: 4, goalBpm: goal, startBpm: goal - 20, stepBpm: 5, goalLaps: 4, hand: 'right' } }],
     });
     expectNoErrors(errors);
   });

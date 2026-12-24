@@ -3,7 +3,7 @@ id: "core_11"
 title: "The saved player as documents, each with its own version"
 scope: "Split the saved player into documents (the profile core, the practice log, the world, the curriculum), each with its own schemaVersion, migration chain and golden fixtures, read and written through the KeyValueStore seam; one document can change without migrating the others"
 effort: "medium"
-status: "built: the four documents, the one-time move and the golden tests; not yet tried in a real install"
+status: "built: the documents, the one-time move and the golden tests; not yet tried in a real install"
 completeness: 90
 depends_on: ["ft_0_10"]
 ---
@@ -14,7 +14,7 @@ A player is a set of documents, each with its own version. A futureproofing seam
 ## Rules
 
 - **A finished bar is saved alone.** While a piece is played, a bar goes into a small part beside the practice log (`pianor/v1/player/<id>/practiceLogPart/<stamp>/<n>`, itself a practice log document of at most 64 bars), and neither the log nor the profile is written; the profile goes along when a change of it is not saved yet (its save failed). The stamp at the head of the log's text says which parts are its own, so a write cut short anywhere loses no bar and counts none twice. Reading joins them; when the player is opened with more than 512 bars in parts, the log is written whole and its parts removed. Exports hold one log, as before. A build from before the parts does not see them: when it has written the log since, this one copies the parts aside (they may be of another log) and goes on with the log it finds.
-- `src/core/save/documents.ts` holds four documents (`profileDocument(config)`, `practiceLogDocument`, `worldDocument`, `curriculumDocument`), each at version 1 with no steps yet; `readDocument` never throws.
+- `src/core/save/documents.ts` holds the player's documents (`profileDocument(config)`, `practiceLogDocument`, `worldDocument`, `curriculumDocument`, `knowledgeDocument`) and the install's `studioDocument`, each with its own version and steps; `readDocument` never throws.
 - The repository (`src/core/progression/repository.ts`) stores `pianor/v1/player/<id>/<document>`. `save` writes the profile, and the practice log when it changed since it was last read or written (a year of practice is some 13 MB; an answer or a setting changes none of it). Beside the log stands a random stamp, set anew before each write of it: a window skips the log only while the stamp it knows is still there, so a log another window replaced or removed is written again; `saveDocument` and `loadDocument` the world and the curriculum alone.
 - The first load of a player with only the old record (`pianor/v1/profile/<id>`) migrates it as before and writes all four documents; the record stays untouched; deleting a player removes both.
 - Export is version 2 (`documents`, each with its version); version 1 exports still import.

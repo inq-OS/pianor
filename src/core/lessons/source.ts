@@ -6,7 +6,7 @@
  * as before. Variants, resolution by the conditions and the short form come with slice 2. Pure: no DOM, no engine.
  */
 import { z } from 'zod';
-import type { Lesson } from './lesson';
+import type { Lesson, LessonItems } from './lesson';
 import { encompassesSchema, itemsSchema, keyboardSchema, keySchema, lessonSchema, lettersSchema, markSchema, PITFALL_REASONS, staffWriting } from './parts';
 
 /** Rule 7: the six steps of ft_1_39 and the three core_17 adds. */
@@ -139,14 +139,19 @@ export function lessonFromSource(source: LessonSource): Format1 {
     ...(source.encompasses === undefined ? {} : { encompasses: source.encompasses }),
     show: { ...(showLine === undefined ? {} : { line: showLine }), ...staff(show) },
     pitfall: { line: needLine(source.id, 'pitfall', line(pitfall)), ...staff(pitfall), reason: pitfall.need('task').reason ?? fail(`lesson ${source.id}: the pitfall's task has no reason`) },
-    try: { line: needLine(source.id, 'try', line(tried)), items: tried.need('task').items ?? fail(`lesson ${source.id}: the try step's task has no items`) },
+    try: asks(source.id, 'try', line(tried), tried.need('task').items),
     playAlong: { line: needLine(source.id, 'playAlong', line(along)), ...staff(along) },
     check: {
-      line: needLine(source.id, 'check', line(check)),
-      items: check.need('task').items ?? fail(`lesson ${source.id}: the check step's task has no items`),
+      ...asks(source.id, 'check', line(check), check.need('task').items),
       count: check.need('task').count ?? fail(`lesson ${source.id}: the check step's task has no count`),
     },
   };
+}
+
+/** A step that asks items: notes to read may stand with no line (the staff icon says it), any other item needs its mark. */
+function asks(id: string, kind: 'try' | 'check', line: string | undefined, items: LessonItems | undefined): { line?: string; items: LessonItems } {
+  if (!items) return fail(`lesson ${id}: the ${kind} step's task has no items`);
+  return items.kind === 'read' && line === undefined ? { items } : { line: needLine(id, kind, line), items };
 }
 
 function needLine(id: string, kind: StepKind, line: string | undefined): string {
