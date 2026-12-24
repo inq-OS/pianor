@@ -36,15 +36,17 @@ test('ft_Y_20.AC9 a power user sends a character away and brings another, who is
   await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', traveller: 'free' });
   const saved = () => page.evaluate(async () => { const { profiles } = window.__game.registry.get('context'); return JSON.stringify([await profiles.worldOf(profiles.profile.id), await profiles.curriculumOf(profiles.profile.id)]); });
   const before = await saved();
+  // whoever else the day brought is heard throughout
+  const others = Object.entries(await states(page)).filter(([id, state]) => state === 'here' && !['fisherman', 'puuvaim', 'traveller'].includes(id)).map(([id]) => id);
   await press(page, 'knoll', WHO);
   await shot(page, 'cast-open');
   await press(page, 'knoll', 'Traveler');
   await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'here', traveller: 'here' });
-  await expect.poll(() => heard(page)).toEqual(['fisherman', 'puuvaim', 'traveller']);
+  await expect.poll(() => heard(page)).toEqual([...others, 'fisherman', 'puuvaim', 'traveller'].sort());
   await shot(page, 'cast-all');
   await press(page, 'knoll', 'Oak spirit');
   await expect.poll(() => states(page)).toMatchObject({ fisherman: 'here', puuvaim: 'free', traveller: 'here' });
-  expect(await heard(page)).toEqual(['fisherman', 'traveller']);
+  expect(await heard(page)).toEqual([...others, 'fisherman', 'traveller'].sort());
   await shot(page, 'cast-changed');
   expect(await saved()).toBe(before);
   // the one brought here asks for nothing: it says what it waits for (ft_1_25.AC10), then that it passes by
