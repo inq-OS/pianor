@@ -24,7 +24,7 @@ export const HALVES_STEPS: readonly HalvesStep[] = [
 ];
 
 /** `AX-3 provisional:` bars of a coin, the coins that hold a half (of 8) and that make the tune whole (of 12), the first pace, how strongly the other plays. */
-export const HALVES_RULES = { coinBars: 2, holds: 5, toMoveOn: 8, pace: 60, velocity: { with: 56, other: 74 } } as const;
+export const HALVES_RULES = { coinBars: 2, holds: 5, toMoveOn: 8, pace: 60, loud: { with: 56, other: 74 } } as const;
 const BARS = 8, OCTAVE = 7;
 
 /** The names of its two kinds of round in the round log (core_24 rule 6). */
@@ -54,7 +54,7 @@ export function restsOf(notes: readonly PageNote[], bars: number): { tick: numbe
   return rests;
 }
 
-const NOBODY = { others: [], whoSounds: () => null, velocity: 0 } as const;
+const NOBODY = { others: [], whoSounds: () => null, loud: 0 } as const;
 
 /** The first half, with the character who knows it: twice through from its own page, the character with the student an octave lower, then the student alone. */
 export function firstHalfGame(tune: TurnTune, step: HalvesStep): TurnGame {
@@ -62,7 +62,7 @@ export function firstHalfGame(tune: TurnTune, step: HalvesStep): TurnGame {
   const page = { page: 'half', notes, bars: BARS, rests: restsOf(notes, BARS).map((rest) => ({ ...rest, part: 0 })), part: 0, whose: () => null } as const;
   return {
     kind: FIRST_HALF, step: step.id, coinBars: HALVES_RULES.coinBars, toMoveOn: HALVES_RULES.holds, pace: HALVES_RULES.pace, guided: true, whole: true, ember: false, lead: 'beat',
-    rounds: [{ ...page, others: soundOf(notes, OCTAVE), whoSounds: () => 0, velocity: HALVES_RULES.velocity.with }, { ...page, ...NOBODY }],
+    rounds: [{ ...page, others: soundOf(notes, OCTAVE), whoSounds: () => 0, loud: HALVES_RULES.loud.with }, { ...page, ...NOBODY }],
   };
 }
 
@@ -73,11 +73,11 @@ export function twoHalvesGame(tune: TurnTune, step: HalvesStep): TurnGame {
   const rests = step.whole ? [] : [0, 1].flatMap((part) => restsOf(notes.filter((_, i) => halves[i] === part), BARS).map((rest) => ({ ...rest, part })));
   const part = (mine: 0 | 1): TurnRound => ({
     page: 'tune', notes, bars: BARS, rests, part: mine, whose: (i) => (halves[i] === mine ? null : 0),
-    others: soundOf(notes.filter((_, i) => halves[i] !== mine)), whoSounds: () => 0, velocity: HALVES_RULES.velocity.other,
+    others: soundOf(notes.filter((_, i) => halves[i] !== mine)), whoSounds: () => 0, loud: HALVES_RULES.loud.other,
   });
   return {
     kind: TWO_HALVES, step: step.id, coinBars: HALVES_RULES.coinBars, toMoveOn: HALVES_RULES.toMoveOn, pace: HALVES_RULES.pace, guided: true, whole: step.whole, ember: false, lead: 'beat',
-    rounds: [part(0), part(1), { page: 'tune', notes, bars: BARS, rests, whose: () => null, others: soundOf(notes, OCTAVE), whoSounds: () => 0, velocity: HALVES_RULES.velocity.with }],
+    rounds: [part(0), part(1), { page: 'tune', notes, bars: BARS, rests, whose: () => null, others: soundOf(notes, OCTAVE), whoSounds: () => 0, loud: HALVES_RULES.loud.with }],
   };
 }
 

@@ -28,7 +28,7 @@ export const EMBER_STEPS: readonly EmberStep[] = [
  * turns together at the end, the coins of all of them that move on, the first pace, the glow at
  * first, at most and at least, how strongly the others play in their own bars and under the student at the end.
  */
-export const EMBER_RULES = { rounds: 6, together: 3, toMoveOn: 5, pace: 60, glow: { first: 2, most: 5, least: 1 }, velocity: { alone: 74, together: 56 } } as const;
+export const EMBER_RULES = { rounds: 6, together: 3, toMoveOn: 5, pace: 60, glow: { first: 2, most: 5, least: 1 }, loud: { alone: 74, together: 56 } } as const;
 
 /** The name of its rounds in the round log (core_24 rule 6). */
 export const EMBER = 'pass-the-ember';
@@ -55,7 +55,7 @@ export const whoPlays = (bar: number, round: number, characters: number): number
 export function emberGame(tune: RoundTune, step: EmberStep, characters: number): TurnGame {
   const page = pageNotes(tune);
   const rounds = Array.from({ length: EMBER_RULES.rounds }, (_, round): TurnRound => ({
-    page: 'tune', notes: page, bars: EMBER_BARS, velocity: EMBER_RULES.velocity.alone,
+    page: 'tune', notes: page, bars: EMBER_BARS, loud: EMBER_RULES.loud.alone,
     whose: (note) => (isStudents(page[note]!.bar, round) ? null : whoPlays(page[note]!.bar, round, characters)),
     others: soundOf(page.filter((n) => !isStudents(n.bar, round))),
     whoSounds: (bar) => (isStudents(bar, round) ? null : whoPlays(bar, round, characters)),
@@ -63,7 +63,7 @@ export function emberGame(tune: RoundTune, step: EmberStep, characters: number):
   const from = (EMBER_BARS - 1) * TURN_BAR, last = page.filter((n) => n.tick >= from);
   const end = Array.from({ length: EMBER_RULES.together }, (_, k) => last.map((n) => ({ ...n, tick: n.tick - from + k * TURN_BAR, bar: k }))).flat();
   rounds.push({
-    page: 'end', notes: end, bars: EMBER_RULES.together, velocity: EMBER_RULES.velocity.together, whose: () => null, others: soundOf(end, OCTAVE),
+    page: 'end', notes: end, bars: EMBER_RULES.together, loud: EMBER_RULES.loud.together, whose: () => null, others: soundOf(end, OCTAVE),
     whoSounds: (bar) => whoPlays(bar, EMBER_RULES.rounds, characters),
   });
   return { kind: EMBER, step: step.id, rounds, coinBars: EMBER_BARS, toMoveOn: EMBER_RULES.toMoveOn, pace: EMBER_RULES.pace, guided: step.ember, whole: step.page === 'whole', ember: step.ember, lead: 'bar' };

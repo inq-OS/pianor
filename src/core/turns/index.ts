@@ -32,7 +32,7 @@ export interface TurnRound {
   readonly others: readonly BoatNote[];
   whoSounds(bar: number): number | null;
   /** How strongly they play. */
-  readonly velocity: number;
+  readonly loud: number;
 }
 
 export interface TurnGame {

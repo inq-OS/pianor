@@ -168,7 +168,7 @@ export class TurnsView extends SheetGame {
     const { again, devices: { clock } } = this.input;
     let last = again ? clock.nowMs() : -Infinity;
     this.stopKeys = this.keyboard.onNote((event) => {
-      if (event.kind !== 'on' || event.velocity === 0 || this.held || this.done) return;
+      if (!(event.kind === 'on' && event.velocity > 0) || this.held || this.done) return;
       const quiet = clock.nowMs() - last >= QUIET_MS;
       last = again ? clock.nowMs() : last;
       if (quiet) this.begin(0);
@@ -262,10 +262,10 @@ export class TurnsView extends SheetGame {
   }
 
   private sound(turn: Turn, now: number): void {
-    const { piano } = this.input.devices, { velocity } = this.input.game.rounds[turn.round]!;
+    const { piano } = this.input.devices, { loud } = this.input.game.rounds[turn.round]!;
     for (const sound of turn.voice.upTo(turn.transport.tickAt(now + AHEAD_MS)!, null)) {
       const atMs = Math.max(now, turn.transport.timeOfTick(sound.tick)!);
-      if (sound.kind === 'on') piano.noteOn(sound.midi, velocity, atMs);
+      if (sound.kind === 'on') piano.noteOn(sound.midi, loud, atMs);
       else piano.noteOff(sound.midi, atMs);
     }
   }
