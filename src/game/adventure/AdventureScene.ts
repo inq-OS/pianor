@@ -1839,6 +1839,12 @@ export class AdventureScene extends PixelScene {
     return teachablePieces(CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined, offer);
   }
 
+  /** The tug `def` plays now, on a level whose piece its talk may teach (the teacher's pick in its place). */
+  private tugOf(def: CharacterDef, asked: 1 | 2 | 3, world: WorldState | null): ReturnType<typeof characterTug> {
+    const own = (CHARACTERS.get(def.id) ?? def).phrases, teachable = this.teachable(def);
+    return characterTug(def, asked, world, contextOf(this).pieces, (level) => teachable.includes(own[level]?.[0] ?? ''));
+  }
+
   /** The tune `def` teaches when asked for one now (ft_1_22.AC19), the teacher's pick in its place (ft_1_37.AC4); null when it has none. */
   private tuneToTeach(def: CharacterDef, world: WorldState): PieceId | null {
     const { profiles, pieces, flags } = contextOf(this);
@@ -1847,7 +1853,7 @@ export class AdventureScene extends PixelScene {
       const chart = pieces.find(piece)?.chart;
       return chart !== undefined && pieceLearned(chart, profiles.learnProgressOf(piece), profiles.learnSettings);
     };
-    const tug = characterTug(CHARACTERS.get(def.id) ?? def, 1, world, pieces)?.chart.id;
+    const tug = this.tugOf(def, 1, world)?.chart.id;
     const tune = nextTune(this.teachable(def), {
       knows: (piece) => taught.includes(piece) || learned(piece),
       playedOn: (piece) => lastPlayDay(profiles.profile.practice, piece, pieces.find(piece)?.chart.bars.length ?? 0, (iso) => dayString(new Date(iso))),
@@ -2254,7 +2260,7 @@ export class AdventureScene extends PixelScene {
   private openTug(def: CharacterDef, head: { x: number; y: number }, outcome: Extract<Outcome, { tug: 1 | 2 | 3 }>): boolean {
     const context = contextOf(this);
     // a won level opens the next one (AC6)
-    const tug = characterTug(def, outcome.tug, this.world, context.pieces);
+    const tug = this.tugOf(def, outcome.tug, this.world);
     if (!tug || !this.talkLayer) return false;
     const { chart, level } = tug;
     // the player who played it keeps it, even if another is chosen while it is saved
