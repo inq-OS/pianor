@@ -91,7 +91,7 @@ describe('the two hands (ft_1_88.AC7)', () => {
     expect(game.rounds[2]!.others).toEqual([]);
     for (const round of game.rounds) expect(round.rests!.every((rest) => restShown(rest, round))).toBe(true);
     for (const track of ['RH', 'LH']) {
-      const filled = [...page.notes, ...page.rests!].filter((n) => n.track === track).reduce((sum, n) => sum + n.dur, 0);
+      const filled = [...page.notes, ...page.rests].filter((n) => n.track === track).reduce((sum, n) => sum + n.dur, 0);
       expect(filled).toBe(8 * TURN_BAR);
     }
     expect(() => layoutStaff(page, { viewport: { width: 1800, height: 700 }, staffSpace: 20 })).not.toThrow();
