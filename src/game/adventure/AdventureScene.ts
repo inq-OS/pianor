@@ -21,7 +21,7 @@ import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { C, PALETTE } from '../ui/pixel/palette';
 import { ICONS, NOTE } from '../ui/pixel/iconArt';
-import { PixelImage, PixelText, type PixelButton, type RgbaArt } from '../ui/pixel/PixelObjects';
+import { PixelImage, PixelText, type PixelButton, type PixelButtonOptions, type RgbaArt } from '../ui/pixel/PixelObjects';
 import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '../ui/pixel/swimMotion';
 import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
@@ -195,6 +195,10 @@ export class AdventureScene extends PixelScene {
     // other scenes are open to a student, so its characters may stand elsewhere
     void this.readCast(this.talkVisit);
   };
+  /** Nothing is chosen with the keys while the view glides, as nothing shows to be pressed. */
+  protected override focusables(): PixelButton[] {
+    return this.glidingUp === null ? super.focusables() : [];
+  }
   protected override asStudentWaits(): boolean {
     return !this.free || this.menuOpen;
   }
@@ -238,6 +242,7 @@ export class AdventureScene extends PixelScene {
   private overWays = new Set<string>();
   /** True for the first moments of a visit: every way's arrow shows once, so a child sees where the paths go without hovering. */
   private hintingWays = false;
+  private hintTimer: Phaser.Time.TimerEvent | null = null;
   /** The figures of the characters in the scene, by id: which of their states shows (they talk while their line shows). */
   private readonly figures = new Map<string, (state: ActorState) => void>();
   /** The head each character's lines are said over, by id, while it stands here (`talkTo`). */
@@ -380,6 +385,7 @@ export class AdventureScene extends PixelScene {
     this.look = null;
     this.deep = false;
     this.glidingUp = null;
+    this.hintTimer = null;
     this.flocks = {};
     this.panning = false;
     this.talk = null;
@@ -453,11 +459,7 @@ export class AdventureScene extends PixelScene {
     });
     // the ways' arrows show for a moment as the visit opens (ft_1_24.AC9; AX-3 provisional: EXIT_HINT_MS)
     this.overWays.clear();
-    this.hintingWays = true;
-    this.time.delayedCall(EXIT_HINT_MS, () => {
-      this.hintingWays = false;
-      this.showArrows();
-    });
+    this.hintWays();
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]));
@@ -555,11 +557,25 @@ export class AdventureScene extends PixelScene {
     this.evening?.update();
   }
 
+  /** Shows every way's arrow for a moment: as the visit opens, and as a gliding view lands where the ways are others. */
+  private hintWays(): void {
+    this.hintTimer?.remove();
+    this.hintingWays = true;
+    this.hintTimer = this.time.delayedCall(EXIT_HINT_MS, () => {
+      this.hintTimer = null;
+      this.hintingWays = false;
+      this.showArrows();
+    });
+  }
+
   protected override clear(): void {
     // what is drawn anew has no pan under way
     this.panning = false;
-    this.deep = this.glidingUp ?? this.deep;
-    this.glidingUp = null;
+    if (this.glidingUp !== null) {
+      this.deep = this.glidingUp;
+      this.glidingUp = null;
+      if (this.sys.isActive()) this.hintWays();
+    }
     this.tall = null;
     this.exitArrows.clear();
     this.figures.clear();
@@ -813,10 +829,13 @@ export class AdventureScene extends PixelScene {
     this.coverBeyond(at);
     if (strip.h > 0) this.root.add(new PixelImage(this, strip.x, strip.y, stripArt(strip.w, strip.h)));
     const under = root.list.length;
-    if (this.deep) this.way('look-down', at, 'down', t('scene.lookDown'), () => this.glide(false));
+    if (this.deep) this.way('look-down', at, 'down', t('scene.lookDown'), () => this.glide(false), {
+      // the press area is the whole picture, so its name stands over the arrow and not over the picture
+      tooltipAt: (size) => ({ x: Math.round(at.x + (at.w - size.w) / 2), y: at.y + at.h - EXIT_ARROWS.down.height - 3 * EXIT_ARROW_MARGIN - size.h, ...size }),
+    });
     else {
       const placed = (box: Rect): Rect => ({ ...box, x: at.x + box.x, y: at.y + box.y });
-      if (!this.visiting) this.way('look-up', placed(tower.wall), 'up', t('scene.lookUp'), () => this.glide(true), placed(tower.arrow));
+      if (!this.visiting) this.way('look-up', placed(tower.wall), 'up', t('scene.lookUp'), () => this.glide(true), { arrowIn: placed(tower.arrow) });
       this.spots(first);
     }
     this.lookLine(first, at);
@@ -838,6 +857,7 @@ export class AdventureScene extends PixelScene {
     const { tower } = this.life, { tall } = this;
     if (!tower || !tall || this.panning || this.deep === up || this.overScene.length > 0) return;
     this.glidingUp = up;
+    this.overWays.clear();
     // what was being said of a thing down here ends as the view leaves it
     this.lookTimer?.remove();
     this.lookTimer = this.looking = null;
@@ -880,19 +900,19 @@ export class AdventureScene extends PixelScene {
     for (const exit of this.ways()) this.way(exit.id, boxOf(exit.area), exit.arrow, lineText(exit.name), () => this.leaveBy(exit.id));
   }
 
-  /** A way on from here with its arrow, by exit id or `look-up` and `look-down`; the arrow stands in `arrowIn`. */
-  private way(id: string, box: Rect, to: ExitWay, label: string, onClick: () => void, arrowIn: Rect = box): void {
+  /** A way on from here with its arrow, by exit id or `look-up` and `look-down`; the arrow stands in `arrowIn`, the box itself when not given. */
+  private way(id: string, box: Rect, to: ExitWay, label: string, onClick: () => void, { arrowIn = box, ...options }: { arrowIn?: Rect } & Pick<PixelButtonOptions, 'tooltipAt'> = {}): void {
     const art = EXIT_ARROWS[to];
-    this.leadsOn(id, box, label, art, exitArrowAt(arrowIn, to, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN), onClick);
+    this.leadsOn(id, box, label, art, exitArrowAt(arrowIn, to, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN), onClick, options);
   }
 
   /** A place that leads on: its sign shows as the visit opens, under the pointer, and always on a touch screen. */
-  private leadsOn(id: string, box: Rect, label: string, art: Bitmap, at: { x: number; y: number }, onClick: () => void): void {
+  private leadsOn(id: string, box: Rect, label: string, art: Bitmap, at: { x: number; y: number }, onClick: () => void, options: Pick<PixelButtonOptions, 'tooltipAt'> = {}): void {
     const sign = new PixelImage(this, Math.round(at.x), Math.round(at.y), art).setName(`exitArrow-${id}`).setVisible(this.arrowsAlways());
     this.root.add(sign);
     this.exitArrows.set(id, sign);
     this.button({
-      ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick,
+      ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick, ...options,
       onHover: (over) => {
         if (over) this.overWays.add(id);
         else this.overWays.delete(id);
@@ -968,7 +988,7 @@ export class AdventureScene extends PixelScene {
   /** Look at hotspot `id` (ft_1_24.AC4): its line shows for its reading time; a second look ends the first. */
   lookAt(id: string): boolean {
     const spot = this.looks.find((h) => h.id === id);
-    if (!spot || this.overScene.length > 0 || this.scripted) return false;
+    if (!spot || this.overScene.length > 0 || this.scripted || this.panning) return false;
     this.lookTimer?.remove();
     this.looking = this.looking === id ? null : id;
     // the line runs out without drawing the scene again, so an open backpack or bubble stays open
@@ -985,7 +1005,7 @@ export class AdventureScene extends PixelScene {
   /** Leave by exit `id` (ft_1_24.AC1, AC9): to its scene, or `map` and `room`, the two places every scene leads to; never by a way not shown. */
   leaveBy(id: string): boolean {
     const exit = this.ways().find((e) => e.id === id);
-    if (!exit || this.overScene.length > 0 || this.scripted) return false;
+    if (!exit || this.overScene.length > 0 || this.scripted || this.panning) return false;
     if (exit.to === 'map') startScene(this, 'keriMap');
     else if (exit.to === 'room') startScene(this, 'profile');
     else if (isAdventureScene(exit.to)) startScene(this, exit.to);

@@ -36,10 +36,14 @@ test('ft_1_19.AC15 from the plaza the student comes to the foot of the lighthous
   await expect.poll(async () => sceneButton(page, 'lighthouse-foot', 'Look up'), { timeout: 30_000 }).toBeGreaterThanOrEqual(0);
   expect(await footOf(page, 'lighthouse-foot')).toEqual({ up: false, gliding: false, y: 0 });
   await lookUp(page, 'lighthouse-foot');
+  // nothing is pressed while it glides, by the keys either
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
   // on its way the view lies between the foot and the top
   await expect.poll(async () => (await footOf(page, 'lighthouse-foot')).y).toBeGreaterThan(20);
   await expect.poll(async () => footOf(page, 'lighthouse-foot'), { timeout: 15_000 }).toEqual({ up: true, gliding: false, y: 0 });
-  // up there the ways round the tower are out of sight
+  // up there the way back down shows its arrow for a moment, and the ways round the tower are out of sight
+  expect(await page.evaluate(() => (window.__game.scene.getScene('lighthouse-foot') as unknown as { shownArrows: string[] }).shownArrows)).toEqual(['look-down']);
   expect(await sceneButton(page, 'lighthouse-foot', 'Round the lighthouse')).toBe(-1);
   await press(page, 'lighthouse-foot', 'Look back down');
   await expect.poll(async () => footOf(page, 'lighthouse-foot'), { timeout: 15_000 }).toEqual({ up: false, gliding: false, y: 0 });

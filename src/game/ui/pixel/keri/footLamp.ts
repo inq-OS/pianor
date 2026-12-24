@@ -60,8 +60,8 @@ export function lampLight(out: Uint8Array, stage: Stage, phase: SkyPhase): void 
       else if (night && near) out[i] = R.glow[0]!;
       else if (near || far < reach || beam > 0) out[i] = lifted(out[i]!, Math.max(near ? 5 : far < reach ? 2 : 0, Math.round(9 * beam + 4 * streak)));
     } else if ((part === PART.soffit || part === PART.eave) && stage.n[i * 3 + 1]! < -0.5) out[i] = of(R.ember.slice(1, 4), clamp01(1.1 - far / 46));
-    // the rail's far bars and the gallery's inner edge look the lamp in the face
-    else if (made === MADE.rail && far < 72 && Math.abs(dx) > 40 && stage.n[i * 3]! * dx + stage.n[i * 3 + 1]! * dy < 0) out[i] = R.ember[far < 54 ? 2 : 1]!;
+    // the upper rail's far bars and the gallery's inner edge look the lamp in the face; on the lower rail only crumbs of it would show, which read as rust
+    else if (made === MADE.rail && dy < 36 && far < 72 && Math.abs(dx) > 40 && stage.n[i * 3]! * dx + stage.n[i * 3 + 1]! * dy < 0) out[i] = R.ember[far < 54 ? 2 : 1]!;
     else if (part === PART.floor && stage.n[i * 3 + 1]! > 0.5 && far < 110) out[i] = R.ember[1]!;
   }
 }
