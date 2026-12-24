@@ -167,7 +167,7 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 | 3 | Built. Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
 | 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist, the Tartu student, the birdwatcher, the fiddler and the lamp technician can be won | large |
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
-| 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts, the fair on the plaza as the day the whole band plays | large |
+| 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts; the whole band on the plaza on Saturdays is built ([ft_1_82](ft_1_82-characters-hum.md) rule 19), the student's own part there is not | large |
 
 - TODO(R4): a look at the staff before the count-in of a round under a musician's tune (the chords of a dance, a second voice); now it begins at once.
 - TODO(R4): show on the practice screen who of the band plays in this round, by the musicians' small signs beside ↻2/3.

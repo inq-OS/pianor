@@ -3,8 +3,8 @@ id: "ft_1_62"
 title: "The piece map: the piece in hand and its gates"
 scope: "The student's piece in hand lies as a flat strip at the foot of the warden's room with its title and a packed roadmap of gates, one per built Learn layer; the lit next gate starts its layer for the piece in one press, any other press pulls the piece's map out over the room: the gates with their state, medal and own numbers, each stage showing its prize, and a swap to another piece. Nothing is locked; the map is a torn paper laid flat as on a table, tucked at the room's lower left and swung open across the room's lower part"
 effort: "large"
-status: "slices 0 to 3 built as a trial: the rules, the gates from data, the pulled-out map, the strip in the room with the piece in hand kept per player; the paper tucked and pulled out painted, flat as on a table, with its pull-out; the map's stages inked as a strategic map with the player's totem, the tucked map its sheet swung down at the lower left, drawn more lightly; slice 4 (Pulse, ft_1_64) playable from its gate, its stage the beacon; the later layers open"
-completeness: 40
+status: "slices 0 to 6 built: the rules, the gates from data, the piece in hand kept per player; the map tucked in the room and swung open, painted flat as on a table, with the stages, the totem and the legend; Pulse, Tempo, Performance and the side quests playable from their gates; the prizes on the book's cards; the map read only for the teacher and a power user; the days practised on it; open: the trinkets on the paper, a few plain first shapes to paint, the road painted on the map (ft_1_45), the planning room"
+completeness: 85
 depends_on: ["ft_1_32", "ft_1_18"]
 ---
 # ft_1_62: The piece map: the piece in hand and its gates
@@ -26,6 +26,9 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 7. **Into a layer and back.** A gate pressed on the map opens its layer for the piece; Back, or the piece learned (after the clef lands in the book), returns to the map. The lit gate pressed on the strip returns to the room the same way.
 8. **Swap.** The swap control opens the piece book titled for the piece in hand; the piece picked becomes the piece in hand and the map comes back with it. The old piece keeps everything it won.
 
+9. **Read only, for the grown-ups.** The teacher's piece page has Map beside Learning: that player's map of the piece, from their save, with their name over it. A power user's errand manager has the players' maps: a row of names over the map, each player with the piece they have in hand, else the one they are learning, or a line that they have none. It is the same sheet with the same stages, numbers and pins, on the desk of the grown-ups' screens; nothing on it is pressed, no legend, and nothing is saved; the compass rose stands in the legend's corner. Back returns to the page it came from, with what was changed there and not yet saved (`PieceMapReadScene`, as ft_1_32 rule 10).
+10. **The days on the piece.** At the map's lower right a small inked calendar leaf with a number: on how many of the player's own days the piece was practised, read from the practice log (`practiceDays` in `src/core/progression/practiceDays.ts`; the days whose bars the log's cap drops are kept as days, `droppedDays`), none of the auto-player's; nothing before the first. It only grows, never says a day was missed, and pays nothing (AX-2). `AX-3 provisional:` this one number, and at the lower right, since the lowest stage and its numbers fill the lower left the maintainer sketched for it.
+
 ## Slices
 
 | Slice | What | Effort |
@@ -34,12 +37,12 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 | 1 | Core: the layers as data, the gates of a piece from its progress, the piece in hand; tests first (built) | small |
 | 2 | The map screen: gates from data, a gate opens its layer, Back returns to the map, the swap (built) | medium |
 | 3 | The strip at the room's foot: the piece in hand kept per player, the packed roadmap, the lit gate, the pull-out (built, a trial) | medium |
-| 4 | Layer 2 Pulse, its gate and prize: its own feature, [ft_1_64](ft_1_64-learn-pulse.md) (d369) | large |
-| 5 | The prize row on the piece book's cards; the same map read only for the teacher and a superuser (as ft_1_32 rule 10) | small |
+| 4 | Layer 2 Pulse, its gate and prize: its own feature, [ft_1_64](ft_1_64-learn-pulse.md) (d369) (built) | large |
+| 5 | The prize row on the piece book's cards (built); the same map read only for the teacher and a superuser (built, rule 9) | small |
 | 6+ | The Tempo stage ([ft_1_35](ft_1_35-autotrainer.md)), the Performance stage ([ft_1_67](ft_1_67-learn-performance.md)), the side quests ([ft_1_68](ft_1_68-learn-side-quests.md)) | medium to large each |
 | P0 | The painter paints the strip as the map tucked at the room's lower left, and the full map swung out over the room's lower part, flat as on a table (built: the paper, the swing, the stages and the totem on the map, the tucked map's stages) | large (art) |
 
-- TODO(R2): the pulled-out map's stats and trinkets (the maintainer's sketch: stats at the lower left, trinkets at the lower right of the paper).
+- TODO(painter, R2): the map's trinkets (the maintainer's sketch: at the lower right of the paper): a small painted object lying on the paper for each side quest won on the piece, such as a spyglass for First sight and a feather for Touch; until painted the quest's gold seal alone shows it won. The days' leaf (rule 10) stands there too, so they share the room.
 - The map holds the student's road too (d329, ft_1_45, built plain): with a road that has a next step the strip pulls out the road screen (also the empty sheet of a student with a road and no piece in hand, which otherwise opens Kiur's Learn book), where a piece opens this piece map; with every step done it opens this map, whose legend opens the road (core_26 rule 12) (the road painted on the sheet itself: ft_1_45).
 - TODO(painter, R2): the map's plain first shapes painted: the metronome mark and the final barline (`paint/mapStages.ts`), the pushpin of a stage with counted mistakes (`paint/pushpin.ts`) and the side quests' eye, portato, fox and empty box seals (`ui/sharp/pieceMapShapes.ts`, inked). `AX-3 provisional:` a layer with no prize drawn shows a round seal, so the Home quest (ft_1_68) needs its own when it is built.
 - TODO(R2): the planning room picture that holds every school piece as its own map, after the maintainer confirms it and names its place in the warden's house (KERI-TODO).
@@ -60,3 +63,5 @@ AX-0: every gate is a way to read and play the piece more. AX-1: the suggested g
 - **ft_1_62.AC10** Opening and closing the map changes nothing in the room behind it: what stands there and each moving thing's look at a moment are the same in both, and they move on under the map and under a choice that opens over either.
 - **ft_1_62.AC11** Back swings the map shut to where it lies tucked and then opens the room, at once with reduced motion; the room shows its strip as the map showed it last while it reads the piece in hand anew.
 - **ft_1_62.AC12** Under every stage of the map its name, its bars and one number more end on the screen, also with the settings bar shown, and a prize on a high stage ends under the title's line.
+- **ft_1_62.AC13** The teacher's piece page and a power user's errand manager open a player's piece map read only, from that player's save: the same stages and numbers, nothing on it to press, nothing saved; Back returns to the page as it was left.
+- **ft_1_62.AC14** The map shows on how many days the piece was practised, each day once, also those whose bars the log has dropped; nothing before the first; on the screen and clear of the stages, the side quests and the legend, for the student and on the map read only.

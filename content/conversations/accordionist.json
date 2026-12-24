@@ -556,8 +556,8 @@
           }
         },
         {
-          "text": "talk.accordionist.askLater",
-          "next": "bye"
+          "text": "talk.accordionist.askRound",
+          "next": "round"
         }
       ]
     },
@@ -571,17 +571,7 @@
         },
         {
           "text": "talk.accordionist.askPlay",
-          "next": "games",
-          "when": {
-            "any": [
-              {
-                "taught": "accordionist-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
-          }
+          "next": "games"
         },
         {
           "text": "talk.accordionist.askLater",
@@ -596,15 +586,44 @@
       "choices": [
         {
           "text": "talk.accordionist.askTug",
-          "next": "exchange"
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "accordionist-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
+        },
+        {
+          "text": "talk.accordionist.askRound",
+          "next": "round"
         },
         {
           "text": "talk.accordionist.askTrade",
-          "next": "trade"
-        },
+          "next": "trade",
+          "when": {
+            "any": [
+              {
+                "taught": "accordionist-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "round": {
+      "speaker": "character",
+      "line": "talk.accordionist.round",
+      "effects": [
         {
-          "text": "talk.accordionist.askLater",
-          "next": "bye"
+          "boatRound": "sung"
         }
       ]
     },

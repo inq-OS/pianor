@@ -35,6 +35,10 @@ const JUST_HEARD_S = 20;
 const ANSWER_S = 60;
 /** Seconds between the moment the band's musicians begin and their first note. */
 const TOGETHER_LEAD_S = 0.3;
+/** Seconds between two tunes they play in a row. */
+const ROW_REST_S = 3;
+/** So long at most their first tune waits for an instrument that is still being fetched, before a quiet one begins instead. */
+const FETCH_WAIT_S = 8;
 /** Left for a piece, its key is led into within this many seconds or not at all; the tune before is gone after so many, and the first chord begins a little sooner. */
 const LEFT_JUST_NOW_S = 1.5;
 const GIVES_WAY_S = 0.6;
@@ -190,9 +194,11 @@ export class MusicPlayer implements MusicSound {
   /** When the last screen with music was left, and what played there; and the two chords that lead into a piece. */
   private left: { readonly at: number; readonly voice: TuneVoice | TogetherVoice | null } | null = null;
   private lead: { readonly voice: TuneVoice; readonly home: Home } | null = null;
-  /** The band's tunes played so far, oldest first, and whether the last tune was one: they take turns with the quiet ones. */
+  /** The band's tunes played so far, oldest first, and how many of the last were theirs in a row: they take turns with the quiet ones. */
   private readonly bandHeard: string[] = [];
-  private bandLast = false;
+  private bandRow = 0;
+  /** Since when an instrument of theirs is waited for. */
+  private fetching: number | null = null;
   /** The ids of the tunes played so far, oldest first, so each time of day goes through all its tunes before one again. */
   private readonly heard: string[] = [];
   /** No tune starts before this time on the audio clock (a rest between two, or the wait when a screen opens). */
@@ -319,6 +325,9 @@ export class MusicPlayer implements MusicSound {
       this.waitUntil = this.context.currentTime + FIRST_WAIT_S;
     }
     this.voiced = false;
+    // they have not played to the student here yet
+    this.bandRow = 0;
+    this.fetching = null;
     this.together = together;
     this.lastPresent = [];
     this.present = present;
@@ -412,6 +421,10 @@ export class MusicPlayer implements MusicSound {
       if (this.current.done && now >= this.current.end && this.awaited(now)) {
         this.current.fadeOut(FADE_S);
         this.current = null;
+      } else if (this.current instanceof TogetherVoice && this.current.done && this.bandRow < this.current.row && this.present() !== null && now >= this.current.end) {
+        // the next of theirs follows, with no quiet between
+        this.current = null;
+        this.waitUntil = now + ROW_REST_S;
       } else if (this.current.done && now >= this.current.end + RING_S) {
         this.current.dispose();
         this.current = null;
@@ -425,29 +438,34 @@ export class MusicPlayer implements MusicSound {
       void this.ready();
       return;
     }
-    if (this.meet(now)) return;
+    if (this.meet(now) || this.fetching !== null) return;
     const tune = nextTune(this.options.tunes, this.place().phase, this.heard, this.rng);
     if (!tune) return;
     this.heard.push(tune.id);
     if (this.heard.length > 64) this.heard.splice(0, this.heard.length - 64);
     this.came = null;
-    this.bandLast = false;
+    this.bandRow = 0;
     this.current = new TuneVoice(this.context, tune, this.samples, this.master, now, this.rng);
     this.current.paced = this.voiced;
     this.goOn(this.current, now);
   }
 
-  /** Two or more of the student's band stand here: every other tune is one they play together. Whether one began at `now`. */
+  /** Two or more of the student's band stand here: every other tune is one they play together, or more of them in a row (`MeetingTune.row`). Whether one began at `now`. */
   private meet(now: number): boolean {
-    const present = this.present(), place = this.place?.();
-    if (!present || !place || this.bandLast || this.owes(now)) return false;
+    const present = this.present(), place = this.place?.(), since = this.fetching ?? now;
+    this.fetching = null;
+    if (!present || !place || this.owes(now)) return false;
     const tune = this.together?.(present, place, this.bandHeard, this.rng);
-    if (!tune) return false;
-    // an instrument still on its way is heard the next time
-    const instruments = new Set(tune.stretches.flatMap(({ plays }) => plays.map((p) => p.instrument)));
-    if ([...instruments].some((i) => !this.players.has(i))) return false;
+    if (!tune || this.bandRow >= (tune.row ?? 1)) return false;
+    const missing = [...new Set(tune.stretches.flatMap(({ plays }) => plays.map((p) => p.instrument)))].filter((i) => !this.players.has(i));
+    if (missing.length > 0) {
+      for (const instrument of missing) void this.players.load(instrument);
+      // one still on its way after that is heard the next time
+      if (now - since < FETCH_WAIT_S) this.fetching = since;
+      return false;
+    }
     this.bandHeard.push(tune.id);
-    this.bandLast = true;
+    this.bandRow++;
     this.came = null;
     this.current = new TogetherVoice(tune, this.players, now + TOGETHER_LEAD_S);
     this.goOn(this.current, now);

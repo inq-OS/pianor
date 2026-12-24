@@ -65,6 +65,7 @@ import {
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
+import { practiceDays } from '../../core/progression/practiceDays';
 import type { TrainerItemSeen } from '../../core/progression/trainerReward';
 import { withDone, withTaken, type Suggested, type SuggestedExercise } from '../../core/suggest';
 import { PlayerKeeper, type KnowledgeOutcome, type SwitchResult } from './PlayerKeeper';
@@ -137,6 +138,9 @@ export type { SwitchResult } from './PlayerKeeper';
 export type FingerNumbers = 'off' | 'top' | 'all';
 /** What the hint label under a chord says (core_09.AC59). */
 export type ChordLabels = 'notes' | 'name' | 'both';
+
+/** On how many of the player's own days `piece` was practised. */
+const daysOf = (profile: Pick<ProfileData, 'practice'>, piece: string): number => practiceDays(profile.practice, piece, dayOf);
 
 /**
  * The game's view of progress: the active profile, its XP and level, each piece's record, and the few things scenes
@@ -1055,6 +1059,11 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** On how many days the active player practised a piece, for its map (ft_1_62 rule 10). */
+  practiceDaysFor(pieceId: string): number {
+    return daysOf(this.active, pieceId);
+  }
+
   /** The bar plays of one piece, oldest first, for the practice view (core_10). */
   practiceFor(pieceId: string): BarPlay[] {
     return piecePlays(this.active.practice, pieceId);
@@ -1098,6 +1107,22 @@ export class ProfileService {
     if (id === this.active.id) return this.learnProgressOf(pieceId);
     const profile = await this.keeper.read(id);
     return profile ? (profile.learning?.[pieceId] ?? START_PROGRESS) : null;
+  }
+
+  /**
+   * All that a player's piece map shows (ft_1_62 rule 9), read only, of `pieceId` or else of the piece they have in hand, or
+   * are learning; `piece` is undefined when they have none. The active player's from memory, another's from its save; null when
+   * that save cannot be read.
+   */
+  async pieceRecordsOf(id: string, pieceId?: string): Promise<{ piece: string | undefined; kept: LearnProgress; settings: LearnSettings; practice: BarPlay[]; sight: SightLog; days: number } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id).catch(() => null);
+    if (!profile) return null;
+    const piece = pieceId ?? profile.inHand ?? learnedPiece(profile.learning) ?? undefined;
+    return {
+      piece, kept: (piece === undefined ? undefined : profile.learning?.[piece]) ?? START_PROGRESS, settings: profile.settings.learn ?? DEFAULT_LEARN_SETTINGS,
+      practice: piece === undefined ? [] : piecePlays(profile.practice, piece), sight: profile.sight ?? EMPTY_SIGHT_LOG,
+      days: piece === undefined ? 0 : daysOf(profile, piece),
+    };
   }
 
   /**
