@@ -360,11 +360,17 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
       }
     };
     const owes = () => page.evaluate(() => window.__game.registry.get('context').audio.music.owesAnswer as boolean);
+    // each phrase the music is asked to answer is counted: it may be answered at once, sooner than a look at what is owed
+    await page.evaluate(() => {
+      const { music } = window.__game.registry.get('context').audio as { music: { answer(phrase: unknown): void } }, answer = music.answer.bind(music);
+      music.answer = (phrase) => { (window as { asked?: number }).asked = ((window as { asked?: number }).asked ?? 0) + 1; answer(phrase); };
+    });
+    const asked = () => page.evaluate(() => (window as { asked?: number }).asked ?? 0);
     await play([60, 62]);
     await page.waitForTimeout(5000);
-    expect(await owes()).toBe(false);
+    expect(await asked()).toBe(0);
     await play([60, 62, 64, 65, 67]);
-    await expect.poll(owes, { timeout: 10_000 }).toBe(true);
+    await expect.poll(asked, { timeout: 10_000 }).toBe(1);
     await expect.poll(owes, { timeout: 40_000 }).toBe(false);
     expectNoErrors(errors);
   });
