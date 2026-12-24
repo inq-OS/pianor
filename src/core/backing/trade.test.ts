@@ -163,6 +163,22 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     expect(soundingAt(trade.written(trade.now(1).game!), 500)).toEqual([1]);
   });
 
+  it('ft_1_81.AC20 on a saxophone says the very notes the line shows, and leaves a turn that lies too high for it to the piano or guitar', () => {
+    const { trade } = trading();
+    const track: BackingTrack = { ...four, swing: true };
+    const round = roundOf(track, null, trade);
+    trade.blown = true;
+    const bars = (from: number) => Array.from({ length: 4 }, (_, i) => trade.notesAt(from + i, (from + i) % round.bars, round)).flat();
+    const said = bars(0);
+    expect(said.map((n) => n.midi)).toEqual(line(trade, 'game', 1).map(([midi]) => midi));
+    expect(said.every((n) => n.blown !== undefined)).toBe(true);
+    expect(bars(4)).toEqual([]);
+    trade.tune = { key: track, notes: Array.from({ length: round.bars * 4 }, (_, i) => ({ tick: i * PPQ, end: (i + 1) * PPQ, midi: 80 + (i % 5) })) };
+    const high = bars(8);
+    expect(high.map((n) => n.midi).slice(0, 5)).toEqual([80, 81, 82, 83, 84]);
+    expect(high.every((n) => n.blown === undefined)).toBe(true);
+  });
+
   it('stays on a turn\'s last bar when the next turn is asked for late, as after a stutter', () => {
     const { trade, round } = trading();
     ask(trade, round, 0, 4);
