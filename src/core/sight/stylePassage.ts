@@ -68,13 +68,17 @@ const LETTERS: Readonly<Record<'plain' | 'flat5' | 'dim', readonly number[]>> = 
   dim: [0, 1, 1, 2, 2, 3, 4, 4, 5, 6, 6, 6],
 };
 
+/** The lowered third or fifth over a chord of a blues. */
+const isBlue = (chord: ChorusChord, midi: number) => chord.colour === 'blue' && [3, 6].includes(pitchClass(midi - chord.root));
+
 /** How a note over a chord is written: as the chord's own scale, else leaning into the next note from the letter beside it. */
 export function spelledOver(chord: ChorusChord, midi: number, next: number | null, nextSpelled: Note | null, key: BackingKey): Note {
   const half = pitchClass(midi - chord.root);
   const table = LETTERS[chord.colour === 'hd' ? 'flat5' : chord.colour === 'dim' ? 'dim' : 'plain'];
   const own = onLetter(letterAt(chord.keyed.root.step, table[half]!), midi);
   // the lowered third and fifth of a blues lean as a note from outside does
-  const blue = chord.colour === 'blue' && (half === 3 || half === 6);
+  const blue = isBlue(chord, midi);
+  if (blue && next === midi) return nextSpelled!;
   if (own && !blue && COLOUR_SCALES[chord.colour].scale.includes(half)) return own;
   const lean = next !== null && nextSpelled !== null && Math.abs(next - midi) === 1 ? onLetter(letterAt(nextSpelled.step, next > midi ? -1 : 1), midi) : null;
   if (lean) return lean;
@@ -95,7 +99,8 @@ export function spellTune(notes: readonly SoloNote[], chords: readonly ChorusCho
   }
   // a key struck again keeps its name
   return out.reduce<Spelling[]>((all, s, i) => {
-    const again = i > 0 && notes[i]!.midi === notes[i - 1]!.midi && !COLOUR_SCALES[(chordAt(chords, notes[i]!.tick) as ChorusChord).colour].scale.includes(pitchClass(notes[i]!.midi - chordAt(chords, notes[i]!.tick).root));
+    const { midi, tick } = notes[i]!, chord = chordAt(chords, tick) as ChorusChord;
+    const again = i > 0 && midi === notes[i - 1]!.midi && (isBlue(chord, midi) || !COLOUR_SCALES[chord.colour].scale.includes(pitchClass(midi - chord.root)));
     return [...all, again ? all[i - 1]! : s];
   }, []);
 }

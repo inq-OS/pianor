@@ -79,6 +79,18 @@ it('ft_1_58.AC14 plays la pompe under some manouche tunes: a bass note and a cho
   expect(pumps.length).toBeGreaterThan(2);
 });
 
+it('ft_1_58.AC16 plays the shuffle and the walking bass under some blues, at the level whose range holds them', () => {
+  const quarters = (level: number) => Array.from({ length: 40 }, (_, s) => make('blues', `b${s}`, level, 8)).flatMap((p) => {
+    if (!p.ok || p.chart.tracks.length < 2) return [];
+    const left = p.chart.notes.filter((n) => p.chart.tracks.find((t) => t.id === n.track)!.hand === 'LH');
+    return [Array.from({ length: 4 }, (_, beat) => left.filter((n) => n.tick === beat * PPQ && n.dur === PPQ).map((n) => pitchClass(n.midi - p.chords[0]!.root)).sort((a, b) => a - b).join('+')).join(' ')];
+  });
+  const at7 = quarters(7);
+  expect(at7).toContain('0+7 0+9 0+7 0+9');
+  expect(at7).toContain('0 4 7 9');
+  expect([...quarters(5), ...quarters(6)].filter((q) => q.trim() !== '')).toEqual([]);
+});
+
 describe('how a tune over chords is written', () => {
   const [form] = loadForms({ schemaVersion: 1, forms: [{ style: 'manouche', mode: 'minor', chords: 'i6 V7 | V7 i6' }] });
   const key = { fifths: 0, mode: 'minor' } as const;
@@ -110,6 +122,18 @@ describe('how a tune over chords is written', () => {
   });
   it('ft_1_58.AC14 keeps the name of a key struck again', () => {
     expect(inKey('V7 i7 | V7 i6', 1, 'minor', [0, PPQ, 63], [8 * E, E, 63], [9 * E, E, 62])).toBe('D# D# D');
+  });
+  it('ft_1_58.AC16 writes a blue note by where it goes, sharp up and flat down, and one key struck again by one name', () => {
+    const blues = (...notes: (readonly [number, number, number])[]) => {
+      const [row] = loadForms({ schemaVersion: 1, forms: [{ style: 'blues', mode: 'major', chords: 'I7 IV7 | V7 I7' }] }), at = { fifths: 0, mode: 'major' } as const;
+      return spellTune(notes.map(([tick, dur, midi]) => ({ tick, dur, midi })), chordsOf(row!, at), at).map((s) => s.step + (s.alter > 0 ? '#' : s.alter < 0 ? 'b' : '')).join(' ');
+    };
+    expect(blues([0, E, 63], [E, E, 64])).toBe('D# E');
+    expect(blues([0, E, 63], [E, E, 60])).toBe('Eb C');
+    expect(blues([0, E, 66], [E, E, 65])).toBe('Gb F');
+    expect(blues([0, E, 63], [2 * E, E, 63], [3 * E, E, 64])).toBe('D# D# E');
+    // the seventh of F seven, said again as the third of the home chord on its way up
+    expect(blues([15 * E, E, 63], [24 * E, E, 63], [25 * E, E, 64])).toBe('Eb Eb E');
   });
   it('gives the octave of the letter, also where a sign crosses the C', () => {
     const spelled = spellTune([{ tick: 0, dur: PPQ, midi: 59 }, { tick: PPQ, dur: PPQ, midi: 60 }], chordsOf(form!, key), key);

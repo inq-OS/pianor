@@ -103,10 +103,10 @@ describe('a tune in a style', () => {
     }
   });
 
-  it('ft_1_58.AC15 a cool tune lies within a tenth, a manouche one within a twelfth', () => {
+  it('ft_1_58.AC15 a cool tune lies within a tenth, a blues within an eleventh, a manouche one within a twelfth', () => {
     for (const { notes, form } of tunes) {
       const midis = notes!.map((n) => n.midi);
-      expect(Math.max(...midis) - Math.min(...midis)).toBeLessThanOrEqual(form.style === 'cool' ? 16 : 19);
+      expect(Math.max(...midis) - Math.min(...midis)).toBeLessThanOrEqual({ cool: 16, blues: 17, manouche: 19 }[form.style]);
     }
   });
 
@@ -134,6 +134,21 @@ describe('a blues', () => {
         if (bar.length > 2) expect(bar.some((n) => [3, 4, 7].includes(over(n.midi, c.root))), bar.map((n) => n.midi).join(' ')).toBe(true);
       }
     }
+  });
+
+  it('ft_1_58.AC16 moves no riff onto a note from outside its chord, but for the riff on the same keys', () => {
+    for (const { notes, chords, home } of blues) for (const n of notes!) {
+      const c = chordAt(chords, n.tick);
+      // the home chord takes no lowered second, sixth or raised seventh from anywhere
+      if (c.root === home) expect([1, 8, 11], notes!.map((k) => k.midi).join(' ')).not.toContain(over(n.midi, c.root));
+    }
+  });
+
+  it('ft_1_58.AC16 stays on its keys when the home third is lowered', () => {
+    const form = styleBook.forms.find((f) => f.style === 'blues' && f.question.length === 4)!, key: BackingKey = { fifths: -1, mode: 'major' }, chords = chordsOf(form, key);
+    // the home third of F is the lowest key: there is none under it to lower it to
+    const own = { low: 57, high: 74 };
+    for (let s = 0; s < 60; s++) for (const n of makeChorus({ style: 'blues', key, chords, cells: styleBook.cells.blues, range: own, reads: () => true, ties: true }, Random.derive(`low-${s}`)) ?? []) expect(n.midi).toBeGreaterThanOrEqual(own.low);
   });
 
   it('ft_1_58.AC16 calls its riff again on the same keys, the home third lowered over the chord on the fourth', () => {

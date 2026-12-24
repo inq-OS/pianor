@@ -249,7 +249,7 @@ class Composer {
       const tick = n.tick + shift, fourth = pitchClass(chordAt(this.r.chords, tick).root - this.home) === 5;
       return { ...n, tick, midi: fourth && pitchClass(n.midi - this.home) === 4 ? n.midi - 1 : n.midi };
     });
-    return spells(said, this.r.chords, this.keyNotes) && said.every((n, i) => i === 0 || n.midi !== said[i - 1]!.midi || riff[i]!.midi === riff[i - 1]!.midi) ? said : null;
+    return said.every((n) => this.plays(n.midi)) && spells(said, this.r.chords, this.keyNotes) && said.every((n, i) => i === 0 || n.midi !== said[i - 1]!.midi || riff[i]!.midi === riff[i - 1]!.midi) ? said : null;
   }
 
   /** A close of one long note taken half a beat early, in place of the line's last eighth: the push that makes a line swing. */
