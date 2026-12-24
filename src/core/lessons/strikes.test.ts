@@ -1,7 +1,7 @@
 // Covers ft_1_39.AC12: notes struck together, their keys in any order.
 import { describe, expect, it } from 'vitest';
 import { parseNoteName, spellingToMidi } from '../chart/pitch';
-import type { LessonItem } from './lesson';
+import { lessonItems, type LessonItem } from './lesson';
 import { strikeLeft, strikesOf, takeKey } from './strikes';
 
 const spelled = ['C4', 'Eb4', 'G4'].map((n) => parseNoteName(n));
@@ -34,5 +34,16 @@ describe('notes struck together', () => {
     const line: LessonItem = { shown: [60, 62], answer: [60, 62] };
     expect(takeKey(line, 0, 62)).toBeNull();
     expect(takeKey(line, 0, 60)).toBe(line);
+  });
+
+  it('takes a chord named by its place in the key in any inversion from the shown note up, and no other octave or key', () => {
+    const four = lessonItems({ kind: 'numeral' }, 's', 60).find((q) => q.sign === 'C: IV▲')!;
+    const strike = (keys: number[]) => keys.reduce<LessonItem | null>((item, midi, played) => item && takeKey(item, played, midi), four);
+    for (const keys of [[65, 69, 72], [60, 65, 69], [69, 65, 60], [65, 60, 69], [69, 72, 77], [72, 77, 69]]) {
+      const item = strike(keys);
+      expect(item?.answer).toEqual(keys);
+      expect(item!.spelled!.answer.map(spellingToMidi)).toEqual(keys);
+    }
+    for (const keys of [[57], [53], [67], [60, 65, 72], [65, 69, 81]]) expect(strike(keys), keys.join()).toBeNull();
   });
 });

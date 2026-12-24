@@ -1,0 +1,10 @@
+X:249
+T:Morning Mood
+M:6/8
+L:1/8
+Q:3/8=50
+K:C
+% The tune rocks down and up in the left hand: two slow beats in a bar.
+V:LH clef=bass
+!p!!1!(G,E,D, C,D,E,) | (G,E,D, C,D,E,) | (G,E,!2!G, A,!3!E,A,) | (!2!G,E,D, C,3) |
+!f!!1!(G,E,D, C,D,E,) | (G,E,!2!G, A,2 G,) | !p!(!1!G,E,D, E,2 D,) | C,6 |]
