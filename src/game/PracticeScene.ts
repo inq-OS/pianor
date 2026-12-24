@@ -14,9 +14,10 @@ import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '..
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
+import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal, type RunOutcome } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
+import type { AskedAgain } from '../core/learn/askedAgain';
 import { PlayingOn, PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
@@ -249,6 +250,12 @@ const touchRunsMark = ({ counted: { done, of } }: TouchSession) => `${MARK.right
 const onPulseClock = (learn: LearnLayerSession | null): learn is PulseSession | AutotrainSession | PerformanceSession | GrindSession | TouchSession =>
   learn instanceof PulseSession || learn instanceof LapSession || learn instanceof PerformanceSession;
 
+/** Why the run just ended is asked again (ft_1_32 rule 22): in Notes any cause of its own, in the other layers note names shown. */
+function signOf(learn: LearnLayerSession | null, outcome?: RunOutcome): { askedAgain?: AskedAgain } {
+  const again: AskedAgain | null = learn instanceof LearnSession ? learn.askedAgain : outcome === 'hinted' ? { kind: 'names' } : null;
+  return again ? { askedAgain: again } : {};
+}
+
 /** A learning run carries the student's pace from the run before it in the sitting (core_13 rule 9). */
 function carryPace(learn: LearnLayerSession | null, bpm: number | undefined): LearnLayerSession | null {
   if (learn) learn.carriedBpm = bpm ?? null;
@@ -312,8 +319,10 @@ export interface PracticeData {
   sanctuary?: SanctuaryCount;
   /** The wrong key that stopped the last learning run (ft_1_32.AC6): it stays on the staff until the first key of this run. */
   learnWrong?: { key: WrongKey; firstBar: number; lastBar: number; loop?: number };
-  /** The sitting went over from Notes to Pulse or back (ft_1_64 rule 17): the new layer's sign arrives on the sheet. */
-  layerChanged?: true;
+  /** Why the run that ended is asked again (ft_1_32 rule 22): its sign stands by this run's start until the first right key. */
+  askedAgain?: AskedAgain;
+  /** The sitting went over from Notes to Pulse or back (ft_1_64 rule 17): the new layer's sign arrives on the sheet; `gaveWay`: back from a Pulse step not done, whose sign stands beside it. */
+  layerChanged?: true | 'gaveWay';
   /** When the last piano key of the run before was struck (ft_1_64.AC13). */
   lastKeyMs?: number;
   /** The Pulse run that ended had note names shown: this one hides them (ft_1_64 rule 17). */
@@ -633,7 +642,9 @@ export class PracticeScene extends PixelScene {
   /** The uneven bars carried from the Pulse run before, on the staff until this run's first key. */
   private carriedUneven: number[] = [];
   /** The new layer's sign is still to arrive on the sheet (ft_1_64 rule 17). */
-  private signArrives = false;
+  private signArrives: PracticeData['layerChanged'] | null = null;
+  /** Why the run before is asked again (ft_1_32 rule 22): by the run's first note until its first right key. */
+  private carriedAgain: AskedAgain | null = null;
   /** The numbers of the Performance run before this one (ft_1_67 rule 7): by the staff until this run's first key. */
   private carriedNumbers: PerformanceShown | null = null;
   /** The ramp buttons a mouse wheel changes: the button and what one notch up (1) or down does. */
@@ -2365,6 +2376,11 @@ export class PracticeScene extends PixelScene {
       this.carriedUneven = [];
       this.playSession.setUnevenBars([], []);
     }
+    // and the sign of why it is asked again, until the first right key (ft_1_32 rule 22)
+    if (this.carriedAgain && events.some((e) => e.type === 'NoteJudged' && e.verdict === 'correct')) {
+      this.carriedAgain = null;
+      this.markSection();
+    }
     // and the numbers of the Performance run before (ft_1_67 rule 7)
     if (this.carriedNumbers && events.some((e) => e.type === 'NoteJudged')) {
       this.carriedNumbers = null;
@@ -2417,11 +2433,12 @@ export class PracticeScene extends PixelScene {
    * (on the staff by then) is carried, to stay until the next run's first key.
    */
   private againAfter(stopped?: LearnRun): void {
+    const learn = this.learn;
     this.learnAgain = () => {
       this.learnAgain = null;
       const key = this.playSession.wrongKey;
       const learnWrong = stopped && key ? { learnWrong: { key, firstBar: stopped.firstBar, lastBar: stopped.lastBar, ...(stopped.loop ? { loop: stopped.loop.tick } : {}) } } : {};
-      restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...learnWrong });
+      restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...learnWrong, ...signOf(learn) });
     };
     this.loopTimer = this.time.delayedCall(LEARN_STOP_MS, () => {
       this.loopTimer = null;
@@ -2477,8 +2494,8 @@ export class PracticeScene extends PixelScene {
           const next = this.layerAfter(learn);
           const names = { pulseNamesOff: learn instanceof PulseSession && learn.hidesNamesNext ? true as const : undefined };
           // over to the other layer (ft_1_64 rule 17): its run is a new one, with no bars marked from the run that ended
-          if (next) restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: true, lastKeyMs: this.lastKeyMs, layer: next === 'pulse' ? next : undefined });
-          else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind });
+          if (next) restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: learn instanceof PulseSession && learn.gaveWay ? 'gaveWay' : true, lastKeyMs: this.lastKeyMs, layer: next === 'pulse' ? next : undefined });
+          else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind, ...signOf(learn, outcome) });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
@@ -3602,7 +3619,9 @@ export class PracticeScene extends PixelScene {
     this.carriedWrong = data.learnWrong ?? null;
     this.carriedUneven = data.pulseUneven ?? [];
     this.carriedNumbers = data.performanceShown ?? null;
-    this.signArrives = data.layerChanged === true;
+    this.signArrives = data.layerChanged ?? null;
+    this.carriedAgain = data.askedAgain ?? null;
+    delete this.startData.askedAgain;
     delete this.startData.layerChanged;
     delete this.startData.performanceShown;
     delete this.startData.learnNext;
@@ -4206,11 +4225,12 @@ export class PracticeScene extends PixelScene {
       this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));
     }
     if (this.signArrives) {
-      this.playSession.arriveSign();
+      const left = this.signArrives === 'gaveWay' ? this.fullChart.meterMap[0] ?? null : null;
+      this.playSession.arriveSign(left);
       // while the hands play on the sign stays, so the student sees why those keys start nothing
-      this.guarded.dropPlayingOn(this.lastKeyMs, () => this.playSession.arriveSign());
+      this.guarded.dropPlayingOn(this.lastKeyMs, () => this.playSession.arriveSign(left));
     }
-    this.signArrives = false;
+    this.signArrives = null;
   }
 
   /** Leave for the Analyze screen of this piece; the metronome and the loop timer stop first. */
@@ -4395,7 +4415,14 @@ export class PracticeScene extends PixelScene {
     return { tint: [], ...marks, letters: [...(marks?.letters ?? []), ...climbed, ...(this.swapsParts ? [{ bar: this.chart.bars.length - 1, text: MARK.swap }] : [])] };
   }
 
+  /** The marks of the run or section, with the sign of why the run is asked again (ft_1_32 rule 22). */
   private ownSectionMarks(): SectionMarks | null {
+    const marks = this.runOrSectionMarks();
+    const why = this.carriedAgain;
+    return this.learn && why ? { tint: [], letters: [], ...marks, again: { bar: this.learn.run.firstBar, why } } : marks;
+  }
+
+  private runOrSectionMarks(): SectionMarks | null {
     if (this.learn instanceof AutotrainSession) return this.tempoRunMarks(this.learn);
     // the grind's loop framed (ft_1_67 rule 11); while its ends are marked, the marks of a section
     if (this.learn instanceof GrindSession && this.picking === null) return { tint: [], letters: [], run: { first: this.learn.tempoRun.firstBar, last: this.learn.tempoRun.lastBar, text: '' } };
