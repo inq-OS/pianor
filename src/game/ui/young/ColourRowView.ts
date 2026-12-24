@@ -96,20 +96,21 @@ export class ColourRowView {
     for (const dot of BASS_CLEF_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.2);
   }
 
-  /** The octave signs of a short piano: on each bubble's lower shoulder, clear of Kiur on it, the tick under it and the wrong key over it. */
+  /** The octave signs of a short piano: at each bubble's foot, in its own width so it never reaches the next bubble, clear of its letter, of Kiur on it and of the wrong key over it. */
   private drawStandIns(staff: BigStaff, { of, song }: NonNullable<RowLook['standIns']>): void {
     const look = { ink: hex(ROW_INK.ink), paper: ROW_INK.sheet, line: Math.max(1, staff.space * 0.06) };
-    const draw = (x: number, y: number, octaves: number, space: number) => {
-      const { text, tag } = drawOctaveTag(this.scene, x, y, octaves, { ...look, space });
+    const draw = (x: number, y: number, octaves: number, space: number, centred: boolean) => {
+      const { text, tag, width } = drawOctaveTag(this.scene, x, y, octaves, { ...look, space });
+      if (centred) for (const part of [text, tag]) part.x -= width / 2;
       this.signs.push(text.setDepth(3), tag.setDepth(2));
       this.signsShown.push(octaves);
     };
-    if (song !== 0) return draw(staff.clef.x, staff.lines.at(-1)! - staff.space * 0.9, song, staff.space * 0.5);
+    if (song !== 0) return draw(staff.clef.x, staff.lines.at(-1)! - staff.space * 0.9, song, staff.space * 0.5, false);
     this.layout.dots.forEach((_, i) => {
       const dot = this.dots[this.layout.first + i]!;
       this.bubbles(i).forEach(({ x, y, r }, second) => {
         const octaves = of(second === 0 ? dot.midi : dot.under!.midi);
-        if (octaves !== 0) draw(x + r * 0.45, y + r * 0.75, octaves, r * 0.55);
+        if (octaves !== 0) draw(x, y + r, octaves, r * 0.5, true);
       });
     });
   }

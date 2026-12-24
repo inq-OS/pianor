@@ -3,8 +3,8 @@ id: "ft_1_89"
 title: "Set up any piano"
 scope: "A piano the game does not know is offered a short setup on the main menu: play its two end keys, play the key that is lit, say whether the piano itself plays and clicks; what was found is kept for that piano and the game plays by it, instead of by what it assumes about the EZ-220. A tap test finds how late its keys come. A piece with notes a short piano lacks is played an octave away. A piano without MIDI is tried through the microphone. A piano left on Transpose is noticed while it is played"
 effort: "medium"
-status: "all six slices built: the setup of a MIDI piano (keys, transpose, lights, sound, click, tap test), kept per piano and used by the lights, the game's notes, the click and the judge's times, pieces played on a piano too short for them, and a piano without MIDI tried through the microphone; tested with simulated pianos and synthetic sound only"
-completeness: 95
+status: "all six slices built: the setup of a MIDI piano (keys, transpose, lights, sound, click, tap test), kept per piano and used by the lights, the game's notes, the click and the judge's times, pieces played on a piano too short for them (and everything else that asks for notes), and a piano without MIDI tried through the microphone; tested with simulated pianos and synthetic sound only"
+completeness: 100
 depends_on: ["ft_0_06", "ft_0_07", "ft_Y_06"]
 ---
 # ft_1_89: Set up any piano
@@ -58,7 +58,6 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 ## TODO
 
 - IDEA: where a piece does not fit whole, move one hand's bar or phrase that fits, so a tune keeps its shape and its fingers; single notes only as a last resort.
-- TODO(R3): the 8 with its arrow on the colour row's own big staff (ft_1_61), whose keys and lights already follow the short piano.
 - IDEA: a shifted piano noticed in the exchanges and tugs with characters; what is played in a place, or by ear, does not tell the watch yet.
 - NEEDS-HUMAN: the setup on the real EZ-220 from the admin page: it should find lights on channel 0, sound on channel 1 and the drums; two tap tests in a row should agree within about 15 ms; and on any other piano at hand, one without MIDI through the microphone too.
 - IDEA: two light channels on a Casio, one a hand.
@@ -75,5 +74,5 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 - **ft_1_89.AC9** On a piano that lacks notes of a piece, the piece is played to its end on the keys there are: moved whole where it fits, else note by note, judged right in Wait and Tempo mode, marked on the staff, a wrong key still wrong. A piano not set up and one with all the keys change nothing.
 - **ft_1_89.AC10** With no piano on the cable, the admin page's setup turns the microphone on, shows the one key it heard and keeps the microphone only after a Yes; a refusal is said and can be tried again; a piano set up by its cable turns the microphone off.
 - **ft_1_89.AC11** A piano that sends every key by the same step off is noticed after a few notes, in a play and in learning runs that stop at each wrong key, shown on the staff with what to do, and forgotten when the keys come right or the piano goes; a hand laid beside its place on the white keys, an octave, one key pressed over and over and mixed mistakes are not taken for it.
-- **ft_1_89.AC12** Everything else that asks for a note as written (trainers, lessons, tests, the quests that hear the keys themselves, the exchanges, tugs and games in the places) takes the stand-in key of a piano too short for it, for its press and its release, marks each such note on the staff that is there to be played (never a missing one, which is found by ear) and lights that key; a key that stands in for nothing asked stays wrong.
+- **ft_1_89.AC12** Everything else that asks for a note as written (trainers, lessons, tests, the quests that hear the keys themselves, the exchanges, tugs and games in the places) takes the stand-in key of a piano too short for it, for its press and its release, marks each such note on the staff that is there to be played (never a missing one, which is found by ear; on the big staff of a young player's songs too, at each bubble's foot, or once by the clef when the whole song lies the same way off) and lights that key; a key that stands in for nothing asked stays wrong.
 - **ft_1_89.AC7** [human] On a real piano that is not an EZ-220, the setup finds what the piano has, and the game then plays, lights and clicks on it.

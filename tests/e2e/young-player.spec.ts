@@ -716,20 +716,25 @@ test.describe('young player (ft_1_61)', () => {
     await waitForScene(page, 'profile');
     await makeYoung(page, 5, { stage: 'steps', hear: false });
     const signs = () => rowView(page, (v) => (v as unknown as { rowView: { signsShown: number[] } | null }).rowView?.signsShown);
-    const open = async (low: number, high: number) => {
-      await setShortPiano(page, low, high);
-      await openFromStand(page, 'Colors in a row');
-      await waitForScene(page, 'colourShelf');
-      await openFromShelf(page, 'brother-john');
-      await expect.poll(() => rowView(page, (v) => v.turn?.phase)).toBe('play');
-    };
-    // C D E C with the lowest C and D missing
-    await open(64, 88);
-    expect(await signs()).toEqual([1, 1, 1]);
+    await setShortPiano(page, 64, 88);
+    await openFromStand(page, 'Colors in a row');
+    await waitForScene(page, 'colourShelf');
+    await openFromShelf(page, 'brother-john');
+    await expect.poll(() => rowView(page, (v) => v.turn?.phase)).toBe('play');
+    // C D E C twice: the piano's lowest key is the E
+    expect(await signs()).toEqual([1, 1, 1, 1, 1, 1]);
     await page.screenshot({ path: 'test-results/big-staff-short.png' });
     // the key it names plays the note
     await playWithVirtualPiano(page, [72]);
     await expect.poll(() => rowView(page, (v) => v.shown.fills[0])).toBe(1);
+    // a song that lies an octave away as a whole says it once, by the clef
+    await setShortPiano(page, 72, 96);
+    await page.evaluate(() => {
+      (window.__game.scene.getScene('colourRow') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('colourRow', { song: 'hot-cross-buns' });
+    });
+    await expect.poll(() => rowView(page, (v) => v.tune?.id ?? '')).toContain('hot-cross-buns');
+    await expect.poll(signs).toEqual([1]);
+    await page.screenshot({ path: 'test-results/big-staff-short-whole.png' });
     expectNoErrors(errors);
   });
 

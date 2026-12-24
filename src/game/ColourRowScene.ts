@@ -270,7 +270,7 @@ export class ColourRowScene extends PixelScene {
     const layout = this.placeDots(at, room);
     const kiur = !this.young || youngHelpOn(this.young, 'kiur');
     this.rowView = new ColourRowView(this, layout, at.tune.dots, { set: this.young?.colours ?? 'classroom', letters: this.letters, marks: this.feedback.marks, arrow: !kiur, dim: this.turns?.run.phase === 'listen', ...(beads ? { beads } : {}), ...(this.onStaff ? { standIns: this.standIns(at.tune) } : {}) }, sheet);
-    if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, 'row');
+    if (this.hand === 'left') this.handSign = leftHandSign(this, { x: sheet.x, y: sheet.y, w: sheet.width, h: height }, this.onStaff ? 'staff' : 'row');
     this.showRow(now);
     this.standKiur(kiur, layout, at.dot, play.awaiting !== null || at.sounding !== null);
     // the counts only with the teacher's marks on (rule 11): a clean tune otherwise says so in light and sound
