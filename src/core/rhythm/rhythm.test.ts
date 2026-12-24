@@ -104,7 +104,9 @@ describe('longer rhythms and other meters (ft_1_78 rule 2, slice 4)', () => {
     expect(new Set(meters(2))).toEqual(new Set(['4/4']));
     const later = meters(10);
     expect(new Set(later)).toEqual(new Set(metersAt(RHYTHM_BARS, 10)));
-    expect(later.filter((m) => m === '4/4').length / 200).toBeCloseTo(0.5, 0);
+    const common = later.filter((m) => m === '4/4').length / 200;
+    expect(common).toBeGreaterThan(0.4);
+    expect(common).toBeLessThan(0.6);
     expect(metersAt(RHYTHM_BARS, 2)).toEqual(['4/4']);
     expect(new Set(meters(2, { meter: '6/8' }))).toEqual(new Set(['4/4']));
     for (const meter of RHYTHM_METERS) expect(LEVELS.some((level) => metersAt(RHYTHM_BARS, level).includes(meter)), meter).toBe(true);
@@ -122,6 +124,24 @@ describe('longer rhythms and other meters (ft_1_78 rule 2, slice 4)', () => {
     }
     expect(tied).toBeGreaterThan(5);
   });
+
+  it.each(LEVELS.filter((level) => level > 2).flatMap((level) => metersAt(RHYTHM_BARS, level).map((meter) => [level, meter] as const)))(
+    'ft_1_78.AC10 level %i in %s: a longer rhythm ends on a sound of a beat at least, and only one of its bars holds what is new', (level, meter) => {
+      for (let i = 0; i < 20; i++) {
+        for (const bars of [2, 4] as const) {
+          for (const { bar: asked, chart } of at(level, { seed: `${i}`, meter, bars })) {
+            const last = asked.lengths.at(-1)!, size = ticksPerBar(asked.meter);
+            expect([last.rest, last.ticks >= pulseTicks(asked.meter)], asked.id).toEqual([false, true]);
+            // each bar by itself, as the trainer's own bars name it; one tied on is not told apart
+            const own = chart.bars.map((_, b) => { let tick = 0; return asked.lengths.filter((l) => { const here = Math.floor(tick / size) === b; tick += l.ticks; return here; }); });
+            const levels = own.map((lengths) => RHYTHM_BARS.find((b) => meterName(b.meter) === meter && JSON.stringify(b.lengths) === JSON.stringify(lengths))?.level ?? 0);
+            const top = Math.max(...levels), holders = new Set(own.filter((_, b) => levels[b] === top).map((lengths) => JSON.stringify(lengths)));
+            // 6/8 ends on its dotted quarter, new at the level it comes in at
+            if (top > 2 && !(meter === '6/8' && top === 10)) expect(holders.size, asked.id).toBe(1);
+          }
+        }
+      }
+    });
 
   it('ft_1_78.AC10 the tempo counts the meter\'s beats: 60 in 6/8 is a dotted quarter a second, with two bars of clicks before it', () => {
     const [heard, , read] = at(10, { meter: '6/8' }), start = (q: RhythmQuestion) => {

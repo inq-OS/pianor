@@ -33,6 +33,9 @@ export function lengthsOf(level: number, bar: RhythmBar['meter'], wanted: Rhythm
   return wanted === undefined ? [least, longest > least ? longest : least] : [wanted, wanted];
 }
 
+/** Whether a bar ends a rhythm well: on a sound of a beat at least. */
+const closes = ({ lengths, meter }: RhythmBar): boolean => !lengths.at(-1)!.rest && lengths.at(-1)!.ticks >= pulseTicks(meter);
+
 /** Whether a bar's last sound starts on a beat, so that tied on it is no syncopation. */
 function endsOnBeat({ lengths, meter }: RhythmBar): boolean {
   const last = lengths.at(-1)!, at = lengths.slice(0, -1).reduce((sum, l) => sum + l.ticks, 0);
@@ -40,18 +43,19 @@ function endsOnBeat({ lengths, meter }: RhythmBar): boolean {
 }
 
 /**
- * `bar` as a rhythm of `count` bars: beside an easier one, before or after it; or of four, itself, one, itself again and a last.
- * The others are of `known`, its own meter's bars up to the level, and the last ends on a sound of a beat at least where one does.
+ * `bar` as a rhythm of `count` bars: beside another, before it or, where `bar` ends well, after it; or of four, itself, one, itself
+ * again and a last. The others are of `known`, its own meter's bars: easier ones where there are such, so only `bar` holds what is
+ * new, and the last ends on a sound of a beat at least where one does.
  */
 export function phraseOf(bar: RhythmBar, count: RhythmBars, known: readonly RhythmBar[], random: Random): RhythmBar {
-  const quick = (b: RhythmBar) => b.lengths.some((l) => l.ticks < QUICK), pulse = pulseTicks(bar.meter);
+  const quick = (b: RhythmBar) => b.lengths.some((l) => l.ticks < QUICK);
   const most = count === 4 && quick(bar) ? 2 : count;
   if (most === 1) return bar;
-  const easy = known.filter((b) => b.id !== bar.id && tapsIn(b.lengths) <= FILL_TAPS && (most === 2 || !quick(b)));
-  const closing = easy.filter((b) => !b.lengths.at(-1)!.rest && b.lengths.at(-1)!.ticks >= pulse);
+  const others = known.filter((b) => b.id !== bar.id && tapsIn(b.lengths) <= FILL_TAPS && (most === 2 || !quick(b)));
+  const below = others.filter((b) => b.level < bar.level), easy = below.some(closes) ? below : others, closing = easy.filter(closes);
   const pick = (from: readonly RhythmBar[]) => (from.length > 0 ? random.weighted(from.map((b) => [b, b.weight] as const)) : bar);
   const last = pick(closing.length > 0 ? closing : easy);
-  const row = most === 4 ? [bar, pick(easy.filter((b) => b !== last)), bar, last] : random.chance(0.5) ? [bar, last] : [pick(easy), bar];
+  const row = most === 4 ? [bar, pick(easy.filter((b) => b !== last)), bar, last] : !closes(bar) || random.chance(0.5) ? [bar, last] : [pick(easy), bar];
   const ties = known.some((b) => b.lengths.some((l) => l.tie));
   const lengths = row.flatMap((b, i): readonly RhythmLength[] => {
     const next = row[i + 1];

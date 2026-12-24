@@ -1,5 +1,5 @@
 // The rhythm trainer (ft_1_78) as simulated players and learners meet it. Usage:
-//   npx tsx tools/analysis/rhythm-trial-cli.ts [--learners 16] [--days 40] [--rounds 3] [--seed 1] [--numbers file]
+//   npx tsx tools/analysis/rhythm-trial-cli.ts [--learners 24] [--days 40] [--rounds 3] [--seed 1] [--numbers file]
 // Every bar it asks, and rounds of longer rhythms made of them, are tapped in each likely way, right and wrong, in every step at three tempi: a right one not counted or a
 // mistake that counted is a finding (exit code 1). Then learners who learn and forget (ft_1_71) live weeks with it, and the
 // report says whether the level it asks keeps to what they know; read it only where the three theories agree.
@@ -29,7 +29,7 @@ const longer = askedLevels(bars).flatMap((level) => metersAt(bars, level).flatMa
   roundBars(bars, { level, meter, bars: length, hands: 'RH', bpm: TEMPI[0]!, seed: `${seed}/${i}`, places })).flat())));
 const findings = rhythmWays([...questions, ...longer], TEMPI, seed);
 
-const options = { numbers: readNumbers(numbersFile(args)), learners: count('learners', 16), days: count('days', 40), rounds: count('rounds', 3), seed };
+const options = { numbers: readNumbers(numbersFile(args)), learners: count('learners', 24), days: count('days', 40), rounds: count('rounds', 3), seed };
 const trial = trialRhythm(bars, loadLadders('content/ladders').find((l) => l.id === 'values')!, options);
 const each = (cell: (row: (typeof trial.rows)['fading']) => string) => LEARNER_THEORIES.map((theory) => cell(trial.rows[theory]));
 

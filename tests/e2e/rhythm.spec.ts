@@ -227,14 +227,19 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_78.AC11 while a level\'s value is new its lesson is one press away, and leaving it leads back', async ({ page }) => {
+  test('ft_1_78.AC11 while a level\'s value is new its lesson is one press away, and leaving it leads back at the level picked', async ({ page }) => {
     const errors = await openRhythm(page);
     await openFromStand(page, NAME);
     await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, LEVEL));
+    await clickButton(page, SCENE, await lastButton(page, SCENE, '5'));
+    await expect.poll(() => snap(page).then((s) => s?.level)).toBe(8);
     await press(page, SCENE, 'Lesson on the new value');
     await waitForScene(page, 'lesson');
     await clickToolbar(page, 'back');
     await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.level)).toBe(8);
     expectNoErrors(errors);
   });
 

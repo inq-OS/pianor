@@ -46,6 +46,11 @@ let bars: readonly RhythmBar[] | null = null;
 /** The bars the trainer asks from, put together once a page load. */
 const allBars = (): readonly RhythmBar[] => (bars ??= rhythmBars([...parseTemplates(cellsJson).templates as RhythmCell[], ...parseTemplates(handCellsJson).templates as HandCell[]], VALUES_LADDER));
 
+/** The level the student had picked, when the trainer opens again after its lesson. */
+export interface RhythmData {
+  picked: number | null;
+}
+
 /**
  * The rhythm trainer (ft_1_78): a bar is heard and tapped back on any key, read and tapped, and played with its notes. A key
  * starts the count; each press is drawn where it came and as long as it was held, on a lane under the notes. The rules are in
@@ -94,9 +99,13 @@ export class RhythmScene extends PixelScene {
     super('rhythm');
   }
 
+  init(data?: RhythmData): void {
+    this.picked = data?.picked ?? null;
+  }
+
   override create(): void {
     const { keyboard, profiles } = contextOf(this);
-    Object.assign(this, { round: null, phase: 'bar', picked: null, again: false, askedAgain: false, numbers: null, ended: null, broughtAt: -Infinity, unshown: false });
+    Object.assign(this, { round: null, phase: 'bar', again: false, askedAgain: false, numbers: null, ended: null, broughtAt: -Infinity, unshown: false });
     this.pay = this.exercisePay();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave(), { held: () => this.sameBar() });
@@ -378,7 +387,7 @@ export class RhythmScene extends PixelScene {
   private lessonItems(level: number): ToolbarItem[] {
     const id = lessonAt(VALUES_LADDER, level), tip = t('rhythm.lessonTip');
     if (id === null || !LESSON_SOURCES.has(id) || !numbersStand(this.progress, level)) return [];
-    return [{ label: displayText(tip), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: tip, disabled: this.round?.begun === true && !this.round.over, onClick: () => startScene(this, 'lesson', { id, from: 'rhythm' }) }];
+    return [{ label: displayText(tip), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: tip, disabled: this.round?.begun === true && !this.round.over, onClick: () => startScene(this, 'lesson', { id, from: { scene: 'rhythm', picked: this.picked } }) }];
   }
 
   protected override stripActions(): ToolbarItem[] {

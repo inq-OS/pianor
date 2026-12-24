@@ -54,8 +54,8 @@ export interface LessonData {
    * evidence, its medal, its XP), with no recall cards yet (TODO(R3) in ft_1_43); leaving goes back to the road.
    */
   own?: LessonSource;
-  /** Opened from this trainer, on a value new there: leaving goes back to it. */
-  from?: 'rhythm';
+  /** Opened from the rhythm trainer, on a value new there: leaving goes back to it, at the level the student had picked. */
+  from?: { scene: 'rhythm'; picked: number | null };
 }
 
 export interface LessonPreview {
@@ -951,7 +951,7 @@ export class LessonScene extends PixelScene {
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
       // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
-      if (!this.ownLesson) items.push({ label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.leave() });
+      if (!this.ownLesson) items.push({ label: t('room.lessons'), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: t('room.lessons'), onClick: () => this.toBook() });
       const next = this.nextLesson;
       // the book's next lesson, the way on; Again keeps its place at the right, where it is on every screen
       if (next) items.push({ label: t('lessons.nextLesson'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('lessons.nextLesson'), main: true, onClick: () => startScene(this, 'lesson', { id: next.id }) });
@@ -1016,7 +1016,7 @@ export class LessonScene extends PixelScene {
       return;
     }
     if (this.from) {
-      startScene(this, this.from);
+      startScene(this, this.from.scene, { picked: this.from.picked });
       return;
     }
     // a teacher's own lesson is not in the lesson book: back to the road it was opened from
@@ -1024,6 +1024,11 @@ export class LessonScene extends PixelScene {
       startScene(this, 'road', undefined);
       return;
     }
+    this.toBook();
+  }
+
+  /** The lesson book, at this lesson's area. */
+  private toBook(): void {
     const area = LESSON_CATALOG.areas.findIndex((a) => a.topics.some((topic) => topic.id === this.source.topic));
     startScene(this, 'lessonBook', { area: Math.max(0, area) });
   }
