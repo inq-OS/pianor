@@ -9,8 +9,10 @@ import type { Rect } from './rect.ts';
 const CARD = { x: 6, foot: 4 } as const;
 const PAD = 8;
 const GAP = 4;
+/** The row of those who rest, under the lines. */
+const REST = { h: 14, w: 84, gap: 4 } as const;
 /** The button that says who does the job. */
-const WHO = { w: 104, most: 26 } as const;
+const WHO = { w: 122, most: 26 } as const;
 /** Room between a line's notes and its edge. */
 const ROLL_PAD = 4;
 /** Fewest keys a line shows, so a part of three notes does not leap over its whole height. */
@@ -25,19 +27,23 @@ export interface BandLine {
 export interface BandPageLayout {
   readonly card: Rect;
   readonly lines: readonly BandLine[];
+  /** The musicians without a job, side by side. */
+  readonly resting: readonly Rect[];
 }
 
-/** `top` is the first free row under the door and the gear. */
-export function bandPageLayout(area: { readonly width: number; readonly rows: number; readonly top: number }): BandPageLayout {
+/** `top` is the first free row under the door and the gear; `resting` how many musicians have no job. */
+export function bandPageLayout(area: { readonly width: number; readonly rows: number; readonly top: number }, resting: number): BandPageLayout {
   const card = { x: CARD.x, y: area.top, w: area.width - 2 * CARD.x, h: area.rows - area.top - CARD.foot };
-  const step = (card.h - 2 * PAD + GAP) / JOBS.length, h = Math.floor(step) - GAP;
-  const left = card.x + PAD, roll = left + WHO.w + PAD;
+  const inner = { x: card.x + PAD, w: card.w - 2 * PAD }, foot = resting > 0 ? REST.h + GAP : 0;
+  const step = (card.h - 2 * PAD - foot + GAP) / JOBS.length, h = Math.floor(step) - GAP;
+  const left = inner.x, roll = left + WHO.w + PAD, w = Math.min(REST.w, Math.floor((inner.w + REST.gap) / Math.max(1, resting)) - REST.gap);
   return {
     card,
     lines: JOBS.map((job, i) => {
       const y = Math.round(card.y + PAD + i * step), high = Math.min(WHO.most, h);
-      return { job, who: { x: left, y: y + Math.floor((h - high) / 2), w: WHO.w, h: high }, roll: { x: roll, y, w: card.x + card.w - PAD - roll, h } };
+      return { job, who: { x: left, y: y + Math.floor((h - high) / 2), w: WHO.w, h: high }, roll: { x: roll, y, w: inner.x + inner.w - roll, h } };
     }),
+    resting: Array.from({ length: resting }, (_, i) => ({ x: inner.x + i * (w + REST.gap), y: card.y + card.h - PAD - REST.h, w, h: REST.h })),
   };
 }
 

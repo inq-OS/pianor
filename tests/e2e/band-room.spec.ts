@@ -51,6 +51,18 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await expect.poll(async () => (await page_(page)).seats).toEqual({ tune: 'fisherman', second: 'student' });
     await expect.poll(() => kept(page)).toMatchObject({ seats: { tune: 'fisherman', second: 'student' } });
 
+    // sent to rest he stands under the lines, and is called back from there
+    await press(page, 'Fisherman');
+    await clickButton(page, 'band', await lastButton(page, 'band', 'nobody'));
+    await expect.poll(async () => (await page_(page)).seats).toEqual({ second: 'student' });
+    await press(page, 'The fuller part');
+    await expect.poll(async () => (await page_(page)).full).toBe(true);
+    await shot(page, 'band-2b-rests');
+    await press(page, 'The fuller part');
+    await press(page, 'Fisherman');
+    await clickButton(page, 'band', await lastButton(page, 'band', 'the tune'));
+    await expect.poll(async () => (await page_(page)).seats).toEqual({ tune: 'fisherman', second: 'student' });
+
     // heard once, the space bar stops it
     await page.keyboard.press('Space');
     await expect.poll(async () => (await page_(page)).playing).toBe(true);
@@ -77,7 +89,7 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await shot(page, 'band-5-playing');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'band');
-    expect((await page_(page)).seats).toEqual({ tune: 'fisherman', second: 'student' });
+    await expect.poll(async () => (await page_(page)).seats).toEqual({ tune: 'fisherman', second: 'student' });
     expectNoErrors(errors);
   });
 

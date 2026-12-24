@@ -2859,6 +2859,7 @@ export const strings = {
   'band.stop': 'Stop',
   'band.learn': 'Learn my part',
   'band.play': 'Play with the band',
+  'band.resting': 'Rests: give it a job',
   'band.who': 'Who plays this?',
   'room.steady': 'A steady beat: play the tune evenly',
   'steady.listen': 'Listen to the swaying tune',

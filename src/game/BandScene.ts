@@ -31,6 +31,8 @@ export interface BandData {
 /** Time before the first sound, so the audio clock, the instruments and the screen are ready. */
 const LEAD_IN_MS = 300;
 const TUNE_CELL = { w: 150, h: 14 };
+/** The switch of the student's fuller part, at the end of their own line's button. */
+const FULL = { w: 22, gap: 3 };
 const SITTER_CELL = { w: 104, h: 16 };
 /** A job nobody has: its notes are only hinted at. */
 const NOBODY_ALPHA = 0.22;
@@ -47,6 +49,8 @@ export class BandScene extends PixelScene {
 
   private opened: BandData = {};
   private world: WorldState | null = null;
+  /** The save is read: until then the page is empty, so no press meets a band that is not there yet. */
+  private ready = false;
   private members: readonly Member[] = [];
   private tunes: readonly string[] = [];
   private tune = '';
@@ -65,6 +69,7 @@ export class BandScene extends PixelScene {
   init(data?: BandData): void {
     this.opened = data ?? {};
     this.world = null;
+    this.ready = false;
     this.heard = null;
     this.members = [];
     this.seats = {};
@@ -75,13 +80,14 @@ export class BandScene extends PixelScene {
     this.tunes = pieces.bandTunes();
     this.tune = this.known(this.opened.tune) ?? this.tunes[0] ?? '';
     void profiles.worldOf(id).then((world) => {
-      if (!world || !this.sys.isActive() || profiles.profile.id !== id) return;
-      this.world = world;
-      this.members = bandMembers(world).flatMap(({ character, job }) => {
+      if (!this.sys.isActive() || profiles.profile.id !== id) return;
+      this.ready = true;
+      this.world = world ?? null;
+      this.members = (world ? bandMembers(world) : []).flatMap(({ character, job }) => {
         const musician = MUSICIANS.get(character);
         return musician ? [{ character, jobs: musician.jobs, job }] : [];
       });
-      const room = world.band?.room;
+      const room = world?.band?.room;
       this.seats = seatsOf(room?.seats, this.members);
       this.tune = this.known(this.opened.tune) ?? this.known(room?.tune) ?? this.tune;
       this.full = room?.full === true;
@@ -89,7 +95,7 @@ export class BandScene extends PixelScene {
       this.redraw();
     });
     this.onWindowKey((e) => {
-      if (e.key !== ' ' || e.repeat || this.menuOpen || this.sys.isPaused()) return;
+      if (e.key !== ' ' || e.repeat || this.menuOpen || !this.ready || this.sys.isPaused()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       this.toggle();
@@ -193,23 +199,23 @@ export class BandScene extends PixelScene {
   }
 
   protected override toolbarItems(): ToolbarItem[] {
-    if (this.tunes.length === 0) return [];
+    if (!this.ready || this.tunes.length === 0) return [];
     const own = this.ownPart, fromSong = { bandTune: this.tune, seats: this.seats };
     const tunes = (): MenuItem[] => this.tunes.map((tune) => ({ label: this.titleOf(tune), keepCase: true, active: tune === this.tune, onPick: () => this.change({ tune }) }));
     return [
       { label: t('band.tunes'), icon: TOOL_ICONS.songs, iconOnly: true, tooltip: t('band.tunes'), menu: { cell: TUNE_CELL, columns: 1, items: tunes }, onClick: () => undefined },
-      { label: t('band.full'), icon: TOOL_ICONS.steps, iconOnly: true, active: this.full, onClick: () => this.change({ full: !this.full }) },
       { label: t(this.heard ? 'band.stop' : 'band.hear'), icon: this.heard ? TOOL_ICONS.stop : TOOL_ICONS.sound, iconOnly: true, active: this.heard !== null, onClick: () => this.toggle() },
-      ...(contextOf(this).flags.learn ? [{ label: t('band.learn'), icon: TOOL_ICONS.learn, iconOnly: true, onClick: () => startScene(this, 'practice', { chartId: own, learn: true, oneOff: true, fromSong }) }] : []),
-      { label: t('band.play'), icon: TOOL_ICONS.play, iconOnly: true, main: true, onClick: () => startScene(this, 'practice', { chartId: own, percent: this.pace, fromSong }) },
+      ...(contextOf(this).flags.learn ? [{ label: t('band.learn'), icon: TOOL_ICONS.learn, iconOnly: true, offered: !this.learned(own), onClick: () => startScene(this, 'practice', { chartId: own, learn: true, oneOff: true, fromSong }) }] : []),
+      { label: t('band.play'), icon: TOOL_ICONS.play, main: true, onClick: () => startScene(this, 'practice', { chartId: own, percent: this.pace, fromSong }) },
     ];
   }
 
   protected draw(): void {
     const { width } = this.px;
     this.sky();
-    if (this.tunes.length === 0) return;
-    const layout = bandPageLayout({ width, rows: this.mainRows, top: this.cornerStrip.rows + 1 });
+    if (!this.ready || this.tunes.length === 0) return;
+    const resting = this.members.filter((m) => jobAt(this.seats, m.character) === null);
+    const layout = bandPageLayout({ width, rows: this.mainRows, top: this.cornerStrip.rows + 1 }, resting.length);
     this.parchmentCard(layout.card);
     this.inkWriting = true;
     const { left, right } = this.cornerStrip;
@@ -221,10 +227,18 @@ export class BandScene extends PixelScene {
     for (const { job, who, roll } of layout.lines) {
       const sitter = this.seats[job] ?? null, own = sitter === STUDENT, part = own ? this.ownPart : partPieceId(this.tune, parts.get(job) ?? job);
       const button = this.button({
-        ...rectCentre(who), label: `${this.nameOf(sitter)}${own && this.learned(part) ? ` ${MARK.right}` : ''}`, sublabel: t(`band.job.${job}`), keepCase: true, look: 'ink', inkBox: true, inkFilled: true,
+        ...rectCentre(own ? { ...who, w: who.w - FULL.w - FULL.gap } : who), look: 'ink', inkBox: true, inkFilled: true, keepCase: true, icon: TOOL_ICONS.unfolded,
+        // a job nobody has is only itself, for no name stands on it
+        ...(sitter === null ? { label: t(`band.job.${job}`) } : { label: `${this.nameOf(sitter)}${own && this.learned(part) ? ` ${MARK.right}` : ''}`, sublabel: t(`band.job.${job}`) }),
         tooltip: t('band.who'), onClick: () => this.openSitters(button, job),
       });
       button.setActive(own);
+      if (own) {
+        this.button({
+          ...rectCentre({ ...who, x: who.x + who.w - FULL.w, w: FULL.w }), look: 'ink', inkBox: true, inkFilled: true, label: t('band.full'), icon: TOOL_ICONS.triad, iconOnly: true,
+          onClick: () => this.change({ full: !this.full }),
+        }).setActive(this.full);
+      }
       ink.lineStyle(0.75, PALETTE[C.ink]!, 0.5).strokeRect(roll.x, roll.y, roll.w, roll.h);
       const chart = this.chartOf(part);
       if (!chart) continue;
@@ -238,6 +252,19 @@ export class BandScene extends PixelScene {
     }
     this.now = this.add.graphics();
     this.root.add(this.now);
+    resting.forEach((member, i) => {
+      const button = this.button({
+        ...rectCentre(layout.resting[i]!), label: this.nameOf(member.character), keepCase: true, look: 'ink', inkBox: true, tooltip: t('band.resting'),
+        onClick: () => this.openJobs(button, member),
+      });
+    });
+  }
+
+  /** The jobs of a musician who rests: picked, it takes one. */
+  private openJobs(anchor: { rect: { x: number; y: number; width: number; height: number } }, { character, jobs }: Member): void {
+    this.openMenu(anchor, jobs.filter((job) => sittersFor(this.seats, job, this.members).includes(character)).map((job) => ({
+      label: t(`band.job.${job}`), keepCase: true, onPick: () => this.change({ seats: seat(this.seats, job, character, this.members) }),
+    })), { cell: SITTER_CELL, columns: 1 });
   }
 
   private openSitters(anchor: { rect: { x: number; y: number; width: number; height: number } }, job: Job): void {

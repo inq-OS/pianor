@@ -2832,6 +2832,7 @@ export const stringsEt: Record<StringKey, string> = {
   'band.stop': 'Peata',
   'band.learn': 'Õpi oma partii',
   'band.play': 'Mängi bändiga',
+  'band.resting': 'Puhkab: anna talle ülesanne',
   'band.who': 'Kes seda mängib?',
   'room.steady': 'Ühtlane rütm: mängi viis ühtlaselt',
   'steady.listen': 'Kuula kõikuvat viisi',
