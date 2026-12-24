@@ -61,6 +61,7 @@ import { LessonBookScene } from './game/LessonBookScene';
 import { LessonScene } from './game/LessonScene';
 import { KiurAsksScene } from './game/KiurAsksScene';
 import { KiurTunesScene } from './game/KiurTunesScene';
+import { TeacherSightScene } from './game/TeacherSightScene';
 import { TeacherStartLevelsScene } from './game/TeacherStartLevelsScene';
 import { AdminScene } from './game/AdminScene';
 import { AdminPlayersScene } from './game/AdminPlayersScene';
@@ -326,7 +327,7 @@ async function startGame(): Promise<void> {
     callbacks: { postBoot: (booted) => keepStepping(booted, (error) => window.reportError(error)) },
     // sized by `fitGame` below in physical pixels, not by Phaser's RESIZE mode (which uses CSS pixels)
     scale: { mode: Phaser.Scale.NONE },
-    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ColourShelfScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, BackingScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
+    scene: [BootScene, MenuScene, ProfilesScene, ProfileDashboardScene, NoteTrainerScene, EarTrainerScene, ShapeTrainerScene, TouchTrainerScene, ColourRowScene, ColourShelfScene, ChordTrainerScene, FirstSightScene, SpotTheSlipScene, MendScene, MixedBarsScene, WrongSignatureScene, TransposeScene, EndingScene, ModeScene, SteadyScene, BackingScene, LessonBookScene, RoadScene, TestScene, LessonScene, KiurAsksScene, KiurTunesScene, AdminScene, AdminPlayersScene, AdminPlayerScene, AdminCastScene, GeneratorBenchScene, AdminGateScene, AdminPasswordScene, ProfileGateScene, ProfilePasswordScene, TeacherScene, TeacherPieceScene, TeacherTestsScene, TeacherSkillsScene, TeacherNotesScene, TeacherPlansScene, TeacherMarksScene, TeacherCardsScene, TeacherSnippetScene, TeacherHelperScene, TeacherCastScene, TeacherKeyLightsScene, TeacherYoungScene, TeacherLearnHelpScene, TeacherSightScene, TeacherStartLevelsScene, TeacherHomeScene, TeacherGateScene, PowerUserGateScene, TeacherPasswordScene, NameScene, SongScene, SongsScene, CreditsScene, GoodbyeScene, SettingsScene, BeatLanesScene, PiecesScene, AnalyzeScene, LearnStatsScene, PieceMapScene, PracticeScene, ResultsScene, EditorScene, StaffDemoScene, ArtDemoScene, KiurDoorScene, LearnResumeScene, GateChoiceScene, HomeworkCardScene, TrainerSummaryScene, EarSessionScene, EarStatsScene, EditorLeaveScene, IntroScene, CircleOfFifthsScene, KeriMapScene, ...adventureScenes()],
   });
   game.registry.set(CONTEXT_KEY, context);
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
@@ -431,8 +432,6 @@ async function startGame(): Promise<void> {
 function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void): void {
   const cover = document.createElement('div');
   cover.id = 'screen-guard';
-  // in capitals (make the window bigger, F11): one loud line, the only thing on the screen
-  cover.textContent = displayText(t('screen.tooSmall'), 'upper');
   Object.assign(cover.style, {
     position: 'fixed', inset: '0', zIndex: '10', display: 'none', alignItems: 'center', justifyContent: 'center',
     background: css(C.night), color: css(C.cream), fontWeight: 'bold', fontSize: '48px', fontFamily: STAFF_FONT, textAlign: 'center',
@@ -450,6 +449,8 @@ function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void):
     const size = canvasSize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
     const fits = frameFits(size.width, size.height);
     covered = !fits;
+    // in capitals (make the window bigger, F11): one loud line, the only thing on the screen, in the open player's language
+    cover.textContent = displayText(t('screen.tooSmall'), 'upper');
     cover.style.display = fits ? 'none' : 'flex';
     holdInput(covered);
     if (fits) game.resume();

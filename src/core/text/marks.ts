@@ -20,6 +20,8 @@ export const MARK = {
   /** A change from one value to the next (a tempo from 60 to 66): an arrow, never ▶, which reads as play. */
   to: '→',
   lap: '↻',
+  /** Student and band swap their parts here (ft_1_81 rule 18). */
+  swap: '⇄',
   /** Back on the beat after a slip (ft_1_67 rule 7). */
   recovered: '↶',
   /** How many times a thing happened: "×4" mistakes on a stage's pin (ft_1_67 rule 10). */

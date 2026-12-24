@@ -7,6 +7,7 @@ import type { Cast } from '../island/cast';
 import type { TeacherKeyLights } from '../lighting/keyLightPolicy';
 import type { Assignment, CurriculumPlan } from '../plans/assignment';
 import type { HelperRecord } from '../plans/helper';
+import type { SightTask } from '../sight/assigned';
 import type { YoungPlayer } from '../young/youngPlayer';
 
 export interface Curriculum {
@@ -55,6 +56,8 @@ export interface Curriculum {
    * plays made. Absent in older saves and by default: none.
    */
   readonly helpers?: Readonly<Record<string, HelperRecord>>;
+  /** First sight as the teacher asks it (ft_1_49 rule 13): a focus and passages a day. Absent in older saves and by default: nothing asked. */
+  readonly sight?: SightTask;
 }
 export interface CurriculumPiece {
   readonly piece: PieceId;
