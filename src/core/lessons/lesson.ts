@@ -15,7 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
-import { CADENCE_KINDS, CADENCES, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, isPlace, itemsSchema, NUMERALS, type NumeralKind, PLACES, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
+import { CADENCE_KINDS, CADENCES, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, isPlace, isScale, itemsSchema, NUMERALS, type NumeralKind, PLACES, type ScaleKind, SCALES, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
 export { itemsSchema, lessonSchema };
@@ -48,6 +48,8 @@ export interface LessonItem {
   hand?: 'R' | 'L';
   /** The cadence it asks, by name: the words are the screen's. */
   cadence?: CadenceKind;
+  /** The scale it asks, by name: the words are the screen's, the sign its first note's letter, small for a minor one. */
+  scale?: ScaleKind;
   /** The sign while the lesson still helps, with what is asked filled in ("4→3"). */
   helped?: string;
   /** What this item asks, when its generator asks several things ("5▲"); otherwise the step's line says it. */
@@ -67,10 +69,11 @@ export function spellingsOf(notes: readonly number[], names: string | undefined)
 /** Semitones of the major scale from its tonic, one octave up. */
 export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
-/** How many letters over a chord's root its other notes lie: thirds on thirds, but a fourth or a second in a suspended chord. */
-const chordLetters = (kind: ChordKind): readonly number[] => (kind === 'suspendedFourth' ? [3, 4] : kind === 'suspendedSecond' ? [1, 4] : [2, 4, 6]);
+/** How many letters over a chord's root its other notes lie where they are no thirds on thirds: a fourth or a second for the third, a sixth or a ninth added. */
+const OTHER_LETTERS: Readonly<Partial<Record<ChordKind, readonly number[]>>> = { suspendedFourth: [3, 4], suspendedSecond: [1, 4], addedSixth: [2, 4, 5], minorAddedSixth: [2, 4, 5], addedNinth: [2, 4, 8] };
+const chordLetters = (kind: ChordKind): readonly number[] => OTHER_LETTERS[kind] ?? [2, 4, 6];
 /** Half steps from a chord's root to its third, its fifth and its seventh, by its mark. */
-const CHORDS = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8], suspendedFourth: [5, 7], suspendedSecond: [2, 7], dominantSeventh: [4, 7, 10], majorSeventh: [4, 7, 11], minorSeventh: [3, 7, 10], halfDiminishedSeventh: [3, 6, 10], diminishedSeventh: [3, 6, 9] } as const satisfies Record<ChordKind, readonly number[]>;
+const CHORDS = { major: [4, 7], minor: [3, 7], diminished: [3, 6], augmented: [4, 8], suspendedFourth: [5, 7], suspendedSecond: [2, 7], dominantSeventh: [4, 7, 10], majorSeventh: [4, 7, 11], minorSeventh: [3, 7, 10], halfDiminishedSeventh: [3, 6, 10], diminishedSeventh: [3, 6, 9], addedSixth: [4, 7, 9], minorAddedSixth: [3, 7, 9], addedNinth: [4, 7, 14] } as const satisfies Record<ChordKind, readonly number[]>;
 /** How many letters on and half steps up from a major key's first note the root of each of its chords lies, and the chord's kind. */
 const NUMERAL_CHORDS: Readonly<Record<NumeralKind, readonly [number, number, TriadKind]>> = {
   one: [0, 0, 'major'], two: [1, 2, 'minor'], three: [2, 4, 'minor'], four: [3, 5, 'major'], five: [4, 7, 'major'], six: [5, 9, 'minor'], seven: [6, 11, 'diminished'],
@@ -84,12 +87,12 @@ const DEFAULT_TRIADS: readonly TriadKind[] = ['major', 'minor'];
 /** How many letters on and half steps up an interval told by its half steps goes, by its mark. */
 const INTERVALS = { majorThird: [2, 4], minorThird: [2, 3], perfectFourth: [3, 5], perfectFifth: [4, 7], augmentedSecond: [1, 3], augmentedFourth: [3, 6], diminishedFifth: [4, 6] } as const;
 
-const letterOf = (note: Spelling, naming: NoteNaming = 'B'): string => noteLabel(note, naming).replace('b', '♭').replace('#', '♯');
+export const letterOf = (note: Spelling, naming: NoteNaming = 'B'): string => noteLabel(note, naming).replace('b', '♭').replace('#', '♯');
 
 /** The root of a chord's notes when they are a chord of this kind, in any order; null when they are not. */
 function chordRoot(written: readonly Spelling[], kind: ChordKind): Spelling | null {
   const mod = (n: number, by: number) => ((n % by) + by) % by;
-  const holds = (root: Spelling, letters: number, keys: number) => written.some((note) => mod(diatonicIndex(note) - diatonicIndex(root), 7) === letters && mod(spellingToMidi(note) - spellingToMidi(root), 12) === keys);
+  const holds = (root: Spelling, letters: number, keys: number) => written.some((note) => mod(diatonicIndex(note) - diatonicIndex(root), 7) === letters % 7 && mod(spellingToMidi(note) - spellingToMidi(root), 12) === keys % 12);
   const over: readonly number[] = CHORDS[kind], letters = chordLetters(kind);
   if (written.length !== over.length + 1) return null;
   return written.find((root) => over.every((keys, i) => holds(root, letters[i]!, keys))) ?? null;
@@ -134,6 +137,12 @@ function inKey(mark: LessonMark, kind: keyof typeof PLACES | NumeralKind, writte
   return root !== null && sameName(root, above(scale[0]!, letters, keys));
 }
 
+/** The notes of a scale from its first one up to the octave. */
+const scaleOn = (first: Spelling, kind: ScaleKind): Spelling[] => SCALES[kind].letters.map((letters, i) => above(first, letters, SCALES[kind].keys[i]!));
+
+/** Whether these notes are the whole scale, from the first of them up to its octave. */
+const isWhole = (notes: readonly Spelling[], kind: ScaleKind): boolean => notes.map(noteName).join(' ') === scaleOn(notes[0]!, kind).map(noteName).join(' ');
+
 /** Whether four notes are an interval, low to high, and the same one with its lower note an octave up. */
 function isTurned([low, high, below, top, ...more]: readonly Spelling[]): boolean {
   if (!low || !high || !below || !top || more.length > 0) return false;
@@ -151,7 +160,12 @@ function markRight(mark: LessonMark, notes: readonly number[], written: readonly
     const chord = (numeral: NumeralKind, from: number) => inKey({ ...mark, from, to: from + 2 }, numeral, written, fifths), [first, last] = CADENCES[mark.kind];
     return mark.to === mark.from + 5 && chord(first, mark.from) && chord(last, mark.from + 3);
   }
+  if (isScale(mark.kind)) return isWhole(written.slice(mark.from, mark.to + 1), mark.kind);
   switch (mark.kind) {
+    case 'flatFifth': {
+      const fifth = scaleSpellings(fifths, 'major')[4]!;
+      return mark.from === mark.to && sameName(from, { ...fifth, alter: fifth.alter - 1 });
+    }
     case 'turned':
       return isTurned(written.slice(mark.from, mark.to + 1));
     case 'signature':
@@ -320,6 +334,13 @@ function chordOfKey(tonic: Spelling, numeral: NumeralKind): Spelling[] {
   return [root, above(root, 2, third), above(root, 4, fifth)];
 }
 
+/** `AX-3 provisional:` a mode is asked with one or two sharps or flats: with none it is only the white keys from its note on, which needs no thought of the mode. */
+const between = (signs: number): boolean => signs === 1 || signs === 2;
+/** Whether a scale is a mode, seven notes: the pentatonic ones and the blues scale have other numbers of them. */
+export const isMode = (kind: ScaleKind): boolean => SCALES[kind].keys.length === MAJOR_SCALE.length;
+/** What sets a scale apart: a mode by the major or minor key it is nearest to and the places that differ ("= Am: 6▲½"), the others by their places. */
+export const scaleTells = (kind: ScaleKind, letter: string): string => (isMode(kind) ? `= ${letter}${SCALES[kind].minor ? CHORD_SYMBOL.minor : ''}: ${SCALES[kind].tells}` : SCALES[kind].tells);
+
 /** Every question a generator can ask. */
 function questions(items: LessonItems): LessonItem[] {
   switch (items.kind) {
@@ -404,11 +425,25 @@ function questions(items: LessonItems): LessonItem[] {
         if (written.some((note) => spellingToMidi(note) > HIGHEST_READ)) return [];
         return [{ shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: [3, 3], turns: true, fifths, cadence, sign: `${letterOf(tonic)}:` }];
       }));
+    case 'progression':
+      return items.of.flatMap((numerals) => KEYS_NAMED.flatMap((fifths) => {
+        const tonic = scaleSpellings(fifths, 'major')[0]!, written = numerals.flatMap((numeral) => chordOfKey(tonic, numeral));
+        if (written.some((note) => spellingToMidi(note) > HIGHEST_READ)) return [];
+        return [{ shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: numerals.map(() => 3), turns: true, fifths, sign: `${letterOf(tonic)}: ${[...numerals.slice(0, -1).map((numeral) => NUMERALS[numeral]), '?'].join(' ')}`, helped: `${letterOf(tonic)}: ${numerals.map((numeral) => NUMERALS[numeral]).join(' ')}` }];
+      }));
+    case 'scale':
+      return items.scales.flatMap((scale) => ROOTS.flatMap((midi) => {
+        const first = midiToSpelling(midi), written = scaleOn(first, scale);
+        if (written.some(signOnWhite) || (isMode(scale) && !between(written.filter((note) => note.alter !== 0).length))) return [];
+        const sign = scale === 'minorPentatonic' ? letterOf(first).toLowerCase() : letterOf(first);
+        return [{ shown: [midi], answer: written.map(spellingToMidi), spelled: { shown: [first], answer: written }, scale, sign, helped: scaleTells(scale, letterOf(first)) }];
+      }));
     case 'seventh':
       return items.kinds.flatMap((kind) => (kind === 'diminishedSeventh' ? DIMINISHED_ROOTS : ROOTS).flatMap((midi) => {
-        const root = midiToSpelling(midi), written = [root, ...CHORDS[kind].map((keys, i) => above(root, 2 * (i + 1), keys))];
+        const root = midiToSpelling(midi), written = [root, ...CHORDS[kind].map((keys, i) => above(root, chordLetters(kind)[i]!, keys))];
         if (written.some(signOnWhite)) return [];
-        return [{ shown: [midi], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [4], sign: `${letterOf(root)}${CHORD_SYMBOL[kind]}` }];
+        // the ninth may be played as the second beside the root, as most hands do
+        return [{ shown: [midi], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [4], ...(kind === 'addedNinth' ? { turns: true as const } : {}), sign: `${letterOf(root)}${CHORD_SYMBOL[kind]}` }];
       }));
     case 'read':
       return items.of.map((phrase) => {
@@ -466,12 +501,14 @@ export function itemsRange(items: LessonItems): { low: number; high: number } {
   return { low: Math.min(...keys), high: Math.max(...keys) };
 }
 
-/** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, the cadences, the ways the circle of fifths is asked, the intervals to turn over, the notes of V7 that lead on, the third and the sixth of major and minor, the tritone's two names and the perfect fourth and fifth, the minor keys, the places in a key, and of the perfect intervals the two that need a black key. */
+/** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, the scales, the progressions, the cadences, the ways the circle of fifths is asked, the intervals to turn over, the notes of V7 that lead on, the third and the sixth of major and minor, the tritone's two names and the perfect fourth and fifth, the minor keys, the places in a key, and of the perfect intervals the two that need a black key. */
 function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
+  if (items.kind === 'scale') return items.scales.map((scale) => questions({ kind: 'scale', scales: [scale] }));
+  if (items.kind === 'progression') return items.of.map((numerals) => questions({ kind: 'progression', of: [numerals] }));
   if (items.kind === 'tritone') return ['4+', '5°', '4', '5'].map((sign) => questions(items).filter((q) => q.sign === `${sign}${MARK.up}`));
   if (items.kind === 'invert' || items.kind === 'resolve' || items.kind === 'parallel' || items.kind === 'signature') {
     // an interval's number; the seventh and the third of V7; from sharps, from flats, a sharp and a flat more; the third and the sixth, each major and minor
@@ -489,7 +526,7 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
 
 /** `count` items, one of each group in its turn, in a new order each time round, so a check leaves none out; no item twice in a row, nor again while its group has another. */
 function groupDraw(groups: readonly LessonItem[][], random: Random, count: number, after: LessonItem | null): LessonItem[] {
-  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.rhythm]) === JSON.stringify([b.shown, b.sign, b.cadence, b.rhythm]);
+  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.scale, a.rhythm]) === JSON.stringify([b.shown, b.sign, b.cadence, b.scale, b.rhythm]);
   const out: LessonItem[] = [], fresh = groups.map((group) => [...group]);
   let left: number[] = [], previous = after;
   while (out.length < count) {

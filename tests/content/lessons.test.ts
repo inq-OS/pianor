@@ -59,7 +59,8 @@ describe('the shipped lessons', () => {
         expect(key >= range.low && key <= range.high, `${key} on the keyboard`).toBe(true);
         run.press({ kind: 'on', midi: key, velocity: 80, timeMs: guard * 500 } as never);
       }
-      expect(steps).toEqual(['show', 'copy', 'pitfall', 'try', 'playAlong', 'check']);
+      // the six kinds in their order; a lesson with much to show may show and copy twice before its pitfall
+      expect(steps.join(' ')).toMatch(/^(show copy ){1,2}pitfall try playAlong check$/);
       expect(run.medal()).toBe('gold');
     }
   });
