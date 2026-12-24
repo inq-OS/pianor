@@ -53,6 +53,7 @@ const PAGES_NO_OUTPUT = PAGES.filter(([step]) => step === 'low' || step === 'hig
 /** The tap test's marks, one a click: size and distance. The last tap may come this long after the last click. */
 const TAP_MARKS = { y: 120, size: 7, every: 11 };
 const TAP_END_MS = 500;
+const TAP_DRAWN_MS = 30;
 const TAP_COLORS = { listen: C.silver, heard: C.orangeLight, missed: C.red, ahead: C.ink } as const;
 /** Keys do not start the test this soon after its page came: a key too many of the run before, or of the question before. */
 const TAP_QUIET_MS = 1500;
@@ -304,7 +305,8 @@ export class PianoSetupScene extends PixelScene {
         if (performance.now() > click) return end(null);
         if (onPiano) this.drum(i % 4 === 0, click);
       });
-      at(click, () => this.redraw());
+      // a little after the click: the audio clock moves in steps and may still read just before it
+      at(click + TAP_DRAWN_MS, () => this.redraw());
     });
     at(domStart + (clicks.length - 1) * TAP_EVERY_MS + TAP_END_MS, () => { if (this.taps) end(readTaps(this.taps.clicks, this.taps.heard)); });
     this.taps = { clicks, heard: [], timers };

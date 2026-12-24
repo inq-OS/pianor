@@ -223,6 +223,9 @@ test('ft_1_89.AC8 the tap test: a key starts it, taps along with the clicks give
   await startTaps();
   await page.evaluate(() => { const until = performance.now() + 2500; while (performance.now() < until); });
   await expect.poll(texts).toContain('too uneven or too few');
+  // a key too many of that run does not start the next one, so the words stay to be read
+  await play(page, 60);
+  expect(await texts()).toContain('too uneven or too few');
   expectNoErrors(errors);
 });
 
