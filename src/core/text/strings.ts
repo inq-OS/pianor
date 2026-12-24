@@ -3297,6 +3297,7 @@ export const strings = {
   'room.steady': 'A steady beat: play the tune evenly',
   'room.rhythm': 'Rhythm: hear it, tap it, play it',
   'rhythm.levelTip': 'Level of the rhythms',
+  'rhythm.pieceTip': 'Rhythms of the piece: {piece}',
   'rhythm.barsTip': 'Bars in a rhythm',
   'rhythm.meterTip': 'Meter',
   'rhythm.byLevel': 'By the level',
