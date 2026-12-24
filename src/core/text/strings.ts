@@ -2782,7 +2782,7 @@ export const strings = {
   'lessons.cadence.interruptedCadence': 'interrupted',
   // the one-time tips that name a mark the first time a player sees it (d312)
   'marks.octaveTip': '8: the same letter, an octave higher or lower',
-  'marks.shiftTip': 'The piano is shifted. Ask a grown-up to set its Transpose to 0.',
+  'marks.shiftTip': 'Notes shifted. Ask a grown-up: set Transpose to 0.',
   'marks.halfTip': '½: the key right next door, a half step away',
   'lessons.line.playAlong': '▶',
   'lessons.line.done': '{right}/{of}',

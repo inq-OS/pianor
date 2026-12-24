@@ -160,6 +160,13 @@ describe('a slipped chord is one press (ft_0_17.AC8)', () => {
     expect(pressKey(wrong.round, right.round.target).firstTry).toBe(false);
   });
 
+  it('ft_0_17.AC8: two keys at one moment are one press, though the clock read them a little out of order', () => {
+    const round = createRound({ low: 60, high: 60 }, 'chord-3');
+    const first = pressKey(round, 61, 1000);
+    expect(pressKey(first.round, 62, 994).verdict).toBe('joined');
+    expect(pressKey(first.round, 60, 994).verdict).toBe('correct');
+  });
+
   it('ft_0_17.AC8: two wrong keys together cost one life', () => {
     const round = createRound({ low: 60, high: 60 }, 'chord-2');
     const first = pressKey(round, 62, 500);
