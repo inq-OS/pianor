@@ -63,12 +63,17 @@ export type Block = z.infer<typeof blockSchema>;
 export const stepSchema = z.object({ id: z.string().regex(/^[a-z0-9-]+$/).optional(), kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema) }).strict();
 export type LessonStep = z.infer<typeof stepSchema>;
 
+/** The most characters of a lesson's own name: what a row of the register's Plans page holds beside its count. */
+export const LESSON_TITLE_MAX = 32;
+
 export const lessonSourceSchema = z.object({
   schemaVersion: z.literal(2),
   id: z.string().regex(/^[a-z0-9-]+$/),
   /** Rule 5: each save of a master is a new version. */
   version: z.number().int().min(1),
   topic: z.string().min(1),
+  /** The name the teacher gave their own lesson; without one, and for every shipped lesson, its topic's name. */
+  title: z.string().trim().min(1).max(LESSON_TITLE_MAX).exactOptional(),
   needs: z.array(z.string().min(1)),
   keyboard: keyboardSchema.exactOptional(),
   letters: lettersSchema.exactOptional(),

@@ -7,10 +7,11 @@
  * each as an optional field (d069.3). TODO(R3) in core_17. Pure: no DOM, no storage.
  */
 import { z } from 'zod';
-import { lessonSourceSchema, type LessonSource, type StepKind } from '../lessons/source';
+import { LESSON_TITLE_MAX, lessonSourceSchema, type LessonSource, type StepKind } from '../lessons/source';
 
 /** The default template's steps (core_17 rule 7, ft_1_39). */
 const DEFAULT_STEPS: readonly StepKind[] = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check'];
+import { ownLessonName } from './names';
 import { variantSchema } from '../lessons/variant';
 
 const fromSchema = z.object({ lesson: z.string().min(1), version: z.number().int().min(1) }).strict();
@@ -63,6 +64,37 @@ export function copyShippedLesson(studio: Studio, shipped: LessonSource, words: 
 export function newLesson(studio: Studio, topic: string): Studio {
   const source = lessonSourceSchema.parse({ schemaVersion: 2, id: freeId(studio, 'my-lesson'), version: 1, topic, needs: [], steps: DEFAULT_STEPS.map((kind) => ({ kind, blocks: [] })) });
   return { ...studio, lessons: [...studio.lessons, { source }] };
+}
+
+/** The lesson `id` under the teacher's own name, at most `LESSON_TITLE_MAX` characters; an empty name gives it its topic's again. A name is not a new version. */
+export function renameLesson(studio: Studio, id: string, name: string): Studio {
+  const title = name.trim().slice(0, LESSON_TITLE_MAX).trim();
+  return {
+    ...studio,
+    lessons: studio.lessons.map((l) => {
+      if (l.source.id !== id) return l;
+      const source = { ...l.source };
+      delete source.title;
+      return { ...l, source: title === '' ? source : { ...source, title } };
+    }),
+  };
+}
+
+/** A second lesson like `id`, right after it: version 1 of its own, still naming the shipped lesson it came from, called as the first with `mark` after it (a long name cut to hold the mark). */
+export function duplicateLesson(studio: Studio, id: string, mark: string): Studio {
+  const at = studio.lessons.findIndex((l) => l.source.id === id);
+  const held = studio.lessons[at];
+  if (!held) return studio;
+  const copy: StudioLesson = { ...withoutDraft(held), source: { ...held.source, id: freeId(studio, id), version: 1 } };
+  const name = ownLessonName(studio.lessons.map((l) => l.source), id);
+  const title = `${name.slice(0, LESSON_TITLE_MAX - mark.length - 1).trim()} ${mark}`;
+  const named = renameLesson({ ...studio, lessons: [copy] }, copy.source.id, title).lessons;
+  return { ...studio, lessons: [...studio.lessons.slice(0, at + 1), ...named, ...studio.lessons.slice(at + 1)] };
+}
+
+/** The studio without the lesson `id` and the variants of it. */
+export function removeLesson(studio: Studio, id: string): Studio {
+  return { ...studio, lessons: studio.lessons.filter((l) => l.source.id !== id), variants: studio.variants.filter((v) => v.lesson !== id) };
 }
 
 /** The master saved as its next version (rule 5); a lesson the studio does not hold is refused. */

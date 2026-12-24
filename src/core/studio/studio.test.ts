@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import halfStep from '../../../content/lessons/half-step.json';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
-import { copyShippedLesson, draftLesson, emptyStudio, newLesson, saveDrafts, saveLesson, studioLesson } from './studio';
+import { ownLessonName } from './names';
+import { copyShippedLesson, draftLesson, duplicateLesson, emptyStudio, newLesson, removeLesson, renameLesson, saveDrafts, saveLesson, studioLesson } from './studio';
 
 const shipped = lessonSourceSchema.parse(halfStep);
 const words = (key: string) => `words of ${key}`;
@@ -68,6 +69,34 @@ describe('the studio document (core_17 slice 3)', () => {
     expect(saveDrafts(started)).toBe(started);
     const closed = saveLesson(left, left.lessons[0]!.source);
     expect(saveDrafts(closed)).toBe(closed);
+  });
+
+  it('a lesson takes the teacher\'s own name, which is no new version, and an empty one gives it its topic\'s back', () => {
+    const studio = newLesson(newLesson(emptyStudio(), 'D1'), 'D1');
+    const names = (s: typeof studio) => s.lessons.map((l) => ownLessonName(s.lessons.map((x) => x.source), l.source.id));
+    expect(names(studio)).toEqual(['Half steps', 'Half steps 2']);
+    const named = renameLesson(studio, 'my-lesson', '  Steps for Tuesday ');
+    // the unnamed one is then the only one by its topic's name
+    expect(names(named)).toEqual(['Steps for Tuesday', 'Half steps']);
+    expect(named.lessons[0]!.source.version).toBe(1);
+    expect(lessonSourceSchema.safeParse(renameLesson(studio, 'my-lesson', 'x'.repeat(80)).lessons[0]!.source).success).toBe(true);
+    expect(renameLesson(named, 'my-lesson', ' ')).toEqual(studio);
+  });
+
+  it('a second lesson like the first stands right after it, with an id and versions of its own; removing one takes its variants along', () => {
+    const studio = newLesson(copyShippedLesson(emptyStudio(), shipped, words), 'C1');
+    const twice = duplicateLesson(saveLesson(studio, studio.lessons[0]!.source), 'my-half-step', '(copy)');
+    // a name at its longest is cut, never the mark
+    const long = duplicateLesson(renameLesson(studio, 'my-half-step', 'x'.repeat(32)), 'my-half-step', '(copy)').lessons[1]!.source.title!;
+    expect(long.endsWith('x (copy)')).toBe(true);
+    expect(long).toHaveLength(32);
+    expect(twice.lessons.map((l) => [l.source.id, l.source.version, l.source.title])).toEqual([['my-half-step', 2, undefined], ['my-half-step-2', 1, 'Half steps (copy)'], ['my-lesson', 1, undefined]]);
+    expect(twice.lessons[1]!.from).toEqual(twice.lessons[0]!.from);
+    expect(twice.lessons[1]!.source.steps).toEqual(twice.lessons[0]!.source.steps);
+    const varied = { ...twice, variants: ['my-half-step', 'my-half-step-2'].map((lesson) => ({ id: `v-${lesson}`, lesson, version: 1, ops: [] })) };
+    const left = removeLesson(varied, 'my-half-step');
+    expect(left.lessons.map((l) => l.source.id)).toEqual(['my-half-step-2', 'my-lesson']);
+    expect(left.variants.map((v) => v.lesson)).toEqual(['my-half-step-2']);
   });
 
   it('a save of a lesson the document does not hold is refused', () => {

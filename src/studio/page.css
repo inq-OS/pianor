@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
 body { font: 16px/1.45 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
-h1, h2, button, .chip { font-family: 'Pianor Mono', monospace; font-weight: 700; }
+h1, h2, button { font-family: 'Pianor Mono', monospace; font-weight: 700; }
 .top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 8px 14px; background: linear-gradient(var(--cloth3), var(--cloth2)); border-bottom: 3px solid var(--cloth0); color: var(--paper); }
 .top h1 { margin: 0 auto 0 4px; font-size: 20px; color: var(--brass); }
 .saved { color: #b4dc84; font-size: 14px; }
@@ -22,8 +22,6 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--paper3); }
 .row:first-of-type { border-top: 0; }
 .name { font-weight: 700; min-width: 220px; }
-.steps { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }
-.chip { display: inline-flex; gap: 4px; align-items: center; padding: 2px 6px; font-size: 13px; color: var(--ink2); background: var(--paper); border-radius: 3px; }
 /* the lesson just added: tinted until the next edit */
 .row.new { background: #ffe39a; outline: 2px solid var(--brass); border-radius: 4px; }
 .note { color: var(--ink2); }
@@ -66,3 +64,16 @@ button.ghost { background: transparent; color: var(--paper); border-color: var(-
 .stepTools button:disabled { opacity: 0.4; cursor: default; }
 .stepCard .count { color: var(--ink2); }
 .deskHead .main { margin-left: auto; background: var(--brass); font-weight: 700; }
+
+/* the start page: names typed on their rows, the shipped lessons by area */
+.name { display: flex; flex-direction: column; gap: 2px; }
+.name .note { padding-left: 10px; font-weight: 400; font-size: 13px; }
+input { font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--paper3); border-radius: 6px; padding: 4px 8px; min-height: 40px; }
+input.title { font-weight: 700; width: 320px; background: transparent; border-color: transparent; border-bottom: 2px dotted var(--paper3); }
+input.title:hover, input.title:focus { border-color: var(--ink2); }
+.cardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cardHead input { width: 260px; }
+summary { cursor: pointer; padding: 10px 0; font-weight: 700; border-top: 1px solid var(--paper3); }
+details .row { padding: 4px 0 4px 18px; }
+.signs { letter-spacing: 2px; flex: 1; }
+.copies { font-size: 13px; }

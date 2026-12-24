@@ -5,7 +5,7 @@ import { GRADINGS, type Assignment } from '../core/plans/assignment';
 import { dropOwnPlan, keepOwnPlan, ownPlanId, playerAssignments, takeBackAssignment } from '../core/plans/give';
 import { OWN_LESSONS_PLAN, ownLessonsGiven, takeBackOwnLesson } from '../core/plans/ownLessons';
 import type { LessonSource } from '../core/lessons/source';
-import { ownLessonName } from './road/nodeName';
+import { ownLessonName } from '../core/studio/names';
 import { TEMPLATE_GOALS, type Plan } from '../core/plans/plan';
 import { copyTemplate, isTemplate, nearestTemplate, type Template } from '../core/plans/template';
 import type { PlayerRoad } from '../core/plans/playerRoad';

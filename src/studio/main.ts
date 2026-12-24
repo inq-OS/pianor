@@ -1,55 +1,33 @@
 /**
  * The teacher's lesson studio (ft_1_43, d328): a plain page of the game in the register's colours, opened from the teacher's
- * register behind the teacher's gate (`gate.ts`). Its first screen (rule 1) holds the teacher's own lessons and the shipped
- * lessons to copy; every change is kept in the studio document as it is made (rule 8) and can be undone. The lessons desk
- * comes next (ft_1_43 slice 1). The rules are in `src/core/studio/`; this file only draws and keeps.
+ * register behind the teacher's gate (`gate.ts`). Its first screen is `startPage.ts` (rule 1), a lesson opens on the
+ * lessons desk (`desk.ts`); every change is kept in the studio document as it is made (rule 8) and can be undone. The rules are in `src/core/studio/`; this file only draws and keeps.
  */
 import './page.css';
-import halfStep from '../../content/lessons/half-step.json';
-import majorScale from '../../content/lessons/major-scale.json';
-import wholeStep from '../../content/lessons/whole-step.json';
-import { topicNameKey } from '../core/lessons/catalog';
-import { lessonSourceSchema } from '../core/lessons/source';
-import catalogJson from '../../content/lessons/catalog.json';
-import { loadCatalog } from '../core/lessons/catalog';
 import type { LessonSource } from '../core/lessons/source';
-import { copyShippedLesson, draftLesson, newLesson, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
+import { ownLessonName } from '../core/studio/names';
+import { draftLesson, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { drawDesk, type DeskState } from './desk';
+import { h } from './dom';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
 import { setLanguage } from '../core/text/language';
-import { isStringKey, t, type StringKey } from '../core/text/strings';
+import { t } from '../core/text/strings';
+import { LESSON_CATALOG, LESSON_SOURCES } from '../game/lessonContent';
 import { loadStaffFont } from '../game/ui/staff/staffFont';
 import { chooseStore } from '../profileSetup';
 import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
 import { previewAddress } from './preview';
-import { History, STEP_SYMBOL, myRows, shippedRows, type LessonRow } from './view';
+import { drawStartPage, type StartPage } from './startPage';
+import { History } from './view';
 
-const TOPICS = loadCatalog(catalogJson).areas.flatMap((a) => a.topics.map((topic) => topic.id));
-const SHIPPED = [halfStep, wholeStep, majorScale].map((json) => lessonSourceSchema.parse(json));
+const SHIPPED = [...LESSON_SOURCES.values()];
 const params = new URLSearchParams(location.search);
 const lang = params.get('lang') === 'en' ? 'en' : 'et';
 setLanguage(lang);
 document.documentElement.lang = lang;
 document.title = t('studio.title');
 
-type Child = Node | string | null | false;
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, string | boolean | undefined | ((e: Event) => void)> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
-  const node = document.createElement(tag);
-  for (const [name, value] of Object.entries(props)) {
-    if (name.startsWith('on') && typeof value === 'function') node.addEventListener(name.slice(2), value);
-    else if (name === 'class') node.className = String(value);
-    else if (value !== undefined && value !== false && typeof value !== 'function') node.setAttribute(name, value === true ? '' : String(value));
-  }
-  for (const child of children) if (child !== null && child !== false) node.append(child);
-  return node;
-}
-
 const page = document.getElementById('page')!;
-const topicName = (topic: string) => {
-  const key = topicNameKey(topic);
-  return isStringKey(key) ? t(key) : topic;
-};
-const stepChips = (row: LessonRow) => h('span', { class: 'steps' }, ...row.steps.map((kind) => h('span', { class: 'chip', title: t(`studio.step.${kind}` as StringKey) }, STEP_SYMBOL[kind], ' ', t(`studio.step.${kind}` as StringKey))));
 
 function closed(): void {
   document.body.replaceChildren(h('main', { id: 'page' }, h('div', { class: 'card' }, h('h2', {}, t('studio.title')), h('p', {}, t('studio.closed')))));
@@ -71,6 +49,7 @@ async function start(): Promise<void> {
   let added: string | null = null;
   /** The lesson open on the desk, the step and block chosen there, and the lesson as it was when it was opened. */
   let open: { id: string; desk: DeskState; opened: LessonSource } | null = null;
+  const look: StartPage['look'] = { find: '', open: new Set() };
   let saving: Promise<void> = Promise.resolve();
   /** Edits not yet in the store: "Saved" shows only when none is left (rule 8: nothing shown as saved is lost on a closed tab). */
   let pending = 0;
@@ -112,6 +91,15 @@ async function start(): Promise<void> {
   const undo = () => { history.undo(); keep(null); };
   const redo = () => { history.redo(); keep(null); };
 
+  // text typed is kept as its box is left, which draws the page again: put off until the press that left it has landed, or
+  // that press would find its button gone
+  let pressing = false, drawAfter = false;
+  document.addEventListener('pointerdown', () => { pressing = true; }, { capture: true });
+  for (const end of ['pointerup', 'pointercancel'] as const) document.addEventListener(end, () => setTimeout(() => {
+    pressing = false;
+    if (drawAfter) draw();
+  }), { capture: true });
+
   const top = h('header', { class: 'top' });
   document.body.prepend(top);
   document.addEventListener('keydown', (e) => {
@@ -121,6 +109,8 @@ async function start(): Promise<void> {
   });
 
   function draw(): void {
+    drawAfter = pressing;
+    if (pressing) return showSaved();
     top.replaceChildren(
       h('h1', {}, t('studio.title')),
       h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: !history.canUndo, onclick: undo }, '↶'),
@@ -133,41 +123,20 @@ async function start(): Promise<void> {
     if (open && held) {
       const desk = open.desk;
       const at = Math.min(desk.step, held.source.steps.length - 1);
-      page.replaceChildren(drawDesk(h, held.source, { ...desk, step: at },
-        (next, then) => { if (open) open.desk = { ...open.desk, ...then }; keep(draftLesson(history.current, next)); },
+      page.replaceChildren(drawDesk(held.source, { ...desk, step: at },
+        (change, then) => {
+          if (open) open.desk = { ...open.desk, ...then };
+          const now = studioLesson(history.current, held.source.id);
+          if (now) keep(draftLesson(history.current, change(now.source)));
+        },
         (next) => { if (open) open.desk = { ...open.desk, ...next }; draw(); },
-        leaveLesson, topicName(held.source.topic),
+        leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
         (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }));
       return;
     }
     open = null;
-    const mine = myRows(history.current);
-    page.replaceChildren(
-      h('section', { class: 'card', 'data-part': 'mine' },
-        h('h2', {}, '✎ ', t('studio.mine')),
-        h('div', { class: 'row newLesson' },
-          h('select', { 'aria-label': t('studio.topic'), id: 'topic' }, ...TOPICS.map((id) => h('option', { value: id }, `${id} ${topicName(id)}`))),
-          h('button', { class: 'primary', onclick: () => {
-            const topic = (document.getElementById('topic') as HTMLSelectElement).value;
-            const next = newLesson(history.current, topic);
-            keep(next);
-            openLesson(next.lessons[next.lessons.length - 1]!.source.id);
-          } }, '✎ ', t('studio.newLesson'))),
-        ...(mine.length === 0
-          ? [h('p', { class: 'note' }, t('studio.none'))]
-          : mine.map((row) => h('div', { class: row.id === added ? 'row new' : 'row', 'data-lesson': row.id },
-            h('span', { class: 'name' }, topicName(row.topic)),
-            h('span', { class: 'note' }, row.from ? t('studio.copyOf', { name: topicName(SHIPPED.find((s) => s.id === row.from!.lesson)?.topic ?? row.from.lesson), version: row.from.version }) : t('studio.version', { version: row.version })),
-            stepChips(row),
-            h('button', { onclick: () => openLesson(row.id) }, '✎ ', t('studio.open')))))),
-      h('section', { class: 'card', 'data-part': 'shipped' },
-        h('h2', {}, '♪ ', t('studio.shipped')),
-        ...shippedRows(history.current, SHIPPED).map((row) => h('div', { class: 'row', 'data-shipped': row.id },
-          h('span', { class: 'name' }, topicName(row.topic)),
-          stepChips(row),
-          h('button', { onclick: () => keep(copyShippedLesson(history.current, SHIPPED.find((s) => s.id === row.id)!, (key) => (isStringKey(key) ? t(key) : key))) }, '⧉ ', t('studio.copy'))))),
-    );
+    page.replaceChildren(...drawStartPage({ studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson }));
   }
   keepStart();
 }

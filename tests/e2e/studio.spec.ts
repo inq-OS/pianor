@@ -21,15 +21,19 @@ async function toStudio(page: Page) {
   return { errors, studio };
 }
 
+/** Looks for a shipped lesson by its name: the areas are closed until then. */
+const find = (studio: Page, word: string) => studio.locator('[data-action="find"]').fill(word);
+
 test.describe('the lesson studio (ft_1_43)', () => {
   test('ft_1_43.AC1 ft_1_43.AC4 the teacher opens the studio from the register, copies a shipped lesson, undoes and redoes it, and finds it kept', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     const mine = studio.locator('[data-part="mine"]');
     await expect(mine).toContainText('No lesson of yours yet');
+    await find(studio, 'half steps');
     // the shipped lesson's steps are shown before it is copied (d286)
     const shipped = studio.locator('[data-shipped="half-step"]');
     await expect(shipped).toContainText('Half steps');
-    await expect(shipped.locator('.chip')).toHaveCount(6);
+    await expect(shipped.locator('.signs')).toHaveAttribute('title', 'Show, Copy, Pitfall, Try, Play along, Check');
 
     await shipped.getByRole('button', { name: /Copy to mine/ }).click();
     await expect(mine.locator('[data-lesson="my-half-step"]')).toContainText('from Half steps, version 1');
@@ -46,6 +50,30 @@ test.describe('the lesson studio (ft_1_43)', () => {
     // the lock shuts the studio
     await studio.getByRole('button', { name: 'Lock' }).click();
     await expect(studio.locator('body')).toContainText('Open the studio from the teacher\'s register');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_43 rule 1: any shipped lesson is found and copied, and a lesson is named, doubled, removed and brought back on its row', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    // an area opens on a press; a word finds a lesson in any
+    await studio.locator('[data-area="H"] summary').click();
+    await expect(studio.locator('[data-shipped="cadences"]')).toBeVisible();
+    await find(studio, 'tritone');
+    await expect(studio.locator('[data-shipped]')).toHaveCount(1);
+    await studio.locator('[data-shipped="tritone"]').getByRole('button', { name: /Copy to mine/ }).click();
+    const rows = studio.locator('[data-part="mine"] [data-lesson]');
+    const name = (n: number) => rows.nth(n).locator('input.title');
+    // typed and left by a press on another button of the page: the name is kept and the press still lands
+    await name(0).fill('Tritones for Tuesday');
+    await rows.nth(0).locator('[data-action="duplicate"]').click();
+    await expect(name(0)).toHaveValue('Tritones for Tuesday');
+    await expect(name(1)).toHaveValue('Tritones for Tuesday (copy)');
+    await rows.nth(0).locator('[data-action="remove"]').click();
+    await expect(rows).toHaveCount(1);
+    await studio.keyboard.press('Control+z');
+    await expect(rows).toHaveCount(2);
+    await rows.nth(0).getByRole('button', { name: /Open/ }).click();
+    await expect(studio.locator('.deskHead h2')).toHaveText('Tritones for Tuesday');
     expectNoErrors(errors);
   });
 
@@ -93,7 +121,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-part="mine"] [data-lesson]')).toContainText('version 2');
 
     // a lesson still open on the desk when the tab goes: the edit is kept, and the next start makes its version, once
-    await studio.locator('[data-part="mine"] [data-lesson] button').click();
+    await studio.locator('[data-part="mine"] [data-lesson]').getByRole('button', { name: /Open/ }).click();
     await studio.locator('.stepTools select').selectOption('explain');
     await expect(studio.locator('[data-step]')).toHaveCount(8);
     await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
@@ -160,6 +188,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
 
   test('ft_1_43.AC7 a lesson of the teacher\'s is given on the Plans page, shows on the student\'s road, plays there and keeps its medal', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
+    await find(studio, 'half steps');
     await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
     await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
     await studio.close();
