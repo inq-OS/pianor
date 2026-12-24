@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { JOBS, jobsWithout, type BandScore } from '../band/score';
+import { SONG_JOBS, jobsWithout, type BandNote } from '../band/score';
 import { sliceChart, unrollRepeats, type Chart } from '../chart';
 import { chordText } from './chordNames';
 import { toKey } from './edit';
@@ -12,7 +12,7 @@ const whole = (chart: Chart, loops = false): PlayedOf => {
   const play = unrollRepeats(chart);
   return { bars: play.chart.bars, written: play.writtenBar, loops };
 };
-const inBar = (score: BandScore, played: PlayedOf, bar: number) => score.filter((n) => n.tick >= played.bars[bar]!.startTick && n.tick < played.bars[bar]!.endTick);
+const inBar = (score: readonly BandNote[], played: PlayedOf, bar: number) => score.filter((n) => n.tick >= played.bars[bar]!.startTick && n.tick < played.bars[bar]!.endTick);
 const TWINKLE = 'V:RH\nc c g g | a a g2 | f f e e | d d c2 |]\nV:LH\nC4 | F,2 C2 | F,2 C2 | G,2 C2 |]';
 
 describe('the chords of a song along its page (ft_1_81 rule 19)', () => {
@@ -60,7 +60,7 @@ describe('the band under a song (ft_1_81 rule 16)', () => {
     const chart = chartFromAbc('|: C E G E | F A c A :| G B d B | c4 |]');
     const band = songBand(chart, null)!;
     const played = whole(chart), score = bandScore(band, played, ['bass']);
-    const roots = (p: PlayedOf, s: BandScore) => p.bars.map((_, bar) => inBar(s, p, bar)[0]!.midi % 12);
+    const roots = (p: PlayedOf, s: readonly BandNote[]) => p.bars.map((_, bar) => inBar(s, p, bar)[0]!.midi % 12);
     expect(roots(played, score)).toEqual([0, 5, 0, 5, 7, 0]);
     const cut = unrollRepeats(sliceChart(chart, 1, 2)), part = { bars: cut.chart.bars, written: cut.writtenBar.map((b) => b + 1), loops: true };
     expect(roots(part, bandScore(band, part, ['bass']))).toEqual([5, 7]);
@@ -68,7 +68,7 @@ describe('the band under a song (ft_1_81 rule 16)', () => {
 
   it('ft_1_81.AC15 waits through a pick-up, which only a tune of its own plays, and gives a short last bar no more than its beats', () => {
     const chart = chartFromAbc('G | c2 e c | g3 e | d2 B G | c3 |]'), played = whole(chart);
-    const score = bandScore(songBand(chart, null)!, played, JOBS);
+    const score = bandScore(songBand(chart, null)!, played, SONG_JOBS);
     expect(inBar(score, played, 0).map((n) => [n.job, n.midi, n.tick])).toEqual([['tune', 67, 0]]);
     const tune = score.filter((n) => n.job === 'tune').map((n) => [Math.round(n.tick), n.midi]);
     expect(tune).toEqual(chart.notes.map((n) => [n.tick, n.midi]));
@@ -78,7 +78,7 @@ describe('the band under a song (ft_1_81 rule 16)', () => {
   it('ft_1_81.AC15 lets the last chord ring where the song ends, and goes on where it goes round', () => {
     const chart = chartFromAbc(TWINKLE);
     const last = (loops: boolean) => { const p = whole(chart, loops); return inBar(bandScore(songBand(chart, null)!, p, ['chords']), p, 3); };
-    const longest = (s: BandScore) => Math.max(...s.map((n) => n.end - n.tick));
+    const longest = (s: readonly BandNote[]) => Math.max(...s.map((n) => n.end - n.tick));
     expect(longest(last(false))).toBeGreaterThan(longest(last(true)));
   });
 

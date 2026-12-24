@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "fire",
+  "start": "ask",
+  "nodes": {
+    "ask": {
+      "speaker": "character",
+      "line": "talk.fire.ask",
+      "choices": [
+        {
+          "text": "talk.fire.yes",
+          "next": "pass"
+        },
+        {
+          "text": "talk.fire.later",
+          "next": "bye"
+        }
+      ]
+    },
+    "pass": {
+      "speaker": "character",
+      "line": "talk.fire.pass",
+      "effects": [
+        {
+          "ember": true
+        }
+      ]
+    },
+    "bye": {
+      "speaker": "character",
+      "line": "talk.fire.bye",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    }
+  }
+}

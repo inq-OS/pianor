@@ -66,8 +66,8 @@ describe('the pixel font for Estonian letters (ft_0_18, d086)', () => {
     expect(glyphFor('õ').rows[0]).not.toBe(glyphFor('ö').rows[0]);
   });
 
-  it('draws a title with ä, ö, ü or õ in English as written, never a missing-glyph block', () => {
-    for (const title of ['Ständchen', 'Flüsternd schlanke Wipfel', 'Vahemäng', 'Hörst', 'õhtu', 'šokk', 'žürii']) {
+  it('draws a title with ä, ö, ü, õ, å, à, è, é or ì in English as written, never a missing-glyph block', () => {
+    for (const title of ['Ständchen', 'Flüsternd schlanke Wipfel', 'Vahemäng', 'Hörst', 'õhtu', 'šokk', 'žürii', 'Flickorna de små', 'Funiculì, funiculà', 'La donna è mobile', 'Gymnopédie']) {
       for (const keepCase of [false, true]) expect([...drawnText(title, keepCase)].filter((ch) => !hasGlyph(ch)), title).toEqual([]);
     }
     expect(drawnText('Ständchen')).toBe('Ständchen');

@@ -55,7 +55,8 @@ describe('the CI workflows (d042, d090)', () => {
     const check = job('ci.yml', 'check');
     expect(check).toContain('name: check');
     expect(check).toContain('needs: [static, unit, browser]');
-    expect(check).toContain("if: ${{ always() && !github.event.pull_request.draft }}");
+    // a replaced run's gate ends with it; every other end of the jobs it needs still runs it
+    expect(check).toContain("if: ${{ !cancelled() && !github.event.pull_request.draft }}");
     for (const id of ['static', 'unit']) expect(job('ci.yml', id)).not.toContain('needs:');
   });
 
@@ -283,6 +284,15 @@ describe('the CI workflows (d042, d090)', () => {
     expect(crons).toEqual(['0 2 * * *']);
     expect(ci).toContain("github.event.schedule == '0 2 * * *'");
     expect(ci).not.toContain("'0 3 * * 1'");
+  });
+
+  it('runs the security scan once a week and by hand, never on a push or a pull request, over all three of our languages', () => {
+    const on = triggers('codeql.yml');
+    expect(on).toMatch(/workflow_dispatch:[\s\S]*cron: '\d+ \d+ \* \* \d'/);
+    expect(on).not.toMatch(/pull_request|\n {2}push:/);
+    const scan = job('codeql.yml', 'analyze');
+    expect(scan).toContain('language: [javascript-typescript, python, actions]');
+    expect(scan).toContain('security-events: write');
   });
 
   it('runs the smoke tests on every push to main, and a red one or a red nightly run opens an issue (d090)', () => {

@@ -80,8 +80,8 @@ export class Band implements BandSound {
   readonly bass: SamplerPiano;
   /** The same band on the attached keyboard, once there is one to ask (`compose.ts`). */
   keyboard: KeyboardBand | null = null;
-  /** All of them pass here: how loud the student set the band. */
-  private readonly all: GainNode;
+  /** All of them pass here, and the musicians of the student's own band: how loud the student set the band. */
+  readonly all: GainNode;
   private readonly context: AudioContext;
 
   constructor(context: AudioContext, options: { baseUrl: string; pianoUrl: string; output: AudioNode; fetchFn?: typeof fetch }) {

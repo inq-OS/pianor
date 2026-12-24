@@ -15,7 +15,7 @@ describe('the shipped plans (content/curricula/)', () => {
     }
   });
 
-  it('core_16.AC10 the first weeks ask where the keys lie, steps and skips, the bass staff, and one hand\'s single notes of each hand before new music, the ear, and two keys at once', () => {
+  it('core_16.AC10 the first weeks ask where the keys lie, steps and skips, the bass staff, keeping a beat, and one hand\'s single notes of each hand before new music, the ear, and two keys at once', () => {
     const order: string[] = [];
     const done = new Set<string>(), medals: Record<string, string> = {}, tests = new Set<string>();
     for (;;) {
@@ -28,7 +28,7 @@ describe('the shipped plans (content/curricula/)', () => {
       else if (node.kind === 'lesson') medals[node.ref!] = 'gold';
       else done.add(node.id);
     }
-    expect(order).toEqual(['black-keys', 'fisherman-1', 'white-keys', 'pebble-hop', 'steps-and-skips', 'bass-staff', 'cave-rumble', 'new-music', 'by-ear', 'chord-steps', 'half-step', 'whole-step', 'steps-test', 'steps-review']);
+    expect(order).toEqual(['black-keys', 'fisherman-1', 'white-keys', 'pebble-hop', 'steps-and-skips', 'bass-staff', 'keep-the-beat', 'cave-rumble', 'new-music', 'by-ear', 'chord-steps', 'half-step', 'whole-step', 'steps-test', 'steps-review']);
     expect(earnedPrizes(FIRST_WEEKS_PLAN, road(FIRST_WEEKS_PLAN, { medals, done, tests }))).toEqual([{ milestone: 'first-month', prize: 'road-compass', earnedBy: ['week-4'] }]);
   });
 

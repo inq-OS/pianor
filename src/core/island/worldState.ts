@@ -21,10 +21,10 @@ export interface WorldState {
    */
   readonly pairs?: Readonly<Record<string, PairDays>>;
   /**
-   * The help given to characters who were unwell (ft_1_73), by character: the counted rounds since it was last well, the
-   * day it last became well, and the picture of what it was helped with. Optional, as saves from before it have none (d069.3).
+   * The help given to characters who were unwell (ft_1_73), by character: the counted rounds since it was last well and the day of
+   * the last one, the day it last became well, and the picture of what it was helped with. Optional, as saves from before it have none (d069.3).
    */
-  readonly helped?: Readonly<Record<CharacterId, { readonly rounds: number; readonly wellOn?: DayString; readonly of?: string }>>;
+  readonly helped?: Readonly<Record<CharacterId, { readonly rounds: number; readonly on?: DayString; readonly wellOn?: DayString; readonly of?: string }>>;
   /** The student's band (ft_1_83): see `BandState`. Optional, as saves from before it have none (d069.3). */
   readonly band?: BandState;
 }
@@ -36,6 +36,8 @@ export interface BandState {
   readonly musicians: Readonly<Record<CharacterId, { readonly rounds?: number; readonly provenOn?: DayString; readonly joinedOn?: DayString; readonly job?: Job }>>;
   /** The evening each musician asked the student to (ft_1_83, "Events"): the day agreed, and the day it was played. */
   readonly evenings?: Readonly<Record<CharacterId, { readonly on: DayString; readonly playedOn?: DayString }>>;
+  /** The band in the student's room as it was left: the tune, who does which job (`band/seats.ts`, `student` for the student), and whether the student's part is the fuller one. */
+  readonly room?: { readonly tune: string; readonly seats: Readonly<Partial<Record<Job, string>>>; readonly full?: true };
 }
 export interface PairDays {
   readonly heardOn: DayString;

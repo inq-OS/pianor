@@ -383,14 +383,17 @@ export class PixelButton {
     if (rise !== 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Polygon([0, 0, width, -rise, width, height - rise, 0, height]), hitAreaCallback: Phaser.Geom.Polygon.Contains, useHandCursor: !this.disabled });
     else if (over > 0) this.panel.setInteractive({ hitArea: new Phaser.Geom.Rectangle(over, over, width, height), hitAreaCallback: Phaser.Geom.Rectangle.Contains, useHandCursor: !this.disabled });
     else this.panel.setInteractive({ useHandCursor: !this.disabled });
-    this.panel.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+    const enter = (pointer: Phaser.Input.Pointer): void => {
       // the press that began here and slid off shows pressed again when it comes back, as its release here fires it
       const back = pointer.primaryDown && this.pressedAt === pointer.downTime;
       if (!this.disabled) this.set({ hover: true, ...(back ? { down: true } : {}) });
       this.pointerIn = true;
       options.onHover?.(true);
       this.scheduleTooltip();
-    });
+    };
+    this.panel.on('pointerover', enter);
+    // a button that moved out from under a resting pointer and back (`setArea`) hears no `pointerover`: Phaser never saw it go
+    this.panel.on('pointermove', (pointer: Phaser.Input.Pointer) => { if (!this.pointerIn) enter(pointer); });
     this.panel.on('pointerout', () => {
       this.pointerIn = false;
       // the keyboard focus keeps what the pointer woke lit (Kiur, a lamp, a door)
@@ -403,6 +406,7 @@ export class PixelButton {
     // only the main button presses (a finger is one too): a right press opens the bubble, never the button under it (ft_1_20.AC19)
     this.panel.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (pointer.button !== 0) return;
+      if (!this.pointerIn) enter(pointer);
       this.pressedAt = pointer.downTime;
       this.hideTooltip();
       if (!this.disabled) this.set({ down: true });
@@ -545,17 +549,22 @@ export class PixelButton {
   }
 
   /**
-   * Lay a clear press area (a `picture` button) on `area`: it goes with somebody who walks (ft_1_24.AC10). Whoever moves it
-   * waits while the pointer or the focus is on it (`onHover`), so its name and its ring stay on it.
+   * Lay a clear press area (a `picture` button) on `area`: it goes with somebody who walks (ft_1_24.AC10) or flies
+   * (ft_1_66), its ring and its name along with it. Held down it stays where it was pressed until the release, so a press that began on
+   * it always counts; and once it has gone from under a resting pointer it is as if the pointer had left it.
    */
   setArea({ x, y, w, h }: { x: number; y: number; w: number; h: number }): void {
-    const { width, height } = this.box;
+    const pointer = this.panel.scene.input.activePointer;
+    if (this.pointerIn && this.pressedAt !== null && this.pressedAt === pointer.downTime && pointer.primaryDown) return;
+    const { width, height } = this.box, dx = x - this.panel.x, dy = y - this.panel.y;
     Object.assign(this.box, { x, y, width: w, height: h });
     if (w !== width || h !== height) {
       this.options.picture = createBitmap(w, h);
       this.panel.setBitmap(this.face());
     }
+    for (const o of [...(this.ring ? [this.ring] : []), ...this.tip]) o.setPosition(o.x + dx, o.y + dy);
     this.panel.setPosition(x, y);
+    if (this.pointerIn && !this.panel.getBounds().contains(pointer.worldX, pointer.worldY)) this.leave();
   }
 
   /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. The button was made after `layer`. */
@@ -687,6 +696,7 @@ export class PixelButton {
     const maxWidth = this.options.labelWidth ?? this.box.width - 8;
     const align = this.options.align ?? 'center';
     if (this.disabled) return { color: C.lock, maxWidth, align };
+    if (this.filled()) return { color: C.cream, maxWidth, align };
     if (this.active) return { color: C.ink, maxWidth, align };
     // written on parchment, the button's own ink: the plates' dim buff is lost on it
     return { color: this.options.look === 'ink' ? this.inkColour() : C.dim, maxWidth, align };

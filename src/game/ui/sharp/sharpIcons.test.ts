@@ -12,6 +12,7 @@ import {
   keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, musicSymbol, namingSymbol, paceClickSymbol,
   resumeSymbol, scoreSymbol, staffGapSymbol,
 } from '../pixel/settingArt';
+import { RHYTHM_ICONS } from '../pixel/rhythmArt';
 import { SIGHT_ICONS } from '../pixel/sightArt';
 import { TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixel/toolArt';
 import { STAFF_FONT } from '../staff/staffFont';
@@ -71,7 +72,7 @@ const SWITCHED: readonly Bitmap[] = [
   ...VOLUMES.flatMap((v) => [effectsSymbol(v), musicSymbol(v), ambienceSymbol(v)]),
   ...PRACTICE_TOOLS.map((id) => TOOL_ICONS[id]),
   ...VALUED.flatMap((id) => VALUE_GLYPH_IDS.map((value) => valueIcon(TOOL_ICONS[id], value))),
-  ...Object.values(SIGHT_ICONS), ...Object.values(LANE_ICONS), ...Object.values(NOTE_ICONS), ...Object.values(REST_ICONS),
+  ...Object.values(SIGHT_ICONS), ...Object.values(RHYTHM_ICONS), ...Object.values(LANE_ICONS), ...Object.values(NOTE_ICONS), ...Object.values(REST_ICONS),
   resumeSymbol('continue'), resumeSymbol('over'),
 ];
 

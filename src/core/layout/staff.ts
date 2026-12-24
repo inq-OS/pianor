@@ -176,10 +176,13 @@ interface StaffSpec {
   tuplets: { tuplet: ChartTuplet; index: number }[];
   /** Bars where this track has a second voice (d164): there voice 1's stems point up and voice 2's down, whatever the pitch. */
   twoVoiceBars: ReadonlySet<number>;
+  /** A rhythm on one line (`StaffLayoutOptions.oneLine`). */
+  oneLine: boolean;
 }
 
-/** The stem direction two voices give a note of `voice` in `bar` (core_09.AC53): up in voice 1, down in voice 2; undefined in a bar of one voice. */
-function voiceStemUp(spec: Pick<StaffSpec, 'twoVoiceBars'>, note: Pick<ChartNote, 'bar' | 'voice'>): boolean | undefined {
+/** The stem direction two voices give a note of `voice` in `bar` (core_09.AC53): up in voice 1, down in voice 2; up on one line; undefined in a bar of one voice. */
+function voiceStemUp(spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>, note: Pick<ChartNote, 'bar' | 'voice'>): boolean | undefined {
+  if (spec.oneLine) return true;
   return spec.twoVoiceBars.has(note.bar) ? note.voice === 1 : undefined;
 }
 
@@ -276,7 +279,7 @@ function planAccidentals(chart: Chart, staves: readonly StaffSpec[]): Accidental
     // The accidentals of one tick stand in columns left of all its heads, of both voices (d164). Each chord points its
     // stem as it is drawn: its beamed run's way, its voice's, or its own.
     const groups = chordGroups(s.notes, s.track.clef);
-    const runUp = runDirections(staffBeams(chart, groups, s.track.clef, s.twoVoiceBars), groups);
+    const runUp = runDirections(staffBeams(chart, groups, s.track.clef, s), groups);
     const byTick = new Map<number, { note: ChartNote; index: number }[][]>();
     for (const g of groups) byTick.set(g[0]!.note.tick, [...(byTick.get(g[0]!.note.tick) ?? []), g]);
     for (const voiceGroups of byTick.values()) {
@@ -696,7 +699,7 @@ function keyPlanOf(chart: Chart): KeyPlan {
   return { first, changes, all: [...new Set([first, ...[...changes.values()].map((c) => c.to)])], atBar };
 }
 
-function staffSpecs(chart: Chart, tracks: readonly ChartTrack[]): StaffSpec[] {
+function staffSpecs(chart: Chart, tracks: readonly ChartTrack[], oneLine = false): StaffSpec[] {
   const staves = tracks.map((track) => {
     const notes = chart.notes.map((note, index) => ({ note, index })).filter((e) => e.note.track === track.id);
     // A grace belongs to the lowest note of its track and voice that starts on its tick; one that starts on no such note
@@ -709,7 +712,7 @@ function staffSpecs(chart: Chart, tracks: readonly ChartTrack[]): StaffSpec[] {
     const rests = chart.rests.map((rest, index) => ({ rest, index })).filter((e) => e.rest.track === track.id);
     const twoVoiceBars = new Set([...notes.map((e) => e.note), ...rests.map((e) => e.rest)].filter((e) => e.voice === 2).map((e) => e.bar));
     const tuplets = (chart.tuplets ?? []).map((tuplet, index) => ({ tuplet, index })).filter((e) => e.tuplet.track === track.id);
-    return { track, notes, rests, graces, twoVoiceBars, tuplets };
+    return { track, notes, rests, graces, twoVoiceBars, tuplets, oneLine };
   });
   for (const s of staves) checkSubset(s.notes.map((e) => e.note), s.rests.map((e) => e.rest), s.tuplets);
   return staves;
@@ -789,7 +792,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     }));
     const groups = chordGroups(s.notes, s.track.clef);
     const signed = new Set((chart.ornaments ?? []).filter((o) => o.track === s.track.id).map((o) => `${o.voice}/${o.tick}`));
-    const upOf = runDirections(staffBeams(chart, groups, s.track.clef, s.twoVoiceBars), groups);
+    const upOf = runDirections(staffBeams(chart, groups, s.track.clef, s), groups);
     const upOfGroup = (g: readonly { note: ChartNote; index: number }[]) => upOf.get(g[0]!.index) ?? voiceStemUp(s, g[0]!.note) ?? chordStemUpOf(g, s.track.clef);
     const sides = tupletSides(chart, groups, upOfGroup);
     // a chord named on a second line under its notes needs a second line of room (core_09.AC59)
@@ -1072,7 +1075,7 @@ function chordStemUpOf(group: readonly { note: ChartNote }[], clef: Clef): boole
  * The beamed runs of one staff's chord groups (core_09.AC40, `beams.ts`): beats counted from each bar's start, and from
  * the end of a pick-up bar, which is played as the last beats of a whole bar.
  */
-function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }[])[], clef: Clef, twoVoiceBars: ReadonlySet<number>): BeamRun[] {
+function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }[])[], clef: Clef, spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>): BeamRun[] {
   const full = fullBarTicks(chart.meterMap, chart.ppq);
   const barOf = (tick: number) => {
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
@@ -1095,7 +1098,7 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }
     for (const run of planBeams(inputs, beamTicks(chart.meterMap[0]!), barOf)) {
       const members = run.members.map((m) => of[m]!);
       const secondary = run.secondary.map((b) => ({ ...('from' in b ? { from: of[b.from]!, to: of[b.to]! } : { at: of[b.at]!, toward: b.toward }), ...(b.level ? { level: b.level } : {}) }));
-      const up = voiceStemUp({ twoVoiceBars }, groups[members[0]!]![0]!.note) ?? run.up;
+      const up = voiceStemUp(spec, groups[members[0]!]![0]!.note) ?? run.up;
       runs.push({ ...run, members, up, secondary });
     }
   }
@@ -1300,7 +1303,7 @@ function layoutStaffNotes(p: Placer, staffSpec: StaffSpec, staffIndex: number, r
   const clef = staffSpec.track.clef;
   // Eighths and sixteenths of one beat are beamed in runs (core_09.AC40); any other eighth or sixteenth gets its flags.
   const groups = chordGroups(staffSpec.notes, clef);
-  const runs = staffBeams(chart, groups, clef, staffSpec.twoVoiceBars);
+  const runs = staffBeams(chart, groups, clef, staffSpec);
   const upOf = runDirections(runs, groups);
   const inRun = new Set(runs.flatMap((run) => run.members.flatMap((m) => groups[m]!.map((e) => e.index))));
   const beamed = (index: number) => inRun.has(index);
@@ -1540,8 +1543,8 @@ function layoutStaffTies(p: Placer, staffSpec: StaffSpec, staffIndex: number, no
     const a = glyphs.get(from);
     const b = glyphs.get(to);
     if (!a || !b) continue;
-    // Bow away from the stem: a note with its stem up is tied below. With two voices a tie goes on the stem side, voice 1's above and voice 2's below (d164).
-    const up = voiceStemUp(staffSpec, chart.notes[from]!) ?? (a.stem ? !a.stem.up : a.position >= 4);
+    // Bow away from the stem: a note with its stem up is tied below. With two voices a tie goes on the stem side, voice 1's above and voice 2's below (d164); a rhythm on one line is one voice.
+    const up = (staffSpec.oneLine ? undefined : voiceStemUp(staffSpec, chart.notes[from]!)) ?? (a.stem ? !a.stem.up : a.position >= 4);
     const startX = a.x + a.headRx * 1.1;
     const grace = graceOf.get(to);
     const endX = grace ? Math.min(b.x - b.headRx * 1.1, grace.left - GRACE_TIE_GAP * S) : b.x - b.headRx * 1.1;
@@ -1676,7 +1679,7 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
  * rest stands in the middle of its bar (`whole`), so it keeps clear of the heads that start near there instead.
  */
 function restPosition(spec: StaffSpec, rest: ChartRest, value: NoteValue, whole?: { startTick: number; ticks: number }): number {
-  const plain = value === 'whole' ? 6 : 4;
+  const plain = value === 'whole' && !spec.oneLine ? 6 : 4;
   if (!spec.twoVoiceBars.has(rest.bar)) return plain;
   const meets = (note: ChartNote) => (whole
     ? note.bar === rest.bar && (note.tick === rest.tick && note.dur >= whole.ticks || Math.abs((note.tick - whole.startTick) / whole.ticks - 0.5) < WHOLE_REST_NEAR)
@@ -1726,7 +1729,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const fifths = keys.first;
   const meter = chart.meterMap[0]!;
 
-  const staves = staffSpecs(chart, tracks);
+  const staves = staffSpecs(chart, tracks, options.oneLine);
   const frame = planFrame(chart, staves, keys, meters, options);
   const { plan } = frame;
   const S = plan.staffSpace;
@@ -1737,7 +1740,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...placed.timeSignatures,
   ];
 
-  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.fullNotesAtStart === true);
+  const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.oneLine === true || options.fullNotesAtStart === true);
   const perStaff = staves.map((staffSpec, staffIndex) => {
     const rests = layoutStaffRests(placer, staffSpec, staffIndex);
     const notesAndBeams = layoutStaffNotes(placer, staffSpec, staffIndex, rests);
@@ -1782,7 +1785,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
   const endings = endingsOf(chart, systems, bars, noteGlyphs, S);
-  return {
+  const layout: StaffLayout = {
     ...(repeatSigns.length > 0 ? { repeatSigns } : {}),
     ...(endings.length > 0 ? { endings } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
@@ -1791,6 +1794,22 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
+  };
+  return options.oneLine ? onOneLine(layout) : layout;
+}
+
+/** The percussion clef's bars and a bar line on one line reach this far from it, in staff spaces. */
+const ONE_LINE_REACH = 1;
+
+/** Of each staff only its middle line, short bar lines on it, and the percussion clef where the clef stood (ft_1_78 rule 6). */
+function onOneLine(layout: StaffLayout): StaffLayout {
+  const S = layout.staffSpace, middle = (system: number, staff = 0) => layout.systems[system]!.staves[staff]!.bottomLineY - 2 * S, reach = ONE_LINE_REACH * S;
+  return {
+    ...layout,
+    staffLines: layout.staffLines.filter((l) => Math.abs(l.y - middle(l.system, l.staff)) < 0.01),
+    barlines: layout.barlines.map((b) => ({ ...b, y1: middle(b.system) - reach, y2: middle(b.system) + reach })),
+    clefs: [],
+    percussion: layout.clefs.map((c) => ({ system: c.system, x: c.x + c.w / 2, y: middle(c.system, c.staff), h: 2 * reach })),
   };
 }
 

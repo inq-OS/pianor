@@ -3,8 +3,8 @@ id: "ft_1_83"
 title: "The student's band: musicians won one by one, conducted by the student"
 scope: "The student gathers a band from the characters of the island over the whole game: a musician joins once the student can play that musician's part on the piano, the student decides who and which job each has, so every game ends with another band (a guitar trio, a whole village band); step by step the student leads it, from choosing who plays to setting the beat and the chords"
 effort: "large"
-status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); no band in the room yet"
-completeness: 20
+status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2), with one musician to win so far"
+completeness: 28
 depends_on: ["ft_1_22", "ft_1_41", "ft_1_81", "ft_1_82"]
 ---
 # ft_1_83: The student's band
@@ -87,21 +87,34 @@ The fisherman's evening by the fire on the knoll, `AX-3 provisional:` in every n
 
 What the must and the wishes of an ask are for (point 1 above) begins with a second musician: this evening has one must and no wish.
 
+## The band in the room, as built
+
+A page of the application's own look, `AX-3 provisional:` in its layout, opened from the stand in the room once a musician has joined. The rules of the seats are `src/core/band/seats.ts`, the page `src/game/BandScene.ts` over `src/core/layout/bandPage.ts`; the save keeps the tune, who has which job and whether the student reads the fuller part.
+
+1. **A tune is four lines,** the tune on top and the bass at the foot, as on a score. Each says who plays it and shows its notes from the first bar to the last, in the color of whoever has it; faint where nobody does, with only the job's name. The student's own line has the switch between its plain and its fuller part (three heads on a stem).
+2. **The student gives the jobs:** pressing a line offers the student, each musician who can do that job, and nobody. The student always has one job, and a musician one: whoever is put on a taken job trades places with the one who had it, if they can do each other's, else the other rests. A musician without a job stands under the lines and is given one from there. On the first visit each musician has the job it was won for and the student the first one free.
+3. **The tunes** are all those written for the band, the easiest first; none waits for a level.
+4. **Hear the band** plays the tune once as it is set, the student's part on the piano, a line running along the notes. Another job or tune is heard at once.
+5. **Learn my part** opens Learn on the student's part, and is the one offered until the part is learned (then ✓ stands by the student's name). **Play with the band** opens it on the practice screen in Tempo mode, the musicians under it on their own instruments: the tempo buttons, a loop over some bars and one part's pay are as with any piece (rule 8), and the band button there sends the musicians out and calls them back. The first tempo is the one the student learned the part at. Left, both come back to this page.
+6. **A musician plays the plain part,** and the fuller one of its job once the student has learned that (rule 6).
+7. The musicians are named and heard, never seen (d354).
+
 ## Slices
 
 | Slice | What | Effort |
 |---|---|---|
 | 1 | One tune written in four parts, a part for each job at two levels; a musician of today (fisherman, oak spirit, traveler) joins by its part being learned; the band kept in the save | large |
 | 1b | Built but for its keepsake. The first event: the fisherman asks for an evening at the knoll's fire in three days, with his harmonica and a sea song; one seat beside the student | medium |
-| 2 | The band plays: the tune with a beat, each musician on the job the student gave, the student on one part (step 1) | large |
+| 2 | Built. The band plays: the tune with a beat, each musician on the job the student gave, the student on one part (step 1) | large |
 | 3 | Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
-| 4 | The first villagers with their instruments, each with its character | large |
+| 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); five of them stand and play in the scenes, none can join a band yet | large |
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts, the fair on the plaza as the day the whole band plays | large |
 
 - TODO(R4): have the tunes heard by a person, so far only their notes were read.
-- TODO(R4): the tune over the beat of his rounds sounds on the piano; let it be his harmonica (`audio.musicians`) with slice 2.
+- TODO(R4): the tune over the beat of his rounds sounds on the piano; let it be his harmonica (`audio.musicians`).
 - TODO(painter, R2): a keepsake of the evening by the fire for the room (point 6 of the events).
+- TODO(painter, R4): the band's picture on the stand (`bandPage` in `standArt.ts`) is a first sketch from shapes.
 - TODO(painter, R2): the net in the water over his rounds (`net` in `ailmentArt.ts`) is a plain first picture, in its steps from sunk to hauled.
 - NEEDS-HUMAN: read the Estonian of what he says about the band (`talk.fisherman.band.*`).
 - IDEA: "Kungla rahvas" (K. A. Hermann, died 1909, words F. Kuhlbars, died 1924, both free) as the band's Estonian tune, once a printed score old enough to be free gives its notes; no open score file of it was found.
@@ -113,4 +126,4 @@ What the must and the wishes of an ask are for (point 1 above) begins with a sec
 - **ft_1_83.AC2** Any set of musicians won, each on any job its instrument can do, plays the tune with no two parts clashing (a test over every combination).
 - **ft_1_83.AC3** Two games in which other musicians were won, or got other jobs, play the same tune differently.
 - **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing. Built for the fisherman's evening.
-- **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded.
+- **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded. Built for the room.

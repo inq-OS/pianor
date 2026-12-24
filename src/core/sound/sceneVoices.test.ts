@@ -87,7 +87,7 @@ describe('the voices of those present (ft_1_41)', () => {
       expect(phraseSeconds(tune)).toBeGreaterThan(5);
       expect(phraseSeconds(tune)).toBeLessThan(10);
       const order = turnsOf(tune, ALL).map((t) => t.character);
-      expect(order.slice(0, 6)).toEqual(ALL.flatMap((one) => [one, one]));
+      expect(order.slice(0, 6)).toEqual(ALL.flatMap((one) => [one, one]).slice(0, 6));
     }
   });
 

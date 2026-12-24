@@ -7,6 +7,7 @@ import { START_TRANSPOSE, type TransposeProgress } from '../../core/transpose/pr
 import { addPieceSight, EMPTY_SIGHT_LOG, type SightLog } from '../../core/sight/log';
 import { unseenPiece, type PieceSight } from '../../core/sight/firstPlay';
 import { learnedPiece } from '../../core/sight/round';
+import type { NoteFades } from '../../core/young/fading';
 import { lightWaitOf, type LightWait } from '../../core/young/lightWait';
 import { betterMark, type SongMark } from '../../core/young/songRun';
 import type { YoungPlayer } from '../../core/young/youngPlayer';
@@ -70,10 +71,10 @@ import { stretch } from '../../core/difficulty';
 import { keepRound, kiurOffers, offered, placingSchema, readsAbove, type PlacedRound, type Placing } from '../../core/placing';
 import { demandOf, gapFactor, ladderRows, type Ladder, type LadderRow } from '../../core/concepts';
 import { defaultLetterCase, pageLanguage, type Language, type LetterCaseChoice, type TextChoice } from '../../core/text/language';
-import { EAR_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
+import { EAR_LADDER, HANDS_LADDER, INTERVALS_LADDER, READING_LADDERS, VALUES_LADDER } from './ladders';
 
 /** The ladders a student level is kept on, raised by the practice record (core_22.AC14). */
-const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER];
+const LEVEL_LADDERS: readonly Ladder[] = [...READING_LADDERS, VALUES_LADDER, INTERVALS_LADDER, EAR_LADDER, HANDS_LADDER];
 /** A player with no suggestion yet: one list, so an unchanged one is told by itself. */
 const NO_SUGGESTIONS: readonly Suggested[] = [];
 const NO_EXERCISES: readonly SuggestedExercise[] = [];
@@ -604,6 +605,17 @@ export class ProfileService {
     return this.persist();
   }
 
+  /** How far each written note's colours have faded for the active young player, by its place (ft_1_61 rule 17). */
+  get youngNotes(): NoteFades {
+    return this.active.youngNotes ?? {};
+  }
+
+  /** Keep how far the notes' colours have faded and save (ft_1_61 rule 17); false when the save failed. */
+  async keepYoungNotes(notes: NoteFades): Promise<boolean> {
+    this.active = { ...this.active, youngNotes: notes };
+    return this.persist();
+  }
+
   /** The songs of the colour row the active player has learned, by song id (ft_1_61 rule 13). */
   get youngSongs(): Readonly<Record<string, SongMark>> {
     return this.active.youngSongs ?? {};
@@ -1039,10 +1051,10 @@ export class ProfileService {
     return profile ? { log: profile.sight ?? EMPTY_SIGHT_LOG, learned: learnedPiece(profile.learning) } : null;
   }
 
-  /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions. */
+  /** The rounds any player has played of the trainers a plan may ask for (core_16 rule 1), read only: First sight's counted passages, the ear trainer's sessions, the rhythm trainer's rounds played to the end. */
   async trainerRoundsOf(id: string): Promise<Record<PlanTrainer, number>> {
     const profile = id === this.active.id ? this.active : await this.keeper.read(id);
-    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length };
+    return { sight: profile?.sight?.passages.length ?? 0, ear: (profile?.trainerSessions ?? []).filter((s) => s.trainer === 'ear').length, rhythm: profile?.rhythm?.rounds ?? 0 };
   }
 
   /**
@@ -1090,10 +1102,10 @@ export class ProfileService {
     return knowledgeSkillChart(KNOWLEDGE_RULES.skills, skillBest(knowledge, KNOWLEDGE_RULES), currentSkills(knowledge, KNOWLEDGE_RULES, at), estimate);
   }
 
-  /** Any player's songs of the colour row and grown key-light wait, read only (the teacher's young-player page, ft_1_61 rule 15); null when that save cannot be read. */
-  async youngProgressOf(id: string): Promise<{ readonly songs: Readonly<Record<string, SongMark>>; readonly lightWait: LightWait | undefined } | null> {
+  /** Any player's songs of the colour row, grown key-light wait and notes' faded colours, read only (the teacher's young-player page, ft_1_61 rule 15); null when that save cannot be read. */
+  async youngProgressOf(id: string): Promise<{ readonly songs: Readonly<Record<string, SongMark>>; readonly lightWait: LightWait | undefined; readonly notes: NoteFades } | null> {
     const profile = id === this.active.id ? this.active : await this.keeper.read(id);
-    return profile ? { songs: profile.youngSongs ?? {}, lightWait: profile.lightWait } : null;
+    return profile ? { songs: profile.youngSongs ?? {}, lightWait: profile.lightWait, notes: profile.youngNotes ?? {} } : null;
   }
 
   /** Any player's level (the teacher's key-light page, ft_Y_06): the active player's from memory, another's from its save; null when that save cannot be read. */
