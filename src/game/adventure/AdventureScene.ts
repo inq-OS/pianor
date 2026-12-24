@@ -76,8 +76,8 @@ import { ailmentToday, helpedWith, lastAilment, unwellToday, type Ailing, type A
 import { ailmentPicture, ailmentThought, THOUGHT_SIZE } from '../ui/pixel/ailmentArt';
 import { TurnsView } from './turnsView';
 import { EVENING_RULES, agreeEvening, eveningStage, heldTogether, playedEvening } from '../../core/band/evening';
-import { PERSUADE_RULES, askedRound, askedRounds, joinBand } from '../../core/band/persuade';
-import { bandKeeper, bandWith, danceKeeper, danceOf, persuasionOf, startBandAsk, type BandAsk } from './bandTalk';
+import { PERSUADE_RULES, askedRound, askedRounds, isUnderTune, joinBand, type UnderTune } from '../../core/band/persuade';
+import { bandKeeper, bandWith, persuasionOf, startBandAsk, underTuneKeeper, underTuneOf, type BandAsk } from './bandTalk';
 import { BandView } from './bandView';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
@@ -1726,7 +1726,7 @@ export class AdventureScene extends PixelScene {
     if (now.stage === 'joins' && now.job !== undefined) this.world = joinBand(this.world, id, now.job, day);
     // it heard its part to the end a moment ago, and there was a wrong key in it
     const again = now.stage === 'play' && !this.bandTold && this.bandBack?.character === id && this.bandBack.played === true;
-    if (now.stage === 'dance') return { band: this.toldOver() ?? now.stage };
+    if (isUnderTune(now.stage)) return { band: this.toldOver() ?? now.stage };
     if (again || now.stage !== 'member' || MUSICIANS.get(id)?.evening === undefined) return { band: again ? 'again' : now.stage };
     return { band: this.toldOver() ?? eveningStage(this.world, id, day) ?? 'member' };
   }
@@ -1739,8 +1739,8 @@ export class AdventureScene extends PixelScene {
   }
 
   /** What the talk with a musician led to, then back here. */
-  private openBand(id: CharacterId, ask: BandAsk | 'agree' | 'dance' | 'rehearse' | 'evening'): boolean {
-    if (ask === 'rehearse' || ask === 'dance') return this.openEvening(id, ask);
+  private openBand(id: CharacterId, ask: BandAsk | 'agree' | UnderTune | 'rehearse' | 'evening'): boolean {
+    if (ask === 'rehearse' || isUnderTune(ask)) return this.openEvening(id, ask);
     if (ask === 'agree') {
       if (this.world) this.keepWorld(agreeEvening(this.world, id, this.todayString()));
       return false;
@@ -1754,9 +1754,9 @@ export class AdventureScene extends PixelScene {
     return back !== undefined && this.world !== null && startBandAsk(this, ask, { id, world: this.world, day: this.todayString(), back });
   }
 
-  /** The band plays with the student over the scene: the chords `id` asks for under its dance, trying the tune with it, or the evening it asked for; it speaks of the first and the last after. */
-  private openEvening(id: CharacterId, what: 'dance' | 'rehearse' | 'evening'): boolean {
-    const { world } = this, spot = this.characterSpots.get(id), band = world && (what === 'dance' ? danceOf : bandWith)(this, world, id, this.lookNow()), context = contextOf(this);
+  /** The band plays with the student over the scene: what `id` asks for under its tune, trying the tune with it, or the evening it asked for; it speaks of the first and the last after. */
+  private openEvening(id: CharacterId, what: UnderTune | 'rehearse' | 'evening'): boolean {
+    const { world } = this, spot = this.characterSpots.get(id), band = world && (isUnderTune(what) ? underTuneOf : bandWith)(this, world, id, this.lookNow()), context = contextOf(this);
     if (!band || !spot) return false;
     const player = context.profiles.profile.id;
     this.talkLayer ??= this.overlayLayer();
@@ -1768,7 +1768,7 @@ export class AdventureScene extends PixelScene {
       staff: (chart) => bandStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
-      ...(what === 'dance' ? danceKeeper(this) : bandKeeper(this, band)),
+      ...(isUnderTune(what) ? underTuneKeeper(this) : bandKeeper(this, band)),
       playing: (on) => this.figures.get(id)?.(on ? 'talk' : 'idle'),
       ended: (rounds) => {
         this.evening = null;

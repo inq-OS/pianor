@@ -91,6 +91,8 @@ function headReach(position: number, halfWidth: number): number {
 const SYSTEM_GAP = 0.8;
 /** The short gap between the staves of a grand staff, from the bottom line of one to the top line of the other. */
 const SHORT_GAP = 2;
+/** What the short gap grows by where the top staff has hairpins, so one stands clear of a middle C of either hand (core_09.AC86). */
+const HAIRPIN_GAP = 2;
 /** How far under the hint labels a dynamic mark sits, in staff spaces (core_09.AC15). */
 const DYNAMIC_DROP = 1.6;
 const ARROW_ROOM = 1.1; // the cursor arrow beyond the outermost label
@@ -768,6 +770,13 @@ function alignedRooms(plan: AccidentalPlan, chart: Chart, barsPerLine: number): 
   return { ...plan, roomsOf, roomTotalOf, maxRoomTotal: Math.max(0, ...roomTotalOf.values()) };
 }
 
+/** Half of what the short gap grows by for the top staff's hairpins. */
+const hairpinRoom = (chart: Chart, { track }: StaffSpec): number => ((chart.directions ?? []).some((d) => isHairpin(d.kind) && d.track === track.id) ? HAIRPIN_GAP / 2 : 0);
+
+/** Whether a staff has a dynamic mark, a sudden accent or a hairpin under it. */
+const marksUnder = (chart: Chart, { track, notes }: StaffSpec): boolean =>
+  notes.some((e) => (e.note.dynamic ?? e.note.sudden) !== undefined) || (chart.directions ?? []).some((d) => d.track === track.id);
+
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
@@ -854,9 +863,10 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
-    below[0] = SHORT_GAP / 2;
+    const pins = hairpinRoom(chart, staves[0]!);
+    below[0] = SHORT_GAP / 2 + pins;
     // the bottom staff's touch bars keep their room over it
-    above[1] = options.touchRoom === true ? rooms[1]!.above : SHORT_GAP / 2;
+    above[1] = options.touchRoom === true ? rooms[1]!.above : SHORT_GAP / 2 + pins;
   }
   const systemUnits = staves.reduce((sum, _, i) => sum + above[i]! + 4 + below[i]!, 0);
 
@@ -874,7 +884,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     linesPerPage: options.linesPerPage === undefined ? undefined : Math.max(1, Math.floor(options.linesPerPage)),
     scroll: options.scroll === true,
     // a reserve stands for notes not written yet (the editor), which may carry a dynamic: the size must not change when one is
-    lineGap: lineGap(grand, reserve !== undefined || staves[last]!.notes.some((e) => (e.note.dynamic ?? e.note.sudden) !== undefined) || (chart.directions ?? []).some((d) => d.track === staves[last]!.track.id)),
+    lineGap: lineGap(grand, reserve !== undefined || marksUnder(chart, staves[last]!)),
   };
   let plan: Plan;
   if (options.spacing) {

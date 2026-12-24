@@ -79,7 +79,7 @@ interface Onset {
   graces?: NonNullable<Chart['graces']>[number][];
   /** Its ornament sign (core_09.AC66). */
   ornament?: NonNullable<Chart['ornaments']>[number];
-  /** The hairpins that start before it and end after it, as ABC (core_09.AC85). */
+  /** The hairpins that start before it and end after it, as ABC (core_09.AC86). */
   spans?: { open: string; close: string };
   opens: boolean;
   closes: boolean;

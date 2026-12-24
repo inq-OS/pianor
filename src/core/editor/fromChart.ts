@@ -251,7 +251,7 @@ class Taker {
     }
   }
 
-  /** Hairpins and sudden accents the piece maker cannot write yet (core_09.AC85, AC86). */
+  /** Hairpins and sudden accents the piece maker cannot write yet (core_09.AC86, AC86). */
   loudness(): void {
     const n = (this.chart.directions ?? []).length + this.chart.notes.filter((x) => x.sudden !== undefined).length;
     if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);

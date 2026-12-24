@@ -265,7 +265,7 @@ describe('fingerings, chords and ties', () => {
   });
 
   it('rejects other decorations, an unclosed one, and a fingering with no note', () => {
-    expect(only('!sf!C D E F |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('!sf!') });
+    expect(only('!rfz!C D E F |]')).toMatchObject({ line: 7, column: 1, message: expect.stringContaining('!rfz!') });
     expect(only('!6!C D E F |]')).toMatchObject({ message: expect.stringContaining('!6!') });
     expect(only('!1 C D E F |]')).toMatchObject({ message: expect.stringContaining('second "!"') });
     expect(only('C D E F !1! |]')).toMatchObject({ message: expect.stringContaining('needs a note after it') });

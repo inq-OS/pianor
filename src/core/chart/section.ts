@@ -1,4 +1,6 @@
 import { directionsIn } from './directions.ts';
+import { dynamicsBefore } from './dynamics.ts';
+import { markLeft } from './loudness.ts';
 import { chartSchema, type Chart } from './schema.ts';
 import { printedBar } from './time.ts';
 
@@ -28,6 +30,7 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     const tiedOut = tieNext === true && n.tick + n.dur >= end; // its continuation is not in the section
     return { ...rest, tick: n.tick - offset, bar: n.bar - firstBar, ...(tieNext && !tiedOut ? { tieNext } : {}) };
   });
+  const before = dynamicsBefore(chart.notes.map((n) => ({ ...n, dynamic: markLeft(n) })), offset, chart.dynamicsBefore);
   const midis = notes.map((n) => n.midi);
   const phrases = chart.phrases
     .filter((p) => p.endBar >= firstBar && p.startBar <= lastBar)
@@ -43,6 +46,7 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     keyMap: shiftMap(chart.keyMap, offset, end),
     // the written chords (ft_1_81 rule 7) name the whole piece's bars
     chords: undefined,
+    dynamicsBefore: before.length > 0 ? before : undefined,
     notes,
     rests: chart.rests.filter((r) => inside(r.bar)).map((r) => ({ ...r, tick: r.tick - offset, bar: r.bar - firstBar })),
     bars: chart.bars.slice(firstBar, lastBar + 1).map((b, i) => ({ index: i, startTick: b.startTick - offset, endTick: b.endTick - offset })),

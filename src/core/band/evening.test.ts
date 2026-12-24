@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldState } from '../island/worldState';
 import { worldDocument } from '../save/documents';
-import { EVENING_RULES, agreeEvening, eveningStage, heldTogether, pageNeeds, pageRead, hostsWon, jobBeside, playedEvening } from './evening';
+import { EVENING_RULES, agreeEvening, eveningStage, heldTogether, pageNeeds, pageRead, hostsWon, jobBeside, playedEvening, togetherMark } from './evening';
 import { joinBand } from './persuade';
 
 const joined = joinBand({ flags: [], items: [], met: {}, teacherVisits: [] }, 'fisherman', 'second', '2000-02-26');
@@ -40,6 +40,11 @@ describe('an evening the band plays', () => {
   it('ft_1_83.AC4 the band holds together by the notes of all its rounds, a weak first one made good by the next', () => {
     expect(heldTogether([round(6), round(18)])).toBe(true);
     expect(heldTogether([round(6), round(17)])).toBe(false);
+  });
+
+  it('ft_1_83.AC4 the count after a tune has a tick only when it held together, else it says how many notes would have done', () => {
+    expect(togetherMark([round(6), round(18)])).toBe('↻2 ✓ 24/40');
+    expect(togetherMark([round(6), round(17)])).toBe('↻2 23/40 ≥24');
   });
 
   it('ft_1_83.AC1 a page read at sight counts from six notes of ten right on time', () => {

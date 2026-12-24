@@ -1,4 +1,4 @@
-import type { Chart } from './schema.ts';
+import type { Chart, ChartNote } from './schema.ts';
 import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
 import { writtenLoudness } from './loudness.ts';
@@ -25,9 +25,10 @@ export const GRACE_LEAD_MS = 60;
 
 /** The loudness of computer playback when none is given (MIDI velocity). */
 export const PLAYBACK_VELOCITY = 80;
+const LOUDEST = 127;
 
 export interface PlaybackOptions {
-  /** MIDI velocity of a note at *mf* or in a piece with no marks (`writtenLoudness` adds the rest), 1 to 127. Default 80. */
+  /** MIDI velocity of a note at *mf* or in a piece with no marks (`writtenLoudness`), 1 to 127. Default 80. */
   velocity?: number;
   /** 1 is the chart tempo, 0.5 half speed. Default 1. */
   tempoScale?: number;
@@ -52,7 +53,7 @@ export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
- * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC86). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;
@@ -60,8 +61,8 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   const links = tieLinks(chart, heard);
   const candidates = chart.notes.flatMap((note, index) => (heard.has(note.track) ? [{ note, index }] : []));
   const holds = slurHolds(chart);
-  const portato = portatoNotes(chart);
-  const written = writtenLoudness(chart);
+  const portato = portatoNotes(chart), share = writtenLoudness(chart);
+  const loudAs = (note: ChartNote | undefined) => (note ? Math.max(1, Math.min(LOUDEST, Math.round(velocity * share(note)))) : velocity);
   const ornamentOf = new Map((chart.ornaments ?? []).map((o) => [`${o.track}/${o.voice}/${o.tick}`, o]));
 
   // a swing piece's second eighths sound late (core_09.AC80): every tick goes where it is heard
@@ -79,7 +80,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
         : isShortened(marks)
         ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
-      const loud = markedVelocity(Math.max(1, Math.min(127, velocity + written(note))), marks);
+      const loud = markedVelocity(loudAs(note), marks);
       const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };
       const sign = ornamentOf.get(`${note.track}/${note.voice}/${note.tick}`);
       if (!sign) return [sound];
@@ -103,7 +104,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     const group = graceList.filter((o) => o.track === g.track && o.voice === g.voice && o.tick === g.tick);
     const before = group.length - group.indexOf(g);
     const startMs = ms(g.tick) - before * GRACE_LEAD_MS;
-    return { midi: g.pitch.midi, startMs, endMs: startMs + GRACE_LEAD_MS, velocity: Math.max(1, Math.min(127, velocity + (main ? written(main) : 0))), noteIndexes: [], grace: true };
+    return { midi: g.pitch.midi, startMs, endMs: startMs + GRACE_LEAD_MS, velocity: loudAs(main), noteIndexes: [], grace: true };
   });
   return [...notes, ...graces].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);
 }

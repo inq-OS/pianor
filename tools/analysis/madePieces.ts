@@ -27,6 +27,7 @@ export const ELEMENTS: Readonly<Record<string, string>> = {
   fastRepeats: 'cccc cccc dddd cccc',
   leaps: "c4 c'4 g4 c4",
   touchMarks: 'c2 .d2 !wedge!e2 !tenuto!f2 !tenuto!.g2 !^!e2 d2 c2',
+  swells: '!p!!<(!c2 d2 e2 f2!<)! !f!!>(!e2 !sfz!d2 c4!>)!',
   twoVoices: 'c4 d4 e4 c4 & G8 G8',
   gracesInTwoVoices: '{b}c4 d4 {f}e4 c4 & G8 G8',
 };

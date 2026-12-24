@@ -1601,7 +1601,7 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
 /** MusicXML's wedge types as they stand among the dynamic marks. */
 const WEDGES: Readonly<Record<string, string>> = { crescendo: 'wedge crescendo', diminuendo: 'wedge diminuendo', stop: 'wedge stop' };
 
-/** The hairpins of the reading (core_09.AC85): each from its start to its stop on one staff; one that never stops is left out. */
+/** The hairpins of the reading (core_09.AC86): each from its start to its stop on one staff; one that never stops is left out. */
 function chartHairpins(r: ScoreReader, ids: Map<string, string>, end: number, at: (mk: { measure: number; at: number }) => number): Direction[] {
   const out: Direction[] = [];
   const open = new Map<string, { kind: Hairpin; startTick: number }>();

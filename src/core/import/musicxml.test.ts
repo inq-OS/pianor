@@ -149,10 +149,10 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
     expect(chart.tempoMap).toEqual([{ tick: 0, bpm: 80 }]);
   });
 
-  it('ft_Y_04.AC3 dynamic marks go on the next note of their staff; marks other than pp to ff are said', () => {
+  it('ft_Y_04.AC3 dynamic marks go on the next note of their staff; a mark the game has no sign for is said', () => {
     const dyn = (mark: string, staff = 1) => `<direction><direction-type><dynamics><${mark}/></dynamics></direction-type><staff>${staff}</staff></direction>`;
     const { chart, warnings } = read(
-      score([`${attrs('<staves>2</staves>')}${dyn('p')}${n('C', 5, 2, '<staff>1</staff>')}${dyn('sfz')}${n('D', 5, 2, '<staff>1</staff>')}<backup><duration>4</duration></backup>${dyn('f', 2)}${n('C', 3, 4, '<staff>2</staff>')}`, `${n('E', 5, 4, '<staff>1</staff><notations><dynamics><mf/></dynamics></notations>')}${dyn('ff', 2)}`]),
+      score([`${attrs('<staves>2</staves>')}${dyn('p')}${n('C', 5, 2, '<staff>1</staff>')}${dyn('rfz')}${n('D', 5, 2, '<staff>1</staff>')}<backup><duration>4</duration></backup>${dyn('f', 2)}${n('C', 3, 4, '<staff>2</staff>')}`, `${n('E', 5, 4, '<staff>1</staff><notations><dynamics><mf/></dynamics></notations>')}${dyn('ff', 2)}`]),
     );
     expect(chart.notes.map((x) => [x.midi, x.dynamic])).toEqual([
       [48, 'f'],
@@ -160,7 +160,19 @@ describe('MusicXML to a chart (ft_Y_04.AC3)', () => {
       [74, undefined],
       [76, 'mf'],
     ]);
-    expect(warnings).toEqual(expect.arrayContaining(['dynamic marks other than pp, p, mp, mf, f and ff left out', 'dynamic marks after the last note of their staff left out']));
+    expect(warnings).toEqual(expect.arrayContaining(['dynamic marks other than pp, p, mp, mf, f, ff, sf, sfz and fp left out', 'dynamic marks after the last note of their staff left out']));
+  });
+
+  it('core_09.AC86, core_09.AC87 wedges and sudden accents come in; a wedge that never stops is said', () => {
+    const sign = (inner: string) => `<direction><direction-type>${inner}</direction-type><staff>1</staff></direction>`;
+    const wedge = (type: string) => sign(`<wedge type="${type}"/>`);
+    const { chart, warnings } = read(score([
+      `${attrs()}${wedge('crescendo')}${n('C', 4, 1)}${n('D', 4, 1)}${wedge('stop')}${wedge('diminuendo')}${n('E', 4, 1)}${n('F', 4, 1)}${wedge('stop')}`,
+      `${sign('<dynamics><sfz/></dynamics>')}${n('G', 4, 2)}${sign('<dynamics><fp/></dynamics>')}${n('A', 4, 1)}${wedge('crescendo')}${n('B', 4, 1)}`,
+    ]));
+    expect(chart.directions).toEqual([{ track: 'p1s1', kind: 'crescendo', startTick: 0, endTick: 960 }, { track: 'p1s1', kind: 'diminuendo', startTick: 960, endTick: 1920 }]);
+    expect(chart.notes.map((x) => x.sudden)).toEqual([undefined, undefined, undefined, undefined, 'sfz', 'fp', undefined]);
+    expect(warnings).toContain('hairpins that never end left out');
   });
 
   it('ft_Y_04.AC3 slurs join notes of one voice; across voices, nested or unclosed ones are said', () => {

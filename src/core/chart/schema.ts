@@ -39,7 +39,7 @@ export const noteSchema = z.object({
   finger: z.int().min(1).max(5).optional(),
   tieNext: z.boolean().optional(),
   dynamic: z.enum(DYNAMICS).optional(),
-  /** A sudden accent, sf, sfz or fp (core_09.AC86); a note takes a dynamic or this. Absent means none; no schema version change. */
+  /** A sudden accent, sf, sfz or fp (core_09.AC87); a note takes a dynamic or this. Absent means none; no schema version change. */
   sudden: z.enum(SUDDENS).optional(),
   /** Staccato, accent and fermata marks on the note (core_09.AC79), each at most once, in `ARTICULATIONS` order. Absent means none. */
   articulations: z.array(z.enum(ARTICULATIONS)).min(1).optional(),
@@ -94,7 +94,7 @@ export const phraseSchema = z.object({
 
 export const slurSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick });
 
-/** A direction along a staff (core_09.AC85): a hairpin from `startTick` to `endTick`, where its last note ends. */
+/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends. */
 export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick });
 
 /**
@@ -148,6 +148,8 @@ export const chartSchema = z
       endBar: z.int().nonnegative(),
       endings: z.object({ first: barSpanSchema, second: barSpanSchema }).optional(),
     })).optional(),
+    /** In a section, the dynamic marks written before it that are still in force, one a staff, the last written at the end (core_09.AC84): heard, not drawn. Absent means none; no schema version change. */
+    dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
     slurs: z.array(slurSchema).optional(),
     /** Grace notes (core_09.AC31, d121). Absent means none; no schema version change. */
@@ -158,7 +160,7 @@ export const chartSchema = z
     swing: z.literal(true).optional(),
     /** Tuplets (core_09.AC49, d163). Absent means none; no schema version change. */
     tuplets: z.array(tupletSchema).optional(),
-    /** Directions along the staves (core_09.AC85): hairpins. Absent means none; no schema version change. */
+    /** Directions along the staves (core_09.AC86): hairpins. Absent means none; no schema version change. */
     directions: z.array(directionSchema).optional(),
     range: z.object({ low: midi, high: midi }),
   })

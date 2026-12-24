@@ -1,7 +1,7 @@
 import type { Chart } from './schema.ts';
 
 /**
- * Directions written along a staff (core_09.AC85): marks that belong to a stretch of time and not to one note, such as a
+ * Directions written along a staff (core_09.AC86): marks that belong to a stretch of time and not to one note, such as a
  * hairpin. Each stands on one track's staff from `startTick`; a span goes on to `endTick`, where its last note ends. They
  * change what is heard and what is drawn, never what the judge awaits.
  */

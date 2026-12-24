@@ -243,7 +243,7 @@ export interface GraceGlyph {
 }
 
 /**
- * One line's part of a hairpin (core_09.AC85): two lines from `x1` to `x2` round the height `y`, `open1` apart at the left end
+ * One line's part of a hairpin (core_09.AC86): two lines from `x1` to `x2` round the height `y`, `open1` apart at the left end
  * and `open2` at the right, so a hairpin over a line break goes on as wide as it was.
  */
 export interface HairpinGlyph {
@@ -514,7 +514,7 @@ export interface StaffLayout {
   ornaments?: OrnamentGlyph[];
   /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
-  /** The hairpins (core_09.AC85); absent when the piece has none. */
+  /** The hairpins (core_09.AC86); absent when the piece has none. */
   hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */
   swingMark?: { system: number; x: number; y: number };

@@ -1,4 +1,4 @@
-// Covers core_09.AC84.
+// Covers core_09.AC84, core_09.AC86, core_09.AC87.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, openPiece, playWithVirtualPiano, results, toScoreScreen } from './helpers';
@@ -16,6 +16,17 @@ const touchSigns = (page: Page) =>
     };
   });
 
+/** The hairpins and loudness marks of the page shown, as the layout has them and as drawn. */
+const loudness = (page: Page) =>
+  page.evaluate(() => {
+    const view = window.__game.scene.getScene('practice').playSession.staffView;
+    const pins = view.layout.hairpins as { kind: string; system: number; x1: number; x2: number }[];
+    return {
+      layout: pins.filter((p) => view.onPage(p.system)).map((p) => p.kind), drawn: (view.hairpinsShown as { kind: string }[]).map((p) => p.kind),
+      wide: pins.every((p) => p.x2 > p.x1), marks: (view.layout.notes as { dynamic?: { text: string } }[]).flatMap((n) => (n.dynamic ? [n.dynamic.text] : [])),
+    };
+  });
+
 test.describe('signs on the staff (core_09)', () => {
   test('(core_09.AC84) a tenuto, a wedge and a marcato are drawn where the layout put them, and the piece plays to its end', async ({ page }) => {
     const errors = await openGame(page);
@@ -23,9 +34,20 @@ test.describe('signs on the staff (core_09)', () => {
     const marks = await touchSigns(page);
     expect(marks.drawn).toEqual(marks.layout);
     expect(new Set(marks.drawn.map((m) => m.split(' ')[1]))).toEqual(new Set(['tenuto', 'staccatissimo', 'staccato', 'marcato', 'accent', 'fermata']));
-    await playWithVirtualPiano(page, [64, 65, 67, 69, 72, 74, 71, 76, 64, 67, 65, 74, 67, 72, 64, 72]);
+    await playWithVirtualPiano(page, [64, 65, 67, 69, 72, 74, 71, 76, 64, 67, 65, 74, 67, 72, 64, 72, 60, 62, 64, 65, 72, 71, 69, 67, 64, 67, 72]);
     await toScoreScreen(page);
-    expect(await results(page)).toMatchObject({ notes: 16, mistakes: 0 });
+    expect(await results(page)).toMatchObject({ notes: 27, mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC86, core_09.AC87) a growing and a fading hairpin are drawn, and the loudness marks beside them', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, PIECE);
+    // on from the first four bars, to where the marks are on the page
+    for (const midi of [64, 65, 67, 69, 72, 74, 71, 76, 64, 67, 65, 74, 67, 72, 64, 72, 60, 62, 64, 65]) await playWithVirtualPiano(page, [midi]);
+    await expect.poll(async () => (await loudness(page)).drawn).not.toHaveLength(0);
+    const shown = await loudness(page);
+    expect(shown).toMatchObject({ drawn: shown.layout, wide: true, marks: ['p', 'f', 'sf', 'sfz', 'fp'] });
     expectNoErrors(errors);
   });
 });

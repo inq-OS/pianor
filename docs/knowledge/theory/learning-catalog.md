@@ -187,8 +187,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Id | Topic | Status | Where |
 |---|---|---|---|
 | K1 | Dynamics pp to ff | drawn | shown, not judged (d101) |
-| K2 | Crescendo and diminuendo | needs drawing | |
-| K3 | Sudden accents (sf, sfz, fp) | needs drawing | |
+| K2 | Crescendo and diminuendo | drawn | |
+| K3 | Sudden accents (sf, sfz, fp) | drawn | |
 | K4 | Tempo words (Largo to Presto) | needs drawing | |
 | K5 | The metronome mark | drawn | tempo of every piece |
 | K6 | Ritardando, accelerando, a tempo | needs drawing | |

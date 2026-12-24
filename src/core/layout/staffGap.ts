@@ -157,8 +157,24 @@ const dynamicBox = (n: NoteGlyph, S: number): Box[] => {
   return [{ x1: n.dynamic.x - half, x2: n.dynamic.x + half, y1: n.dynamic.y - LABEL_HALF * S, y2: n.dynamic.y + LABEL_HALF * S }];
 };
 
+/** The height between the staves where a hairpin from `x1` to `x2` covers the least ink, nearest to `level` (its mark's) or to halfway. */
+function gapHeight(ink: Omit<GapInk, 'slurs' | 'marks'>, system: number, { x1, x2 }: { x1: number; x2: number }, half: number, level?: number): number {
+  const S = ink.staffSpace, staves = ink.systems[system]!.staves, top = staves[0]!, bottom = staves[1]!;
+  const middle = (top.bottomLineY + bottom.topLineY) / 2, from = level ?? middle;
+  const near = ink.notes.filter((n) => n.system === system && n.column >= x1 - 2 * S && n.column <= x2 + 2 * S);
+  const boxes = [...near.flatMap((n) => [...noteBoxes(n, S), ...dynamicBox(n, S)]), ...ink.beams.filter((b) => b.system === system).map(beamBox)];
+  const reach = Math.max(0, (bottom.topLineY - top.bottomLineY) / 2 - half);
+  let y = from, best = Infinity;
+  for (let d = 0; d <= 2 * reach + 1e-6; d += MARK_STEP * S) for (const cy of d === 0 ? [from] : [from - d, from + d]) {
+    if (d > 0 && Math.abs(cy - middle) > reach) continue;
+    const hit = boxes.reduce((sum, b) => sum + overlap({ x1, x2, y1: cy - half, y2: cy + half }, b), 0);
+    if (hit < best - 1e-6) [best, y] = [hit, cy];
+  }
+  return y;
+}
+
 /**
- * The hairpins (core_09.AC85), a part for each line one crosses: from its first note to where its last note ends, short of the
+ * The hairpins (core_09.AC86), a part for each line one crosses: from its first note to where its last note ends, short of the
  * bar line or the note there and clear of a dynamic mark at either end, level with that mark. Under the names of its staff's
  * notes; the top staff's of two between the staves, at the height with the least ink under it. `drop`: from a name down to it.
  */
@@ -194,18 +210,9 @@ export function layoutHairpins(
       const staves = ink.systems[system]!.staves;
       const names = under.map((n) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + drop) * S);
       const gap = staff === 0 && staves.length > 1;
-      let y = gap ? marks[0]?.dynamic?.y ?? (staves[0]!.bottomLineY + staves[1]!.topLineY) / 2 : Math.max(...names, ...marks.map((n) => n.dynamic!.y));
-      if (gap) {
-        const bars = new Set(ink.notes.filter((n) => n.system === system && n.column >= x1 - 2 * S && n.column <= x2 + 2 * S).map((n) => n.bar));
-        const boxes = [...ink.notes.filter((n) => bars.has(n.bar) && n.system === system).flatMap((n) => [...noteBoxes(n, S), ...dynamicBox(n, S)]), ...ink.beams.filter((b) => b.system === system).map(beamBox)];
-        const reach = Math.max(0, (staves[1]!.topLineY - staves[0]!.bottomLineY) / 2 - half);
-        let best = Infinity;
-        const from = y;
-        for (let d = 0; d <= reach + 1e-6; d += MARK_STEP * S) for (const cy of d === 0 ? [from] : [from - d, from + d]) {
-          const hit = boxes.reduce((sum, b) => sum + overlap({ x1, x2, y1: cy - half, y2: cy + half }, b), 0);
-          if (hit < best - 1e-6) [best, y] = [hit, cy];
-        }
-      } else for (const n of marks) n.dynamic!.y = y; // the marks at its ends stand level with it
+      let y = Math.max(...names, ...marks.map((n) => n.dynamic!.y));
+      if (gap) y = gapHeight(ink, system, { x1, x2 }, half, marks[0]?.dynamic?.y);
+      else for (const n of marks) n.dynamic!.y = y; // the marks at its ends stand level with it
       out.push({ index, system, staff, kind, x1, x2, y, open1, open2: share(run) });
     }
   }

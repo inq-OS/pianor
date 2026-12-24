@@ -152,7 +152,6 @@ export function compilePiece(input: CompileInput): CompileResult {
   const slurs = voices.flatMap(({ voice, track }) => voice.slurs.map((s) => ({ track: track.id, voice: s.voice ?? 1, startTick: s.startTick, endTick: s.endTick })));
   // Triplets (core_09.AC49, d163): three in the time of two, from the first member's start to the last's.
   const tuplets = voices.flatMap(({ voice, track }) => voice.tuplets.map((t) => ({ track: track.id, voice: t.voice ?? 1, startTick: t.startTick, endTick: t.endTick, actual: t.actual, normal: t.normal })));
-  const directions = voices.flatMap(({ voice, track }) => voice.directions.map((d) => ({ track: track.id, ...d }))).sort((a, b) => a.startTick - b.startTick);
   const marks = marksOf(voices);
 
   const midis = notes.map((n) => n.midi);
@@ -178,7 +177,6 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
     ...(tuplets.length > 0 ? { tuplets } : {}),
-    ...(directions.length > 0 ? { directions } : {}),
     ...swingField(parsed),
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
@@ -314,9 +312,10 @@ function resolveVoices(
 
 /**
  * Grace notes (core_09.AC31, d121), each on the start of its main note in the voice's track, a group in its written order
- * (core_09.AC60), which the stable sort leaves alone; and ornament signs (core_09.AC60, d306) on the start of their note.
+ * (core_09.AC60), which the stable sort leaves alone; and ornament signs (core_09.AC60, d306) on the start of their note;
+ * and the directions along each staff, the hairpins (core_09.AC86).
  */
-function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][number] }[]): Pick<Chart, 'graces' | 'ornaments'> {
+function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][number] }[]): Pick<Chart, 'graces' | 'ornaments' | 'directions'> {
   const pitch = (n: { midi: number; spelling: Spelling }) => ({ midi: n.midi, spelling: n.spelling });
   const graces = voices
     .flatMap(({ voice, track }) =>
@@ -334,8 +333,9 @@ function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][numb
       }),
     )
     .sort((a, b) => a.tick - b.tick);
+  const directions = voices.flatMap(({ voice, track }) => voice.directions.map((d) => ({ track: track.id, ...d }))).sort((a, b) => a.startTick - b.startTick);
   // absent when there are none, as the chart format says
-  return { ...(graces.length > 0 ? { graces } : {}), ...(ornaments.length > 0 ? { ornaments } : {}) };
+  return { ...(directions.length > 0 ? { directions } : {}), ...(graces.length > 0 ? { graces } : {}), ...(ornaments.length > 0 ? { ornaments } : {}) };
 }
 
 /** A swing piece's chart field (core_09.AC80): absent when the piece is even. */

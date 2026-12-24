@@ -49,7 +49,7 @@ export interface AbcNote {
   tieNext?: boolean;
   /** A dynamic mark written before this note (or chord): it holds from here on (core_09.AC14). */
   dynamic?: Dynamic;
-  /** A sudden accent written before this note or chord: sf, sfz or fp (core_09.AC86). */
+  /** A sudden accent written before this note or chord: sf, sfz or fp (core_09.AC87). */
   sudden?: Sudden;
   /** The touch, accent and fermata marks written before this note or its chord (core_09.AC79). */
   articulations?: Articulation[];
@@ -97,7 +97,7 @@ export interface AbcVoice {
    * first member's start to the last's (core_09.AC49, AC81, d163); `voice: 2` in an overlay.
    */
   tuplets: { startTick: number; endTick: number; actual: number; normal: number; voice?: 2 }[];
-  /** Directions along the staff (core_09.AC85): hairpins, from `!<(!` to where the note before `!<)!` ends. */
+  /** Directions along the staff (core_09.AC86): hairpins, from `!<(!` to where the note before `!<)!` ends. */
   directions: { kind: Hairpin; startTick: number; endTick: number }[];
   /** Where the V: line was written. */
   line: number;
@@ -192,7 +192,7 @@ interface VoiceState extends AbcVoice, Layer {
    * From Layer: `openSlur` is the slur a `(` opened, until its `)` (`startTick` set by the first note after it,
    * core_09.AC26); `accidentals` are those written in this bar, by pitch (step and octave, e.g. F#4 is "F4"), to the bar line.
    */
-  /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC85). */
+  /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC86). */
   openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
   tupletStarts: { bar: number; offset: number; line: number; column: number; span: number }[];
@@ -544,7 +544,7 @@ class MusicLine {
     return true;
   }
 
-  /** A hairpin's open side before its first note, or its close after its last (core_09.AC85). */
+  /** A hairpin's open side before its first note, or its close after its last (core_09.AC86). */
   private readSpan({ kind, opens }: { kind: Hairpin; opens: boolean }, column: number): void {
     const v = this.voice;
     const open = v.openSpan;
@@ -1295,8 +1295,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (voice.ending?.n === 1) error(voice.ending.line, voice.ending.column, 'a first ending needs a :| where it ends');
     // a second ending nothing closed holds one bar (core_09.AC45)
     if (voice.ending?.n === 2) closeSecond(voice, Math.min(voice.bars - 1, voice.ending.startBar));
-    if (voice.openSlur) error(voice.openSlur.line, voice.openSlur.column, 'a slur that starts here is not closed with ")"');
-    if (voice.openSpan) error(voice.openSpan.line, voice.openSpan.column, `a ${voice.openSpan.kind} that starts here has no end`);
+    checkOpenSpans(voice, error);
     if (voice.items.length === 0 && voice.id !== '') warn(voice.line, 1, `voice ${voice.id} has no music`);
     if (clefFromKey) voice.clef ??= clefFromKey;
   }
@@ -1308,6 +1307,12 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;
   return { ...result, ...swingField(swingMark.at, meter, error) };
+}
+
+/** A slur or a hairpin still open at the end of its voice. */
+function checkOpenSpans({ openSlur, openSpan }: VoiceState, error: (line: number, column: number, message: string) => void): void {
+  if (openSlur) error(openSlur.line, openSlur.column, 'a slur that starts here is not closed with ")"');
+  if (openSpan) error(openSpan.line, openSpan.column, `a ${openSpan.kind} that starts here has no end`);
 }
 
 /** `{ swing: true }` when `R:swing` was read and the meter swings (core_09.AC80): x/4 or 2/2; a meter in eighths is refused at the R: line. */
