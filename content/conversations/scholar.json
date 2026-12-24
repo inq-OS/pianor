@@ -193,7 +193,7 @@
       "choices": [
         {
           "text": "talk.scholar.askPleasure",
-          "next": "restore-notebook"
+          "next": "pleasure-help"
         },
         {
           "text": "talk.scholar.askOther",
@@ -241,6 +241,15 @@
     "restore-notebook": {
       "speaker": "character",
       "line": "talk.scholar.restoreNotebook",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.scholar.pleasureHelp",
       "effects": [
         {
           "help": true

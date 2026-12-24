@@ -118,6 +118,8 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
 
   it('ft_1_22.AC14 remembers being made well at the last meeting, and counts the days once a week has gone by', () => {
     expect(kinds({ wellOn: '2000-01-10' })[0]).toBe('healed');
+    // unwell again, it does not say that it has been well since
+    expect(kinds({ wellOn: '2000-01-10', unwell: true })).not.toContain('healed');
     expect(kinds({ wellOn: '2000-01-05' })).toEqual(['plain']);
     expect(kinds({ today: '2000-01-16' })).toEqual(['plain']);
     expect(recallsOf({ ...base, today: '2000-01-17' })[0]).toEqual({ kind: 'away', words: { days: 7 } });

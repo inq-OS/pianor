@@ -482,9 +482,9 @@ describe('The Tartu student\'s notebook (ft_1_73)', () => {
   it('ft_1_73.AC13 the Tartu student asks for the notes the rain washed off, says when the page is whole, and asks for the pleasure of it once the student knows every step', async () => {
     const conv = conversationSchema.parse((await import('../../../content/conversations/scholar.json')).default);
     const now: TalkFacts = { ...facts, flags: ['met-scholar', 'known-scholar'], met: ['scholar'], ails: 'washed-notebook' };
-    for (const [how, line] of [['unwell', 'notebookWashed'], ['pleasure', 'pleasureNotebook']] as const) {
+    for (const [how, line, then] of [['unwell', 'notebookWashed', 'restoreNotebook'], ['pleasure', 'pleasureNotebook', 'pleasureHelp']] as const) {
       const asks = startTalk(conv, { ...now, [how]: true })!, helps = continueTalk(conv, asks, 0)!;
-      expect([asks.line, helps.line, helps.outcome]).toEqual([`talk.scholar.${line}`, 'talk.scholar.restoreNotebook', { help: true }]);
+      expect([asks.line, helps.line, helps.outcome]).toEqual([`talk.scholar.${line}`, `talk.scholar.${then}`, { help: true }]);
     }
     expect(startTalk(conv, { ...now, helped: true })!.line).toBe('talk.scholar.notebookWhole');
     // one it has not met yet is greeted first
@@ -496,9 +496,9 @@ describe('The accordionist\'s bellows (ft_1_73)', () => {
   it('ft_1_73.AC12 the accordionist asks for joined notes because its bellows leak, says when they hold, and asks for the pleasure of it once the student knows them all', async () => {
     const conv = conversationSchema.parse((await import('../../../content/conversations/accordionist.json')).default);
     const now: TalkFacts = { ...facts, flags: ['met-accordionist', 'known-accordionist'], met: ['accordionist'], ails: 'leaking-bellows' };
-    for (const [how, line] of [['unwell', 'bellowsLeak'], ['pleasure', 'pleasureBellows']] as const) {
+    for (const [how, line, then] of [['unwell', 'bellowsLeak', 'patchBellows'], ['pleasure', 'pleasureBellows', 'pleasureHelp']] as const) {
       const asks = startTalk(conv, { ...now, [how]: true })!, helps = continueTalk(conv, asks, 0)!;
-      expect([asks.line, helps.line, helps.outcome]).toEqual([`talk.accordionist.${line}`, 'talk.accordionist.patchBellows', { help: true }]);
+      expect([asks.line, helps.line, helps.outcome]).toEqual([`talk.accordionist.${line}`, `talk.accordionist.${then}`, { help: true }]);
     }
     expect(startTalk(conv, { ...now, helped: true })!.line).toBe('talk.accordionist.bellowsHold');
     // one it has not met yet is greeted first

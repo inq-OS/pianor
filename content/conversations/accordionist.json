@@ -229,7 +229,7 @@
       "choices": [
         {
           "text": "talk.accordionist.askPleasure",
-          "next": "patch-bellows"
+          "next": "pleasure-help"
         },
         {
           "text": "talk.accordionist.askOther",
@@ -277,6 +277,15 @@
     "patch-bellows": {
       "speaker": "character",
       "line": "talk.accordionist.patchBellows",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.accordionist.pleasureHelp",
       "effects": [
         {
           "help": true

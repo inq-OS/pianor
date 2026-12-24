@@ -52,6 +52,8 @@ export interface RecallInput {
   readonly mineOn?: readonly DayString[];
   /** The day the student last made the character well (ft_1_73). */
   readonly wellOn?: DayString | undefined;
+  /** It is unwell again today: that it has been well since the help is no longer true. */
+  readonly unwell?: boolean;
   /** The pieces still to learn before the character begins to go elsewhere (`tunesAwaited`, ft_1_25.AC9); null when it waits for none. */
   readonly tunesLeft?: number | null;
   /** Who stands in another place now, and the words for where ("at the docks"). */
@@ -84,7 +86,7 @@ function memories(input: RecallInput, met: MetRecord): Recall[] {
   if (input.mineOn?.some(sinceDay)) found.push({ kind: 'mine' });
   const learned = input.learned.filter((p) => since(p.at)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
   if (learned) found.push(learned.title.length > TITLE_FITS ? { kind: 'newTune' } : { kind: 'learned', words: { piece: learned.title } });
-  if (sinceDay(input.wellOn)) found.push({ kind: 'healed' });
+  if (!input.unwell && sinceDay(input.wellOn)) found.push({ kind: 'healed' });
   const played = input.exchanges.filter((e) => e.visitor === input.character && e.outcome !== 'left' && since(e.at)).at(-1);
   const tug = input.tugs.filter((r) => r.characterId === input.character && since(r.at)).at(-1);
   // both say how it went last time, so only the later of the two is told
