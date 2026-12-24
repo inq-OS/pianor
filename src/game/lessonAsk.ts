@@ -1,5 +1,5 @@
 import type { LessonItem, LessonItems } from '../core/lessons/lesson';
-import { CADENCES, NUMERALS, type CadenceKind } from '../core/lessons/parts';
+import { CADENCES, NUMERALS, type CadenceKind, type ScaleKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import { t } from '../core/text/strings';
 import { strikeLeft } from '../core/lessons/strikes';
@@ -19,13 +19,22 @@ export const LESSON_FINGERS = { fingers: true, chordFingers: true } as const;
 /** A cadence's two chords, "V→I". */
 export const cadenceSign = (cadence: CadenceKind): string => CADENCES[cadence].map((numeral) => NUMERALS[numeral]).join(MARK.to);
 
+/** The icon of what is asked, where it is no single step: a scale or a place in one, notes read from the staff, a chord, a bar tapped with the click. */
+const ASK_ICONS: Readonly<Partial<Record<LessonItems['kind'], keyof typeof TOOL_ICONS>>> = {
+  majorScale: 'scale', minorScale: 'scale', scale: 'scale', place: 'scale', parallel: 'scale', signature: 'scale', resolve: 'scale', read: 'staff',
+  triad: 'triad', seventh: 'triad', numeral: 'triad', cadence: 'triad', progression: 'triad', rhythm: 'click',
+};
+
+/** A scale's name on its first note, "D Dorian". */
+export const scaleName = (scale: ScaleKind, key: string): string => t(`lessons.scale.${scale}`, { key });
+
 /**
- * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name) or
- * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff; `helped`, a cadence's chords after its name.
+ * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲", a cadence's key and name, a scale's name) or
+ * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff; `helped`, a cadence's chords after its name, or the sign with its answer filled in.
  */
-export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'hand' | 'cadence'> | undefined, helped = false): (string | Bitmap)[] {
-  const icon = kind === 'majorScale' || kind === 'minorScale' || kind === 'place' ? [TOOL_ICONS.scale] : kind === 'read' ? [TOOL_ICONS.staff] : kind === 'triad' || kind === 'seventh' || kind === 'numeral' || kind === 'cadence' ? [TOOL_ICONS.triad] : kind === 'rhythm' ? [TOOL_ICONS.click] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
-  const said = item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : item?.sign ?? line;
+export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale'> | undefined, helped = false): (string | Bitmap)[] {
+  const icon = kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
+  const said = item?.scale ? `${scaleName(item.scale, item.sign!)}${helped ? ` ${item.helped}` : MARK.up}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }
 

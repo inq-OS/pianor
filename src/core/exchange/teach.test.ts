@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CharacterDef } from '../character/character';
 import type { WorldState } from '../island/worldState';
 import { DEFAULT_TUG_RULES } from './tug';
-import { TEACH_TRIES, advanceTeach, learnedTaught, startTeach, teachAfter, teachLevelOf } from './teach';
+import { TEACH_TRIES, advanceTeach, learnedTaught, nextTune, startTeach, teachAfter, teachLevelOf } from './teach';
 
 const rules = DEFAULT_TUG_RULES;
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
@@ -67,5 +67,32 @@ describe('a phrase learned bar by bar is taught (ft_1_32.AC15)', () => {
     expect(learnedTaught(next, defs, () => true, '1998-11-23').met['puuvaim']!.taughtOn).toEqual({ 'puuvaim-1': '1998-11-22', 'puuvaim-2': '1998-11-23', 'puuvaim-3': '1998-11-23' });
     expect(learnedTaught(next, defs, (piece) => piece === 'puuvaim-1', '1998-11-23')).toBe(next);
     expect(learnedTaught(met, defs, () => false, '1998-11-22')).toBe(met);
+  });
+});
+
+describe('the tune a character teaches next (ft_1_22.AC19)', () => {
+  const tunes = ['first', 'second', 'third'];
+  const next = (known: string[], played: Record<string, string> = {}, tug?: string) =>
+    nextTune(tunes, { knows: (piece) => known.includes(piece), playedOn: (piece) => played[piece] ?? null, ...(tug === undefined ? {} : { tug }) });
+
+  it('ft_1_22.AC19 teaches the first of its tunes the student does not know, in the order of its levels', () => {
+    expect(next([])).toBe('first');
+    expect(next(['first'])).toBe('second');
+    expect(next(['first', 'third'])).toBe('second');
+  });
+
+  it('ft_1_22.AC19 the piece its next tug asks for goes before the others', () => {
+    expect(next(['first'], {}, 'third')).toBe('third');
+    // one it may not teach now is passed over
+    expect(next(['first'], {}, 'draft')).toBe('second');
+  });
+
+  it('ft_1_22.AC19 with every tune known it goes over the one not played for the longest', () => {
+    expect(next(tunes, { first: '1998-11-20', second: '1998-11-02', third: '1998-11-18' })).toBe('second');
+    expect(next(tunes, { first: '1998-11-20', second: '1998-11-02' })).toBe('third');
+  });
+
+  it('ft_1_22.AC19 a character with nothing to teach teaches nothing', () => {
+    expect(nextTune([], { knows: () => false, playedOn: () => null })).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 import type { KeyValueStore } from '../../core/progression';
 import { DRUMS, NO_PIANOS, parsePianoSetups, PIANO_SETUPS_KEY, pianoKey, serializePianoSetups, withPiano, type PianoSetup, type PianoSetups } from '../../core/piano/pianoSetup';
 import type { AttachedPiano, PianoSetupDesk, Unsubscribe } from '../keyboard';
+import { PIANO_KEYS } from '../../core/piano/standIn';
 import { PIANO_DELAY } from '../../core/transport/latency';
 import { Emitter } from '../emitter';
 import { DRUM_CHANNEL } from './bytes';
@@ -59,15 +60,17 @@ export class PianoSetupRecord implements PianoSetupDesk {
   /** The keyboard being played, once the inputs exist. */
   follow(keyboard: PlayedKeyboard): void {
     this.keyboard = keyboard;
-    keyboard.onChange(() => { this.useDelay(); this.changes.emit(); });
-    this.useDelay();
+    keyboard.onChange(() => { this.usePiano(); this.changes.emit(); });
+    this.usePiano();
     this.changes.emit();
   }
 
-  /** The delay measured on the attached piano comes off its keys (core_01); another piano's never does. */
-  private useDelay(): void {
+  /** The attached piano's delay comes off its keys (core_01) and its size says which keys there are (rule 7); another piano's never do. */
+  private usePiano(): void {
     const port = this.keyboard?.port();
-    const delay = port ? this.setups.pianos[pianoKey(port)]?.delay : null;
+    const setup = port ? this.setups.pianos[pianoKey(port)] : undefined;
+    const delay = setup?.delay;
+    PIANO_KEYS.now = setup ? { low: setup.low, high: setup.high } : null;
     PIANO_DELAY.keyboardClick = delay?.click === 'piano' ? delay.lateMs : null;
     PIANO_DELAY.computerClick = delay?.click === 'computer' ? delay.lateMs : null;
   }
@@ -80,7 +83,7 @@ export class PianoSetupRecord implements PianoSetupDesk {
     } catch {
       return;
     }
-    this.useDelay();
+    this.usePiano();
     this.keyboard?.refresh();
   }
 
@@ -121,7 +124,7 @@ export class PianoSetupRecord implements PianoSetupDesk {
     const next = withPiano(this.setups, key, setup);
     await this.store.set(PIANO_SETUPS_KEY, serializePianoSetups(next));
     this.setups = next;
-    this.useDelay();
+    this.usePiano();
     this.keyboard?.refresh();
   }
 

@@ -10,8 +10,8 @@ import type { WorldState } from '../island/worldState';
 import { VOICE_SAMPLES, type VoiceInstrument } from '../sound/sceneVoices';
 import { JOBS, partPieceId, type Job } from './tune.ts';
 
-/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`. */
-export const ASKINGS = ['beat', 'dance'] as const;
+/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`; new pages read at `sight`. */
+export const ASKINGS = ['beat', 'dance', 'sight'] as const;
 export type Asking = (typeof ASKINGS)[number];
 
 /** A character who can be won, and what it brings. */
@@ -115,7 +115,7 @@ export function joinBand(world: WorldState, id: CharacterId, job: Job, day: DayS
 }
 
 /** Who has joined, in the order they did. */
-export function bandMembers(world: WorldState): { readonly character: CharacterId; readonly job: Job | undefined; readonly joinedOn: DayString }[] {
+export function bandMembers(world: Pick<WorldState, 'band'>): { readonly character: CharacterId; readonly job: Job | undefined; readonly joinedOn: DayString }[] {
   return Object.entries(world.band?.musicians ?? {})
     .flatMap(([character, { joinedOn, job }]) => (joinedOn === undefined ? [] : [{ character, job, joinedOn }]))
     .sort((a, b) => a.joinedOn.localeCompare(b.joinedOn));

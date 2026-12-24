@@ -91,6 +91,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     this.place = place;
     this.session?.destroy();
     this.session = new PlaySession(this, {
+      asWritten: true,
       // one line stands as large as two would, so the second finds its place at the end
       chart: judged, section: { whole: widest ?? (offPage ? both.chart : shown), first: 0 }, shown: { chart: shown, faint: [] }, gaps: true,
       hints: { noteNames: false, fingers: false },
@@ -151,6 +152,7 @@ export abstract class TwoLineRoundsScene<S extends string, Step extends LineStep
     this.place = place;
     this.session?.destroy();
     this.session = new PlaySession(this, {
+      asWritten: true,
       chart: judged, section: { whole: this.widest ?? shown, first: 0 }, shown: { chart: shown, faint: [] }, noCursor: true,
       done: this.page.asked.map((i, k) => ({ at: place[i]!, k })).filter(({ k }) => !this.lost.has(k)).map(({ at }) => at),
       hints: { noteNames: false, fingers: false }, keyboard: this.judgeKeys, callbacks: { onJudged: () => undefined, onCompleted: () => undefined },

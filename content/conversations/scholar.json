@@ -1,0 +1,594 @@
+{
+  "schemaVersion": 1,
+  "id": "scholar",
+  "start": "tune-whole",
+  "recalls": {
+    "mine": [
+      "talk.scholar.recall.mine"
+    ],
+    "learned": [
+      "talk.scholar.recall.learned"
+    ],
+    "newTune": [
+      "talk.scholar.recall.newTune"
+    ],
+    "answers": [
+      "talk.scholar.recall.answers"
+    ],
+    "unfinished": [
+      "talk.scholar.recall.unfinished"
+    ],
+    "tugWon": [
+      "talk.scholar.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.scholar.recall.tugLost"
+    ],
+    "away": [
+      "talk.scholar.recall.away"
+    ],
+    "hummed": [
+      "talk.scholar.recall.hummed"
+    ],
+    "hummedBook": [
+      "talk.scholar.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.scholar.recall.hummedYours"
+    ],
+    "again": [
+      "talk.scholar.recall.again"
+    ],
+    "storm": [
+      "talk.scholar.recall.storm"
+    ],
+    "calm": [
+      "talk.scholar.recall.calm"
+    ],
+    "night": [
+      "talk.scholar.recall.night"
+    ],
+    "dawn": [
+      "talk.scholar.recall.dawn"
+    ],
+    "dusk": [
+      "talk.scholar.recall.dusk"
+    ],
+    "plain": [
+      "talk.scholar.recall.plain",
+      "talk.scholar.menu"
+    ]
+  },
+  "nodes": {
+    "tune-whole": {
+      "speaker": "character",
+      "line": "talk.scholar.tuneWhole",
+      "when": {
+        "tunePlayed": "whole"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-slips"
+    },
+    "tune-slips": {
+      "speaker": "character",
+      "line": "talk.scholar.tuneSlips",
+      "when": {
+        "tunePlayed": "slips"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-joins"
+    },
+    "band-joins": {
+      "speaker": "character",
+      "line": "talk.scholar.band.joins",
+      "when": {
+        "band": "joins"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-again"
+    },
+    "band-again": {
+      "speaker": "character",
+      "line": "talk.scholar.band.again",
+      "when": {
+        "all": [
+          {
+            "band": "again"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.scholar.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "taught"
+    },
+    "taught": {
+      "speaker": "character",
+      "line": "talk.scholar.taught",
+      "when": {
+        "all": [
+          {
+            "taught": "scholar-1"
+          },
+          {
+            "notFlag": "scholar-taught-said"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "setFlag": "scholar-taught-said"
+        },
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune"
+    },
+    "tune": {
+      "speaker": "character",
+      "line": "talk.scholar.tuneAgain",
+      "when": {
+        "tuneMissed": true
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.playTune",
+          "next": "play-tune"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-sight"
+    },
+    "band-sight": {
+      "speaker": "character",
+      "line": "talk.scholar.band.sight",
+      "when": {
+        "all": [
+          {
+            "band": "sight"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.band.askSight",
+          "next": "band-starts"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-part"
+    },
+    "band-part": {
+      "speaker": "character",
+      "line": "talk.scholar.band.part",
+      "when": {
+        "all": [
+          {
+            "band": "part"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.band.askSecond",
+          "next": "band-second"
+        },
+        {
+          "text": "talk.scholar.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-begun"
+    },
+    "band-begun": {
+      "speaker": "character",
+      "line": "talk.scholar.band.begun",
+      "when": {
+        "all": [
+          {
+            "band": "begun"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.band.askResume",
+          "next": "band-resumes"
+        },
+        {
+          "text": "talk.scholar.band.askChoose",
+          "next": "band-choose"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-waits"
+    },
+    "band-waits": {
+      "speaker": "character",
+      "line": "talk.scholar.band.waits",
+      "when": {
+        "all": [
+          {
+            "band": "waits"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-play"
+    },
+    "band-play": {
+      "speaker": "character",
+      "line": "talk.scholar.band.play",
+      "when": {
+        "all": [
+          {
+            "band": "play"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.scholar.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-member"
+    },
+    "band-member": {
+      "speaker": "character",
+      "line": "talk.scholar.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "hello"
+    },
+    "hello": {
+      "speaker": "character",
+      "line": "talk.scholar.hello",
+      "when": {
+        "notFlag": "met-scholar"
+      },
+      "next": "tie"
+    },
+    "tie": {
+      "speaker": "character",
+      "line": "character.scholar.music",
+      "when": {
+        "notFlag": "met-scholar"
+      },
+      "effects": [
+        {
+          "setFlag": "met-scholar"
+        }
+      ],
+      "next": "ask"
+    },
+    "ask": {
+      "speaker": "character",
+      "line": "talk.scholar.menu",
+      "when": {
+        "notFlag": "known-scholar"
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.askWho",
+          "next": "who"
+        },
+        {
+          "text": "talk.scholar.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "menu",
+      "recall": true
+    },
+    "who": {
+      "speaker": "character",
+      "line": "talk.scholar.who",
+      "effects": [
+        {
+          "setFlag": "known-scholar"
+        }
+      ],
+      "choices": [
+        {
+          "text": "talk.scholar.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.scholar.askTug",
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "scholar-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "menu": {
+      "speaker": "character",
+      "line": "talk.scholar.menu",
+      "choices": [
+        {
+          "text": "talk.scholar.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.scholar.askTug",
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "scholar-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "teach": {
+      "speaker": "character",
+      "line": "piece.scholar-1.about",
+      "effects": [
+        {
+          "teach": "scholar-1"
+        }
+      ]
+    },
+    "exchange": {
+      "speaker": "character",
+      "line": "talk.scholar.exchange",
+      "when": {
+        "exchange": true
+      },
+      "next": "tug",
+      "effects": [
+        {
+          "exchange": true
+        }
+      ]
+    },
+    "tug": {
+      "speaker": "character",
+      "line": "talk.scholar.tug",
+      "effects": [
+        {
+          "tug": 1
+        }
+      ]
+    },
+    "bye": {
+      "speaker": "character",
+      "line": "talk.scholar.bye",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    },
+    "together": {
+      "speaker": "character",
+      "line": "talk.scholar.together",
+      "effects": [
+        {
+          "band": "rehearse"
+        }
+      ]
+    },
+    "band-starts": {
+      "speaker": "character",
+      "line": "talk.scholar.band.starts",
+      "effects": [
+        {
+          "band": "sight"
+        }
+      ]
+    },
+    "band-tune": {
+      "speaker": "character",
+      "line": "talk.scholar.band.tune",
+      "effects": [
+        {
+          "band": "tune"
+        }
+      ]
+    },
+    "band-second": {
+      "speaker": "character",
+      "line": "talk.scholar.band.second",
+      "effects": [
+        {
+          "band": "second"
+        }
+      ]
+    },
+    "band-choose": {
+      "speaker": "character",
+      "line": "talk.scholar.band.choose",
+      "choices": [
+        {
+          "text": "talk.scholar.band.askSecond",
+          "next": "band-second"
+        },
+        {
+          "text": "talk.scholar.band.askTune",
+          "next": "band-tune"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "band-resumes": {
+      "speaker": "character",
+      "line": "talk.scholar.band.resumes",
+      "effects": [
+        {
+          "band": "resume"
+        }
+      ]
+    },
+    "band-practices": {
+      "speaker": "character",
+      "line": "talk.scholar.band.practices",
+      "effects": [
+        {
+          "band": "practice"
+        }
+      ]
+    },
+    "band-hears": {
+      "speaker": "character",
+      "line": "talk.scholar.band.hears",
+      "effects": [
+        {
+          "band": "play"
+        }
+      ]
+    },
+    "play-tune": {
+      "speaker": "character",
+      "line": "talk.scholar.listening",
+      "effects": [
+        {
+          "playTune": true
+        }
+      ]
+    }
+  },
+  "sees": {
+    "fisherman": [
+      "talk.scholar.sees.fisherman"
+    ],
+    "puuvaim": [
+      "talk.scholar.sees.puuvaim"
+    ],
+    "fiddler": [
+      "talk.scholar.sees.fiddler"
+    ]
+  }
+}

@@ -1,4 +1,4 @@
-// Covers ft_1_78.AC6 and AC7 (and AC5 on the screen).
+// Covers ft_1_78.AC6, AC7, AC10, AC11 and AC12 (and AC5 on the screen).
 // The rhythm trainer from the stand: a bar is heard and tapped back, read and tapped, and played with its notes.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -16,23 +16,27 @@ const shot = async (page: Page, name: string) => {
 
 /** How the bars are tapped: every sound of the bars `late` so many ms after its time, the others on time; of the bars `leaves` the last is left out and one tap too many comes behind the first. */
 interface Tapping { readonly late?: Readonly<Record<number, number>>; readonly leaves?: readonly number[] }
+type Run = { question: { step: string; hand: string; chart: { notes: { midi: number; tick: number }[] } }; asked(): { from: number; to: number }[]; marks(): string[]; lane(): { mark: string }[]; transport: { started: boolean; timeOfTick(tick: number): number } };
 type View = {
   phase: string;
   barCount: number;
   round: {
     at: number | null; ask: { level: number }; boxes(): string[];
-    run: { question: { step: string; chart: { notes: { midi: number; tick: number }[] } }; asked(): { from: number; to: number }[]; marks(): string[]; lane(): { mark: string }[]; transport: { started: boolean; timeOfTick(tick: number): number } };
+    /** With both hands `runs` holds one for each. */
+    run: Run & { runs?: { RH: Run; LH: Run } };
   } | null;
   ended: { xp: number } | null;
 };
 const snap = (page: Page) => page.evaluate((key) => {
   const { phase, round, ended, barCount } = window.__game.scene.getScene(key) as unknown as View;
-  return round && { phase, ended, barCount, at: round.at, level: round.ask.level, boxes: round.boxes(), step: round.run.question.step, started: round.run.transport.started, marks: round.run.marks(), lane: round.run.lane().map((p) => p.mark) };
+  if (!round) return null;
+  const { run } = round, runs = run.runs ? [run.runs.RH, run.runs.LH] : [run];
+  return { phase, ended, barCount, at: round.at, level: round.ask.level, boxes: round.boxes(), step: run.question.step, started: run.transport.started, marks: runs.flatMap((r) => r.marks()), lane: runs.flatMap((r) => r.lane().map((p) => p.mark)) };
 }, SCENE);
 
 /**
  * Taps `bars` bars, each press with exactly its own time (synthetic MIDI events: a slow frame of the test machine is not the
- * student's unevenness). A key starts each bar's count; the tapped bars go on any key, the played one on its own notes.
+ * student's unevenness). A key starts each bar's count; the tapped bars go on any key, the played one on its own notes; both hands each on its side.
  */
 const tapBars = (page: Page, bars: number, how: Tapping = {}): Promise<void> => page.evaluate(({ key, count, late, leaves }) => new Promise<void>((done) => {
   const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
@@ -51,12 +55,13 @@ const tapBars = (page: Page, bars: number, how: Tapping = {}): Promise<void> => 
         send('on', 48, now);
         send('off', 48, now + 30);
       }
-      left = run.asked().slice(0, leaves.includes(at) ? -1 : undefined).flatMap(({ from, to }, i) => {
+      const runs = run.runs ? [run.runs.RH, run.runs.LH] : [run];
+      left = runs.flatMap((one, side) => one.asked().slice(0, leaves.includes(at) ? -1 : undefined).flatMap(({ from, to }, i) => {
         const start = run.transport.timeOfTick(from) + (late[at] ?? 0), end = run.transport.timeOfTick(to);
-        const midi = run.question.step === 'play' ? run.question.chart.notes.find((n) => n.tick === from)!.midi : 60 + (i % 3);
+        const midi = run.question.step === 'play' ? one.question.chart.notes.find((n) => n.tick === from)!.midi : 60 - 12 * side + (i % 3);
         return [{ kind: 'on' as const, midi, at: start }, { kind: 'off' as const, midi, at: start + (end - start) * 0.92 }];
-      });
-      if (leaves.includes(at)) left.push(...(['on', 'off'] as const).map((kind, i) => ({ kind, midi: 65, at: run.transport.timeOfTick(run.asked()[0]!.from) + 150 + 100 * i })));
+      }));
+      if (leaves.includes(at) && !run.runs) left.push(...(['on', 'off'] as const).map((kind, i) => ({ kind, midi: 65, at: run.transport.timeOfTick(run.asked()[0]!.from) + 150 + 100 * i })));
       left.sort((a, b) => a.at - b.at);
     }
     while (left.length > 0 && left[0]!.at <= now) {
@@ -152,8 +157,8 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     await shot(page, '7-levels');
     await clickButton(page, SCENE, await lastButton(page, SCENE, '5'));
     await expect.poll(() => snap(page).then((s) => s?.level)).toBeGreaterThan(held.level);
-    // the level's value is new: its numbers stand again
-    await expect.poll(numbers).toEqual(expect.arrayContaining(['1', '4']));
+    // the level's value is new: its numbers stand again, in whichever meter the round is
+    await expect.poll(numbers).toEqual(expect.arrayContaining(['1', '2']));
     await shot(page, '8-level-5');
     // a level that came back to be asked again stays when the hand is changed before the first count
     const again = (set = false) => page.evaluate(([key, put]) => {
@@ -177,6 +182,120 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
     expect((await roundsKept(page)).filter((r) => r.step === String(level))).toEqual([expect.objectContaining({ kind: 'rhythm', counted: true })]);
     expect(await page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress.rounds)).toBe(1);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_78.AC10 the strip asks for rhythms of four bars and for another meter; a rhythm of four bars in 3/4 and one in 6/8 are tapped to their end', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = await openRhythm(page);
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    const asked = () => page.evaluate((key) => {
+      const { bar, chart } = (window.__game.scene.getScene(key) as unknown as { round: { run: { question: { bar: { meter: { num: number; den: number } }; chart: { bars: unknown[] } } } } }).round.run.question;
+      return [`${bar.meter.num}/${bar.meter.den}`, chart.bars.length];
+    }, SCENE);
+    const level = async (which: string) => {
+      await clickButton(page, SCENE, await sceneButton(page, SCENE, LEVEL));
+      await clickButton(page, SCENE, await lastButton(page, SCENE, which));
+    };
+    // the lowest level is in 4/4 alone, so no meter can be chosen there
+    expect(await sceneButton(page, SCENE, 'Meter')).toBe(-1);
+    await level('5');
+    await shot(page, '11-by-level');
+    await pickChoice(page, SCENE, 'Bars in a rhythm', '4');
+    if (SHOTS) {
+      await press(page, SCENE, 'Meter');
+      await page.waitForTimeout(300);
+      await shot(page, '12-meter-menu');
+      await page.keyboard.press('Escape');
+    }
+    await pickChoice(page, SCENE, 'Meter', '3/4');
+    await expect.poll(asked).toEqual(['3/4', 4]);
+    await shot(page, '13-hear-3-4');
+    await tapBars(page, 3, { late: { 1: 190 } });
+    expect((await snap(page))!.boxes.slice(0, 3)).toEqual(['right', 'back', 'right']);
+    await shot(page, '14-read-3-4');
+    await level('7');
+    await pickChoice(page, SCENE, 'Meter', '6/8');
+    await expect.poll(asked).toEqual(['6/8', 4]);
+    await tapBars(page, 1);
+    expect((await snap(page))!.boxes[0]).toBe('right');
+    await shot(page, '15-hear-6-8');
+    await tapBars(page, 4);
+    expect(await snap(page)).toMatchObject({ step: 'play', boxes: ['right', 'right', 'right', 'right', 'right', 'now'] });
+    await shot(page, '16-play-6-8');
+    // left to the level again
+    await pickChoice(page, SCENE, 'Bars in a rhythm', 'By the level');
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress)).toMatchObject({ meter: '6/8' });
+    expect(await page.evaluate(() => 'bars' in window.__game.registry.get('context').profiles.rhythmProgress)).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_78.AC12 both hands: a line and a lane for each, a key on either side is that hand\'s; the round is kept and leads to the next way', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = await openRhythm(page);
+    await page.evaluate(() => window.__game.registry.get('context').profiles.saveRhythm({ rounds: 9, clean: {}, bpm: 120, both: 3 }));
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    if (SHOTS) {
+      await press(page, SCENE, 'Hand: Right hand');
+      await page.waitForTimeout(300);
+      await shot(page, '17-hands-menu');
+      await page.keyboard.press('Escape');
+    }
+    await pickChoice(page, SCENE, 'Hand: Right hand', 'Both hands');
+    const named = (name: string) => page.evaluate(([key, n]) => {
+      const names: string[] = [], walk = (o: { name: string; list?: unknown[] }) => { names.push(o.name); (o.list ?? []).forEach((c) => walk(c as typeof o)); };
+      (window.__game.scene.getScene(key!).children.list as { name: string }[]).forEach(walk);
+      return names.filter((x) => x.startsWith(n!));
+    }, [SCENE, name]);
+    await expect.poll(() => named('hand:')).toEqual(['hand:RH', 'hand:LH']);
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, LEVEL));
+    await clickButton(page, SCENE, await lastButton(page, SCENE, '5'));
+    await expect.poll(() => snap(page).then((s) => s?.level)).toBe(8);
+    await shot(page, '18-both-hear-waits');
+    if (SHOTS) {
+      const bar = tapBars(page, 1);
+      await expect.poll(() => page.evaluate((key) => {
+        const { round } = window.__game.scene.getScene(key) as unknown as { round: { run: { length: number; tickAt(ms: number): number | null } } }, { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
+        return round.run.tickAt(audio.clock.nowMs())! > -round.run.length / 2;
+      }, SCENE), { intervals: [50] }).toBe(true);
+      await shot(page, '19-both-heard');
+      await bar;
+    } else await tapBars(page, 1);
+    expect((await snap(page))!.lane.every((m) => m === 'right')).toBe(true);
+    await tapBars(page, 1, { leaves: [1] });
+    const missed = (await snap(page))!;
+    expect([missed.boxes.slice(0, 2), missed.marks.filter((m) => m === 'missed').length]).toEqual([['right', 'back'], 2]);
+    await shot(page, '20-both-left-out');
+    await tapBars(page, 2);
+    await shot(page, '21-both-read');
+    await tapBars(page, 1);
+    expect((await snap(page))!.step).toBe('play');
+    await shot(page, '22-both-played');
+    await tapBars(page, 2);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('over');
+    expect((await snap(page))!.boxes).toEqual(['right', 'returned', 'right', 'right', 'right', 'right']);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress)).toMatchObject({ rounds: 10, both: 4, hands: 'both' });
+    expect((await roundsKept(page)).at(-1)).toMatchObject({ kind: 'rhythm', step: '8', counted: true });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_78.AC11 while a level\'s value is new its lesson is one press away, and leaving it leads back at the level picked', async ({ page }) => {
+    const errors = await openRhythm(page);
+    await openFromStand(page, NAME);
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, LEVEL));
+    await clickButton(page, SCENE, await lastButton(page, SCENE, '5'));
+    await expect.poll(() => snap(page).then((s) => s?.level)).toBe(8);
+    await press(page, SCENE, 'Lesson on the new value');
+    await waitForScene(page, 'lesson');
+    await clickToolbar(page, 'back');
+    await waitForScene(page, SCENE);
+    await expect.poll(() => snap(page).then((s) => s?.level)).toBe(8);
     expectNoErrors(errors);
   });
 

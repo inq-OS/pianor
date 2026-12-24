@@ -45,7 +45,8 @@ describe('a bar of several measures (ft_1_39.AC13)', () => {
     for (const { text, chart, layout } of drawn) {
       expect([layout.fits, layout.systems.length], text).toEqual([true, 1]);
       layout.notes.forEach((n) => expect(n.x, text).toBeCloseTo(rhythmX(layout, chart, chart.notes[n.index]!.tick)));
-      expect(beatMarks(layout, chart)).toHaveLength(chart.bars.at(-1)!.endTick / 480 + 1);
+      // every beat, and each measure's end
+      expect(beatMarks(layout, chart)).toHaveLength(chart.bars.at(-1)!.endTick / 480 + chart.bars.length);
     }
     expect(drawn.map(({ chart, layout }) => countSigns(layout, chart).map((s) => s.text).join(''))).toEqual(['12341234', '123123', '1212', '123412341234']);
   });
@@ -114,6 +115,25 @@ describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
     };
     expect(count('4-4-q-q-h')).toBe('1 2 3 4');
     expect(count('4-4-q-e-e-h')).toBe('1 2 + 3 4');
+  });
+
+  it('ft_1_78.AC10 the numbers begin anew with each bar, and 6/8 counts its two beats', () => {
+    const say = (level: number, meter: '3/4' | '6/8') => {
+      const q = roundBars(RHYTHM_BARS, askOf(level, { meter, bars: 2 }))[2]!;
+      return countSigns(lay(q), q.chart).map((s) => s.text).filter((x) => /[0-9]/u.test(x)).join(' ');
+    };
+    expect([say(4, '3/4'), say(10, '6/8')]).toEqual(['1 2 3 1 2 3', '1 2 1 2']);
+  });
+
+  it('ft_1_78.AC10 on a line of several bars a box ends before the bar line, and one of four bars keeps its notes big', () => {
+    for (const q of roundBars(RHYTHM_BARS, askOf(8, { meter: '4/4', bars: 4 }))) {
+      const layout = lay(q), { chart } = q, size = 1920;
+      expect([layout.systems.length, layout.fits, layout.bars.length]).toEqual([1, true, 4]);
+      expect(layoutStaff(chart, { viewport: { width: 1920, height: 470 }, ...rhythmStaff(q) }).staffSpace, q.bar.id).toBeGreaterThanOrEqual(16);
+      const marks = beatMarks(layout, chart);
+      expect([marks.length, marks]).toEqual([20, [...marks].sort((a, b) => a - b)]);
+      for (const [i, box] of askedBoxes(layout, chart, [{ from: 0, to: size }, { from: size, to: 2 * size }]).entries()) expect(box.x + box.w).toBeLessThan(rhythmX(layout, chart, (i + 1) * size));
+    }
   });
 
   it('a key let go too soon leaves the rest of its box, any other press nothing', () => {

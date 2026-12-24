@@ -348,6 +348,9 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
     for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
     await page.keyboard.press('1'); // "Teach me a tune!"
+    await page.keyboard.press('Space');
+    // the story told is of the tune he teaches (ft_1_22.AC19)
+    expect(await talk(page)).toMatchObject({ line: `piece.${LEVEL_2.piece}.about` });
     for (let i = 0; i < 6 && (await talk(page)) !== null && (await activeScenes(page)).includes(knoll); i++) await page.keyboard.press('Space');
     await waitForScene(page, 'practice');
     expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe(LEVEL_2.piece);
