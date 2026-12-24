@@ -3,6 +3,7 @@
  * of them each strike holds. The keys of a chord may go down in any order: a key that is not the first one awaited is brought
  * forward, so what is played is always the front of the list. Pure: no DOM, no engine. Never saved.
  */
+import type { Spelling } from '../chart/pitch';
 import type { LessonItem } from './lesson';
 
 /** The places of `count` notes by strike, a chord's together; with no `chords`, or ones that do not add up, each note alone. */
@@ -28,10 +29,34 @@ export function asWritten(notes: readonly number[], chords?: readonly number[]):
   return strikesOf(notes.length, chords).flatMap((strike) => strike.map((i) => notes[i]!).sort((a, b) => a - b));
 }
 
-/** The item once `midi` is struck as its next key, or null when that key is not awaited: a chord's later key comes to the front. */
+const OCTAVES = [0, 1, -1] as const;
+
+/**
+ * The chord turned to an inversion that holds `midi` and every key struck so far, all within an octave and none under the
+ * shown note; the one that moves the fewest notes, or null when there is none.
+ */
+function turnedTo(item: LessonItem, played: number, midi: number): LessonItem | null {
+  const low = item.shown[0]!;
+  let ways: (readonly number[])[] = [[]];
+  for (let i = 0; i < item.answer.length; i++) ways = ways.flatMap((way) => (i < played ? [0] : OCTAVES).map((by) => [...way, by]));
+  const moves = (way: readonly number[]) => way.filter((by) => by !== 0).length;
+  const [best] = ways.filter((way) => {
+    const keys = item.answer.map((key, i) => key + 12 * way[i]!);
+    return keys.indexOf(midi) >= played && Math.min(...keys) >= low && Math.max(...keys) - Math.min(...keys) < 12;
+  }).sort((a, b) => moves(a) - moves(b));
+  if (!best) return null;
+  const { spelled } = item;
+  const shift = (note: Spelling, i: number): Spelling => ({ ...note, octave: note.octave + best[i]! });
+  return { ...item, answer: item.answer.map((key, i) => key + 12 * best[i]!), ...(spelled ? { spelled: { ...spelled, answer: spelled.answer.map(shift) } } : {}) };
+}
+
+/** The item once `midi` is struck as its next key, or null when that key is not awaited: a chord's later key comes to the front, and a chord that may turn takes the inversion the key belongs to. */
 export function takeKey(item: LessonItem, played: number, midi: number): LessonItem | null {
   const at = strikeLeft(item.answer.length, item.chords, played).find((i) => item.answer[i] === midi);
-  if (at === undefined) return null;
+  if (at === undefined) {
+    const turned = item.turns ? turnedTo(item, played, midi) : null;
+    return turned && takeKey(turned, played, midi);
+  }
   if (at === played) return item;
   const turn = <T>(list: readonly T[]) => moved(list, at, played);
   const { spelled, fingers } = item;
