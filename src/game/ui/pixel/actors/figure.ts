@@ -31,7 +31,7 @@ export interface FigureOptions {
   readonly body?: Body;
   /** Seen from the front (coming nearer) or from behind (going into the distance); without it, from the side, facing right. */
   readonly facing?: Facing;
-  /** Seated: on a log or a ledge seen from the side, or on a brink seen from behind (the anchor is then the ledge). */
+  /** Seated, seen from the side: on a log (the anchor is the ground) or on a ledge (the anchor is the ledge). */
   readonly seat?: Seat;
   /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
   readonly water?: number;

@@ -229,6 +229,9 @@ const RUST_RUN = F.rust;
 const MOSS = [...F.bush.slice(1, 5), ...F.far];
 const WOODS = [R.ink, ...F.wood], STRAW = F.thatch;
 
+/** The row down to which somebody in the hut is seen through its timber: past the boots of the one on the outcrop. */
+const SEEN_THROUGH = 212;
+
 /** The hut from the sea, in the parts the game moves, and what its fire lights (`hutFire.ts`). */
 export interface HutPicture extends HutLayers { fire: HutFire }
 
@@ -288,7 +291,7 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
   grained.forEach((c, i) => { if (c !== out[i]) covered[i] = 1; });
   const sky = new Uint8Array(w * h);
   paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
-  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase, HORIZON), fire: { places: litPlaces(lit), water: glints } };
+  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase, SEEN_THROUGH), fire: { places: litPlaces(lit), water: glints } };
 }
 
 /** Finds what stands near the fire: the rock, the path under it and the straw's hanging ends, each place as the fire sees it. */

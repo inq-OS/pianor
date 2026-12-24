@@ -302,7 +302,7 @@ function legShapes(r: Rig): void {
 
 }
 
-export function bodyShapes(r: Rig): void {
+function bodyShapes(r: Rig): void {
   const { B, k, b, hipY, shY, sh, hp, waistY, skirt, T, topMat, add } = r;
   // --- torso, leaning
   const torso: P[] = [
@@ -336,7 +336,7 @@ export function bodyShapes(r: Rig): void {
   }
 }
 
-export function topShapes(r: Rig): void {
+function topShapes(r: Rig): void {
   const { B, k, hipY, shY, sh, hp, waistY, skirt, T, coat, add } = r;
   if (k.top === 'shirt' || k.top === 'vest' || k.top === 'jacket' || k.top === 'sweater' || k.top === 'striped') {
     // belt
@@ -377,7 +377,7 @@ export const CHILD_FACE_LOW = 0.2;
 const NOSES = { button: { out: 2, high: 2.4 }, long: { out: 2.6, high: 4 }, bulb: { out: 3.2, high: 3.6 } } as const;
 const CHILD_NOSE = { out: 1.6, high: 2 };
 
-export function headShapes(r: Rig): P {
+function headShapes(r: Rig): P {
   const { k, b, shY, neckTop, hr, hw, head, add } = r;
   // --- neck, head, face shapes
   add({ kind: 'cap', z: 5, mat: 'skin', a: [neckTop[0] - 0.6, shY - 1], b: [neckTop[0] - 0.2, neckTop[1] + 1.5], r1: 2.0 * Math.min(b, 1.2), r2: 1.8 });
@@ -394,7 +394,7 @@ export function headShapes(r: Rig): P {
   return tip;
 }
 
-export function hairShapes(r: Rig, tip: P): void {
+function hairShapes(r: Rig, tip: P): void {
   const { k, shY, neckTop, hr, hw, head, add } = r;
   // hair: a cap over the skull that leaves the face, with styles
   // the hairline: over the brow in front, down the sideburn in front of the ear, the whole back of the head
@@ -430,7 +430,7 @@ export function hairShapes(r: Rig, tip: P): void {
     add({ kind: 'cap', z: 6.7, mat: 'hair', gloss: true, a: [head[0] + hw * 0.42, tip[1] - 1], b: [head[0] + hw * 1.04, tip[1] - 1.1], r1: 1.2, r2: 1 });
 }
 
-export function wearShapes(r: Rig): void {
+function wearShapes(r: Rig): void {
   const { k, b, shY, sh, neckTop, hr, hw, head, T, add } = r;
   if (k.headwear === 'cap') {
     add({ kind: 'ell', z: 7, mat: 'top', c: [head[0] - hw * 0.05, head[1] + hr * 0.66], rx: hw * 1.12, ry: hr * 0.44 });
@@ -479,7 +479,7 @@ export function fingers(r: Rig, from: P, hand: P, z: number): void {
 /** A rod goes through the near fist: before the sleeve and the far hand, behind the near hand and its fingers. */
 export const ROD_Z = 9.15;
 
-export function armShapes(r: Rig): P {
+function armShapes(r: Rig): P {
   const { B, k, pose, b, hipY, shY, sh, hp, T, coat, topMat, playing, sxN, sxB, g, add } = r;
   // --- arms
   const ua = B.upperArm;
@@ -540,7 +540,7 @@ export function armShapes(r: Rig): P {
   return handN;
 }
 
-export function heldShapes(r: Rig, handN: P): void {
+function heldShapes(r: Rig, handN: P): void {
   const { k, hipY, shY, sh, hp, T, playing, mouth, sxN, sxB, sxU, sxBell, add } = r;
   // --- the held thing
   if (k.held === 'folder') {
@@ -737,7 +737,7 @@ export function byHand(r: Rig, put: Put): { r: Rig; put: Put } {
 export const browsShow = (k: Look): boolean => k.headwear === 'none' || k.headwear === 'papercap';
 
 /** The face, set by hand on MI2's grid (facing right, three quarters): an eye is one dark pixel, a mouth one pixel, a brow only when raised. */
-export function profile(r: Rig, put: Put): void {
+function profile(r: Rig, put: Put): void {
   const { k, pose, g, hr, hw, head, ox, oy } = r;
   const fx = (x: number) => Math.floor((x + ox) / g);
   const fy = (y: number) => Math.floor((oy - y) / g);
