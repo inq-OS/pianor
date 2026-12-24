@@ -60,6 +60,8 @@ describe('a lullaby played softly', () => {
     const { round, struck } = played(0, 0.51, 0.51);
     // while only their own line is played there is nothing to tell by, and its bars stand
     expect(softness(round, new Map([...struck].filter(([i]) => i < round.softFrom)))).toMatchObject({ usual: 0.51 });
+    // a note played on the screen's keys between them tells nothing either
+    expect(softness(round, new Map([...struck, [1, { loudness: null, first: true }]]))).toMatchObject({ limit: null, counts: true });
     // one press that differs shows that the keys do have touch
     expect(softness(round, new Map([...struck, [1, { loudness: 0.53, first: true }]]))).toMatchObject({ right: 0, counts: false });
   });

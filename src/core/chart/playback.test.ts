@@ -63,7 +63,7 @@ describe('playbackNotes', () => {
     expect(playbackNotes(melody(), { velocity: 55 })[0]!.velocity).toBe(55);
   });
 
-  it('core_09.AC84 a dynamic mark sounds as loud as it says, from its note to the next mark, and in the other hand where that has none of its own', () => {
+  it('core_09.AC85 a dynamic mark sounds as loud as it says, from its note to the next mark, and in the other hand where that has none of its own', () => {
     const at = (tick: number, midi: number, track = 'rh') => ({ tick, dur: 480, midi, track });
     const plain = chartWith([at(0, 60), at(480, 62), at(960, 64), at(1440, 65), at(960, 48, 'lh')], {
       tracks: [{ id: 'rh', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'lh', role: 'play', hand: 'LH', clef: 'bass' }],
@@ -86,13 +86,13 @@ describe('playbackNotes', () => {
   };
   const loudness = (chart: Chart, track: string) => playbackNotes(chart).filter((n) => chart.notes[n.noteIndexes[0]!]!.track === track).map((n) => n.velocity);
 
-  it('core_09.AC84 a hand follows the other hand\'s marks until its own first one', () => {
+  it('core_09.AC85 a hand follows the other hand\'s marks until its own first one', () => {
     const chart = twoHands(3, { 'rh 0': 'p', 'lh 3840': 'f' });
     expect(loudness(chart, 'lh')).toEqual([48, 48, 48, 48, 96, 96]);
     expect(new Set(loudness(chart, 'rh'))).toEqual(new Set([48]));
   });
 
-  it('core_09.AC84 a section sounds as loud as it does in the whole piece, though the mark stands before it, and a section of a section too', () => {
+  it('core_09.AC85 a section sounds as loud as it does in the whole piece, though the mark stands before it, and a section of a section too', () => {
     const chart = twoHands(4, { 'rh 0': 'p', 'rh 5760': 'f' });
     const section = sliceChart(chart, 1, 3);
     for (const track of ['rh', 'lh']) expect(loudness(section, track)).toEqual(loudness(chart, track).slice(track === 'rh' ? 4 : 2));
