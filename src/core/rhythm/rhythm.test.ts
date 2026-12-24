@@ -431,11 +431,11 @@ describe('a round (ft_1_78 rules 8 to 10)', () => {
     expect(read({ keys: (i) => [midis[i === at ? i + 1 : i]!] })).toContainEqual({ midi: midis[at], firstTry: false });
   });
 
-  it('ft_1_78.AC14 the right keys, all far too late or too early, are a fault of the rhythm and no misread note', () => {
+  it('ft_1_78.AC14 the right keys, all too late or too early, are a fault of the rhythm and no misread note', () => {
     for (let seed = 0; seed < 12; seed++) {
       for (const level of [4, 8]) {
         const run = new RhythmRun(roundBars(RHYTHM_BARS, askOf(level, { hands: 'RH', bars: 1, seed: `${seed}` })).at(-1)!);
-        for (const off of [300, 600, -300]) {
+        for (const off of [300, 600, -200]) {
           const again = new RhythmRun(run.question);
           tap(again, { late: () => off });
           expect(again.notesRead().filter((n) => !n.firstTry), `${run.question.bar.id} ${off}`).toEqual([]);
