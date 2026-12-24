@@ -6,6 +6,7 @@ import type { Nature } from '../character/nature.ts';
 import { Random } from '../random.ts';
 import { VOICE_SAMPLES, type Hum } from '../sound/sceneVoices.ts';
 import { makeFigure, type FigureRequest } from './figure.ts';
+import { mannerNow } from './manner.ts';
 import { movesIn } from './sayings.ts';
 
 /** What a voice hums with: the lines of its tunes and its nature. */
@@ -20,12 +21,14 @@ const STRETCH = 3;
  */
 export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: (character: string) => Nature | undefined = () => undefined): Hum {
   const moves = new Map([...repertoires].map(([id, { sayings }]) => [id, movesIn(sayings)]));
-  return (voice, { chord, chords, alone, seconds, heard, after, dials }, rng) => {
+  return (voice, { chord, chords, alone, seconds, heard, after, answers, now, dials }, rng) => {
     const id = voice.tunes;
     const own = id === undefined ? undefined : repertoires.get(id);
     if (id === undefined || !own) return null;
     const recorded = VOICE_SAMPLES[voice.instrument];
     const range = { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH };
-    return makeFigure({ ...own, manner: { ...own.manner, ...(dials ?? natureOf(voice.character)) }, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after }, new Random(rng()));
+    // the hour and the storm move a character whose dials were turned as they move any
+    const manner = { ...own.manner, ...(dials ?? natureOf(voice.character)) };
+    return makeFigure({ ...own, manner: now ? mannerNow(manner, now) : manner, moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings: voice.instrument !== 'harmonica', seconds, heard, after, answers }, new Random(rng()));
   };
 }

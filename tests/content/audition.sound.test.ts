@@ -1,4 +1,4 @@
-// Covers ft_1_82.AC11 (a character heard by the dials being turned: a new one cuts the one before, a late one never sounds).
+// Covers ft_1_82.AC13 (a character heard by the dials being turned: a new one cuts the one before, a late one never sounds).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import tunesJson from '../../content/music/tunes.json';
 import { FakeContext } from '../helpers/fakeAudio';
@@ -23,7 +23,7 @@ describe('hearing a character before its dials are saved', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('ft_1_82.AC11 plays the character and says when it has rung out', async () => {
+  it('ft_1_82.AC13 plays the character and says when it has rung out', async () => {
     const { context, audition } = setup();
     const ended = vi.fn();
     await audition.play('fisherman', dials, ended);
@@ -34,7 +34,7 @@ describe('hearing a character before its dials are saved', () => {
     expect(ended).toHaveBeenCalledOnce();
   });
 
-  it('ft_1_82.AC11 the next one cuts the one before, and one overtaken while it loads never sounds', async () => {
+  it('ft_1_82.AC13 the next one cuts the one before, and one overtaken while it loads never sounds', async () => {
     const { context, audition } = setup();
     const first = vi.fn(), second = vi.fn();
     await audition.play('fisherman', dials, first);
@@ -54,7 +54,7 @@ describe('hearing a character before its dials are saved', () => {
     expect(second).not.toHaveBeenCalled();
   });
 
-  it('ft_1_82.AC11 a character without music of its own ends at once', async () => {
+  it('ft_1_82.AC13 a character without music of its own ends at once', async () => {
     const { audition } = setup();
     const ended = vi.fn();
     await audition.play('nobody', dials, ended);

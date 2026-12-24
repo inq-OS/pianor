@@ -6,7 +6,7 @@
 import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound } from '../../audio';
-import { phraseSeconds, planVoices, startVoices, type Hum, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
+import { phraseSeconds, planVoices, startVoices, type Hum, type PlaceNow, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
 import { SAMPLE_MIDIS, nearestSample, playbackRate } from '../mapping';
 import { ScenePlayers } from './ScenePlayers';
 import { hallOf } from './hall';
@@ -157,8 +157,8 @@ export interface MusicPlayerOptions {
 export class MusicPlayer implements MusicSound {
   private readonly master: GainNode;
   private readonly rng: Rng;
-  /** Reads the time of day now, while a screen with music shows; null on one without. */
-  private hour: (() => SkyPhase) | null = null;
+  /** Reads the time of day and the wind now, while a screen with music shows; null on one without. */
+  private place: (() => PlaceNow) | null = null;
   private level = 0;
   private current: TuneVoice | null = null;
   /** The ids of the tunes played so far, oldest first, so each time of day goes through all its tunes before one again. */
@@ -183,7 +183,7 @@ export class MusicPlayer implements MusicSound {
 
   /** The time of day whose music plays now, or null where a screen has none (for tests and the debug page). */
   get phaseShown(): SkyPhase | null {
-    return this.hour?.() ?? null;
+    return this.place?.().phase ?? null;
   }
 
   /** The tune playing now, if any (for tests and the debug page). */
@@ -207,14 +207,14 @@ export class MusicPlayer implements MusicSound {
   }
 
   /**
-   * Music from now on, of the time of day `hour` reads when each tune begins, or none (null): left for a screen without
+   * Music from now on, of the time of day `place` reads when each tune begins, or none (null): left for a screen without
    * music, the tune playing fades out; back on one, a tune begins a moment later. The tune playing is never cut by a new
    * hour: it ends, and the next is of the new hour.
    */
-  play(hour: (() => SkyPhase) | null): void {
-    const was = this.hour;
-    this.hour = hour;
-    if (hour === null) {
+  play(place: (() => PlaceNow) | null): void {
+    const was = this.place;
+    this.place = place;
+    if (place === null) {
       this.current?.fadeOut(FADE_S);
       this.current = null;
       this.players.stop(FADE_S);
@@ -259,7 +259,7 @@ export class MusicPlayer implements MusicSound {
    * the rest, the next tune. An offline render calls this itself through the render's length.
    */
   tick(now: number = this.context.currentTime): void {
-    if (this.hour === null) return;
+    if (this.place === null) return;
     this.players.hush(this.present() === null);
     if (this.current) {
       this.scheduleTune(this.current, now);
@@ -276,7 +276,7 @@ export class MusicPlayer implements MusicSound {
       void this.ready();
       return;
     }
-    const tune = nextTune(this.options.tunes, this.hour(), this.heard, this.rng);
+    const tune = nextTune(this.options.tunes, this.place().phase, this.heard, this.rng);
     if (!tune) return;
     this.heard.push(tune.id);
     if (this.heard.length > 64) this.heard.splice(0, this.heard.length - 64);
@@ -296,14 +296,14 @@ export class MusicPlayer implements MusicSound {
     if (!present || (this.level === 0 && here.length > 0)) return phraseSeconds(tune);
     if (here.length === 0) return tune.chordSeconds;
     for (const { instrument } of here) void this.players.load(instrument);
-    const { seconds, turn } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum });
+    const { seconds, turn } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum, now: this.place?.() });
     if (turn) this.players.play(turn);
     return seconds;
   }
 
   private follow(): void {
     if (this.options.live === false) return;
-    const wanted = this.hour !== null;
+    const wanted = this.place !== null;
     if (wanted && this.timer === null) {
       this.timer = setInterval(() => this.tick(), TOP_UP_MS);
     } else if (!wanted && this.timer !== null) {

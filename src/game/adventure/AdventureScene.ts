@@ -35,7 +35,7 @@ import { actorFrames, castAhead } from './actorSheets';
 import { SceneFigure, type FigureStage } from './sceneFigure';
 import { SceneWalkers, type Stance } from '../../core/scene/sceneWalkers';
 import { lineText, SceneScript } from './sceneScript';
-import { lineSpot, TALK, thoughtSpot } from '../../core/layout/talk';
+import { lineSpot, TALK, thoughtSpot, type LineArea } from '../../core/layout/talk';
 import { readingMs } from '../../core/scene/scriptRunner';
 import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { ScriptView } from '../../core/scene/scriptRunner';
@@ -48,7 +48,7 @@ import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday 
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
-import { giveKeepsake, keptToday, wandererVerdict, wandererWords, wanderersAiling } from '../../core/island/wanderer';
+import { giveKeepsake, keptToday, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered } from '../visit/castHere';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
@@ -260,6 +260,8 @@ export class AdventureScene extends PixelScene {
   private wandererBack: NonNullable<AdventureData['wanderer']> | null = null;
   /** The line a wanderer says now over its head, whether it is its ask (a press then opens the piece), and its timer. */
   private wandererLine: { id: string; text: string; ask: boolean } | null = null;
+  /** The wanderers who said on this visit what they wait for (`wandererIdle`). */
+  private readonly waitSaid = new Set<string>();
   private wandererTimer: Phaser.Time.TimerEvent | null = null;
   private wandererLineImage: PixelImage | null = null;
   /** When the ask's board showed (the scene's clock): a press on it this soon after is a double tap, and is ignored. */
@@ -337,6 +339,7 @@ export class AdventureScene extends PixelScene {
     this.lookTimer = null;
     this.lookImage = null;
     this.learnedNow = null;
+    this.waitSaid.clear();
     this.curriculum = null;
     this.today = null;
     this.castOpen = false;
@@ -768,6 +771,12 @@ export class AdventureScene extends PixelScene {
     return [...this.exitArrows].filter(([, arrow]) => arrow.visible).map(([id]) => id);
   }
 
+  /** Where a spoken line may float (`lineSpot`): the picture's box `at`, or the main area, less the buttons in its top corners. */
+  private lineArea(at: Rect = { x: 0, y: 0, w: this.px.width, h: this.mainRows }): LineArea {
+    const { rows, left, right } = this.cornerStrip;
+    return { w: at.w, h: at.h, ...(this.cornerDoor ? { corners: { rows: rows - at.y, left: left - at.x, right: right - at.x } } : {}) };
+  }
+
   /** The line of the hotspot looked at, over its spot. */
   private lookLine(origin: { x: number; y: number }, at: Rect): void {
     const spot = this.looking === null ? undefined : this.sceneData.hotspots.find((h) => h.id === this.looking);
@@ -775,7 +784,7 @@ export class AdventureScene extends PixelScene {
       const box = areaBox(origin, spot.area);
       const words = spokenLine(spokenPages(lineText(spot.look))[0] ?? [], talkColour('student'));
       const head = { x: Math.round(box.x + box.w / 2) - at.x, y: Math.round(box.y) - at.y };
-      const place = lineSpot({ head, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
+      const place = lineSpot({ head, size: { w: words.width, h: words.height }, area: this.lineArea(at) });
       this.lookImage = new PixelImage(this, at.x + place.x, at.y + place.y, words).setName('lookLine');
       this.root.add(this.lookImage);
     }
@@ -940,7 +949,7 @@ export class AdventureScene extends PixelScene {
           const head = speaker && def
             ? { x: Math.round((origin.x + speaker.x) / ART_DETAIL) - at.x, y: Math.round((origin.y + speaker.y - def.size.h * speaker.scale) / ART_DETAIL) - at.y }
             : { x: Math.round(at.w / 2), y: TALK.margin + words.height + TALK.aboveHead }; // no one to stand over: the top of the picture
-          const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
+          const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area: this.lineArea(at) });
           said.image = new PixelImage(this, at.x + spot.x, at.y + spot.y, words).setName('scriptLine');
           this.scriptLineBox = { x: at.x + spot.x, y: at.y + spot.y, w: words.width, h: words.height };
           this.root.add(said.image);
@@ -1232,7 +1241,7 @@ export class AdventureScene extends PixelScene {
     const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.recallFacts(def, before) };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
-    this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: { w: this.px.width, h: this.mainRows }, head }, {
+    this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: this.lineArea(), head }, {
       effects: (effects) => {
         if (!this.world) return;
         const next = applyTalkEffects(this.world, effects);
@@ -1491,7 +1500,7 @@ export class AdventureScene extends PixelScene {
       if (line?.id === id) {
         const words = spokenLine(spokenPages(line.text)[0] ?? [], talkColour('character', id));
         const { x, y } = person.head(), head = { x: x - at.x, y: y - at.y };
-        const placed = lineSpot({ head, size: { w: words.width, h: words.height }, area: { w: at.w, h: at.h } });
+        const placed = lineSpot({ head, size: { w: words.width, h: words.height }, area: this.lineArea(at) });
         this.wandererLineImage = new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('wandererLine');
         this.root.add(this.wandererLineImage);
         if (line.ask && ill) this.wandererBoard(at, () => this.openHelp(id), undefined, { word: t('wanderer.help'), name: 'wanderer:help', fine: ailmentPicture(ill.picture, true) });
@@ -1567,7 +1576,7 @@ export class AdventureScene extends PixelScene {
 
   /**
    * A press on a wanderer (ft_1_37.AC6, AC7): it asks for its piece over its head, with the board to answer it
-   * (`wandererBoard`). One unwell today asks for help with that first (ft_1_73). One that gave its keepsake today says so and asks nothing more.
+   * (`wandererBoard`). One unwell today asks for help with that first (ft_1_73). One that gave its keepsake today, or has no piece to ask for, says what it waits for or that it is done (`wandererIdle`).
    */
   pressWanderer(id: string): boolean {
     const ask = this.castNow.wanderers[id];
@@ -1577,11 +1586,16 @@ export class AdventureScene extends PixelScene {
     this.castOpen = false;
     const own = this.unwell?.id === id ? wandererWords(WANDERER_RULES, id, this.unwell.ailment.picture) : undefined;
     if (own) this.sayWanderer(id, t(own.ask as StringKey), true);
-    else if (keptToday(this.world, id, this.todayString())) this.sayWanderer(id, t('wanderer.thanks'), false);
-    else if (ask.piece === undefined) this.sayWanderer(id, t('wanderer.passing'), false);
     else {
-      const chart = pieces.find(ask.piece)?.chart;
-      this.sayWanderer(id, t('wanderer.ask', { piece: chart ? pieceTitle(chart) : ask.piece }), true);
+      const kept = keptToday(this.world, id, this.todayString());
+      if (kept || ask.piece === undefined) {
+        const { key, left } = wandererIdle(WANDERER_RULES, id, { kept, learned: this.learnedNow, said: this.waitSaid.has(id) });
+        if (left !== undefined) this.waitSaid.add(id);
+        this.sayWanderer(id, t(key as StringKey, left === undefined ? {} : { left }), false);
+      } else {
+        const chart = pieces.find(ask.piece)?.chart;
+        this.sayWanderer(id, t('wanderer.ask', { piece: chart ? pieceTitle(chart) : ask.piece }), true);
+      }
     }
     this.redraw();
     return true;
@@ -1741,7 +1755,7 @@ export class AdventureScene extends PixelScene {
       level,
       // as needy as the teacher set it (ft_1_37.AC8): every level's share moved
       rules: this.curriculum ? tugRulesFor(TUG_RULES, castSettingOf(this.curriculum, def.id, DEFAULT_PRESENCE_RULES).neediness) : TUG_RULES,
-      place: { area: { w: this.px.width, h: this.mainRows }, head },
+      place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming },
       // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
       staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
@@ -1788,7 +1802,7 @@ export class AdventureScene extends PixelScene {
       character: def,
       level: teachLevelOf(def, piece),
       rules: TUG_RULES,
-      place: { area: { w: this.px.width, h: this.mainRows }, head },
+      place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard },
       staff: (c) => this.teachStaff(c),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
@@ -2017,7 +2031,7 @@ export class AdventureScene extends PixelScene {
       seed: `${player}|${def.id}|${this.todayString()}`,
       questions: asked.questions,
       rules: EXCHANGE_RULES,
-      place: { area: { w: this.px.width, h: this.mainRows }, head },
+      place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming },
       // the staff under the strip that holds the level and the tally
       staff: (c, level) => this.exchangeStaff(c, exchangeStrip, level),

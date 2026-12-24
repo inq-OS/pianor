@@ -14,7 +14,7 @@ describe("the cast's defaults on this device (ft_1_50)", () => {
     expect(parseCastDefaults(JSON.stringify({ schemaVersion: 1, cast: { characters: { puuvaim: { hours: { 1: [[12, 8]] } } } } }))).toEqual(EMPTY_CAST_DEFAULTS);
   });
 
-  it('ft_1_82.AC11 keeps the dials turned; one past its end is no record', () => {
+  it('ft_1_82.AC13 keeps the dials turned; one past its end is no record', () => {
     const record: CastDefaults = { schemaVersion: 1, cast: { characters: { fisherman: { nature: { pace: 0.9, wander: 0 } } } } };
     expect(parseCastDefaults(serializeCastDefaults(record))).toEqual(record);
     expect(parseCastDefaults(JSON.stringify({ schemaVersion: 1, cast: { characters: { fisherman: { nature: { pace: 2 } } } } }))).toEqual(EMPTY_CAST_DEFAULTS);
