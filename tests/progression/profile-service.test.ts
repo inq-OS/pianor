@@ -1,4 +1,4 @@
-// Covers ft_0_18.AC8, ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3.
+// Covers ft_0_18.AC8, ft_Y_06.AC6, ft_1_32.AC6, ft_1_11.AC1, ft_0_10.AC6, ft_1_02c.AC1, ft_1_02c.AC3, ft_1_02c.AC4, core_14.AC2, ft_1_39.AC5, core_15.AC3, ft_1_62.AC13.
 import { describe, expect, it } from 'vitest';
 import profileV1 from '../fixtures/saves/profile.v1.json';
 import progressionJson from '../../content/curriculum/progression.json';
@@ -7,7 +7,7 @@ import { ProfileRepository, parseProgressionConfig, type BarPlay, type KeyValueS
 import type { ExerciseAnswer } from '../../src/core/progression/exercisePay';
 import modifiersJson from '../../content/curriculum/modifiers.json';
 import { loadModifierTable } from '../../src/core/progression/modifiers';
-import { DEFAULT_LEARN_SETTINGS } from '../../src/core/learn/progress';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS } from '../../src/core/learn/progress';
 import { webPlayerLock, type LockRequester } from '../../src/io/storage/playerLock';
 import { ProfileService } from '../../src/game/profile/ProfileService';
 import { MemoryStore } from '../../src/io/storage/MemoryStore';
@@ -66,6 +66,22 @@ describe('ProfileService', () => {
     expect(axis).toMatchObject({ estimated: false, opens: 'sight' });
     await service.completePiece(result('b'));
     expect(service.isUnseen('b')).toBe(false);
+  });
+
+  it('ft_1_62.AC13 a player\'s map records are of the piece asked for, else the one in hand, else the one being learned, for the player in play and any other', async () => {
+    const { service } = await setup();
+    const id = service.profile.id;
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: undefined, kept: START_PROGRESS, practice: [] });
+    const progress = { ...START_PROGRESS, step: 2, lastDay: '1998-10-05' };
+    await service.saveLearnProgress('a', progress);
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: 'a', kept: { step: 2 } });
+    await service.holdPiece('b');
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: 'b', kept: START_PROGRESS });
+    expect(await service.createPlayer('ANNA')).toBe('ok');
+    expect(await service.pieceRecordsOf(id)).toMatchObject({ piece: 'b', kept: START_PROGRESS });
+    expect(await service.pieceRecordsOf(id, 'a')).toMatchObject({ piece: 'a', kept: { step: 2 } });
+    expect(await service.pieceRecordsOf(service.profile.id)).toMatchObject({ piece: undefined });
+    expect(await service.pieceRecordsOf('nobody')).toBeNull();
   });
 
   it('ft_1_07.AC1: a new install makes no player, and nothing is written until the first name is given', async () => {

@@ -53,6 +53,7 @@ import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePi
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
@@ -90,8 +91,8 @@ import { madeQuestionsHere } from './madeQuestions';
 import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
-import { boatStepAfter, leftHand, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
-import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { boatStepAfter, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
+import { askedSong, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
@@ -526,7 +527,7 @@ export class AdventureScene extends PixelScene {
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
       // of those the ones of the student's band play together (ft_1_82 rule 17)
-      (...asked) => (this.world ? playedTogether(this, this.world, ...asked) : null));
+      (...asked) => (this.world ? playedTogether(this, this.world, this.fairHere, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -1720,6 +1721,12 @@ export class AdventureScene extends PixelScene {
     return this.bandBack?.evening ? { ...standing, [this.bandBack.character]: this.castScene } : standing;
   }
 
+  /** Whether the student's whole band plays in this scene today (ft_1_82 rule 19). */
+  private get fairHere(): boolean {
+    return this.sceneData.id === FAIR_RULES.scene && this.world !== null && this.curriculum !== null
+      && fairGoers({ world: this.world, curriculum: this.curriculum, day: this.castDay }, DEFAULT_PRESENCE_RULES).length > 0;
+  }
+
   /** Who stays for this visit, its hours over or not. */
   private get guest(): CharacterId | null {
     return this.stays ?? this.listener ?? this.bandBack?.character ?? null;
@@ -2678,7 +2685,8 @@ export class AdventureScene extends PixelScene {
     const { profiles } = contextOf(this);
     // another song every time; the round log keeps the seed
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'));
+    const left = leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone && leftsTurn(profiles.profile.rounds ?? []);
+    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'), left);
     this.songMaker = { ask, seed, song: new MadeInSteps(this, songInSteps(ask, Random.derive(seed, 'song'))) };
   }
 
@@ -2703,7 +2711,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), maker.seed, firstTry, startedMs);
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask), firstTry, startedMs);
       },
     });
     return true;
@@ -2719,14 +2727,21 @@ export class AdventureScene extends PixelScene {
     const make = starts('ember') || starts('halves') ? emberTuneInSteps : starts('boatRound') ? tuneInSteps : null;
     if (!make) return;
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const lower = (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
-    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, lower), Random.derive(seed, 'round'))) };
+    const apart = starts('boatRound') && this.boatAsk().hands !== undefined;
+    const lower = apart || (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
+    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
+  }
+
+  /** The step of the boat round now. */
+  private boatAsk(): BoatStep {
+    const { profiles } = contextOf(this);
+    return boatStepAfter(profiles.profile.rounds ?? [], leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together);
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
   private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
     const { roundMaker: maker } = this;
-    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: boatStepAfter(contextOf(this).profiles.profile.rounds ?? []) }, maker.seed);
+    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: this.boatAsk() }, maker.seed);
   }
 
   private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundTune; readonly step: BoatStep }, seed: string, again = false): boolean {

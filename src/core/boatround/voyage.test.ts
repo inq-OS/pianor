@@ -3,7 +3,7 @@ import { Random } from '../random';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { tuneRequest } from './ask';
 import { makeTune, rubs } from './tune';
-import { BOAT_RULES, BOAT_STEPS, boatNotes, boatOnPage, boatRoundOf, boatStepAfter, BoatVoice, clicksOf, countAt, onPage, pageChart, paceOf, phraseOf, PHRASE_TICKS, roundPhrases, roundTicks, studentChart } from './voyage';
+import { aloneChart, BOAT_RULES, BOAT_STEPS, boatNotes, boatOnPage, boatRoundOf, boatStepAfter, BoatVoice, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, PHRASE_TICKS, roundPhrases, roundTicks, studentChart } from './voyage';
 
 const tune = makeTune({ low: 0, high: 7, eighths: true }, Random.derive('voyage', 1));
 const [waits, sails, behind] = BOAT_STEPS as [typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number]];
@@ -14,8 +14,8 @@ describe('the round (ft_1_86.AC2)', () => {
     const page = pageChart(tune, 60), student = studentChart(tune, waits, 60), boat = boatNotes(tune, waits);
     expect(student.notes).toHaveLength(BOAT_RULES.laps * page.notes.length);
     expect(boat.map((n) => [n.tick - PHRASE_TICKS, n.midi + 12])).toEqual(student.notes.map((n) => [n.tick, n.midi]));
-    expect(boat.at(-1)!.end).toBe(roundTicks(tune));
-    expect(student.bars.at(-1)!.endTick).toBe(roundTicks(tune));
+    expect(boat.at(-1)!.end).toBe(roundTicks(tune, waits));
+    expect(student.bars.at(-1)!.endTick).toBe(roundTicks(tune, waits));
   });
 
   it('lets the boat lead by a phrase an octave higher in the last step, so the same notes meet', () => {
@@ -26,7 +26,7 @@ describe('the round (ft_1_86.AC2)', () => {
 
   it.each(BOAT_STEPS)('never rubs on a strong beat ($id)', (step) => {
     const student = studentChart(tune, step, 60), boat = boatNotes(tune, step);
-    for (let tick = 0; tick < roundTicks(tune); tick += 960) {
+    for (let tick = 0; tick < roundTicks(tune, step); tick += 960) {
       const mine = student.notes.find((n) => n.tick <= tick && tick < n.tick + n.dur), his = boat.find((n) => n.tick <= tick && tick < n.end);
       if (mine && his) expect(rubs(degreeOf(mine.midi), degreeOf(his.midi))).toBe(false);
     }
@@ -45,10 +45,55 @@ describe('the round (ft_1_86.AC2)', () => {
     expect(boatOnPage(tune, waits, PHRASE_TICKS + 480)).toBe(480);
     expect(boatOnPage(tune, waits, PHRASE_TICKS + length + 480)).toBe(480);
     expect(boatOnPage(tune, behind, 480)).toBe(480);
-    expect(boatOnPage(tune, waits, roundTicks(tune))).toBeNull();
-    expect(onPage(tune, page.notes.length + 2)).toEqual({ lap: 1, note: 2 });
-    expect(studentChart(tune, sails, 60).notes.map((n, i) => [phraseOf(tune, i), Math.floor(n.tick / PHRASE_TICKS)]).every(([a, b]) => a === b)).toBe(true);
+    expect(boatOnPage(tune, waits, roundTicks(tune, waits))).toBeNull();
+    expect(onPage(tune, waits, page.notes.length + 2)).toEqual({ lap: 1, note: 2 });
+    expect(studentChart(tune, sails, 60).notes.map((n, i) => [phraseOf(tune, sails, i), Math.floor(n.tick / PHRASE_TICKS)]).every(([a, b]) => a === b)).toBe(true);
     expect(roundPhrases(tune)).toBe(8);
+  });
+});
+
+describe('the round in both hands (ft_1_86.AC11)', () => {
+  const hands = BOAT_STEPS[3]!, part = (lap: number, track: string) => pageChart(tune, 60, hands, lap).notes.filter((n) => n.track === track).map((n) => [n.tick, n.midi]);
+  const whole = pageChart(tune, 60).notes.map((n) => [n.tick, n.midi] as const);
+  const shifted = (by: number, down: number) => whole.filter(([tick]) => tick + by < 4 * PHRASE_TICKS).map(([tick, midi]) => [tick + by, midi - down]);
+
+  it('gives the student both parts: on the first page the right hand leads by a phrase, on the second the left', () => {
+    expect([part(0, 'RH'), part(0, 'LH')]).toEqual([shifted(0, 0), shifted(PHRASE_TICKS, 12)]);
+    expect([part(1, 'LH'), part(1, 'RH')]).toEqual([shifted(0, 12), shifted(PHRASE_TICKS, 0)]);
+    expect(aloneChart(tune, hands, 60)).toMatchObject({ tracks: [{ hand: 'LH', clef: 'bass' }] });
+    expect(aloneChart(tune, hands, 60).notes.map((n) => [n.tick, n.midi])).toEqual(shifted(0, 12));
+    expect(boatNotes(tune, hands)).toEqual([]);
+  });
+
+  it('is one round of both pages, whose waiting hand has its rests', () => {
+    const student = studentChart(tune, hands, 60), first = pageChart(tune, 60, hands, 0), count = first.notes.length;
+    expect(student.notes).toHaveLength(2 * count);
+    expect(student.bars.at(-1)!.endTick).toBe(roundTicks(tune, hands));
+    student.notes.forEach((n, i) => {
+      const at = onPage(tune, hands, i), page = pageChart(tune, 60, hands, at.lap);
+      expect([page.notes[at.note]!.midi, page.notes[at.note]!.tick + at.lap * 4 * PHRASE_TICKS]).toEqual([n.midi, n.tick]);
+      expect(phraseOf(tune, hands, i)).toBe(Math.floor(n.tick / PHRASE_TICKS));
+    });
+    expect(first.rests.map((r) => [r.track, r.bar])).toEqual([['LH', 0], ['LH', 1]]);
+    expect([0, count - 1, count, count + 1].map((note) => mayLook(tune, hands, note))).toEqual([false, false, true, false]);
+    expect(mayLook(tune, waits, pageChart(tune, 60).notes.length)).toBe(false);
+  });
+
+  it('never rubs on a strong beat, whichever hand leads, and the hands never want one key', () => {
+    for (let seed = 0; seed < 6; seed++) {
+      const made = makeTune({ low: 0, high: 6, eighths: seed % 2 === 0 }, Random.derive('hands', seed)), { notes } = studentChart(made, hands, 60);
+      const sounds = (track: string, tick: number) => notes.find((n) => n.track === track && n.tick <= tick && tick < n.tick + n.dur);
+      for (let tick = 0; tick < roundTicks(made, hands); tick += 960) {
+        const right = sounds('RH', tick), left = sounds('LH', tick);
+        if (right && left) expect(rubs(degreeOf(right.midi), degreeOf(left.midi))).toBe(false);
+      }
+      expect(Math.min(...notes.filter((n) => n.track === 'RH').map((n) => n.midi))).toBeGreaterThan(Math.max(...notes.filter((n) => n.track === 'LH').map((n) => n.midi)));
+    }
+  });
+
+  it('comes after the boat that sails first, for who can play it', () => {
+    const behindDone = [{ kind: 'boat-round', step: 'behind', counted: true }];
+    expect([boatStepAfter(behindDone).id, boatStepAfter(behindDone, true).id, boatStepAfter([], true).id]).toEqual(['behind', 'both-hands', 'waits']);
   });
 });
 
