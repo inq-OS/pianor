@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
 // ft_1_61.AC9 (each bubble fills while its key is held) and ft_1_61.AC12 (notes first) and ft_1_61.AC14 (the row's one octave of on-screen keys).
 import { describe, expect, it } from 'vitest';
-import { RowPlay, rowKeyOf, ROW_KEYS, tuneClean } from './rowPlay';
+import { pointedKey, RowPlay, rowKeyOf, ROW_KEYS, staffKeys, tuneClean } from './rowPlay';
 import type { RowTune } from './rowTunes';
 
 const tune: RowTune = {
@@ -133,5 +133,21 @@ describe('the row\'s octave of keys', () => {
     expect(rowKeyOf(48)).toBe(60); // C3
     expect(rowKeyOf(76)).toBe(64); // E5
     expect(rowKeyOf(59)).toBe(71); // B3
+  });
+
+  it('ft_1_61.AC17 Kiur points at a low G where the big staff writes it, and at the row\'s one G on the row', () => {
+    expect(pointedKey(55, true)).toBe(55);
+    expect(pointedKey(55, false)).toBe(67);
+  });
+});
+
+describe('the big staff\'s keys (ft_1_61 rule 14)', () => {
+  it('ft_1_61.AC17 shows the row\'s octave, and on to the note a song needs under or over it', () => {
+    const keys = (...midi: number[]) => staffKeys(midi.map((m) => ({ midi: m })));
+    expect(keys(60, 67)).toEqual(ROW_KEYS);
+    expect(keys(55, 60)).toEqual({ low: 53, high: 71 }); // G3: from F3
+    expect(keys(50)).toEqual({ low: 48, high: 71 }); // D3: from C3
+    expect(keys(60, 74)).toEqual({ low: 60, high: 76 }); // D5: to E5
+    expect(keys(79)).toEqual({ low: 60, high: 83 });
   });
 });

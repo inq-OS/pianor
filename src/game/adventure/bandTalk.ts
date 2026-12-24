@@ -1,0 +1,90 @@
+import type { CharacterId, DayString } from '../../core/contracts';
+import { jobBeside } from '../../core/band/evening';
+import { playedPart } from '../../core/band/playing';
+import { askedRounds, musicianPart, persuasion, type Persuasion } from '../../core/band/persuade';
+import { cleanPlayDays } from '../../core/curriculum/fromLog';
+import type { Outcome } from '../../core/dialogue/talk';
+import type { WorldState } from '../../core/island/worldState';
+import { steadyOn } from '../../core/learn/progress';
+import { pieceLearned } from '../../core/learn/route';
+import { baselinePercent } from '../../core/learn/tempo';
+import { playMeasure, type PlayedOnset } from '../../core/progression/playXp';
+import { playedToTheEnd } from '../../core/scoring/freePlay';
+import { dayString } from '../../io/teacher/teacherDesk';
+import { contextOf } from '../context';
+import { BarRecorder } from '../practice/BarRecorder';
+import { startScene } from '../scenes';
+import type { KeriScreen } from '../visit/islandVisit';
+import type { BandHandlers, BandInput } from './bandView';
+import { MUSICIANS } from './scenesData';
+
+const dayOf = (iso: string): DayString => dayString(new Date(iso));
+
+/** Where the player stands with character `id` as a musician of their band (ft_1_83 rule 1); null for one who is none, or whose tune this build does not have. */
+export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: CharacterId, day: DayString): Persuasion | null {
+  const musician = MUSICIANS.get(id), { flags, pieces, profiles } = contextOf(scene);
+  // its part is learned in Learn, so with learning off there is no way into the band
+  if (!musician || !flags.learn || !musician.jobs.every((job) => pieces.find(musicianPart(musician, job)))) return null;
+  const { learnSettings, profile } = profiles;
+  return persuasion(musician, world, day, (part) => {
+    const { chart } = pieces.find(part)!, kept = profiles.learnProgressOf(part);
+    const learnedOn = !pieceLearned(chart, kept, learnSettings) ? null : kept.learnedAt !== undefined ? dayOf(kept.learnedAt) : (kept.lastDay ?? day);
+    return { learnedOn, cleanOn: cleanPlayDays(profile.practice, part, chart.bars.length, dayOf), lastOn: kept.lastDay };
+  }, !steadyOn(learnSettings));
+}
+
+export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | 'rehearse' | 'evening'>;
+
+/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, learning or practising its part, or playing that part to it. */
+export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
+  const musician = MUSICIANS.get(id);
+  if (!musician) return false;
+  if (ask === 'beat') {
+    startScene(scene, 'steady', { ask: { character: id, picture: 'net', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
+    return true;
+  }
+  const job = ask === 'resume' || ask === 'practice' || ask === 'play' ? persuasionOf(scene, world, id, day)?.job : ask;
+  if (job === undefined) return false;
+  if (ask !== 'play') {
+    startScene(scene, 'practice', { chartId: musicianPart(musician, job), ...(ask === 'practice' ? {} : { learn: true }), ...(ask === 'resume' ? { resumeAsked: true } : {}), teacher: { scene: back, character: id, musician: true } });
+    return true;
+  }
+  startScene(scene, 'practice', { chartId: musicianPart(musician, job), checkup: { since: new Date().toISOString(), musician: { id, scene: back } } });
+  return true;
+}
+
+/** `AX-3 provisional:` the pace the band plays at, in percent of the tune's: the student's own from learning the part, within these; the first where none was measured. */
+const PACE = { unknown: 75, least: 50, most: 100 } as const;
+
+/** The band as it plays with the student now: their part of the tune of `id`, the pace, and that musician on the job beside theirs; null when it cannot. */
+export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
+  const musician = MUSICIANS.get(id), job = world.band?.musicians[id]?.job, { pieces, profiles } = contextOf(scene);
+  if (!musician || job === undefined) return null;
+  const part = musicianPart(musician, job), chart = pieces.find(part)?.chart, beside = jobBeside(musician.jobs, job);
+  const other = beside === null ? undefined : pieces.find(musicianPart(musician, beside))?.chart;
+  if (!chart || !other) return null;
+  const own = baselinePercent(profiles.learnProgressOf(part).bpm ?? [], chart.tempoMap[0]!.bpm) ?? PACE.unknown;
+  const percent = Math.max(PACE.least, Math.min(PACE.most, own));
+  return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent) }] };
+}
+
+/** Keeps what the student plays with the band as any play in Tempo mode: its bars, and each round as a pass that pays as the piece does. */
+export function bandKeeper(scene: Phaser.Scene, { chart, percent }: Pick<BandInput, 'chart' | 'percent'>): Pick<BandHandlers, 'events' | 'round'> {
+  const { profiles } = contextOf(scene), play = { mode: 'tempo', tempoPercent: percent } as const;
+  const bars = new BarRecorder(chart, { pieceId: chart.id, section: null, ...play }, () => new Date());
+  let onsets: PlayedOnset[] = [];
+  return {
+    events: (events) => {
+      for (const event of events) if (event.type === 'NoteJudged' && event.verdict === 'correct') onsets.push({ tick: chart.notes[event.noteIndex]!.tick, ms: event.timeMs });
+      const plays = bars.push(events);
+      if (plays.length > 0) void profiles.recordBarPlays(plays);
+    },
+    round: async (result) => {
+      const measure = playMeasure(chart, onsets);
+      onsets = [];
+      if (!playedToTheEnd(result)) return 0;
+      const { before, after } = await profiles.completePiece(result, play, 'none', measure, chart);
+      return after.totalXp - before.totalXp;
+    },
+  };
+}

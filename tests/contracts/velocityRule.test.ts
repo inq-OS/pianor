@@ -5,10 +5,10 @@ import { describe, expect, it } from 'vitest';
 const ROOT = join(__dirname, '..', '..');
 
 /**
- * Folders and files whose code makes sounds or presses keys itself (the backing's band too, ft_1_81), or draws the velocity the game plays at (the touch picture of
+ * Folders and files whose code makes sounds or presses keys itself (the backing's band too, ft_1_81, and a character playing its phrase, ft_1_82), or draws the velocity the game plays at (the touch picture of
  * the System config page): they write or show a velocity, they never judge one.
  */
-const MAKERS = ['src/core/sound', 'src/core/autoplay', 'src/core/velocity', 'src/core/backing', 'src/game/preview', 'src/game/backing', 'src/game/band', 'src/core/system/touchPicture.ts'];
+const MAKERS = ['src/core/sound', 'src/core/autoplay', 'src/core/velocity', 'src/core/backing', 'src/core/voices/playing.ts', 'src/game/preview', 'src/game/backing', 'src/game/band', 'src/core/system/touchPicture.ts'];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

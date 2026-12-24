@@ -380,7 +380,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
   },
   {
     id: 'suggest.step', doc: 'core_26', by: 'share', unit: '%', least: 60,
-    today: () => `SUGGEST_RULES: a piece with nothing new counts as a step of ${SUGGEST_RULES.nothingNew}, a new skill waits ${SUGGEST_RULES.waitsMost} pieces at most`,
+    today: () => `SUGGEST_RULES: a piece with nothing new counts as a step of ${SUGGEST_RULES.nothingNew}, a new skill comes ${SUGGEST_RULES.waitsEach} levels nearer with every piece, ${SUGGEST_RULES.waitsMost} at most`,
     measures: "of a suggested piece's notes, right at the first key when each bar is first played after it was taken up", meant: () => [0.6, 0.9],
     under: 'the steps are too big: lower SUGGEST_RULES.nothingNew', over: 'the steps are too small: raise SUGGEST_RULES.nothingNew',
     read: ({ profile, log, dayOf }) => one((profile.suggested ?? []).filter((s) => s.taken && !s.again).flatMap(({ piece, day }) => {

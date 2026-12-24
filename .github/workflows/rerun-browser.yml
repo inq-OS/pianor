@@ -29,7 +29,7 @@ jobs:
           earlier=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs?per_page=100&filter=all" --jq ".jobs[] | select(.run_attempt < $ATTEMPT) | \"\(.conclusion) \(.name)\"")
           if grep -qE '^(failure|cancelled|timed_out) browser / ' <<< "$earlier"; then
             echo "the browser tests had their second try"
-          elif grep -qx 'success quick checks' <<< "$jobs" && grep -qx 'failure check' <<< "$jobs"; then
+          elif grep -qx 'success static checks' <<< "$jobs" && grep -qx 'success unit tests' <<< "$jobs" && grep -qx 'failure check' <<< "$jobs"; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/rerun-failed-jobs"
           else
             echo "nothing to rerun: the quick checks failed, or the check passed without the browser tests"
