@@ -70,6 +70,20 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
         ],
       },
     },
+    {
+      id: 'accordionist', name: 'wanderer.accordionist.name', actor: 'villager', likes: { village: 6 },
+      habits: [{ when: { phases: ['dusk', 'night'] }, likes: { fire: 4 } }, { when: { winds: [3] }, likes: { fire: 1, village: 10 } }],
+    },
+    { id: 'scholar', name: 'wanderer.scholar.name', actor: 'scholar', likes: { village: 3, nature: 3 }, habits: [{ when: { winds: [3] }, likes: { nature: 8 } }] },
+    { id: 'birdwatcher', name: 'wanderer.birdwatcher.name', actor: 'birdwatcher', likes: { nature: 6, water: 4 }, habits: [{ when: { winds: [3] }, likes: { nature: 1, water: 0, village: 8 } }] },
+    {
+      id: 'fiddler', name: 'wanderer.fiddler.name', actor: 'fiddler', likes: { water: 4, village: 3 },
+      habits: [{ when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, water: 1, village: 10 } }],
+    },
+    {
+      id: 'technician', name: 'wanderer.technician.name', actor: 'technician', likes: { village: 6, water: 3 },
+      habits: [{ when: { phases: ['night'] }, likes: { fire: 5 } }, { when: { winds: [3] }, likes: { fire: 1, water: 1, village: 10 } }],
+    },
   ],
 };
 
