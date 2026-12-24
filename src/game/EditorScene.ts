@@ -84,7 +84,7 @@ import { sendParts } from './editor/bookImport';
 import { bookSong, type BookPart } from '../core/import/book';
 import { sourceOf } from '../core/import/studio';
 import { ownIdFor } from '../core/editor/pieceFile';
-import { CANCELLED, openOverlay, restartScene, startScene } from './scenes';
+import { CANCELLED, hasLeft, openOverlay, restartScene, startScene } from './scenes';
 import { addNode, freeNodeId, valuesAt, writeBlank, type Place } from '../core/song/edit';
 import type { SongValues } from '../core/song/schema';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -3506,7 +3506,8 @@ export class EditorScene extends PixelScene {
     // a title another piece has gets the next free number, as an imported file's does (ft_1_02a.AC15)
     const ownPieces = contextOf(this).ownPieces;
     const saved = await ownPieces.save(ownPieces.withFreeTitle(piece, this.takenTitles()), { author });
-    if (!this.scene.isActive()) return;
+    // not `isActive`: a quick save is done before the next frame, while the piece maker still stands paused under the closed tool
+    if (hasLeft(this)) return;
     if (!saved.ok) return this.say(t('editor.import.cannotSave', { problem: saved.message }), MESSAGE_MS * 2);
     const bars = barsToFill(reply.problems);
     const note = bars.length === 0 ? t('editor.photo.done') : t('editor.photo.fill', { bars: bars.join(', ') });
