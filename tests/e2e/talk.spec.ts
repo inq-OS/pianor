@@ -359,12 +359,19 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
         await page.waitForTimeout(300);
       }
     };
+    // an answer can come within a fraction of a second, too soon for a look now and then to see that one is owed: each phrase asked is written down
+    await page.evaluate(() => {
+      const music = window.__game.registry.get('context').audio.music, answer = music.answer.bind(music), asked: number[] = [];
+      (window as { asked?: number[] }).asked = asked;
+      music.answer = (phrase: readonly unknown[]) => { asked.push(phrase.length); answer(phrase); };
+    });
+    const asked = () => page.evaluate(() => (window as { asked?: number[] }).asked);
     const owes = () => page.evaluate(() => window.__game.registry.get('context').audio.music.owesAnswer as boolean);
     await play([60, 62]);
     await page.waitForTimeout(5000);
-    expect(await owes()).toBe(false);
+    expect(await asked()).toEqual([]);
     await play([60, 62, 64, 65, 67]);
-    await expect.poll(owes, { timeout: 10_000 }).toBe(true);
+    await expect.poll(asked, { timeout: 10_000 }).toEqual([5]);
     await expect.poll(owes, { timeout: 40_000 }).toBe(false);
     expectNoErrors(errors);
   });
