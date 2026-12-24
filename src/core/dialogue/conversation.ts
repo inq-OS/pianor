@@ -87,6 +87,8 @@ export type Effect =
   | { readonly ember: true }
   /** Starts the half of a tune the character knows, or puts it to the half the student carries (ft_1_88). */
   | { readonly halves: true }
+  /** Starts bars traded over the character's tune, four and four (ft_1_93). */
+  | { readonly trade: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
   /** The tune the character taught, played whole from the staff (ft_1_22.AC17). */
@@ -135,6 +137,7 @@ const effectSchema = z.union([
   z.strictObject({ boatRound: z.literal(true) }),
   z.strictObject({ ember: z.literal(true) }),
   z.strictObject({ halves: z.literal(true) }),
+  z.strictObject({ trade: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
   z.strictObject({ playTune: z.literal(true) }),
   z.strictObject({ band: z.enum([...ASKINGS, ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening']) }),
