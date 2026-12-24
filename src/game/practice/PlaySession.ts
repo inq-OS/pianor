@@ -698,7 +698,7 @@ export class PlaySession {
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
     if (this.chipsNow) this.view.setChips(this.chipsNow);
     this.drawTouch();
-    this.setColourLook(this.colourLook);
+    if (this.colourLook) this.setColourLook(this.colourLook);
     if (this.teacherPlays) this.view.setTeacherPlays(true);
     if (this.unevenBars.length > 0) this.view.setUnevenBars(this.unevenBars, this.wrongKeyBars);
     if (this.spots.length > 0) this.setSpots(this.spots);
