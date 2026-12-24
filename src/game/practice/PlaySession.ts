@@ -387,6 +387,11 @@ export class PlaySession {
     return { keys: this.keysOfRun.filter((k) => k.timeMs > started).map((k) => ({ ...k, timeMs: k.timeMs - first })), plan: this.keyPlan };
   }
 
+  /** How the run's notes stand: as judged again once it was over, else as the judge has them. */
+  private get stateNow(): PlayState {
+    return this.settledState ?? this.controllerNow.getState();
+  }
+
   /** The run is over and was judged again (ft_1_67 rule 14): its notes take that judgement's colours, for every staff drawn from now on. */
   showSettled(state: PlayState): void {
     this.settledState = state;
@@ -826,7 +831,7 @@ export class PlaySession {
     if (this.options.partMarks) this.view.setPartMarks(this.options.partMarks);
     if (chords.length > 0) this.view.setChordLine(placeChords(layout, drawn, chords));
     if (this.transport) this.view.followPlayhead(true);
-    this.applyState(this.settledState ?? this.controllerNow.getState());
+    this.applyState(this.stateNow);
     if (this.lastWrong) this.showWrongKey(this.lastWrong);
     if (this.breathing) this.view.breathe(true);
     if (this.passScoreNow) this.drawPassScore(this.passScoreNow.stars, this.passScoreNow.numbers);
