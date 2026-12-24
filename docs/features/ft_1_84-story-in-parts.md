@@ -1,0 +1,51 @@
+---
+id: "ft_1_84"
+title: "The adventure's story in parts: puzzles, tools and bottlenecks"
+scope: "The maintainer writes the adventure part by part as small text files: puzzles that are solved by reading and playing, and bottlenecks where the story waits for its next part; each trained skill is a tool that helps with a puzzle and grows with the skill; a check says where a student could get stuck and draws the chart of the puzzles"
+effort: "large"
+status: "slice 1 built: the text format, the check with its chart (`npm run story:check`), who meets what when, and what is played as a chart. Nothing of it is in the game yet; the only part is a trial of the machinery, closed to students"
+completeness: 20
+depends_on: ["ft_1_24", "ft_1_38", "ft_1_79"]
+---
+# ft_1_84: The adventure's story in parts
+
+Index: [FEATURES.md](FEATURES.md). Pillar: [the adventure](../architect/pillars.md#24-the-adventure). How to write a part: [au12](../authoring/au12-story.md).
+
+The story is the maintainer's; this is what carries it. A part is added without touching code, and a bottleneck holds the students until the next one is there. AX-0: a puzzle's clue is written in notes, so getting on in the adventure is reading and playing. AX-2: what a student trains is something they can use out on the island, not only a number.
+
+All rules are `AX-3 provisional:` until the maintainer has written a part with them.
+
+## Rules
+
+1. **A puzzle is look, think, play.** Something in a scene says its clue, the clue leads to notes on a staff or a rhythm, and the student plays them at the keyboard: a rhythm on any key, notes on their own keys. It is judged as every piece is, by the same judge, with no time to lose and as many tries as it takes. A puzzle pays no XP of its own; what is played counts as practice everywhere (d354).
+2. **Playing opens, the tool helps.** Every puzzle can be solved by playing alone, whatever the student's levels (d113). A tool that has not grown far enough makes it harder work, never impossible: with a small lamp the notes are lit one bar at a time and read from memory, with a grown one all of them are lit.
+3. **Six skills, six tools** (`TOOLS`, `src/core/story/model.ts`): reading is a lamp, rhythm a mallet, technique a rope, the ear a shell, theory signal flags, pieces a tune book. Each grows a step at its skill's levels 2, 4 and 7 ([ft_1_79](ft_1_79-six-skills.md)). There is no tree to look at, no points to spend and no "level 5 needed": the student sees the tool in the backpack and how far it has grown.
+4. **Order and bottlenecks.** A puzzle or a wait opens once everything it comes after is behind the student. A **wait** is the bottleneck: it says that the story waits, and it holds only while nothing is written after it, so adding a part lifts it by itself. It closes nothing but the adventure. A puzzle once solved stays solved, whatever is written before it later; the save keeps the names of the solved puzzles, as flags of the player's world.
+5. **A part is a text file** in `content/story/`, both languages of its lines inside. Every mistake is told at once with its line. A part is closed until its `open` line says yes: until then only a power user meets it ([ft_Y_20](ft_Y_20-power-users.md)). A scene still opens by its own mark (d113), and no open part may stand in a closed scene.
+6. **The check** (`npm run story:check`, and a test in CI) plays the story through, once with everything written and once with the open parts only. It refuses a part with something nobody gets to, a name that is not there or is there twice, a place outside its picture, two things on one spot that can be open at once (also for a student who solved some of them before the order changed), and a story that ends with no wait. It tells, without refusing, which puzzles stand alone: while such a one is open there is nothing else to do.
+7. **The chart** of what comes after what is printed and drawn by the same command (`test-logs/story.svg`); no player ever sees it.
+
+## Slices
+
+| Slice | What | Effort |
+|---|---|---|
+| 1 | The text format, the check, the chart, who meets what when (built) | medium |
+| 2 | In the game: the trial on the plaza for power users, the staff lit by the lamp, a played rhythm opens the door | medium |
+| 3 | The other five tools, each with what it does for a puzzle, and the tools in the backpack | large |
+| 4 | A character with a role in a puzzle, and a note left where one stands who is switched off | medium |
+
+## Acceptance criteria
+
+- **ft_1_84.AC1** A part's file gives its puzzles and waits with their place, order, tool, what is played and their lines in both languages.
+- **ft_1_84.AC2** Every mistake in a file is told at once, each with its line.
+- **ft_1_84.AC3** A student meets what comes after what they solved, and what is solved stays solved.
+- **ft_1_84.AC4** A wait holds until something is written after it, then lifts by itself.
+- **ft_1_84.AC5** The check passes a story only when a student can stand still nowhere but at a wait (rule 6).
+- **ft_1_84.AC6** A tool grows a step at its skill's levels 2, 4 and 7.
+- **ft_1_84.AC7** What a puzzle asks for is a chart that the staff can draw and the judge can hear.
+- **ft_1_84.AC8** The chart names every puzzle and wait, in words and as a picture.
+- **ft_1_84.AC9** Can the maintainer write a part from the guide alone? [human]
+
+## TODO
+
+- TODO(R2): slice 2, the trial on the plaza for power users.
