@@ -2991,6 +2991,10 @@ export class PracticeScene extends PixelScene {
     const header = this.drawHeader(layer, bubbleLeft, headerRight - versionRoom, strip.rows);
     this.versionsButton = null;
     const versionButton = versionRoom > 0 && header[0] ? this.drawVersionsButton(versions, layer, Math.ceil(header[0].x + header[0].width) + BAR_GAP, strip.rows / 2) : null;
+    // the auto-player's hand keeps off Kiur, the title with its versions button, and what stands right of them
+    this.takeTop(0, bubbleLeft);
+    this.takeTop(headerRight, width - headerRight);
+    for (const line of header) this.takeTop(line.x, line.displayWidth + (versionButton ? versionRoom : 0));
     // the prizes are on the sheet (d287); the piece's title gives way while Kiur says something
     this.playSession.drawBubble(layer, { x: bubbleLeft, y: BAND_STRIP_DROP + 1, width: bubbleRight - bubbleLeft }, (lines) => {
       for (const text of header) text.setVisible(lines === 0);
