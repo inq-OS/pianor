@@ -233,8 +233,8 @@ const RUN_FRAME_GAP = 0.7;
 const LOOP_FRAME_GAP = 0.3;
 const VEIL_PAPER = PARCHMENT_PAPER;
 
-/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `beside`: room for one sign by the clef before the next. */
-const STAND_IN = { beside: 3.2, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
+/** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height and half its arrow's; `over`: from one sign by the clef to the one over it. */
+const STAND_IN = { over: 1.8, away: 2, clear: 1.3, name: 1.5, arrow: 0.45, tag: 1.6, gap: 0.6 };
 
 /**
  * Draws a `StaffLayout`: one staff, or a grand staff with a brace. It reads play state (note states, which notes are
@@ -825,13 +825,13 @@ export class StaffView {
     if (semitones === 0) return;
     const S = this.layout.staffSpace;
     const h = STAND_IN.tag * S, pad = 0.3 * S, key = 0.42 * S;
-    // the sign for a piece moved whole stands here too, on a short piano
-    const beside = this.standInsByClef ? STAND_IN.beside * S : 0;
+    // the sign for a piece moved whole stands there on a short piano: this one goes over it, clear of the beat lane beside it
+    const over = this.standInsByClef ? STAND_IN.over * S : 0;
     const ink = Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color;
     for (const c of this.layout.clefs) {
       if (c.staff !== 0) continue;
-      const x0 = this.origin.x + c.x + c.w + STAND_IN.gap * S + beside;
-      const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - STAND_IN.clear * S;
+      const x0 = this.origin.x + c.x + c.w + STAND_IN.gap * S;
+      const cy = this.origin.y + this.layout.systems[c.system]!.staves[0]!.topLineY - STAND_IN.clear * S - over;
       const g = this.own(this.scene.add.graphics());
       const top = cy - h * 0.3, tall = h * 0.6;
       g.lineStyle(this.lineWidth(), ink, 1);

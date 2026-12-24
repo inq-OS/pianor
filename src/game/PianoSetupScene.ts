@@ -391,8 +391,9 @@ export class PianoSetupScene extends PixelScene {
     this.label(MARGIN, TITLE_Y, t('pianoSetup.title'), C.gold, { big: true });
     if (!this.piano || !this.connected) {
       if (this.mic) return this.drawMic(this.mic);
-      this.label(MARGIN, QUESTION_Y, t('pianoSetup.none'), C.white, { maxWidth: width - 2 * MARGIN });
-      this.label(MARGIN, HINT_Y, t('pianoSetup.noneHint'), C.cream, { maxWidth: width - 2 * MARGIN });
+      // there is no piano to picture: the words stand in its place
+      this.label(MARGIN, PICTURE.y, t('pianoSetup.none'), C.white, { maxWidth: width - 2 * MARGIN });
+      this.label(MARGIN, PICTURE.y + HINT_Y - QUESTION_Y, t('pianoSetup.noneHint'), C.cream, { maxWidth: width - 2 * MARGIN });
       // which keyboard this computer hears is the admin page's to choose
       if (this.from === 'admin' && contextOf(this).microphone) this.answers([{ key: 'pianoSetup.micStart', onClick: () => this.startMic() }]);
       return;
