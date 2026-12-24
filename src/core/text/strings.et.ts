@@ -1694,6 +1694,8 @@ export const stringsEt: Record<StringKey, string> = {
   'band.backpackEmpty': 'Seljakotis pole veel midagi',
   'ui.hint.names': 'Noodinimed',
   'ui.hint.fingers': 'Sõrmed',
+  'ui.hint.chords': 'Akordid',
+  'ui.hint.chordsTip': 'Loo akordid noodirea kohal; ? = oletus',
   'staff.dyn.pp': 'VÄGA VAIKSELT',
   'staff.dyn.p': 'VAIKSELT',
   'staff.dyn.mp': 'VEIDI VAIKSELT',
