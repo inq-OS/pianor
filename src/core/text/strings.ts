@@ -2044,7 +2044,7 @@ export const strings = {
   'talk.fisherman.askTug': 'Let\'s take turns playing!',
   'talk.fisherman.band.member': 'A tune is lighter with two. Shall we pass one back and forth?',
   'talk.fisherman.askTrade': 'Four bars you, four bars me!',
-  'talk.fisherman.trade': 'I blow four bars, then four are yours, to make up as you like. The pale notes always fit. At sea nobody counts them.',
+  'talk.fisherman.trade': 'I blow four bars, then four are yours, to make up as you like. The pale notes always fit. At sea nobody keeps count.',
   'talk.fisherman.askLater': 'I will come later.',
   'talk.fisherman.bye': 'The fish won\'t wait. See you!',
   'talk.fisherman.taught': 'Now you know my song. Practice it, and come and see me again some day.',

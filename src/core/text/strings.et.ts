@@ -2018,7 +2018,7 @@ export const stringsEt: Record<StringKey, string> = {
   'talk.fisherman.askTug': 'Mängime kordamööda!',
   'talk.fisherman.band.member': 'Kahekesi on lugu kergem. Kas anname ühe edasi-tagasi?',
   'talk.fisherman.askTrade': 'Neli takti sina, neli takti mina!',
-  'talk.fisherman.trade': 'Mina puhun neli takti, siis on neli sinu omad: mõtle neile ise viis välja. Kahvatud noodid sobivad alati. Merel ei loe neid keegi.',
+  'talk.fisherman.trade': 'Mina puhun neli takti, siis on neli sinu omad: mõtle neile ise viis välja. Kahvatud noodid sobivad alati. Merel ei pea keegi arvet.',
   'talk.fisherman.askLater': 'Ma tulen hiljem.',
   'talk.fisherman.bye': 'Kalad ei oota. Näeme!',
   'talk.fisherman.taught': 'Nüüd oskad sa minu laulu. Harjuta seda ja tule mõnel päeval jälle minu juurde.',
