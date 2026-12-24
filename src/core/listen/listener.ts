@@ -2,7 +2,7 @@
  * The listener (ft_Y_25): a stream of microphone samples in, key events out. Every 11 ms the detector (`detector.ts`) gives
  * each key a chance that it was just struck. A key whose chance rises opens a short wait, in which the sound of the strike
  * fills in and the other keys of a chord come up; then every key that is sure enough is sent, the awaited ones with less to
- * show. Each note-on carries the time of the strike, read from where the sound rose most, not the time it was recognised, so
+ * show. Each note-on carries the time of the strike, read from where the sound rose, not the time it was recognised, so
  * a note arrives up to `lagMs` late but is timed true. A key is let go once its partials have fallen away (its damper).
  * A machine that cannot keep up leaves holes in the sound: exact zeros, or samples that never come. A hole is left out and
  * the sound on both sides joined, so a note that goes on behind it is compared with itself, not with silence.
@@ -24,7 +24,7 @@ export interface HeardNote {
 
 export interface ListenerOptions {
   sampleRate: number;
-  /** The tuning: the frequency of A4. */
+  /** The tuning, the frequency of A4: for a key's loudness and its release; the detector itself takes a piano up to a third of a half step off. */
   a4Hz?: number;
 }
 
@@ -45,8 +45,15 @@ export const STRIKE_RULES = {
   again: 9,
 } as const;
 
-/** The strike's time: where the sound rose most, in short frames, over the stretch before the first sign of it. */
-const RISE = { frame: 1024, hop: 128, backMs: 130, lowHz: 100, highHz: 5000, offset: 512 } as const;
+/** The sound rate the detector was trained at; a rate near a whole multiple of it is thinned to it. */
+const TRAINED_RATE = 48_000;
+
+/**
+ * The strike's time: the first peak in how fast the sound rises, in short frames, over the stretch before the first sign of
+ * it, that is at least `share` of the highest. Later ones are strings of a low key or a chord beating; an earlier, lower one
+ * is the thump of the action.
+ */
+const RISE = { frame: 1024, hop: 128, backMs: 130, lowHz: 100, highHz: 5000, offset: 512, share: 0.5 } as const;
 
 /** A key is let go when its partials fall below this share of their level at its strike (-20 dB). */
 const RELEASE_SHARE = 0.1;
@@ -55,8 +62,6 @@ const AGAIN_LOUDER = 1.25;
 const RING = 1 << 15;
 /** The step at a join fades by e in this time (ms). */
 const STEP_FADE_MS = 3;
-/** Hops from a strike to the last look in which the detector can first show it. */
-const LONGEST_REACH = 12;
 /** This many exact zeros in a row are a hole (1.3 ms at 48 kHz), if they follow a clear sound. */
 const HOLE = 64;
 /** Zeros are a hole only when a sample this loud (-60 dB) came at most `CLEAR_MS` before them; behind a faded sound they are silence. */
@@ -109,16 +114,21 @@ export class NoteListener {
   private readonly sounding = new Map<number, { struck: number; lately: number[] }>();
   private awaited: readonly number[] = [];
   private readonly a4Hz: number;
+  /** Microphone samples to one of the listener's, and the listener's own rate. */
+  private readonly every: number;
+  private readonly rate: number;
 
-  constructor(private readonly options: ListenerOptions) {
+  constructor(options: ListenerOptions) {
     this.a4Hz = options.a4Hz ?? 440;
-    this.bands = new Bands(options.sampleRate);
-    this.stepFade = Math.exp(-1000 / (STEP_FADE_MS * options.sampleRate));
+    this.every = Math.max(1, Math.round(options.sampleRate / TRAINED_RATE));
+    this.rate = options.sampleRate / this.every;
+    this.bands = new Bands(this.rate);
+    this.stepFade = Math.exp(-1000 / (STEP_FADE_MS * this.rate));
   }
 
-  /** How late a note-on arrives after its strike, at most: the detector's reach back and the wait. */
+  /** How late a note-on comes out after the strike it is dated to, at most, not counting the chunk its samples came in. */
   get lagMs(): number {
-    return ((LONGEST_REACH + STRIKE_RULES.wait) * STRIKE_RULES.hop * 1000) / this.options.sampleRate;
+    return RISE.backMs + ((RISE.offset + STRIKE_RULES.wait * STRIKE_RULES.hop) * 1000) / this.rate;
   }
 
   /** The keys the game awaits now; they need less evidence, never none (ft_Y_25 rule 3). */
@@ -127,8 +137,9 @@ export class NoteListener {
   }
 
   /** Feed the next samples; `startMs` is the song time of the first. Returns what was decided meanwhile, in order. */
-  push(samples: Float32Array, startMs: number): HeardNote[] {
-    const msPerSample = 1000 / this.options.sampleRate;
+  push(received: Float32Array, startMs: number): HeardNote[] {
+    const samples = this.thinned(received);
+    const msPerSample = 1000 / this.rate;
     const heard: HeardNote[] = [];
     this.missing(startMs, msPerSample, samples[0] ?? 0);
     for (let i = 0; i < samples.length; i++) {
@@ -149,6 +160,18 @@ export class NoteListener {
       this.nextLook += STRIKE_RULES.hop;
     }
     return heard;
+  }
+
+  /** The samples at the listener's rate: the mean of every few, which also dampens what lies too high for that rate. */
+  private thinned(samples: Float32Array): Float32Array {
+    if (this.every === 1) return samples;
+    const out = new Float32Array(Math.floor(samples.length / this.every));
+    for (let i = 0; i < out.length; i++) {
+      let sum = 0;
+      for (let j = 0; j < this.every; j++) sum += samples[i * this.every + j]!;
+      out[i] = sum / this.every;
+    }
+    return out;
   }
 
   private write(sample: number): void {
@@ -191,7 +214,7 @@ export class NoteListener {
 
   private timeAt(index: number): number {
     const span = this.spans.filter((s) => s.index <= index).at(-1) ?? this.spans[0]!;
-    return span.ms + ((index - span.index) / this.options.sampleRate) * 1000;
+    return span.ms + ((index - span.index) / this.rate) * 1000;
   }
 
   private spectrum(fft: Fft, window: Float64Array, end: number): Float64Array {
@@ -268,28 +291,29 @@ export class NoteListener {
     return heard;
   }
 
-  /** The sample at which the sound rose most in the stretch before sample `sign`, where the first sign of a strike was seen. */
+  /** The sample of the strike (`RISE`) in the stretch before sample `sign`, where the first sign of a strike was seen. */
   private strikeBefore(sign: number): number {
-    const binHz = this.options.sampleRate / RISE.frame;
+    const binHz = this.rate / RISE.frame;
     const [low, high] = [Math.ceil(RISE.lowHz / binHz), Math.floor(RISE.highHz / binHz)];
-    const from = Math.round(sign - (RISE.backMs / 1000) * this.options.sampleRate);
+    const from = Math.round(sign - (RISE.backMs / 1000) * this.rate);
     let before: Float64Array | null = null;
-    let [most, at] = [0, sign];
+    const rises: { rise: number; at: number }[] = [];
     for (let end = from; end <= sign + RISE.offset; end += RISE.hop) {
       const now = this.spectrum(this.riseFft, this.riseWindow, end);
       if (before) {
         let rise = 0;
         for (let b = low; b <= high; b++) rise += Math.max(0, now[b]! - before[b]!);
-        if (rise > most) [most, at] = [rise, end - RISE.offset];
+        rises.push({ rise, at: end - RISE.offset });
       }
       before = now;
     }
-    return at;
+    const least = RISE.share * Math.max(...rises.map((r) => r.rise));
+    return rises.find(({ rise }, i) => rise >= least && rise >= (rises[i + 1]?.rise ?? 0))?.at ?? sign;
   }
 
   /** The summed peaks of a key's first four partials in a spectrum of `BAND_FRAME` samples. */
   private level(spectrum: Float64Array, midi: number): number {
-    const binHz = this.options.sampleRate / BAND_FRAME;
+    const binHz = this.rate / BAND_FRAME;
     let sum = 0;
     for (let n = 1; n <= 4; n++) {
       const bin = Math.round(partialHz(midi, n, this.a4Hz) / binHz);

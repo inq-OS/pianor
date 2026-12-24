@@ -1,8 +1,8 @@
 /**
  * Which keys were struck a moment ago (ft_Y_25 rule 3): a small trained detector, a few thousand numbers, that looks at the
  * sound now and at three moments before it and gives each of the 88 keys a chance of 0 to 1 that its strike lies about 15 to
- * 150 ms back. Every key is judged by the same numbers, laid over its own partials, then beside what its neighbours two
- * octaves either way show, so an octave or a twelfth above a struck key is known for what it is. It was trained on openly
+ * 150 ms back. Every key is judged by the same numbers, laid over its own partials, then beside what its neighbours an
+ * octave either way show, so an octave or a twelfth above a struck key is known for what it is. It was trained on openly
  * licensed recordings of six pianos with thumps, clicks, voices, room echo and noise mixed in (`tools/listen/train/`), and
  * tested on a piano it never heard (docs/hardware/acoustic-piano-input.md, section 8). It knows nothing of what the game
  * awaits: the listener brings that in. Pure.

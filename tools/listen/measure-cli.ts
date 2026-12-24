@@ -1,7 +1,7 @@
 /**
  * `npx tsx tools/listen/measure-cli.ts <folder> [--match REGEX] [--limit N] [--gain dB] [--misses] [--modes right,off,none]
- * [--part 1/3]`: runs the listener of ft_Y_25 over recordings of a real piano whose keys are known (a `.wav` beside a `.txt` of `onset offset midi`
- * in seconds, as in the MAPS set) and prints keys right, missed and invented, and how far off and how late they came: with
+ * [--part 1/3]`: runs the listener of ft_Y_25 over recordings of a real piano whose keys are known (a `.wav` beside a `.txt`
+ * of `onset offset midi` in seconds, as in the MAPS set) and prints keys right, missed and invented, and how far off and how late they came: with
  * the right keys awaited, with keys a whole tone off awaited, and with none. Needs `ffmpeg`. Recordings stay out of the repo.
  */
 import { execFileSync } from 'node:child_process';
@@ -39,7 +39,11 @@ function listen(sound: Float32Array, truth: TrueNote[], mode: AwaitedMode): { he
     listener.setAwaited(awaitedAt(steps, (i / RATE) * 1000, mode));
     for (const note of listener.push(sound.subarray(i, i + CHUNK), (i / RATE) * 1000)) {
       heard.push(note);
-      if (note.kind === 'on') arrivals.push(((i + CHUNK) / RATE) * 1000 - note.timeMs);
+      if (note.kind !== 'on') continue;
+      const now = ((i + CHUNK) / RATE) * 1000;
+      // the last true strike of the key before now: its own, for a key that was struck
+      const strike = truth.filter((n) => n.midi === note.midi && n.onMs <= now && now - n.onMs < 400).at(-1);
+      if (strike) arrivals.push(now - strike.onMs);
     }
   }
   return { heard, arrivals };

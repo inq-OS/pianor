@@ -25,7 +25,7 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    through a USB audio interface (a Hi-Z input for piezo discs). One input at a time; two are not combined (the study,
    section 3.2: triangulation, Doppler and two-device beamforming do not help). The browser's voice processing is off.
 3. **The awaited keys guide the ear, never the verdict.** The screen gives the listener the keys the judge awaits (from
-   the play state, where the key-light hint is fed) and the listener tests those and their likely mistakes first. It
+   the play state, where the key-light hint is fed) and the listener asks less evidence for those than for the others. It
    reports only what it heard; the judge decides. A key the sound does not support is never reported, awaited or not.
 4. **Late events, true times.** An event carries the corrected time of the key's strike, not the time it was recognised.
    The listener reports how late its events arrive (`lagMs`); in Tempo mode the judge's clock runs that far behind the

@@ -11,11 +11,11 @@ function listen(notes: ToneNote[], seconds: number, awaited: (ms: number) => num
   return hear(renderTones(notes, seconds, RATE), awaited, startMs);
 }
 
-function hear(sound: Float32Array, awaited: (ms: number) => number[] = () => [], startMs = 1000): HeardNote[] {
-  const listener = new NoteListener({ sampleRate: RATE });
+function hear(sound: Float32Array, awaited: (ms: number) => number[] = () => [], startMs = 1000, rate = RATE): HeardNote[] {
+  const listener = new NoteListener({ sampleRate: rate });
   const heard: HeardNote[] = [];
   for (let i = 0; i < sound.length; i += CHUNK) {
-    const ms = startMs + (i / RATE) * 1000;
+    const ms = startMs + (i / rate) * 1000;
     listener.setAwaited(awaited(ms - startMs));
     heard.push(...listener.push(sound.subarray(i, i + CHUNK), ms));
   }
@@ -42,6 +42,39 @@ describe('the listener on a stream of sound (ft_Y_25)', () => {
   it('ft_Y_25.AC2 reports the chord played, never the awaited one', () => {
     const heard = ons(listen([60, 65, 69].map((midi) => ({ midi, at: 0.4 })), 1, () => [60, 64, 67]));
     expect(heard.map((n) => n.midi)).toEqual([60, 65, 69]);
+  });
+
+  // sound cards run at these rates; the detector was trained at 48 kHz
+  it.each([44_100, 48_000, 96_000, 192_000])('ft_Y_25.AC1 hears every key by itself, timed within 15 ms, at %i samples a second', (rate) => {
+    [36, 43, 48, 55, 60, 64, 69, 76, 81, 88, 96].forEach((midi, i) => {
+      const at = 0.4 + i * 0.004;
+      const heard = ons(hear(renderTones([{ midi, at }], 0.8, rate), () => [], 0, rate));
+      expect(heard.map((n) => n.midi)).toEqual([midi]);
+      expect(Math.abs(heard[0]!.timeMs - at * 1000), `key ${midi}`).toBeLessThan(15);
+    });
+  });
+
+  it.each([[59, 60], [61, 60]])('key %i beside the awaited %i is heard as itself', (played, asked) => {
+    expect(ons(listen([{ midi: played, at: 0.4 }], 1, () => [asked])).map((n) => n.midi)).toEqual([played]);
+  });
+
+  it('hears a bass note under a chord that holds its octave', () => {
+    const keys = [48, 60, 64, 67];
+    expect(ons(listen(keys.map((midi) => ({ midi, at: 0.4 })), 1, () => keys)).map((n) => n.midi)).toEqual(keys);
+  });
+
+  it('hears a soft note and a piano tuned a little sharp', () => {
+    const sound = renderTones([{ midi: 67, at: 0.5, level: 0.01 }, { midi: 52, at: 0.5, level: 0.03 }], 1, RATE, 0.0005, 443);
+    expect(ons(hear(sound)).map((n) => n.midi)).toEqual([52, 67]);
+  });
+
+  it('hears only the new key while another still rings', () => {
+    const heard = ons(listen([{ midi: 60, at: 0.3 }, { midi: 64, at: 0.8 }], 1.4, (ms) => (ms < 600 ? [60] : [64])));
+    expect(heard.map((n) => n.midi)).toEqual([60, 64]);
+  });
+
+  it('ft_Y_25.AC2 invents no awaited key in the noise of a room', () => {
+    expect(ons(hear(renderTones([], 1.5, RATE, 0.01), () => [60, 64, 67]))).toEqual([]);
   });
 
   it.each([[48, 60], [72, 60], [60, 72], [79, 60]])('ft_Y_25.AC3 key %i played while %i is awaited is heard as itself', (played, asked) => {
@@ -77,10 +110,19 @@ describe('the listener on a stream of sound (ft_Y_25)', () => {
     expect(heard[1]!.timeMs).toBeGreaterThan(1000 + 600);
   });
 
-  it('says how late its notes arrive, at most: well under the 400 ms a note is waited for in Tempo mode', () => {
+  it('says how late its notes arrive, at most, not counting their chunk: well under the 400 ms a note is waited for in Tempo mode', () => {
+    const { lagMs } = new NoteListener({ sampleRate: RATE });
+    expect(lagMs).toBeLessThan(200);
     const listener = new NoteListener({ sampleRate: RATE });
-    expect(listener.lagMs).toBeGreaterThan(80);
-    expect(listener.lagMs).toBeLessThan(200);
+    const sound = renderTones([36, 60, 96].map((midi, i) => ({ midi, at: 0.3 + i * 0.507 })), 1.8, RATE);
+    let heard = 0;
+    for (let i = 0; i < sound.length; i += CHUNK) {
+      for (const note of ons(listener.push(sound.subarray(i, i + CHUNK), (i / RATE) * 1000))) {
+        heard++;
+        expect((i / RATE) * 1000 - note.timeMs).toBeLessThanOrEqual(lagMs);
+      }
+    }
+    expect(heard).toBe(3);
   });
 });
 

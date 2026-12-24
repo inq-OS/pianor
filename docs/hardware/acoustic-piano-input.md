@@ -27,21 +27,21 @@ that listen through a microphone work this way (score following).
 
 The listener still only reports what it heard. It never decides right or wrong; the judge does, from the `NoteEvent`
 (CLAUDE.md: nothing reaches into the judge, views never decide correctness). The expectation only lowers the bar for
-the awaited keys and their likely mistakes; it never invents a note without evidence in the sound (ft_Y_25.AC2).
+the awaited keys; their likely mistakes (an octave off, the key beside) are heard on the same bar as any other key. It never invents a note without evidence in the sound (ft_Y_25.AC2).
 
 ## 2. The signal chain, from string to `NoteEvent`
 
 ```
 hammer -> string -> bridge -> soundboard -> air -> mic capsule -> preamp -> ADC (48 kHz, 16-24 bit)
   -> USB audio or the laptop codec -> Windows audio engine -> Chrome (getUserMedia)
-  -> AudioWorklet (audio thread: frames, onset detector)
-  -> Worker (spectrum, key test) -> main thread: NoteEvent { midi, kind, velocity, timeMs, source: 'microphone' }
+  -> AudioWorklet (audio thread: chunks of 1024 samples)
+  -> main thread: bands, detector, strikes (src/core/listen) -> NoteEvent { midi, kind, velocity, timeMs, source: 'microphone' }
 ```
 
 In embedded terms: the **AudioWorklet** is the browser's audio callback, like a DMA-complete interrupt on a dedicated
-real-time thread that hands over 128 samples (2.7 ms at 48 kHz) at a time; it must never block. The **Worker** is a
-separate thread (a lower-priority task) that does the heavier maths and posts results back. The game's main thread is
-the main loop.
+real-time thread that hands over 128 samples (2.7 ms at 48 kHz) at a time; it must never block. The game's main thread is
+the main loop; the listener takes about 15% of it (1.7 ms of every 11 on the machine of section 8). A **Worker**, a separate
+thread like a lower-priority task, is where it moves if a slow laptop drops pictures while listening.
 
 ### 2.1 Settings the browser must not apply
 
@@ -124,8 +124,7 @@ With a microphone the game hears itself. Rules (ft_Y_25 rule 6):
 - The game's piano voice is silent for the student's own keys (the real piano sounds).
 - A phrase the game plays (a character's phrase in a tug, a demo, the pitch trainer's question) is turn-taking: the
   listener ignores onsets while the game is sounding notes, plus a short tail for the room's echo.
-- The metronome's click is a broadband onset: onsets within a few ms of a scheduled click are dropped unless a key's
-  comb is found in them.
+- The metronome's click is no key to the detector: clicks were mixed into what it learned from.
 - Place sounds and music (ft_1_40, ft_1_41) are broadband noise to the listener; they are turned down while it listens.
 - Accompaniment under the student's own notes needs headphones; without them the listener masks the accompaniment's
   pitches, which fails when the student must play the same pitch.
@@ -258,10 +257,9 @@ sensing on acoustic pianos (NIME 2013) is the classic reference.
 
 ## 7. Where it sits in the code
 
-- The rules of listening are pure maths and go in src/core/listen (new) (frames, onset, templates, the key test,
-  calibration sums), unit-tested in Node on rendered sound: the sampled piano the game already ships renders any chord
-  offline as a test signal (labelled `synthetic`), and recordings of a real piano become fixtures later.
-- src/io/audio/mic (new) holds the browser part: `getUserMedia`, the AudioWorklet, the Worker, and `MicrophoneKeyboard`, which
+- The rules of listening are pure maths in `src/core/listen` (bands, detector, strikes and releases), unit-tested in Node
+  on `synthetic` sound; recordings of a real piano are measured with `tools/listen/measure-cli.ts` and stay out of the repo.
+- `src/io/audio/mic` holds the browser part: `getUserMedia`, the AudioWorklet, and `MicrophoneKeyboard`, which
   implements `KeyboardInput` and emits `NoteEvent`s with `source: 'microphone'`. `createInputs` adds it when the admin
   page's keyboard is `acoustic` (the choice exists already, d337).
 - Two small widenings of the seam in [futureproofing.md](../futureproofing.md) (a ledger entry when built): a
