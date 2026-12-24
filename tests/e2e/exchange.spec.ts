@@ -375,7 +375,7 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_70.AC9 the fisherman met on the knoll asks note values in his own voice, with a shape to them (ft_1_82.AC14): made questions at the level of the student and the next one, won and kept', async ({ page }) => {
+  test('ft_1_70.AC9 the fisherman met on the knoll asks note values in his own voice, with a shape to them (ft_1_82.AC15): made questions at the level of the student and the next one, won and kept', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await openGame(page, '?device=virtual&actors=1');
     await seedStudent(page, true, LEARNED, { intervals: 4, 'reading-c4': 4, 'reading-g4': 2, values: 3 }, 'fisherman');

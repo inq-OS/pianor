@@ -26,7 +26,7 @@ const request: FigureRequest = {
 const figures = (change: Partial<FigureRequest> = {}, count = 120): Figure[] =>
   Array.from({ length: count }, (_, i) => makeFigure({ ...request, ...change }, new Random(`figure ${i}`))).filter((f) => f !== null);
 const mean = (of: readonly number[]) => of.reduce((a, b) => a + b, 0) / of.length;
-const dialled = (dial: Exclude<keyof Manner, 'call'>, at: number) => figures({ manner: { ...manner, [dial]: at } });
+const dialled = (dial: Exclude<keyof Manner, 'call'>, at: number) => figures({ manner: { ...manner, [dial]: at } }, 60);
 
 describe('a figure over the chord (ft_1_82)', () => {
   it('ft_1_82.AC2 stays in the instrument, the scale and the time given, and ends on the root, third or fifth', () => {
@@ -86,6 +86,21 @@ describe('a figure over the chord (ft_1_82)', () => {
   it('ft_1_82.AC3 its call comes back more than any other line', () => {
     const made = figures({}, 300);
     expect(made.filter((f) => f.tune === 'call' && f.line === 0).length / made.length).toBeGreaterThan(1.2 / sayings.lines.length);
+  });
+
+  it('ft_1_82.AC17 one tune in about four is one it has from the student, played as it is, however often a note comes back, and gone on with', () => {
+    const jingle = line('yours:bells', 0, [[4, 2], [4, 2], [4, 2], [4, 2], [4, 2], [7, 4], [0, 0], [4, 2]], [1, 1, 1, 1, 1, 1, 1, 2]);
+    const heardFrom = parseSayings({ schemaVersion: 1, id: 'student', lines: [jingle, line('yours:bells', 1, [[5, 3], [4, 2], [2, 1], [0, 0]], [1, 1, 1, 2])] }).lines;
+    const made = figures({ heardFrom, manner: { ...manner, wander: 1, pace: 1 } }, 200);
+    const theirs = made.filter((f) => f.tune === 'yours:bells');
+    expect(theirs.length / made.length).toBeGreaterThan(0.15);
+    expect(theirs.length / made.length).toBeLessThan(0.35);
+    // never new notes to its rhythm, nor its beginning twice, however much the character likes to make up
+    expect(theirs.every((f) => (f.way === 'whole' || f.way === 'head') && f.line === 0)).toBe(true);
+    expect(theirs.some((f) => f.said.startsWith('0:1 0:1 0:1 0:1 0:1'))).toBe(true);
+    const goesOn = figures({ heardFrom, after: { tune: 'yours:bells', line: 0, midi: 64 } }, 40).filter((f) => f.tune === 'yours:bells' && f.line === 1);
+    expect(goesOn.length).toBeGreaterThan(20);
+    expect(figures().some((f) => f.tune.startsWith('yours:'))).toBe(false);
   });
 
   it('ft_1_82.AC4 each dial moves what it names', () => {

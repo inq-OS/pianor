@@ -89,7 +89,7 @@ describe('the characters\' humming (ft_1_82)', () => {
     }
   });
 
-  it('ft_1_82.AC15 every two characters find a second voice to each other\'s phrases over the shipped music, but where the tune lies too low, and it never rubs', () => {
+  it('ft_1_82.AC16 every two characters find a second voice to each other\'s phrases over the shipped music, but where the tune lies too low, and it never rubs', () => {
     const { voices } = voicesFileSchema.parse(read('content/music/voices.json'));
     const hum = humFrom(new Map(voiceIds().map((id) => [id, loadHumming(id)])));
     const random = new Random('duets');

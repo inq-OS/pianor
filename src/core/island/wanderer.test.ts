@@ -6,7 +6,7 @@ import { curriculumDocument, worldDocument } from '../save/documents';
 import type { Hummed } from '../dialogue/recall';
 import { setCast } from './cast';
 import {
-  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, sendWanderer, wandererIdle, wandererPiece, wandererVerdict, wandererWords, wanderersAiling, wanderersToday,
+  DEFAULT_WANDERER_RULES, giveKeepsake, keptToday, parseWandererRules, playedFor, sendWanderer, wandererAsks, wandererIdle, wandererPiece, wandererVerdict, wandererWords, wanderersAiling, wanderersToday,
 } from './wanderer';
 import type { WorldState } from './worldState';
 
@@ -56,6 +56,36 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
     expect(wandererPiece(drawn, id, '1998-11-18', ['c', 'a', 'b'])).toBe(piece);
     expect(wandererPiece(drawn, id, '1998-11-18', [])).toBeUndefined();
     expect(wandererPiece(drawn, id, '1998-11-17', ['a'])).toBeUndefined();
+  });
+
+  it('ft_1_22.AC16 remembers the piece it was last given a keepsake for, from the day after', () => {
+    const id = rules.wanderers[0]!.id;
+    const once = giveKeepsake(empty, id, '1998-11-18', rules, 'twinkle');
+    const world = giveKeepsake(giveKeepsake(once, 'another', '1998-11-20', rules, 'lullaby'), id, '1998-11-21', rules, 'little-steps');
+    expect(playedFor(empty, id, '1998-11-18')).toBeUndefined();
+    expect(playedFor(once, id, '1998-11-18')).toBeUndefined();
+    expect(playedFor(once, id, '1998-11-19')).toBe('twinkle');
+    expect(playedFor(world, id, '1998-11-21')).toBe('twinkle');
+    expect(playedFor(world, id, '1998-11-25')).toBe('little-steps');
+    expect(worldDocument.parse(worldDocument.serialize(world))).toEqual(world);
+    // a gift kept before the piece was
+    expect(playedFor(giveKeepsake(empty, id, '1998-11-18', rules), id, '1998-11-19')).toBeUndefined();
+  });
+
+  it('ft_1_22.AC16 asks for another learned piece than the one it was last played, unless that is the only one or the teacher named it', () => {
+    const id = rules.wanderers[0]!.id, days = Array.from({ length: 20 }, (_, i) => `1998-11-${String(i + 10)}`);
+    for (const day of days) {
+      const sent = sendWanderer(plain, id, day);
+      expect(wandererPiece(sent, id, day, ['a', 'b', 'c'], undefined, 'b')).not.toBe('b');
+      expect(wandererPiece(sent, id, day, ['b'], undefined, 'b')).toBe('b');
+      expect(wandererPiece(sendWanderer(plain, id, day, 'b'), id, day, ['a', 'b'], undefined, 'b')).toBe('b');
+    }
+  });
+
+  it('ft_1_22.AC16 speaks of the piece it was last played as it asks: of another before the plain ask, of the same once more', () => {
+    expect(wandererAsks('twinkle', undefined)).toEqual(['wanderer.ask']);
+    expect(wandererAsks('twinkle', 'lullaby')).toEqual(['wanderer.askAfter', 'wanderer.ask']);
+    expect(wandererAsks('twinkle', 'twinkle')).toEqual(['wanderer.askAgain', 'wanderer.ask']);
   });
 
   it('ft_1_73.AC3 ft_1_73.AC8 may be homesick or seasick where it stands, but asks for the piece the teacher named and nothing else', () => {

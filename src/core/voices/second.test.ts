@@ -13,7 +13,7 @@ const request = (over: Partial<SecondRequest> = {}): SecondRequest => ({
 });
 const at = (melody: SecondRequest['melody'], time: number) => melody.filter((n) => n.at <= time + 0.001).at(-1)!.midi;
 
-describe('a second voice under another character\'s tune (ft_1_82.AC15)', () => {
+describe('a second voice under another character\'s tune (ft_1_82.AC16)', () => {
   it('keeps under the tune, begins after it, moves slower than it and is softer', () => {
     const second = makeSecond(request())!;
     expect(second.length).toBeGreaterThanOrEqual(2);
