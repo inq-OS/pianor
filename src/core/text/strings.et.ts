@@ -1816,6 +1816,7 @@ export const stringsEt: Record<StringKey, string> = {
   'results.place': 'Tagasi fraasiraamatu juurde',
   'results.songs': 'Tagasi laulude juurde',
   'character.unknown': '???',
+  'talk.tuneChosen': 'Meile on viis välja valitud. Hakkame pihta.',
   'character.puuvaim.name': 'Tammehaldjas',
   'character.puuvaim.music': 'Ma hoian vanu laule, mida keegi kirja ei pannud: inimesed laulsid neid üksteisele ja igaüks õppis neid kõrva järgi.',
   'talk.puuvaim.hello': 'Ohoo... keegi tuli mu okste alla.',
