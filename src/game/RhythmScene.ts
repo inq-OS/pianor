@@ -83,6 +83,8 @@ export class RhythmScene extends PixelScene {
   private awaitedId: string | number | null = null;
   /** When a key brought the bar on the screen: its bounce, or a second finger, is no key of its own. */
   private broughtAt = -Infinity;
+  /** A bar ended under open choices: it is kept, and its result is drawn once they are closed. */
+  private unshown = false;
   /** The bar on the screen, drawn. */
   private view: RhythmBarView | null = null;
 
@@ -92,7 +94,7 @@ export class RhythmScene extends PixelScene {
 
   override create(): void {
     const { keyboard, profiles } = contextOf(this);
-    Object.assign(this, { round: null, phase: 'bar', picked: null, again: false, askedAgain: false, numbers: null, ended: null, broughtAt: -Infinity });
+    Object.assign(this, { round: null, phase: 'bar', picked: null, again: false, askedAgain: false, numbers: null, ended: null, broughtAt: -Infinity, unshown: false });
     this.pay = this.exercisePay();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave(), { held: () => this.sameBar() });
@@ -204,7 +206,9 @@ export class RhythmScene extends PixelScene {
     this.shownAt = performance.now();
     this.phase = round.over ? 'over' : 'shown';
     if (round.over) this.roundOver(round);
-    this.redraw();
+    // choices the student has open stay: how the bar went is shown once they are closed
+    this.unshown = this.menuOpen;
+    if (!this.unshown) this.redraw();
   }
 
   /** The round is over: its level is paid and kept once, and the round goes to the log. */
@@ -240,6 +244,10 @@ export class RhythmScene extends PixelScene {
   /** Every frame while a bar waits or runs: the judge's clock, the click, the game's notes, the lanes. */
   override update(): void {
     const { run } = this;
+    if (this.unshown && !this.menuOpen) {
+      this.shownAt = performance.now();
+      this.redraw();
+    }
     // the next bar comes by itself, never under choices the student has open
     if (this.phase === 'shown' && !this.menuOpen && performance.now() - this.shownAt > this.standsMs) return this.nextBar();
     if (run && this.phase === 'over') this.paint(contextOf(this).audio.clock.nowMs());
@@ -252,9 +260,7 @@ export class RhythmScene extends PixelScene {
       contextOf(this).awaited?.(awaited);
     }
     if (run.over) {
-      // choices the student has open stay: how the bar went is shown once they are closed
-      this.hush();
-      if (!this.menuOpen) this.barOver();
+      this.barOver();
       return;
     }
     if (run.transport.started) {
@@ -280,6 +286,7 @@ export class RhythmScene extends PixelScene {
   protected override clear(): void {
     this.view?.destroy();
     this.view = null;
+    this.unshown = false;
   }
 
   protected draw(): void {

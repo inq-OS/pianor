@@ -129,7 +129,8 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_78.AC6 the strip hides the beats\' numbers, and picks the hand and the level', async ({ page }) => {
+  test('ft_1_78.AC6 the strip hides the beats\' numbers, and picks the hand and the level; a round that ends under open choices is still paid', async ({ page }) => {
+    test.setTimeout(150_000);
     const errors = await openRhythm(page);
     await openFromStand(page, NAME);
     await waitForScene(page, SCENE);
@@ -154,6 +155,28 @@ test.describe('The rhythm trainer (ft_1_78)', () => {
     // the level's value is new: its numbers stand again
     await expect.poll(numbers).toEqual(expect.arrayContaining(['1', '4']));
     await shot(page, '8-level-5');
+    // a level that came back to be asked again stays when the hand is changed before the first count
+    const again = (set = false) => page.evaluate(([key, put]) => {
+      const scene = window.__game.scene.getScene(key as string) as unknown as { again: boolean; picked: number | null };
+      if (put) Object.assign(scene, { again: true, picked: null });
+      return scene.again;
+    }, [SCENE, set] as const);
+    const { level } = (await snap(page))!;
+    await again(true);
+    await pickChoice(page, SCENE, 'Hand: Left hand', 'Right hand');
+    await expect.poll(hand).toBe('RH');
+    expect([(await snap(page))!.level, await again()]).toEqual([level, true]);
+    // a round that ends under open choices is paid once, whatever is picked
+    await tapBars(page, 5);
+    const last = tapBars(page, 1);
+    await expect.poll(() => snap(page).then((s) => s?.at === 5 && s.phase === 'bar' && s.started)).toBe(true);
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, LEVEL));
+    await last;
+    expect((await snap(page))!.phase).toBe('over');
+    await clickButton(page, SCENE, await lastButton(page, SCENE, '1'));
+    await expect.poll(() => snap(page).then((s) => s?.phase)).toBe('bar');
+    expect((await roundsKept(page)).filter((r) => r.step === String(level))).toEqual([expect.objectContaining({ kind: 'rhythm', counted: true })]);
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.rhythmProgress.rounds)).toBe(1);
     expectNoErrors(errors);
   });
 
