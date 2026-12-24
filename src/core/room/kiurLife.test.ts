@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { KiurLife, songflightTop, wayTo, type KiurAct, type KiurWish } from './kiurLife';
-import { PERCHES, PERCH_IDS } from './kiurPerches';
+import { OUTSIDE } from './kiurFlight';
+import { PERCHES, PERCH_IDS, type PerchId } from './kiurPerches';
 
 const DAY: KiurWish = { phase: 'day', window: false, hold: false, hush: false };
 const SEEDS = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -38,14 +39,14 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
     }
   });
 
-  it('ft_1_66.AC7 he flies between all his perches, two or three times a minute, and comes down on the perch', () => {
+  it('ft_1_66.AC7 he flies between all his perches, three or four times a minute, and comes down on the perch', () => {
     const all = SEEDS.map((seed) => flights(acts(seed, DAY)));
     expect(new Set(all.flat().map((act) => act.perch))).toEqual(new Set(PERCH_IDS));
     const aMinute = all.flat().length / SEEDS.length / 10;
-    expect(aMinute).toBeGreaterThan(1.8);
-    expect(aMinute).toBeLessThan(3);
+    expect(aMinute).toBeGreaterThan(2.5);
+    expect(aMinute).toBeLessThan(4.5);
     for (const act of all.flat()) {
-      const { x, y, z, ground } = PERCHES[act.perch];
+      const { x, y, z, ground } = PERCHES[act.perch as PerchId];
       expect(act.end.y).toBe(y);
       expect(Math.abs(act.end.x - x)).toBeLessThanOrEqual(ground?.x ?? 0);
       expect(Math.abs(act.end.z - z)).toBeLessThanOrEqual(ground?.z ?? 0);
@@ -54,8 +55,8 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
 
   it('ft_1_66.AC6 he walks only on the rug, and sings only from a high perch', () => {
     for (const act of SEEDS.flatMap((seed) => acts(seed, DAY))) {
-      if (act.doing === 'walk') expect(PERCHES[act.perch].ground).toBeDefined();
-      if (act.doing === 'sing') expect(PERCHES[act.perch].high).toBe(true);
+      if (act.doing === 'walk') expect(PERCHES[act.perch as PerchId].ground).toBeDefined();
+      if (act.doing === 'sing') expect(PERCHES[act.perch as PerchId].high).toBe(true);
     }
   });
 
@@ -174,6 +175,85 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
       if (doing.at(-1) !== `${act.doing} ${act.perch}`) doing.push(`${act.doing} ${act.perch}`);
     }
     expect(doing.slice(0, 3)).toEqual(['asleep bed', 'wake bed', 'fly sill']);
+  });
+
+  it('ft_1_66.AC13 now and then he goes out through the open window and is back on its sill in a while; never with it shut, nor by night', () => {
+    const open = { ...DAY, window: true }, all = SEEDS.map((seed) => acts(seed, open, 20));
+    const outings = all.flat().filter((act) => act.doing === 'away');
+    expect(outings.length / SEEDS.length / 20).toBeGreaterThan(0.2);
+    expect(outings.length / SEEDS.length / 20).toBeLessThan(1);
+    for (const life of all) life.forEach((act, i) => {
+      if (act.doing !== 'away') return;
+      expect(act.until - act.from).toBeLessThan(17_000);
+      expect(life[i - 1]).toMatchObject({ doing: 'fly', end: OUTSIDE });
+      if (life[i + 1]) expect(life[i + 1]).toMatchObject({ doing: 'fly', perch: 'sill', start: OUTSIDE });
+    });
+    for (const wish of [DAY, { ...open, phase: 'night' as const }]) for (const act of SEEDS.flatMap((seed) => acts(seed, wish))) expect(act.perch).not.toBe('out');
+  });
+
+  it('ft_1_66.AC13 wanted in the room while he is out he comes in at once, and with the window shut on him he is found inside', () => {
+    for (const seed of SEEDS) {
+      const out = () => {
+        const life = new KiurLife(seed);
+        let time = 0;
+        while (life.at(time, { ...DAY, window: true }).doing !== 'away') time += 100;
+        return { life, time };
+      };
+      const held = out();
+      expect(held.life.at(held.time + 100, { ...DAY, window: true, hold: true })).toMatchObject({ doing: 'fly', perch: 'sill' });
+      expect(held.life.at(held.time + 2500, { ...DAY, window: true, hold: true })).toMatchObject({ doing: 'attend', perch: 'sill' });
+      const shut = out();
+      expect(shut.life.at(shut.time + 100, DAY).perch).not.toBe('out');
+    }
+  });
+
+  it('ft_1_66.AC14 sent out from wherever he is he is back on the sill in under four seconds, stays there while he is held and is not sent twice', () => {
+    for (const seed of SEEDS) for (const start of [500, 20_000, 47_300, 80_100]) {
+      const life = new KiurLife(seed), open = { ...DAY, window: true }, sent = { ...open, hold: true, fetch: true };
+      let time = 0;
+      for (; time < start; time += 100) life.at(time, open);
+      const doing: string[] = [];
+      let back = 0, came = false;
+      for (const end = time + 12_000; time < end; time += 20) {
+        const act = life.at(time, sent), now = `${act.doing} ${act.perch}`;
+        if (doing.at(-1) !== now) doing.push(now);
+        if (act.doing === 'fly' && act.start.x === OUTSIDE.x) came = true;
+        if (now === 'attend sill' && came) back ||= time - start;
+      }
+      expect(back, doing.join()).toBeGreaterThan(0);
+      expect(back, doing.join()).toBeLessThan(4000);
+      expect(doing.filter((now) => now === 'away out').length).toBeLessThanOrEqual(1);
+      expect(doing.slice(-1)).toEqual(['attend sill']);
+    }
+  });
+
+  it('ft_1_66.AC14 with the student on his back he goes round the room and out, from wherever he is, out there too, and stays out', () => {
+    for (const seed of SEEDS) for (const start of [500, 20_000, 47_300]) {
+      const life = new KiurLife(seed), open = { ...DAY, window: true };
+      let time = 0;
+      for (; time < start; time += 100) life.at(time, open);
+      const doing: string[] = [];
+      for (const end = time + 9000; time < end; time += 20) {
+        const act = life.at(time, { ...open, hold: true, ride: true });
+        if (doing.at(-1) !== act.doing) doing.push(act.doing);
+      }
+      expect(doing.at(-1), doing.join()).toBe('away');
+      expect(doing.slice(-2), doing.join()).toEqual(['ride', 'away']);
+    }
+  });
+
+  it('ft_1_66.AC14 picked while he is still on his way out, he comes in for the student first, soon', () => {
+    for (const seed of SEEDS) for (const since of [100, 500, 900, 1300]) {
+      const life = new KiurLife(seed), open = { ...DAY, window: true };
+      let time = 0;
+      for (; time < 20_000; time += 20) life.at(time, open);
+      for (const end = time + since; time < end; time += 20) life.at(time, { ...open, fetch: true });
+      const start = time;
+      let gone = 0;
+      for (const end = time + 6000; time < end && gone === 0; time += 20) if (life.at(time, { ...open, hold: true, ride: true }).doing === 'ride') gone = time - start;
+      expect(gone, `${seed} ${since}`).toBeGreaterThan(0);
+      expect(gone, `${seed} ${since}`).toBeLessThan(2600);
+    }
   });
 
   it('the same seed gives the same day', () => {
