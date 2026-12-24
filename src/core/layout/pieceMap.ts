@@ -112,10 +112,10 @@ function tuckedReach(table: Table, flat: Rect, foot: number): number {
 export const ROOM_MAP = { w: 380, h: 124, right: 32, edge: 5, head: 13, title: { baseline: 17, foot: 20 }, curl: 38, side: 40, swing: 12, under: 37, words: { scale: 0.75, up: 3 }, stages: 3, legend: { w: 60, row: 11, rows: 4, pad: 3, up: 0, side: 12, gap: 48, screen: 4 } } as const;
 
 /**
- * The days practised on the room's map (rule 10): the sun `sun` cells across, its number `count` cells wide and `line` high
- * `gap` cells right of it, the sun's foot `foot` cells over the paper's.
+ * The days practised on the room's map (rule 10): a calendar leaf `leaf` cells across, its number `count` cells wide and `line` high
+ * `gap` cells right of it, the leaf's foot `foot` cells over the paper's.
  */
-export const DAYS = { sun: 11, count: 20, line: 8, gap: 2, foot: 16 } as const;
+export const DAYS = { leaf: 11, count: 20, line: 8, gap: 2, foot: 16 } as const;
 
 /** How many places the road shows for layers not built yet, of `layers` in all with `built` of them built: up to `ROOM_MAP.stages`. */
 export function stagesAhead(built: number, layers: number): number {
@@ -142,8 +142,8 @@ export interface MapLayout {
   readonly swap: Rect;
   /** The room's map's legend (ft_1_62 rule 6): its inked box, and its rows, each the press of one thing the map does. */
   readonly legend?: { readonly box: Rect; readonly rows: readonly Rect[] };
-  /** On the room's map: the days the piece was practised (rule 10), a sun and its number, right of the last stage. */
-  readonly days?: { readonly sun: Rect; readonly count: Rect };
+  /** On the room's map: the days the piece was practised (rule 10), a calendar leaf and its number, right of the last stage. */
+  readonly days?: { readonly leaf: Rect; readonly count: Rect };
 }
 
 /**
@@ -199,9 +199,9 @@ export function roomMapLayout(paper: Rect, gates: number, ahead = 0, screenW = I
   // the low stages as low as lets their words end on the paper; the high ones `swing` rows over them
   const low = paper.y + paper.h - ROOM_MAP.under - MAP.gate;
   const from = paper.x + ROOM_MAP.side, slot = (box.x - ROOM_MAP.legend.gap - from) / Math.max(1, stages);
-  const sun = { x: Math.round(box.x - ROOM_MAP.legend.gap), y: paper.y + paper.h - DAYS.foot - DAYS.sun, w: DAYS.sun, h: DAYS.sun };
+  const leaf = { x: Math.round(box.x - ROOM_MAP.legend.gap), y: paper.y + paper.h - DAYS.foot - DAYS.leaf, w: DAYS.leaf, h: DAYS.leaf };
   return {
-    days: { sun, count: { x: sun.x + sun.w + DAYS.gap, y: sun.y + (sun.h - DAYS.line) / 2, w: DAYS.count, h: DAYS.line } },
+    days: { leaf, count: { x: leaf.x + leaf.w + DAYS.gap, y: leaf.y + (leaf.h - DAYS.line) / 2, w: DAYS.count, h: DAYS.line } },
     title, prizes: [], swap, legend: { box, rows },
     gates: Array.from({ length: stages }, (_, i) => {
       const cx = Math.round(from + slot * (i + 0.5));

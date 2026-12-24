@@ -169,7 +169,7 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
       const paper = roomMapPaper(screen), table = tableOf(paper);
       const { days, gates, legend } = roomMapLayout(paper, 4, 0, screen.w);
       const taken = [legend!.box, ...gates.flatMap((g, i) => [g.gate, g.under, ...Object.values(questPlace(g, i % 2 === 0, 0))])];
-      for (const box of [days!.sun, days!.count]) {
+      for (const box of [days!.leaf, days!.count]) {
         for (const other of taken) expect(overlap(box, other)).toBe(false);
         const foot = onTable(table, box.x + box.w, box.y + box.h);
         expect(foot.x).toBeLessThanOrEqual(screen.w);

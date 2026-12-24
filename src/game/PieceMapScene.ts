@@ -31,7 +31,7 @@ import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { daySun, PAPER, questEye, questFox, questMend, questTouch } from './ui/sharp/pieceMapShapes';
+import { dayLeaf, PAPER, questEye, questFox, questMend, questTouch } from './ui/sharp/pieceMapShapes';
 import { ellipse, loop, pt, rect, type SharpIcon } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
@@ -219,7 +219,7 @@ export class PieceMapScene extends RoomPictureScene {
     const title = clipToWidth(pieceTitle(chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
-    const written = [{ ...layout.title, y: layout.title.y - 8, h: ROOM_MAP.title.foot + 10 }, ...(live ? [{ x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }] : []), ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : [])), ...(days > 0 ? [layout.days!.sun, layout.days!.count] : [])];
+    const written = [{ ...layout.title, y: layout.title.y - 8, h: ROOM_MAP.title.foot + 10 }, ...(live ? [{ x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }] : []), ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : [])), ...(days > 0 ? [layout.days!.leaf, layout.days!.count] : [])];
     // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first, then
     // the student's road when they have one, a row between them, so a finished road stays in reach (core_26 rule 12); the
     // other rows wait for what the map will do
@@ -273,10 +273,10 @@ export class PieceMapScene extends RoomPictureScene {
       const box = drawnBox(table, { x: left, y: place.mark.y - 2, w: place.count.x + place.count.w - left, h: Math.max(place.mark.y + place.mark.h, place.count.y + place.count.h) - place.mark.y + 4 });
       this.button({ ...rectCentre(box), label: name, tooltip: name, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => openLayer(this, quest.layer, chart.id, 'pieceMap') });
     }
-    // the days the piece was practised, a sun and its number (rule 10)
+    // the days the piece was practised, a calendar leaf and its number (rule 10)
     if (days > 0) {
-      const { sun, count } = layout.days!;
-      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(daySun(sun.w), pt(sun.x, sun.y), table, paper), new Map(), this.root.scaleX).setName('daySun'));
+      const { leaf, count } = layout.days!;
+      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(dayLeaf(leaf.w), pt(leaf.x, leaf.y), table, paper), new Map(), this.root.scaleX).setName('dayLeaf'));
       this.labelOnTable(table, count.x, count.y, String(days), PAPER.ink, { hang: true }).setName('practiceDays');
     }
     if (!live) return;
