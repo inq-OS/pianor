@@ -218,6 +218,7 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the same guitar, sounding: the song's band
   'tool.band': () => icon(14, 10, [...GUITAR, arc(8.4, 5.5, 2, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W), arc(8.4, 5.5, 4.4, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W)]),
   'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
+  'tool.chordLine': () => icon(11, 10, [letter('C7', 5.5, 0, 6), ...lines(11, [7, 9])]),
   'tool.halves': () => icon(13, 8, [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 7.5), pt(0.5, 7.5)], 1, W), column(6.5, 1, 7, 1)]),
   // two beamed eighths over their lengths: long, short
   'tool.swing': () => icon(10, 10, [...quarterNote(2, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), ...quarterNote(8.1, 5.8, 0.6, W, { rx: 1.8, ry: 1.3 }), rect(3, 0, 6.8, 1.6, W), rect(0.2, 8.6, 5.6, 1.3, W, 0.4), rect(7.4, 8.6, 2.4, 1.3, W, 0.4)]),

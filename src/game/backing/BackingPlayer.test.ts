@@ -203,7 +203,7 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     expect(asked.slice(4)).toEqual([[4, 2]]);
   });
 
-  it('ft_1_81.AC19 gives a blown lead to the saxophone, whole and with what it is joined to; until its recordings are there the piano has it', () => {
+  it('ft_1_81.AC20 gives a blown lead to the saxophone, whole and with what it is joined to; until its recordings are there the piano has it', () => {
     const { player, piano, sax, run } = rig();
     const blown = [{ midi: 60, velocity: 90, startMs: 0, endMs: 400, blown: { intoMs: 420, scoop: 1 } }, { midi: 62, velocity: 90, startMs: 420, endMs: 800, blown: { from: 60 } }];
     sax.playable = false;

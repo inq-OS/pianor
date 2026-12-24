@@ -26,7 +26,7 @@ function played(lead: SaxLead, track: BackingTrack, bars: number, from = 0, plac
 }
 
 describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
-  it('ft_1_81.AC19 plays only over swing in four', () => {
+  it('ft_1_81.AC20 plays only over swing in four', () => {
     expect(canSolo(minor)).toBe(true);
     expect(canSolo({ ...minor, swing: false })).toBe(false);
     expect(canSolo({ ...minor, meter: { num: 3, den: 4 } })).toBe(false);
@@ -41,7 +41,7 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     expect(chords.reduce((sum, c) => sum + c.ticks, 0)).toBe(16 * 1920);
   });
 
-  it('ft_1_81.AC19 over every progression, in any key, round after round, plays one note at a time in the range of a tenor and never falls silent for long', () => {
+  it('ft_1_81.AC20 over every progression, in any key, round after round, plays one note at a time in the range of a tenor and never falls silent for long', () => {
     for (const p of PROGRESSIONS) for (const fifths of [-5, 0, 4]) {
       const track = { ...swinging(p.id), fifths };
       if (!canSolo(track)) continue;
@@ -62,7 +62,7 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     }
   });
 
-  it('ft_1_81.AC19 goes on with whole phrases when the chords change or a section is opened, and keeps its line through a change of tempo', () => {
+  it('ft_1_81.AC20 goes on with whole phrases when the chords change or a section is opened, and keeps its line through a change of tempo', () => {
     const lead = new SaxLead(cells, 'b');
     const other = { ...minor, fifths: 2 };
     const before = played(lead, minor, 3);
@@ -73,7 +73,7 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     expect(after[0]!.blown?.from).toBeUndefined();
   });
 
-  it('ft_1_81.AC19 plays a song\'s tune first and makes up the next round, and an octave lower where the tune lies too high', () => {
+  it('ft_1_81.AC20 plays a song\'s tune first and makes up the next round, and an octave lower where the tune lies too high', () => {
     const track: BackingTrack = { ...minor, sections: [{ name: 'A', bars: 'i | iv | V7 | i' }] };
     const tune: BackingTune = { key: track, notes: [76, 79, 81, 79].map((midi, i) => ({ tick: i * 1920, end: i * 1920 + 1920, midi })) };
     const lead = new SaxLead(cells, 'c', tune);
@@ -84,7 +84,7 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     expect(played(lead, track, 4, 20).map((n) => n.midi)).toEqual([64, 67, 69, 67]);
   });
 
-  it('ft_1_81.AC19 never sounds two notes at once, broken into by other chords, by the tune or at the end of a chorus', () => {
+  it('ft_1_81.AC20 never sounds two notes at once, broken into by other chords, by the tune or at the end of a chorus', () => {
     const tune: BackingTune = { key: minor, notes: Array.from({ length: 32 }, (_, i) => ({ tick: i * 960, end: i * 960 + 1400, midi: i % 2 ? 60 : 70 })) };
     for (let seed = 0; seed < 150; seed++) {
       const lead = new SaxLead(cells, `s${seed}`, seed % 3 === 0 ? tune : null);
@@ -99,7 +99,7 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     }
   });
 
-  it('ft_1_81.AC19 leaves the song\'s tune at the next bar when it is switched off', () => {
+  it('ft_1_81.AC20 leaves the song\'s tune at the next bar when it is switched off', () => {
     const tune: BackingTune = { key: minor, notes: Array.from({ length: 16 }, (_, i) => ({ tick: i * 1920, end: i * 1920 + 1920, midi: 60 })) };
     const lead = new SaxLead(cells, 'off', tune);
     expect(new Set(played(lead, minor, 4).map((n) => n.midi))).toEqual(new Set([60]));
@@ -107,7 +107,7 @@ describe('the saxophone over a backing track (ft_1_81 slice 7)', () => {
     expect(new Set(played(lead, minor, 8, 4, 4).map((n) => n.midi)).size).toBeGreaterThan(3);
   });
 
-  it('ft_1_81.AC19 opens no chorus with the riff rhythm of one of the four before', () => {
+  it('ft_1_81.AC20 opens no chorus with the riff rhythm of one of the four before', () => {
     vi.mocked(makeSolo).mockClear();
     played(new SaxLead(cells, 'riffs'), minor, 40 * 16);
     const riffs = vi.mocked(makeSolo).mock.results.flatMap((r) => (r.type === 'return' ? r.value : [])).filter((p) => p.idea === 'riff').map((p) => rhythmOf(p.notes));

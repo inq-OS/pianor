@@ -33,7 +33,7 @@ describe('a solo joined from phrases', () => {
     expect(solo(minor, 'a')).toEqual(solo(minor, 'a'));
     expect(solo(minor, 'a')).not.toEqual(solo(minor, 'b'));
   });
-  it('ft_1_81.AC19 opens with a riff of another rhythm than those it is told were heard', () => {
+  it('ft_1_81.AC20 opens with a riff of another rhythm than those it is told were heard', () => {
     for (let i = 0; i < 60; i++) {
       const heard: string[] = [];
       for (let k = 0; k < 4; k++) {

@@ -877,19 +877,6 @@ function sillMug(): { x: number; y: number; z: number } {
   return { x: at[0], y: at[1], z: at[2] };
 }
 
-/** The lean of the lighthouse window on the left wall, as `windowUnit` gives it: Kiur on its sill leans with it. */
-function sideSillLean(): Lean {
-  const w = wallTool('left'), p = ROOM.windowSide, lean = ROOM.lean.windowSide;
-  const at = w.p((p.a0 + p.a1) / 2, p.y0);
-  return { at: [at[0], at[1], at[2]], x: lean * w.along[0], z: lean * w.along[2] };
-}
-
-/** Where Kiur sits on the lighthouse window's sill while a character stands in a scene (ft_1_66): toward the viewer, so the tower stays in view. */
-function sillSeat(): { x: number; y: number; z: number } {
-  const p = ROOM.windowSide, at = wallTool('left').p(p.a1 - 0.22, p.y0, 0.04);
-  return { x: at[0], y: at[1], z: at[2] };
-}
-
 /**
  * The desk at work, while an errand list is open (ft_Y_17): white paper all over its dark top, some written on, one
  * hanging over the front edge, books open and shut, a pencil, and the big mug of tea moved from the piano to the sill over the desk.
@@ -1392,7 +1379,7 @@ export interface RoomSet {
   lamps: Lamp[];
   ambient: Colour;
   /** Where the small living things stand (their feet): Kiur on the bed, the mug on the piano, the metronome on the piano, the plant on the right sill. */
-  spots: Record<'kiur' | 'sill' | 'mug' | 'metronome' | 'plant' | 'deskMug', { x: number; y: number; z: number }>;
+  spots: Record<'kiur' | 'mug' | 'metronome' | 'plant' | 'deskMug', { x: number; y: number; z: number }>;
   /** The stove's glass, whose flames move, and the back wall, where the portrait and the shield hang. */
   glass: Shape;
   backWall: Shape;
@@ -1473,7 +1460,7 @@ export function roomSet(hour: RoomHour, awake: RoomAwake = {}, busy = false, win
     lamps,
     ambient: h.ambient,
     spots: {
-      kiur: { x: kiur.x, y: kiur.y, z: kiur.z }, sill: leantPoint(sideSillLean(), sillSeat()), mug: leantPoint(LEANS.piano, PIANO_MUG),
+      kiur: { x: kiur.x, y: kiur.y, z: kiur.z }, mug: leantPoint(LEANS.piano, PIANO_MUG),
       metronome: leantPoint(LEANS.piano, { x: ROOM.piano.x + 0.5, y: ROOM.piano.y1 + 0.035, z: 0.3 }),
       // the note plant grows with the level's XP (ft_1_20.AC13): on the piano's top, left of the metronome, where nothing stands in front of it
       plant: leantPoint(LEANS.piano, { x: ROOM.piano.x - 0.45, y: ROOM.piano.y1 + 0.035, z: 0.3 }),

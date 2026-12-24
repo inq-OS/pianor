@@ -225,7 +225,7 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_81.AC19 a saxophone plays over a track that swings, is switched off again, and is not offered over one that does not', async ({ page }) => {
+  test('ft_1_81.AC20 a saxophone plays over a track that swings, is switched off again, and is not offered over one that does not', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openOwnTracks(page);
     // four chords in even eighths: nothing for it
@@ -413,6 +413,31 @@ test.describe('backing tracks (ft_1_81)', () => {
     await pickChoice(page, 'practice', 'In turns', 'Both hands');
     await expect.poll(practice).toMatchObject({ tempo: false, step: undefined, plays: '', first: [] });
     expect((await practice()).hand).toBeUndefined();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_81.AC19 the song\'s chord names stand over the staff from the hints, in a section too, until they are switched off', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Jingle Bells');
+    const names = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { chordLineShown: string[] } | null } }).playSession.staffView?.chordLineShown ?? []);
+    expect(await names()).toEqual([]);
+    await pickChoice(page, 'practice', 'Hints', 'Chords');
+    // the song's written chords, each named once and again only where a line begins
+    await expect.poll(async () => (await names())[0]).toBe('C');
+    const whole = await names();
+    expect(whole).toContain('F');
+    expect(whole.join()).not.toContain('?');
+    await waitForScene(page, 'practice');
+    await page.keyboard.press('Shift+KeyR');
+    await page.keyboard.type('5');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('6');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice').chart.id as string).split('#')[1])).toBe('bars-5-6');
+    await expect.poll(async () => (await names())[0]).toBe('F');
+    expect((await names()).length).toBeLessThan(whole.length);
+    await pickChoice(page, 'practice', 'Hints', 'Chords');
+    await expect.poll(names).toEqual([]);
     expectNoErrors(errors);
   });
 
