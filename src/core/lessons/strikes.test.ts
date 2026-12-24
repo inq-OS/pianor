@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseNoteName, spellingToMidi } from '../chart/pitch';
 import { lessonItems, type LessonItem } from './lesson';
-import { strikeLeft, strikesOf, takeKey } from './strikes';
+import { strikeLeft, strikesOf, takeKey, strikeBegun } from './strikes';
 
 const spelled = ['C4', 'Eb4', 'G4'].map((n) => parseNoteName(n));
 const chord: LessonItem = { shown: [60], answer: spelled.map(spellingToMidi), spelled: { shown: [spelled[0]!], answer: spelled }, chords: [3] };
@@ -52,5 +52,10 @@ describe('notes struck together', () => {
     const strike = (keys: number[]) => keys.reduce<LessonItem | null>((item, midi, played) => item && takeKey(item, played, midi), perfect);
     for (const keys of [[67, 71, 74, 60, 64, 67], [62, 67, 71, 60, 64, 67], [71, 67, 62, 72, 76, 67]]) expect(strike(keys)?.answer, keys.join()).toEqual(keys);
     for (const keys of [[60], [67, 71, 60], [67, 71, 74, 62], [62, 67, 74], [67, 71, 74, 60, 64, 79]]) expect(strike(keys), keys.join()).toBeNull();
+  });
+
+  it('ft_1_39.AC12 knows a chord with some of its keys down from one not begun or done', () => {
+    const begun = (played: number) => strikeBegun({ answer: [60, 64, 67, 72], chords: [3, 1], played });
+    expect([0, 1, 2, 3, 4].map(begun)).toEqual([false, true, true, false, false]);
   });
 });

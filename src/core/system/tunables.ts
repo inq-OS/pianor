@@ -260,6 +260,9 @@ export const TUNABLES: readonly Tunable[] = [
     mayReturn: { feature: 'ft_1_78', note: 'The most bars that may come back in a round that still counts for its XP', unit: 'count', min: 0, max: 6, step: 1 },
     oneTapMs: { feature: 'ft_1_78', note: 'Two keys struck within this are one tap', unit: 'ms', min: 0, max: 120, step: 10 },
     holdSlack: { feature: 'ft_1_78', note: 'How much of a beat a long note may be let go too soon, or held on over a rest', unit: 'beats', min: 0.1, max: 1, step: 0.1 },
+    twoBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which half of a round\'s rhythms are two bars long', unit: 'count', min: 1, max: 18, step: 1 },
+    fourBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which they are four bars long', unit: 'count', min: 1, max: 18, step: 1 },
+    otherMeters: { feature: 'ft_1_78', note: 'The share of rounds in 3/4, 2/4 or 6/8, where the level has bars in one', unit: 'share', min: 0, max: 1, step: 0.1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('young', 'LIGHT_WAIT_RULE', 'lightWait', LIGHT_WAIT_RULE, {
     window: { feature: 'ft_1_61', note: 'Latest awaited notes the growing key-light wait looks at (a profile keeps at most 40)', unit: 'count', min: 5, max: 40, step: 1 },

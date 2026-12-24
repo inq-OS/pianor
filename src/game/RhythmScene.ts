@@ -1,10 +1,11 @@
 import { branchItems } from '../core/concepts';
+import { meterName } from '../core/chart';
 import type { NoteEvent } from '../core/judge';
 import { rhythmCountOn } from '../core/learn/progress';
 import { stepWorth, type ExercisePay } from '../core/progression/exercisePay';
 import {
-  afterRhythmRound, askedLevels, levelToAsk, numbersStand, placesFor, RHYTHM_HANDS, RHYTHM_TEMPI, RHYTHM_TRAINER, rhythmBars, rhythmItem, RhythmRound, TAP_MIDI,
-  type RhythmBar, type RhythmHands, type RhythmProgress, type RhythmRun,
+  afterRhythmRound, askedLevels, lessonAt, levelToAsk, metersAt, numbersStand, placesFor, RHYTHM_HANDS, RHYTHM_LENGTHS, RHYTHM_TEMPI, RHYTHM_TRAINER, rhythmBars, rhythmItem, RhythmRound, TAP_MIDI,
+  type RhythmBar, type RhythmBars, type RhythmHands, type RhythmMeter, type RhythmProgress, type RhythmRun,
 } from '../core/rhythm';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -15,6 +16,7 @@ import handCellsJson from '../../content/templates/rhythm-cells-by-hand.json';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { READING_LADDERS, VALUES_LADDER } from './profile/ladders';
+import { LESSON_SOURCES } from './lessonContent';
 import { startScene } from './scenes';
 import { ICONS } from './ui/pixel/iconArt';
 import { C } from './ui/pixel/palette';
@@ -29,7 +31,7 @@ import { RhythmBarView } from './ui/staff/RhythmBarView';
 const ROW_Y = 4;
 const STAFF_TOP = 22;
 /** How a bar went stands this long before the next one comes: longer where there is something to see (ms). */
-const SHOWN_MS = { right: 1200, missed: 3000 } as const;
+const SHOWN_MS = { right: 1200, missed: 3000, eachBarMore: 1000 } as const;
 /** A key brings the next bar or round only so long after the last, so a tap that comes late wipes no result (ms). */
 const KEY_AFTER_MS = { right: 700, missed: 1500, over: 2000 } as const;
 /** The game's notes go to the sound this long ahead (ms), and end this much of them early, so two in a row are two. */
@@ -43,6 +45,11 @@ const CELL = { w: 16, h: 16 };
 let bars: readonly RhythmBar[] | null = null;
 /** The bars the trainer asks from, put together once a page load. */
 const allBars = (): readonly RhythmBar[] => (bars ??= rhythmBars([...parseTemplates(cellsJson).templates as RhythmCell[], ...parseTemplates(handCellsJson).templates as HandCell[]], VALUES_LADDER));
+
+/** The level the student had picked, when the trainer opens again after its lesson. */
+export interface RhythmData {
+  picked: number | null;
+}
 
 /**
  * The rhythm trainer (ft_1_78): a bar is heard and tapped back on any key, read and tapped, and played with its notes. A key
@@ -92,9 +99,13 @@ export class RhythmScene extends PixelScene {
     super('rhythm');
   }
 
+  init(data?: RhythmData): void {
+    this.picked = data?.picked ?? null;
+  }
+
   override create(): void {
     const { keyboard, profiles } = contextOf(this);
-    Object.assign(this, { round: null, phase: 'bar', picked: null, again: false, askedAgain: false, numbers: null, ended: null, broughtAt: -Infinity, unshown: false });
+    Object.assign(this, { round: null, phase: 'bar', again: false, askedAgain: false, numbers: null, ended: null, broughtAt: -Infinity, unshown: false });
     this.pay = this.exercisePay();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave(), { held: () => this.sameBar() });
@@ -129,9 +140,9 @@ export class RhythmScene extends PixelScene {
   }
 
   /** The level the answers ask for now, beside those cleared before it. */
-  private levels(): { all: number[]; now: number } {
+  private levels(): { all: readonly number[]; now: number } {
     const all = askedLevels(allBars());
-    return { all, now: levelToAsk(allBars(), VALUES_LADDER, this.record, contextOf(this).profiles.ladderLevel(VALUES_LADDER.id)) };
+    return { all, now: levelToAsk(allBars(), VALUES_LADDER, this.record, contextOf(this).profiles.ladderLevel(VALUES_LADDER.id), this.progress.level) };
   }
 
   /** A new round; `same`: the one on the screen anew, about its own level, as nothing of it was answered. */
@@ -147,8 +158,9 @@ export class RhythmScene extends PixelScene {
     const level = due === null ? this.picked ?? now : Number(due);
     // another level's value may be new: its numbers stand again (rule 7)
     if (level !== last) this.numbers = null;
+    const { bars, meter } = this.progress;
     this.round = new RhythmRound(allBars(), {
-      level, hands: this.hands, bpm: this.bpm, seed: `${Date.now().toString(36)}-${this.seeds}`,
+      level, hands: this.hands, bpm: this.bpm, bars, meter, seed: `${Date.now().toString(36)}-${this.seeds}`,
       places: { RH: placesFor('RH', known), LH: placesFor('LH', known) },
     });
     this.ended = null;
@@ -198,7 +210,7 @@ export class RhythmScene extends PixelScene {
   /** The bar is over: what it told is kept, and how it went stands a while. */
   private barOver(): void {
     const round = this.round!;
-    this.standsMs = round.run.counts ? SHOWN_MS.right : SHOWN_MS.missed;
+    this.standsMs = round.run.counts ? SHOWN_MS.right : SHOWN_MS.missed + SHOWN_MS.eachBarMore * (round.run.question.chart.bars.length - 1);
     this.hush();
     round.keep();
     const answers = round.takeAnswers();
@@ -216,7 +228,7 @@ export class RhythmScene extends PixelScene {
     const { profiles } = contextOf(this), before = profiles.progress, { level } = round.ask, item = rhythmItem(level);
     const xp = this.pay(item, round.payAnswer(this.again));
     void profiles.keepAnswers([{ item, firstTry: round.counted }], false);
-    void profiles.saveRhythm(afterRhythmRound(this.progress, level, round.clean));
+    void profiles.saveRhythm(afterRhythmRound(this.progress, level, round.clean, this.picked === null && !this.again));
     this.ended = { xp, rose: this.risen(before) ?? [] };
     void profiles.logRound({ ...round.logged(), ms: Math.round(performance.now() - this.startedMs), xp });
     // the next round's level goes by these answers too
@@ -341,6 +353,44 @@ export class RhythmScene extends PixelScene {
     else this.redraw();
   }
 
+  /** How long the rhythms are, or their meter, from the next round on: at once where nothing of this one was answered; null: by the level. */
+  private setShape(change: { bars: RhythmBars | null } | { meter: RhythmMeter | null }): void {
+    const { bars, meter, ...rest } = this.progress, now = { bars: bars ?? null, meter: meter ?? null, ...change };
+    void contextOf(this).profiles.saveRhythm({ ...rest, ...(now.bars === null ? {} : { bars: now.bars }), ...(now.meter === null ? {} : { meter: now.meter }) });
+    if (this.phase === 'bar' && !this.round?.begun && !this.run?.transport.started) this.newRound(true);
+    else this.redraw();
+  }
+
+  /** How long the rhythms are and their meter: as the student chose, which stands lit, or the level's own way; the strip then tells the one on the screen. */
+  private shapeItems(level: number): ToolbarItem[] {
+    const { bars, meter } = this.progress, meters = metersAt(allBars(), level), chosen = meter !== undefined && meters.includes(meter) ? meter : null;
+    const asked = this.run?.question;
+    const grow = t('rhythm.byLevel'), length = t('rhythm.barsTip'), beats = t('rhythm.meterTip');
+    return [
+      {
+        label: displayText(length), icon: RHYTHM_ICONS.bars, value: String(bars ?? asked?.chart.bars.length ?? 1), active: bars !== undefined, tooltip: length, onClick: () => undefined, wheel: false,
+        menu: { items: () => [
+          { label: grow, icon: TOOL_ICONS.steps, active: bars === undefined, tooltip: grow, onPick: () => this.setShape({ bars: null }) },
+          ...RHYTHM_LENGTHS.map((n) => ({ label: String(n), active: n === bars, tooltip: length, onPick: () => this.setShape({ bars: n }) })),
+        ], cell: CELL, columns: 1 + RHYTHM_LENGTHS.length },
+      },
+      ...(meters.length < 2 ? [] : [{
+        label: displayText(beats), icon: TOOL_ICONS.meter, value: chosen ?? (asked ? meterName(asked.bar.meter) : ''), active: chosen !== null, tooltip: beats, onClick: () => undefined, wheel: false as const,
+        menu: { items: () => [
+          { label: grow, icon: TOOL_ICONS.steps, active: chosen === null, tooltip: grow, onPick: () => this.setShape({ meter: null }) },
+          ...meters.map((m) => ({ label: m, active: m === chosen, tooltip: beats, onPick: () => this.setShape({ meter: m }) })),
+        ], cell: { w: 28, h: 16 }, columns: 1 + meters.length },
+      }]),
+    ];
+  }
+
+  /** The lesson on what is new at the level, while it is new; back from it leads here. Never out of a round begun: a stray press would lose it. */
+  private lessonItems(level: number): ToolbarItem[] {
+    const id = lessonAt(VALUES_LADDER, level), tip = t('rhythm.lessonTip');
+    if (id === null || !LESSON_SOURCES.has(id) || !numbersStand(this.progress, level)) return [];
+    return [{ label: displayText(tip), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: tip, disabled: this.round?.begun === true && !this.round.over, onClick: () => startScene(this, 'lesson', { id, from: { scene: 'rhythm', picked: this.picked } }) }];
+  }
+
   protected override stripActions(): ToolbarItem[] {
     const { round, run, bpm } = this, { all } = this.levels(), tip = t('rhythm.levelTip'), tempo = t('sight.tempoTip'), level = round?.ask.level ?? all[0]!;
     const pick = (next: number) => {
@@ -355,6 +405,8 @@ export class RhythmScene extends PixelScene {
         menu: { items: () => all.map((l, i) => ({ label: String(i + 1), active: l === level, tooltip: tip, onPick: () => pick(l) })), cell: CELL, columns: Math.ceil(all.length / 2) },
       },
       { label: displayText(tempo), icon: TOOL_ICONS.speed, value: String(bpm), tooltip: tempo, onClick: () => undefined, wheel: false, menu: { items: () => RHYTHM_TEMPI.map((n) => ({ label: String(n), active: n === bpm, tooltip: tempo, onPick: () => this.setBpm(n) })), cell: { w: 20, h: 16 }, columns: 4 } },
+      ...this.shapeItems(level),
+      ...this.lessonItems(level),
       // a bar not answered yet may be counted, and heard, again
       { label: displayText(t('rhythm.againTip')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('rhythm.againTip'), disabled: this.phase !== 'bar' || run?.touched === true, onClick: () => { if (this.run?.touched === false) this.sameBar(); } },
       { label: displayText(t('rhythm.newTip')), icon: ICONS.dice, iconOnly: true, tooltip: t('rhythm.newTip'), main: true, onClick: () => { if (this.round) this.newRound(); } },
