@@ -31,7 +31,7 @@ import { VirtualEz220 } from '../io/mock/VirtualEz220';
 import { chooseSaveStore } from '../io/storage/chooseSaveStore';
 import { openIndexedDbStore } from '../io/storage/IndexedDbStore';
 import { LocalStorageStore } from '../io/storage/LocalStorageStore';
-import { proposedOffset, type DelayRun } from '../core/timing/delays';
+import { deriveDelays, latestRuns, proposedOffset, type DelayRun } from '../core/timing/delays';
 import { createTimingStore } from '../io/debug/timingStore';
 import { sweepParameters } from './sweep';
 
@@ -238,6 +238,11 @@ function contextOf(tunable: Tunable): string[] {
   if (tunable.measured === 'delay') {
     const proposed = proposedOffset(delayRuns);
     lines.unshift(proposed ? `timing lab proposes ${num(proposed.ms)} ms (${proposed.from})` : 'timing lab: no result on this computer');
+  }
+  if (tunable.measured === 'keyboardDelay') {
+    const { keyboardOut, keyIn } = latestRuns(delayRuns);
+    const { midiRoundTripMs } = deriveDelays({ ...(keyboardOut ? { keyboardOut: keyboardOut.valueMs } : {}), ...(keyIn ? { keyIn: keyIn.valueMs } : {}) });
+    lines.unshift(midiRoundTripMs === null ? 'timing lab: no result on this computer' : `timing lab proposes ${num(midiRoundTripMs)} ms (MIDI there and back)`);
   }
   if (tunable.measured === 'notesSpread') {
     // each player's own evenness in Notes, which the Pulse bands are set against (ft_1_64)

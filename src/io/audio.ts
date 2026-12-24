@@ -67,9 +67,11 @@ export interface MetronomeSound {
    * `beatQuarters` is one click's length in quarters when it is not a quarter (1.5 in 6/8, 2 in 2/2, d332); `bpm` stays quarter beats.
    * With `takeOverAtMs` a click already running (one without `beats`) goes on up to that song time and this one follows it, no
    * beat lost or clicked twice (a section's next lap, core_03.AC4); without it the old click stops at once.
+   * `onComputer` keeps this click on the computer's speakers even where the keyboard would sound it (ft_0_07.AC7): for a click
+   * before or under music that plays from there, so the two are heard together.
    * `firstBeat` numbers the first click when it joins a bar part-way (default 0, the bar's first beat, which is accented).
    */
-  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[]; takeOverAtMs?: number }): void;
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number }[]; takeOverAtMs?: number; onComputer?: boolean }): void;
   stop(): void;
   /** Change tempo (quarter beats a minute, the click keeps its `beatQuarters`); it applies from the next beat. */
   setBpm(bpm: number): void;
@@ -91,6 +93,8 @@ export interface MusicSound {
   play(place: (() => PlaceNow) | null): void;
   /** Who is in the scene, each adding a voice to the music (ft_1_41.AC6); null while somebody talks there. */
   setPresent(present: () => readonly string[] | null): void;
+  /** Who of them is heard at this moment, if any. */
+  readonly playingNow: string | null;
   /** The id of the tune of its own a character was heard playing just now (ft_1_82.AC13), or null. */
   tuneOf(character: string): string | null;
   /** The overall loudness, 0 to 1, reached over `seconds` (a short ramp by default). */
