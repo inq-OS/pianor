@@ -5,6 +5,7 @@
  */
 import type { AbilityGrade, Tunable } from '../core/autoplay';
 import type { NoteEvent } from '../core/judge/types';
+import type { PianoSetup } from '../core/piano/pianoSetup';
 
 export type Unsubscribe = () => void;
 
@@ -67,6 +68,35 @@ export interface AutoPlayControl {
   /** Set some of the playing player's numbers by hand; nothing while off. */
   tune(changes: Partial<Record<Tunable, number>>): void;
   onChange(listener: (grade: AbilityGrade | null) => void): Unsubscribe;
+}
+
+/** The MIDI piano attached now, as the setup screen sees it (ft_1_89). */
+export interface AttachedPiano {
+  /** What it is remembered by. */
+  readonly key: string;
+  readonly name: string;
+  readonly manufacturer: string;
+  /** False when the computer cannot send to it: no lights, no sound. */
+  readonly canSend: boolean;
+  /** The channel (0-based) known by its name to light its keys, so the game's notes are never tried there; null: none known. */
+  readonly lightChannel: number | null;
+  /** The game does not know it and nobody answered "not now" since the game started: the main menu offers the setup. */
+  readonly offer: boolean;
+}
+
+/** Sets the attached piano up (ft_1_89): raw messages to it while its player answers, and what was found kept per piano. */
+export interface PianoSetupDesk {
+  attached(): AttachedPiano | null;
+  /** The attached piano's lowest and highest key: as set up, or known by its name; null when nobody told the game. */
+  keys(): { readonly low: number; readonly high: number } | null;
+  /** Sends a raw MIDI message, at a DOM time (`performance.now()`) or at once. */
+  send(data: number[], atMs?: number): void;
+  /** Keeps what was found and plays by it at once. */
+  save(key: string, setup: PianoSetup): Promise<void>;
+  /** Not now: the main menu stops offering this piano until the game starts again. */
+  notNow(key: string): void;
+  /** The attached piano came, went or changed. */
+  onChange(listener: () => void): Unsubscribe;
 }
 
 /** The `source` of the events the microphone listener hears from an acoustic piano (ft_Y_25); the monitor never sounds them. */

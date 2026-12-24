@@ -16,7 +16,7 @@ import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
 import type { KeyWatch } from '../io/KeyGate';
-import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput } from '../io/keyboard';
+import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput, PianoSetupDesk } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
 import type { OwnSongs } from './OwnSongs';
 import type { PieceCatalogue } from './pieceCatalogue';
@@ -160,6 +160,8 @@ export interface GameContext {
   connectedLights?: () => boolean | undefined;
   /** The lowest and highest key of the piano being played, for getting about with them (ft_1_90); null when nobody told the game. */
   pianoEnds?: () => EndKeys | null;
+  /** The attached MIDI piano's setup (ft_1_89). Absent on a dev page. */
+  pianos?: PianoSetupDesk;
   /** Text files to and from the player's device (piece files in the editor). */
   files: TextFiles;
   /** False when the browser blocks storage, so progress is lost when the page closes. */

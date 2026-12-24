@@ -1,7 +1,8 @@
 /**
  * What Kiur remembers of today, per player, while the game is open (ft_1_27.AC3): whether the room was visited yet
  * since the game opened, the visits today, whether Kiur reminded today and whom he told of. AX-3 provisional: kept in memory only, not
- * saved, so a game opened again the same day reminds once more (the harder option, AX-1).
+ * saved, so a game opened again the same day reminds once more (the harder option, AX-1). Only his coming to ask due cards
+ * is kept in the browser (as `markTip`'s tips are): he comes at most once a day to the room and once to a scene, however often the game is started.
  */
 import type { CharacterId, DayString } from '../../core/contracts';
 
@@ -11,8 +12,6 @@ interface KiurDay {
   reminded: boolean;
   /** The scene Kiur last told of today, by character (ft_1_25.AC5, AC8). */
   told?: Readonly<Record<CharacterId, string>>;
-  /** Kiur asked due cards in a scene today (ft_1_46 rule 1: at most once). */
-  askedInScene?: boolean;
 }
 
 const days = new Map<string, KiurDay>();
@@ -42,20 +41,37 @@ export function toldOfOn(player: string, day: DayString, tellsOf: { readonly id:
   days.set(player, { ...today, told: { ...today.told, [tellsOf.id]: tellsOf.scene } });
 }
 
-/** Whether Kiur asked due cards in a scene today (ft_1_46 rule 1). */
-export function askedInSceneToday(player: string, day: DayString): boolean {
-  const known = days.get(player);
-  return known?.day === day && known.askedInScene === true;
+/** Where Kiur comes with due cards (ft_1_46 rule 1): each place at most once a day. */
+export type AskPlace = 'room' | 'scene';
+
+/** The days he came, by player and place, for a browser that keeps nothing. */
+const asked = new Map<string, DayString>();
+const askedKey = (player: string, place: AskPlace): string => `pianor.kiurAsked.${place}.${player}`;
+
+/** Whether Kiur already came to `place` with due cards on `day`. */
+export function askedToday(player: string, place: AskPlace, day: DayString): boolean {
+  const key = askedKey(player, place);
+  if (asked.get(key) === day) return true;
+  try {
+    return window.localStorage.getItem(key) === day;
+  } catch {
+    return false;
+  }
 }
 
-/** Kiur asked due cards in a scene on `day`: not again that day. */
-export function askedInSceneOn(player: string, day: DayString): void {
-  const known = days.get(player);
-  const today = known?.day === day ? known : { day, visits: 0, reminded: false };
-  days.set(player, { ...today, askedInScene: true });
+/** Kiur came to `place` with due cards on `day`: not again that day, answered or sent off. */
+export function askedOn(player: string, place: AskPlace, day: DayString): void {
+  const key = askedKey(player, place);
+  asked.set(key, day);
+  try {
+    window.localStorage.setItem(key, day);
+  } catch {
+    // nothing can be kept: he is remembered while the game is open
+  }
 }
 
-/** Forgets every player's day (for the tests). */
+/** Forgets every player's day (for the tests), but not what the browser keeps. */
 export function forgetKiurDays(): void {
   days.clear();
+  asked.clear();
 }

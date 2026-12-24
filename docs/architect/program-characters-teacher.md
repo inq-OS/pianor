@@ -209,12 +209,14 @@ type Condition =
   | { readonly hasItem: ItemId } | { readonly met: CharacterId }
   | { readonly taught: PieceId }
   | { readonly knowledge: boolean }               // the per-player knowledge switch (d132)
+  | { readonly tuneMissed: boolean } | { readonly tunePlayed: 'whole' | 'slips' }  // the character asks for its tune again, and hears it (ft_1_22.AC17)
   | { readonly all: readonly Condition[] } | { readonly any: readonly Condition[] };
 
 type Effect =
   | { readonly setFlag: string } | { readonly clearFlag: string }
   | { readonly give: ItemId } | { readonly take: ItemId }
   | { readonly teach: PieceId }                   // starts a teaching exchange (A.10)
+  | { readonly playTune: true }                   // the tune it taught, played whole from the staff (ft_1_22.AC17)
   | { readonly tug: 1 | 2 | 3 }                   // starts the tug at that level (the show, d135)
   | { readonly checkup: PieceId }                 // the teacher's check-up (ft_1_27)
   | { readonly topic: string }                    // opens a knowledge topic

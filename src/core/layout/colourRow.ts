@@ -10,6 +10,8 @@ export const ROW_LAYOUT = {
   /** A dot's width over its cell's, and its height at most over the area's. */
   dotOfCell: 0.72,
   dotOfHeight: 0.32,
+  /** The same in a song with two notes at once, whose second bubble hangs under the first (rule 19). */
+  pairOfHeight: 0.22,
 } as const;
 
 export interface RowDotPlace {
@@ -17,6 +19,10 @@ export interface RowDotPlace {
   readonly y: number;
   /** Where the note's stripe ends (rule 16); absent with the stripes off, and for the song's shortest note. */
   readonly end?: number;
+  /** The second bubble of a pair (rule 19): how high its middle is. */
+  readonly under?: number;
+  /** The radius of the bubbles here where they are smaller than the page's: a pair a third apart touches and never covers. */
+  readonly r?: number;
 }
 
 export interface ColourRowLayout {
@@ -26,7 +32,7 @@ export interface ColourRowLayout {
   readonly count: number;
   /** Places of the page's dots, `first` onwards. */
   readonly dots: readonly RowDotPlace[];
-  /** The line the dots sit on, and where the ticks go under them. */
+  /** The line the dots sit on, and where the ticks go under them (under a pair, one bubble lower). */
   readonly lineY: number;
   readonly markY: number;
   readonly left: number;
@@ -71,19 +77,19 @@ export function onLine({ cells, least }: NoteCells, stripes: boolean, left: numb
   return cells.map(({ from, to }) => ({ x: left + from * width + half, ...(stripes && (to - from) > least * 1.01 ? { end: left + to * width - half + r } : {}) }));
 }
 
-/** The page of `dots` that holds `focus` (the awaited dot, or the last one when every dot is played), laid out in `area`; with `stripes` spaced in time, a stripe to each note. */
-export function colourRowLayout(dots: number, focus: number, area: { x: number; y: number; width: number; height: number }, stripes?: Stripes): ColourRowLayout {
+/** The page of `dots` that holds `focus` (the awaited dot, or the last one when every dot is played), laid out in `area`; with `stripes` spaced in time, a stripe to each note; `pairs`: which dots have a second note under them, in a song that has any. */
+export function colourRowLayout(dots: number, focus: number, area: { x: number; y: number; width: number; height: number }, stripes?: Stripes, pairs?: readonly boolean[]): ColourRowLayout {
   const per = ROW_LAYOUT.perPage;
   const { first, count, shown } = rowPage(dots, focus);
   const cell = area.width / Math.min(per, Math.max(1, dots));
   const width = stripes ? area.width : cell * shown;
   const places = noteCells(count, shown, stripes?.beats.slice(first, first + count), stripes?.least);
-  const radius = Math.max(4, Math.min((places.least * width * ROW_LAYOUT.dotOfCell) / 2, (area.height * ROW_LAYOUT.dotOfHeight) / 2));
+  const radius = Math.max(4, Math.min((places.least * width * ROW_LAYOUT.dotOfCell) / 2, (area.height * (pairs ? ROW_LAYOUT.pairOfHeight : ROW_LAYOUT.dotOfHeight)) / 2));
   const left = area.x + (area.width - width) / 2;
   const lineY = area.y + area.height * 0.42;
   return {
     radius, first, count, lineY, markY: lineY + radius * 1.45, left: left + cell * 0.2, right: left + width - cell * 0.2,
-    dots: onLine(places, stripes !== undefined, left, width, radius).map((place) => ({ ...place, y: lineY })),
+    dots: onLine(places, stripes !== undefined, left, width, radius).map((place, i) => ({ ...place, y: lineY, ...(pairs?.[first + i] ? { under: lineY + 2 * radius } : {}) })),
   };
 }
 

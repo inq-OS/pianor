@@ -5,6 +5,7 @@
  *
  * What is verified on hardware is in `docs/hardware-notes.md`; the rest of each profile is an assumption marked below.
  */
+import { plainPortName } from '../../core/piano/pianoSetup';
 import type { KeyboardModel } from '../../core/velocity/velocity';
 
 /** A voice picked by bank select and program change (program sent 0-based). */
@@ -32,6 +33,8 @@ export interface BandVoice {
 export interface KeyboardProfile {
   /** The model; its softest and hardest press are in `KEYBOARD_VELOCITY` (core_23). */
   readonly id: KeyboardModel;
+  /** True when the game knows this piano, by its name or because a player set it up (ft_1_89); false: everything here is a safe guess. */
+  readonly known: boolean;
   /** True when a note the computer sends on the light channel may light a key, which would give the answer away (AX-0). */
   readonly lightsKeys: boolean;
   /** How the game lights a key on this keyboard, or null where it never does. */
@@ -56,7 +59,7 @@ export interface KeyboardProfile {
  * the manual's Acoustic Bass (bank 0/0, program 33), the lead General MIDI's nylon guitar (program 25), not heard yet.
  */
 export const EZ220_PROFILE: KeyboardProfile = {
-  id: 'ez-220', lightsKeys: true, light: { channel: 0, velocity: 1 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 }, drumChannel: 9, autoSound: true,
+  id: 'ez-220', known: true, lightsKeys: true, light: { channel: 0, velocity: 1 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 }, drumChannel: 9, autoSound: true,
   band: {
     piano: { channel: 2, voice: { msb: 0, lsb: 112, program: 0 } },
     bass: { channel: 3, voice: { msb: 0, lsb: 0, program: 32 } },
@@ -69,10 +72,10 @@ export const EZ220_PROFILE: KeyboardProfile = {
  * Yamaha's other digital pianos ("Digital Piano") or carries the model; channel 0 plays the panel's voice. No voice is sent,
  * because its bank numbers are not checked against its MIDI reference: whatever voice is set on the panel plays.
  */
-export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', lightsKeys: false, light: null, soundChannel: 0, voice: null, drumChannel: null, autoSound: false, band: null };
+export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', known: true, lightsKeys: false, light: null, soundChannel: 0, voice: null, drumChannel: null, autoSound: false, band: null };
 
 /** Any other keyboard: lights are never assumed (ft_Y_06 rule 8), so none; its notes go on channel 1 (0-based) all the same, and no voice is sent, since its bank numbers are unknown. */
-export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: false, light: null, soundChannel: 1, voice: null, drumChannel: null, autoSound: false, band: null };
+export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', known: false, lightsKeys: false, light: null, soundChannel: 1, voice: null, drumChannel: null, autoSound: false, band: null };
 
 const BY_NAME: readonly [RegExp, KeyboardProfile][] = [
   [/EZ-?220|^Digital Keyboard/i, EZ220_PROFILE],
@@ -81,9 +84,9 @@ const BY_NAME: readonly [RegExp, KeyboardProfile][] = [
 
 /** The profile of the keyboard whose port has this name; `UNKNOWN_PROFILE` for any other or no name. */
 export function profileOfPort(name: string | null | undefined): KeyboardProfile {
-  const port = name ?? '';
+  const port = plainPortName(name ?? '');
   return BY_NAME.find(([pattern]) => pattern.test(port))?.[1] ?? UNKNOWN_PROFILE;
 }
 
 /** Ports the automatic choice prefers over others: a keyboard Pianor knows. */
-export const KNOWN_KEYBOARD_NAME = /EZ-?220|YDP-?166|^Digital (Keyboard|Piano)|Yamaha/i;
+export const KNOWN_KEYBOARD_NAME = /EZ-?220|YDP-?166|^(\d+- ?)?Digital (Keyboard|Piano)|Yamaha/i;

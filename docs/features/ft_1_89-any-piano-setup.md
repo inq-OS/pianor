@@ -1,0 +1,68 @@
+---
+id: "ft_1_89"
+title: "Set up any piano"
+scope: "A piano the game does not know is offered a short setup on the main menu: play its two end keys, play the key that is lit, say whether the piano itself plays and clicks; what was found is kept for that piano and the game plays by it, instead of by what it assumes about the EZ-220. Later: a tap test for the delay, a piano without MIDI through the microphone, pieces that fit a short keyboard, transpose noticed in play"
+effort: "medium"
+status: "slice 1 built: the setup of a MIDI piano (keys, transpose, lights, sound, click), kept per piano and used by the lights, the game's notes and the click; tested with simulated pianos only"
+completeness: 40
+depends_on: ["ft_0_06", "ft_0_07", "ft_Y_06"]
+---
+# ft_1_89: Set up any piano
+
+Slice 1 built. Index: [FEATURES.md](FEATURES.md). The game was made at one keyboard, the EZ-220. Any class-compliant USB-MIDI piano already plays it (ft_0_06.AC5), but its lights, sound and drums stayed unused, because nothing may be assumed of a piano nobody checked. The setup lets its player check them: a piano that is its own speaker and lights its own keys keeps the student's eyes and ears at the instrument (AX-0).
+
+## Rules
+
+1. **Never in the way.** A piano plays the game at once, by safe guesses. The setup is offered on the main menu only (a line with Set it up and Not now), never over a screen in play, and Not now holds until the game starts again, so a child's stray click does not hide it for good. A piano the game knows by its name (the EZ-220, the YDP-166) is not offered it. The piano on the admin page's strip opens it for any piano at any time, and what is set up there wins over what the game knows by name, because another model may carry the same port name (all Casios do).
+2. **The piano answers where it can** (`src/core/piano/setupWalk.ts`), one question a page:
+   - **Its two end keys**, lowest then highest. They give the size, and show a transpose or octave button left on (a 61-key keyboard starts at C2, an 88-key one at A0): the page says by how much and asks for it to be set to 0, since right notes would read as wrong. A size nobody makes means an end key was missed, and is asked again; both may be kept as they are.
+   - **Its lights:** first whether the keys can light at all. If so, the game sends a note on 15 channels at once, each on a white key of its own, and the player plays the key that lights: that key names the channel. A second lit key must be played too, so a guess is not believed. Velocity 1 first (silent on the EZ-220), then once more at 30, said on the page.
+   - **Its sound:** four notes, on the likeliest channel first (Roland's digital pianos play the voice chosen on the panel on channel 3 counted from 0, others on 0), never on the channel that lights keys, found or known by the piano's name. The answers wait until all four have sounded. No on every try: the computer plays.
+   - **Its click:** four drum hits on channel 9. A piano without drums plays low piano notes there, so the question asks for a drum.
+3. **A piano that sends our notes back** (an echo, which would read as the student's keys) is noticed by itself when three of one question's notes return within `ECHO_RULES.withinMs`: the setup ends there, and the game sends that piano nothing.
+4. **The arrow goes one question back**, and out from the first. A pulled cable keeps the answers: the same piano goes on at the question it was at.
+5. **What was found is shown before it is saved** (d286), then used at once: the key lights (ft_Y_06), the game's notes and the click (ft_0_07.AC6, AC7). Kept on this computer under the maker and port name (`pianor-admin/pianos`, schema version 1), outside every player's save.
+6. **Not asked, because nothing uses it yet:** the pedal, aftertouch, how hard the keys can be pressed (a player's touch is measured on the System config page, core_23), the piano's own metronome (few let a computer start it; the game's click goes to the piano's drums instead).
+
+`AX-3 provisional:` the setup needs no password from the main menu, since it can only change how this piano is used; the louder light velocity, the wait before the notes, the echo's window, the least distance between the end keys.
+
+## The five pianos to be ready for
+
+No maker or shop publishes how many of each model are sold. This is our own pick, from Amazon's bestseller pages as a search showed them, shops' and buyers' guides and the makers' documents, read as search extracts, not opened: **low** certainty for the order, fair for the names. Market reports put Yamaha, Casio and Roland on top, with shares that contradict each other. None was tried by us.
+
+| Piano | Why it is here | What it has that the EZ-220 has not | Covered |
+|---|---|---|---|
+| Yamaha P-45, P-145 | first in digital pianos on Amazon's page; most guides' first choice | 88 keys; the P-145BT cannot switch Local Control off; no lights | yes; whether it has drums is not known, the click question finds out |
+| Roland FP-10, FP-30X | the other usual first choice | the panel's voice sounds only on channel 3 (from 0), General MIDI on the rest; Bluetooth MIDI; a pedal read in steps (half pedal) | sound yes; Bluetooth slice 5; half pedal when the game uses a pedal |
+| Casio CT-S and LK (LK-S250) | Casio leads portable keyboards in one report; the LK lights its keys | lights from the computer on two channels, one a hand, that its menu sets (3 and 2 from 0 by one hobby page); every Casio has the same port name | yes, one light channel; two hands' colours are an idea |
+| Akai MPK mini | called the bestselling small controller | 25 keys with octave buttons; drum pads that may send notes; no sound of its own | size and silence yes; a piece that does not fit slice 3; pads on channel 9 are ignored already |
+| Alesis Recital, RockJam 61 | Amazon bestseller marks among cheap beginners' pianos | some RockJam models have no MIDI at all | with MIDI yes; without it slice 4 |
+
+## Slices
+
+| Slice | What | Effort |
+|---|---|---|
+| 1 | **Built.** The setup of a MIDI piano, its record, the offer on the main menu, the admin page's button | medium |
+| 2 | The tap test: a grown-up plays along with a click, the delay found is shown and kept for this piano instead of one number for the computer; refused when the taps are uneven | simple |
+| 3 | A short keyboard: pieces and trainers' notes outside its keys are marked, and the trainers stay inside | medium |
+| 4 | A piano without MIDI: the setup turns the microphone on (ft_Y_25), asks for one key and says whether it was heard | simple |
+| 5 | Transpose noticed while playing: every note wrong by the same step shows a symbol; Bluetooth pianos: what to do when Chrome does not list one | simple |
+
+## TODO
+
+- TODO(R2): slice 2, the tap test. The runs on the EZ-220 differed by up to 52 ms between sessions (`docs/hardware-notes.md`), so it is asked of a grown-up, may be skipped, and never sets a value nobody saw.
+- TODO(R3): slice 3, pieces and trainers on a keyboard shorter than C2 to C7.
+- TODO(R3): slice 4, the setup of a piano without MIDI.
+- TODO(R3): slice 5, transpose noticed in play, and Bluetooth.
+- NEEDS-HUMAN: the setup on the real EZ-220 from the admin page: it should find lights on channel 0, sound on channel 1 and the drums; and on any other piano at hand.
+- IDEA: two light channels on a Casio, one a hand.
+
+## Acceptance criteria
+
+- **ft_1_89.AC1** An unknown MIDI piano is set up from the main menu in one walk, answered on its own keys, whatever it has: lights or none, sound or none, an output or none.
+- **ft_1_89.AC2** The two end keys give the size; a transpose or octave shift, an impossible size and a highest key under the lowest are each caught.
+- **ft_1_89.AC3** The light channel is found from the key the player sees lit, whichever it is, confirmed by a second key, and the game's own notes never go to it.
+- **ft_1_89.AC4** A piano that sends our notes back is found out and gets nothing sent; one that gave no sound gets no notes by itself.
+- **ft_1_89.AC5** What was found is kept for that piano on this computer and used at once and after a restart; a broken record reads as empty.
+- **ft_1_89.AC6** An EZ-220 plays as before with no setup and no offer; "not now" is remembered until the next start; the admin page opens the setup for any piano.
+- **ft_1_89.AC7** [human] On a real piano that is not an EZ-220, the setup finds what the piano has, and the game then plays, lights and clicks on it.

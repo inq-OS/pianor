@@ -411,6 +411,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     this.drawKind(step.x, COUNT_Y);
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
+    this.takeTop(x, row.width);
     // a bar is worth less than a point: what it paid shows when a whole one moved on
     if (this.ended && this.ended.xp > 0) {
       const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];

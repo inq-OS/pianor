@@ -3,7 +3,7 @@
 // the keys, a miss keeps its rating and is copied once, and Esc sends him off with the unanswered cards still due.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { becomePowerUser, clickButton, expectNoErrors, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 type Now = { item: { shown: number[]; answer: number[] }; played: number; phase: 'ask' | 'copy' } | null;
 const now = (page: Page) => page.evaluate(() => {
@@ -105,6 +105,45 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     // the room stays the room on the next visit of the day
     await page.waitForTimeout(1500);
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks'))).toBe(false);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_46.AC1 sent off with his cards unanswered, he does not come again that day when the game is started again', async ({ page }) => {
+    const errors = await openRoomWithDueCards(page);
+    await waitForScene(page, 'kiurAsks');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    await page.reload();
+    await page.waitForFunction(() => window.__game?.scene.getScenes(true).some((s) => s.scene.key === 'profiles'));
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks'))).toBe(false);
+    // the cards were not answered: they wait on the player's card
+    expect((await cards(page)).map((c) => c.fsrs.reps)).toEqual([0, 0]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_57.AC4 a power user sees what Kiur asks: the auto-player\'s hand stands beside the mark, never on it', async ({ page }) => {
+    const errors = await openRoomWithDueCards(page);
+    await waitForScene(page, 'kiurAsks');
+    await becomePowerUser(page);
+    const boxes = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('kiurAsks') as unknown as {
+        redraw(): void; topTaken: { x: number; width: number }[];
+        buttons: { options: { label: string; x: number; width?: number } }[]; px: { width: number };
+      };
+      scene.redraw();
+      const hand = scene.buttons.find((b) => b.options.label === 'Let the game play');
+      // the mark's line is the first thing drawn across the centre
+      const mark = scene.topTaken.find((s) => s.x < scene.px.width / 2 && s.x + s.width > scene.px.width / 2);
+      return hand && mark ? { hand: hand.options.x, mark } : null;
+    });
+    const seen = (await boxes())!;
+    await shot(page, 'power-user');
+    expect(seen).not.toBeNull();
+    // the hand is 20 art pixels wide or a little more; its near edge is right of the mark's end
+    expect(seen.hand - 10).toBeGreaterThanOrEqual(seen.mark.x + seen.mark.width);
     expectNoErrors(errors);
   });
 
