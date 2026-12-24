@@ -1,0 +1,354 @@
+X:1
+T:The Water Is Wide
+R:water-is-wide
+S:traditional, collected by Cecil Sharp (died 1924); published 1906; an open score file from the PDMX dataset (QmNrJgW7f23Kc8GQ56yz11fz3bz7M6pXytbr3jY8y78pxN)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=80
+K:D
+V:RH clef=treble
+V:RH
+A,2 D D E2 | F8- | F2 E E D2 B,2 | A,8- |
+A,2 A,2 D D C2 | D8- | D2 D E F2 G F | E8- |
+E2 E2 F2 G2 | A8- | A2 G F E2 D2 | F8- |
+F2 E2 D2 B,2 | A,8- | A,2 A,2 B,2 D2 | D8- |
+D2 |]
+
+X:2
+T:Londonderry Air
+R:londonderry-air
+S:traditional, collected by Jane Ross (died 1879), arranged by George Petrie (died 1866); published 1855; an open score file from the PDMX dataset (Qma9xkQp11BkiQSWfPXmM4k6KAD2w1NuNCzVkQy55Vs7DQ)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=66
+K:Eb
+V:RH clef=treble
+V:RH
+D E F | G3 F G c B G | F E C2 z E G A | B3 c B G E G |
+F4 z D E F | G3 F G c B G | F E C =B, C D E F | G3 A G F E F |
+E4 z B c d | e3 d d c B G | B G E2 z B c d | e3 d d c B G |
+F4 z B B B | g3 f f e c e | B G E2 z D E F | G c B G F E C D |
+E4- E |]
+
+X:3
+T:Loch Lomond
+R:loch-lomond
+S:traditional, arranged by Finlay Dun (died 1853) and John Thomson (died 1841); published 1841; an open score file from the PDMX dataset (QmQuZjSETz1DXFsRJjJFtkP2ZjAvRwr7WAkYRnJFfNBxTA)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=84
+K:G
+V:RH clef=treble
+V:RH
+D2 | G2 G A B2 A G | A2 A G E2 D D | G2 G2 G2 B d |
+e4 d2 d2 | e2 e d B2 B d | c B A G E2 D E | G G B d e2 d B |
+A4 G2 D2 | G2 G3/2 A/2 B2 B A | G2 G3/2 E/2 D2 D D | G2 G G G2 B d |
+e4 d2 d2 | e2 e d B2 B d | c B A G E2 D E | G G B d e2 d B |
+A4 G2 |]
+
+X:4
+T:The Skye Boat Song
+R:skye-boat-song
+S:traditional, set down by Anne MacLeod (died 1921), arranged by Malcolm Lawson (died 1918) for Harold Boulton (died 1935); published 1884; an open score file from the PDMX dataset (QmcJ9So4BxsqxGNgWwhnGrnaXpWeRHMPtgDGgUyifuhGAk)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=104
+K:G
+V:RH clef=treble
+V:RH
+|: D3 E D2 | G4 G2 | A3 B A2 | d6 |
+B3 A B2 | E4 E2 | D6- | D6 :|
+B3 G B2 | B6 | A3 E A2 | A6 |
+G3 E G2 | G4 G2 | E6- | E6 |
+B3 G B2 | B6 | A3 E A2 | A6 |
+G3 E G2 | G4 G2 | E6 | D6 |
+D3 E D2 | G4 G2 | A3 B A2 | d6 |
+B3 A B2 | E4 E2 | D6- | D6 |]
+
+X:5
+T:The Parting Glass
+R:parting-glass
+S:traditional, collected by Patrick Weston Joyce (died 1914); published 1909; an open score file from the PDMX dataset (QmbZgcKKHcXHDpDZUzyxtYDfWyrXAaa2PzxkTCveomvFeK)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=80
+K:Em
+V:RH clef=treble
+V:RH
+(B A) | G2 E2 E2 (D E) | G2 G2 A2 (G A) | B2 B2 (B A) (G A) |
+B2 D2 D2 (B A) | G2 E2 E2 (D E) | G2 G2 A2 (G A) | B2 e2 (d B) (A B) |
+G2 E2 E2 B2 | (d B) (d e) d2 B2 | (d B) (d e) d3 B | c2 B2 (B A) (G A) |
+B2 D2 D2 (B A) | G2 E2 E2 (D E) | G2 G2 A2 (G A) | B2 e2 (d B) (A B) |
+G2 E2 E2 |]
+
+X:6
+T:A Red, Red Rose
+R:red-red-rose
+S:traditional, arranged by Robert Archibald Smith (died 1829); published 1821; an open score file from the PDMX dataset (Qmcmq5DHLacX5VqKEqtDbphmaBe6mEFZkm9thxrjN7cGpE)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=72
+K:D
+V:RH clef=treble
+V:RH
+|: A2 | D3 D E2 F2 | d3 c B2 A2 | B3 A B2 d2 |
+e4 d2 e f | D3 D E2 F2 | d3 c B2 A2 | B3 A B2 c2 |
+d6 A2 | d2 f2 e2 d2 | B d3 A2 F2 | A2 A2 g2 f2 |
+e4 a3 g | f2 a2 f2 d2 | B3 d A2 F2 | A3 A B2 c2 |
+d6 :|]
+
+X:7
+T:Annie Laurie
+R:annie-laurie
+S:Lady John Scott (died 1900); published 1838; an open score file from the PDMX dataset (Qmc9bAY4957dcTzLJSfEnQk9GCX1K3ksveCBFpLfNEXNmU)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=92
+K:C
+V:RH clef=treble
+V:RH
+(E D) | C3 C c3 B | B2 A4 A2 | G3 E E2 (D C) |
+(E2 D4) E D | C3 C c3 B | B2 A4 A2 | G3 E E2 D2 |
+C6 G2 | c3 c d2 d2 | e6 G2 | c3 c d2 d2 |
+e4 e3 d | c3 B A2 (c A) | G2 E2 (E3 D) | (C c2) E E3 D |
+C6 |]
+
+X:8
+T:Hard Times Come Again No More
+R:hard-times
+S:Stephen Foster (died 1864); published 1854; an open score file from the PDMX dataset (QmPrD3rXN8kBY8rW2fo5jhdbpeou4JerCWECag3WforXYB)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=78
+K:D
+V:RH clef=treble
+V:RH
+D E | F2 F F F A2 F | E D D E F2 B2 | A2 F2 F D E3/2 E/2 |
+D6 D E | F2 F F F A2 F | E D D E F2 B2 | A2 F2 F D E3/2 E/2 | D6 F G | A3 A A2 ^G A | B4 A2 z2 |
+d2 A2 B2 A2 | F3/2 F/2 F D E2 D E | F2 F F F A2 F | E3/2 D/2 D E F2 B2 |
+A2 F2 F D E3/2 E/2 | D6 |]
+
+X:9
+T:Beautiful Dreamer
+R:beautiful-dreamer
+S:Stephen Foster (died 1864); published 1864; its held notes and the line the file leaves out put back; an open score file from the PDMX dataset (QmVdu61ncXj971zpET4xX9EvT314gc1uQgYWgppNb8dLZ3)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=100
+K:C
+V:RH clef=treble
+V:RH
+c2 B2 c2 | G6 | E6 | D2 ^C2 D2 | A6- | A6 |
+G2 B2 A2 | A2 G2 F2 | F2 E2 D2 | E6- | E6- | E4 z2 |
+c2 B2 c2 | G6 | E6 | D2 ^C2 D2 | A6- | A6 |
+G2 B2 A2 | A2 G2 F2 | F2 E2 D2 | C6- | C6- | C4 z2 |
+G2 F2 D2 | B,6 | A6 | A2 G2 E2 | C6- | C6 |
+c2 B2 c2 | A6 | d4 c2 | B2 c2 A2 | G6- | G6 |
+c2 B2 c2 | G6 | E6 | D2 ^C2 D2 | A6- | A6 |
+G2 B2 A2 | A2 G2 F2 | F2 E2 D2 | E6- | E6- | E4 z2 |
+A2 B2 c2 | c2 G2 E2 | F2 E2 D2 | C6- | C6- | C4 z2 |]
+
+X:10
+T:Aura Lee
+R:aura-lee
+S:George R. Poulton (died 1867); published 1861; an open score file from the PDMX dataset (QmZdP6gM3ewirPXTjqh4YejoSex5SDUswYvSCjEoxcUnqv)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=92
+K:C
+V:RH clef=treble
+V:RH
+G2 c2 B2 c2 | d2 A2 d4 | c2 B2 A2 B2 | c8 |
+G2 c2 B2 c2 | d2 A2 d4 | c2 B2 A2 B2 | c8 |
+e2 e2 e4 | e2 e2 e4 | e2 d2 c2 d2 | e8 |
+e2 e2 f2 e2 | d2 A2 d4 | c2 B2 A2 B2 | c8 |]
+
+X:11
+T:Sometimes I Feel Like a Motherless Child
+R:motherless-child
+S:a spiritual, collected by William E. Barton (died 1930), published 1899; arranged by Harry Burleigh (died 1949), published 1918; an open score file from the PDMX dataset (QmaSjRY8wYDW7bCnCBs8xPxvWGeaFtKPv8Tw21najzzuLB)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=60
+K:Dm
+V:RH clef=treble
+V:RH
+F A2 F A2 F G | (3A2 G2 F2 D4 | F G2 F G2 F G | (3A2 G2 F2 D4 |
+F A2 F A2 F G | (3A2 G2 F2 D3 D | F4 D A,2 D | E3 D F3 D |
+F4 D A,2 ^C | D8 | d3 c (3A F D- D D | F4 D A,2 D |
+E3 D F3 D | F4 D A,2 ^C | D8 |]
+
+X:12
+T:The Ash Grove
+R:ash-grove
+S:traditional, collected by Edward Jones (died 1824); published 1802; an open score file from the PDMX dataset (QmQDmELDVexkdMxF3vv8JYechXapfsNxcJ1GwPkUX9EArG)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=112
+K:G
+V:RH clef=treble
+V:RH
+D2 | G2 B2 d c | B2 G2 G2 | A B c B A G |
+F2 D2 D2 | G A B A G F | E2 C2 E2 | D2 G2 F2 |
+G4 B c | d2 B c d e | d2 c2 B2 |
+c2 A B c d | c2 B2 A2 | B2 G A B c | B2 A2 G2 |
+F2 d2 ^c2 | d4 D2 | G2 B2 d c | B2 G2 G2 |
+A B c B A G | F2 D2 D2 | G A B A G F | E2 C2 E2 |
+D2 G2 F2 | G4 |]
+
+X:13
+T:All Through the Night
+R:all-through-the-night
+S:traditional, collected by Edward Jones (died 1824); published 1784; an open score file from the PDMX dataset (Qmcz8tzyeytMygeXFMo9NMpGVVGatLnjzDmZzLZnA4QoGr)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=88
+K:G
+V:RH clef=treble
+V:RH
+|: G3 F E2 G2 | A3 G F2 D2 | E4 F3 G | G8 :|
+c2 B2 c2 d2 | e2 d2 c2 B2 | c2 B2 A2 G2 | B3 A G2 F2 |
+G3 F E2 G2 | A3 G F2 D2 | E4 F3 G | G8 |]
+
+X:14
+T:Suo Gân
+R:suo-gan
+S:traditional, words set down by Robert Bryan (died 1920); published about 1800; an open score file from the PDMX dataset (QmTRZKvWyRVgEGSjDN3AMULcRe1yyg3APhhypdRpqyHh4s)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=76
+K:D
+V:RH clef=treble
+V:RH
+D3 E F2 A2 | E3 D F2 E2 | D3 E F2 A2 | E2 F2 D4 |
+D3 E F2 A2 | E3 D F2 E2 | D3 E F2 A2 | E2 F2 D4 |
+F3 G A F3 | B3 G A F3 | F3 G A F3 | d3 B A4 |
+D3 E F2 A2 | E3 D F2 E2 | D3 E F2 A2 | E2 (G F) D4 |]
+
+X:15
+T:The Last Rose of Summer
+R:last-rose-of-summer
+S:traditional, collected by Edward Bunting (died 1843), arranged by John Stevenson (died 1833); published 1813; an open score file from the PDMX dataset (QmY9mJru5wCVXXGitXamoGTGMWma3FnGqX9CNVxcp4FC5q)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=92
+K:G
+V:RH clef=treble
+V:RH
+(G A) | (B4 g2) | (f4 e2) | d2 B4- |
+B2 G2 A2 | B2 d2 c2 | (B4 A2) | G6- |
+G2 (G2 A2) | B2 g2 f2 | a2 g2 e2 | d2 B4- |
+B2 G2 A2 | B2 d2 c2 | (B4 A2) | G6- |
+G4 d2 | (g4 f2) | (e4 d2) |
+d2 B4- | B2 d2 B2 | (g4 f2) | (e4 ^d2) |
+e6 | f6 | g2 f2 g2 | a2 g2 e2 |
+d2 B4- | B2 G2 A2 | B2 d2 c2 | (B4 A2) |
+G6- | G2 z2 |]
+
+X:16
+T:Believe Me, If All Those Endearing Young Charms
+R:endearing-young-charms
+S:traditional, arranged by John Stevenson (died 1833); published 1808; an open score file from the PDMX dataset (QmbaRjpvaKGZq8MNTyfPHoQa9uBQ9eXhDHn4hFYWXbm54D)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=100
+K:D
+V:RH clef=treble
+V:RH
+(F E) | D3 E D2 | (D2 F2 A2) | G2 (B2 d2) |
+d4 (c B) | A3 G F2 | (E2 D2 E2) | F6 |
+(F4 E2) | D3 E D2 | (D2 F2 A2) | G2 (B2 d2) |
+d4 (c B) | A2 d2 F2 | E3 D E2 | D6- |
+D4 A G | (F2 A2) d2 | d4 A A | (B2 G2) B2 |
+d4 (c B) | A3 G F2 | E2 D2 E2 | F6 |
+(F4 E2) | D3 E D2 | D2 F2 A2 | G2 (B2 d2) |
+d4 (c B) | A2 d2 F2 | E2 D2 E2 | D6- |
+D4 |]
+
+X:17
+T:Down by the Salley Gardens
+R:sally-gardens
+S:traditional, arranged by Herbert Hughes (died 1937); published 1909; an open score file from the PDMX dataset (QmcqzVG4xCxWfU3WmpXnJ62RfneFqw8ntqxdkGrM5qquiF)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=76
+K:D
+V:RH clef=treble
+V:RH
+D E | F2 E D E2 F A | B4 A2 d A | B2 A F E3 D |
+D4 z2 D E | F2 E D E2 F A | B4 A2 d A | B2 A F E3 D |
+D6 A2 | d2 c A B2 c d | c2 c B A2 F A | B2 A F A B d e |
+d6 D E | F2 E D E2 F A | B4 A2 d A | B2 A F E3 D |
+D4 z2 |]
+
+X:18
+T:Ye Banks and Braes
+R:banks-of-doon
+S:James Miller (death not known), in the collection of Niel Gow (died 1807); published 1788; an open score file from the PDMX dataset (QmNoNrVZsDNUX7vV2V2WuGWgns48twR7EsRuaE129a5jvq)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=92
+K:G
+V:RH clef=treble
+V:RH
+D2 | G4 G2 | A2 G2 A2 | B2 d2 B2 |
+A3 G A2 | B3 A G2 | G2 E2 D2 | D2 E2 G2 |
+A4 D2 | G4 G2 | A2 G2 A2 | B2 d2 B2 |
+A3 G A2 | B3 A G2 | G2 E2 D2 | D2 E2 G2 |
+G4 B2 | d4 e2 | d2 B2 G2 | d4 e2 |
+d2 B2 G2 | d2 B2 G2 | d2 B2 G2 | e2 d2 B2 |
+A4 D2 | G4 G2 | A2 G2 A2 | B2 d2 B2 |
+A3 G A2 | B3 A G2 | G2 E2 D2 | D2 E2 G2 |
+G4 |]
+
+X:19
+T:Auld Lang Syne
+R:auld-lang-syne
+S:traditional, published by George Thomson (died 1851); published 1799; an open score file from the PDMX dataset (QmYuDMSrEMSkCrxMiuvGZQvVg4yD5kwoSzKYpanNt78KFp)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=80
+K:F
+V:RH clef=treble
+V:RH
+C2 | F3 F F2 A2 | G3 F G2 A G | F3 F A2 c2 |
+d6 d2 | c3 A A2 F2 | G3 F G2 A G | F3 D D2 C2 |
+F6 d2 | c3 A A2 F2 | G3 F G2 d2 |
+c3 A A2 c2 | d6 d2 | c3 A A2 F2 | G3 F G2 A G |
+F3 D D2 C2 | F6 |]
+
+X:20
+T:Home, Sweet Home
+R:home-sweet-home
+S:Henry Bishop (died 1855); published 1823; an open score file from the PDMX dataset (QmVWh1FvaVT6CVMPy8TGZDUpjfPyzmaXqVm3y1j7nGtovM)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=80
+K:D
+V:RH clef=treble
+V:RH
+(d e) | (f3 g) (g2 a2) | a4 (f2 a2) |
+(g3 f g2) e2 | f4 z2 (d e) | (f3 g) (g2 a2) | a4 (f2 a2) |
+(g3 f g2) e2 | d6 a2 | (d'2 c'2) (b2 a2) | a4 (f2 a2) |
+(g3 f g2) e2 | f6 a2 | (d'2 c'2) (b2 a2) | a4 (f2 a2) |
+(g3 f g2) e2 | d6 |]

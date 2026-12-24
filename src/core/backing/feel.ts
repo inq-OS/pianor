@@ -7,6 +7,7 @@ import { midiToSpelling, pitchClass } from '../chart/pitch.ts';
 import { SWING_METERS } from '../chart/swing.ts';
 import { PPQ, buildBars, isCompound, pulseTicks, pulsesPerBar } from '../chart/time.ts';
 import { chordInKey, type KeyedChord } from './degree.ts';
+import { guitarShape, shapeKeys, type Shape } from './guitarShapes.ts';
 import { playedBars, type BackingTrack, type Feel } from './track.ts';
 
 export const BASS_TRACK = 'bass';
@@ -79,9 +80,11 @@ export function backingChart(track: BackingTrack): Chart {
   const swing = track.swing && canSwing(track);
   const flats = track.fifths < 0;
   let voicing: number[] = [];
+  let shape: Shape | null = null;
   let root = (BASS.low + BASS.high) / 2;
   const hits = chords.flatMap((span, i) => {
-    voicing = voice(span.chord, voicing);
+    if (track.sound === 'guitar') voicing = shapeKeys((shape = guitarShape(span.chord, shape)));
+    else voicing = voice(span.chord, voicing);
     root = nearestKey(span.chord.tones[0]!, root, BASS);
     const next = chords[(i + 1) % chords.length]!.chord;
     return PLAY[track.feel]({ span, voicing, root, next, beat, compound, perBar: pulsesPerBar(track.meter) });
@@ -142,9 +145,10 @@ const PLAY: Readonly<Record<Feel, (p: Playing) => Hit[]>> = {
   turns,
   broken: (p) => {
     const step = p.compound ? p.beat / 3 : p.beat / 2;
-    const [low, high] = [p.voicing[0]!, p.voicing.at(-1)!];
-    const middle = p.voicing[1]!;
-    const row = p.compound ? [low, middle, high] : [low, high, middle, high];
+    const [low, middle, high] = [p.voicing[0]!, p.voicing.at(-2)!, p.voicing.at(-1)!];
+    // the thumb and three fingers on a guitar's strings; a hand of three notes goes back to its highest
+    const four = p.voicing.length > 3 ? [low, p.voicing.at(-3)!, middle, high] : [low, high, middle, high];
+    const row = p.compound ? [low, middle, high] : four;
     const plucked = Array.from({ length: (p.span.beats * p.beat) / step }, (_, i) => row[i % row.length]!);
     return [
       bassAt(p.span.tick, p.span.beats * p.beat, p.root),
