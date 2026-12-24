@@ -4,7 +4,7 @@ import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
-import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
+import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
 import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
@@ -150,7 +150,7 @@ export class TempoMode implements PlayMode {
     this.graces = stepGraces(chart, this.steps);
     this.ornaments = stepOrnaments(chart, this.steps);
     this.repeatGaps = repeatGapTicks(chart, this.steps);
-    this.gradeHold = options.gradeHold !== false;
+    this.gradeHold = options.gradeHold !== false && RELEASES.told;
     this.holdRules = options.hold ?? DEFAULT_HOLD_RULES;
     this.tracker = new ResultTracker(chart, this.steps, true, this.gradeHold);
     const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));

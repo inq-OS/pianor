@@ -101,6 +101,15 @@ test.describe('the teacher gives a plan (core_16)', () => {
     expectNoErrors(errors);
   });
 
+  test('the plans given and the plans to give begin on one line, each under its own heading', async ({ page }) => {
+    const errors = await toPlans(page);
+    const headings = () => page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { root: { list: { text?: string; y: number }[] } }).root.list.filter((o) => /^Plans (given to|to give)/.test(o.text ?? '')).map((o) => o.y));
+    await expect.poll(async () => (await headings()).length).toBe(2);
+    const [given, toGive] = await headings();
+    expect(given).toBe(toGive);
+    expectNoErrors(errors);
+  });
+
   test('core_16.AC4 taking a plan back asks first, shows its road, and leaves the player with none', async ({ page }) => {
     const errors = await toPlans(page);
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Theory book')) >= 0).toBe(true);

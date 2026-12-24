@@ -34,6 +34,7 @@ import { PracticeScene } from './game/PracticeScene';
 import { ResultsScene } from './game/ResultsScene';
 import { AnalyzeScene } from './game/AnalyzeScene';
 import { LearnStatsScene } from './game/LearnStatsScene';
+import { PieceMapReadScene } from './game/PieceMapReadScene';
 import { PieceMapScene } from './game/PieceMapScene';
 import { StaffDemoScene } from './game/StaffDemoScene';
 import { CreditsScene } from './game/CreditsScene';
@@ -420,6 +421,7 @@ async function startGame(): Promise<void> {
       AnalyzeScene,
       LearnStatsScene,
       PieceMapScene,
+      PieceMapReadScene,
       PracticeScene,
       ResultsScene,
       EditorScene,

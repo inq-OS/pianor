@@ -1,7 +1,6 @@
 import { beatQuarters, printedBar } from '../core/chart';
 import { barStrip, learnStatsLayout, statsGraph, type LearnStatsLayout, type StatsGraph, type StripCell } from '../core/layout/learnStatsLayout';
 import { rectCentre, rectRight, type Rect } from '../core/layout/rect';
-import type { CurriculumPiece } from '../core/curriculum/curriculum';
 import type { LearnProgress, LearnTest } from '../core/learn/progress';
 import {
   barProfile, DAY_FILTERS, DEFAULT_STATS_FILTER, filterTests, focusHints, KIND_FILTERS, MEASURES, measureSeries, seriesTrend, statsTests, type Focus, type Measure, type StatsFilter,
@@ -14,6 +13,7 @@ import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
+import { backToPiece, type TeacherPieceLeft } from './TeacherPieceScene';
 import { startScene } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { measure as textWidth } from './ui/pixel/font';
@@ -28,7 +28,7 @@ export interface LearnStatsData {
   /** A song's play (ft_1_36): handed back to the score screen, so its Back still leads to the song. */
   fromSong?: SongReturn | undefined;
   /** Opened from the teacher's piece page (ft_1_32.AC25): this player's records, behind her lock, and Back goes to that page. */
-  forTeacher?: { player: string; draft: CurriculumPiece } | undefined;
+  forTeacher?: TeacherPieceLeft | undefined;
 }
 
 const MONTHS: readonly StringKey[] = ['month.1', 'month.2', 'month.3', 'month.4', 'month.5', 'month.6', 'month.7', 'month.8', 'month.9', 'month.10', 'month.11', 'month.12'];
@@ -79,7 +79,7 @@ export class LearnStatsScene extends PixelScene {
   /** The player whose records the teacher reads, or null for the active player's own. */
   private teacherFor: string | null = null;
   /** Her unsaved piece, handed back to her piece page as it was. */
-  private teacherDraft: CurriculumPiece | null = null;
+  private teacherPage: TeacherPieceLeft | null = null;
   /** The teacher's player's records as read from the save; null while they are read, or when they cannot be. */
   private records: LearnProgress | null = null;
   /** The teacher's player's save could not be read. */
@@ -91,7 +91,7 @@ export class LearnStatsScene extends PixelScene {
     this.filter = DEFAULT_STATS_FILTER;
     this.help = null;
     this.teacherFor = data.forTeacher?.player ?? null;
-    this.teacherDraft = data.forTeacher?.draft ?? null;
+    this.teacherPage = data.forTeacher ?? null;
     this.records = null;
     this.failed = false;
     // for the teacher an administrative screen (ft_1_26): the toolbar without the player's name, XP or settings
@@ -118,8 +118,8 @@ export class LearnStatsScene extends PixelScene {
       this.redraw();
       return;
     }
-    if (this.teacherFor !== null) {
-      startScene(this, 'teacherPiece', { player: this.teacherFor, piece: this.chartId, ...(this.teacherDraft ? { draft: this.teacherDraft } : {}) });
+    if (this.teacherPage !== null) {
+      startScene(this, 'teacherPiece', backToPiece(this.teacherPage));
       return;
     }
     startScene(this, 'results', { chartId: this.chartId, ...(this.fromSong ? { fromSong: this.fromSong } : {}) });
