@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { NO_PIANOS, parsePianoSetups, pianoKey, readEnds, serializePianoSetups, withPiano, type PianoSetup } from './pianoSetup';
 
-const SETUP: PianoSetup = { low: 21, high: 108, light: null, sound: { channel: 3 }, drums: true };
+const SETUP: PianoSetup = { low: 21, high: 108, light: null, sound: { channel: 3 }, drums: true, delay: null };
 
 describe('the pianos set up on this computer', () => {
   it('ft_1_89.AC5 reads back what it wrote', () => {
@@ -14,6 +14,12 @@ describe('the pianos set up on this computer', () => {
     const raw = JSON.stringify({ schemaVersion: 1, pianos: { good: SETUP, bad: { ...SETUP, sound: { channel: 16 } }, upsideDown: { ...SETUP, low: 108, high: 21 },
       givesAnswersAway: { ...SETUP, light: { channel: 3, velocity: 1 } }, lightsOnDrums: { ...SETUP, light: { channel: 9, velocity: 1 } } } });
     expect(Object.keys(parsePianoSetups(raw).pianos)).toEqual(['good']);
+  });
+
+  it('ft_1_89.AC5 a setup kept before there was a tap test reads as not measured', () => {
+    const { delay, ...before } = SETUP;
+    expect(delay).toBeNull();
+    expect(parsePianoSetups(JSON.stringify({ schemaVersion: 1, pianos: { old: before } })).pianos).toEqual({ old: SETUP });
   });
 
   it('ft_1_89.AC5 knows a piano again in another USB socket', () => {
