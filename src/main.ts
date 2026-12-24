@@ -51,6 +51,8 @@ import { ColourRowScene } from './game/ColourRowScene';
 import { ColourShelfScene } from './game/ColourShelfScene';
 import { FirstSightScene } from './game/FirstSightScene';
 import { MendScene } from './game/MendScene';
+import { BirdCallScene } from './game/BirdCallScene';
+import { SoftScene } from './game/SoftScene';
 import { EndingScene } from './game/EndingScene';
 import { SteadyScene } from './game/SteadyScene';
 import { ByEarScene } from './game/ByEarScene';
@@ -367,6 +369,8 @@ async function startGame(): Promise<void> {
       WrongSignatureScene,
       TransposeScene,
       EndingScene,
+      BirdCallScene,
+      SoftScene,
       ModeScene,
       SteadyScene,
       JoinedScene,

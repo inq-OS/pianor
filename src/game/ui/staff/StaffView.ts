@@ -19,7 +19,8 @@ import type { PlayedMark } from '../../../core/layout/playedMark';
 import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type LaneLook, type LaneMark } from '../../../core/layout/beatLane';
 import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
-import { LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
+import { beamsApart } from '../../../core/layout/beams';
+import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type BeamGlyph, type NoteGlyph, type NoteValue, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, GraceGlyph, OrnamentGlyph } from '../../../core/layout/staffTypes';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
@@ -2157,12 +2158,12 @@ export class StaffView {
     if (n.dot2) g.fillCircle(n.dot2.x, n.dot2.y, S * 0.14);
   }
 
-  /** A note's stem with its flags. */
-  private drawStem(n: NoteGlyph, color: number): void {
+  /** A note's stem with its flags; `flags` where its beam is not drawn. */
+  private drawStem(n: NoteGlyph, color: number, flags = n.flags): void {
     const S = this.layout.staffSpace;
     if (!n.stem) return;
     this.notesGfx.lineStyle(Math.max(2, S * 0.13), color, 1).lineBetween(n.stem.x, n.stem.y1, n.stem.x, n.stem.y2);
-    for (let k = 0; k < n.flags; k++) this.drawFlagAt({ ...n.stem, y2: n.stem.y2 + (n.stem.up ? 1 : -1) * k * S * 0.8 }, color);
+    for (let k = 0; k < flags; k++) this.drawFlagAt({ ...n.stem, y2: n.stem.y2 + (n.stem.up ? 1 : -1) * k * S * 0.8 }, color);
   }
 
   private drawNotes(): void {
@@ -2173,6 +2174,7 @@ export class StaffView {
     // a chord's heads share one cursor box and arrow, drawn once per column
     const cursored = new Set<string>();
     const shown = (index: number | null) => index === null || !this.hidden.has(index);
+    const apart = beamsApart(layout.beams, this.hidden);
     this.colourMarks = [];
     this.colourGlows = [];
     if (this.colourLook && this.stripes.size > 0) this.drawStripes(this.colourLook.set, shown);
@@ -2191,7 +2193,7 @@ export class StaffView {
       }
       this.drawHead(n, color);
       if (n.accidental) this.drawAccidental(g, n.accidental.alter, n.accidental.x, n.accidental.y, color);
-      this.drawStem(n, color);
+      this.drawStem(n, color, n.index !== null && apart.has(n.index) ? FLAGS_OF[n.value] : n.flags);
     });
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];

@@ -135,10 +135,10 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
   await waitForScene(page, 'crossroads');
   type Cross = Scene & { today: object | null; coming: Map<string, string>; sceneData: { places: { id: string }[] }; redraw(): void; walkers: { stand(id: string, place: object): void; walkers: Map<string, { place: object }> } };
   await page.waitForFunction(() => (window.__game.scene.getScene('crossroads') as unknown as Cross).today !== null);
-  // somebody stands on his place, so he ends on the path to the plaza, by which he comes
+  // others stand on his place and on the one beside it, so he ends on the path to the plaza, by which he comes
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('crossroads') as unknown as Cross;
-    scene.walkers.stand('other', scene.sceneData.places.find((p) => p.id === 'spot-2')!);
+    for (const id of ['spot-2', 'spot-6']) scene.walkers.stand(`other-${id}`, scene.sceneData.places.find((p) => p.id === id)!);
     scene.coming.set('fisherman', 'plaza');
     scene.today = { picked: { fisherman: 'crossroads' }, characters: { fisherman: 'crossroads' }, wanderers: {} };
     scene.redraw();
