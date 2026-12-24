@@ -2,12 +2,13 @@
 // to its end with a wrong key on the way, its round kept and paid; left early; and gone round without the student.
 import { type Page } from '@playwright/test';
 import { EMBER_RULES } from '../../src/core/ember/game';
+import { FASTER } from '../../src/core/turns';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, sceneButton, waitForScene } from './helpers';
 
-interface Ember { phase: 'ready' | 'round' | 'together' | 'over'; step: string; round: number; bar: number; bpm: number; glow: number; clean: boolean[]; mine: boolean; fact: string | null; done: boolean }
+interface Ember { phase: 'ready' | 'round' | 'over'; step: string; round: number; bar: number; bpm: number; glow: number; clean: boolean[]; mine: boolean; fact: string | null; done: boolean }
 interface Knoll {
-  emberState: Ember | null;
+  turnsState: Ember | null;
   exchange: {
     studentPhrase: { notes: { midi: number; tick: number }[]; bars: { endTick: number }[] } | null;
     transport: { startedAtMs: number; timeOfTick(tick: number): number | null; tickAt(ms: number): number | null; follow(tick: number, atMs: number): void } | null;
@@ -20,7 +21,7 @@ interface Knoll {
 const KNOLL = 'knoll';
 /** The end of a round in ticks: eight bars; the end together is three. */
 const ROUND = 8 * 1920, END = 3 * 1920;
-const state = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).emberState, KNOLL);
+const state = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).turnsState, KNOLL);
 const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: boolean; by?: string; xp?: number }[]);
 
 /** The student's own way: the menu, the room, its door, the map of Keri, the knoll; then the fire pressed and the ember taken. */
@@ -57,17 +58,17 @@ async function openEmber(page: Page, done: readonly string[] = []): Promise<void
  * Every key on its beat, up to `count` keys, a wrong key before the one at `wrongAt`. The time between the keys is not waited
  * for: the round's own clock is put just before the next one, so a game of some minutes is played in seconds.
  */
-const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evaluate(({ k, count, wrongAt, ROUND, END }) => new Promise<number>((done) => {
+const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evaluate(({ k, count, wrongAt, ROUND, END, LAST }) => new Promise<number>((done) => {
   const clock = window.__game.registry.get('context').audio.clock;
   const press = (m: number) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); };
   let played = 0, last = '';
   const step = () => {
     const scene = window.__game.scene.getScene(k) as unknown as Knoll, game = scene.exchange, now = clock.nowMs();
-    if (!game || scene.emberState?.phase === 'over' || played >= count) return done(played);
+    if (!game || scene.turnsState?.phase === 'over' || played >= count) return done(played);
     const { studentPhrase: phrase, transport } = game, tick = transport?.tickAt(now) ?? null;
-    if (scene.emberState?.phase === 'ready') press(40);
+    if (scene.turnsState?.phase === 'ready') press(40);
     else if (transport && tick !== null && tick >= 0) {
-      const next = phrase?.notes[0], id = next ? `${scene.emberState!.round}:${scene.emberState!.phase}:${next.tick}` : '';
+      const next = phrase?.notes[0], id = next ? `${scene.turnsState!.round}:${next.tick}` : '';
       if (next && id !== last) {
         if (tick < next.tick - 40) transport.follow(next.tick - 20, now);
         else if (tick >= next.tick) {
@@ -77,14 +78,14 @@ const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evaluate(({ k
           played += 1;
         }
       } else if (!next) {
-        const end = scene.emberState!.phase === 'together' ? END : ROUND;
+        const end = scene.turnsState!.round === LAST ? END : ROUND;
         if (tick < end - 700) transport.follow(end - 600, now);
       }
     }
     setTimeout(step, 4);
   };
   step();
-}), { k: KNOLL, count, wrongAt, ROUND, END });
+}), { k: KNOLL, count, wrongAt, ROUND, END, LAST: EMBER_RULES.rounds });
 
 /** Nobody plays: the round's clock is put half a bar before its end. */
 const toEndOfRound = (page: Page) => page.evaluate(({ k, tick }) => {
@@ -99,7 +100,7 @@ test.describe('pass the ember (ft_1_87)', () => {
     const played = await playOnTime(page, 1e9, 2);
     await expect.poll(async () => (await state(page))?.fact ?? null).toBe('6/7');
     expect(await state(page)).toMatchObject({ clean: [false, true, true, true, true, true, true], glow: EMBER_RULES.glow.most });
-    expect((await state(page))!.bpm).toBeCloseTo(EMBER_RULES.pace * EMBER_RULES.faster ** 5, 3);
+    expect((await state(page))!.bpm).toBeCloseTo(EMBER_RULES.pace * FASTER ** 5, 3);
     await expect.poll(() => state(page)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'pass-the-ember', step: 'whole', of: 7, right: 6, wrong: 1, counted: true, xp: played - 1 });
     expectNoErrors(errors);

@@ -66,6 +66,7 @@ import type { ToolbarItem } from '../ui/pixel/PixelScene';
 import { MODE_COLOURS } from '../../core/variation';
 import { ailmentToday, helpedWith, lastAilment, unwellToday, type Ailing, type Ailment, type AilmentNeed } from '../../core/ailment/ailment';
 import { ailmentPicture, ailmentThought, THOUGHT_SIZE } from '../ui/pixel/ailmentArt';
+import { TurnsView } from './turnsView';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { backpackOf, keptEntries } from './backpack';
@@ -73,11 +74,10 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { emberStepAfter, emberTuneInSteps } from '../../core/ember';
+import { emberGame, emberStepAfter, emberTuneInSteps } from '../../core/ember';
 import { boatStepAfter, tuneInSteps, tuneRequest, type RoundTune } from '../../core/boatround';
 import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
-import { EmberView } from './emberView';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
 import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
@@ -198,7 +198,7 @@ export class AdventureScene extends PixelScene {
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26) or the last word (ft_1_85), opened from a conversation; it shares the talk's layer. */
-  private exchange: ExchangeView | LastWordView | BoatRoundView | EmberView | null = null;
+  private exchange: ExchangeView | LastWordView | BoatRoundView | TurnsView | null = null;
   private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
@@ -2283,8 +2283,8 @@ export class AdventureScene extends PixelScene {
     const startedMs = performance.now(), door = this.cornerDoor;
     const others = [def.id, ...this.fireside.map((f) => f.def.id).filter((id) => id !== def.id)];
     context.placeSounds?.setPlaying(true);
-    this.exchange = EmberView.open(this, talkLayer, {
-      tune: maker.tune.made(), step: emberStepAfter(profiles.profile.rounds ?? []), others: others.length,
+    this.exchange = TurnsView.open(this, talkLayer, {
+      game: emberGame(maker.tune.made(), emberStepAfter(profiles.profile.rounds ?? []), others.length),
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
@@ -2400,9 +2400,9 @@ export class AdventureScene extends PixelScene {
     return this.exchange instanceof BoatRoundView ? this.exchange.view : null;
   }
 
-  /** The ember open now, for the tests and the self-playing demo. */
-  get emberState(): EmberView['view'] | null {
-    return this.exchange instanceof EmberView ? this.exchange.view : null;
+  /** The game of rounds open now (the ember, the two halves), for the tests and the self-playing demo. */
+  get turnsState(): TurnsView['view'] | null {
+    return this.exchange instanceof TurnsView ? this.exchange.view : null;
   }
 
   /** The teaching open now, for the tests and the self-playing demo. */
