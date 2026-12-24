@@ -10,8 +10,10 @@ import { pieceLearned } from '../../core/learn/route';
 import { baselinePercent } from '../../core/learn/tempo';
 import { playMeasure, type PlayedOnset } from '../../core/progression/playXp';
 import { playedToTheEnd } from '../../core/scoring/freePlay';
+import type { PlaceNow } from '../../core/sound/sceneVoices';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { contextOf } from '../context';
+import { dialsNow } from '../humming';
 import { BarRecorder } from '../practice/BarRecorder';
 import { startScene } from '../scenes';
 import type { KeriScreen } from '../visit/islandVisit';
@@ -63,15 +65,15 @@ export function bandPace(scene: Phaser.Scene, part: string): number {
   return Math.max(PACE.least, Math.min(PACE.most, own));
 }
 
-/** The band as it plays with the student now: their part of the tune of `id`, the pace, and that musician on the job beside theirs; null when it cannot. */
-export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
-  const musician = MUSICIANS.get(id), job = world.band?.musicians[id]?.job, { pieces } = contextOf(scene);
+/** The band as it plays with the student at this hour, `now`: their part of the tune of `id`, the pace, and that musician on the job beside theirs, by its nature (ft_1_82 rule 11); null when it cannot. */
+export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId, now: PlaceNow): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
+  const musician = MUSICIANS.get(id), job = world.band?.musicians[id]?.job, { pieces, castDefaults } = contextOf(scene);
   if (!musician || job === undefined) return null;
   const part = musicianPart(musician, job), chart = pieces.find(part)?.chart, beside = jobBeside(musician.jobs, job);
   const other = beside === null ? undefined : pieces.find(musicianPart(musician, beside))?.chart;
   if (!chart || !other) return null;
-  const percent = bandPace(scene, part);
-  return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent) }] };
+  const percent = bandPace(scene, part), touch = dialsNow(id, castDefaults.latest().cast.characters?.[id]?.nature, now);
+  return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent, undefined, touch) }] };
 }
 
 /** Keeps what the student plays with the band as any play in Tempo mode: its bars, and each round as a pass that pays as the piece does. */

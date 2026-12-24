@@ -1558,7 +1558,7 @@ export class AdventureScene extends PixelScene {
 
   /** The band plays with the student over the scene: trying the tune with `id`, or the evening it asked for, of which it speaks after. */
   private openEvening(id: CharacterId, what: 'rehearse' | 'evening'): boolean {
-    const { world } = this, spot = this.characterSpots.get(id), band = world && bandWith(this, world, id), context = contextOf(this);
+    const { world } = this, spot = this.characterSpots.get(id), band = world && bandWith(this, world, id, this.lookNow()), context = contextOf(this);
     if (!band || !spot) return false;
     const player = context.profiles.profile.id;
     this.talkLayer ??= this.overlayLayer();
