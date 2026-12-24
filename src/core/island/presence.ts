@@ -6,6 +6,7 @@ import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PlaceId, SceneId, StringKey } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { PieceStatus } from '../curriculum/play';
+import type { FireBook, FireEvening } from './fireEvening';
 import type { Outing } from './habits';
 import type { Haunt } from './haunts';
 import type { WorldState } from './worldState';
@@ -26,6 +27,8 @@ export interface PresenceInput {
   readonly statuses: readonly PieceStatus[];
   /** From the practice log: clean plays of `lastLostTug.piece` after `lastLostTug.at`, per character with one. */
   readonly cleanPlaysSinceLostTug: Readonly<Record<CharacterId, number>>;
+  /** Who plays and what, for an evening by the fire (ft_1_82 rule 22); absent, there is none. */
+  readonly fireBook?: FireBook | undefined;
 }
 
 export type Whereabouts =
@@ -39,6 +42,8 @@ export interface Presence {
   readonly characters: Readonly<Record<CharacterId, { readonly where: Whereabouts; readonly phase: 'arriving' | 'present' | 'leaving' }>>;
   /** 0 far out to 1 landed, from the nearest deadline. */
   readonly teacherBoat: { readonly progress: number } | null;
+  /** The evening by the fire, when there is one. */
+  readonly fire: FireEvening | null;
   /** Kiur's hints. */
   readonly headsUps: readonly { readonly character: CharacterId; readonly line: StringKey; readonly scene?: SceneId }[];
 }

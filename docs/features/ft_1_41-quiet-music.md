@@ -39,7 +39,10 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 
 ## How the soundtrack grows
 
-What the maintainer wants: the soundtrack comes from who is in a scene, so it develops with the game as characters come and go. Two scenes to reach, an example of the direction and no spec:
+What the maintainer wants: the soundtrack comes from who is in a scene, so it develops with the game as characters come and go. Scenes to reach, examples of the direction and no spec:
 
 - IDEA: **the lonely traveller**, in rain cover under the rock by the docks, plays slow guitar ballads. Built: the traveler plays on through old ballads ([ft_1_82](ft_1_82-characters-hum.md)), more when alone, where the music plays. To come: a place under the rock the traveler likes in the rain, the piano stepping back.
 - IDEA: **the fair in the plaza** bustles with music. Needs a tune with a beat: the quiet tunes have chords and no beat, so voices can only take turns. The musicians the student has won play together where two of them meet, on the plaza too (ft_1_82 rule 17), and the band thins out as they leave; to come: a day on which all of them do. Heard as a sketch and liked (`sax-trial/` in the project's files). The band is the student's own, won musician by musician: [ft_1_83](ft_1_83-students-band.md), d380. Who plays which instrument: [band-cast.md](../architect/band-cast.md).
+- **The jolly evening by the bonfire**, three characters round the fire in good weather, and smoked fish. Built: [ft_1_82](ft_1_82-characters-hum.md) rule 22.
+
+The background has many variants, each tied to a situation, and it goes both ways: the hour, the weather, the place and who is there choose the music, and the music may choose what happens on the island (which evening it is, who comes, where).

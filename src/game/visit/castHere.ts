@@ -13,7 +13,8 @@ import { endingOn, modesOn, steadyOn, transposeOn } from '../../core/learn/progr
 import { pieceLearned } from '../../core/learn/route';
 import type { PracticeLog } from '../../core/progression/practiceLog';
 import { dayString } from '../../io/teacher/teacherDesk';
-import { CHARACTERS, WANDERER_RULES } from '../adventure/scenesData';
+import { bandTuneKinds } from '../adventure/bandWishes';
+import { CHARACTERS, MUSICIANS, WANDERER_RULES } from '../adventure/scenesData';
 import { MOVE_MINUTES, type Outing } from '../../core/island/habits';
 import { Outings, type Out } from '../../core/island/outings';
 import { walksBetween, type Walk } from '../../core/island/walks';
@@ -136,6 +137,7 @@ async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ re
   const at = (outing: Outing): CastToday => castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), barCount, characters: [...CHARACTERS.values()], world: input.world,
     curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
+    fireBook: { musicians: MUSICIANS, tunes: bandTuneKinds(scene) },
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });
   return { at, curriculum, learned: learned.length, outing: settled(input.player, input.day, () => outingNow(scene, input, learned.length)) };
 }

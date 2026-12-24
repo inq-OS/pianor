@@ -7,7 +7,8 @@ import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { setCast } from './cast';
 import { AILMENT_RULES, helpRound, unwellToday } from '../ailment/ailment';
 import { castToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastTodayInput } from './castToday';
-import { DEFAULT_PRESENCE_RULES } from './presenceRules';
+import { PLAIN_OUTING } from './habits';
+import { DEFAULT_PRESENCE_RULES, daysBetween } from './presenceRules';
 import { DEFAULT_WANDERER_RULES, sendWanderer } from './wanderer';
 import type { WorldState } from './worldState';
 
@@ -50,6 +51,18 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     const always = setCast(plain, 'fisherman', { chance: 1 });
     const after = (day: string) => castToday(input({ day, world: lost, curriculum: always, openScenes: haunts(['docks', 'plaza']) }), rules).characters.fisherman;
     expect([after('1998-11-21'), after('1998-11-22')]).toEqual(['plaza', undefined]);
+  });
+
+  it('ft_1_82.AC28 the evening by the fire calls its players there, once it is dusk and unless the teacher keeps them away', () => {
+    const tunes = [{ id: 'haul', kind: 'sea' }] as const, ids = ['puuvaim', 'fisherman', 'other'];
+    const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes };
+    const other = { ...puuvaim, id: 'other' }, open = haunts(['knoll', 'docks', 'plaza']);
+    const at = (day: string, phase: 'day' | 'dusk', curriculum = plain) => castToday(input({ day, curriculum, characters: [puuvaim, fisherman, other], openScenes: open, fireBook, log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind: 0 } } }), rules);
+    const day = daysBetween('1998-11-02', '1998-11-30').find((d) => at(d, 'dusk').fire !== undefined)!;
+    expect(at(day, 'dusk').picked).toEqual({ puuvaim: 'knoll', fisherman: 'knoll', other: 'knoll' });
+    expect(at(day, 'day').fire).toBeUndefined();
+    expect(at(day, 'dusk', setCast(plain, 'fisherman', { on: false })).fire).toBeUndefined();
+    expect(castToday(input({ day, characters: [puuvaim, fisherman, other], openScenes: haunts(['docks']), fireBook, log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 0 } } }), rules).fire).toBeUndefined();
   });
 
   it('ft_1_73.AC2 its hours decide when a character stands in its scene, never whether it is the one unwell today; just made well, it stays while the student is with it', () => {
