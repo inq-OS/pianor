@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { DEFAULT_EVALUATION_RULES, playScore } from './evaluate';
 import { appendBarPlays } from '../progression/recordBars';
-import { cleanPlayDays, cleanPlaysSince, playResultsFromLog, runScore, wellPlayDays } from './fromLog';
+import { cleanPlayDays, cleanPlaysSince, firstPlaysOfDays, playResultsFromLog, runScore, wellPlayDays } from './fromLog';
 
 function bar(b: number, extra: Partial<BarPlay> = {}): BarPlay {
   return {
@@ -118,6 +118,19 @@ describe('cleanPlayDays: the days a piece was played clean (ft_1_22.AC5)', () =>
     ] };
     expect(cleanPlayDays(log, 'p', 3, dayOf)).toEqual(['1998-11-18', '1998-11-23']);
     expect(cleanPlayDays({ bars: [] }, 'p', 3, dayOf)).toEqual([]);
+  });
+});
+
+describe('firstPlaysOfDays: how a piece went at the first try of a day (ft_1_22.AC17)', () => {
+  const play = (day: string, hour: number, extra: Partial<BarPlay> = {}, bars = 3) =>
+    Array.from({ length: bars }, (_, b) => bar(b, { at: `${day}T${hour}:00:0${b}.000Z`, ...extra }));
+
+  it('ft_1_22.AC17 gives the first whole play of each day alone, never a partial one or the auto-player\'s', () => {
+    const log: PracticeLog = { bars: [
+      ...play('1998-11-18', 10, { firstTry: 2 }), ...play('1998-11-18', 11), ...play('1998-11-19', 10, {}, 2),
+      ...play('1998-11-20', 10, { auto: true }), ...play('1998-11-21', 10),
+    ] };
+    expect(firstPlaysOfDays(log, 'p', 3, dayOf)).toEqual([{ day: '1998-11-18', share: 0.5 }, { day: '1998-11-21', share: 1 }]);
   });
 });
 

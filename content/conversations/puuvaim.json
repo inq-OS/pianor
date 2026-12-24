@@ -1,8 +1,34 @@
 {
   "schemaVersion": 1,
   "id": "puuvaim",
-  "start": "helped",
+  "start": "tune-whole",
   "nodes": {
+    "tune-whole": {
+      "speaker": "character",
+      "line": "talk.puuvaim.tuneWhole",
+      "when": {
+        "tunePlayed": "whole"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-slips"
+    },
+    "tune-slips": {
+      "speaker": "character",
+      "line": "talk.puuvaim.tuneSlips",
+      "when": {
+        "tunePlayed": "slips"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "helped"
+    },
     "helped": {
       "speaker": "character",
       "line": "talk.puuvaim.helped",
@@ -66,7 +92,38 @@
           "next": "bye"
         }
       ],
+      "next": "tune"
+    },
+    "tune": {
+      "speaker": "character",
+      "line": "talk.puuvaim.tuneAgain",
+      "when": {
+        "tuneDue": true
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.playTune",
+          "next": "play-tune"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "hello"
+    },
+    "play-tune": {
+      "speaker": "character",
+      "line": "talk.puuvaim.listening",
+      "effects": [
+        {
+          "playTune": true
+        }
+      ]
     },
     "hello": {
       "speaker": "character",

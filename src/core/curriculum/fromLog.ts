@@ -90,6 +90,16 @@ export function wellPlayDays(log: PracticeLog, piece: PieceId, barCount: number,
   return wholePlays(log, piece, barCount).filter(well).map((p) => dayOf(p.at));
 }
 
+/** The first whole play of `piece` on each day, with the share of its notes right first try, oldest first; never the auto-player's (ft_1_22.AC17). */
+export function firstPlaysOfDays(log: PracticeLog, piece: PieceId, barCount: number, dayOf: (iso: string) => DayString): { day: DayString; share: number }[] {
+  const shares = new Map<DayString, number>();
+  for (const play of wholePlays(log, piece, barCount)) {
+    const day = dayOf(play.at);
+    if (play.auto !== true && play.notes > 0 && !shares.has(day)) shares.set(day, play.firstTry / play.notes);
+  }
+  return [...shares].map(([day, share]) => ({ day, share }));
+}
+
 /**
  * Every whole-piece play of `piece` that reached its last bar (`barCount - 1`), oldest first. A play is a run of bars with
  * the same mode and tempo and no section, starting at bar 0, each bar the next one or one played again (`barRuns`); a run

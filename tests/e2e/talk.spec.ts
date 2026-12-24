@@ -1,7 +1,7 @@
-// Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
+// Covers ft_1_22.AC1, AC10, AC14 and AC17: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string; page: number; choices: string[]; lit: number }
 
@@ -184,6 +184,52 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect(await talk(page)).toMatchObject({ showing: 'choices' });
     await page.keyboard.press('Escape');
     expect((await press()).line).toMatch(/^talk\.puuvaim\.(menu|recall\.(again|plain))$/);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC17 days after he taught a tune he asks for it; the student plays it from the staff, and he says how many notes were right', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveWorld(id, {
+        ...world, flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said'],
+        met: { puuvaim: { firstDay: '1998-11-10', lastDay: '1998-11-10', taught: ['little-steps'], taughtOn: { 'little-steps': '1998-11-10' }, tugs: { won: 0, lost: 0, bestLevel: 0 } } },
+        helped: { puuvaim: { rounds: 0, wellOn: '1998-11-10' } },
+      });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('knoll');
+    });
+    await waitForScene(page, 'knoll');
+    const press = async (node: string) => {
+      await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
+      await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node });
+    };
+    await press('tune');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-asked.png` });
+    // asked once a visit: left with Esc, the next press opens his menu
+    await page.keyboard.press('Escape');
+    await press('menu');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('knoll', {}); });
+    await waitForScene(page, 'knoll');
+    await press('tune');
+    await page.keyboard.press('Space');
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'choices', choices: ['talk.puuvaim.playTune', 'talk.puuvaim.askOther', 'talk.puuvaim.askLater'] });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-choices.png` });
+    await page.keyboard.press('Enter');
+    // the chosen line and his answer are read, then the piano opens
+    await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return activeScenes(page); }).toContain('practice');
+    await waitForScene(page, 'practice');
+    await letGameRun(page, 5, 200);
+    await playWithVirtualPiano(page, LITTLE_STEPS);
+    await waitForScene(page, 'knoll');
+    await expect.poll(() => talk(page), { timeout: 15000 }).toMatchObject({ node: 'tune-whole', words: { total: LITTLE_STEPS.length } });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-heard.png` });
+    await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
+    // played, it is not due again
+    await press('menu');
     expectNoErrors(errors);
   });
 
