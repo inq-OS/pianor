@@ -117,7 +117,9 @@ export class TeacherHelperScene extends PixelScene {
     this.sending = false;
     this.sentAgain = outcome === 'sent';
     this.status = outcome === 'sent' ? t('teacher.helper.again', { name: this.playerName }) : this.refused(outcome);
-    if (this.scene.isActive()) void this.read();
+    if (!this.scene.isActive()) return;
+    this.redraw();
+    void this.read();
   }
 
   /** Why a helper was not sent, as the page says it. */
@@ -196,7 +198,7 @@ export class TeacherHelperScene extends PixelScene {
     const width = (value: string) => this.textWidth(value);
     const { names } = this;
     for (const h of this.open) {
-      this.label(book.left.x, first, this.titled(h.piece, this.markOf(h.piece, h), book.right.x + book.right.w - book.left.x), C.umberDark);
+      this.label(book.left.x, first, this.titled(h.piece, this.markOf(h.piece, h), book.left.w), C.umberDark);
       first += REGISTER.row;
     }
     this.proposals.forEach((p, i) => {

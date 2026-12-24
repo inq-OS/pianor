@@ -103,7 +103,13 @@ test.describe("the teacher's helpers (ft_1_55)", () => {
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Helper'));
     await waitForScene(page, 'teacherHelper');
     await expect.poll(() => sceneTexts(page, 'teacherHelper')).toContain('Helper: take a proposal or pick a piece');
-    const au = await page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
+    // the pieces go on over the pages: turn them until it stands there
+    const find = () => page.evaluate(() => (window.__game.scene.getScene('teacherHelper').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label.startsWith('Au Clair')));
+    for (let turn = 1; turn < 20 && (await find()) < 0; turn++) {
+      await clickButton(page, 'teacherHelper', await sceneButton(page, 'teacherHelper', 'Next'));
+      await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain(`Page ${turn + 1} of`);
+    }
+    const au = await find();
     await clickButton(page, 'teacherHelper', au);
     await expect.poll(async () => (await sceneTexts(page, 'teacherHelper')).join(' ')).toContain('Tap the first bar, then the last');
     // nothing goes on before 2 to 4 bars are marked (no silent step, d286)
