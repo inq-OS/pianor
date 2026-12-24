@@ -8,8 +8,9 @@ import { chordInKey, type BackingKey } from '../backing/degree';
 import { writtenBars } from '../backing/chordNames';
 import type { PlaybackNote } from '../chart/playback';
 import { spellingToMidi } from '../chart/pitch';
+import type { Hand } from '../contracts';
 import type { Letter } from './colours';
-import { ROW_RULES, type RowDot, type RowTune } from './rowTunes';
+import { ROW_RULES, rowNotes, type RowDot, type RowTune } from './rowTunes';
 
 /** The pictures a song's card can show; each is drawn in `game/ui/young/songPictures.ts`. */
 export const SONG_PICTURES = ['rain', 'bun', 'moon', 'lamb', 'barn', 'star', 'hat', 'bell', 'sun', 'bridge', 'bed'] as const;
@@ -85,6 +86,67 @@ export interface YoungSong {
   /** The letters it uses, in the order they first come. */
   readonly letters: readonly Letter[];
   readonly chords: string;
+  /** The hand its notes lie under (rule 18). */
+  readonly hand: Hand;
+}
+
+/** A left hand plays this much lower than the right (rule 18): C3 up to B3, on the staff of the bass clef from its second space up. */
+export const LEFT_HAND_DOWN = 12;
+
+const lower = (tune: RowTune, by: number): RowTune => (by === 0 ? tune : { ...tune, dots: tune.dots.map((dot) => ({ ...dot, midi: dot.midi - by, ...(dot.under ? { under: { ...dot.under, midi: dot.under.midi - by } } : {}) })) });
+
+export const tuneForHand = (tune: RowTune, hand: Hand): RowTune => lower(tune, hand === 'right' ? 0 : LEFT_HAND_DOWN);
+
+/**
+ * A tune of the mix for one hand (rule 18). It comes from a piece's right hand, which may lie high, so for the left it goes
+ * down by the whole octaves that bring its notes nearest to the left hand's own (C3 to B3).
+ */
+export function mixTuneForHand(tune: RowTune, hand: Hand): RowTune {
+  if (hand === 'right') return tune;
+  const [low, high] = [60 - LEFT_HAND_DOWN, 71 - LEFT_HAND_DOWN];
+  const outside = (by: number) => tune.dots.reduce((sum, { midi }) => sum + Math.max(0, low - (midi - by), midi - by - high), 0);
+  return lower(tune, [0, 12, 24, 36].reduce((best, by) => (outside(by) < outside(best) ? by : best)));
+}
+
+/** The song for one hand (rule 18): for the left the same letters an octave lower, its chords then over the tune. */
+export const songForHand = (song: YoungSong, hand: Hand): YoungSong => ({ ...song, hand, phrases: song.phrases.map((p) => tuneForHand(p, hand)) });
+
+/**
+ * `AX-3 provisional:` a pair (rule 19) stands on a note of at least a beat, its second note a third under it (semitones): in
+ * reach of a small hand, and full where a bare fourth sounds hollow.
+ */
+const PAIRS = { leastBeats: 1, third: [3, 4] } as const;
+
+/**
+ * The song with two notes at once (rule 19): in each bar the longest note that has another note of its chord a third under it, both
+ * among the song's own notes, the earliest of equals, gets that second note, so the tune stays on top and no key is new. A bar with none
+ * stays as it is.
+ */
+export function songWithPairs(song: YoungSong): YoungSong {
+  const own = [...new Map(rowNotes(song.phrases.flatMap((p) => p.dots)).map(({ letter, midi }) => [midi, { letter, midi }])).values()].sort((a, b) => b.midi - a.midi);
+  const chords = writtenBars(HOME, song.chords, song.beats)!;
+  const under = (dot: RowDot, bar: number, beat: number): RowDot['under'] => {
+    let from = 0;
+    const { chord } = chords[bar]!.find(({ beats }) => (from += beats) > beat)!;
+    const tones = new Set(chordInKey(HOME, chord).tones.map((pc) => ((pc % 12) + 12) % 12));
+    if (dot.beats < PAIRS.leastBeats || !tones.has(dot.midi % 12)) return undefined;
+    return own.find(({ midi }) => PAIRS.third.some((third) => dot.midi - midi === third) && tones.has(midi % 12));
+  };
+  return {
+    ...song,
+    phrases: song.phrases.map((phrase) => {
+      const best = new Map<number, { dot: number; beats: number; under: NonNullable<RowDot['under']> }>();
+      let at = phrase.bar * song.beats;
+      phrase.dots.forEach((dot, i) => {
+        const bar = Math.floor(at / song.beats + 1e-9);
+        const found = under(dot, bar, at - bar * song.beats);
+        if (found && dot.beats > (best.get(bar)?.beats ?? 0)) best.set(bar, { dot: i, beats: dot.beats, under: found });
+        at += dot.beats;
+      });
+      const pairs = new Map([...best.values()].map((b) => [b.dot, b.under]));
+      return { ...phrase, dots: phrase.dots.map((dot, i) => (pairs.has(i) ? { ...dot, under: pairs.get(i)! } : dot)) };
+    }),
+  };
 }
 
 /** The songs of the content file; throws on a file that breaks a rule. */
@@ -99,27 +161,31 @@ export function parseSongs(json: unknown): YoungSong[] {
       return tune;
     });
     const letters = [...new Set(phrases.flatMap((p) => p.dots.map((d) => d.letter)))];
-    return { id: song.id, title: song.title, titles: song.titles, picture: song.picture, beats: song.beats, bpm: song.bpm, phrases, letters, chords: song.chords };
+    return { id: song.id, title: song.title, titles: song.titles, picture: song.picture, beats: song.beats, bpm: song.bpm, phrases, letters, chords: song.chords, hand: 'right' };
   });
 }
 
-/** How hard the game plays the tune, and the chords under a whole song (MIDI velocity). `AX-3 provisional.` */
-export const SONG_TOUCH = { tune: 84, chords: 46 } as const;
+/** How hard the game plays the tune, the second note of a pair, and the chords under a whole song (MIDI velocity). `AX-3 provisional.` */
+export const SONG_TOUCH = { tune: 84, under: 66, chords: 46 } as const;
 
 /** The notes of one phrase in time, each naming its dot (`noteIndexes`), from 0 ms. */
 export function phraseNotes(song: Pick<YoungSong, 'bpm'>, phrase: RowTune): { notes: PlaybackNote[]; lengthMs: number } {
   const beatMs = 60_000 / song.bpm;
   let beat = 0;
-  const notes = phrase.dots.map((dot, i): PlaybackNote => {
+  const notes = phrase.dots.flatMap((dot, i): PlaybackNote[] => {
     const note = { midi: dot.midi, startMs: beat * beatMs, endMs: (beat + dot.beats) * beatMs, velocity: SONG_TOUCH.tune, noteIndexes: [i] };
     beat += dot.beats;
-    return note;
+    return dot.under ? [note, { ...note, midi: dot.under.midi, velocity: SONG_TOUCH.under }] : [note];
   });
   return { notes, lengthMs: beat * beatMs };
 }
 
-/** The song's chords from the G under the low C: the root on the chord's first beat, its other notes softly on the next. */
-function chordNotes(song: Pick<YoungSong, 'chords' | 'beats' | 'bpm'>): PlaybackNote[] {
+/**
+ * The song's chords from the G under the low C, or for the left hand from middle C, over its tune: the root on the chord's
+ * first beat, its other notes softly on the next.
+ */
+function chordNotes(song: Pick<YoungSong, 'chords' | 'beats' | 'bpm' | 'hand'>): PlaybackNote[] {
+  const [rootFrom, restFrom] = song.hand === 'left' ? [60, 64] : [43, 48];
   const beatMs = 60_000 / song.bpm;
   const low = (pc: number, from: number): number => from + ((((pc - from) % 12) + 12) % 12);
   const notes: PlaybackNote[] = [];
@@ -128,8 +194,8 @@ function chordNotes(song: Pick<YoungSong, 'chords' | 'beats' | 'bpm'>): Playback
     for (const { chord, beats } of bar) {
       const [root, ...rest] = chordInKey(HOME, chord).tones;
       const end = (beat + beats) * beatMs;
-      notes.push({ midi: low(root!, 43), startMs: beat * beatMs, endMs: end, velocity: SONG_TOUCH.chords, noteIndexes: [] });
-      if (beats > 1) for (const pc of rest) notes.push({ midi: low(pc, 48), startMs: (beat + 1) * beatMs, endMs: end, velocity: SONG_TOUCH.chords - 8, noteIndexes: [] });
+      notes.push({ midi: low(root!, rootFrom), startMs: beat * beatMs, endMs: end, velocity: SONG_TOUCH.chords, noteIndexes: [] });
+      if (beats > 1) for (const pc of rest) notes.push({ midi: low(pc, restFrom), startMs: (beat + 1) * beatMs, endMs: end, velocity: SONG_TOUCH.chords - 8, noteIndexes: [] });
       beat += beats;
     }
   }

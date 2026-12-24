@@ -33,6 +33,49 @@ const play = (round: RhythmRound, how: (at: number, returned: boolean) => Tappin
   }
 };
 
+/** Measures of quarters asked as one bar, as a lesson asks them (ft_1_39.AC13). */
+const measures = (count: number, { beats = 4, ...more }: { beats?: number; clicked?: number } = {}, step: RhythmStep = 'read'): RhythmRun =>
+  new RhythmRun(askBar(step, { id: 'own', meter: { num: beats, den: 4 }, level: 1, weight: 1, lengths: Array.from({ length: count * beats }, () => ({ ticks: 480, rest: false })), ...more }, 'RH', 60, [], new Random('own')));
+
+describe('a bar of several measures, or of another meter (ft_1_39.AC13)', () => {
+  it('counts in one measure of its own meter, and ends after its last', () => {
+    const run = measures(2, { beats: 3 });
+    run.key({ kind: 'on', midi: 60, velocity: 80, timeMs: 0, source: 'test' });
+    expect(run.transport.timeOfTick(0)).toBe(3000);
+    expect(run.metronome()).toMatchObject({ beatsPerBar: 3 });
+    expect(run.metronome()!.beats).toBeUndefined();
+    run.advance(8999);
+    expect(run.over).toBe(false);
+    run.advance(9000);
+    expect(run.over).toBe(true);
+  });
+
+  it('every measure is asked: one tapped alone does not count, both do', () => {
+    const run = measures(2, { beats: 3 });
+    tap(run, {});
+    expect(run.counts).toBe(true);
+    const half = measures(2, { beats: 3 });
+    tap(half, { late: (i) => (i < 3 ? 0 : null) });
+    expect([half.counts, half.marks()]).toEqual([false, ['right', 'right', 'right', 'missed', 'missed', 'missed']]);
+  });
+
+  it('the click falls silent after its measures, for the game\'s playing as for the student\'s', () => {
+    for (const step of ['hear', 'read'] as const) {
+      const run = measures(3, { clicked: 1 }, step);
+      expect([run.metronome(), [0, 1919, 1920, 5000].map((tick) => run.silentAt(tick))]).toEqual([null, [false, false, true, true]]);
+      run.key({ kind: 'on', midi: 60, velocity: 80, timeMs: 0, source: 'test' });
+      expect(run.metronome()!.beats).toBe(8);
+    }
+    expect(measures(2).silentAt(3000)).toBe(false);
+  });
+
+  it('the game plays every measure before the student\'s first', () => {
+    const run = measures(2, {}, 'hear');
+    run.key({ kind: 'on', midi: 60, velocity: 80, timeMs: 0, source: 'test' });
+    expect([run.transport.timeOfTick(0), run.heardAt()[0]!.fromMs, run.heardAt().at(-1)!.toMs]).toEqual([12000, 4000, 12000]);
+  });
+});
+
 describe('the bars of a round (ft_1_78 rules 1 and 2)', () => {
   it.each(LEVELS)('ft_1_78.AC1 level %i: the same seed gives the same round, two bars of each step, nothing above the level, no tapped bar twice', (level) => {
     for (let i = 0; i < 25; i++) {

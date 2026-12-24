@@ -2,11 +2,12 @@
  * The marks a student already knows (ft_1_39.AC8): once the lesson that teaches a term (a half step in D1, a skip in
  * B7) has its medal, every lesson's Show writes its mark alone (½, 3) and no longer the term in words (d312). Pure.
  */
-import type { MarkKind } from './parts';
+import { isNumeral, type MarkKind } from './parts';
 
 /** The catalog topic that teaches each mark's term. */
 const TAUGHT_BY: Readonly<Record<MarkKind, string>> = {
   half: 'D1', whole: 'D2', second: 'B7', third: 'B7', octave: 'A3', fourth: 'F1', fifth: 'F1', sixth: 'F1', seventh: 'F1', sharp: 'D3', flat: 'D3', majorThird: 'F2', minorThird: 'F2', perfectFourth: 'F3', perfectFifth: 'F3', major: 'G1', minor: 'G1', diminished: 'G2', augmented: 'G2', same: 'D5', augmentedSecond: 'E10',
+  dominantSeventh: 'G5', majorSeventh: 'G6', minorSeventh: 'G7', halfDiminishedSeventh: 'G8', diminishedSeventh: 'G9', tonic: 'E6', supertonic: 'E6', mediant: 'E6', subdominant: 'E6', dominant: 'E6', submediant: 'E6', leading: 'E6', one: 'H2', four: 'H2', five: 'H2', two: 'H1', three: 'H1', six: 'H1', seven: 'H1',
 };
 
 export function knownMarks(lessons: readonly { id: string; topic: string }[], medals: Readonly<Record<string, unknown>>): ReadonlySet<MarkKind> {
@@ -14,9 +15,15 @@ export function knownMarks(lessons: readonly { id: string; topic: string }[], me
   return new Set((Object.keys(TAUGHT_BY) as MarkKind[]).filter((kind) => learned.has(TAUGHT_BY[kind])));
 }
 
-/** More marks of one kind than this on one staff are written alone: their words would run into each other. The major scale's five whole steps still have room. */
-const MOST_IN_WORDS = 5;
+/** More marks of one kind than this on one staff are written alone: their words would run into each other. Half and whole steps count as one kind, whose seven in a major scale still have room. */
+const MOST_IN_WORDS = 5, MOST_STEPS = 7;
+const isStep = (kind: MarkKind): boolean => kind === 'half' || kind === 'whole';
 
 /** Whether a mark in Show says its term in words: until the lesson that teaches it has its medal, where the staff has room for the words. */
-export const saysTerm = (kind: MarkKind, marks: readonly { kind: MarkKind }[], known: ReadonlySet<MarkKind>): boolean =>
-  !known.has(kind) && marks.filter((mark) => mark.kind === kind).length <= MOST_IN_WORDS;
+export const saysTerm = (kind: MarkKind, marks: readonly { kind: MarkKind }[], known: ReadonlySet<MarkKind>): boolean => {
+  const like = marks.filter((mark) => mark.kind === kind || (isStep(kind) && isStep(mark.kind)));
+  return !known.has(kind) && like.length <= (isStep(kind) ? MOST_STEPS : MOST_IN_WORDS);
+};
+
+/** Whether a staff's marks name so many chords of a key ("ii = Dm") that they stand packed, "ii=Dm", to keep in one row. */
+export const packedNumerals = (marks: readonly { kind: MarkKind }[]): boolean => marks.filter((mark) => isNumeral(mark.kind)).length > MOST_IN_WORDS;

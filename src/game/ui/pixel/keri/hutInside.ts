@@ -7,9 +7,9 @@ import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, cross, dot, mul, norm, rayOf, Stage, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
 import { hutLayers, hutRecorder, type Cloud, type HutLayers } from './hutLayers.ts';
 import { foreground } from './hutProps.ts';
-import { bent, collar, collarTone, floorPainter, shadeIn, sunk, timber } from './hutRoom.ts';
+import { bent, collar, collarTone, face, floorPainter, shadeIn, sunk, timber } from './hutRoom.ts';
 import { cloudsOf, growth, house, land, lighthouse, of, paintSea, paintSky, seaOf, SHARED, shoreOf, TIN, type Lens } from './hutScene.ts';
-import { buildHut, DEG, EAVES, FLOOR, MADE, polar, torn } from './hutTimber.ts';
+import { buildHut, DEG, EAVES, FLOOR, inOutcrop, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
 
@@ -25,7 +25,7 @@ const EYE: V3 = [-1.96, FLOOR + 1.16, -0.42], DOWN = 14 * DEG, K = 278;
 const HORIZON = DOCKS_HUT_INSIDE_HORIZON;
 /** The straw hangs so low that it would cover the lighthouse. From inside the whole hat sits higher, and is pushed up on that side as one pushes up a hat to see (metres). */
 const lift = (x: number, z: number): number => 0.36 + 0.5 * clamp01(0.15 + (0.45 * x - 0.9 * z) / 3) ** 1.5;
-const insideView = (): View => {
+export const insideView = (): View => {
   const way = Math.atan2(-EYE[2], -EYE[0]);
   return viewFrom(EYE, add(EYE, [Math.cos(way) * Math.cos(DOWN), -Math.sin(DOWN), Math.sin(way) * Math.cos(DOWN)]), K, INSIDE_W / 2, HORIZON + K * Math.tan(DOWN));
 };
@@ -110,6 +110,7 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
   fittings(b);
   bent(b);
   stage.lay(b.tris, mesh);
+  stage.carve(inOutcrop, { x: 420, y: 140, w: 200, h: 110 }, 2, 7, MADE.rock, 60000, 0.03, 0.07);
   const shaded = shadeIn();
   const { live, open } = outside(out, phase);
   const floor = floorPainter(shown), onFloor = (x: number, y: number): V3 | undefined => {
@@ -129,6 +130,12 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
     if (!made) continue;
     own[i] = 2;
     const at: V3 = [stage.at[i * 3]!, stage.at[i * 3 + 1]!, stage.at[i * 3 + 2]!], n: V3 = [stage.n[i * 3]!, stage.n[i * 3 + 1]!, stage.n[i * 3 + 2]!], u = stage.uv[i * 2]!, v = stage.uv[i * 2 + 1]!;
+    if (made === MADE.rock) {
+      // the outcrop: its back is the floor's own stone, its broken sides flat faces, each one tone
+      own[i] = 1;
+      out[i] = outcrop(at, n, shaded(at, n));
+      continue;
+    }
     const stands = made === MADE.pole && at[1] < FLOOR + 0.5 ? (at[1] - FLOOR) / Math.max(0.001, collar(at)) : 9;
     if (stands < 1) { out[i] = collarTone(at, stands, shaded(at, n)); continue; }
     out[i] = made === MADE.pole ? sunk(timber(u, v, sideOf(view, at, n), shaded(at, n), stage.part[i]!, stage.far[i]! < 2.2 && x > w / 2), at) : made === MADE.rope ? netTone(u, v) : straw(made, u, v);
@@ -137,7 +144,7 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
   for (let x = 0; x < w; x++) {
     const chunk = Math.floor((x + 5 * noise2(x / 9, 4, 214)) / 5), tall = Math.round(4.5 * hash2(chunk, 5, 215) ** 1.6 + 7 * Math.max(0, noise2(x / 17, 6, 216) - 0.55));
     const y = Array.from({ length: h }, (_, k) => k).find((k) => own[k * w + x] === 1);
-    if (y !== undefined) for (let k = 1; k <= tall; k++) { const i = (y - k) * w + x; if (own[i]) break; own[i] = 1; out[i] = of(ROCK, k === tall ? 0.78 : 0.28 + 0.34 * hash2(chunk, 6, 217)); }
+    if (y !== undefined && stage.made[y * w + x] !== MADE.rock) for (let k = 1; k <= tall; k++) { const i = (y - k) * w + x; if (own[i]) break; own[i] = 1; out[i] = of(ROCK, k === tall ? 0.78 : 0.28 + 0.34 * hash2(chunk, 6, 217)); }
   }
   edges(stage, own, out);
   const covered = out.map((c, i) => (c === open[i] ? 0 : 1));
@@ -147,6 +154,14 @@ export function paintHutInside(phase: SkyPhase = 'day', shown: ReadonlySet<numbe
   const sky = new Uint8Array(w * h);
   paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
   return hutLayers({ w, h }, out, sky, CLOUDS(), live, covered, phase);
+}
+
+/** The outcrop: big flat faces, its back pale and worn by those who sit there, its sides darker, near black at the foot; an ink seam between two of them here and there. */
+function outcrop(p: V3, n: V3, dark: boolean): number {
+  const f = face(p[0] * 1.2 + p[1] * 0.8 + 50, p[2] * 1.2 + p[1] * 0.9 + 20, 0.42), h = hash2(f.id, 9, 284) - 0.5, up = clamp01((n[1] - 0.35) / 0.5);
+  if (f.edge < 0.022 && noise2(p[0] * 3, p[2] * 3 + p[1] * 3, 285) > 0.42) return of(ROCK, up > 0.6 ? 0.3 : 0.08);
+  const c = (dark ? 0.18 : 0.32) + (dark ? 0.2 : 0.5) * up + 0.2 * h * (1.2 - 0.5 * up) - 0.25 * clamp01((FLOOR - p[1]) / 0.4) + (hash2(Math.floor(p[0] * 40), Math.floor(p[2] * 40), 286) > 0.93 ? -0.12 : 0);
+  return of(ROCK, clamp01(Math.round(c * 11) / 11));
 }
 
 /** A dark line where timber or the floor's rim stands before what lies further off; it gives way toward the sun. */

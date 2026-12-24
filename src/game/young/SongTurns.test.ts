@@ -19,7 +19,7 @@ class FakePlayer {
 }
 const setUp = (hear = true) => {
   const player = new FakePlayer();
-  const turns = new SongTurns(youngSong('hot-cross-buns')!, hear, player);
+  const turns = new SongTurns(youngSong('hot-cross-buns', { hand: 'right', pairs: false })!, hear, player);
   turns.start(0);
   return { player, turns };
 };

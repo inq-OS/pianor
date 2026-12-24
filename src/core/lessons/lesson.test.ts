@@ -7,7 +7,7 @@ import wholeStep from '../../../tests/fixtures/lessons-v1/whole-step.json';
 import { diatonicIndex, midiToSpelling, noteName, parseNoteName, type Spelling } from '../chart/pitch.ts';
 import { strings } from '../text/strings.ts';
 import { loadCatalog } from './catalog.ts';
-import { chordSymbol, lessonItems, loadLessons, MAJOR_SCALE, spellingsOf, type LessonItems } from './lesson.ts';
+import { chordSymbol, lessonItems, loadLessons, MAJOR_SCALE, spellingsOf, standingMarks, type LessonItems } from './lesson.ts';
 
 const catalog = loadCatalog(catalogJson);
 const known = (key: string) => key in strings;
@@ -101,6 +101,86 @@ describe('lessonItems', () => {
       const fourthUp = items.map((q) => q.answer[1]! - q.answer[0]! === 5);
       expect(fourthUp.filter(Boolean)).toHaveLength(4);
     }
+  });
+
+  it('asks a place of the key by its number, a note of that major scale over the first, every place in each check', () => {
+    for (let seed = 0; seed < 40; seed++) {
+      const items = lessonItems({ kind: 'place', places: [2, 3, 4, 5, 6, 7] }, `${seed}`, 8);
+      for (const q of items) expect(q.answer[0]! - q.shown[0]!, q.sign).toBe(MAJOR_SCALE[Number(q.sign!.split(' ')[1]![0]) - 1]);
+      expect(new Set(items.map((q) => q.sign!.split(' ')[1])).size).toBe(6);
+    }
+    const written = lessonItems({ kind: 'place', places: [4, 7] }, 's', 60).map((q) => `${q.sign} ${noteName(q.spelled!.answer[0]!)}`);
+    expect(written).toEqual(expect.arrayContaining(['D: 7▲ C#5', 'E♭: 4▲ Ab4', 'F: 4▲ Bb4', 'A: 7▲ G#5']));
+  });
+
+  it('asks the chords I, IV and V of a key as major chords over its first note, each in every check', () => {
+    const written = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      const items = lessonItems({ kind: 'numeral' }, `${seed}`, 8);
+      for (const q of items) {
+        expect(q.answer.map((midi) => midi - q.answer[0]!)).toEqual([0, 4, 7]);
+        written.add(`${q.sign} ${q.spelled!.answer.map(noteName).join(' ')}`);
+      }
+      expect(new Set(items.map((q) => q.sign!.split(' ')[1]))).toEqual(new Set(['I', 'IV▲', 'V▲']));
+    }
+    expect([...written]).toEqual(expect.arrayContaining(['G: I G4 B4 D5', 'G: IV▲ C5 E5 G5', 'G: V▲ D5 F#5 A5', 'E♭: IV▲ Ab4 C5 Eb5', 'A: V▲ E5 G#5 B5']));
+  });
+
+  it('asks the seven chords of a key by their numerals, each as its place in the major scale makes it, none over C6', () => {
+    const chords = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const, all = lessonItems({ kind: 'numeral', chords: [...chords] }, 's', 400);
+    const in_ = (key: string) => Object.fromEntries(all.filter((q) => q.sign!.startsWith(`${key}: `)).map((q) => [q.sign!.split(' ')[1]!.replace('▲', ''), q.spelled!.answer.map(noteName).join(' ')]));
+    expect(in_('C')).toEqual({ I: 'C4 E4 G4', ii: 'D4 F4 A4', iii: 'E4 G4 B4', IV: 'F4 A4 C5', V: 'G4 B4 D5', vi: 'A4 C5 E5', 'vii°': 'B4 D5 F5' });
+    expect(in_('D')).toMatchObject({ ii: 'E4 G4 B4', iii: 'F#4 A4 C#5', 'vii°': 'C#5 E5 G5' });
+    expect(in_('E♭')).toMatchObject({ ii: 'F4 Ab4 C5', 'vii°': 'D5 F5 Ab5' });
+    expect(in_('A')['vii°']).toBeUndefined();
+    expect(Math.max(...all.flatMap((q) => q.answer))).toBeLessThanOrEqual(84);
+    for (let seed = 0; seed < 30; seed++) expect(new Set(lessonItems({ kind: 'numeral', chords: ['two', 'three', 'six', 'seven'] }, `${seed}`, 4).map((q) => q.sign!.split(' ')[1])).size).toBe(4);
+  });
+
+  it('a numeral\'s mark stands on the chord its place makes and no other', () => {
+    const names = 'D4 F4 A4 D4 F#4 A4 B4 D5 F5', notes = [62, 65, 69, 62, 66, 69, 71, 74, 77];
+    const marks = (['two', 'two', 'seven'] as const).map((kind, i) => ({ from: 3 * i, to: 3 * i + 2, kind }));
+    expect(standingMarks({ notes, names, marks })).toEqual([marks[0], marks[2]]);
+    expect(standingMarks({ notes, names, marks, fifths: 1 })).toEqual([]);
+  });
+
+  it('asks the melodic minor up with its sixth and seventh raised and down without', () => {
+    const all = new Map(lessonItems({ kind: 'minorScale', form: 'melodic' }, 's', 40).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(all.get('Am▲▼')).toBe('A4 B4 C5 D5 E5 F#5 G#5 A5 G5 F5 E5 D5 C5 B4 A4');
+    expect(all.get('Cm▲▼')).toBe('C4 D4 Eb4 F4 G4 A4 B4 C5 Bb4 Ab4 G4 F4 Eb4 D4 C4');
+    expect(all.size).toBe(5);
+  });
+
+  it('asks the half-diminished and the diminished seventh, no sign on a white key', () => {
+    const all = new Map(lessonItems({ kind: 'seventh', kinds: ['halfDiminishedSeventh', 'diminishedSeventh'] }, 's', 400).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect(Object.fromEntries(all)).toEqual({
+      'Cm7♭5': 'C4 Eb4 Gb4 Bb4', 'Dm7♭5': 'D4 F4 Ab4 C5', 'Em7♭5': 'E4 G4 Bb4 D5', 'Gm7♭5': 'G4 Bb4 Db5 F5', 'Am7♭5': 'A4 C5 Eb5 G5',
+      'C♯dim7': 'C#4 E4 G4 Bb4', 'D♯dim7': 'D#4 F#4 A4 C5', Edim7: 'E4 G4 Bb4 Db5', 'F♯dim7': 'F#4 A4 C5 Eb5', 'G♯dim7': 'G#4 B4 D5 F5', Adim7: 'A4 C5 Eb5 Gb5',
+    });
+  });
+
+  it('writes a chord\'s root in the letters the player reads', () => {
+    const written = ['B4', 'D5', 'F5'].map(parseNoteName);
+    expect(['B', 'H'].map((naming) => chordSymbol(written, 'diminished', naming as 'B' | 'H')!.symbol)).toEqual(['Bdim', 'Hdim']);
+    expect(chordSymbol(['Bb4', 'D5', 'F5'].map(parseNoteName), 'major', 'H')!.symbol).toBe('B');
+  });
+
+  it('asks seventh chords by their symbol, each kind as often as the other, or each root once when there is one kind', () => {
+    const all = new Map(lessonItems({ kind: 'seventh', kinds: ['dominantSeventh', 'majorSeventh', 'minorSeventh'] }, 's', 200).map((q) => [q.sign, q.spelled!.answer.map(noteName).join(' ')]));
+    expect([all.get('C7'), all.get('Cmaj7'), all.get('Cm7'), all.get('A7'), all.get('Dm7')]).toEqual(['C4 E4 G4 Bb4', 'C4 E4 G4 B4', 'C4 Eb4 G4 Bb4', 'A4 C#5 E5 G5', 'D4 F4 A4 C5']);
+    for (let seed = 0; seed < 40; seed++) {
+      expect(lessonItems({ kind: 'seventh', kinds: ['majorSeventh', 'dominantSeventh'] }, `${seed}`, 8).filter((q) => q.sign!.includes('maj'))).toHaveLength(4);
+      expect(new Set(lessonItems({ kind: 'seventh', kinds: ['dominantSeventh'] }, `${seed}`, 6).map((q) => q.sign)).size).toBe(6);
+    }
+  });
+
+  it('ft_1_39.AC12 a mark falls away once the teacher has changed the notes under it, and the marks still true stand', () => {
+    const chords = { notes: [60, 64, 67, 67, 71, 74, 60, 64, 67], names: 'C4 E4 G4 G4 B4 D5 C4 E4 G4' };
+    const numerals = (['one', 'four', 'five', 'one'] as const).map((kind, i) => ({ from: 3 * i, to: 3 * i + 2, kind }));
+    expect(standingMarks({ ...chords, marks: numerals })).toEqual([numerals[0]]);
+    const places = (['tonic', 'supertonic', 'mediant'] as const).map((kind, i) => ({ from: i, to: i, kind }));
+    expect(standingMarks({ notes: [60, 64, 65], marks: places })).toEqual([places[0]]);
+    expect(standingMarks({ notes: [60, 62, 64], marks: places })).toEqual(places);
   });
 
   it('writes a chord\'s symbol from its notes, with the lowest after a stroke when it is not the root', () => {
@@ -232,6 +312,14 @@ describe('how a lesson\'s staff is written', () => {
     expect(load(mark(2, 'minor'))).toThrow(/minor mark/);
     expect(load({ notes: [64, 67, 72], names: 'E4 G4 C5', ...mark(2, 'major') })).not.toThrow();
     expect(load({ notes: [64, 67, 71], names: 'E4 G4 B4', ...mark(2, 'major') })).toThrow(/major mark/);
+    expect(load({ notes: [60, 64, 67, 70], names: 'C4 E4 G4 Bb4', ...mark(3, 'dominantSeventh') })).not.toThrow();
+    expect(load({ notes: [60, 64, 67, 70], names: 'C4 E4 G4 Bb4', ...mark(3, 'majorSeventh') })).toThrow(/majorSeventh mark/);
+    expect(load({ notes: [60, 64, 67, 70], names: 'C4 E4 G4 Bb4', ...mark(2, 'dominantSeventh') })).toThrow(/dominantSeventh mark/);
+    expect(load(mark(2, 'one'))).not.toThrow();
+    expect(load({ fifths: 1, ...mark(2, 'four') })).not.toThrow();
+    expect(load({ fifths: 1, ...mark(2, 'one') })).toThrow(/one mark/);
+    expect(load({ fifths: 1, ...mark(0, 'subdominant') })).not.toThrow();
+    expect(load({ fifths: 1, ...mark(0, 'tonic') })).toThrow(/tonic mark/);
     expect(load(mark(1, 'majorThird'))).not.toThrow();
     expect(load(mark(1, 'minorThird'))).toThrow(/minorThird mark/);
   });

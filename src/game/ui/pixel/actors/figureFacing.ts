@@ -1,5 +1,5 @@
 import {
-  byHand, CHEEK, CHILD_FACE_LOW, fade, ik, INK, lerp, LIPS, MOUTH, paint, rigOf,
+  bootTop, browsShow, byHand, CHEEK, CHILD_FACE_LOW, fade, fingers, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, paint, rigOf,
   type Body, type Figure, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -29,7 +29,7 @@ const SIDES: readonly Side[] = [-1, 1];
 function legs(r: Rig, pose: FacingPose, away: boolean): void {
   const { B, k, b, hipY, legMat, add } = r;
   const front = away ? -1 : 1;
-  const size = B.thigh / 4.2;
+  const size = B.thigh / 4.4;
   for (const s of SIDES) {
     const { swing, lift } = (s > 0 ? pose.right : pose.left) ?? { swing: 0, lift: 0 };
     // a leg before the body (toward the viewer) lies lower on the picture and over the other
@@ -51,28 +51,41 @@ function legs(r: Rig, pose: FacingPose, away: boolean): void {
       [ankle[0] - s * 3 * size, gy],
     ] });
     if (k.feet === 'boots') {
-      const top = lerp(ankle, knee, 0.55);
-      add({ kind: 'cap', z: z + 0.5, mat: 'feet', shift, gloss: true, a: ankle, b: top, r1: B.thigh * 0.8, r2: B.thigh * 0.98 });
-      add({ kind: 'cap', z: z + 0.6, mat: 'feet', shift, band: 3 + shift, a: [top[0] - B.thigh * 1.1, top[1]], b: [top[0] + B.thigh * 1.1, top[1]], r1: 1.1, r2: 1.1 });
+      add({ kind: 'cap', z: z + 0.5, mat: 'feet', shift, a: ankle, b: lerp(ankle, knee, 0.4), r1: B.thigh * 0.66, r2: B.thigh * 0.7 });
+      add({ kind: 'poly', z: z + 0.6, mat: 'feet', shift, pts: bootTop(ankle, knee, B.thigh) });
     }
     // from behind, a foot leaving the ground shows its sole
     if (away && lift > 1.5) add({ kind: 'cap', z: z + 0.7, mat: 'feet', band: 0, a: [ankle[0] - 1.8, gy + 1], b: [ankle[0] + 1.8, gy + 1], r1: 1.3, r2: 1.3 });
   }
 }
 
+const X = (x: number): number => AXIS + x;
+/** The points of the right half, and the same mirrored about the axis. */
+const both = (pts: P[]): P[] => [...pts.map(([x, y]): P => [X(x), y]), ...pts.slice().reverse().map(([x, y]): P => [X(-x), y])];
+
+/** A coat or jacket from behind, its back in one piece: the skirt with its slit, a half belt with a button at each end. */
+function coatBack(r: Rig, { hip, hem, flare }: { readonly hip: number; readonly hem: number; readonly flare: number }): void {
+  const { k, hipY, waistY, coat, add } = r;
+  const be = k.belly ?? 0;
+  add({ kind: 'poly', z: 4.55, mat: 'top', pts: both([[hip + be * 2.4, waistY], [hip + flare, hem + 1], [hip + flare - 2, hem]]) });
+  add({ kind: 'cap', z: 4.57, mat: 'top', band: 1, a: [X(0), waistY - 5], b: [X(0), hem + 0.5], r1: 0.6, r2: 0.6 });
+  add({ kind: 'cap', z: 4.58, mat: 'top', band: 1, a: [X(-hip * 0.6), waistY - 1], b: [X(hip * 0.6), waistY - 1], r1: 1, r2: 1 });
+  for (const s of SIDES) add({ kind: 'ell', z: 4.6, mat: 'held', gloss: true, c: [X(s * hip * 0.66), waistY - 1], rx: 1.1, ry: 1.1 });
+  if (coat) for (const f of [-0.6, 0.6]) add({ kind: 'cap', z: 4.56, mat: 'top', band: 1, a: [X(hip * f), hipY], b: [X(hip * f * 1.5), hem + 1.5], r1: 0.4, r2: 0.6 });
+}
+
 function body(r: Rig, away: boolean): void {
   const { B, k, hipY, shY, sh, hp, waistY, skirt, coat, topMat, add } = r;
-  const X = (x: number): number => AXIS + x;
-  const both = (pts: P[]): P[] => [...pts.map(([x, y]): P => [X(x), y]), ...pts.slice().reverse().map(([x, y]): P => [X(-x), y])];
   const w = sh * 1.02;
   const hip = hp * 1.12;
-  add({ kind: 'poly', z: 4, mat: topMat, pts: both([[w * 0.4, shY + 1], [w * 0.86, shY - 0.6], [w * 0.98, shY - 3.4], [w * 0.9, shY - 8], [hip * 0.98, waistY], [hip, hipY - 1]]) });
+  add({ kind: 'poly', z: 4, mat: topMat, pts: both([[w * 0.36, shY + 1.2], [w * 0.72, shY - 1.8], [w * 0.94, shY - 5.6], [w * 0.94, shY - 9], [hip * 0.98, waistY], [hip, hipY - 1]]) });
   const be = k.belly ?? 0;
   if (be > 0) add({ kind: 'ell', z: 4.05, mat: topMat, c: [X(0), waistY - 2], rx: hip * 1.02 + be * 2.6, ry: 7 + be * 3 });
   if (k.top === 'vest') {
     add({ kind: 'poly', z: 4.2, mat: 'top', pts: both([[w * 0.62, shY - 0.4], [w * 0.8, shY - 4], [hip * 0.98, waistY], [hip, hipY]]) });
     if (!away) add({ kind: 'poly', z: 4.25, mat: 'accent', pts: [[X(-3), shY + 1], [X(3), shY + 1], [X(0), shY - 9]] });
-    add({ kind: 'cap', z: 4.3, mat: 'trim', band: away ? 1 : 3, a: [X(0), shY - (away ? 14 : 9)], b: [X(0), hipY + 3], r1: 0.6, r2: 0.6 });
+    // its buttons' edge in front; the back is one plain piece
+    if (!away) add({ kind: 'cap', z: 4.3, mat: 'trim', band: 3, a: [X(0), shY - 9], b: [X(0), hipY + 3], r1: 0.6, r2: 0.6 });
   }
   if (!skirt) add({ kind: 'poly', z: 4.1, mat: 'bottom', pts: both([[hip, hipY + 2.5], [hip * 1.04, hipY - 3.4], [1.2, hipY - 4.2]]) });
   else {
@@ -90,12 +103,7 @@ function body(r: Rig, away: boolean): void {
     const hem = k.top === 'longcoat' ? B.foot + B.leg * 0.25 : coat ? B.foot + B.leg * 0.48 : hipY - 4.5;
     const flare = coat ? 4.5 : 1.8 + be;
     if (away) {
-      // the back in one piece: the skirt with its slit, a half belt with a button at each end
-      add({ kind: 'poly', z: 4.55, mat: 'top', pts: both([[hip + be * 2.4, waistY], [hip + flare, hem + 1], [hip + flare - 2, hem]]) });
-      add({ kind: 'cap', z: 4.57, mat: 'top', band: 1, a: [X(0), waistY - 5], b: [X(0), hem + 0.5], r1: 0.6, r2: 0.6 });
-      add({ kind: 'cap', z: 4.58, mat: 'top', band: 1, a: [X(-hip * 0.6), waistY - 1], b: [X(hip * 0.6), waistY - 1], r1: 1, r2: 1 });
-      for (const s of SIDES) add({ kind: 'ell', z: 4.6, mat: 'held', gloss: true, c: [X(s * hip * 0.66), waistY - 1], rx: 1.1, ry: 1.1 });
-      if (coat) for (const f of [-0.6, 0.6]) add({ kind: 'cap', z: 4.56, mat: 'top', band: 1, a: [X(hip * f), hipY], b: [X(hip * f * 1.5), hem + 1.5], r1: 0.4, r2: 0.6 });
+      coatBack(r, { hip, hem, flare });
     } else {
       // open in front: two fronts over what is worn under it, their lit edges, buttons down one side
       add({ kind: 'poly', z: 4.35, mat: 'accent', pts: [[X(-2.6), shY + 0.8], [X(2.6), shY + 0.8], [X(3.6 + be), waistY], [X(3 + be), hipY + 2.6], [X(-3 - be), hipY + 2.6], [X(-3.6 - be), waistY]] });
@@ -123,15 +131,15 @@ function head(r: Rig, away: boolean): void {
   add({ kind: 'ell', z: 6, mat: 'skin', gloss: true, c, rx: w, ry: hr });
   for (const s of SIDES) add({ kind: 'ell', z: 5.9, mat: 'skin', shift: -1, c: [c[0] + s * w * 1.02, c[1] - hr * 0.08 - low], rx: 1.5, ry: 2.1 });
   if (!away) {
-    const n = k.child ? 1.2 : { button: 1.3, long: 1.3, hook: 1.4, bulb: 2.3 }[k.nose];
-    const drop = k.child ? 1.8 : { button: 3, long: 4.4, hook: 4.4, bulb: 3.8 }[k.nose];
+    const n = k.child ? 1.2 : { button: 1.2, long: 1.3, bulb: 1.9 }[k.nose];
+    const drop = k.child ? 1.8 : { button: 2.4, long: 3.6, bulb: 3.2 }[k.nose];
     add({ kind: 'ell', z: 6.5, mat: 'skin', gloss: true, band: 4, c: [c[0], c[1] - low - drop * 0.62], rx: n, ry: drop * 0.6 });
   }
 
   // --- hair
   const brow = c[1] + hr * 0.4;
   const cap = (extra: number): void => add({ kind: 'ell', z: 6.8, mat: 'hair', gloss: true, c: [c[0], c[1] + hr * 0.12], rx: w * (1.08 + extra), ry: hr * (1.02 + extra * 0.6),
-    clip: away ? (x, y) => y > c[1] - hr * (k.child ? 0.62 : 0.5) + Math.abs(x - c[0]) * 0.12 : (x, y) => y > brow - Math.max(0, Math.abs(x - c[0]) - w * 0.62) * 2.4 });
+    clip: away ? (x, y) => y > c[1] - hr * (k.child ? 0.66 : 0.8) + Math.abs(x - c[0]) * 0.12 : (x, y) => y > brow - Math.max(0, Math.abs(x - c[0]) - w * 0.62) * 2.4 });
   if (k.hair === 'short') cap(0);
   if (k.hair === 'bun') {
     cap(0.02);
@@ -151,10 +159,10 @@ function head(r: Rig, away: boolean): void {
       // the fringe hangs down to the collar, as broad as the head and cut ragged: a bare neck under it reads as a face with a
       // visor, and hair that narrows as a beard
       add({ kind: 'ell', z: 6.8, mat: 'hair', band: 3, c: [c[0], c[1] - hr * 0.05], rx: w * 1.08, ry: hr * 0.45 });
-      add({ kind: 'poly', z: 6.85, mat: 'hair', band: 2, pts: [[c[0] - w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.1, c[1] - hr * 0.7], [c[0] + w * 0.84, shY + 0.8], [c[0] + w * 0.5, shY - 1.6], [c[0] + w * 0.16, shY + 0.8], [c[0] - w * 0.2, shY - 1.8], [c[0] - w * 0.56, shY + 0.6], [c[0] - w * 0.86, shY - 0.8], [c[0] - w * 1.1, c[1] - hr * 0.7]] });
+      add({ kind: 'poly', z: 6.85, mat: 'hair', band: 2, pts: [[c[0] - w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.08, c[1] - hr * 0.1], [c[0] + w * 1.1, c[1] - hr * 0.7], [c[0] + w * 0.84, shY - 0.8], [c[0] + w * 0.5, shY - 3.2], [c[0] + w * 0.16, shY - 0.8], [c[0] - w * 0.2, shY - 3.4], [c[0] - w * 0.56, shY - 1], [c[0] - w * 0.86, shY - 2.4], [c[0] - w * 1.1, c[1] - hr * 0.7]] });
       // the shade between the locks, narrow and each from its own height: nothing under the hat may look like a pair of eyes
-      for (const [f, top, wide] of [[-0.98, 0, 0.9], [-0.46, 0.6, 0.8], [0.1, 0.3, 0.7], [0.54, 0.72, 0.8]] as const) add({ kind: 'cap', z: 6.9, mat: 'hair', band: 1, flat: true, a: [c[0] + w * f, c[1] - hr * top], b: [c[0] + w * f, shY - 0.4], r1: wide, r2: wide });
-      add({ kind: 'cap', z: 5.2, mat: r.topMat, band: 1, a: [c[0] - 2.4, shY - 1.6], b: [c[0] + 2.4, shY - 1.6], r1: 1.8, r2: 1.8 });
+      for (const [f, top, wide] of [[-0.98, 0, 0.9], [-0.46, 0.6, 0.8], [0.1, 0.3, 0.7], [0.54, 0.72, 0.8]] as const) add({ kind: 'cap', z: 6.9, mat: 'hair', band: 1, flat: true, a: [c[0] + w * f, c[1] - hr * top], b: [c[0] + w * f, shY - 1.8], r1: wide, r2: wide });
+      add({ kind: 'cap', z: 5.2, mat: r.topMat, band: 1, a: [c[0] - 2.4, shY - 2.4], b: [c[0] + 2.4, shY - 2.4], r1: 1.8, r2: 1.8 });
     }
     else for (const s of SIDES) add({ kind: 'ell', z: 5.95, mat: 'hair', c: [c[0] + s * w * 0.98, c[1] + hr * 0.08], rx: 2.2, ry: hr * 0.42 });
   }
@@ -220,14 +228,14 @@ function arms(r: Rig, pose: FacingPose, away: boolean): { left: P; right: P } {
     // an arm swings against its leg
     const leg = (s > 0 ? pose.right : pose.left)?.swing ?? 0;
     const near = -leg * front;
-    const S: P = [AXIS + s * (sh * 0.98 - 1.4), shY - 3];
+    const S: P = [AXIS + s * (sh * 0.92 - 1.4), shY - 4.8];
     // before the body the hand hangs lower and nearer the middle, behind it higher and further out
-    let at: P = [S[0] + s * (2.2 - near * 1.8) * b * size, S[1] - reach * (0.88 + near * 0.05)];
+    let at: P = [S[0] + s * (2.2 - near * 1.8) * b * size, S[1] - reach * (0.95 + near * 0.04)];
     let over = near > -0.3;
     let bend: number = s;
     if (s > 0 && holdsUp(k)) {
       // the rod lies on the shoulder, the hand up at the collar and the elbow down; what is shown is held before the chest
-      at = k.held === 'rod' ? [S[0] + 4.4 * size, S[1] + 0.6] : [S[0] + 1, S[1] - 9 * size];
+      at = k.held === 'rod' ? [S[0] + 4.8 * size, S[1] + 1.6] : [S[0] + 1, S[1] - 9 * size];
       if (k.held === 'rod') bend = -1;
       over = !away;
     } else if (s > 0 && pose.near?.at) at = [S[0] + 3 + (away ? 2 : 0), S[1] + pose.near.at[1]];
@@ -241,6 +249,7 @@ function arms(r: Rig, pose: FacingPose, away: boolean): { left: P; right: P } {
       add({ kind: 'cap', z: z + 0.1, mat: coat ? 'accent' : 'top', shift, ...(coat ? {} : { band: 1 + shift }), a: lerp(e, w, 0.8), b: w, r1: B.arm, r2: B.arm });
     const hand: P = lerp(e, w, 1.22);
     add({ kind: 'ell', z: z + 0.2, mat: 'skin', shift, c: hand, rx: B.hand * 0.92, ry: B.hand * 1.15 });
+    if (r.g < LIFE_GRID) fingers(r, e, hand, z + 0.3);
     hands[s > 0 ? 'right' : 'left'] = hand;
   }
   return hands;
@@ -300,7 +309,7 @@ function face(r: Rig, put: Put): void {
   const eyeY = row(c[1] - hr * 0.02 - (k.child ? hr * CHILD_FACE_LOW : 0));
   for (const d of [-2, 2]) {
     put(cx + d, eyeY, pose.eyes === 'shut' ? k.ramps.skin[1] : INK);
-    if (pose.brows === 'up' && k.headwear !== 'brimhat' && k.headwear !== 'cap') put(cx + d, eyeY - 2, k.ramps.hair[0]);
+    if (pose.brows === 'up' && browsShow(k)) put(cx + d, eyeY - 2, k.ramps.hair[0]);
     if (k.child && !k.ghost) put(cx + d, eyeY + 2, CHEEK);
   }
   // the nose's shaded side and the shadow under it, or it melts into the face

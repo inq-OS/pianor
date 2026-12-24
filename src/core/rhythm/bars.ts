@@ -17,6 +17,8 @@ export type RhythmLength = RhythmCell['lengths'][number];
 export interface RhythmBar {
   readonly id: string;
   readonly meter: Meter;
+  /** Of several bars, how many still have their click; every one when left out. */
+  readonly clicked?: number;
   readonly lengths: readonly RhythmLength[];
   readonly level: number;
   readonly weight: number;
@@ -119,9 +121,9 @@ export function rhythmBars(cells: readonly (RhythmCell | HandCell)[], ladder: La
 }
 
 /** The levels a round can be about, lowest first: those with bars enough of their own in 4/4, the meter every level is asked in. */
-export const askedLevels = (bars: readonly RhythmBar[]): readonly number[] => levelsOf(bars, null);
-const levelsOf = once((bars, _: null): readonly number[] => {
-  const common = barsIn(bars, '4/4');
+export const askedLevels = (bars: readonly RhythmBar[]): readonly number[] => levelsIn(bars, '4/4');
+const levelsIn = once((bars, meter: RhythmMeter): readonly number[] => {
+  const common = barsIn(bars, meter);
   return [...new Set(common.map((b) => b.level))].filter((level) => common.filter((b) => b.level === level).length >= FEWEST_BARS).sort((a, b) => a - b);
 });
 

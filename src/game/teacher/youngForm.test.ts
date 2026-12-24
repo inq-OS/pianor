@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { curriculumDocument } from '../../core/save/documents';
 import { COLOUR_SWITCHES, LIGHT_AFTER_SECONDS, OFF_TO_START, YOUNG_SWITCHES } from '../../core/young/youngPlayer';
-import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHelp, setStage, setTint, setYoung, stepLightAfter, stepRowColours, youngChanged, youngOf, youngPages } from './youngForm';
+import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHand, setHelp, setStage, setTint, setYoung, stepLightAfter, stepRowColours, youngChanged, youngOf, youngPages } from './youngForm';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 
@@ -73,6 +73,13 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
     }
   });
 
+  it('ft_1_61.AC23 the songs are for the right hand until the teacher picks the left, saved and read back unchanged', () => {
+    const c = setHand(setYoung(plain, true), 'left');
+    expect(youngOf(c)).toEqual({ lightAfterS: 5, hand: 'left' });
+    expect(curriculumDocument.parse(curriculumDocument.serialize(c))).toEqual(c);
+    expect(youngOf(setHand(c, 'right'))).toEqual({ lightAfterS: 5 });
+  });
+
   it('ft_1_61.AC10 the colour staff and the tint are each the teacher\'s, saved and read back unchanged', () => {
     const c = setTint(setHelp(setYoung(plain, true), 'staffColours', false), false);
     expect(youngOf(c)).toEqual({ lightAfterS: 5, staffColours: false, tint: false });
@@ -126,7 +133,7 @@ describe('the young-player page\'s colour lines (ft_1_61 slice 3)', () => {
 
   it('ft_1_61.AC18 a page too short for its group goes on over the next, no line lost', () => {
     const pages = youngPages(true, true, 5);
-    expect(pages.map((p) => [p.group, p.lines.length])).toEqual([['main', 5], ['main', 2], ['songs', 5], ['notes', 5], ['notes', 2], ['light', 3]]);
+    expect(pages.map((p) => [p.group, p.lines.length])).toEqual([['main', 5], ['main', 2], ['songs', 5], ['songs', 2], ['notes', 5], ['notes', 2], ['light', 3]]);
     expect(pages.flatMap((p) => p.lines)).toEqual(youngPages(true, true).flatMap((p) => p.lines));
   });
 

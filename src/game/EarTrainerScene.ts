@@ -391,6 +391,7 @@ export class EarTrainerScene extends PixelScene {
     this.shownStars = { lit: roundStars(this.question.misses), total: EAR_ROUND_STARS };
     const starsWidth = (EAR_ROUND_STARS * (STAR_FULL.width + STAR_GAP) - STAR_GAP) * STARS_ZOOM;
     pixelStars(this, this.root, Math.round((width - starsWidth) / 2), STARS_Y, this.shownStars.lit, { total: EAR_ROUND_STARS, gap: STAR_GAP, zoom: STARS_ZOOM, ink: true });
+    this.takeTop((width - starsWidth) / 2, starsWidth);
     // the XP a question found with no wrong key paid, a number left of the stars (ft_1_10.AC14)
     if (this.question.done && this.earned > 0) {
       const paid = this.label(0, STARS_Y + 3, `+${this.earned}`, C.gold);

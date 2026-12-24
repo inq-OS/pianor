@@ -1,3 +1,4 @@
+import type { Hand } from '../contracts';
 /**
  * The young player (ft_1_61): a player the teacher marks young, for a child who plays for the joy of it before reading the
  * staff is trained. Kept as the optional field `young` of the player's curriculum document (d069.3: absent, not young), so
@@ -49,9 +50,16 @@ export interface YoungPlayer {
   readonly stripes?: true;
   /** A phrase played right and in time earns a star (rule 16); `false` judges no time. Absent: on. */
   readonly steady?: false;
+  /** The hand the songs are for (rule 18): the left plays them an octave lower. Absent: the right. */
+  readonly hand?: 'left';
+  /** Some notes of the songs come with a second one under them, both played at once (rule 19); `true` adds them. Absent: off, a step after single notes. */
+  readonly pairs?: true;
   /** Each note of the colour staff loses its colours, one help at a time, as it is learned (rule 17); `false` keeps them all. Absent: on. */
   readonly fades?: false;
 }
+
+/** The hand the row and the big staff ask for now (rule 18). */
+export const songHand = (young: YoungPlayer | undefined): Hand => young?.hand ?? 'right';
 
 /** The stages a young player can start at, a ladder (rules 7 and 14): the row, its songs on the big staff, the colour staff of the pieces. */
 export type YoungStage = 'row' | 'steps' | 'staff';
@@ -63,15 +71,15 @@ export const songsOnStaff = (young: YoungPlayer | undefined): boolean => young?.
 export const youngStage = (young: YoungPlayer): YoungStage => young.stage ?? 'staff';
 
 /** The young player's helps the teacher switches on or off (ft_1_61: every help is hers to set). */
-export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'shine' | 'shimmer' | 'marks' | 'kiur' | 'hear' | 'stripes' | 'steady' | 'fades';
+export type YoungSwitch = 'grows' | 'ring' | 'prizes' | 'letters' | 'holds' | 'staffColours' | 'shine' | 'shimmer' | 'marks' | 'kiur' | 'hear' | 'stripes' | 'steady' | 'fades' | 'pairs';
 /** The switches of the key light's wait (only where the device lights keys) and of the coloured notes. */
 export const YOUNG_SWITCHES: readonly YoungSwitch[] = ['grows', 'ring', 'prizes'];
-export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'letters', 'shine', 'shimmer', 'marks', 'stripes', 'fades', 'holds', 'steady', 'kiur', 'hear'];
+export const COLOUR_SWITCHES: readonly YoungSwitch[] = ['staffColours', 'letters', 'shine', 'shimmer', 'marks', 'stripes', 'fades', 'holds', 'steady', 'kiur', 'hear', 'pairs'];
 /**
  * The helps that start off and are switched on as a step later (`true` in the save; absent or `false`, off): a note's length,
- * seen (its stripe) or held, comes after the notes alone (rule 11), and the ticks and counts are for a student who reads them.
+ * seen (its stripe) or held, and a second note with it come after the notes alone (rules 11 and 19), and the ticks and counts are for a student who reads them.
  */
-export const OFF_TO_START: readonly YoungSwitch[] = ['holds', 'marks', 'stripes'];
+export const OFF_TO_START: readonly YoungSwitch[] = ['holds', 'marks', 'stripes', 'pairs'];
 
 /** The tint of the staff's lines and spaces (rule 10): those the piece uses, every one, or none (`false`). */
 export type StaffTint = 'used' | 'all' | false;
@@ -85,6 +93,10 @@ export const rowColoursOf = (young: YoungPlayer | undefined): number => young?.r
 
 /** Whether a help is on for this young player (absent reads as on, except the helps that start off, `OFF_TO_START`). */
 export const youngHelpOn = (young: YoungPlayer, help: YoungSwitch): boolean => (OFF_TO_START.includes(help) ? young[help] === true : young[help] !== false);
+
+/** How the student plays the shelf's songs now: on the big staff or the row, the hand, with two notes at once. */
+export interface SongWay { readonly onStaff: boolean; readonly hand: Hand; readonly pairs: boolean }
+export const songWay = (young: YoungPlayer | undefined): SongWay => ({ onStaff: songsOnStaff(young), hand: songHand(young), pairs: young !== undefined && youngHelpOn(young, 'pairs') });
 
 /** AX-3 provisional: the wait the request named (5 s); the teacher steps it on her page. */
 export const YOUNG_DEFAULTS: YoungPlayer = { lightAfterS: 5 };

@@ -9,7 +9,9 @@ import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
 import { RoutedPiano } from './io/audio/RoutedPiano';
 import { createKeyboardInputs } from './io/createInputs';
+import { KeyboardBand } from './io/midi/KeyboardBand';
 import { KeyboardPiano } from './io/midi/KeyboardPiano';
+import { PianoSetupRecord } from './io/midi/PianoSetups';
 import { MidiTimingLog } from './core/timing/midiLog';
 import { midiKeyTime } from './core/transport/latency';
 import { loudnessOf, type KeyboardModel, type VelocityRange } from './core/velocity/velocity';
@@ -39,8 +41,10 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   // the player's own touch (core_23 layer 3): none until the game knows the player and the System config record
   const touch: { rangeOf: (model: KeyboardModel) => VelocityRange | null } = { rangeOf: () => null };
   const virtual = appConfig.flags.virtualDevice;
+  // the pianos set up on this computer (ft_1_89): none until the game has read them
+  const pianos = new PianoSetupRecord();
   const inputs = createKeyboardInputs({
-    virtual, parent: keyboardHost, keyTarget: window,
+    pianos, virtual, parent: keyboardHost, keyTarget: window,
     // a real keyboard's delay (System config, core_01 slice d) comes off its keys here, before any rule sees them
     now: () => clock.fromDomTime(performance.now()), toSongTimeMs: (t) => midiKeyTime(clock.fromDomTime(t), virtual),
     loudness: (velocity, model) => loudnessOf(velocity, model, touch.rangeOf(model)),
@@ -50,17 +54,24 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
     // an acoustic piano (ft_Y_25): heard through the microphone into the game's own audio context, on its clock
     microphone: { open: (onSamples) => openBrowserMicrophone(system.context, onSamples), sampleRate: system.context.sampleRate },
   });
-  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime: (songMs) => clock.toDomTime(songMs) }), { waitForSound: options.waitForSound ?? false });
+  const toDomTime = (songMs: number) => clock.toDomTime(songMs);
+  const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime }), { waitForSound: options.waitForSound ?? false });
   system.metronome.keyboardClick = (accent, atMs) => piano.click(accent, atMs);
+  const band = system.band.keyboard = new KeyboardBand({ toDomTime }, () => piano.playsOnKeyboard);
+  piano.leavesKeyboard = () => band.silence();
   const waited = setTimeout(() => piano.stopWaiting(), MIDI_WAIT_MS);
   void inputs.ready.then(() => {
     clearTimeout(waited);
     // the virtual keyboard makes no sound of its own, so nothing goes to it by itself: only when the admin page says `keyboard`
-    const follow = () => piano.attachKeyboard(inputs.keyboardOutput(), virtual ? { ...inputs.keyboardProfile(), autoSound: false } : inputs.keyboardProfile());
+    const follow = () => {
+      const [output, profile] = [inputs.keyboardOutput(), inputs.keyboardProfile()];
+      piano.attachKeyboard(output, virtual ? { ...profile, autoSound: false } : profile);
+      band.attach(output, profile);
+    };
     follow();
     inputs.onKeyboardChange(follow);
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs, midiLog, touch, cast };
+  return { audio, inputs, midiLog, touch, cast, pianos };
 }

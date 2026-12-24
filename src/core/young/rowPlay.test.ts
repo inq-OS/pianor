@@ -1,7 +1,7 @@
 // Covers ft_1_61.AC7 (playing the colour row: the dot's colour in any octave, wrong keys shown and waited past) and
 // ft_1_61.AC9 (each bubble fills while its key is held) and ft_1_61.AC12 (notes first) and ft_1_61.AC14 (the row's one octave of on-screen keys).
 import { describe, expect, it } from 'vitest';
-import { pointedKey, RowPlay, rowKeyOf, ROW_KEYS, staffKeys, tuneClean } from './rowPlay';
+import { PAIR_PRESS, pointedKey, RowPlay, rowKeyOf, rowKeys, ROW_KEYS, staffKeys, tuneClean } from './rowPlay';
 import type { RowTune } from './rowTunes';
 
 const tune: RowTune = {
@@ -128,26 +128,111 @@ describe('playing the colour row (ft_1_61)', () => {
 describe('the row\'s octave of keys', () => {
   it('ft_1_61.AC14 finds every dot\'s key in the one octave shown, middle C up to its B', () => {
     expect(ROW_KEYS).toEqual({ low: 60, high: 71 });
-    expect(rowKeyOf(60)).toBe(60);
-    expect(rowKeyOf(71)).toBe(71);
-    expect(rowKeyOf(48)).toBe(60); // C3
-    expect(rowKeyOf(76)).toBe(64); // E5
-    expect(rowKeyOf(59)).toBe(71); // B3
+    expect(rowKeyOf(60, 'right')).toBe(60);
+    expect(rowKeyOf(71, 'right')).toBe(71);
+    expect(rowKeyOf(48, 'right')).toBe(60); // C3
+    expect(rowKeyOf(76, 'right')).toBe(64); // E5
+    expect(rowKeyOf(59, 'right')).toBe(71); // B3
   });
 
   it('ft_1_61.AC17 Kiur points at a low G where the big staff writes it, and at the row\'s one G on the row', () => {
-    expect(pointedKey(55, true)).toBe(55);
-    expect(pointedKey(55, false)).toBe(67);
+    expect(pointedKey(55, true, 'right')).toBe(55);
+    expect(pointedKey(55, false, 'right')).toBe(67);
+  });
+});
+
+describe('the left hand\'s keys (ft_1_61 rule 18)', () => {
+  it('ft_1_61.AC23 shows the octave under middle C, and Kiur points there', () => {
+    expect(rowKeys('left')).toEqual({ low: 48, high: 59 });
+    expect(rowKeyOf(43, 'left')).toBe(55);
+    expect(pointedKey(43, true, 'left')).toBe(43);
+    expect(staffKeys([{ midi: 43 }, { midi: 52 }], 'left')).toEqual({ low: 41, high: 59 });
   });
 });
 
 describe('the big staff\'s keys (ft_1_61 rule 14)', () => {
   it('ft_1_61.AC17 shows the row\'s octave, and on to the note a song needs under or over it', () => {
-    const keys = (...midi: number[]) => staffKeys(midi.map((m) => ({ midi: m })));
+    const keys = (...midi: number[]) => staffKeys(midi.map((m) => ({ midi: m })), 'right');
     expect(keys(60, 67)).toEqual(ROW_KEYS);
     expect(keys(55, 60)).toEqual({ low: 53, high: 71 }); // G3: from F3
     expect(keys(50)).toEqual({ low: 48, high: 71 }); // D3: from C3
     expect(keys(60, 74)).toEqual({ low: 60, high: 76 }); // D5: to E5
     expect(keys(79)).toEqual({ low: 60, high: 83 });
+  });
+
+  describe('two notes at once (ft_1_61.AC24)', () => {
+    const pair: RowTune = { ...tune, dots: [{ letter: 'E', midi: 64, beats: 1, under: { letter: 'C', midi: 60 } }, { letter: 'D', midi: 62, beats: 1 }] };
+
+    it('ft_1_61.AC24 both keys down together play the dot, in either order and any octave; the first shows as half', () => {
+      for (const [first, second, half] of [[64, 60, 'E'], [48, 76, 'C']] as const) {
+        const play = new RowPlay(pair, false, 0, rules);
+        expect(play.press(first, 500)).toEqual({ verdict: 'half', dot: 0, reachMs: null });
+        expect(play.half(600)).toBe(half);
+        expect(play.awaiting).toBe(0);
+        expect(play.fill(0, 600)).toBe(0);
+        expect(play.press(second, 700)).toEqual({ verdict: 'right', dot: 0, reachMs: 700 });
+        expect(play.half(700)).toBeNull();
+        expect(play.rightAtFirst(0)).toBe(true);
+        expect(play.fill(0, 700)).toBe(1);
+        expect(play.pressedMs).toEqual([700]);
+      }
+    });
+
+    it('ft_1_61.AC24 a first key let go counts a moment longer, then its bubble empties; never a mistake', () => {
+      const play = new RowPlay(pair, false, 0, rules);
+      play.press(64, 100);
+      play.release(64, 200);
+      expect(play.half(200 + PAIR_PRESS.keepMs)).toBe('E');
+      expect(play.half(201 + PAIR_PRESS.keepMs)).toBeNull();
+      expect(play.press(60, 2000).verdict).toBe('half');
+      expect(play.half(2000)).toBe('C');
+      expect(play.press(64, 2100).verdict).toBe('right');
+      expect(play.rightAtFirst(0)).toBe(true);
+      const quick = new RowPlay(pair, false, 0, rules);
+      quick.press(64, 100);
+      quick.release(64, 200);
+      expect(quick.press(60, 400).verdict).toBe('right');
+    });
+
+    it('ft_1_61.AC24 a first key held down has begun the tune, however long: the game does not play it again over it', () => {
+      const play = new RowPlay(pair, false, 0, rules);
+      expect(play.untouched(5000)).toBe(true);
+      play.press(64, 5000);
+      expect(play.untouched(60_000)).toBe(false);
+      play.release(64, 60_000);
+      expect(play.untouched(61_000)).toBe(true);
+      play.press(64, 62_000);
+      play.press(60, 62_100);
+      expect(play.untouched(62_200)).toBe(false);
+    });
+
+    it('ft_1_61.AC24 on the on-screen keys a mouse, with its one finger, has time to find the second key', () => {
+      const play = new RowPlay(pair, false, 0, rules);
+      play.press(64, 100);
+      play.release(64, 200, true);
+      expect(play.press(60, 4000).verdict).toBe('right');
+      expect(play.rightAtFirst(0)).toBe(true);
+    });
+
+    it('ft_1_61.AC24 a wrong key is a slip, and the key held still counts; the same key again changes nothing', () => {
+      const play = new RowPlay(pair, false, 0, rules);
+      play.press(64, 100);
+      expect(play.press(64, 150).verdict).toBe('half');
+      expect(play.press(62, 200).verdict).toBe('wrong');
+      expect(play.half(250)).toBe('E');
+      expect(play.press(60, 300)).toEqual({ verdict: 'right', dot: 0, reachMs: null });
+      expect(play.rightAtFirst(0)).toBe(false);
+    });
+
+    it('ft_1_61.AC24 holding to fill, the pair fills while both are down', () => {
+      const play = new RowPlay(pair, true, 0, rules);
+      play.press(64, 0);
+      play.press(60, 1000);
+      expect(play.fill(0, 1400)).toBeCloseTo(0.5);
+      play.release(64, 1400);
+      expect(play.holdOf(0, 5000)).toBe('short');
+      play.release(60, 1900);
+      expect(play.fill(0, 5000)).toBeCloseTo(0.5);
+    });
   });
 });

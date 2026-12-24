@@ -5,7 +5,7 @@ import { layoutStaff } from '../../../core/layout/staff';
 import type { RhythmMark, RhythmRun } from '../../../core/rhythm';
 import type { NoteNaming } from '../../../core/text/noteName';
 import { motionAllowed } from '../../motion';
-import { laneSign } from '../sharp/rhythmShapes';
+import { clickSign, laneSign } from '../sharp/rhythmShapes';
 import { SharpImage } from '../sharp/SharpImage';
 import { STAFF_FONT } from './staffFont';
 import { DEFAULT_THEME, StaffView } from './StaffView';
@@ -14,6 +14,8 @@ import { DEFAULT_THEME, StaffView } from './StaffView';
 const SHARES = { staff: 0.56, numbers: 0.62, game: 0.74, student: 0.87 } as const;
 /** The numbers stand no farther under the lowest line or note than this, in staff spaces: small notes and their lanes move together. */
 const NEAR = 6;
+/** The click's sign stands this far over the numbers: a share of the sheet, never more than so many staff spaces. */
+const CLICKS = { share: 0.12, spaces: 3 } as const;
 /** A lane's height, in staff spaces of its own. */
 const LANE = 1.5;
 /** The numbers and the lanes of a long rhythm, whose notes are small, are never smaller than this share of the sheet's height. */
@@ -53,6 +55,8 @@ export class RhythmBarView {
   /** The middles of the game's lane and the student's, their height and that of the signs before them, in pixels of the sheet. */
   private readonly lane: { readonly game: number; readonly student: number; readonly height: number; readonly sign: number };
   private readonly signs: { readonly game: SharpImage | null; readonly student: SharpImage };
+  /** The click over each measure, where it falls silent in some. */
+  private readonly clicks: readonly (SharpImage | Phaser.GameObjects.Graphics)[];
   private readonly numbers: Phaser.GameObjects.Text[] = [];
   /** Where the hand's picture stands beside the student's lane, in the layer's art pixels. */
   readonly handAt: { readonly x: number; readonly y: number };
@@ -88,13 +92,23 @@ export class RhythmBarView {
       place.layer.add(image);
       return image;
     };
+    const clicksAt = height * SHARES.numbers - drop - Math.min(height * CLICKS.share, CLICKS.spaces * S);
+    this.clicks = run.question.bar.clicked === undefined ? [] : chart.bars.flatMap(({ startTick, endTick }, i) => {
+      const image = new SharpImage(scene, 0, 0, clickSign(!run.silentAt(startTick)), new Map(), scale, k), from = rhythmX(this.lines, startTick);
+      image.setPosition(from / scale - 6 * k, place.layerTop + clicksAt / scale - 6 * k).setName(`click:${i}`);
+      place.layer.add(image);
+      // the line after it: the sign is the whole measure's
+      const to = rhythmX(this.lines, endTick, true) - S;
+      const line = scene.add.graphics().setPosition(0, top).lineStyle(Math.max(1, S * 0.08), COLOURS.faint, 0.8).lineBetween(from + 9 * k * scale, clicksAt, to, clicksAt);
+      return [image, line];
+    });
     this.signs = { game: step === 'hear' ? sign('game', this.lane.game) : null, student: sign('student', this.lane.student) };
     this.handAt = { x: this.signs.student.x - 14, y: this.signs.student.y + 6 * k - 5 };
   }
 
   destroy(): void {
     this.staff.destroy();
-    for (const drawn of [this.lanes, ...this.numbers, this.signs.game, this.signs.student]) drawn?.destroy();
+    for (const drawn of [this.lanes, ...this.numbers, ...this.clicks, this.signs.game, this.signs.student]) drawn?.destroy();
   }
 
   /** What moves: the marks of the notes, the count, the lanes and the line of now; `running` while the bar is asked, `asks` where a key is waited for to go on. */
@@ -116,7 +130,8 @@ export class RhythmBarView {
     g.clear();
     this.lightSigns(now, asks ? 'start' : !running ? '' : plays || (run.question.step === 'hear' && waiting) ? 'game' : 'student');
     this.paintLanes(tick, this.place.boxes !== false || !running);
-    if (running && tick !== null && (plays || !waiting)) {
+    // the line keeps the beat as the click does, so it goes with it
+    if (running && tick !== null && (plays || !waiting) && !run.silentAt(plays ? tick + run.end : tick)) {
       const x = rhythmX(lines, plays ? tick + run.end : tick), staffTop = layout.systems[0]!.topLineY - 1.2 * S;
       g.lineStyle(Math.max(2, S * 0.16), COLOURS.line, 1).lineBetween(x, staffTop, x, (plays ? game : student) + height * 0.8);
     }

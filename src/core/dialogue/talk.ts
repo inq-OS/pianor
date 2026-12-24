@@ -24,9 +24,15 @@ export interface TalkFacts {
   readonly exchange?: boolean;
   /** The character is unwell today (ft_1_73), or the student has just made it well; absent: not. */
   readonly unwell?: boolean;
+  /** It asks for its rounds for the pleasure of it (ft_1_73.AC11), and is not unwell. */
+  readonly pleasure?: boolean;
   readonly helped?: boolean;
   /** What with, by its picture. */
   readonly ails?: AilmentPicture;
+  /** A tune the character taught that has not been played for some days (ft_1_22.AC17); absent: none. */
+  readonly tuneMissed?: PieceId;
+  /** The student comes back from playing it: the notes right first try of its notes. */
+  readonly tunePlayed?: { readonly right: number; readonly total: number };
   /** Where the student stands with it as a musician of their band (ft_1_83); absent: it does not think of one. */
   readonly band?: BandMoment;
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
@@ -37,8 +43,8 @@ export interface TalkFacts {
   readonly recallSeed?: string;
 }
 
-/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `help`, `band`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true } | { ember: true } | { help: true } | { band: string } | { checkup: PieceId } | { leave: true }>;
+/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `help`, `playTune`, `band`, `checkup`) or leave: a node that has one ends the talk. */
+export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true } | { ember: true } | { help: true } | { playTune: true } | { band: string } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -70,15 +76,18 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('knowledge' in c) return f.knowledge === c.knowledge;
   if ('exchange' in c) return (f.exchange ?? false) === c.exchange;
   if ('unwell' in c) return (f.unwell ?? false) === c.unwell;
+  if ('pleasure' in c) return (f.pleasure ?? false) === c.pleasure;
   if ('helped' in c) return (f.helped ?? false) === c.helped;
   if ('ails' in c) return f.ails === c.ails;
+  if ('tuneMissed' in c) return (f.tuneMissed !== undefined) === c.tuneMissed;
+  if ('tunePlayed' in c) return f.tunePlayed !== undefined && (f.tunePlayed.right === f.tunePlayed.total) === (c.tunePlayed === 'whole');
   if ('band' in c) return f.band === c.band;
   if ('all' in c) return c.all.every((x) => conditionHolds(x, f));
   return c.any.some((x) => conditionHolds(x, f));
 }
 
 function outcomeOf(e: Effect): e is Outcome {
-  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'help' in e || 'band' in e || 'checkup' in e || 'leave' in e;
+  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'help' in e || 'playTune' in e || 'band' in e || 'checkup' in e || 'leave' in e;
 }
 
 function applyEffect(f: TalkFacts, e: Effect): TalkFacts {
@@ -119,6 +128,7 @@ function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): Tal
       line: node.line,
       choices,
       effects,
+      ...(node.when && 'tunePlayed' in node.when && facts.tunePlayed ? { words: { ...facts.tunePlayed } } : {}),
       // said once a talk: a node come back to says its own line
       ...(recalled ? { ...recalled, recalled: true, facts: { ...after, recalls: [] } } : { facts: after }),
       ...(outcome !== undefined ? { outcome } : {}),

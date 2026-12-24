@@ -1,10 +1,10 @@
 import type Phaser from 'phaser';
-import { beadPlaces, clipBelow, fillLevel, shapePoints, type ColourRowLayout, type Point } from '../../../core/layout/colourRow';
+import { beadPlaces, clipBelow, fillLevel, shapePoints, type ColourRowLayout } from '../../../core/layout/colourRow';
 import type { BigStaff } from '../../../core/layout/bigStaff';
 import type { Bead } from '../../../core/young/songRun';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
-import { TREBLE_CLEF_STROKE } from '../staff/glyphs';
+import { BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { STAFF_FONT } from '../staff/staffFont';
 import { crossOut, drawBead, drawColourMark, drawShine, drawStripe, fillShape, hex, letterStyle, overGround, strokeShape, TINT_ALPHA, YOUNG_INK, type ColourMark } from './colourDraw';
 
@@ -55,6 +55,8 @@ export class ColourRowView {
   fillsShown: number[] = [];
   /** Which dots of the page shine now (the burst or the glint that stays), for the tests. */
   shining: boolean[] = [];
+  /** The key of the awaited pair already down, for the tests. */
+  halfShown: Letter | null = null;
 
   constructor(private readonly scene: Phaser.Scene, private readonly layout: ColourRowLayout & { staff?: BigStaff }, private readonly dots: readonly RowDot[], private readonly look: RowLook, sheet: { x: number; y: number; width: number; height: number }) {
     this.ground = scene.add.graphics();
@@ -69,7 +71,7 @@ export class ColourRowView {
     if (look.beads) this.drawBeads(look.beads.states, look.beads.current, sheet);
   }
 
-  /** The big staff (rule 14): the notes' lines and spaces in their colours, five lines, the treble clef and the short lines under. */
+  /** The big staff (rule 14): the notes' lines and spaces in their colours, five lines, the clef and the short lines under or over. */
   private drawStaff(staff: BigStaff): void {
     const g = this.ground;
     const S = staff.space;
@@ -77,9 +79,13 @@ export class ColourRowView {
     g.lineStyle(Math.max(2, S * 0.07), ROW_INK.ink, 1);
     for (const y of staff.lines) g.lineBetween(staff.left, y, staff.right, y);
     for (const { x1, x2, y } of staff.ledgers) g.lineBetween(x1, y, x2, y);
+    const { kind, x, y } = staff.clef;
     g.lineStyle(S * 0.3, ROW_INK.ink, 1).beginPath();
-    TREBLE_CLEF_STROKE.forEach((p, i) => (i === 0 ? g.moveTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S) : g.lineTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S)));
+    (kind === 'treble' ? TREBLE_CLEF_STROKE : BASS_CLEF_STROKE).forEach((p, i) => (i === 0 ? g.moveTo(x + p.x * S, y + p.y * S) : g.lineTo(x + p.x * S, y + p.y * S)));
     g.strokePath();
+    if (kind === 'treble') return;
+    g.fillStyle(ROW_INK.ink, 1).fillCircle(x + BASS_CLEF_BALL.x * S, y + BASS_CLEF_BALL.y * S, BASS_CLEF_BALL.r * S);
+    for (const dot of BASS_CLEF_DOTS) g.fillCircle(x + dot.x * S, y + dot.y * S, S * 0.2);
   }
 
   /** One bead a phrase (`drawBead`). */
@@ -90,19 +96,20 @@ export class ColourRowView {
     });
   }
 
-  private outline(i: number): Point[] {
-    const place = this.layout.dots[i]!;
-    const { shape } = noteColour(this.dots[this.layout.first + i]!.letter, this.look.set);
-    return shapePoints(shape, place.x, place.y, this.layout.radius);
+  /** The bubbles of the page's dot `i`: its note's, and under it a pair's second (rule 19). */
+  private bubbles(i: number): { letter: Letter; x: number; y: number; r: number; end: number | undefined }[] {
+    const { x, y, end, under, r = this.layout.radius } = this.layout.dots[i]!;
+    const dot = this.dots[this.layout.first + i]!;
+    return [{ letter: dot.letter, x, y, r, end }, ...(dot.under && under !== undefined ? [{ letter: dot.under.letter, x, y: under, r, end }] : [])];
   }
 
   /**
    * Draws the page: each dot's fill (0 to 1), its mark, its shine (`shinePhase`: null, not shone; under 1 the burst; 1 the
-   * glint that stays), and the wrong key's letter over the awaited dot (`null` for a black key; absent when none). Only what
-   * changed is drawn again.
+   * glint that stays), and the wrong key's letter over the awaited dot (`null` for a black key; absent when none); `half` the
+   * key of the awaited pair already down, its bubble full. Only what changed is drawn again.
    */
-  show(fills: readonly number[], marks: readonly DotMark[], wrong: { letter: Letter | null } | undefined, shine: readonly (number | null)[] = []): void {
-    const key = `${fills.map((f) => Math.round(f * 40)).join(',')}|${marks.join(',')}|${wrong ? wrong.letter ?? '#' : ''}|${shine.map((p) => (p === null ? '' : Math.round(p * 30))).join(',')}`;
+  show(fills: readonly number[], marks: readonly DotMark[], wrong: { letter: Letter | null } | undefined, shine: readonly (number | null)[] = [], half: Letter | null = null): void {
+    const key = `${half ?? ''}|${fills.map((f) => Math.round(f * 40)).join(',')}|${marks.join(',')}|${wrong ? wrong.letter ?? '#' : ''}|${shine.map((p) => (p === null ? '' : Math.round(p * 30))).join(',')}`;
     if (key === this.shown) return;
     const first = this.shown === '';
     this.shown = key;
@@ -112,36 +119,47 @@ export class ColourRowView {
     const { radius: r } = this.layout;
     this.fills.clear();
     this.front.clear();
+    this.halfShown = half;
+    const page = this.layout.dots.map((_, i) => this.bubbles(i));
+    const fillOf = (i: number, letter: Letter) => (marks[i] === 'await' && letter === half ? 1 : fills[i] ?? 0);
     // the stripes first, under every bubble: painted along as the key is held, or at once
-    this.layout.dots.forEach((place, i) => {
-      if (place.end === undefined) return;
-      const { fill } = noteColour(this.dots[this.layout.first + i]!.letter, this.look.set);
-      drawStripe(this.fills, place.x, place.end, place.y, r, fill, overGround(fill, PALE, this.sheet), fills[i] ?? 0);
+    page.forEach((bubbles, i) => {
+      for (const { letter, x, y, r: own, end } of bubbles) {
+        if (end === undefined) continue;
+        const { fill } = noteColour(letter, this.look.set);
+        drawStripe(this.fills, x, end, y, own, fill, overGround(fill, PALE, this.sheet), fills[i] ?? 0);
+      }
     });
-    this.layout.dots.forEach((place, i) => {
-      const dot = this.dots[this.layout.first + i]!;
-      const colour = noteColour(dot.letter, this.look.set);
-      const outline = this.outline(i);
+    page.forEach((bubbles, i) => {
       const mark = marks[i] ?? null;
-      if (mark === 'await' && this.look.arrow) this.fills.fillStyle(ROW_INK.box, 1).fillRect(place.x - r * 1.35, place.y - r * 1.35, r * 2.7, r * 3.15);
-      fillShape(this.fills, outline, overGround(colour.fill, PALE, this.sheet));
-      // with a stripe the bubble is its beginning: full at the key, and the stripe fills
-      const full = (fills[i] ?? 0) > 0 && place.end !== undefined ? 1 : fills[i] ?? 0;
-      const filled = clipBelow(outline, fillLevel(outline, full));
-      if (filled.length >= 3 && full > 0) fillShape(this.fills, filled, colour.fill);
-      // a band of the full sticker colour inside the outline, so an empty bubble still shows its colour at full strength
-      strokeShape(this.front, shapePoints(colour.shape, place.x, place.y, r * 0.9), r * 0.18, colour.fill);
-      // the awaited dot's outline is thicker
-      strokeShape(this.front, outline, mark === 'await' ? Math.max(3, r * 0.16) : Math.max(1.5, r * 0.08), ROW_INK.ink);
-      drawShine(this.front, place.x, place.y, r, shine[i] ?? null);
-      if (mark !== 'await' || this.look.arrow) this.drawMark(mark, place.x, this.layout.markY, r);
-      if (first && this.look.letters) this.letter(dot.letter, place.x, place.y, r);
+      const { x, y } = bubbles[0]!;
+      const foot = bubbles.at(-1)!.y - y;
+      if (mark === 'await' && this.look.arrow) this.fills.fillStyle(ROW_INK.box, 1).fillRect(x - r * 1.35, y - r * 1.35, r * 2.7, r * 3.15 + foot);
+      for (const bubble of bubbles) this.drawBubble(bubble, fillOf(i, bubble.letter), mark === 'await', shine[i] ?? null, first);
+      if (mark !== 'await' || this.look.arrow) this.drawMark(mark, x, this.layout.markY + (this.layout.staff ? 0 : foot), r);
     });
     if (wrong) {
       const at = marks.indexOf('await');
       const place = this.layout.dots[at];
       if (place) this.drawWrong(wrong.letter, place.x, place.y - r * 2.05, r * 0.42);
     }
+  }
+
+  /** One bubble: its colour filled up from its foot to `fill`, its outline (thicker while awaited), its shine, and the first time its letter. */
+  private drawBubble({ letter, x, y, r, end }: { letter: Letter; x: number; y: number; r: number; end: number | undefined }, fill: number, awaited: boolean, shine: number | null, first: boolean): void {
+    const colour = noteColour(letter, this.look.set);
+    const outline = shapePoints(colour.shape, x, y, r);
+    fillShape(this.fills, outline, overGround(colour.fill, PALE, this.sheet));
+    // with a stripe the bubble is its beginning: full at the key, and the stripe fills
+    const full = fill > 0 && end !== undefined ? 1 : fill;
+    const filled = clipBelow(outline, fillLevel(outline, full));
+    if (filled.length >= 3 && full > 0) fillShape(this.fills, filled, colour.fill);
+    // a band of the full sticker colour inside the outline, so an empty bubble still shows its colour at full strength
+    strokeShape(this.front, shapePoints(colour.shape, x, y, r * 0.9), r * 0.18, colour.fill);
+    // the awaited dot's outline is thicker
+    strokeShape(this.front, outline, awaited ? Math.max(3, r * 0.16) : Math.max(1.5, r * 0.08), ROW_INK.ink);
+    drawShine(this.front, x, y, r, shine);
+    if (first && this.look.letters) this.letter(letter, x, y, r);
   }
 
   /** The letter in its dot: the ink of the full colour, a light one outlined dark so it reads on the empty bubble too. */

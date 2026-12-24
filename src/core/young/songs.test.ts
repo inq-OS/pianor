@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import songsJson from '../../../content/young/songs.json';
 import { ROW_LAYOUT } from '../layout/colourRow';
-import { dotInSong, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, wholeSong } from './songs';
+import { compilePiece } from '../piece/compile';
+import { rowTunesFor } from './rowTunes';
+import { dotInSong, mixTuneForHand, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, songForHand, songWithPairs, wholeSong } from './songs';
 
 const songs = parseSongs(songsJson);
 const file = (change: Record<string, unknown>) => ({ schemaVersion: 1, songs: [{ ...songsJson.songs[0], ...change }] });
@@ -50,5 +52,69 @@ describe('the songs of the colour row (ft_1_61)', () => {
     expect(dotInSong(mary, 0)).toEqual({ phrase: 0, dot: 0 });
     expect(dotInSong(mary, 7)).toEqual({ phrase: 1, dot: 0 });
     expect(dotInSong(mary, 999)).toEqual({ phrase: 3, dot: 4 });
+  });
+
+  it('ft_1_61.AC23 a song for the left hand has the same letters an octave lower, its chords over the tune', () => {
+    for (const song of songs) {
+      const left = songForHand(song, 'left');
+      const midis = (s: typeof song) => s.phrases.flatMap((p) => p.dots.map((d) => d.midi));
+      expect(midis(left), song.id).toEqual(midis(song).map((m) => m - 12));
+      expect(left.letters).toEqual(song.letters);
+      const { notes } = wholeSong(left);
+      const chords = notes.filter((n) => n.noteIndexes.length === 0);
+      expect(Math.min(...chords.map((n) => n.midi)), song.id).toBeGreaterThan(Math.max(...midis(left)));
+    }
+    expect(songForHand(songs[0]!, 'right')).toEqual(songs[0]);
+  });
+
+  it('ft_1_61.AC23 every tune of the mix comes under the left hand, whole octaves down', () => {
+    const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
+    const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
+    const pieces = Object.entries(abcs).map(([path, abc]) => ({ level: 1, chart: compilePiece({ abc, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart! }));
+    const tunes = rowTunesFor(pieces, 3);
+    expect(tunes.length).toBeGreaterThan(50);
+    for (const tune of tunes) {
+      const left = mixTuneForHand(tune, 'left');
+      expect(left.dots.map((d) => d.letter)).toEqual(tune.dots.map((d) => d.letter));
+      const midis = left.dots.map((d) => d.midi);
+      expect((tune.dots[0]!.midi - midis[0]!) % 12, tune.id).toBe(0);
+      const [low, high] = [Math.min(...midis), Math.max(...midis)];
+      // C3 to B3; a tune across that border sticks out by at most half an octave
+      expect(low, tune.id).toBeGreaterThanOrEqual(48 - 7);
+      expect(high, tune.id).toBeLessThanOrEqual(59 + 7);
+      expect(mixTuneForHand(tune, 'right')).toBe(tune);
+    }
+  });
+
+  it('ft_1_61.AC24 with two notes at once a bar\'s longest note of its chord has a second one under it, of the song\'s own notes', () => {
+    const pairs = (id: string) => songWithPairs(songs.find((s) => s.id === id)!).phrases.map((p) => p.dots.map((d) => d.letter + (d.under?.letter ?? '')).join(' '));
+    // the first song: the same two keys, again and again
+    expect(pairs('rain-rain')).toEqual(['GE E GE G E', 'GE G E E GE G E']);
+    expect(pairs('hot-cross-buns')).toEqual(['EC D C EC D C', 'C C C C D D D D', 'EC D C']);
+    for (const song of songs) {
+      const own = new Set(song.phrases.flatMap((p) => p.dots.map((d) => d.midi)));
+      const paired = songWithPairs(song);
+      const unders = paired.phrases.flatMap((p) => p.dots.filter((d) => d.under));
+      expect(unders.length, song.id).toBeGreaterThan(0);
+      for (const { midi, beats, under } of unders) {
+        expect(own.has(under!.midi), song.id).toBe(true);
+        // a third under the tune: in reach of a small hand, never a hollow fourth
+        expect([3, 4], song.id).toContain(midi - under!.midi);
+        expect(beats).toBeGreaterThanOrEqual(1);
+      }
+      // the tune itself is untouched
+      expect(paired.phrases.map((p) => p.dots.map(({ letter, midi, beats }) => ({ letter, midi, beats })))).toEqual(song.phrases.map((p) => p.dots));
+      expect(paired.letters).toEqual(song.letters);
+      // the left hand's has both an octave lower
+      expect(songForHand(paired, 'left').phrases.flatMap((p) => p.dots.map((d) => d.under?.midi))).toEqual(paired.phrases.flatMap((p) => p.dots.map((d) => d.under && d.under.midi - 12)));
+    }
+  });
+
+  it('ft_1_61.AC24 the game plays both notes of a pair together, the under one softer', () => {
+    const { notes, lengthMs } = phraseNotes({ bpm: 60 }, songWithPairs(songs[0]!).phrases[0]!);
+    expect(notes.map((n) => [n.midi, n.startMs, n.noteIndexes[0]])).toEqual([[67, 0, 0], [64, 0, 0], [64, 2000, 1], [67, 4000, 2], [64, 4000, 2], [67, 5000, 3], [64, 6000, 4]]);
+    expect(notes[1]!.velocity).toBeLessThan(notes[0]!.velocity);
+    expect(notes[1]!.endMs).toBe(notes[0]!.endMs);
+    expect(lengthMs).toBe(8000);
   });
 });

@@ -22,6 +22,7 @@ import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
+import { TUNE_ASK_RULES } from '../exchange/tuneMissed';
 import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { RHYTHM_TRAINER } from '../rhythm/progress';
@@ -35,6 +36,7 @@ import { KEYBOARD_CLICK } from '../sound/keyboardClick';
 import { HOLD_RULES } from '../young/hold';
 import { FADE_RULE } from '../young/fading';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
+import { PAIR_PRESS } from '../young/rowPlay';
 import { ROW_RULES } from '../young/rowTunes';
 import { SHELF_RULES } from '../young/shelf';
 import { SONG_TIME_RULES } from '../young/steady';
@@ -285,6 +287,10 @@ export const TUNABLES: readonly Tunable[] = [
     shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
     goOnMs: { feature: 'ft_1_61', note: 'A colour-row tune over goes on by itself after this long (the next if clean, else the same again)', unit: 'ms', min: 1000, max: 30000, step: 500 },
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
+  ...fieldsOf('young', 'PAIR_PRESS', 'pair', PAIR_PRESS, {
+    keepMs: { feature: 'ft_1_61', note: 'Of two notes at once, the first key still counts this long after it is let go', unit: 'ms', min: 0, max: 3000, step: 100 },
+    onScreenKeepMs: { feature: 'ft_1_61', note: 'The same on the on-screen keys, where a mouse presses one key after the other', unit: 'ms', min: 500, max: 30000, step: 500 },
+  }, { context: ['ROW_RULES', 'DEFAULT_TOGETHER_WINDOW_MS'] }),
   ...fieldsOf('young', 'SONG_RULES', 'song', SONG_RULES, {
     tries: { feature: 'ft_1_61', note: 'A phrase of a colour-row song is tried this often, then the song goes on all the same', unit: 'count', min: 1, max: 10, step: 1 },
     phraseOnMs: { feature: 'ft_1_61', note: 'From a phrase played to the next, or to the same again', unit: 'ms', min: 1000, max: 10000, step: 500 },
@@ -322,6 +328,10 @@ export const TUNABLES: readonly Tunable[] = [
     on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
+  }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'TUNE_ASK_RULES', 'tuneAsk', TUNE_ASK_RULES, {
+    asks: { feature: 'ft_1_22', note: 'A character asks for a tune it taught once it has not been played for some days (1) or never (0)', unit: 'count', min: 0, max: 1, step: 1 },
+    days: { feature: 'ft_1_22', note: 'The days without the tune, from when it was taught or last played whole, before the character asks', unit: 'days', min: 1, max: 60, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
   ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
     share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },

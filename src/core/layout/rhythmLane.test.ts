@@ -38,6 +38,30 @@ describe('a rhythm on one line (ft_1_78 rule 6)', () => {
   });
 });
 
+describe('a bar of several measures (ft_1_39.AC13)', () => {
+  const texts = ['4 4 4 4~ + 4 4 2', '3/4: 4 4 4 + 2 4', '2/4: 4 4 + 2', '4 4 4 4 + (4 4 4 4) + (4 4 4 4)'];
+  const drawn = texts.map((text) => { const { chart } = rhythmQuestion(rhythmItems(text)[0]!, 60); return { text, staff: { chart, layout: layoutStaff(chart, { viewport, oneLine: true }) } }; });
+
+  it('stands on one system, every note over its beat, the count from 1 in each measure', () => {
+    for (const { text, staff } of drawn) {
+      const { chart, layout } = staff;
+      expect([layout.fits, layout.systems.length], text).toEqual([true, 1]);
+      layout.notes.forEach((n) => expect(n.x, text).toBeCloseTo(rhythmX(staff, chart.notes[n.index]!.tick)));
+      // every beat, and each measure's end
+      expect(beatMarks(staff)).toHaveLength(chart.bars.at(-1)!.endTick / 480 + chart.bars.length);
+    }
+    expect(drawn.map(({ staff }) => countSigns(staff).map((s) => s.text).join(''))).toEqual(['12341234', '123123', '1212', '123412341234']);
+  });
+
+  it('a box ends at the bar line before it, and a tie over the line is one box', () => {
+    const { staff } = drawn[0]!, line = staff.layout.barlines.find((b) => b.kind === 'single')!.x;
+    const [last, over] = askedBoxes(staff, [{ from: 960, to: 1920 }, { from: 1440, to: 2400 }]);
+    expect(last!.x + last!.w).toBeLessThan(line);
+    expect(over!.x).toBeLessThan(line);
+    expect(over!.x + over!.w).toBeGreaterThan(line);
+  });
+});
+
 describe('a tie on the one line', () => {
   it('every tie bows under the notes, away from their stems', () => {
     for (const text of ['4 4~ 4 4', '2~ 4 4', '4~ 8 8 2']) {
@@ -48,19 +72,19 @@ describe('a tie on the one line', () => {
 });
 
 describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
-  const layout = line(questions[0]!), beat = rhythmX(layout, 480) - rhythmX(layout, 0);
+  const staff = line(questions[0]!), beat = rhythmX(staff, 480) - rhythmX(staff, 0);
 
   it('an empty box for each sound, a gap between two', () => {
-    const [a, b] = askedBoxes(layout, [{ from: 0, to: 480 }, { from: 480, to: 1920 }]);
+    const [a, b] = askedBoxes(staff, [{ from: 0, to: 480 }, { from: 480, to: 1920 }]);
     expect(a!.x + a!.w).toBeLessThan(b!.x);
     expect(b!.w).toBeGreaterThan(2.8 * beat);
   });
 
   it('a press is as long as the key was down, grows while it is, and points back when early and on when late', () => {
-    const at = (from: number, to: number | null, mark: 'right' | 'early' | 'late', now = 1000) => pressBoxes(layout, [{ from, to, mark }], now)[0]!;
+    const at = (from: number, to: number | null, mark: 'right' | 'early' | 'late', now = 1000) => pressBoxes(staff, [{ from, to, mark }], now)[0]!;
     expect(at(0, 480, 'right').w).toBeCloseTo(beat);
     expect(at(0, null, 'right', 240).w).toBeCloseTo(beat / 2);
-    expect(at(0, null, 'right', 9999).x + at(0, null, 'right', 9999).w).toBeCloseTo(beatMarks(layout)[4]!);
+    expect(at(0, null, 'right', 9999).x + at(0, null, 'right', 9999).w).toBeCloseTo(beatMarks(staff)[4]!);
     expect([at(0, 1, 'early').arrow, at(0, 1, 'late').arrow, at(0, 1, 'right').arrow]).toEqual([-1, 1, 0]);
     expect(at(0, 1, 'right').w).toBeGreaterThan(5);
   });
@@ -93,10 +117,10 @@ describe('the lanes and the count (ft_1_78 rules 6 and 7)', () => {
   });
 
   it('a key let go too soon leaves the rest of its box, any other press nothing', () => {
-    const [box] = askedBoxes(layout, [{ from: 0, to: 960 }]);
-    const [short, right] = pressBoxes(layout, [{ from: 0, to: 480, mark: 'short' }, { from: 0, to: 480, mark: 'right' }], 960);
+    const [box] = askedBoxes(staff, [{ from: 0, to: 960 }]);
+    const [short, right] = pressBoxes(staff, [{ from: 0, to: 480, mark: 'short' }, { from: 0, to: 480, mark: 'right' }], 960);
     const lack = lackOf(box!, short!)!;
-    expect(lack.x).toBeCloseTo(rhythmX(layout, 480));
+    expect(lack.x).toBeCloseTo(rhythmX(staff, 480));
     expect(lack.x + lack.w).toBeCloseTo(box!.x + box!.w);
     expect(lackOf(box!, right!)).toBeNull();
   });

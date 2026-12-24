@@ -31,6 +31,8 @@ export interface WebMidiOptions {
   /** Auto-selection prefers an input whose name matches. */
   preferName?: RegExp;
   source?: string;
+  /** The profile of a port (ft_1_89: a piano somebody set up); by its name alone without it. */
+  profileOf?: (port: { name: string; manufacturer: string }) => KeyboardProfile;
   /**
    * Every raw message as it arrives, before it is parsed: its bytes and the browser's stamp (DOM clock). The MIDI timing
    * log (ft_Y_27) listens here; it tests its own switch first, so an unused listener costs one call.
@@ -73,6 +75,7 @@ export class WebMidiKeyboard implements KeyboardInput {
   private readonly toSongTimeMs: (domTimeStampMs: number) => number;
   private readonly source: string;
   private readonly preferName: RegExp | undefined;
+  private readonly profileOf: WebMidiOptions['profileOf'];
   private readonly onRaw: ((data: Uint8Array, stampMs: number) => void) | undefined;
   private readonly loudness: ((velocity: number, model: KeyboardModel) => number) | undefined;
 
@@ -83,6 +86,7 @@ export class WebMidiKeyboard implements KeyboardInput {
     this.preferName = options.preferName;
     this.onRaw = options.onRaw;
     this.loudness = options.loudness;
+    this.profileOf = options.profileOf;
   }
 
   static async create(options: WebMidiOptions = {}): Promise<WebMidiKeyboard> {
@@ -148,9 +152,15 @@ export class WebMidiKeyboard implements KeyboardInput {
       ?? null;
   }
 
-  /** What the game knows about the keyboard being played, from its port name (ft_0_06.AC5); the unknown profile while none is. */
+  /** The port of the keyboard being played, as the browser names it, or null while none is. */
+  port(): { name: string; manufacturer: string } | null {
+    return this.active ? { name: this.active.name ?? '', manufacturer: this.active.manufacturer ?? '' } : null;
+  }
+
+  /** What the game knows about the keyboard being played (ft_0_06.AC5, ft_1_89); the unknown profile while none is. */
   profile(): KeyboardProfile {
-    return profileOfPort(this.active?.name);
+    const port = this.port();
+    return port && this.profileOf ? this.profileOf(port) : profileOfPort(port?.name);
   }
 
   /** Pick a specific input by id, or null to go back to automatic selection. */

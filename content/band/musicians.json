@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "musicians": [
-    { "character": "fisherman", "instrument": "harmonica", "jobs": ["tune", "second"], "tune": "up-she-rises", "asks": "beat", "evening": "knoll" }
+    { "character": "fisherman", "instrument": "harmonica", "jobs": ["tune", "second"], "tune": "up-she-rises", "asks": "beat", "evening": "knoll" },
+    { "character": "accordionist", "instrument": "accordion", "jobs": ["tune", "chords", "second"], "tune": "dear-augustin", "asks": "dance" }
   ]
 }

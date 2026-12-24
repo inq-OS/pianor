@@ -11,7 +11,7 @@ import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge'
 import { DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
 import type { ItemAnswer } from '../trainer/noteBook';
-import { Transport } from '../transport';
+import { Transport, type MetronomePlan } from '../transport';
 import { RHYTHM_TRAINER } from './progress.ts';
 import { bpmOf, placesOf, TAP_MIDI, type RhythmPlace, type RhythmQuestion } from './question.ts';
 
@@ -52,6 +52,8 @@ export class RhythmRun {
   /** The rhythm's end and its meter's beat, in ticks. */
   readonly end: number;
   private readonly beat: number;
+  /** The bars of clicks before the game's playing, or the student's. */
+  private readonly counted: number;
   /** The sound each written note belongs to. */
   private readonly soundOf = new Map<number, number>();
   private readonly presses: Press[] = [];
@@ -68,7 +70,8 @@ export class RhythmRun {
     this.end = chart.bars.at(-1)!.endTick;
     this.beat = pulseTicks(meter);
     // the clicks, and in `hear` the game's own playing
-    this.transport = new Transport(chart, { countInBars: (pulsesPerBar(meter) < FEWEST_CLICKS ? 2 : 1) + (step === 'hear' ? chart.bars.length : 0) });
+    this.counted = pulsesPerBar(meter) < FEWEST_CLICKS ? 2 : 1;
+    this.transport = new Transport(chart, { countInBars: this.counted + (step === 'hear' ? chart.bars.length : 0) });
     this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
     ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
     this.sounds.forEach((sound, i) => sound.notes.forEach((note) => this.soundOf.set(note, i)));
@@ -77,6 +80,19 @@ export class RhythmRun {
   /** The bar is over: its last beat has passed. */
   get over(): boolean {
     return this.ended;
+  }
+
+  /** The click of the count and the rhythm; it falls silent after the bars that have it (`RhythmBar.clicked`), in the game's own playing too. Null before the start. */
+  metronome(): MetronomePlan | null {
+    const plan = this.transport.metronome(), { clicked } = this.question.bar;
+    if (!plan || clicked === undefined) return plan;
+    return { ...plan, beats: (this.counted + clicked) * plan.beatsPerBar };
+  }
+
+  /** Whether the click is silent at `tick`: the student keeps the beat alone there. */
+  silentAt(tick: number): boolean {
+    const { clicked } = this.question.bar, { bars } = this.question.chart;
+    return clicked !== undefined && tick >= (bars[clicked]?.startTick ?? this.end);
   }
 
   /** Where the game's own playing of the bar stands on the clock (`hear`), each sound; none before the start, nor in another step. */

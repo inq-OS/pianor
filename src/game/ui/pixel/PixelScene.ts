@@ -44,6 +44,7 @@ import { bookPages } from '../../../core/layout/bookPages';
 import { contextOf, MIDI_CHANGED } from '../../context';
 import { fullAccess } from '../../fullAccess';
 import { ABILITY_GRADES, abilityGrade, rollPlayer, stepPlayer, TUNE_STEP, type AbilityGrade, type Tunable } from '../../../core/autoplay';
+import { topSpot, type TopSpan } from '../../../core/layout/topSpot';
 import { autoPlayPanel, AUTO_PANEL_ROWS } from '../../../core/layout/autoPlayPanel';
 import { motionAllowed } from '../../motion';
 import { CAP_HEIGHT, LINE_GAP, LINE_HEIGHT, measure, drawnText, sharpMeasure, sharpWrap, wrap, type TextOptions } from './font';
@@ -127,9 +128,10 @@ export interface ToolbarItem {
   keepCase?: boolean;
   /**
    * An opening item (ft_1_20 rule 2) that opens a drop-down of choices from its own cell or slot (`openMenu`); its
-   * `onClick` is then not called.
+   * `onClick` is then not called. A `group` holds settings of their own, not the values of one: pressed again on the settings
+   * bar it closes, and never steps one of them (ft_1_20.AC31).
    */
-  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number };
+  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number; group?: boolean };
   /**
    * The wheel over the item in the strip (ft_1_20.AC16): by default an item with choices steps through them; `false` leaves
    * it alone (a choice a stray scroll must not change, practice's way to play); a function is told one notch up (1) or down (-1).
@@ -198,8 +200,10 @@ const CELL_PAD = 4;
 const STATUS_UNLIT = 0.45;
 /** Where the auto-player's gold line starts and ends, from the screen's sides (art pixels, ft_1_57). */
 const AUTO_LINE_EDGE = 4;
-/** Art pixels between a screen's hearts and the auto-player's hand. */
+/** Art pixels between what a screen draws at the top and the auto-player's hand. */
 const AUTO_BESIDE = 6;
+/** From the hand's right edge to the stop's left one while the game plays: the grade stands between. */
+const AUTO_STOP_AT = 12;
 
 /** The button that had the keyboard focus when a menu opened, by itself and by its label and place; null: none had it. */
 type FocusBefore = { button: PixelButton; label: string; rect: { x: number; y: number; width: number; height: number } } | null;
@@ -409,12 +413,17 @@ export abstract class PixelScene extends Phaser.Scene {
   protected asStudentWaits(): boolean {
     return false;
   }
-  /** How wide (art pixels) the thing a screen draws at the top centre is, its hearts: the auto-player's hand stands right of it. Set in `draw`. */
-  protected topCentreTaken = 0;
+  /**
+   * What a screen draws along its top between the corners (art pixels), gathered in `draw`: the auto-player's hand stands
+   * clear of it. `markLine` adds its own lines; hearts, dots and other rows are added by the screen (`takeTop`).
+   */
+  private topTaken: TopSpan[] = [];
   /** The auto-player's grade picker is open under its hand. */
   protected autoPickerOpen = false;
   /** The player being set up on the open auto-player panel. */
   private autoDraft: AbilityGrade | null = null;
+  /** Where the auto-player's hand last stood on this visit (art pixels). */
+  private autoHandAt: number | null = null;
   /** How the arrows weigh the buttons' places: rows and columns, or things standing over a picture in no rows (the room). */
   protected focusLayout: FocusLayout = FOCUS_LAYOUT.grid;
   /** Index into `buttons` of the focused button, or -1. The ring shows only after the first navigation key. */
@@ -426,8 +435,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Counts the scene's visits: a picture that arrives after the visit it was asked for has ended draws nothing. */
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
-  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
+  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -570,7 +579,13 @@ export abstract class PixelScene extends Phaser.Scene {
       else this.iconImage(x, Math.round(y + CAP_HEIGHT / 2 - part.height / 2), part);
       x += this.markWidth([part]) + MARK_GAP;
     }
+    if (y < this.cornerStrip.rows) this.takeTop(left, width);
     return { x: left, width };
+  }
+
+  /** Keeps the auto-player's hand off a stretch of the top the screen draws on. */
+  protected takeTop(x: number, width: number): void {
+    this.topTaken.push({ x, width });
   }
 
   /** How wide `markLine` draws `parts`. */
@@ -1116,7 +1131,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (this.autoPlayHere && autoPlay) {
       const stopAuto = autoPlay.onChange(() => { if (this.sys.isActive()) this.redraw(); });
-      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; this.autoDraft = null; });
+      this.events.once('shutdown', () => { stopAuto(); this.autoPickerOpen = false; this.autoDraft = null; this.autoHandAt = null; });
     }
     // the piano's sign follows the piano being plugged in and out
     if (this.pianoSign) {
@@ -1190,12 +1205,12 @@ export abstract class PixelScene extends Phaser.Scene {
    * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
    * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
     const a = anchor.rect;
-    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: options.pad ?? MENU_PAD, bounds, ...(options.open ? { open: options.open } : {}) });
+    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: options.pad ?? MENU_PAD, bounds, ...(options.least ? { least: options.least } : {}), ...(options.foot ? { foot: options.foot } : {}), ...(options.groups ? { groups: options.groups } : {}), ...(options.open ? { open: options.open } : {}) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher under the panel takes every press outside the choices; it closes on release, like a button, so the press
     // that closes a menu never reaches the screen under it (the editor would write a note there)
@@ -1235,11 +1250,12 @@ export abstract class PixelScene extends Phaser.Scene {
       if (item.shortcut) this.keyBadge(container, button, item.shortcut);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}) };
+    options.shows?.(true);
     this.buttons.push(...buttons);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
-      this.focusIndex = Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
+      this.focusIndex = options.focus ?? Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
       this.paintFocus();
     }
   }
@@ -1256,6 +1272,7 @@ export abstract class PixelScene extends Phaser.Scene {
       menu.slider.item.cancel?.();
     }
     for (const preview of menu.previews ?? []) preview(false);
+    menu.shows?.(false);
     this.buttons = this.buttons.filter((b) => !menu.buttons.includes(b));
     menu.buttons.forEach((b) => b.destroy());
     menu.container.destroy(true);
@@ -1753,6 +1770,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const { paid, full } = this.potShown;
     const left = this.titleX(POT.x);
     this.label(left, y, `${paid}/${full} XP${paid >= full ? ` ${MARK.right}` : ''}`, paid >= full ? C.gold : C.white);
+    if (y < this.cornerStrip.rows) this.takeTop(left, POT.w);
     this.root.add(new PixelBar(this, left, y + LINE_HEIGHT, POT.w, POT.h, full > 0 ? paid / full : 0, this.inkWriting ? 'ink' : undefined));
   }
 
@@ -1812,8 +1830,10 @@ export abstract class PixelScene extends Phaser.Scene {
     const autoPlay = contextOf(this).autoPlay;
     if (!this.autoPlayHere || !autoPlay || !fullAccess(this)) return;
     const playing = autoPlay.grade();
-    // the empty centre of the top; where a screen's hearts stand there, just right of them
-    const x = this.topCentreTaken > 0 ? Math.round(this.px.width / 2 + this.topCentreTaken / 2 + AUTO_BESIDE) : Math.round(this.px.width / 2 - corner.w / 2);
+    // the empty centre of the top; where the screen draws something there (hearts, the question asked), just beside it
+    const { left, right } = this.cornerStrip;
+    const { x, roomToPlay } = topSpot({ width: this.px.width, hand: corner.w, playing: 2 * corner.w + AUTO_STOP_AT, left, right, gap: AUTO_BESIDE, taken: this.topTaken, last: this.autoHandAt });
+    this.autoHandAt = x;
     const r = { ...corner, x };
     const hand = this.buttonOn(layer, {
       ...rectCentre(r), label: t(playing ? 'autoplay.stop' : 'autoplay.button'), tooltip: t(playing ? 'autoplay.stopHint' : 'autoplay.button'), icon: ICONS.autoplay,
@@ -1827,13 +1847,13 @@ export abstract class PixelScene extends Phaser.Scene {
     });
     if (playing) {
       hand.setActive(true);
-      // the grade beside the lit hand, the red stop after it, and a gold line under the top while the game plays
-      const digit = this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold });
+      // the grade beside the lit hand, the red stop after it where they have room, and a gold line under the top while the game plays
+      if (roomToPlay) layer.add(this.sceneText(r.x + r.w + 3, r.y + Math.round((r.h - CAP_HEIGHT) / 2), `${playing.grade}`, { color: C.gold }));
       const line = createBitmap(Math.max(1, this.px.width - 2 * AUTO_LINE_EDGE), 1);
       line.pixels.fill(C.gold);
-      layer.add([digit, new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line)]);
-      const stop = { ...r, x: r.x + r.w + 12 };
-      this.buttonOn(layer, { ...rectCentre(stop), label: t('autoplay.stopHint'), icon: ICONS.stop, iconOnly: true, onClick: () => autoPlay.setGrade(null) });
+      layer.add(new PixelImage(this, AUTO_LINE_EDGE, r.y + r.h + 2, line));
+      const stop = { ...r, x: r.x + r.w + AUTO_STOP_AT };
+      if (roomToPlay) this.buttonOn(layer, { ...rectCentre(stop), label: t('autoplay.stopHint'), icon: ICONS.stop, iconOnly: true, onClick: () => autoPlay.setGrade(null) });
       this.autoPickerOpen = false;
       return;
     }
@@ -1843,7 +1863,7 @@ export abstract class PixelScene extends Phaser.Scene {
       this.autoDraft = next;
       this.redraw();
     };
-    const panel = autoPlayPanel(this.px.width, corner);
+    const panel = autoPlayPanel(this.px.width, r);
     layer.add(new PixelImage(this, panel.box.x, panel.box.y, panelBitmap(panel.box.w, panel.box.h, 'panel')));
     ABILITY_GRADES.forEach((grade, i) => {
       const tip = t('autoplay.grade', { grade: grade.grade, right: Math.round(grade.rightShare * 100), spread: grade.spreadMs, tempo: grade.tempoScale });
@@ -2546,7 +2566,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // the next of the choices themselves, never of the settings that stand apart from them
       const apart = all.findIndex((c) => c?.apart);
       const choices = apart < 0 ? all : all.slice(0, apart);
-      const next = nextChoice(choices);
+      const next = cell.item.menu.group ? null : nextChoice(choices);
       const choice = next === null ? null : choices[next];
       this.closeMenu();
       if (!choice) return;
@@ -2933,7 +2953,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.inkWriting = false;
     this.plainPage = false;
     this.loading = false;
-    this.topCentreTaken = 0;
+    this.topTaken = [];
     this.draw();
     this.inkWriting = false;
     // a screen whose strip actions are made in `draw` (the score screen's) has a strip of another height than was guessed:

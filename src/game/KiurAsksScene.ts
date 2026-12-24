@@ -183,6 +183,7 @@ export class KiurAsksScene extends PixelScene {
   private drawDots(): void {
     const dots = this.run.dots();
     const right = this.px.width - 24;
+    this.takeTop(right - dots.length * 9, dots.length * 9);
     dots.forEach((dot, i) => {
       const { mark, colour } = DOT[dot];
       this.label(right - (dots.length - i) * 9, LINE_Y, mark, colour).setName(`shoulderDot${i}`);
