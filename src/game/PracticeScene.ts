@@ -1161,7 +1161,7 @@ export class PracticeScene extends PixelScene {
       this.playSession?.relightKeys();
       // a young player reads the colour staff (ft_1_61 rule 10), and the on-screen keys wear its colours
       const look = colourLookOf(this.young);
-      this.playSession?.setColourLook(look);
+      if (this.playSession?.setColourLook(look)) this.redraw();
       showKeyStickers(contextOf(this), look?.set ?? null);
     }).catch(() => undefined);
   }
