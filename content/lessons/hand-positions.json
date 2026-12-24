@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 2,
+  "id": "hand-positions",
+  "version": 1,
+  "topic": "A6",
+  "needs": ["A5"],
+  "encompasses": [{"from": "A6", "to": "A5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 65, 67, 67, 69, 71, 72, 74], "marks": [{"from": 0, "to": 4, "kind": "position"}, {"from": 5, "to": 9, "kind": "position"}], "names": "C4 D4 E4 F4 G4 G4 A4 B4 C5 D5", "fingers": [1, 2, 3, 4, 5, 1, 2, 3, 4, 5]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "left", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 50, 52, 53, 55, 43, 45, 47, 48, 50], "marks": [{"from": 0, "to": 4, "kind": "position"}, {"from": 5, "to": 9, "kind": "position"}], "names": "C3 D3 E3 F3 G3 G2 A2 B2 C3 D3", "fingers": [5, 4, 3, 2, 1, 5, 4, 3, 2, 1]}
+    ] },
+    { "id": "left-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.position.pitfall"},
+      {"type": "staff", "notes": [43, 45, 47, 48, 50], "marks": [{"from": 0, "to": 4, "kind": "position"}], "names": "G2 A2 B2 C3 D3", "fingers": [5, 4, 3, 2, 1]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "position", "hands": ["R", "L"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 62, 65, 67, 71, 69, 74, 60, 64, 67, 60], "marks": [], "names": "C4 E4 D4 F4 G4 B4 A4 D5 C4 E4 G4 C4", "fingers": [1, 3, 2, 4, 1, 3, 2, 5, 1, 3, 5, 1]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "position", "hands": ["R", "L"]}, "count": 8}
+    ] }
+  ]
+}

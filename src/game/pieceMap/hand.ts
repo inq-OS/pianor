@@ -41,6 +41,17 @@ export function comingPieces(profiles: Context['profiles']): Chart[] {
   return [last.hand.held?.chart, last.hand.next].filter((c) => c != null).filter((c) => !pieceLearned(c, profiles.learnProgressOf(c.id), profiles.learnSettings));
 }
 
+/**
+ * The piece in hand as the active player's map showed it last, while the room reads it anew (ft_1_62.AC11); undefined before the
+ * first look and once the student has chosen another piece since.
+ */
+export function handLeft({ profiles }: Pick<Context, 'profiles'>): HeldPiece | null | undefined {
+  const last = seen.get(profiles);
+  if (last?.player !== profiles.profile.id) return undefined;
+  const { held } = last.hand;
+  return profiles.chosenInHand === undefined || profiles.chosenInHand === held?.chart.id ? held : undefined;
+}
+
 /** `handNow`, remembered for `comingPieces` unless the player has left meanwhile. */
 export async function readHand(context: Context, now: Date = new Date()): Promise<Hand> {
   const { profiles } = context, player = profiles.profile.id, hand = await handNow(context, now);

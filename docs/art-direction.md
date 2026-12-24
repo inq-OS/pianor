@@ -174,7 +174,7 @@ What Pianor already does the same way: one background picture, moving things as 
 5. Paint it in `src/game/ui/pixel/keri/<id>Picture.ts` from the shared palette, with a pack file beside it as the knoll has (`knollPack.ts`), and tests for what must hold.
 6. Add it to `tools/vite-keri.ts` (painted for every hour), to `src/virtual-keri.d.ts`, and to `tools/art/pictures.ts` with its runs of colours and what moves in it (so `art:render` and `art:check` know it, and `pictureRules.test.ts` holds it to the rules every picture keeps; the test fails while the build paints a picture the table lacks); look at it and measure it (section 5).
 7. Write its scene (`src/game/<Id>Scene.ts`) and its key in `src/game/scenes.ts`; give it a painted place and a button on the map (`src/core/layout/keriMap.ts`, `keri/mapPicture.ts`, d111).
-8. Text through string keys (`write-ui-text` skill); end-to-end tests; the scene's source in the `menu` area of `tools/e2e/areas.ts`.
+8. Text through string keys (`write-ui-text` skill); end-to-end tests.
 9. A row in `docs/assets.md`; the feature file's status; section 5's "done".
 
 ## 10. The parchment under the staff

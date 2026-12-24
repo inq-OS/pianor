@@ -6,10 +6,20 @@
  * one by one). Time is the caller's clock (ms). Pure: the practice screen feeds it and hands `take` to the record.
  */
 import type { JudgeEvent } from '../judge/types';
-import type { ItemAnswer } from './noteBook';
+import { median } from '../median';
+import type { ItemAnswer, PracticeRecord } from './noteBook';
 
 /** A note's reach item: `reach:` and its MIDI number. */
 export const reachItem = (midi: number): string => `reach:${midi}`;
+
+/** Each note's middle time to its right key (ms) from the record, the slowest first; a note never right at once has none and is left out (ft_1_61 rule 20). */
+export function reachTimes(record: PracticeRecord): { readonly midi: number; readonly medianMs: number }[] {
+  return Object.entries(record.items).flatMap(([item, stat]) => {
+    const midi = /^reach:(\d{1,3})$/u.exec(item)?.[1];
+    const medianMs = midi === undefined ? null : median(stat.times.map(([, ms]) => ms));
+    return medianMs === null ? [] : [{ midi: Number(midi), medianMs }];
+  }).sort((a, b) => b.medianMs - a.medianMs || a.midi - b.midi);
+}
 
 export class PieceReachTally {
   private step: { index: number; midi: number | null; atMs: number; missed: boolean; done: boolean } | null = null;
