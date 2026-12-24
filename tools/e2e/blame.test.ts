@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findTurns, issueBody, joinRuns, nextState, type Merge } from './blame.ts';
-import type { MainState, RedTest } from './redOnMain.ts';
+import { findTurns, issueBody, joinRuns, nextState } from './blame.ts';
+import type { MainState, Merge, RedTest } from './redOnMain.ts';
 import type { RunRecord, TestRecord } from './runLog.ts';
 
 const merges = (n: number): Merge[] => Array.from({ length: n }, (_, i) => ({ sha: `sha${i}`.padEnd(12, '0'), subject: `Work (#${i})` }));
@@ -72,13 +72,14 @@ describe('the issue of a red main', () => {
   const state = (tests: RedTest[]): MainState => ({ schemaVersion: 1, checked: 'abcdef123456', checkedAt: NOW.toISOString(), red: tests });
 
   it('names each red test with the merge that turned it, and no other merge when there is no suspect', () => {
-    const body = issueBody(state([red('a', { since: merges(1)[0]! })]), [], 'https://run');
+    const body = issueBody(state([red('a', { since: merges(1)[0]! })]), 'https://run');
     expect(body).toContain('1 browser test is red');
     expect(body).toContain('since Work (#0) (sha00000)');
-    expect(body).not.toContain('Merged since');
+    expect(body).not.toContain('A merge not found');
   });
 
   it('lists the suspects when a test\'s own merge was not found', () => {
-    expect(issueBody(state([red('a', { kind: 'sometimes' })]), merges(3), 'https://run')).toContain('- Work (#2)');
+    const body = issueBody(state([red('a', { kind: 'sometimes', among: merges(3) }), red('b', { among: merges(3) })]), 'https://run');
+    expect(body.match(/- Work \(#2\)/g)).toHaveLength(1);
   });
 });

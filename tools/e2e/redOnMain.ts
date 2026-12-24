@@ -7,6 +7,11 @@ import type { TestRecord } from './runLog.ts';
 export const STATE_VERSION = 1;
 export const STATE_BRANCH = 'main-browser-tests';
 
+export interface Merge {
+  sha: string;
+  subject: string;
+}
+
 export interface RedTest {
   area: string;
   file: string;
@@ -16,7 +21,9 @@ export interface RedTest {
   /** Fails every time, or only now and then, when asked several times on the same commit; or too many were red to ask each. */
   kind: 'always' | 'sometimes' | 'not asked';
   /** The merge that turned it red, when the search found it. */
-  since?: { sha: string; subject: string } | undefined;
+  since?: Merge | undefined;
+  /** Not found: the merges it is one of. */
+  among?: Merge[] | undefined;
 }
 
 export interface MainState {

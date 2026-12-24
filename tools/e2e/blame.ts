@@ -3,13 +3,8 @@
  * last run that had the test green, one search for all red tests together, since a probe (check out, build the game, play)
  * costs minutes and one more test in it only seconds. Pure: the probe is given.
  */
-import { STATE_VERSION, testKey, type MainState, type RedTest } from './redOnMain.ts';
+import { STATE_VERSION, testKey, type MainState, type Merge, type RedTest } from './redOnMain.ts';
 import type { RunRecord, TestRecord } from './runLog.ts';
-
-export interface Merge {
-  sha: string;
-  subject: string;
-}
 
 /** Plays `tests` on a commit and gives the red ones; null when that commit cannot be played (the build is broken). */
 export type Probe<T> = (commit: Merge, tests: T[]) => ReadonlySet<T> | null;
@@ -64,13 +59,14 @@ const WHY: Record<RedTest['kind'], string> = {
   'not asked': 'too many were red to search for each: most likely the same cause as the others',
 };
 
-/** The issue's text: one line a red test with what turned it red; `suspects` are the merges among which a new one's was not found. */
-export function issueBody(state: MainState, suspects: Merge[], runUrl: string): string {
+/** The issue's text: one line a red test with what turned it red; then the merges among which those not found are. */
+export function issueBody(state: MainState, runUrl: string): string {
   const line = (t: RedTest): string => {
     const why = t.since ? `since ${t.since.subject} (${t.since.sha.slice(0, 8)})` : WHY[t.kind];
     return `- \`${t.file}\` ${t.title}\n  - ${why}\n  - ${t.error.replaceAll('`', "'") || 'no error text'}`;
   };
-  const list = suspects.length > 0 ? ['', 'Merged since the last run:', '', ...suspects.map((m) => `- ${m.subject} (${m.sha.slice(0, 8)})`)] : [];
+  const suspects = [...new Map(state.red.flatMap((t) => t.among ?? []).map((m) => [m.sha, m])).values()];
+  const list = suspects.length > 0 ? ['', 'A merge not found is one of these:', '', ...suspects.map((m) => `- ${m.subject} (${m.sha.slice(0, 8)})`)] : [];
   return [
     `${state.red.length} browser ${state.red.length === 1 ? 'test is' : 'tests are'} red on main at ${state.checked.slice(0, 8)} ([run](${runUrl})). Mend them first, ahead of other work (d090). This issue closes by itself after a green run.`,
     '', ...state.red.map(line), ...list, '',

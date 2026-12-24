@@ -9,8 +9,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { findTurns, issueBody, joinRuns, nextState, type Merge } from './blame.ts';
-import { STATE_BRANCH, readState, testKey, type MainState, type RedTest } from './redOnMain.ts';
+import { findTurns, issueBody, joinRuns, nextState } from './blame.ts';
+import { STATE_BRANCH, readState, testKey, type MainState, type Merge, type RedTest } from './redOnMain.ts';
 import type { RunRecord, TestRecord } from './runLog.ts';
 
 /** Ten shards and the screenshot tests (browser-tests.yml). */
@@ -85,10 +85,10 @@ const turns = findTurns(merges, steady, (commit, tests) => {
 }, MOST_PROBES);
 
 const red = joined.failed.map((t): RedTest => knownRed.get(testKey(t)) ?? {
-  area: t.area, file: t.file, title: t.title, error: t.error ?? '', kind: !news.includes(t) ? 'not asked' : passedOnce.has(testKey(t)) ? 'sometimes' : 'always', since: turns.get(t),
+  area: t.area, file: t.file, title: t.title, error: t.error ?? '', kind: !news.includes(t) ? 'not asked' : passedOnce.has(testKey(t)) ? 'sometimes' : 'always', since: turns.get(t), among: turns.has(t) ? undefined : merges,
 });
 const state = nextState(before, joined, red, head, new Date());
 mkdirSync(answer, { recursive: true });
 writeFileSync(join(answer, 'state.json'), `${JSON.stringify(state, null, 2)}\n`);
-writeFileSync(join(answer, 'issue.md'), issueBody(state, news.some((t) => !turns.has(t)) ? merges : [], runUrl));
+writeFileSync(join(answer, 'issue.md'), issueBody(state, runUrl));
 if (!joined.whole) console.log('::warning::Not every shard came to its end: the red tests it did not play stay listed, and the next search starts from the same commit.');
