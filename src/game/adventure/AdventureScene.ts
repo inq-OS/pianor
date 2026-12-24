@@ -1,3 +1,6 @@
+import { bandTitle } from '../band/bandTitle';
+import { partPieceId } from '../../core/band/tune';
+import { playedTogether } from '../band/playedTogether';
 import { bandGain } from '../../core/backing/book';
 import { ART_DETAIL } from '../../core/layout/frame';
 import { fullAccess, seesAllOfKeri } from '../fullAccess';
@@ -488,7 +491,9 @@ export class AdventureScene extends PixelScene {
     this.hintWays();
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
-    const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]));
+    const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
+      // of those the ones of the student's band play together (ft_1_82 rule 17)
+      (...asked) => (this.world ? playedTogether(this, this.world, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -1445,7 +1450,7 @@ export class AdventureScene extends PixelScene {
   /** How one at rest holds itself: it plays while the music lets it be heard, and listens to another. */
   private poseNow(id: string): ActorState {
     if (this.staying.has(id) || !motionAllowed()) return 'idle';
-    if (contextOf(this).placeSounds?.playingNow === id) return 'play';
+    if (contextOf(this).placeSounds?.plays(id)) return 'play';
     return this.noticing.listens(id) ? 'listen' : 'idle';
   }
 
@@ -1611,7 +1616,8 @@ export class AdventureScene extends PixelScene {
   /** The tune `id` was humming just now, unless it told of one on this visit already (ft_1_82.AC13): its title, as the student's book has it when it is there. */
   private hummedBy(id: CharacterId): RecallInput['hummed'] {
     const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id);
-    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces) : null;
+    const bandTitleOf = (id: string) => { const part = pieces.find(partPieceId(id, 'tune')); return part && bandTitle(part.chart); };
+    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, bandTitleOf) : null;
   }
 
   /** The hour and the wind the scene shows. */

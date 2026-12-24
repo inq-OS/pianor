@@ -54,6 +54,12 @@ describe('the tune a character was humming (ft_1_82)', () => {
     }
   });
 
+  it('ft_1_82.AC21 a tune played with others of the band is told by its title', () => {
+    const titleOf = (id: string) => (id === 'up-she-rises' ? 'Up She Rises' : undefined);
+    expect(toldOf('band:up-she-rises', [], [], titleOf)).toEqual({ title: 'Up She Rises', as: 'hummed' });
+    expect(toldOf('band:gone', [], [], titleOf)).toBeNull();
+  });
+
   it('ft_1_82.AC17 no study, no tune turned off, none a character knows anyway, none too long a name to tell', () => {
     const pieces = [tune('study', 'Five Fingers', { styles: ['exercise'] }), tune('off', 'Turned Off'), tune('syne', 'Auld Lang Syne'), tune('long', 'A Tune with a Name That Goes On and On and On')];
     expect(yourLines(pieces, ['off'], { study: on(1), off: on(2), syne: on(3), long: on(4) })).toEqual([]);
