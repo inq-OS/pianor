@@ -268,6 +268,38 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC12 the seventh of V7 is asked beside its chord by its place in the key, and an interval is turned over by both its keys', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      await press(page, 60); // a key ends the show
+      while ((await run(page)).step !== 'try') await playItem(page);
+    };
+    const asked = async (sign: RegExp) => (await sceneTexts(page, 'lesson')).find((text) => sign.test(text));
+    await open('seventh-goes');
+    await expect.poll(() => asked(/^[47]→/)).toMatch(/^(4→3|7→1)$/);
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[47]→/)).toMatch(/^[47]→\?$/);
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    await open('turn-over');
+    await expect.poll(() => asked(/^[2-7]→\?/)).toBeTruthy();
+    // the upper key first: the other "?" stays by it
+    const marks = () => page.evaluate(() => {
+      const find = (o: Phaser.GameObjects.GameObject): Phaser.GameObjects.GameObject[] => [o, ...((o as Phaser.GameObjects.Container).list ?? []).flatMap(find)];
+      return window.__game.scene.getScene('lesson').children.list.flatMap(find).filter((o: Phaser.GameObjects.GameObject) => o.name === 'answerMark').length;
+    });
+    expect(await marks()).toBe(2);
+    const { answer } = (await run(page)).current!;
+    await press(page, answer[1]!);
+    expect(await marks()).toBe(1);
+    expect((await run(page)).current!.played).toBe(1);
+    await press(page, answer[0]!);
+    expect((await run(page)).current!.played).toBe(0);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });
