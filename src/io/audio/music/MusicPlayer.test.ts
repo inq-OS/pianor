@@ -14,7 +14,7 @@ const VOICE_FILE = 16;
 const TUNES = tunesFileSchema.parse(tunesJson).tunes;
 const at = (phase: PlaceNow['phase'], wind: PlaceNow['wind'] = 1) => (): PlaceNow => ({ phase, wind });
 
-function setup(hum?: Hum, seed = 5) {
+function setup(hum?: Hum, seed = 5, fetchVoice = () => Promise.resolve(new ArrayBuffer(VOICE_FILE))) {
   const context = new FakeContext();
   const fetched: number[] = [];
   const instruments: string[] = [];
@@ -22,7 +22,7 @@ function setup(hum?: Hum, seed = 5) {
     tunes: TUNES, live: false, rng: mulberry32(seed),
     sample: (midi) => { fetched.push(midi); return Promise.resolve(new ArrayBuffer(8)); },
     voices: voicesFileSchema.parse(voicesJson).voices,
-    voiceSample: (instrument) => { instruments.push(instrument); return Promise.resolve(new ArrayBuffer(VOICE_FILE)); },
+    voiceSample: (instrument) => { instruments.push(instrument); return fetchVoice(); },
     hum,
   });
   /** Moves the audio clock on to `t`, ticking every half second as the live player does. */
@@ -487,6 +487,17 @@ describe('the music player (ft_1_41)', () => {
       const over = context.currentTime;
       await until(() => player.tune !== null);
       expect(context.currentTime - over).toBeGreaterThan(5);
+    });
+
+    it.each([['begin before any quiet tune, their instruments fetched first', true], ['leave it to a quiet tune where an instrument does not come', false]] as const)('ft_1_82.AC21 come upon by the student, they %s', async (_what, comes) => {
+      const { context, player, runTo } = setup(undefined, 5, comes ? undefined : () => new Promise(() => {}));
+      player.setPresent(() => ['fisherman', 'accordionist'], () => tune('t0'));
+      player.play(at('day'));
+      player.setLevel(1);
+      await player.ready();
+      while (player.tune === null && context.currentTime < 60) await runTo(context.currentTime + 0.5);
+      expect(player.tune === 't0').toBe(comes);
+      expect(context.currentTime).toBeLessThan(comes ? 6 : 14);
     });
 
     it('ft_1_82.AC21 end where they are once one of them has gone, or the student has played something to answer', async () => {
