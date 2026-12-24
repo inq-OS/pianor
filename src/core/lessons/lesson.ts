@@ -528,7 +528,7 @@ function symbolQuestions(kind: (typeof SYMBOL_KINDS)[number]): LessonItem[] {
   return asked.map((q) => ({ ...q, helped: `${q.sign} = ${SYMBOL_TELLS[kind]}` }));
 }
 
-/** `AX-3 provisional:` the keys three intervals stand on, C4 to G4, white ones all. */
+/** `AX-3 provisional:` the keys two intervals stand on, C4 to G4, white ones all. */
 const HARMONY_LOWS = [60, 62, 64, 65, 67] as const;
 /** Two intervals of white keys over one note, one of this kind and one of the other; which comes first turns with the question. */
 function harmonyQuestions(asked: Harmony): LessonItem[] {

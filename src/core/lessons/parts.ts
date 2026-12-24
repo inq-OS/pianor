@@ -234,7 +234,7 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('position'), hands: z.array(z.enum(['R', 'L'])).min(1) }),
   /** A chord on the white key shown, of any of these kinds, by its symbol. */
   z.object({ kind: z.literal('symbol'), kinds: z.array(z.enum(SYMBOL_KINDS)).min(2) }),
-  /** The one consonant interval of three shown over one note, or the one dissonant ("Consonant?"): both its notes are played. */
+  /** The consonant one of two intervals shown over one note, or the dissonant one ("Consonant?"): both its notes are played. */
   z.object({ kind: z.literal('harmony') }),
   /** The major chord a fifth over a chord of the key ("G: V/V▲") over the key's first note, shown after its key signature, in any inversion from it up. */
   z.object({ kind: z.literal('secondary'), of: z.array(z.enum(['fiveOfTwo', 'fiveOfFive', 'fiveOfSix'])).min(2) }),
