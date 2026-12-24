@@ -5,6 +5,7 @@
 import type { CharacterId, DayString } from '../contracts';
 import type { WorldState } from '../island/worldState';
 import { shiftDay } from '../plans/give';
+import { BAND_STAGES } from './persuade.ts';
 import { JOBS, type Job } from './tune.ts';
 
 /** `AX-3 provisional:` the days from the asking to the evening, how often the tune goes round, and the share of a round's notes that holds the band together. */
@@ -13,6 +14,13 @@ export const EVENING_RULES = { days: 3, rounds: 2, share: 0.6 };
 /** Where the student stands with the evening of a musician: it `asks`; the agreed day is yet to come and `nears`; it is `tonight`; the day went by and it `kept` the fire for them. */
 export const EVENING_STAGES = ['asks', 'nears', 'tonight', 'kept'] as const;
 export type EveningStage = (typeof EVENING_STAGES)[number];
+
+/**
+ * All that a talk with a musician may be about: how far it is won, its part just played to it with a wrong key (`again`), its
+ * evening, and that evening just over: `played`, or fallen `apart` on the way.
+ */
+export const BAND_MOMENTS = [...BAND_STAGES, 'again', ...EVENING_STAGES, 'played', 'apart'] as const;
+export type BandMoment = (typeof BAND_MOMENTS)[number];
 
 /** The evening of `id`, who has joined the band; null for one who has not, and once it was played. */
 export function eveningStage(world: WorldState, id: CharacterId, day: DayString): EveningStage | null {

@@ -163,4 +163,92 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     expect((await talk(page))?.node).toBe('menu');
     expectNoErrors(errors);
   });
+
+  test('ft_1_83.AC4 he asks the band to his fire some days on: tried before, played on the knoll by night, and left it waits', async ({ page }) => {
+    test.slow();
+    const errors = await walkToKnoll(page);
+    const evening = () => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return (await profiles.worldOf(profiles.profile.id))?.band?.evenings?.fisherman ?? null;
+    });
+    /** The band's view now: null while none is open. */
+    const playing = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { evening: { view: { round: number; rounds: { right: number; of: number }[]; startMs: number[]; percent: number } } | null }).evening?.view ?? null);
+    const visit = async (evenings?: { on: string }) => {
+      await page.evaluate(async (asked) => {
+        const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+        await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, band: { musicians: { fisherman: { rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job: 'second' } }, ...(asked ? { evenings: { fisherman: asked } } : {}) } });
+        window.__game.scene.stop('knoll');
+        window.__game.scene.start('knoll');
+      }, evenings);
+      await waitForScene(page, 'knoll');
+      await meet(page);
+    };
+    /** Every note of the student's part at its time on the band's clock, in both rounds; `skip` leaves out so many from the start. */
+    const playAlong = async (skip = 0) => {
+      await expect.poll(async () => (await playing())?.startMs.length ?? 0, { timeout: 15_000 }).toBe(2);
+      await page.evaluate(({ id, from }) => new Promise<void>((done) => {
+        const { keyboard, audio, pieces } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } }; pieces: { find(id: string): { chart: { ppq: number; tempoMap: { bpm: number }[]; notes: { tick: number; midi: number }[] } } } };
+        const { view } = (window.__game.scene.getScene('knoll') as unknown as { evening: { view: { startMs: number[]; percent: number } } }).evening, { chart } = pieces.find(id);
+        const perTick = 60_000 / ((chart.tempoMap[0]!.bpm * view.percent) / 100) / chart.ppq;
+        const left = view.startMs.flatMap((at) => chart.notes.map((n) => ({ at: at + n.tick * perTick, midi: n.midi }))).slice(from);
+        const step = () => {
+          while (left.length > 0 && left[0]!.at <= audio.clock.nowMs()) {
+            const { at, midi } = left.shift()!;
+            keyboard.notes.emit({ kind: 'on', midi, velocity: 80, timeMs: at });
+            keyboard.notes.emit({ kind: 'off', midi, velocity: 0, timeMs: at + 80 });
+          }
+          if (left.length === 0) done();
+          else setTimeout(step, 10);
+        };
+        step();
+      }), { id: PART, from: skip });
+    };
+
+    await visit();
+    expect(await talk(page)).toMatchObject({ node: 'evening-asks' });
+    await shot(page, 'eve-1-asks');
+    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    await page.keyboard.press('1');
+    for (let i = 0; i < 12 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    await expect.poll(evening).toMatchObject({ on: expect.any(String) });
+    const { on } = (await evening())!;
+    expect(on > (await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { todayString(): string }).todayString()))).toBe(true);
+
+    // before the day: the song tried where he stands, left with Esc, and nothing is kept of it
+    await meet(page);
+    expect(await talk(page)).toMatchObject({ node: 'evening-nears' });
+    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    await page.keyboard.press('1');
+    for (let i = 0; i < 12 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    await expect.poll(playing).not.toBeNull();
+    await page.waitForTimeout(1500);
+    await shot(page, 'eve-2-try');
+    await page.keyboard.press('Escape');
+    await expect.poll(playing).toBeNull();
+    expect(await evening()).toEqual({ on });
+
+    // a later day than agreed: he kept the fire; on the knoll by night the band plays
+    await visit({ on: '1998-11-21' });
+    expect(await talk(page)).toMatchObject({ node: 'evening-kept' });
+    await shot(page, 'eve-3-kept');
+    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    await page.keyboard.press('1');
+    for (let i = 0; i < 12 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    await expect.poll(playing, { timeout: 15_000 }).not.toBeNull();
+    expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { look: { phase: string } }).look.phase)).toBe('night');
+    const along = playAlong(2);
+    await page.waitForTimeout(12_000);
+    await shot(page, 'eve-4-plays');
+    await along;
+    await expect.poll(async () => (await playing())?.round, { timeout: 15_000 }).toBe(2);
+    const { rounds } = (await playing())!;
+    expect(rounds[0]!.right).toBe(rounds[0]!.of - 2);
+    expect(rounds[1]!.right).toBe(rounds[1]!.of);
+    await page.waitForTimeout(1500);
+    await shot(page, 'eve-5-count');
+    await expect.poll(async () => (await talk(page))?.node, { timeout: 15_000 }).toBe('evening-played');
+    await shot(page, 'eve-6-played');
+    await expect.poll(evening).toMatchObject({ on: '1998-11-21', playedOn: expect.any(String) });
+    expectNoErrors(errors);
+  });
 });
