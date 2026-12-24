@@ -15,6 +15,8 @@ export interface AwaitedStep {
   keys: readonly number[];
   /** Notes that would be right as well, where a screen takes any of several: the short piano's keys stand in for them too (ft_1_89 rule 7). */
   others?: readonly number[];
+  /** The rest of the chord where a screen tells its keys one by one: any of them may come first. */
+  strike?: readonly number[];
   /**
    * The hand of each key (same order as `keys`), where the screen knows it: each hand rolls its own chord, the two hands
    * land together. Without it every key is one hand's. Found by the check on a fast Scarlatti sonata: a melody note over a

@@ -136,7 +136,7 @@ describe('a chord on a piano too short for it', () => {
     let item = wide;
     // D is played on D4, now the lowest of the three, so it comes first
     [62, 67, 71].forEach((midi, played) => {
-      keys.awaits({ keys: [item.answer[played]!], others: strikeOthers({ ...item, played }), id: played });
+      keys.awaits({ keys: [item.answer[played]!], strike: strikeOthers({ ...item, played }), id: played });
       const [heard] = keys.heard({ kind: 'on', midi, velocity: 70, timeMs: played * 40, source: 'midi' });
       const taken = takeKey(item, played, heard!.midi);
       expect(taken).not.toBeNull();
@@ -144,6 +144,11 @@ describe('a chord on a piano too short for it', () => {
     });
     PIANO_KEYS.now = null;
     expect(item.answer).toEqual([74, 67, 71]);
+    // two notes of it on one key are one press
+    PIANO_KEYS.now = { low: 53, high: 84 };
+    keys.awaits({ keys: [52], strike: [60, 64, 67], id: 'next' });
+    expect(keys.heard({ kind: 'on', midi: 64, velocity: 70, timeMs: 900, source: 'midi' }).map((e) => e.midi)).toEqual([52, 64]);
+    PIANO_KEYS.now = null;
     expect(strikeOthers({ ...wide, played: 1 })).toEqual([74]);
   });
 });

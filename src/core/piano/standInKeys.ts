@@ -9,7 +9,7 @@ import { doublePressMs } from '../judge/wait';
 import { keyFor } from './standIn';
 
 /** What is awaited, as far as a stand-in key is concerned. */
-type Asked = Pick<AwaitedStep, 'keys' | 'others' | 'gapMs' | 'id'>;
+type Asked = Pick<AwaitedStep, 'keys' | 'others' | 'strike' | 'gapMs' | 'id'>;
 
 export class StandInKeys {
   private asked: Asked | null = null;
@@ -34,8 +34,8 @@ export class StandInKeys {
   }
 
   private notesOn(key: number): readonly number[] {
-    const { keys = [], others = [] } = this.asked ?? {};
-    const on = [...new Set(keys)].filter((midi) => keyFor(midi) === key);
+    const { keys = [], strike = [], others = [] } = this.asked ?? {};
+    const on = [...new Set([...keys, ...strike])].filter((midi) => keyFor(midi) === key);
     if (on.length > 0) return on;
     // any one of these would be right, so the key is one of them, itself first
     const other = others.includes(key) ? key : others.find((midi) => keyFor(midi) === key);

@@ -144,7 +144,7 @@ export class TestScene extends PixelScene {
     const run = this.run;
     if (!run) return;
     const awaited = run.awaited();
-    contextOf(this).awaited?.(awaited ? { keys: [awaited.key], others: strikeOthers({ ...run.current()!.item, played: run.current()!.played }), id: `${this.runMark}:${awaited.id}` } : null);
+    contextOf(this).awaited?.(awaited ? { keys: [awaited.key], strike: strikeOthers({ ...run.current()!.item, played: run.current()!.played }), id: `${this.runMark}:${awaited.id}` } : null);
     this.drawDots(run.dots());
     if (this.result) {
       this.drawResult(this.result);
