@@ -6,11 +6,13 @@
  * engine. Never saved.
  */
 import type { z } from 'zod';
+import { diatonicIndex, isWhiteKey, midiToSpelling, noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { Random } from '../random';
+import { MARK } from '../text/marks';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
-import { itemsSchema, lessonSchema, type markSchema } from './parts';
+import { intervalOf, itemsSchema, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
 export { itemsSchema, lessonSchema };
@@ -23,6 +25,24 @@ export type LessonItems = z.infer<typeof itemsSchema>;
 export interface LessonItem {
   shown: number[];
   answer: number[];
+  /** How the notes are written; without it a black key is a sharp. */
+  spelled?: { shown: readonly Spelling[]; answer: readonly Spelling[] };
+  /** The key signature written before them (sharps above 0, flats below); none when absent. */
+  fifths?: number;
+  /** The shown notes are themselves what is played, read from the staff; otherwise the answer comes after them. */
+  read?: true;
+  /** What this item asks, when its generator asks several things ("5▲"); otherwise the step's line says it. */
+  sign?: string;
+}
+
+/**
+ * The spellings of `notes` written as `names`: a name that is not its note's key (a teacher changed the notes, not the names)
+ * gives way to the default spelling. Undefined without names.
+ */
+export function spellingsOf(notes: readonly number[], names: string | undefined): Spelling[] | undefined {
+  if (names === undefined) return undefined;
+  const written = spelledNotes(names);
+  return notes.map((midi, i) => (written[i] && spellingToMidi(written[i]) === midi ? written[i] : midiToSpelling(midi)));
 }
 
 /** Semitones of the major scale from its tonic, one octave up. */
@@ -49,10 +69,14 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       if (line !== undefined && !isKey(line)) throw new Error(`lesson ${lesson.id}: the line ${line} has no string key`);
     }
     for (const step of [lesson.show, lesson.pitfall, lesson.playAlong]) {
+      const written = spellingsOf(step.notes, step.names) ?? step.notes.map((m) => midiToSpelling(m));
+      if (step.names !== undefined && written.map(noteName).join(' ') !== step.names) throw new Error(`lesson ${lesson.id}: the names ${step.names} are not its notes`);
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);
-        if (Math.abs(to - from) !== (mark.kind === 'half' ? 1 : 2)) throw new Error(`lesson ${lesson.id}: a ${mark.kind} step mark between ${from} and ${to}`);
+        const number = intervalOf(mark.kind);
+        const right = number === null ? Math.abs(to - from) === (mark.kind === 'half' ? 1 : 2) : Math.abs(diatonicIndex(written[mark.to]!) - diatonicIndex(written[mark.from]!)) === number - 1;
+        if (!right) throw new Error(`lesson ${lesson.id}: a ${mark.kind}${number === null ? ' step' : ''} mark between ${from} and ${to}`);
       }
     }
     return lesson;
@@ -76,28 +100,67 @@ export function lessonTopicGraph(catalog: Catalog, lessons: readonly Lesson[]): 
  */
 const STEP_STARTS = { up: { low: 60, high: 72 }, down: { low: 62, high: 74 } } as const;
 /**
- * `AX-3 provisional:` the major scales asked, one octave up from the tonic in the right hand (up to A5): only the sharp keys
- * C, G, D, A and E for now, since lesson notes are bare MIDI and read with sharps (TODO(R2) in ft_1_39).
+ * `AX-3 provisional:` the major scales asked, one octave up from the tonic in the right hand (up to A5): C and the sharp
+ * keys G, D, A and E. The flat keys wait for a lesson that shows a flat first (TODO(R2) in ft_1_39).
  */
 const SCALE_TONICS = [60, 67, 62, 69, 64] as const;
+/** `AX-3 provisional:` the white keys an interval item lies between: middle C to A5, one hand on the treble staff. */
+const INTERVAL_KEYS = Array.from({ length: 81 - 60 + 1 }, (_, i) => 60 + i).filter(isWhiteKey);
+
+/** Every question a generator can ask. */
+function questions(items: LessonItems): LessonItem[] {
+  switch (items.kind) {
+    case 'step': {
+      const { low, high } = STEP_STARTS[items.direction];
+      const by = (items.direction === 'up' ? 1 : -1) * items.semitones;
+      const letter = (midi: number) => diatonicIndex(midiToSpelling(midi));
+      return Array.from({ length: high - low + 1 }, (_, i) => low + i)
+        // a whole step is a next letter: D sharp to F, which only a flat would write right, is not asked
+        .filter((from) => items.semitones === 1 || Math.abs(letter(from + by) - letter(from)) === 1)
+        .map((from) => ({ shown: [from], answer: [from + by] }));
+    }
+    case 'majorScale': {
+      return SCALE_TONICS.map((tonic) => ({ shown: [tonic], answer: MAJOR_SCALE.map((s) => tonic + s) }));
+    }
+    case 'read':
+      return items.of.map((phrase) => {
+        const written = spelledNotes(phrase.notes);
+        const notes = written.map(spellingToMidi);
+        return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, read: true, ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+      });
+    case 'interval':
+      return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {
+        const high = INTERVAL_KEYS[i + number - 1]!;
+        // a tritone (F to B) is no plain fourth, nor its turning a plain fifth: left out until it has its lesson (F4)
+        if (high - low === 6) return [];
+        return [
+          ...(items.direction === 'down' ? [] : [{ shown: [low], answer: [high], sign: `${number}${MARK.up}` }]),
+          ...(items.direction === 'up' ? [] : [{ shown: [high], answer: [low], sign: `${number}${MARK.down}` }]),
+        ];
+      }));
+  }
+}
+
+/** The lowest and highest key a generator can show or ask. */
+export function itemsRange(items: LessonItems): { low: number; high: number } {
+  const keys = questions(items).flatMap((q) => [...q.shown, ...q.answer]);
+  return { low: Math.min(...keys), high: Math.max(...keys) };
+}
 
 /**
- * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same question twice in a row;
- * `after` is the shown start of the question just before them, if any.
+ * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same shown notes twice in a
+ * row; `after` is what the question just before them showed, if any.
  */
-export function lessonItems(items: LessonItems, seed: string, count: number, after: number | null = null): LessonItem[] {
+export function lessonItems(items: LessonItems, seed: string, count: number, after: readonly number[] | null = null): LessonItem[] {
   const random = Random.derive('lesson', seed);
-  const starts: readonly number[] =
-    items.kind === 'majorScale'
-      ? SCALE_TONICS
-      : Array.from({ length: STEP_STARTS[items.direction].high - STEP_STARTS[items.direction].low + 1 }, (_, i) => STEP_STARTS[items.direction].low + i);
+  const all = questions(items);
+  const key = (notes: readonly number[]) => notes.join(' ');
   const out: LessonItem[] = [];
-  let previous: number | null = after;
+  let previous = after === null ? null : key(after);
   for (let i = 0; i < count; i++) {
-    const start = random.pick(starts.filter((s) => s !== previous));
-    previous = start;
-    const answer = items.kind === 'majorScale' ? MAJOR_SCALE.map((s) => start + s) : [start + (items.direction === 'up' ? 1 : -1) * items.semitones];
-    out.push({ shown: [start], answer });
+    const item = random.pick(all.filter((q) => key(q.shown) !== previous));
+    previous = key(item.shown);
+    out.push(item);
   }
   return out;
 }

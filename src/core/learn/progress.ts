@@ -90,6 +90,8 @@ export interface LearnProgress {
   ear?: SlipProgress;
   /** Where the piece stands in the Mend side quest (ft_1_68 rule 6). Absent before its first round; no version bump (d069.3). */
   mend?: MendProgress;
+  /** The bars (chart bars) raised to gold by plays since the piece was learned (`withGold`): won once, kept for good. Absent: none; no version bump (d069.3). */
+  gold?: number[];
   /** The parts (chunks) that have paid their XP, by their first bar: each pays once (ft_0_10.AC16). Absent: none; no version bump (d069.3). */
   paid?: number[];
   /**
@@ -179,6 +181,7 @@ export const learnProgressSchema = z.object({
   ear: slipProgressSchema.exactOptional(),
   mend: mendProgressSchema.exactOptional(),
   spots: spotsSchema.exactOptional(),
+  gold: z.array(z.int().min(0)).exactOptional(),
   paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
@@ -545,7 +548,7 @@ function countPlay(plan: readonly LearnStep[], counted: LearnProgress, progress:
  * finished with no run that did not count is gold, with one or two silver, with more bronze; a measured run asked again for
  * its uneven pace is such a run too (left to the axioms: AX-1, the harder option, so gold is clean and
  * even at the first try, and nothing is taken away). A chunk or the piece takes the
- * lowest of its parts. The player can always raise it to gold by playing it perfectly three plays in a row (`goldenBars`).
+ * lowest of its parts. The player can always raise it to gold by playing it perfectly three plays in a row (`goldenBars`), and it stays gold (`withGold`).
  */
 export type Medal = 'gold' | 'silver' | 'bronze';
 
@@ -591,6 +594,21 @@ export function goldenBars(log: readonly BarPlay[], pieceId: string, learnedAt: 
   return golden;
 }
 
+/**
+ * Every bar of the piece that shines gold: those kept as won (`gold`), and those the log shows. The log alone would let a gold bar
+ * fade once its plays drop out of the newest `MAX_BAR_PLAYS_PER_PIECE`, or after one slip.
+ */
+export function shiningBars(plan: readonly LearnStep[], progress: LearnProgress, pieceId: string, log: readonly BarPlay[]): Set<number> {
+  return new Set([...(progress.gold ?? []), ...goldenBars(log, pieceId, learnedSince(plan, progress))]);
+}
+
+/** The progress with the gold bars of `log` and of `kept` (an earlier state of the same piece) added to its own; the same object when none is new. A piece learned before `learnedAt` was kept goes by its log alone, as it did. */
+export function withGold(progress: LearnProgress, pieceId: string, log: readonly BarPlay[], kept?: LearnProgress): LearnProgress {
+  const had = new Set(progress.gold);
+  const gold = new Set([...had, ...(kept?.gold ?? []), ...goldenBars(log, pieceId, progress.learnedAt ?? null)]);
+  return gold.size === had.size ? progress : { ...progress, gold: [...gold].sort((a, b) => a - b) };
+}
+
 /** The note a finished chunk becomes: its units as quarters of a whole note (four bars a whole note). */
 export type ChunkNote = 'quarter' | 'half' | 'dotted-half' | 'whole';
 
@@ -616,7 +634,7 @@ export interface LearnRewards {
 
 /**
  * The rewards of AC4: a quarter note per secured unit, merged into one note per finished chunk, and the clef for the learned
- * piece, each with its medal. `golden` (chart bars, from `goldenBars`) raises a unit, and so its chunk and piece, to gold.
+ * piece, each with its medal. `golden` (chart bars, from `shiningBars`) raises a unit, and so its chunk and piece, to gold.
  */
 export function learnRewards(
   plan: readonly LearnStep[], progress: LearnProgress, chart: Chart, golden: ReadonlySet<number> = new Set(),
@@ -685,6 +703,8 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...(progress.touch ? { touch: progress.touch } : {}),
     ...(progress.ear ? { ear: progress.ear } : {}),
     ...(progress.mend ? { mend: progress.mend } : {}),
+    // a bar raised to gold stays gold (ft_1_32.AC4)
+    ...(progress.gold ? { gold: progress.gold } : {}),
     // a part paid once is not paid again (ft_0_10.AC16)
     ...(progress.paid ? { paid: progress.paid } : {}),
     // the mistakes counted are true numbers of what was played (ft_1_67 rule 9)

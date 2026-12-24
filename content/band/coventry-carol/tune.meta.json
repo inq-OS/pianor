@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "coventry-carol",
+  "title": "The Coventry Carol",
+  "titles": {
+    "et": "Coventry hällilaul"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 6,
+    "tune-full": 6,
+    "second": 6,
+    "second-full": 5,
+    "chords": 4,
+    "chords-full": 5,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "Am:2 E:1 | Am | E:2 Am:1 | E | Am G C | Dm:2 E:1 | Am | Am | Dm:2 Am:1 | G:2 C:1 | E:2 Am:1 | E | Am E Am | Dm:2 E:1 | A | A",
+  "styles": [
+    "folk"
+  ],
+  "source": "Traditional English carol, its tune written down by Thomas Mawdyke in 1591, printed by Thomas Sharp (died 1841) in 1825, public domain; read from the open score file in the PDMX dataset that the character's tunebook names; the four parts ours",
+  "license": "public-domain"
+}

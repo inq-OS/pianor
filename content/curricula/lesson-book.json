@@ -1,15 +1,20 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
-  "version": 1,
+  "version": 2,
   "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
-    { "id": "half-step", "kind": "lesson", "ref": "half-step", "group": "stage-1" },
-    { "id": "whole-step", "kind": "lesson", "ref": "whole-step", "group": "stage-1" },
-    { "id": "major-scale", "kind": "lesson", "ref": "major-scale", "group": "stage-1" }
+    { "id": "stage-2", "kind": "group" },
+    { "id": "stage-3", "kind": "group" },
+    { "id": "black-keys", "kind": "lesson", "ref": "black-keys", "group": "stage-1" },
+    { "id": "steps-and-skips", "kind": "lesson", "ref": "steps-and-skips", "group": "stage-1" },
+    { "id": "half-step", "kind": "lesson", "ref": "half-step", "group": "stage-2" },
+    { "id": "whole-step", "kind": "lesson", "ref": "whole-step", "group": "stage-2" },
+    { "id": "major-scale", "kind": "lesson", "ref": "major-scale", "group": "stage-3" }
   ],
   "links": [
+    { "from": "black-keys", "to": "half-step", "kind": "needs" },
     { "from": "half-step", "to": "whole-step", "kind": "needs" },
     { "from": "whole-step", "to": "major-scale", "kind": "needs" }
   ]
