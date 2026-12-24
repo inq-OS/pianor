@@ -1,0 +1,82 @@
+# Every browser test on main, started by hand (d090): `gh api -X POST repos/inq-OS/pianor/actions/workflows/main-browser.yml/dispatches -f ref=main`.
+# Pull requests merge without them as a rule (171 of 180 changed the game, 12 ran them), so a red test is found here or in the
+# nightly run. One run at a time and on four machines, so that pull requests keep the rest. The last job plays each red test
+# again, searches the merges since the last run for the one that turned it red (tools/e2e/mainState-cli.ts), keeps one issue
+# up to date and writes the list to the branch main-browser-tests.
+name: main browser tests
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: main-browser
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: browser
+    if: github.ref == 'refs/heads/main' # started on another branch it would write that branch's failures down as main's
+    uses: ./.github/workflows/browser-tests.yml
+    with:
+      full: true
+      e2e: true
+      visual: true
+      machines: 4 # of the account's twenty: ten at once kept every pull request waiting for half an hour
+
+  record:
+    name: what is red, and since which merge
+    needs: browser
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150 # the search stops by itself (SEARCH_UNTIL in mainState-cli.ts)
+    permissions:
+      contents: write # commits the list to the branch main-browser-tests, never to main
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the merges since the last run are played again
+          persist-credentials: false # older commits run here: only the last steps hold a token that can write
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v8
+        with:
+          path: run-logs
+          pattern: e2e-run-log-*
+      - name: Remember the browser between runs
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Play the red tests again and search for the merge
+        run: npx tsx tools/e2e/mainState-cli.ts run-logs "$RUNNER_TEMP/answer"
+      - name: Write the list to the branch main-browser-tests
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cat "$RUNNER_TEMP/answer/issue.md" >> "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # one commit without a past: only the newest list is of use
+          blob=$(git hash-object -w "$RUNNER_TEMP/answer/state.json")
+          tree=$(printf '100644 blob %s\tstate.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" -m "Browser tests on main at ${GITHUB_SHA::8}")
+          git push --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" "$commit:refs/heads/main-browser-tests"
+      - name: One issue while main is red, closed once it is green
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="main is red: browser tests"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          red=$(jq '.red | length' "$RUNNER_TEMP/answer/state.json")
+          if [ "$red" != 0 ] && [ -n "$open" ]; then gh issue edit "$open" --body-file "$RUNNER_TEMP/answer/issue.md"
+          elif [ "$red" != 0 ]; then gh issue create --title "$title" --body-file "$RUNNER_TEMP/answer/issue.md"
+          elif [ -n "$open" ]; then gh issue close "$open" --comment "Every browser test is green on main at ${GITHUB_SHA::8}."
+          fi

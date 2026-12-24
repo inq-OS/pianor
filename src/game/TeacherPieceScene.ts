@@ -45,7 +45,7 @@ const SIGN_H = 10;
  * Setting one curriculum piece (ft_1_26.AC3): with no piece, the pieces not yet on the player's curriculum to pick
  * from; then its deadline and priority 1 to 10, and under More the base expectation and the numbers X, Y, Z and B (d139
  * point 4). Save puts it on the curriculum, Remove takes it off, Back leaves it as it was. The rules are in
- * `teacher/curriculumForm`; no calendar here.
+ * `teacher/curriculumForm`.
  *
  * Written in her register (d145): the pieces to pick from down the left page and on down the right; a piece's
  * name at the head of the left page, its fields on ruled lines under it, and their steps in inked boxes on the right page.
