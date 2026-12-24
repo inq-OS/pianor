@@ -27,9 +27,30 @@ export interface PieceFolderCheck extends Omit<PieceCheck, 'compiled'> {
   compiled: CompileResult | null;
 }
 
+/** Checked folders by path, the newest `MOST_KEPT`: the whole book takes seconds to check, and a test run or a dev server asks for it again and again. */
+const kept = new Map<string, { asked: string; check: PieceFolderCheck }>();
+const MOST_KEPT = 500;
+const levelsText = new WeakMap<readonly LevelDefinition[], string>();
+
+function textOf(levels: readonly LevelDefinition[]): string {
+  const text = levelsText.get(levels) ?? JSON.stringify(levels);
+  levelsText.set(levels, text);
+  return text;
+}
+
+/** A kept check goes to more than one caller, so none may change it. */
+function frozen<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(frozen);
+  }
+  return value;
+}
+
 /**
  * Read `<piecesDir>/<folder>/piece.abc` and `piece.meta.json` and check them (`checkPiece`). The one place that turns a
- * piece folder into a checked piece (the CLIs and the dev server use it); the check itself works on text.
+ * piece folder into a checked piece (the CLIs and the dev server use it); the check itself works on text, and one whose texts
+ * and levels are as last time is not done again.
  */
 export function checkPieceFolder(piecesDir: string, folder: string, levels: readonly LevelDefinition[]): PieceFolderCheck {
   const abcFile = `${folder}/piece.abc`;
@@ -39,12 +60,14 @@ export function checkPieceFolder(piecesDir: string, folder: string, levels: read
     const missing: Diagnostic = { severity: 'error', file: metaFile, message: 'missing: every piece needs a piece.meta.json next to piece.abc' };
     return { folder, abcFile, metaFile, compiled: null, diagnostics: [missing], lint: [], level: null, fitsLevels: [], difficulty: null, ok: false };
   }
-  const check = checkPiece({
-    styles: contentStyles,
-    folder, levels,
-    abc: readFileSync(join(piecesDir, folder, 'piece.abc'), 'utf-8'),
-    meta: readFileSync(metaPath, 'utf-8'),
-    ...(isPrivatePiecesDir(piecesDir) ? { privatePiece: true } : {}),
-  });
-  return { ...check, folder };
+  const abc = readFileSync(join(piecesDir, folder, 'piece.abc'), 'utf-8'), meta = readFileSync(metaPath, 'utf-8');
+  const privatePiece = isPrivatePiecesDir(piecesDir);
+  const path = resolve(piecesDir, folder), asked = JSON.stringify([abc, meta, textOf(levels), privatePiece]);
+  const known = kept.get(path);
+  if (known?.asked === asked) return known.check;
+  const check = frozen({ ...checkPiece({ styles: contentStyles, folder, levels, abc, meta, ...(privatePiece ? { privatePiece } : {}) }), folder });
+  kept.delete(path);
+  kept.set(path, { asked, check });
+  if (kept.size > MOST_KEPT) kept.delete(kept.keys().next().value!);
+  return check;
 }
