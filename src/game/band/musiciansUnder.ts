@@ -25,6 +25,8 @@ export function touchOf(scene: Phaser.Scene, character: string, now: PlaceNow): 
 
 /** What a musician plays of a tune, on its instrument. */
 export interface PartTaken {
+  /** Who plays it, where the seats say so. */
+  readonly character?: string;
   readonly part: PartId;
   readonly instrument: VoiceInstrument;
   readonly chart: Chart;
@@ -33,14 +35,14 @@ export interface PartTaken {
 }
 
 /** The parts the musicians of `seats` play of `tune`: the fuller one of a job once the student has learned it, else the plain one (ft_1_83 rule 6). */
-export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats): PartTaken[] {
+export function partsTaken(scene: Phaser.Scene, tune: string, seats: Seats, now: PlaceNow = IN_THE_ROOM): PartTaken[] {
   const { pieces, profiles } = contextOf(scene);
   return JOBS.flatMap((job) => {
     const who = seats[job], musician = who === undefined || who === STUDENT ? undefined : MUSICIANS.get(who);
     if (!musician) return [];
     const full = profiles.learnProgressOf(partPieceId(tune, `${job}-full`)).learnedAt !== undefined;
     const part: PartId = full ? `${job}-full` : job, chart = pieces.find(partPieceId(tune, part))?.chart;
-    return chart ? [{ part, instrument: musician.instrument, chart, touch: touchOf(scene, musician.character, IN_THE_ROOM) }] : [];
+    return chart ? [{ character: musician.character, part, instrument: musician.instrument, chart, touch: touchOf(scene, musician.character, now) }] : [];
   });
 }
 
