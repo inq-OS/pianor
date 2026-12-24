@@ -18,13 +18,13 @@ export function keyboardOn(step: PlayedStep): boolean {
 }
 
 /**
- * The keys from a C to a B or a C that hold every note the lesson's steps show, light or ask. `AX-3 provisional:` two octaves
+ * The keys from a C to a B or a C that hold every note the lesson's steps show, light, sound or ask. `AX-3 provisional:` two octaves
  * at least, so a small lesson still looks like a piano.
  */
 export function keyboardRange(steps: readonly PlayedStep[]): { low: number; high: number } {
   const keys = steps.flatMap((s) => {
     const items = s.task?.items ? itemsRange(s.task.items) : null;
-    return [...(s.staff?.notes ?? []), ...s.keys, ...(items ? [items.low, items.high] : [])];
+    return [...(s.staff?.notes ?? []), ...s.keys, ...(s.sound?.notes ?? []), ...(items ? [items.low, items.high] : [])];
   });
   if (keys.length === 0) return { low: 48, high: 72 };
   const lowest = Math.min(...keys), highest = Math.max(...keys);

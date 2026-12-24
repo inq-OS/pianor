@@ -22,6 +22,8 @@ describe('the keyboard under a lesson\'s staff', () => {
     expect(range([53, 67, 86])).toEqual({ low: 48, high: 95 });
     expect(range([95, 96])).toEqual({ low: 84, high: 96 });
     expect(keyboardRange(lesson([{ kind: 'check', blocks: [{ type: 'task', items: { kind: 'majorScale' }, count: 4 }] }]))).toEqual({ low: 60, high: 84 });
+    // a teacher's step asks its sound back, its keys lit
+    expect(keyboardRange(lesson([{ kind: 'copy', blocks: [{ type: 'sound', notes: [40], shown: false }, { type: 'task' }] }]))).toEqual({ low: 36, high: 60 });
     expect(keyboardRange([])).toEqual({ low: 48, high: 72 });
   });
 

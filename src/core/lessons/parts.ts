@@ -42,7 +42,7 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
   z.object({ kind: z.literal('majorScale') }),
   /** Phrases read from the staff whole, each written out: the student plays every note shown. */
-  z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2) }),
+  z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2).refine((of) => new Set(of.map((p) => p.notes)).size > 1, { message: 'two different phrases at least' }) }),
   /** The white key an interval away from the one shown, by its number (2 to 8): the item's sign says which ("5▲"). */
   z.object({ kind: z.literal('interval'), numbers: z.array(z.number().int().min(2).max(8)).min(1), direction: z.enum(['up', 'down', 'both']) }),
 ]);

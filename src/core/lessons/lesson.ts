@@ -100,10 +100,10 @@ export function lessonTopicGraph(catalog: Catalog, lessons: readonly Lesson[]): 
  */
 const STEP_STARTS = { up: { low: 60, high: 72 }, down: { low: 62, high: 74 } } as const;
 /**
- * `AX-3 provisional:` the major scales asked, one octave up from the tonic in the right hand (up to B flat 5): C, the sharp
- * keys G, D, A and E, and the flat keys F, B flat and E flat, written with flats.
+ * `AX-3 provisional:` the major scales asked, one octave up from the tonic in the right hand (up to A5): C and the sharp
+ * keys G, D, A and E. The flat keys wait for a lesson that shows a flat first (TODO(R2) in ft_1_39).
  */
-const SCALE_TONICS = { sharp: [60, 67, 62, 69, 64], flat: [65, 70, 63] } as const;
+const SCALE_TONICS = [60, 67, 62, 69, 64] as const;
 /** `AX-3 provisional:` the white keys an interval item lies between: middle C to A5, one hand on the treble staff. */
 const INTERVAL_KEYS = Array.from({ length: 81 - 60 + 1 }, (_, i) => 60 + i).filter(isWhiteKey);
 
@@ -113,19 +113,14 @@ function questions(items: LessonItems): LessonItem[] {
     case 'step': {
       const { low, high } = STEP_STARTS[items.direction];
       const by = (items.direction === 'up' ? 1 : -1) * items.semitones;
-      return Array.from({ length: high - low + 1 }, (_, i) => {
-        const shown = [low + i], answer = [low + i + by];
-        // a whole step is a next letter: E flat to F, not D sharp to F
-        const letters = Math.abs(diatonicIndex(midiToSpelling(answer[0]!)) - diatonicIndex(midiToSpelling(shown[0]!)));
-        return items.semitones === 2 && letters !== 1 ? { shown, answer, spelled: inFlats(shown, answer) } : { shown, answer };
-      });
+      const letter = (midi: number) => diatonicIndex(midiToSpelling(midi));
+      return Array.from({ length: high - low + 1 }, (_, i) => low + i)
+        // a whole step is a next letter: D sharp to F, which only a flat would write right, is not asked
+        .filter((from) => items.semitones === 1 || Math.abs(letter(from + by) - letter(from)) === 1)
+        .map((from) => ({ shown: [from], answer: [from + by] }));
     }
     case 'majorScale': {
-      const scale = (tonic: number) => ({ shown: [tonic], answer: MAJOR_SCALE.map((s) => tonic + s) });
-      return [...SCALE_TONICS.sharp.map(scale), ...SCALE_TONICS.flat.map((tonic) => {
-        const item = scale(tonic);
-        return { ...item, spelled: inFlats(item.shown, item.answer) };
-      })];
+      return SCALE_TONICS.map((tonic) => ({ shown: [tonic], answer: MAJOR_SCALE.map((s) => tonic + s) }));
     }
     case 'read':
       return items.of.map((phrase) => {
@@ -144,11 +139,6 @@ function questions(items: LessonItems): LessonItem[] {
         ];
       }));
   }
-}
-
-function inFlats(shown: readonly number[], answer: readonly number[]): NonNullable<LessonItem['spelled']> {
-  const flat = (midi: number) => midiToSpelling(midi, true);
-  return { shown: shown.map(flat), answer: answer.map(flat) };
 }
 
 /** The lowest and highest key a generator can show or ask. */

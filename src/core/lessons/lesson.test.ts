@@ -72,16 +72,6 @@ describe('lessonItems', () => {
     }
   });
 
-  it('ft_1_39.AC9 writes a flat key\'s scale with flats, every letter once, and a sharp key\'s with sharps', () => {
-    const scales = new Map(lessonItems({ kind: 'majorScale' }, 'keys', 200).map((i) => [i.shown[0], i]));
-    const written = (tonic: number) => scales.get(tonic)?.answer.map((m, k) => noteName(scales.get(tonic)!.spelled?.answer[k] ?? midiToSpelling(m))).join(' ');
-    expect(written(65)).toBe('F4 G4 A4 Bb4 C5 D5 E5 F5');
-    expect(written(70)).toBe('Bb4 C5 D5 Eb5 F5 G5 A5 Bb5');
-    expect(written(63)).toBe('Eb4 F4 G4 Ab4 Bb4 C5 D5 Eb5');
-    expect(written(62)).toBe('D4 E4 F#4 G4 A4 B4 C#5 D5');
-    expect([...scales.keys()].sort()).toEqual([60, 62, 63, 64, 65, 67, 69, 70]);
-  });
-
   it('ft_1_39.AC9 writes a whole step as the next letter, never the same or one past it', () => {
     for (const direction of ['up', 'down'] as const) {
       for (const item of lessonItems(step(2, direction), direction, 100)) {
@@ -123,6 +113,8 @@ describe('how a lesson\'s staff is written', () => {
     expect(() => loadLessons([shown({ names: 'Gb4 G4' })], catalog, known)).not.toThrow();
     expect(() => loadLessons([shown({ names: 'Gb4' })], catalog, known)).toThrow(/not its notes/);
     expect(() => loadLessons([shown({ names: 'Gb4 G#4' })], catalog, known)).toThrow(/not its notes/);
+    const reads = { kind: 'read', of: [{ notes: 'C4' }, { notes: 'C4' }] };
+    expect(() => loadLessons([{ ...halfStep, try: { ...halfStep.try, items: reads } }], catalog, known)).toThrow(/two different phrases/);
     expect(() => loadLessons([shown({ names: 'Q4 G4' })], catalog, known)).toThrow(/note names/);
     expect(() => loadLessons([shown({ names: 'Gb4 G4', marks: [{ from: 0, to: 1, kind: 'third' }] })], catalog, known)).toThrow(/third mark/);
   });
