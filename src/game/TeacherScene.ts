@@ -10,6 +10,7 @@ import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum'
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { markStudioOpen } from '../studio/gate';
+import { stuckNow } from '../core/learn/stepRows';
 import { formatBarList } from '../core/piece/barList';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
 import { lastLesson } from '../core/curriculum/calendar';
@@ -30,6 +31,8 @@ import { TeacherPage } from './TeacherPage';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { LOCK } from './ui/pixel/sprites';
+import { SharpImage } from './ui/sharp/SharpImage';
+import { ellipse, text } from './ui/sharp/shapes';
 
 /** The teacher's three pages of a player: what was played this week, the pieces set, and how the game is set up for them. */
 export type TeacherView = 'week' | 'homework' | 'setup';
@@ -49,6 +52,8 @@ const UNDER_NAMES = 3;
 /** The dot of a piece's status at the line's start, the room it takes, and its medal's dot, in fine pixels and cells. */
 const DOT = { fine: 11, cells: 8 } as const;
 const MEDAL = { fine: 9, cells: 7 } as const;
+/** The mark of a piece the student is stuck in now (ft_1_64 rule 18), and the room it takes after the name. */
+const STUCK = { size: 8, cells: 11 } as const;
 /** The room between two columns of marks, and between a column's words and the rule before it. */
 const COLUMN = { gap: 8, rule: 4 } as const;
 /** The room at the end of a line of marks for the arrow that says it opens. */
@@ -108,6 +113,8 @@ export class TeacherScene extends TeacherPage {
   /** The chosen player's curriculum and its statuses, most urgent first; null while they are read (or when they cannot be). */
   private curriculum: Curriculum | null = null;
   private statuses: PieceStatus[] | null = null;
+  /** The pieces the player is stuck in now, in Learn's Notes or Pulse (ft_1_64 rule 18). */
+  private stuck: ReadonlySet<string> = new Set();
   private failed = false;
 
   constructor() {
@@ -122,6 +129,7 @@ export class TeacherScene extends TeacherPage {
     this.page = data?.page ?? 0;
     this.curriculum = null;
     this.statuses = null;
+    this.stuck = new Set();
     this.failed = false;
   }
 
@@ -131,8 +139,10 @@ export class TeacherScene extends TeacherPage {
     super.create();
     guardTeacher(this);
     const { player, visit } = this;
-    void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null)]).then(([curriculum, log]) => {
+    void Promise.all([profiles.curriculumOf(player), profiles.bookSourcesOf(player).catch(() => null)]).then(([curriculum, sources]) => {
       if (this.visit !== visit) return;
+      const log = sources?.practice ?? null;
+      this.stuck = new Set(Object.entries(sources?.learning ?? {}).flatMap(([piece, progress]) => (stuckNow(progress) ? [piece] : [])));
       if (curriculum === null) this.failed = true;
       else {
         const today = dayString(new Date());
@@ -238,13 +248,14 @@ export class TeacherScene extends TeacherPage {
     this.ruling({ ...book, left: { x: left.x, w: end - left.x }, right: { x: end, w: 0 } }, Array.from({ length: rows.length + 1 }, (_, i) => first + i * REGISTER.row - 2), [], top, top);
     const names = pieceNames(contextOf(this).pieces);
     rows.forEach((row, i) => this.drawWeekRow(row, names, first + i * REGISTER.row, at, barsRoom, left.x));
-    this.drawMarksKey({ x: left.x, w: end - left.x }, first + rows.length * REGISTER.row + 2, rows.some((r) => r.missed.length > 0 && !weekBars(r.bars.length, barsRoom).numbered));
+    this.drawMarksKey({ x: left.x, w: end - left.x }, first + rows.length * REGISTER.row + 2, rows.some((r) => r.missed.length > 0 && !weekBars(r.bars.length, barsRoom).numbered), rows.some((r) => this.stuck.has(r.piece)));
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'week', page }));
   }
 
   private drawWeekRow(row: WeekRow, names: PieceNames, y: number, at: { bars: number; days: number; due: number; end: number }, barsRoom: number, x: number): void {
     const chart = contextOf(this).pieces.find(row.piece)?.chart;
-    const room = at.bars - x - WEEK.gap;
+    const stuck = this.stuck.has(row.piece);
+    const room = at.bars - x - WEEK.gap - (stuck ? STUCK.cells : 0);
     // a long name in smaller letters before it is cut: a book piece's number stands at its end
     const name = names.fit(row.piece, (room - 1) / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
     this.button({
@@ -253,6 +264,7 @@ export class TeacherScene extends TeacherPage {
       // a piece not played has nothing to analyse: it opens on what was set
       onClick: () => (row.days > 0 ? startScene(this, 'analyze', { chartId: row.piece, teacher: this.player }) : startScene(this, 'teacherPiece', { player: this.player, piece: row.piece })),
     });
+    if (stuck) this.drawStuck(x + this.textWidth(name) * fitScale(this.textWidth(name), room, SMALLEST_BUTTON_SCALE) + 3, y);
     const played = row.days > 0;
     this.label(at.days, y, played ? String(row.days) : '-', played ? C.ink : C.dim);
     const due = row.due === null ? '-' : dayAndMonth(row.due);
@@ -275,6 +287,12 @@ export class TeacherScene extends TeacherPage {
     }
   }
 
+  /** The mark of a piece the student is stuck in now: a red disc with !, at (`x`, `y`) of a line's letters. */
+  private drawStuck(x: number, y: number): void {
+    const { size } = STUCK, r = size / 2;
+    this.root.add(new SharpImage(this, x, y - 0.5, { width: size, height: size, parts: [ellipse(r, r, r, r, { fill: C.redDark }), text('!', r, size * 0.2, size * 0.6, C.white)] }, new Map(), this.root.scaleX).setName('stuck'));
+  }
+
   /** As many of the ranges, the worst first, as fit `room`: never half a number. */
   private wholeRanges(ranges: readonly string[], room: number): string {
     let shown = ranges[0] ?? '';
@@ -286,12 +304,13 @@ export class TeacherScene extends TeacherPage {
   }
 
   /** What the bars' marks say, a box and its words each, under the list. */
-  private drawMarksKey(line: { x: number; w: number }, y: number, numbers: boolean): void {
+  private drawMarksKey(line: { x: number; w: number }, y: number, numbers: boolean, stuck: boolean): void {
     const boxes = [...BAR_MARKS.map((mark) => ({ mark, words: t(`teacher.week.${mark}`) })), { mark: null, words: t('teacher.week.unplayed') }];
     // the red numbers beside a long piece's strip, said in their own red
     const worst = numbers ? t('teacher.week.worst') : '';
-    const written = [...boxes.map((b) => b.words), worst].reduce((sum, w) => sum + this.textWidth(w), 0) * SMALLEST_BUTTON_SCALE;
-    const gap = Math.min(10, (line.w - written - boxes.length * 10) / boxes.length);
+    const stuckWords = stuck ? t('teacher.key.stuck') : '';
+    const written = [...boxes.map((b) => b.words), worst, stuckWords].reduce((sum, w) => sum + this.textWidth(w), 0) * SMALLEST_BUTTON_SCALE;
+    const gap = Math.min(10, (line.w - written - (boxes.length + (stuck ? 1 : 0)) * 10) / (boxes.length + (stuck ? 1 : 0)));
     let x = line.x;
     for (const { mark, words } of boxes) {
       this.fineImage(Math.round(x * 2), y * 2 - 1, barBoxes([mark], { step: 16, width: 16 }, 18), BAR_MARK_PALETTE);
@@ -299,6 +318,13 @@ export class TeacherScene extends TeacherPage {
       x += 10 + this.textWidth(words) * SMALLEST_BUTTON_SCALE + gap;
     }
     if (numbers) this.scaled(x, y, worst, C.redDark, SMALLEST_BUTTON_SCALE);
+    if (stuck) this.drawStuckKey(numbers ? x + this.textWidth(worst) * SMALLEST_BUTTON_SCALE + gap : x, y);
+  }
+
+  /** What the mark of `drawStuck` says, under the list. */
+  private drawStuckKey(x: number, y: number): void {
+    this.drawStuck(x, y);
+    this.scaled(x + STUCK.size + 2, y, t('teacher.key.stuck'), C.umberDark, SMALLEST_BUTTON_SCALE);
   }
 
   /** How the game is set up for this player: a line a page, its button and what it is for. */
@@ -364,8 +390,9 @@ export class TeacherScene extends TeacherPage {
     this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules], below, first + lines * REGISTER.row - 2);
     rows.forEach(({ status, cells }, i) => {
       const y = first + i * REGISTER.row;
+      const stuck = this.stuck.has(status.piece);
       this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));
-      const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0);
+      const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0) - (stuck ? STUCK.cells : 0);
       const name = names.fit(status.piece, room - 1, (v) => this.textWidth(v));
       // the piece's name opens it for setting (ft_1_26.AC3)
       this.button({
@@ -373,6 +400,7 @@ export class TeacherScene extends TeacherPage {
         label: name, labelWidth: room, onClick: () => startScene(this, 'teacherPiece', { player: this.player, piece: status.piece }),
       });
       if (status.medal) this.fineImage((at.piece + this.textWidth(name) + 3) * 2, y * 2 + 1, inkDot(MEDAL_COLOUR[status.medal], MEDAL.fine));
+      if (stuck) this.drawStuck(at.piece + this.textWidth(name) + 3 + (status.medal ? MEDAL.cells : 0), y);
       this.label(at.deadline, y, cells.deadline, C.ink);
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
       // the marks open what they are made of: the piece's plays, their statistics and the trend (ft_1_26.AC5)
@@ -387,6 +415,7 @@ export class TeacherScene extends TeacherPage {
       }
     });
     this.drawKey(book.right, first + lines * REGISTER.row + 1);
+    if (rows.some(({ status }) => this.stuck.has(status.piece))) this.drawStuckKey(left.x, first + lines * REGISTER.row + 1);
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'homework', page }));
   }
 
