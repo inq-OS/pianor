@@ -164,19 +164,25 @@ test.describe('The fisherman and the accordionist unwell (ft_1_73, ft_1_76, ft_1
     { wish: 'company', lang: 'en', of: 'lone-boat', to: 3, asks: 'lonely', thanks: 'kept-company' },
     { wish: 'cheering up', lang: 'et', of: 'grey-sky', to: 0, asks: 'grey', thanks: 'cheered' },
   ] as const;
-  /** The scene with `who` one round from well with `picture`, so the day need not draw it; asked, and through what it says to the rounds of `rounds`. */
-  const asked = async (page: Page, who: Who, picture: string, asks: string, rounds: string, lang: 'en' | 'et') => {
+  /** The scene with `who` one round from well with `picture`, so the day need not draw it; `settings`, the teacher's switches. */
+  const visit = async (page: Page, who: Who, picture: string, lang: 'en' | 'et', settings: { joined?: boolean } = {}) => {
     const errors = await openGame(page, '?device=virtual&actors=1', lang);
-    await page.evaluate(async ({ of, who, at }) => {
+    await page.evaluate(async ({ of, who, at, switches }) => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.updateLearnSettings(switches);
       const world = await profiles.worldOf(id);
       await profiles.saveWorld(id, { ...world!, flags: [`met-${who}`, `known-${who}`], met: { [who]: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { [who]: { rounds: 2, on: new Date().toLocaleDateString('sv'), of } } });
       window.__game.scene.stop('menu');
       window.__game.scene.start(at);
-    }, { of: picture, who: who.id, at: who.at });
+    }, { of: picture, who: who.id, at: who.at, switches: settings });
     await waitForScene(page, who.at);
+    return errors;
+  };
+  /** There it asks, and through what it says to the rounds of `rounds`. */
+  const asked = async (page: Page, who: Who, picture: string, asks: string, rounds: string, lang: 'en' | 'et') => {
+    const errors = await visit(page, who, picture, lang);
     await expect.poll(() => thinks(page, who)).toBe(true);
     await shot(page, `${picture}-1-thought`);
     await expect.poll(() => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).talkTo(id), who)).toBe(true);
@@ -237,6 +243,14 @@ test.describe('The fisherman and the accordionist unwell (ft_1_73, ft_1_76, ft_1
     await shot(page, 'leaking-bellows-4-well');
     await thanked(page, ACCORDIONIST, 'joined', 'bellows-hold', 'leaking-bellows');
     await shot(page, 'leaking-bellows-5-thanks');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_91.AC6 with the trainer switched off by the teacher the accordionist asks for nothing, though it was helped in part', async ({ page }) => {
+    const errors = await visit(page, ACCORDIONIST, 'leaking-bellows', 'en', { joined: false });
+    await expect.poll(() => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).talkTo(id), ACCORDIONIST)).toBe(true);
+    expect(await node(page, ACCORDIONIST)).toBe('menu');
+    expect(await thinks(page, ACCORDIONIST)).toBe(false);
     expectNoErrors(errors);
   });
 });

@@ -2162,7 +2162,7 @@ export const strings = {
   'talk.accordionist.tuneWhole': 'All {total} {total|note|notes}. The floor held to the end.',
   'talk.accordionist.tuneSlips': '{right} of {total} {total|note|notes} kept the step. The rest trod on my toes.',
   'talk.accordionist.bellowsLeak': 'The bellows got wet in the boat, and now a fold leaks. The air runs out before the next note comes, and my waltz falls to pieces.',
-  'talk.accordionist.patchBellows': 'Play me a tune you know, and hold each key until the next one goes down, wherever a bow goes from note to note. After a few times I will hear where the leak is, and patch it.',
+  'talk.accordionist.patchBellows': 'Play me a tune you know, and hold each key until the next one goes down, wherever a curved line goes from note to note. After a few times I will hear where the leak is, and patch it.',
   'talk.accordionist.bellowsHold': 'Patched! Now the air lasts from one note to the next, just as it does under your fingers.',
   'talk.accordionist.pleasureBellows': 'The bellows hold. I would still like to hear how your fingers carry one note over to the next.',
   'talk.accordionist.askHelp': 'I will help you.',
