@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { PasswordLock } from '../io/admin/passwordLock';
 import { contextOf } from './context';
+import { PIANO_PRESSED } from './ui/piano/pianoPressed';
 import { fullAccess } from './fullAccess';
 import { goTo, startScene, type ReturnTo } from './scenes';
 
@@ -32,6 +33,10 @@ export function guardTeacher(scene: Phaser.Scene): void {
   lock.renew();
   guardLocked(scene, lock, 'teacherGate');
   scene.input.on('pointerdown', () => lock.renew());
+  // a press by the piano's notes is one too (ft_1_90)
+  const renew = () => { lock.renew(); };
+  scene.events.on(PIANO_PRESSED, renew);
+  scene.events.once('shutdown', () => scene.events.off(PIANO_PRESSED, renew));
 }
 
 /** Where the Admin button goes: straight in while the admin features are open, else to the password gate. */

@@ -5,6 +5,7 @@ import { contextOf } from './context';
 import { closeOverlay, settleOverlay, CANCELLED, type OverlayOutcome } from './scenes';
 import { createBitmap } from './ui/pixel/bitmap';
 import { C, PALETTE } from './ui/pixel/palette';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { grindShape, playShape } from './ui/sharp/grindShapes';
 import type { SharpIcon } from './ui/sharp/shapes';
@@ -35,8 +36,8 @@ export class GateChoiceScene extends PixelScene {
   protected override sharpText = true;
   protected override framed = false;
   protected override keyboardNavigation = true;
-  /** The piano's keys are music here (ft_1_90 rule 12). */
-  protected override pianoFree(): boolean {
+  /** The lowest key puts the choice away, as Esc does (ft_1_90 rule 12). */
+  protected override pianoHome(): boolean {
     return false;
   }
   private choice!: GateChoiceData;
@@ -62,6 +63,8 @@ export class GateChoiceScene extends PixelScene {
       offKey();
       settleOverlay('gateChoice', CANCELLED, this);
     });
+    // any key picks the grind, so the notes are called and shown as on a screen that plays
+    this.playsPiano({});
     super.create();
     // the grind has the focus from the start, so Enter picks it
     this.focusOn(this.buttons.find((b) => b.labelText === t('grind.start')));
@@ -69,6 +72,11 @@ export class GateChoiceScene extends PixelScene {
 
   protected override back(): void {
     this.close(CANCELLED);
+  }
+
+  /** Small tags on the lower rims, off the pictures that tell the two apart. */
+  protected override pianoTargets(): PianoTarget[] {
+    return super.pianoTargets().map((target) => ({ ...target, smallTagAt: { x: target.rect.x + target.rect.width / 2, y: target.rect.y + target.rect.height } }));
   }
 
   private close(result: OverlayOutcome<'gateChoice'>): void {
