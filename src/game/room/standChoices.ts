@@ -55,6 +55,9 @@ const STAND_CHOICES: readonly StandChoice[] = [
 export const standChoicesFor = (settings: Pick<LearnSettings, 'transpose' | 'ending' | 'modes' | 'steady' | 'rhythm' | 'backing'>): readonly StandChoice[] =>
   STAND_CHOICES.filter((c) => (c.id !== 'transpose' || transposeOn(settings)) && (c.id !== 'ending' || endingOn(settings)) && (c.id !== 'modes' || modesOn(settings)) && (c.id !== 'steady' || steadyOn(settings)) && (c.id !== 'rhythm' || rhythmOn(settings)) && (c.id !== 'backing' || backingOn(settings)));
 
+/** The stand choice of a trainer a plan asks rounds of (core_16 rule 1): its name and the screen it opens. */
+export const trainerChoice = (trainer: string | undefined): StandChoice => STAND_CHOICES.find((c) => c.id === trainer) ?? STAND_CHOICES.find((c) => c.id === 'sight')!;
+
 /**
  * The screen a skill axis opens (ft_1_47 rule 4, the `opens` of `content/curriculum/skills.json`): a stand choice by its
  * id, or `piano` for the piece list behind the piano; null for an id it does not know, so content never opens a blank screen.
