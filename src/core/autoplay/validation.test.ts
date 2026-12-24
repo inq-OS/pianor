@@ -108,12 +108,13 @@ describe('a beginner goes wrong as young pupils do (ft_1_57.AC21)', () => {
     let kept = 0;
     let wrong = 0;
     for (const chart of tunes) {
-      const top = buildSteps(chart).map((s) => Math.max(...s.noteIndices.map((i) => chart.notes[i]!.midi)));
+      // a tune's shape goes from one note to the next: a chord has no one place above or below the last
+      const single = buildSteps(chart).map((s) => (s.noteIndices.length === 1 ? chart.notes[s.noteIndices[0]!]!.midi : undefined));
       for (const j of judged(playPiece(chart, abilityGrade(1), { seed: 3, mode: 'wait' }).events)) {
-        const last = top[j.stepIndex - 1];
-        if (j.verdict !== 'wrong' || last === undefined || j.midi === last) continue;
+        const [last, right] = [single[j.stepIndex - 1], single[j.stepIndex]];
+        if (j.verdict !== 'wrong' || last === undefined || right === undefined || j.midi === last) continue;
         wrong++;
-        if (Math.sign(j.midi - last) === Math.sign(top[j.stepIndex]! - last)) kept++;
+        if (Math.sign(j.midi - last) === Math.sign(right - last)) kept++;
       }
     }
     expect(Math.abs(kept / wrong - PUPIL_MISTAKES.shapeKept)).toBeLessThan(0.05);
