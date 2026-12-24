@@ -1807,7 +1807,7 @@ export const stringsEt: Record<StringKey, string> = {
   'results.xp': '+{xp} XP',
   'results.newBest': 'Uus rekord!',
   'results.saveFailed': 'Sinu edusammu ei saanud sellele seadmele salvestada.',
-  'results.level': 'Auaste {level}',
+  'results.level': 'Tase {level}',
   'results.again': 'Mängi uuesti',
   'results.play': 'Mängi',
   'results.pieces': 'Veel lugusid',
