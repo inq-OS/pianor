@@ -49,11 +49,15 @@ async function openRound(page: Page, done: readonly string[] = []): Promise<void
   await expect.poll(() => state(page)).toMatchObject({ phase: 'alone' });
 }
 
-/** Before the first key: the tick of the student's first note, and how far the boat is ahead of the round's own clock (below 0 in the count-in). */
-const start = (page: Page) => page.evaluate((k) => {
-  const { exchange, boatRoundState } = window.__game.scene.getScene(k) as unknown as Hut;
-  return { first: exchange!.studentPhrase!.notes[0]!.tick, ahead: boatRoundState!.boat! - Math.max(0, boatRoundState!.tick) };
-}, HUT);
+/** Before the first key, as soon as the count-in is over: the tick of the student's first note, and how far the boat is ahead of the round's own clock. */
+const start = (page: Page) => page.evaluate((k) => new Promise<{ first: number; ahead: number }>((done) => {
+  const look = () => {
+    const { exchange, boatRoundState } = window.__game.scene.getScene(k) as unknown as Hut, { tick, boat } = boatRoundState!;
+    if (tick > 0) done({ first: exchange!.studentPhrase!.notes[0]!.tick, ahead: boat! - tick });
+    else setTimeout(look, 4);
+  };
+  look();
+}), HUT);
 
 /**
  * Every key of the round on its beat, up to `count` keys, and with `wrongAt` a wrong key before that one. Each key carries the
