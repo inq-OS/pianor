@@ -1,5 +1,6 @@
 // Covers ft_1_86.AC7 to AC10: the round opened from the fisherman's talk in his hut, reached from the menu, played to its end
 // with a wrong key and a wait on the way, its round kept and paid; left early; and sailed on without the student. AC11: both parts, one in each hand.
+// AC12: a round people sing, after a made one.
 import { type Page } from '@playwright/test';
 import { BOAT_RULES } from '../../src/core/boatround/voyage';
 import { expect, test } from './fixtures';
@@ -17,7 +18,7 @@ interface Hut {
 const HUT = 'docks-hut-inside';
 const state = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).boatRoundState, HUT);
 const keys = (page: Page) => page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as Hut).exchange?.studentPhrase?.notes ?? []).map((n) => n.midi), HUT);
-const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: boolean; by?: string; xp?: number }[]);
+const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: boolean; asked?: string; by?: string; xp?: number }[]);
 
 /** The student's own way: the menu, the room, its door, the map of Keri, the jetty and the hut; then the fisherman's talk to the round. */
 async function openRound(page: Page, done: readonly string[] = []): Promise<void> {
@@ -172,6 +173,33 @@ test.describe('the boat round (ft_1_86)', () => {
     await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('8/8');
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'both-hands', of: 8, right: 8, wrong: 0, counted: true, xp: left.length + hands.played });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC12 after a made tune comes a round people sing, for who reads its notes: its name stands there at its end, not before', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(() => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1, values: 10 } };
+    });
+    await openRound(page, ['waits', 'sails']);
+    const named = () => page.evaluate((k) => {
+      const find = (o: { name?: string; list?: unknown[] }): boolean => o.name === 'boatRoundFactTitle' || (o.list ?? []).some((c) => find(c as typeof o));
+      return window.__game.scene.getScene(k).children.list.some((o: unknown) => find(o as { name?: string; list?: unknown[] }));
+    }, HUT);
+    const alone = await keys(page);
+    expect(alone.slice(0, 5)).toEqual([60, 60, 60, 62, 64]);
+    await playWithVirtualPiano(page, alone);
+    await expect.poll(async () => (await state(page))?.phase).toBe('round');
+    // 6/8: the boat leads by two bars of six eighths
+    await playOnTime(page, 1);
+    expect((await state(page))!.boat!).toBeGreaterThanOrEqual(6 * 480 - 100);
+    expect(await named()).toBe(false);
+    expect(await playOnTime(page)).toBe(2 * alone.length - 1);
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 30_000 }).toMatch(/^[78]\/8$/);
+    expect(await named()).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'behind', of: 8, asked: 'sung:row-your-boat', by: 'fisherman' });
     expectNoErrors(errors);
   });
 });

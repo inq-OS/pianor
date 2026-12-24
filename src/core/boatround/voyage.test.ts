@@ -3,9 +3,10 @@ import { Random } from '../random';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { tuneRequest } from './ask';
 import { makeTune, rubs } from './tune';
-import { aloneChart, BOAT_RULES, BOAT_STEPS, boatNotes, boatOnPage, boatRoundOf, boatStepAfter, BoatVoice, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, PHRASE_TICKS, roundPhrases, roundTicks, studentChart } from './voyage';
+import { aloneChart, BOAT_RULES, BOAT_STEPS, boatNotes, boatOnPage, boatRoundOf, boatStepAfter, BoatVoice, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, phraseTicks, roundPhrases, roundTicks, studentChart } from './voyage';
 
 const tune = makeTune({ low: 0, high: 7, eighths: true }, Random.derive('voyage', 1));
+const PHRASE_TICKS = phraseTicks(tune);
 const [waits, sails, behind] = BOAT_STEPS as [typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number]];
 const degreeOf = (midi: number) => [0, 2, 4, 5, 7, 9, 11].indexOf(midi % 12);
 
@@ -33,10 +34,10 @@ describe('the round (ft_1_86.AC2)', () => {
   });
 
   it('counts the student in over the bar before their first note, and clicks that bar and the count-in only', () => {
-    expect([-1920, -1441, -1440, -1, 0, 500].map((tick) => countAt(sails, tick))).toEqual([1, 1, 2, 4, null, null]);
-    expect([-1920, 0, 1919, 1920, 2400, 3839, 3840].map((tick) => countAt(behind, tick))).toEqual([0, 0, 0, 1, 2, 4, null]);
-    expect(clicksOf(sails)).toEqual({ beats: 4, silent: [] });
-    expect(clicksOf(behind)).toEqual({ beats: 12, silent: [4, 5, 6, 7] });
+    expect([-1920, -1441, -1440, -1, 0, 500].map((tick) => countAt(tune, sails, tick))).toEqual([1, 1, 2, 4, null, null]);
+    expect([-1920, 0, 1919, 1920, 2400, 3839, 3840].map((tick) => countAt(tune, behind, tick))).toEqual([0, 0, 0, 1, 2, 4, null]);
+    expect(clicksOf(tune, sails)).toEqual({ beats: 4, silent: [] });
+    expect(clicksOf(tune, behind)).toEqual({ beats: 12, silent: [4, 5, 6, 7] });
   });
 
   it('knows where the boat and a note are on the page', () => {

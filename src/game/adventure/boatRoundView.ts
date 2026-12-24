@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
-import { aloneChart, BOAT_RULES, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, type BoatStep, type RoundTune } from '../../core/boatround';
+import { aloneChart, BOAT_RULES, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, type BoatStep, type RoundPage } from '../../core/boatround';
 import type { Chart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
 import { playheadAt } from '../../core/layout/playhead';
+import { pieceTitle } from '../../core/text/pieceTitle';
 import { clickTimeMs, Transport } from '../../core/transport';
 import { BOAT_PICTURES, BOAT_WATERLINE } from '../ui/pixel/ailmentArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
@@ -33,7 +34,7 @@ export interface BoatRoundHandlers {
 }
 
 interface Input extends SheetInput {
-  readonly tune: RoundTune;
+  readonly tune: RoundPage;
   readonly step: BoatStep;
 }
 
@@ -189,7 +190,7 @@ export class BoatRoundView extends SheetGame {
     this.voice = new BoatVoice(boatNotes(tune, step));
     if (!waits) {
       transport.start(devices.clock.nowMs() + LEAD_MS);
-      const { beats, silent } = clicksOf(step), click = transport.metronome()!;
+      const { beats, silent } = clicksOf(tune, step), click = transport.metronome()!;
       devices.metronome.start({ ...click, beats, silentAtMs: silent.map((beat) => clickTimeMs(click, beat)) });
     }
     const mode = new TempoMode(chart, transport, { gradeHold: false, ...(waits ? { start: 'firstNote' as const, follow: DEFAULT_FOLLOW_RULES } : {}) });
@@ -240,7 +241,7 @@ export class BoatRoundView extends SheetGame {
       if (sound.kind === 'on') piano.noteOn(sound.midi, BOAT_VELOCITY, atMs);
       else piano.noteOff(sound.midi, atMs);
     }
-    this.showCount(waits ? null : countAt(this.input.step, this.atTick));
+    this.showCount(waits ? null : countAt(this.input.tune, this.input.step, this.atTick));
     this.moveBoat();
     if (this.atTick >= roundTicks(this.input.tune, this.input.step)) this.roundOver();
   }
@@ -272,7 +273,7 @@ export class BoatRoundView extends SheetGame {
     this.clear();
     if (this.done) return;
     this.catchPresses();
-    const { sheet, staff } = this.plan, page = this.pageNow();
+    const { sheet, staff } = this.plan, { tune } = this.input, page = this.pageNow();
     // in the round the page is gone through twice, and says so by its repeat signs, or it has a second page
     this.sheet = this.input.page(this.phase === 'alone' || this.input.step.hands === 2 ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
     this.art.leftHand(page, this.plan.rings[0]!);
@@ -287,7 +288,7 @@ export class BoatRoundView extends SheetGame {
     if (this.phase === 'round' || this.phase === 'over') this.drawRings();
     if (this.phase === 'over') this.art.pennant('boatRoundPennant', this.plan.rings[BOAT_RULES.toMoveOn - 1]!);
     this.sheet.view.setCountIn(this.count === 0 ? null : this.count);
-    if (this.fact !== null) this.art.fact(this.fact, sheet, 'boatRoundFact');
+    if (this.fact !== null) this.art.fact(this.fact, sheet, 'boatRoundFact', tune.title === undefined ? undefined : pieceTitle({ title: tune.title, titles: tune.titles }));
     this.showPlayed();
   }
 

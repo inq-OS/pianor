@@ -3,8 +3,8 @@ id: "ft_1_86"
 title: "The boat round: one page played by two, the fisherman two bars behind"
 scope: "The student plays a tune of eight bars from the staff alone, then twice round with the fisherman, who plays the same page two bars behind and an octave lower while his boat sails under the notes he plays. The tune is made anew each time so that it is good with itself. First the boat waits for the student, then it sails on, then it sails first and the student comes in behind it, and at last the student plays both voices, one in each hand"
 effort: "medium"
-status: "built: from the fisherman's talk to the end of the round, four steps, the last with a voice in each hand, tunes that blind readers find well made; left: a third voice, rounds people sing, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 73
+status: "built: from the fisherman's talk to the end of the round, four steps, the last with a voice in each hand, tunes that blind readers find well made, by turns with two rounds people sing; left: a third voice, more sung rounds, the numbers on System config; nobody has played it on the real keyboard"
+completeness: 80
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_85"]
 ---
 # ft_1_86: The boat round
@@ -28,6 +28,7 @@ AX-0: the student reads eight bars three times and holds a part of their own aga
 7. **Pay:** a note right at the first key pays as in a lesson, those of the page alone too, also in a round left early, which never counts for a step.
    **Once more:** after its end the page is there again, to be played with no talk, and goes by itself after fifteen seconds without a key; a press or Esc at the end leaves at once. What is still played after the end begins nothing: a game that starts by any key wants a second of silence before it.
 8. **Where:** the fisherman offers it to everyone under "Let's play something!", from the talk where he tells who he is.
+9. **By turns with a made tune, a round people sing** (`content/music/rounds.json`: "Row, Row, Row Your Boat" and "Brother John", public domain), for who reads all its keys and note values, the one played longest ago; both hands get it only where they never want one key or cross. Made tunes come first and every other time, for a tune the ear knows is read less. Its meter is its own: 6/8 is counted in its two beats. Its name stands over the count at the end and never before, so the student finds out by reading. Another one is an entry in the file: phrases of whole bars, all as long, a voice entering with each, no black key.
 
 `AX-3 provisional:` the numbers in `BOAT_RULES`, the boat's picture and water, how strongly it plays. When Kiur comes to the door the page, or the round, is begun again; what was right before is paid, but not twice.
 
@@ -52,7 +53,7 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) The tune, the three steps, the screen, the way in from the talk | medium |
-| 2 | Rounds people sing, public domain, found in the piece list, beside the made ones | medium |
+| 2 | (built, two of them) Rounds people sing, public domain, by turns with the made ones. More are wanted, above all one in quarters and halves up to A4 for a beginner, each from a printed source and not from memory | medium |
 | 3 | A third voice, another character two bars behind the boat | medium |
 | 4 | (built) The student alone in both hands, one two bars behind the other | medium |
 | 5 | The numbers on System config | simple |
@@ -72,3 +73,4 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 - **ft_1_86.AC9** Escape leaves at any moment, what was played is paid, and the place is as before.
 - **ft_1_86.AC10** Once the boat sails on, a student who stops is not waited for: the notes are missed, and the round ends by itself.
 - **ft_1_86.AC11** After the three steps, who reads both staves and whose hands move apart plays both voices, the right hand leading on one page and the left on the other; nobody else is asked for it.
+- **ft_1_86.AC12** After a made tune comes a round people sing, for who reads all its notes, else another made one; it is counted in its own meter, and its name is shown at its end only.

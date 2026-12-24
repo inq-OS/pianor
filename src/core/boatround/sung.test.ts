@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest';
+import file from '../../../content/music/rounds.json';
+import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
+import { sungAsked, sungNext, sungPages, suitsStudent } from './sung';
+import { rubs } from './tune';
+import { aloneChart, BOAT_STEPS, boatNotes, clicksOf, countAt, pageChart, phraseTicks, roundTicks, studentChart } from './voyage';
+
+const sung = sungPages(file), row = sung.find((s) => s.id === 'row-your-boat')!, john = sung.find((s) => s.id === 'brother-john')!;
+const [waits, , behind, hands] = BOAT_STEPS as [typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number]];
+const all = Object.fromEntries(SHIPPED_LADDERS.map((l) => [l.id, 99]));
+const kept = (asked: string) => ({ kind: 'boat-round', asked });
+
+describe('the rounds people sing (ft_1_86.AC12)', () => {
+  it('reads the shipped ones: phrases of whole bars, all as long, on white keys the staff can show', () => {
+    expect(sung.length).toBeGreaterThanOrEqual(2);
+    for (const page of sung) {
+      const chart = pageChart(page, 60);
+      expect(chart.bars).toHaveLength(8);
+      expect(chart.notes.at(-1)!.midi % 12).toBe(((page.fifths ?? 0) * 7) % 12);
+      expect(Math.min(...chart.notes.map((n) => n.midi))).toBeGreaterThanOrEqual(60);
+    }
+  });
+
+  it('refuses phrases of different lengths, a black key, a key the signature raises and a phrase that is not whole bars', () => {
+    const spoiled = (phrases: string[], fifths = 0) => () => sungPages({ ...file, rounds: [{ ...file.rounds[0], fifths, phrases }] });
+    expect(spoiled(['C4:6 C4:6', 'C4:6'])).toThrow();
+    expect(spoiled(['F#4:6 C4:6', 'C4:6 C4:6'])).toThrow();
+    expect(spoiled(['C4:4 C4:4', 'C4:4 C4:4'])).toThrow();
+    expect(spoiled(['G4:6 F4:6', 'G4:6 G4:6'], 1)).toThrow();
+    expect(spoiled(['G4:6 B4:6', 'G4:6 G4:6'], -1)).toThrow();
+    expect(spoiled(['G4:6 F4:6', 'G4:6 G4:6'])).not.toThrow();
+  });
+
+  it.each(sung.map((s) => [s.id, s] as const))('%s: the second voice comes a phrase later and never rubs where a bar begins', (_, page) => {
+    for (const step of [waits, behind]) {
+      const student = studentChart(page, step, 60), boat = boatNotes(page, step), bar = student.bars[0]!.endTick;
+      const degree = (midi: number) => [0, 2, 4, 5, 7, 9, 11].indexOf(midi % 12);
+      for (let tick = 0; tick < roundTicks(page, step); tick += bar) {
+        const mine = student.notes.find((n) => n.tick <= tick && tick < n.tick + n.dur), his = boat.find((n) => n.tick <= tick && tick < n.end);
+        if (mine && his) expect(rubs(degree(mine.midi), degree(his.midi))).toBe(false);
+      }
+    }
+  });
+
+  it('counts 6/8 in its two beats', () => {
+    expect(phraseTicks(row)).toBe(2 * 1440);
+    expect([0, 1439, 1440, 2160, 2879, 2880].map((tick) => countAt(row, behind, tick))).toEqual([0, 0, 1, 2, 2, null]);
+    expect(clicksOf(row, behind)).toEqual({ beats: 6, silent: [2, 3] });
+    expect(aloneChart(row, waits, 60)).toMatchObject({ title: 'Row, Row, Row Your Boat', meterMap: [{ num: 6, den: 8 }] });
+  });
+
+  it('is asked only of who reads all its keys and note values, and for both hands only where they never want one key or cross', () => {
+    expect(sung.some((page) => suitsStudent(page, waits, SHIPPED_LADDERS, {}))).toBe(false);
+    expect(sung.every((page) => suitsStudent(page, waits, SHIPPED_LADDERS, all))).toBe(true);
+    // Row, row, row your boat has dotted quarters, Brother John has none but goes to E5
+    const eighths = { ...all, values: 9 }, toD5 = { ...all, 'reading-c5': 2 };
+    expect([row, john].map((page) => suitsStudent(page, waits, SHIPPED_LADDERS, eighths))).toEqual([false, true]);
+    expect([row, john].map((page) => suitsStudent(page, waits, SHIPPED_LADDERS, toD5))).toEqual([true, false]);
+    expect([row, john].map((page) => suitsStudent(page, hands, SHIPPED_LADDERS, all))).toEqual([true, false]);
+    expect(suitsStudent(row, hands, SHIPPED_LADDERS, { ...all, 'reading-c3': 0 })).toBe(false);
+  });
+
+  it('comes by turns with the made tunes, never first, the one played longest ago', () => {
+    const next = (rounds: Parameters<typeof sungNext>[0]) => sungNext(rounds, sung, waits, SHIPPED_LADDERS, all)?.id ?? null;
+    expect(next([])).toBeNull();
+    expect(next([kept('fisherman|1')])).toBe(sung[0]!.id);
+    expect(next([kept('fisherman|1'), kept(sungAsked(sung[0]!))])).toBeNull();
+    expect(next([kept(sungAsked(sung[0]!)), kept('fisherman|2')])).toBe(sung[1]!.id);
+    expect(next([kept(sungAsked(sung[0]!)), kept(sungAsked(sung[1]!)), kept('fisherman|3')])).toBe(sung[0]!.id);
+    expect(next([kept('fisherman|1'), { kind: 'last-word', asked: sungAsked(sung[0]!) }])).toBe(sung[0]!.id);
+    expect(sungNext([kept('fisherman|1')], sung, waits, SHIPPED_LADDERS, {})).toBeNull();
+  });
+});

@@ -3,7 +3,7 @@ import type { Chart } from '../../core/chart';
 import type { Ring } from '../../core/layout/lastWordPlan';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { NOTE_ICONS } from '../ui/pixel/lengthArt';
-import { markChipBitmap } from '../ui/pixel/markChip';
+import { markChipBitmap, markTipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { sharpIcon } from '../ui/sharp/sharpIcons';
 import { SharpImage } from '../ui/sharp/SharpImage';
@@ -97,9 +97,12 @@ export class SheetArt {
     }
   }
 
-  /** The count at the end, over the middle of the sheet's top edge. */
-  fact(text: string, sheet: { readonly x: number; readonly y: number; readonly w: number }, name: string): void {
-    const chip = markChipBitmap(text), to = this.at(sheet.x + sheet.w / 2, sheet.y);
-    this.add(new PixelImage(this.scene, Math.round(to.x - chip.width / 2), Math.round(to.y) - chip.height - 3, chip).setName(name));
+  /** The count at the end, over the middle of the sheet's top edge; over it the name of the tune, where it has one. */
+  fact(text: string, sheet: { readonly x: number; readonly y: number; readonly w: number }, name: string, title?: string): void {
+    const to = this.at(sheet.x + sheet.w / 2, sheet.y), chip = markChipBitmap(text), y = Math.round(to.y) - chip.height - 3;
+    this.add(new PixelImage(this.scene, Math.round(to.x - chip.width / 2), y, chip).setName(name));
+    if (title === undefined) return;
+    const words = markTipBitmap(title);
+    this.add(new PixelImage(this.scene, Math.round(to.x - words.width / 2), y - words.height - 2, words).setName(`${name}Title`));
   }
 }
