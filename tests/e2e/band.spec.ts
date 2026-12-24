@@ -22,7 +22,7 @@ const band = (page: Page) => page.evaluate(async () => {
 
 /** A student who has learned the fisherman's song, on the way from the menu to the knoll: the room, its door, the map. */
 async function walkToKnoll(page: Page, lang: 'en' | 'et' = 'en'): Promise<PageErrors> {
-  const errors = await openGame(page, '?device=virtual&actors=1', lang);
+  const errors = await openGame(page, '?device=virtual&actors=1&learn=1', lang);
   await page.evaluate(async () => {
     const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
     const world = await profiles.worldOf(id);
@@ -46,7 +46,7 @@ async function walkToKnoll(page: Page, lang: 'en' | 'et' = 'en'): Promise<PageEr
 }
 
 /** Opens his talk by a press on him, once he stands there. */
-async function meet(page: Page, name = 'Prangli fisherman'): Promise<void> {
+async function meet(page: Page, name = 'Fisherman'): Promise<void> {
   await expect.poll(() => sceneButton(page, 'knoll', name)).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'knoll', await sceneButton(page, 'knoll', name));
   await expect.poll(() => talk(page)).not.toBeNull();
@@ -105,7 +105,8 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, band: { musicians: { fisherman: { rounds: 3, provenOn: '1998-11-20' } } } });
-      window.__game.scene.getScene('knoll').scene.restart();
+      window.__game.scene.stop('knoll');
+      window.__game.scene.start('knoll');
     });
     await waitForScene(page, 'knoll');
     await meet(page);
