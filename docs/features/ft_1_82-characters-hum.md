@@ -62,7 +62,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 
 **Pace and talk** were heard over only a part of their way: a slow fisherman played quicker than a quick one, and above the middle nobody said more. Now a tune in long notes and one in short notes are played nearly equally quick, and `talk` is the share said of what there is time for. Read blind, 27 passages of each, two readers to each: 53 of 54 readings fine against 47 of 54 before, mean 3.65 against 3.46, one tune going on 3.7 against 3.4 of 5.
 
-**Second voices** were read as single phrases of two characters with the chord under them, 18 made and 6 spoiled in a round (moved a step and a third of a second late), two readers to each. First round: 20 of 36 readings fine, none refused; the weak ones lay above the tune, went to and fro between two notes, or rang into their own next step. With those three put right, in new duets: 34 of 36 fine, how well the two fit 4.1 of 5 (spoiled 1.7); the one still weak held a note a second under the tune, which is now refused. All 12 readings of the spoiled ones were weak or refused.
+**Second voices** were read as single phrases of two characters with the chord under them, 18 made and 6 spoiled in a round (moved a step and a third of a second late), two readers to each. First round: 22 of 36 readings fine, none refused; the weak ones lay above the tune, went to and fro between two notes, or rang into their own next step. With those three put right, in new duets: 34 of 36 fine, how well the two fit 4.1 of 5 (spoiled 1.7); the one still weak held a note a second under the tune, which is now refused. All 24 readings of the spoiled ones were weak or refused.
 
 ## Slices
 
