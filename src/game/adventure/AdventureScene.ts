@@ -1509,7 +1509,7 @@ export class AdventureScene extends PixelScene {
     const mineOn = phraseBook(world, this.cleanDaysOf(profile.practice)).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
     const { phase, wind } = this.lookNow();
     return {
-      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
+      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], tugs: profile.tugs, learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
       // the same line for a whole hour, so a talk opened again at once does not change its mind
       recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
     };

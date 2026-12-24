@@ -7,7 +7,7 @@ import { ofTheMoment, recallsOf, TITLE_FITS, type RecallInput } from './recall';
 const met: MetRecord = { firstDay: '2000-01-01', lastDay: '2000-01-10', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
 const turn = (token: 'student' | 'visitor') => ({ token });
 const at = (day: string, outcome: 'won' | 'lost' | 'left', turns = [turn('student'), turn('student'), turn('visitor'), turn('student')]) => ({ at: `${day}T10:00:00Z`, visitor: 'oak', outcome, turns });
-const base: RecallInput = { character: 'oak', met, today: '2000-01-12', phase: 'day', wind: 1, exchanges: [], learned: [], dayOf: (iso) => iso.slice(0, 10) };
+const base: RecallInput = { character: 'oak', met, today: '2000-01-12', phase: 'day', wind: 1, exchanges: [], tugs: [], learned: [], dayOf: (iso) => iso.slice(0, 10) };
 const kinds = (input: Partial<RecallInput>) => recallsOf({ ...base, ...input }).map((r) => r.kind);
 
 describe('what a character remembers of the student (ft_1_22.AC14)', () => {
@@ -84,6 +84,15 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
       };
       expect([by('mine'), by('answers')], JSON.stringify(days)).toEqual([gathered('mine', 'nextDay'), gathered('won', 'noon')]);
     }
+  });
+
+  it('ft_1_22.AC14 it remembers how the last tug went, its own only, once, and after an exchange', () => {
+    const tug = (day: string, won: boolean, characterId = 'oak') => ({ at: `${day}T10:00:00Z`, characterId, won });
+    expect(kinds({ tugs: [tug('2000-01-10', false), tug('2000-01-11', true)] })).toEqual(['tugWon', 'plain']);
+    expect(kinds({ tugs: [tug('2000-01-11', false)] })).toEqual(['tugLost', 'plain']);
+    expect(kinds({ tugs: [tug('2000-01-11', true, 'kiur')] })).toEqual(['plain']);
+    expect(kinds({ tugs: [tug('2000-01-11', true)], met: { ...met, toldAt: '2000-01-11T12:00:00Z' } })).toEqual(['plain']);
+    expect(kinds({ tugs: [tug('2000-01-11', true)], exchanges: [at('2000-01-10', 'won')] })).toEqual(['answers', 'tugWon', 'plain']);
   });
 
   it('ft_1_22.AC14 a tune whose title is too long for a line is told without it', () => {

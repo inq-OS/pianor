@@ -78,6 +78,16 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
+  it('ft_1_21.AC8 whoever teaches says how a tug with it went, and how a teaching did, in both languages', () => {
+    for (const def of characters.filter((c) => Object.values(c.phrases).flat().length > 0)) {
+      for (const [end, names] of [['tugWon', ['prize', 'right', 'total']], ['tugLost', ['right', 'total']], ['teachHeard', []], ['teachNotYet', ['right', 'total']]] as const) {
+        const key = `talk.${def.id}.${end}` as StringKey;
+        for (const text of [strings[key], stringsEt[key]]) expect([...new Set([...(text ?? 'silent').matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!))].sort(), `${key}: ${text}`).toEqual(names);
+        expect(key in strings, key).toBe(true);
+      }
+    }
+  });
+
   /** The memories a character can never have: of habits that wait for the student, of help to one never unwell. */
   const neverRecalls = (def: CharacterDef): readonly RecallKind[] => [...(tunesAwaited(def, 0) === null ? ['waits' as const] : []), ...(def.ailments ? [] : ['healed' as const])];
 

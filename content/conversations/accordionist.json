@@ -18,6 +18,12 @@
     "unfinished": [
       "talk.accordionist.recall.unfinished"
     ],
+    "tugWon": [
+      "talk.accordionist.recall.tugWon"
+    ],
+    "tugLost": [
+      "talk.accordionist.recall.tugLost"
+    ],
     "away": [
       "talk.accordionist.recall.away"
     ],
