@@ -73,6 +73,12 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     }
   }, 180_000);
 
+  it('core_21.AC40 forms of two and of four bars drawn for one pool keep their own chances, so every pool fills', () => {
+    for (const [level, seed] of [[10, 'a'], [11, 'a'], [12, 'b']] as const) {
+      expect(poolFor({ ladder: 'intervals', level, count: 12, seed }, context).pairs, `intervals ${level}, ${seed}`).toHaveLength(12);
+    }
+  }, 60_000);
+
   /** The level's new notes as spelled ("G#4") or its new lengths and rests in ticks ("rest 720"). */
   const newThings = (rule: Ladder['levels'][number]['rule']): string[] => {
     if (rule.kind === 'reading') return [...(rule.notes ?? [])];

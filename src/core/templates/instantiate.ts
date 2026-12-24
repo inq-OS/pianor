@@ -1529,17 +1529,17 @@ interface ChainCache {
  * What the steps of a chain from a bar to its end depend on, so chains that differ only before that bar share their sums:
  * a repeated opening changes the bars up to its second playing and nothing after, a question's cadence nothing past the
  * question, and the bars that show the new value nothing past themselves. The answer is counted from the end, so forms of
- * another length share it too.
+ * another length share it too, all but its first bar, where a step in from the question does not count as shown.
  */
 function layerKey(bar: number, left: number, half: number, c: { base: string; question: string; answer: string; showAt: number; opening: string }): string {
   const shown = c.showAt < 0 ? 0 : (c.showAt >= bar ? 2 * half - c.showAt : 0) * 100 + (half + c.showAt >= bar ? half - c.showAt : 0);
-  return [c.base, left, c.answer, shown, ...(bar < half ? [half, c.question] : []), bar <= half ? c.opening : ''].join('/');
+  return [c.base, left, c.answer, shown, ...(bar < half ? [half, c.question] : []), ...(bar === half ? ['first'] : []), bar <= half ? c.opening : ''].join('/');
 }
 
 /**
  * One draw as the constrained chain of rule 22: the first pass's meter, form, cadences and the bar that shows the new value
- * (the same one in question and answer, rule 39) as `draw` takes them, then the cells and pitches of every bar drawn at once from the chain, so the checks it holds never
- * refuse. `random` picks what the chain is made for, `tuneRandom` the tune. A repeated opening draws the question's first
+ * (the same one in question and answer, rule 39) as `draw` takes them, then the cells and pitches of every bar drawn at
+ * once from the chain, so the checks it holds never refuse. `random` picks what the chain is made for, `tuneRandom` the tune. A repeated opening draws the question's first
  * bar first, then the rest with that bar fixed in both places.
  */
 function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: string, style?: StyleName): Draw | string {
