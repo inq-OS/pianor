@@ -301,7 +301,7 @@ async function startGame(): Promise<void> {
     leave: () => leaveGame(browserLeaving()),
     lessonPreview,
     keyboard: inputs.keyboard, lights: inputs.lights, microphone: inputs.microphone, awaited: inputs.awaited, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || inputs.keyboardProfile().id === 'unknown' ? undefined : inputs.keyboardProfile().lightsKeys),
-    // the EZ-220's end keys, and the on-screen piano's while none is connected; another piano's once its setup tells them (ft_1_89)
+    // the EZ-220's end keys, and the on-screen piano's while none is connected; another piano is off until its keys are known (ft_1_90)
     pianoEnds: () => (inputs.midi?.getStatus().state !== 'connected' || inputs.keyboardProfile().id === 'ez-220' ? { low: 36, high: 96 } : null),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
