@@ -1896,6 +1896,8 @@ export const strings = {
   'talk.puuvaim.help': 'Play me a song you know on the branches I still have, and put the missing notes back. A few times, and I will remember it.',
   'talk.puuvaim.helped': 'Listen... the wind sings on the other branches now. And the song is whole.',
   'piece.both-hands.about': 'This tune is new, made for this island. Your right hand sings the tune, your left hand holds the low notes under it, both at once. I play first, you play after me.',
+  'piece.runo-song.about': 'The old songs of Estonia went like this for more than a thousand years: one sang a line, and all the others sang it back. Your right hand leads, your left hand is the choir. This tune is new, made in the old way.',
+  'piece.brother-john-round.about': 'This is "Brother John", a round from France, more than two hundred years old. Two voices sing the same tune, and the second one starts later. Your right hand begins, your left hand follows two bars behind.',
   'piece.puuvaim-3.about': 'An English tune, more than four hundred years old. A story says a king wrote it, but nobody knows who did. It is in a minor key, so it sounds a little sad. I play first, you play after me.',
   'talk.puuvaim.who': 'I am the oak spirit of this old tree. Long ago people believed every old tree had its own guardian, a haldjas. They brought it gifts and spoke softly near it, so as not to wake it.',
   'talk.puuvaim.bye': 'Come back when the wind goes quiet.',
