@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import levelsJson from '../../content/curriculum/levels.json';
 import progressionJson from '../../content/curriculum/progression.json';
 import sightJson from '../../content/trainer/sight.json';
-import { pageRead } from '../core/band/evening';
+import { pageNeeds, pageRead } from '../core/band/evening';
 import { askedRound, PERSUADE_RULES } from '../core/band/persuade';
 import type { CharacterId, DayString } from '../core/contracts';
 import { keyName } from '../core/editor/key';
@@ -23,6 +23,7 @@ import { heldFrame, type Frame } from '../core/sight/staircase';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { trainerRound } from '../core/knowledge/trainerTopics';
+import type { KeyboardInput } from '../io/keyboard';
 import { contextOf } from './context';
 import { TRAINER_TOPICS } from './lessonContent';
 import { GENERATOR_LADDERS, passageContext } from './generatorContent';
@@ -53,8 +54,12 @@ const AGAIN_PAUSE_MS = 2000;
 const FRAME_SETTLE_MS = 400;
 /** The teacher's task and its count, beside Back on the strip's line. */
 const TASK = { x: 30, y: 13 };
+/** Beside them, the notes a page needs. */
+const ASKED_NEEDS_X = 70;
 /** A tick of the pages a musician asks for, in the task's place. */
 const TICK = 7;
+/** A page a key brought stands so long before the next key starts it, so a second tap does not spend the first look at it (ms). */
+const LOOK_MS = 1000;
 /** A level reached, at the right of the numbers. */
 const LEVEL_RIGHT = 18;
 /** The widest intervals the focus offers, in steps of the scale: a second, a third, a fourth, a fifth, an octave. */
@@ -126,6 +131,8 @@ export class FirstSightScene extends PixelScene {
   private lastBeat: number | null = null;
   private counting = false;
   private overAtMs: number | null = null;
+  /** Until then no key starts the page on the screen. */
+  private lookUntilMs = 0;
   private seeds = 0;
   private unsubscribe: (() => void) | null = null;
   private settle: Phaser.Time.TimerEvent | null = null;
@@ -148,6 +155,7 @@ export class FirstSightScene extends PixelScene {
     this.backTo = data?.from ?? 'profile';
     this.ask = data?.ask ?? null;
     this.keeping = Promise.resolve();
+    this.lookUntilMs = 0;
   }
 
   /** The musician has heard every page it asked for. */
@@ -174,7 +182,10 @@ export class FirstSightScene extends PixelScene {
     // after a passage any key brings the next one (rule 8)
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
-      if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.next();
+      if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) {
+        this.next();
+        this.lookUntilMs = performance.now() + LOOK_MS;
+      }
     });
     this.events.once('shutdown', () => {
       this.unsubscribe?.();
@@ -246,8 +257,14 @@ export class FirstSightScene extends PixelScene {
   /** The pages the musician asked for, ticked off as they are read, in the task's place. */
   private drawAsked(): void {
     if (!this.ask) return;
-    const sign = this.markLine(TASK.x + 5, TASK.y, [SIGHT_ICONS.newPassage]);
-    this.root.add(new SharpImage(this, sign.x + sign.width + 4, TASK.y, slipRow(this.ask.helped, PERSUADE_RULES.rounds, TICK), new Map(), this.root.scaleX).setName('askedRow'));
+    // the same page again is practice: what it would count toward is dim
+    const { result } = this, practice = result ? result.counted === null : this.again, color = practice ? C.lock : C.white;
+    const sign = this.markLine(TASK.x + 5, TASK.y, [SIGHT_ICONS.newPassage], color);
+    const row = new SharpImage(this, sign.x + sign.width + 3, TASK.y, slipRow(this.ask.helped, PERSUADE_RULES.rounds, TICK), new Map(), this.root.scaleX).setName('askedRow').setAlpha(practice ? 0.4 : 1);
+    this.root.add(row);
+    // the notes a page needs to count, gold once they came
+    const needs = pageNeeds(this.passage.chart.notes.length), parts = [TOOL_ICONS.noteNames, `${needs}+`];
+    this.markLine(ASKED_NEEDS_X + this.markWidth(parts) / 2, TASK.y, parts, practice ? C.lock : result && pageRead(result.measures) ? C.gold : C.white);
   }
 
   /** The numbers after a passage (rule 8): right on time, pulse kept, recovery, the XP, and the strip of bars under them. */
@@ -346,7 +363,7 @@ export class FirstSightScene extends PixelScene {
     this.counting = false;
     this.session = new PlaySession(this, {
       chart: this.passage.chart,
-      keyboard: contextOf(this).keyboard,
+      keyboard: this.patientKeys(),
       hints: { noteNames: false, fingers: false },
       // the notes read go to the player's note record (ft_1_51 rule 1)
       answers: (answers) => void contextOf(this).profiles.keepAnswers(answers, false),
@@ -360,6 +377,20 @@ export class FirstSightScene extends PixelScene {
       },
     });
     if (draw) this.redraw();
+  }
+
+  /** The keys as the session hears them: none until a page that a key brought was looked at (`LOOK_MS`). */
+  private patientKeys(): KeyboardInput {
+    const { keyboard } = contextOf(this);
+    return {
+      id: keyboard.id,
+      getStatus: () => keyboard.getStatus(),
+      onStatus: (listener) => keyboard.onStatus(listener),
+      dispose: () => keyboard.dispose(),
+      onNote: (listener) => keyboard.onNote((event) => {
+        if (performance.now() >= this.lookUntilMs) listener(event);
+      }),
+    };
   }
 
   /** When the passage came on the screen. */
@@ -411,7 +442,8 @@ export class FirstSightScene extends PixelScene {
     if (!transport.started || this.result) return;
     if (!this.coverFixed) {
       this.coverFixed = true;
-      this.playCover = this.baseline ? 'none' : this.cover;
+      // the cover is chosen in the trainer, and a musician's pages have no way to take it off
+      this.playCover = this.baseline || this.ask ? 'none' : this.cover;
     }
     if (!this.metronomeOn && this.clickOn) {
       const plan = transport.metronome();
@@ -583,7 +615,9 @@ export class FirstSightScene extends PixelScene {
     };
     // the loop keeps its cell while a passage waits or plays (dim), so nothing on the strip moves when a result comes
     const again: ToolbarItem = { label: displayText(t('sight.againTip')), icon: TOOL_ICONS.repeat, iconOnly: true, disabled: this.result === null, tooltip: t('sight.againTip'), onClick: () => this.samePassage() };
-    const fresh: ToolbarItem = { label: displayText(t('sight.newTip')), icon: SIGHT_ICONS.newPassage, iconOnly: true, tooltip: t('sight.newTip'), main: true, onClick: () => this.next() };
+    // once the musician has heard enough it leads back to them
+    const onward = this.askedAll ? { label: displayText(t('ui.back')), icon: TOOL_ICONS.tick, tooltip: t('ui.back') } : { label: displayText(t('sight.newTip')), icon: SIGHT_ICONS.newPassage, tooltip: t('sight.newTip') };
+    const fresh: ToolbarItem = { ...onward, iconOnly: true, main: true, onClick: () => this.next() };
     return { focus, chromatic, cover, level, bars: barsItem, tempo, click, baseline, again, fresh };
   }
 

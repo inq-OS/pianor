@@ -63,8 +63,8 @@ The accordionist, `AX-3 provisional:` in every number. Meeting, part, hearing an
 The Tartu student with the clarinet, `AX-3 provisional:` in every number. What is theirs alone:
 
 1. **They come with practice,** as the island's other visitors do, not because of the band: whom the student wins first is open. They teach the opening of "Gaudeamus igitur", then speak of the band.
-2. **They ask for three new pages read at sight** (`asks: "sight"`): passages of First sight (ft_1_49), any music, at the student's own frame there. Nothing of the trainer can be set meanwhile but the click, and the teacher's daily passages count as they do in the trainer.
-3. **A page counts** when it is played for the first time and six of ten of its notes were right on time (`pageRead`), as for an evening; its tick stands by the strip. One that did not count brings the next, the staircase makes that one easier when it should be, and the same page again is practice. The pages read are kept when the student leaves between them.
+2. **They ask for three new pages read at sight** (`asks: "sight"`): passages of First sight (ft_1_49), any music, at the student's own frame there. Nothing of the trainer can be set meanwhile but the click, no cover lies over the notes, and the teacher's daily passages count as they do in the trainer.
+3. **A page counts** when it is played for the first time and six of ten of its notes were right on time (`pageRead`), as for an evening; its tick stands under the way back, and beside the ticks the number of notes the page needs, gold once they came. A page brought by a key stands a second before a key starts it, so a second tap does not spend the first look. One that did not count brings the next, the staircase makes that one easier when it should be, and the same page again is practice. The pages read are kept when the student leaves between them.
 4. **A page is a first sight like any other:** its record, its pay and the frame that follows are the trainer's (d092).
 5. **Their part** of "Ode to Joy" is the second voice, which a clarinet does best, or the tune.
 

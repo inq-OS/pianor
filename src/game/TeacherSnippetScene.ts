@@ -1,5 +1,4 @@
 import type Phaser from 'phaser';
-import wanderers from '../../content/world/wanderers.json';
 import { firstPrintedBar } from '../core/chart';
 import { openListOf, sendList, setPlayers, type Carrier, type Prize } from '../core/errands/errands';
 import { printedSpan } from '../core/errands/printedBars';
@@ -10,6 +9,7 @@ import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows } from '../core/layout/register';
 import type { StaffLayout } from '../core/layout/staff';
 import { layoutForSettings } from '../core/layout/staffSettings';
+import { personName } from '../core/text/personName';
 import { t, type StringKey } from '../core/text/strings';
 import { guardTeacher } from './adminGuard';
 import { contextOf } from './context';
@@ -42,8 +42,7 @@ const STAFF_TOP = 18;
 export function carrierLabel(carrier: Carrier): string {
   if (carrier.kind === 'kiur') return t('home.carrier.kiur');
   if (carrier.kind === 'visitor') return t(`home.visitor.${carrier.id}` as StringKey);
-  const wanderer = wanderers.wanderers.find((w) => w.id === carrier.id);
-  return wanderer ? t(wanderer.name as StringKey) : carrier.id;
+  return personName(carrier.id);
 }
 
 /** A prize in words, as the parent's page writes it (with no sum: the euros are the phone's). */

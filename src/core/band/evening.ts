@@ -52,8 +52,11 @@ export function heldTogether(rounds: readonly TogetherRound[]): boolean {
   return rounds.length >= EVENING_RULES.rounds && right >= of * EVENING_RULES.share;
 }
 
-/** Whether a page a musician laid before the student was read at sight: as many of its notes right on time as hold the band together. */
-export const pageRead = ({ rightOnTime, notes }: { readonly rightOnTime: number; readonly notes: number }): boolean => notes > 0 && rightOnTime >= notes * EVENING_RULES.share;
+/** How many of a page's notes must be right on time for it to count for the musician who laid it before the student: as many as hold the band together. */
+export const pageNeeds = (notes: number): number => Math.max(1, Math.ceil(notes * EVENING_RULES.share));
+
+/** Whether a page a musician laid before the student was read at sight (`pageNeeds`). */
+export const pageRead = ({ rightOnTime, notes }: { readonly rightOnTime: number; readonly notes: number }): boolean => rightOnTime >= pageNeeds(notes);
 
 /** The world after the evening of `id` was played on `day`; one that fell apart, or was left, stays to be played, and nothing is lost. */
 export function playedEvening(world: WorldState, id: CharacterId, day: DayString, rounds: readonly TogetherRound[]): WorldState {

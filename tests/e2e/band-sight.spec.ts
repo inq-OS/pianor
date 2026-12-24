@@ -1,4 +1,4 @@
-// Covers ft_1_83.AC1: the Tartu student is won by three new pages read at sight, and joins once their part is played clean on a later day.
+// Covers ft_1_83.AC1: the Tartu student asks for three new pages read at sight before offering a part.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openGame, playOnTheClock, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
@@ -12,10 +12,10 @@ const shot = async (page: Page, name: string) => {
 };
 
 const SCENE = 'firstSight';
-type Sight = { passage: { seed: string; chart: { notes: { tick: number; midi: number }[]; bars: unknown[] } }; result: { counted: unknown; measures: { notes: number; rightOnTime: number } } | null; ask: { helped: number } | null; frame: { bars: number; bpm: number } };
+type Sight = { passage: { seed: string; chart: { notes: { tick: number; midi: number }[]; bars: unknown[] } }; result: { counted: unknown; measures: { notes: number; rightOnTime: number } } | null; ask: { helped: number } | null; frame: { bars: number; bpm: number }; session: { transport?: { started: boolean } } | null; playCover: string };
 const sight = (page: Page) => page.evaluate((key) => {
-  const { passage, result, ask, frame } = window.__game.scene.getScene(key) as unknown as Sight;
-  return { seed: passage.seed, notes: passage.chart.notes.map(({ tick, midi }) => ({ tick, midi })), measures: result?.measures ?? null, counted: Boolean(result?.counted), read: ask?.helped ?? null, bars: frame.bars, bpm: frame.bpm };
+  const { passage, result, ask, frame, session, playCover } = window.__game.scene.getScene(key) as unknown as Sight;
+  return { seed: passage.seed, notes: passage.chart.notes.map(({ tick, midi }) => ({ tick, midi })), measures: result?.measures ?? null, counted: Boolean(result?.counted), read: ask?.helped ?? null, bars: frame.bars, bpm: frame.bpm, started: session?.transport?.started ?? false, cover: playCover };
 }, SCENE);
 const talk = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkState: { node: string; showing: string } | null }).talkState);
 const musician = (page: Page) => page.evaluate(async () => {
@@ -46,10 +46,12 @@ async function read(page: Page, played: boolean): Promise<void> {
   if (played) await playOnTheClock(page, SCENE, notes);
   await expect.poll(async () => (await sight(page)).measures, { timeout: 40_000 }).not.toBeNull();
 }
-/** The result stays a moment before a key goes on from it. */
+/** The result stays a moment before a key goes on from it, and the page it brings a moment before a key starts it. */
 async function goOn(page: Page): Promise<void> {
   await page.waitForTimeout(2100);
   await playWithVirtualPiano(page, [60]);
+  await playWithVirtualPiano(page, [60]);
+  await page.waitForTimeout(1100);
 }
 
 test.describe('The Tartu student (ft_1_83)', () => {
@@ -74,10 +76,12 @@ test.describe('The Tartu student (ft_1_83)', () => {
     await waitForScene(page, SCENE);
     expect(await sight(page)).toMatchObject({ read: 0, bars: 4, bpm: 144 });
     await shot(page, 'sight-2-page');
+    // the cover last used in the trainer stays there
+    await page.evaluate((key) => { (window.__game.scene.getScene(key) as unknown as { cover: string }).cover = 'bar'; }, SCENE);
 
     // nothing of it played: the page ends all the same, is a counted first sight, and no page of theirs
     await read(page, false);
-    expect(await sight(page)).toMatchObject({ read: 0, counted: true });
+    expect(await sight(page)).toMatchObject({ read: 0, counted: true, cover: 'none' });
     // the same page again is practice
     const { seed } = await sight(page);
     await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Same passage again: not counted'));
@@ -87,6 +91,8 @@ test.describe('The Tartu student (ft_1_83)', () => {
 
     await goOn(page);
     await expect.poll(async () => (await sight(page)).seed).not.toBe(seed);
+    // a second tap on the key that brought the page does not start it
+    expect(await sight(page)).toMatchObject({ started: false });
     await read(page, true);
     expect(await sight(page)).toMatchObject({ read: 1, counted: true });
     await shot(page, 'sight-3-one-read');
