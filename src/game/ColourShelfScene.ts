@@ -8,7 +8,7 @@ import { rowKeys } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
 import { phraseNotes, tuneForHand, type YoungSong } from '../core/young/songs';
 import { isClean, songKey, type SongMark } from '../core/young/songRun';
-import { songHand, songsOnStaff, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
+import { songHand, songWay, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
 import { contextOf } from './context';
 import { watchKeyBash } from './practice/bashDoor';
 import { ChartPlayer } from './preview/ChartPlayer';
@@ -93,7 +93,7 @@ export class ColourShelfScene extends PixelScene {
 
   /** How the student's stage left the song: on the big staff its songs are learned anew (rule 14). */
   private markOf(card: Card): SongMark | null {
-    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songsOnStaff(this.young), this.hand)] ?? null;
+    return card === 'mix' ? null : contextOf(this).profiles.youngSongs[songKey(card.id, songWay(this.young))] ?? null;
   }
 
   private get cards(): readonly Card[] {
@@ -219,7 +219,7 @@ export class ColourShelfScene extends PixelScene {
     const rect = contextOf(this).keyboardSwitch.keyRect?.(midi) ?? null;
     const to = rect && { x: sceneXOfPage(rect.left + rect.width / 2, this.game.canvas.getBoundingClientRect(), this.scale.width), y: this.scale.height - 1 };
     const pointer = to && keyPointer(key, key.r, to);
-    if (pointer) this.kiur.pointAt(midi, pointer, colour, YOUNG_INK.ink);
+    if (pointer) this.kiur.pointAt([{ key: midi, pointer, colour }], YOUNG_INK.ink);
     else this.kiur.clearPoint();
   }
 

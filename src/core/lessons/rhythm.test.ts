@@ -31,14 +31,38 @@ function runAt(step: string, pay?: ConstructorParameters<typeof LessonRun>[2]): 
 describe('rhythm as text', () => {
   it('ft_1_39.AC13 reads lengths, dots, rests and ties, bar by bar', () => {
     expect(parseRhythm('4. 8 r4 4 | 2~ 2')).toEqual([
-      [{ ticks: 720, rest: false }, { ticks: 240, rest: false }, { ticks: 480, rest: true }, { ticks: 480, rest: false }],
-      [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: false }],
+      { lengths: [{ ticks: 720, rest: false }, { ticks: 240, rest: false }, { ticks: 480, rest: true }, { ticks: 480, rest: false }] },
+      { lengths: [{ ticks: 960, rest: false, tie: true }, { ticks: 960, rest: false }] },
     ]);
   });
 
   it('refuses a length it does not know, a bar that is not four beats, a rest tied, and a bar with nothing to strike', () => {
     for (const text of ['4 4 4', '4 4 4 4 4', '3 4 4', '4 4 r4~ 4', 'r1', '', '4 4 2 |', '4 4 2~']) expect(isRhythm(text), text).toBe(false);
     expect(isRhythm('4 4 2 | 1')).toBe(true);
+  });
+
+  it('ft_1_39.AC13 reads a meter from its bar on, and measures joined into one bar', () => {
+    expect(parseRhythm('2 2 | 3/4: 2 4 | 4 4 4 + 2 4 | 2/4: 2 | 4/4: 1').map((b) => [b.beats, b.lengths.length])).toEqual([[undefined, 2], [3, 2], [3, 5], [2, 1], [undefined, 1]]);
+    for (const text of ['3/4: 4 4 4 4', '2/4: 2 4', '5/4: 1 4', '3/8: 4', '3/4 2 4', '3/4: 2 + 4 4 4 4', '4 4 2 +']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 takes a tie over the bar line of one bar, but not out of it nor into a rest', () => {
+    const [item] = rhythmItems('4 4 2~ + 4 4 2');
+    expect(item!.answer).toHaveLength(5);
+    expect(rhythmQuestion(item!, 60).chart).toMatchObject({ bars: [{ startTick: 0 }, { startTick: 1920, endTick: 3840 }], notes: [{ bar: 0 }, { bar: 0 }, { bar: 0, tieNext: true }, { bar: 1, tick: 1920 }, { bar: 1 }, { bar: 1 }] });
+    for (const text of ['4 4 2~ | 4 4 2', '4 4 2~ + r4 4 2']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 reads the measures in brackets as those with no click, after one that has it', () => {
+    expect(parseRhythm('4 4 2 + (2 2) + (1)')[0]!.clicked).toBe(1);
+    expect(parseRhythm('4 4 2 + 2 2')[0]!.clicked).toBeUndefined();
+    for (const text of ['(4 4 2)', '(2 2) + 1', '2 2 + (1) + 1', '2 2 + (1', '2 2 + 1)']) expect(isRhythm(text), text).toBe(false);
+  });
+
+  it('ft_1_39.AC13 reads three triplet eighths on one beat, and no fewer nor off it', () => {
+    const [item] = rhythmItems('8t 8t 8t 4 8t 8t 8t 4');
+    expect(rhythmQuestion(item!, 60).chart.tuplets).toMatchObject([{ startTick: 0, actual: 3 }, { startTick: 960, actual: 3 }]);
+    for (const text of ['8t 8t 4 2 8', '8 8t 8t 8t 8 2', '8t 8t 8 8t 8 2', '8t. 8t 2 4']) expect(isRhythm(text), text).toBe(false);
   });
 
   it('ft_1_39.AC13 makes one item a bar, tapped on one line, or played with its own notes', () => {
@@ -113,6 +137,16 @@ describe('a lesson on rhythm (ft_1_39.AC13)', () => {
     expect(paid).toEqual(['lesson:rests:480-r480-960']);
   });
 
+  it('ft_0_10.AC17 the same lengths in another meter, or with the click gone, are another bar', () => {
+    const paid = ['4/4: 4 4 4 4 + 4 4 4 4', '2/4: 4 4 + 4 4 + 4 4 + 4 4', '4 4 4 4 + (4 4 4 4)'].map((rhythm) => {
+      let name = '';
+      const source = lessonSourceSchema.parse({ ...rests, steps: [{ kind: 'copy', blocks: [{ type: 'staff', notes: Array(8).fill(71), marks: [], rhythm }, { type: 'task' }] }] });
+      new LessonRun(source, 'seed', (item) => { name = item; return 1; }).bar(right);
+      return name;
+    });
+    expect(new Set(paid).size).toBe(3);
+  });
+
   it('every bar of the lessons is one the trainer\'s judge counts when it is tapped as written', () => {
     for (const item of [...rhythmItems('4 4 4 4 | 2 2 | 1 | 4. 8 4. 8 | 8 8 8 8 2 | r4 4 4 4 | 2 r2')]) {
       const run = new RhythmRun(rhythmQuestion(item, 72));
@@ -121,7 +155,7 @@ describe('a lesson on rhythm (ft_1_39.AC13)', () => {
         run.key(on(60, run.transport.timeOfTick(note.tick)!));
         run.key({ ...on(60, run.transport.timeOfTick(note.tick + note.dur)! - 40), kind: 'off' });
       }
-      run.advance(run.transport.timeOfTick(1920)! + 1);
+      run.advance(run.transport.timeOfTick(run.length)! + 1);
       expect(run.counts, run.question.bar.id).toBe(true);
     }
   });

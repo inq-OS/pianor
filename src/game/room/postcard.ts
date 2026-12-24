@@ -13,7 +13,7 @@ export const POSTCARD = { w: 64, h: 48 } as const;
 /** The white edge of the card, and the line round it. */
 const EDGE = 3;
 /** The characters' figures are cast this much larger than in a scene, so the head fills the card. */
-const NEAR = 1.6;
+const NEAR = 1.3;
 
 const INK = 0x2a1a14, PAPER = 0xf4ead2, PAPER_SHADE = 0xd8c8a4;
 const SKY = [0x6fa8d8, 0x8fc0e4, 0xb4d8ec, 0xe0ecdc] as const;

@@ -1,5 +1,6 @@
 import type { ActorDef, ActorState } from '../../core/scene/actor';
-import type { Seen, Stance } from '../../core/scene/sceneWalkers';
+import type { Seat } from '../../core/scene/scene';
+import type { Seen } from '../../core/scene/sceneWalkers';
 import type { SkyPhase } from '../../core/sky/skyPhase';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { RgbaArt } from '../ui/pixel/PixelObjects';
@@ -41,7 +42,7 @@ export function castSize(actor: ActorDef, scale: number): number {
 
 /** The template character's poses, each cast once per actor, state, hour, size and side: casting one takes 10 ms or more. */
 const poses = new Map<string, ActorPose>();
-const poseKey = (actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast: number, seen: Seen, seat?: Stance['seat']) => [actor.id, state, hour, frame, cast, seen, seat].join();
+const poseKey = (actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast: number, seen: Seen, seat?: Seat) => [actor.id, state, hour, frame, cast, seen, seat].join();
 
 /** Seated on a log by the fire one roasts a herring on a stick there, in place of the rod it carries (ft_1_24.AC11; AX-3 provisional). */
 const byTheFire = (features: Readonly<Record<string, string>>) => (features.held === 'rod' ? { ...features, held: 'fish' } : features);
@@ -50,9 +51,9 @@ const byTheFire = (features: Readonly<Record<string, string>>) => (features.held
  * Frame `frame` of an actor in `state` at `hour`, on the fine grid and facing right: its sheet's, or the template
  * character's cast from its features (d142, `figureFrames`), lit by the hour as the pictures are. Null when the game has no
  * art for it, and the actor is drawn as its labelled box. `cast` is the size a template character is cast at (`castSize`),
- * `seen` the side it is seen from as it walks, `seat` what it sits on.
+ * `seen` the side it is seen from as it walks, `seat` what it sits on: the anchor is then the seat's place.
  */
-export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast = 1, seen: Seen = 'side', seat?: Stance['seat']): ActorPose | null {
+export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, frame: number, cast = 1, seen: Seen = 'side', seat?: Seat): ActorPose | null {
   if (actor.template === undefined) {
     const lit = actor.sheet !== undefined ? LIT_SHEETS[actor.sheet] : undefined;
     const art = (lit ? lit(state, hour) : sheetFrames(actor.sheet, state))?.[frame];
@@ -61,7 +62,7 @@ export function actorPose(actor: ActorDef, state: ActorState, hour: SkyPhase, fr
   const key = poseKey(actor, state, hour, frame, cast, seen, seat);
   let pose = poses.get(key);
   if (pose === undefined) {
-    const { w, h, rgba, anchor } = figureFrames(seat ? byTheFire(actor.template.features) : actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat ? { seat } : {}) })[0]!;
+    const { w, h, rgba, anchor } = figureFrames(seat === 'log' ? byTheFire(actor.template.features) : actor.template.features, state, { hour, scale: cast, pose: frame, ...(seen === 'side' ? {} : { facing: seen }), ...(seat && { seat }) })[0]!;
     pose = { art: { width: w, height: h, rgba }, anchor };
     poses.set(key, pose);
   }
