@@ -53,6 +53,17 @@ describe('the musicians of the island', () => {
     for (const stage of BAND_MOMENTS.filter((s) => !silent.has(s))) expect(said.some((when) => when.includes(`{"band":"${stage}"}`)), stage).toBe(true);
   });
 
+  it.each(musicians.filter((m) => m.evening && !m.evening.own).map((m) => [m.character] as const))('ft_1_83.AC4 %s still plays with the student for its own sake while it has an evening to speak of', (id) => {
+    const { nodes } = read(`content/conversations/${id}.json`) as { nodes: Record<string, { choices?: { next: string }[]; effects?: { band?: string }[] }> };
+    const leads = (from: string, seen = new Set<string>()): boolean => {
+      if (seen.has(from)) return false;
+      seen.add(from);
+      const { effects = [], choices = [] } = nodes[from]!;
+      return effects.some((e) => e.band === 'rehearse') || choices.some(({ next }) => leads(next, seen));
+    };
+    for (const node of ['wishes', 'wish-nears', 'wish-ready']) expect(leads(node), node).toBe(true);
+  });
+
   it.each(musicians.flatMap((m) => (m.evening ? [[m.character, m.evening.at, m.evening.hour] as const] : [])))('ft_1_83.AC4 the evening of %s is at %s, where every musician of the band has a place to stand', (_, at) => {
     const spots = musicians.map(({ character }) => (read(`content/characters/${character}.json`) as { places: Record<string, string> }).places[at]);
     const { places } = read(`content/scenes/${at}.json`) as { places: { id: string }[] };

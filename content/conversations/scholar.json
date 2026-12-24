@@ -407,7 +407,7 @@
         },
         {
           "text": "talk.scholar.askOther",
-          "next": "ask"
+          "next": "wish-else"
         },
         {
           "text": "talk.scholar.askLater",
@@ -436,7 +436,7 @@
         },
         {
           "text": "talk.scholar.askOther",
-          "next": "ask"
+          "next": "wish-else"
         },
         {
           "text": "talk.scholar.askLater",
@@ -469,7 +469,7 @@
         },
         {
           "text": "talk.scholar.askOther",
-          "next": "ask"
+          "next": "wish-else"
         }
       ],
       "next": "hello"
@@ -734,6 +734,24 @@
       "effects": [
         {
           "band": "evening"
+        }
+      ]
+    },
+    "wish-else": {
+      "speaker": "character",
+      "line": "talk.scholar.band.member",
+      "choices": [
+        {
+          "text": "talk.scholar.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
         }
       ]
     }

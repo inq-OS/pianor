@@ -52,6 +52,26 @@ describe('an evening a host has wishes for', () => {
     expect(wishOf(now, 'fisherman', DAY, book('haul-tune')).with).toBe('fiddler');
   });
 
+  it('ft_1_83.AC4 a host alone goes round the kinds the student has no part of, and round the musicians', () => {
+    const kinds: string[] = [], others: string[] = [];
+    let now = world(['fisherman', 'accordionist', 'fiddler'], [], { fisherman: heard });
+    for (let i = 0; i < 6; i++) {
+      const wish = wishOf(now, 'fisherman', DAY, book('haul-tune'));
+      kinds.push(wish.kind); others.push(wish.with!);
+      now = world(['fisherman', 'accordionist', 'fiddler'], [], { fisherman: { ...heard, wish } });
+    }
+    expect(kinds).toEqual(['dance', 'quiet', 'feast', 'dance', 'quiet', 'feast']);
+    expect(others).toEqual(['accordionist', 'fiddler', 'accordionist', 'fiddler', 'accordionist', 'fiddler']);
+  });
+
+  it('ft_1_83.AC4 a host the student cannot meet holds the others back for some days only, and its evening still stands', () => {
+    const waiting = { fiddler: { on: '2000-02-10', wish: { kind: 'sea' as const } } }, now = world(['fisherman', 'fiddler'], [], { ...waiting, fisherman: heard });
+    expect(['2000-02-16', '2000-02-17'].map((day) => wishStage(now, 'fisherman', day))).toEqual([null, 'wishes']);
+    const both = agreeWish(now, 'fisherman', DAY, { kind: 'dance' }, book('haul-tune'));
+    expect(wishAhead(both)).toMatchObject({ host: 'fisherman' });
+    expect(wishStage(both, 'fiddler', DAY)).toBe('wishReady');
+  });
+
   it('ft_1_83.AC4 a host asks again some days after its last evening, and only while no other evening is agreed', () => {
     const played = world(['fisherman', 'fiddler'], [], { fisherman: { on: '2000-02-18', playedOn: '2000-02-18' } });
     expect(WISH_RULES.againAfter).toBe(4);
@@ -89,9 +109,11 @@ describe('an evening a host has wishes for', () => {
 
   it('ft_1_83.AC4 a wish is met by who sits there and what kind of tune it is, and one missed is only not there', () => {
     const seats = { tune: 'student', second: 'fisherman' };
-    expect(wishMet({ kind: 'sea', with: 'fisherman' }, seats, 'sea')).toEqual({ kind: true, with: true });
-    expect(wishMet({ kind: 'sea', with: 'fiddler' }, seats, 'dance')).toEqual({ kind: false, with: false });
-    expect([wishMet({ kind: 'sea' }, seats, 'sea'), wishMet({ kind: 'sea', with: 'fiddler' }, seats, 'sea')].map(allMet)).toEqual([true, false]);
+    expect(wishMet({ kind: 'sea', with: 'fisherman' }, seats, {}, 'sea')).toEqual({ kind: true, with: true });
+    expect(wishMet({ kind: 'sea', with: 'fiddler' }, seats, {}, 'dance')).toEqual({ kind: false, with: false });
+    expect([wishMet({ kind: 'sea' }, seats, {}, 'sea'), wishMet({ kind: 'sea', with: 'fiddler' }, seats, {}, 'sea')].map(allMet)).toEqual([true, false]);
+    // sent to rest in one round he is heard, in all of them he is not
+    expect([[0], [0, 1, 2]].map((second) => wishMet({ kind: 'sea', with: 'fisherman' }, seats, { second }, 'sea').with)).toEqual([true, false]);
     const ready = agreeWish(world(['fiddler']), 'fiddler', '2000-02-01', { kind: 'sea' }, book('haul-tune'));
     expect(playedWish(ready, 'fiddler', '2000-02-02', rounds(20), true)).toBe(ready);
     expect(playedWish(ready, 'fiddler', DAY, rounds(20).slice(1), true)).toBe(ready);

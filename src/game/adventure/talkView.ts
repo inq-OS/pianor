@@ -15,10 +15,10 @@ import { LINE_HEIGHT } from '../ui/pixel/font';
 import { ART_DETAIL, BOARD_ROWS } from '../../core/layout/frame';
 import type { Bitmap } from '../ui/pixel/bitmap';
 
-/** Where the conversation is drawn: the main area's size (the choices' board along its foot) and the speaker's head. */
-/** Between the card and the edge of the picture. */
+/** Between the card and the line beside it, or the edge of the picture. */
 const CARD_GAP = 6;
 
+/** Where the conversation is drawn: the main area's size (the choices' board along its foot) and the speaker's head. */
 export interface TalkPlace {
   readonly area: LineArea;
   /** The character's head, in art pixels of the main area. */

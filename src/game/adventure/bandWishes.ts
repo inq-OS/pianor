@@ -55,8 +55,10 @@ export const whoComes = (scene: Phaser.Scene, world: WorldState, host: Character
 export const musiciansOf = (seats: Seats): CharacterId[] => Object.values(seats).filter((who) => who !== STUDENT);
 
 /** What of `wish` the band as it is set in the room would bring on `day`. */
-export const metBy = (scene: Phaser.Scene, world: WorldState, host: CharacterId, day: DayString, wish: Wish): ReturnType<typeof wishMet> =>
-  wishMet(wish, whoComes(scene, world, host, day, wish), kindOfTune(scene, roomSet(scene, world).tune));
+export function metBy(scene: Phaser.Scene, world: WorldState, host: CharacterId, day: DayString, wish: Wish): ReturnType<typeof wishMet> {
+  const { rests, tune } = roomSet(scene, world);
+  return wishMet(wish, whoComes(scene, world, host, day, wish), rests, kindOfTune(scene, tune));
+}
 
 /** The wishes of `host` as pictures while it speaks of them; null when it has none to speak of. */
 export function wishTold(scene: Phaser.Scene, world: WorldState, host: CharacterId, day: DayString): WishTold | null {

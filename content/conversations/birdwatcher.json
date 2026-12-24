@@ -407,7 +407,7 @@
         },
         {
           "text": "talk.birdwatcher.askOther",
-          "next": "ask"
+          "next": "wish-else"
         },
         {
           "text": "talk.birdwatcher.askLater",
@@ -436,7 +436,7 @@
         },
         {
           "text": "talk.birdwatcher.askOther",
-          "next": "ask"
+          "next": "wish-else"
         },
         {
           "text": "talk.birdwatcher.askLater",
@@ -469,7 +469,7 @@
         },
         {
           "text": "talk.birdwatcher.askOther",
-          "next": "ask"
+          "next": "wish-else"
         }
       ],
       "next": "hello"
@@ -734,6 +734,24 @@
       "effects": [
         {
           "band": "evening"
+        }
+      ]
+    },
+    "wish-else": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.band.member",
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
         }
       ]
     }
