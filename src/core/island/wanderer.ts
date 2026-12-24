@@ -70,10 +70,6 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
         ],
       },
     },
-    {
-      id: 'technician', name: 'wanderer.technician.name', actor: 'technician', likes: { village: 6, water: 3 },
-      habits: [{ when: { phases: ['night'] }, likes: { fire: 5 } }, { when: { winds: [3] }, likes: { fire: 1, water: 1, village: 10 } }],
-    },
   ],
 };
 

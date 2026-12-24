@@ -61,6 +61,18 @@ describe('playbackNotes', () => {
     expect(playbackNotes(melody(), { velocity: 55 })[0]!.velocity).toBe(55);
   });
 
+  it('core_09.AC84 a dynamic mark sounds as loud as it says, from its note to the next mark, and in the other hand where that has none of its own', () => {
+    const at = (tick: number, midi: number, track = 'rh') => ({ tick, dur: 480, midi, track });
+    const plain = chartWith([at(0, 60), at(480, 62), at(960, 64), at(1440, 65), at(960, 48, 'lh')], {
+      tracks: [{ id: 'rh', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'lh', role: 'play', hand: 'LH', clef: 'bass' }],
+    });
+    const marks = new Map([[62, 'p'], [65, 'f']] as const);
+    const chart = { ...plain, notes: plain.notes.map((n) => { const dynamic = marks.get(n.midi as 62 | 65); return dynamic ? { ...n, dynamic } : n; }) };
+    const loud = new Map(playbackNotes(chart).map((n) => [n.midi, n.velocity]));
+    expect(loud).toEqual(new Map([[60, 80], [62, 48], [64, 48], [65, 96], [48, 48]]));
+    expect(Math.max(...playbackNotes(chart, { velocity: 120 }).map((n) => n.velocity))).toBe(127);
+  });
+
   it('measures the whole piece, including a final rest, to the end of the last bar', () => {
     expect(playbackLengthMs(melody())).toBe(4000);
     const ends = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 3840, dur: 480, midi: 62 }]);

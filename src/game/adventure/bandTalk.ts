@@ -39,7 +39,7 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
 
 export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | UnderTune | 'rehearse' | 'evening'>;
 
-/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, calls found by ear, learning or practising its part, or playing that part to it. */
+/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, calls found by ear, a tune played softly, learning or practising its part, or playing that part to it. */
 export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
   const musician = MUSICIANS.get(id);
   if (!musician) return false;
@@ -47,10 +47,10 @@ export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day
     startScene(scene, 'steady', { ask: { character: id, picture: 'net', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
     return true;
   }
-  if (ask === 'call') {
-    // fetched on the way, so the first call does not wait for it
+  if (ask === 'call' || ask === 'soft') {
+    // fetched on the way, so what sounds first does not wait for it
     void contextOf(scene).audio.musicians.load(musician.instrument);
-    startScene(scene, 'birdCall', { ask: { character: id, picture: 'call', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
+    startScene(scene, ask === 'call' ? 'birdCall' : 'soft', { ask: { character: id, picture: ask === 'call' ? 'call' : 'night', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
     return true;
   }
   if (ask === 'sight') {

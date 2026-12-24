@@ -6,6 +6,7 @@ import { characterDefSchema } from '../../src/core/character/character';
 import { DEFAULT_PRESENCE_RULES, presence } from '../../src/core/island/presenceRules';
 import { danceRound } from '../../src/core/band/danceRound';
 import { duetRound } from '../../src/core/band/duetRound';
+import { softRound } from '../../src/core/band/softRound';
 import { haulRound } from '../../src/core/band/haul';
 import { BAND_MOMENTS, EVENING_STAGES, type BandMoment } from '../../src/core/band/evening';
 import { ASKINGS, PERSUADE_RULES, isUnderTune, parseMusicians, musicianPart } from '../../src/core/band/persuade';
@@ -92,5 +93,15 @@ describe('the musicians of the island', () => {
       expect(asked.notes.length).toBeLessThan(sounds.notes.length);
       for (const note of asked.notes) for (const other of sounds.notes.filter((n) => n.tick < note.tick + note.dur && note.tick < n.tick + n.dur)) expect(other.midi, `bar ${note.bar + 1}`).toBeGreaterThan(note.midi);
     }
+  });
+
+  it.each(musicians.filter((m) => m.asks === 'soft').map((m) => [m.character, m] as const))('ft_1_83.AC1 the tune %s asks for softly comes in lines that stand whole: two of them, each as ever and then softly, then all of it', (_, { tune }) => {
+    const chart = chartsOf(tune).get(`${tune}-tune`)!, lines = chart.phrases.map(({ startBar, endBar }) => `${startBar}-${endBar}`);
+    const rounds = Array.from({ length: PERSUADE_RULES.rounds }, (_, i) => softRound(chart, i));
+    for (const { bars } of rounds.slice(0, 2)) expect(lines).toContain(`${bars.from}-${bars.to}`);
+    expect(rounds.map((r) => r.tune.bars.length)).toEqual([8, 8, chart.bars.length]);
+    expect(new Set(rounds.slice(0, 2).map((r) => r.tune.notes.map((n) => n.midi).join())).size).toBe(2);
+    // no note is tied over from the student's own touch into the soft part
+    for (const { tune: asked, softFrom } of rounds) expect(asked.notes[softFrom - 1]!.tieNext).toBeUndefined();
   });
 });

@@ -451,6 +451,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'pencil-stub': pencilStub,
   'blue-eggshell': blueEggshell,
   rosin,
+  'lamp-prism': lampPrism,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -477,6 +478,21 @@ function rosin(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 26 }, { x: 16, y: 9 }, C.ink, (u, v) => (u + v > 0.6 ? C.blueDark : C.blue));
   blob(out, { x: 28, y: 20 }, { x: 11, y: 9 }, C.orangeDark, (u, v) => (Math.abs(v + 0.1) < 0.14 ? C.goldDark : u + v < -0.7 ? C.goldLight : u + v > 0.6 ? C.orangeDark : C.gold));
+  return out;
+}
+
+/** A prism of the old lamp (`lamp-prism`): a bar of clear glass cut to three faces, standing on its end, the light broken into colors where it leaves it. */
+function lampPrism(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  for (let y = 7; y <= 34; y++) for (let x = 17; x <= 28; x++) {
+    const top = 7 + Math.abs(x - 22) / 2, foot = 34 - Math.abs(x - 22) / 2;
+    if (y < top || y > foot) continue;
+    const edge = x === 17 || x === 28 || y - top < 1 || foot - y < 1;
+    set(x, y, edge ? C.blueDark : x === 22 ? C.white : x < 22 ? C.moonLight : (x + y) % 9 === 0 ? C.white : C.blueLight);
+  }
+  // the light falls on past it, one band to a color
+  [C.red, C.gold, C.leafLight, C.blue].forEach((colour, band) => { for (let x = 30; x <= 42; x++) for (const d of [0, 1]) set(x, 17 + band * 2 + d + Math.floor(((x - 30) * (band + 1)) / 7), colour); });
   return out;
 }
 

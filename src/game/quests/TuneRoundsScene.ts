@@ -1,4 +1,5 @@
 import { AILMENT_RULES, helpRound } from '../../core/ailment/ailment';
+import { shareMark } from '../../core/band/evening';
 import { askedRound, PERSUADE_RULES } from '../../core/band/persuade';
 import type { Chart } from '../../core/chart';
 import type { CharacterId, DayString } from '../../core/contracts';
@@ -21,7 +22,7 @@ import { ListenAlong } from '../practice/ListenAlong';
 import { musicianKeys } from '../band/musicianKeys';
 import type { PlaySession } from '../practice/PlaySession';
 import { isLeaving, startScene } from '../scenes';
-import { ailmentPicture, type AskPicture } from '../ui/pixel/ailmentArt';
+import { ailmentPicture, isBandPicture, type AskPicture } from '../ui/pixel/ailmentArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
 import { C } from '../ui/pixel/palette';
@@ -46,7 +47,7 @@ const STEP_CELL = { w: 16, h: 16 };
 
 /**
  * A character asks for the rounds: one who is unwell (ft_1_73), or with `band`, a tune's id, a musician who asks for its own rounds,
- * a beat under that tune or a call to find by ear (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
+ * a beat under that tune, a call to find by ear or the tune played softly (ft_1_83). Who, its own picture of it, how many counted rounds helped so far, on which day, and the place to go back to;
  * `wish`, the colour it asks a tune in, where its need leaves that open; `pleasure`, it is well and asks for the pleasure of it (ft_1_73.AC11).
  */
 export interface AskData {
@@ -172,6 +173,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** Every note asked was played at last. */
   protected get allCame(): boolean {
     return true;
+  }
+  /** A round that counts by a share of its notes: how many came right, told at the end; null where it is all or nothing. */
+  protected get tally(): { readonly of: number; readonly right: number } | null {
+    return null;
   }
   /** Where the foot of the end's tick stands, in the staff's own pixels; over the last note's place where not told. */
   protected tickFoot?(): number;
@@ -434,7 +439,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       const world = await profiles.worldOf(player);
       // a save that cannot be read is never written over
       if (!world) return;
-      const next = ask.picture === 'net' || ask.picture === 'call' ? askedRound(world, ask.character, ask.day) : helpRound(world, ask.character, counted, ask.day, ask.picture);
+      const next = isBandPicture(ask.picture) ? askedRound(world, ask.character, ask.day) : helpRound(world, ask.character, counted, ask.day, ask.picture);
       await this.watchSave(`world:${player}`, profiles.saveWorld(player, next));
     };
     this.keeping = this.keeping.then(keep);
@@ -509,8 +514,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const x = step.x + step.width + 6;
     this.root.add(new SharpImage(this, x, COUNT_Y, row, new Map(), this.root.scaleX).setName('questRow'));
     this.takeTop(x, row.width);
-    if (this.ended && this.ended.xp > 0) {
-      const paid = [displayText(t('sight.xp', { xp: this.ended.xp })), ...this.ended.rose];
+    const { ended, tally } = this;
+    if (ended && (ended.xp > 0 || tally)) {
+      const came = tally ? [displayText(shareMark(tally.right, tally.of, this.counts())), ...(ended.xp > 0 ? ['  '] : [])] : [];
+      const paid = [...came, ...(ended.xp > 0 ? [displayText(t('sight.xp', { xp: ended.xp }))] : []), ...ended.rose];
       this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
     }
   }

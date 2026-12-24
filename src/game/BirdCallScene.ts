@@ -79,13 +79,18 @@ export class BirdCallScene extends TuneRoundsScene<CallStepId, (typeof STEPS)[nu
 
   /** As many notes found at the first key as a page read at sight needs right. */
   protected counts(): boolean {
-    const { length } = this.round.missing;
-    return length - this.missed.size >= pageNeeds(length);
+    const { of, right } = this.tally;
+    return right >= pageNeeds(of);
   }
 
   /** No tick stands at the end of a call that does not count. */
   protected override get allCame(): boolean {
     return this.counts();
+  }
+
+  protected override get tally(): { of: number; right: number } {
+    const { length } = this.round.missing;
+    return { of: length, right: length - this.missed.size };
   }
 
   protected chartOf(): Chart {

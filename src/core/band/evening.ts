@@ -53,11 +53,13 @@ export function heldTogether(rounds: readonly TogetherRound[]): boolean {
   return rounds.length >= EVENING_RULES.rounds && right >= of * EVENING_RULES.share;
 }
 
-/** The notes that came in time over all rounds, for the player to read; a tick where they held the tune together, else how many would have. */
+/** `right` notes of `of`, for the player to read: with a tick where that was enough, else how many would have been. */
+export const shareMark = (right: number, of: number, enough: boolean): string => (enough ? `${MARK.right} ${countMark(right, of)}` : `${countMark(right, of)} ${MARK.atLeast}${pageNeeds(of)}`);
+
+/** The notes that came in time over all rounds, told so (`shareMark`). */
 export function togetherMark(rounds: readonly TogetherRound[]): string {
   const sum = (of: keyof TogetherRound): number => rounds.reduce((all, r) => all + r[of], 0);
-  const of = sum('of'), count = countMark(sum('right'), of), lap = `${MARK.lap}${EVENING_RULES.rounds}`;
-  return heldTogether(rounds) ? `${lap} ${MARK.right} ${count}` : `${lap} ${count} ${MARK.atLeast}${pageNeeds(of)}`;
+  return `${MARK.lap}${EVENING_RULES.rounds} ${shareMark(sum('right'), sum('of'), heldTogether(rounds))}`;
 }
 
 /** How many of a page's notes must be right on time for it to count for the musician who laid it before the student: as many as hold the band together. */
