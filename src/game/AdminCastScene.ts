@@ -9,7 +9,7 @@ import { CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
 import { guardAdmin, guardPowerUser } from './adminGuard';
 import { CastPage, castMembers, FORM_RULES, type CastMember, type PieceBox } from './CastPage';
 import { contextOf } from './context';
-import { shippedDials } from './humming';
+import { auditionAlike, shippedDials } from './humming';
 import { pieceNames } from './pieceNames';
 import { startScene } from './scenes';
 import { withDial, withNature, withPiece, type CastLine, type CastKind } from './teacher/castForm';
@@ -65,6 +65,8 @@ export class AdminCastScene extends CastPage<CastDefaults> {
   private track = { x: 0, w: 1 };
   /** What is heard now: the dials as they stand, or as saved; null when nothing is. */
   private sounding: 'now' | 'saved' | null = null;
+  /** The last turn of a dial changed nothing in the phrases heard: the page says so, or the turn would look broken. */
+  private alike = false;
   /** The knob held and where it is dragged to: heard and kept in the draft when let go. */
   private held: { dial: Dial; value: number } | null = null;
   /** The table chooses: the form is headed by the chosen one's name, Back returns to the table. */
@@ -82,6 +84,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     this.turning = false;
     this.sounding = null;
     this.held = null;
+    this.alike = false;
     this.table = true;
     this.powerUser = data?.from === 'teacherHome' ? { room: data.room === true } : null;
   }
@@ -124,7 +127,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
   }
 
   protected override back(): void {
-    if (this.turning) { this.turning = false; this.hush(); this.redraw(); return; }
+    if (this.turning) { this.turning = false; this.held = null; this.hush(); this.redraw(); return; }
     if (this.picking === null && !this.timing && !this.table) { this.table = true; this.redraw(); return; }
     super.back();
   }
@@ -237,7 +240,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
   protected override natureWord = (draft: CastDefaults, member: CastMember): string =>
     t(draft.cast.characters?.[member.id]?.nature ? 'admin.cast.natureTurned' : 'admin.cast.natureOwn');
 
-  protected override openNature = (): void => { this.turning = true; this.redraw(); };
+  protected override openNature = (): void => { this.turning = true; this.alike = false; this.redraw(); };
 
   /** The dials the chosen one plays by in `cast`. */
   private dialsIn(cast: CastDefaults, own: Dials): Dials {
@@ -250,6 +253,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     const from = which === 'now' ? this.draft : this.saved;
     if (!own || !from) return;
     this.sounding = which;
+    this.alike = false;
     void contextOf(this).audio.audition.play(this.chosen, this.dialsIn(from, own), () => {
       this.sounding = null;
       // a knob held is never redrawn under the hand
@@ -269,11 +273,14 @@ export class AdminCastScene extends CastPage<CastDefaults> {
 
   /** A dial set: shown, and heard at once (d286: before it is saved). */
   private turn(dial: Dial, value: number, own: Dials): void {
-    if (!this.draft || this.dialsIn(this.draft, own)[dial] === value) { this.redraw(); return; }
+    if (!this.draft) return;
+    const before = this.dialsIn(this.draft, own);
+    if (before[dial] === value) { this.redraw(); return; }
     this.draft = withDial(this.draft, this.chosen, dial, value, own);
     this.status = '';
     this.leaving = false;
     this.hear('now');
+    this.alike = auditionAlike(this.chosen, before, this.dialsIn(this.draft, own));
     this.redraw();
   }
 
@@ -348,7 +355,7 @@ export class AdminCastScene extends CastPage<CastDefaults> {
     const keptNature = this.saved?.cast.characters?.[this.chosen]?.nature;
     box(2, t('admin.cast.dialsUndo'), () => setAll(keptNature), same);
     box(3, t('admin.cast.ownWay'), () => setAll(), draft.cast.characters?.[this.chosen]?.nature === undefined);
-    this.scaled(book.left.x, y + REGISTER.row + 4, t('admin.cast.dialsHint'), C.umberDark, TABLE.scale);
+    this.scaled(book.left.x, y + REGISTER.row + 4, t(this.alike ? 'admin.cast.dialsAlike' : 'admin.cast.dialsHint'), C.umberDark, TABLE.scale);
     this.foot(book);
   }
 

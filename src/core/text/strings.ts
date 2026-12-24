@@ -407,6 +407,7 @@ export const strings = {
   'admin.cast.ownWay': 'Usual',
   'admin.cast.hearNow': 'Now',
   'admin.cast.hearSaved': 'As saved',
+  'admin.cast.dialsAlike': '= The same notes here: turn it further to hear a difference.',
   'admin.cast.dialsHint': 'Each change plays at once. Save keeps it. The small mark: how it usually plays.',
   'admin.device': 'This device',
   'admin.devPages': 'Dev pages',

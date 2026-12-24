@@ -12,10 +12,10 @@ import type { Wind } from '../sky/wind';
 import type { Rng, Tune } from './music';
 
 /** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
-export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], harp: [56, 60, 64, 68, 72, 76, 80], guitar: [48, 51, 54, 57, 60, 63, 66, 69, 72] } as const;
+export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], harp: [56, 60, 64, 68, 72, 76, 80], nylon: [45, 48, 50, 53, 55, 57, 59, 61, 63, 65, 67, 69, 71, 73, 75] } as const;
 export type VoiceInstrument = keyof typeof VOICE_SAMPLES;
 /** Where a recorded note is, under `public/audio/`. */
-export const voiceFile = (instrument: VoiceInstrument, midi: number): string => `${instrument}/${midi}${instrument === 'guitar' ? '-1' : ''}.mp3`;
+export const voiceFile = (instrument: VoiceInstrument, midi: number): string => `${instrument}/${midi}.mp3`;
 
 const figureNoteSchema = z.object({
   /** Seconds from the figure's start, and how long it is held. */
@@ -35,7 +35,7 @@ const voiceSchema = z.object({
   character: z.string().min(1),
   /** The voice (`content/voices/`) out of whose tunes it makes its figures (ft_1_82); the ones written here are for where it cannot. */
   tunes: z.string().min(1).optional(),
-  instrument: z.enum(['harmonica', 'harp', 'guitar']),
+  instrument: z.enum(['harmonica', 'harp', 'nylon']),
   /** The key its figures start near. */
   home: z.int().min(48).max(84),
   /** Whether its figures start on the chord's root, so that they can come home to it, or on any plain note of the chord. */

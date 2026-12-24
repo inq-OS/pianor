@@ -1025,7 +1025,15 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // Usual puts every dial at the character's own, Undo back as saved
     await press('Usual');
     await expect.poll(nature).toEqual({ draft: null, heard: 'now' });
+    // a step that changes no note in the phrases heard is said to, and the next change takes the word away
+    let alike = false;
+    for (let i = 0; i < 8 && !alike; i++) {
+      await press('+', 8);
+      alike = (await texts()).some((said) => said.startsWith('= The same notes'));
+    }
+    expect(alike).toBe(true);
     await press('Undo');
+    expect((await texts()).some((said) => said.startsWith('= The same notes'))).toBe(false);
     await expect.poll(nature).toEqual({ draft: { pace, wander: 1 }, heard: 'now' });
     await press('Usual');
     await expect.poll(nature).toEqual({ draft: null, heard: 'now' });

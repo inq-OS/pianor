@@ -391,6 +391,7 @@ export const stringsEt: Record<StringKey, string> = {
   'admin.cast.ownWay': 'Tavaline',
   'admin.cast.hearNow': 'Praegu',
   'admin.cast.hearSaved': 'Salvestatud',
+  'admin.cast.dialsAlike': '= Siin samad noodid: vahe kuulmiseks keera edasi.',
   'admin.cast.dialsHint': 'Iga muudatus kõlab kohe. Salvesta jätab selle alles. Kriips: nagu ta tavaliselt mängib.',
   'admin.device': 'See seade',
   'admin.devPages': 'Arendus',

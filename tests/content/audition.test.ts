@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import tunesJson from '../../content/music/tunes.json';
 import { SCENE_VOICES, shippedDials, shippedHum } from '../../src/game/humming';
 import { DIALS } from '../../src/core/character/nature';
-import { planAudition, AUDITION } from '../../src/core/sound/audition';
+import { planAudition, soundsAlike, AUDITION } from '../../src/core/sound/audition';
 import { tunesFileSchema } from '../../src/core/sound/music';
 
 const tune = tunesFileSchema.parse(tunesJson).tunes.find((t) => t.id === AUDITION.tune)!;
@@ -27,6 +27,18 @@ describe('hearing a character by the dials being turned (ft_1_82)', () => {
       const at = (value: number) => planAudition(tune, voice, { ...shippedDials(character)!, [dial]: value }, shippedHum()).turns;
       expect(at(0), `${character} ${dial}`).not.toEqual(at(1));
     }
+  });
+
+  it('ft_1_82.AC13 most steps of a dial change what is heard, and a step that does not is known', () => {
+    const hum = shippedHum();
+    const steps = hummers.flatMap((voice) => DIALS.flatMap((dial) => Array.from({ length: 10 }, (_, i) => {
+      const at = (tenths: number) => ({ ...shippedDials(voice.character)!, [dial]: tenths / 10 });
+      return soundsAlike(tune, voice, at(i), at(i + 1), hum);
+    })));
+    expect(steps.filter((alike) => !alike).length / steps.length).toBeGreaterThan(0.6);
+    const own = shippedDials(hummers[0]!.character)!;
+    expect(soundsAlike(tune, hummers[0]!, own, { ...own }, hum)).toBe(true);
+    expect(soundsAlike(tune, hummers[0]!, own, { ...own, firm: 1 }, hum)).toBe(false);
   });
 
   it('ft_1_82.AC13 it is heard by the dials given, whatever is saved for it', () => {

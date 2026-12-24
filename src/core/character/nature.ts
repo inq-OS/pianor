@@ -15,7 +15,7 @@ export type Nature = { readonly [K in Dial]?: number };
 const dial = z.number().min(0).max(1).exactOptional();
 export const natureSchema = z.object({ pace: dial, talk: dial, firm: dial, high: dial, wander: dial });
 
-/** The places a dial can stand on, and how far one press of a step moves it: less is not heard. `AX-3 provisional:` both. */
+/** The places a dial can stand on, and how far one press of a step moves it. `AX-3 provisional:` both. */
 export const DIAL_GRID = 0.05;
 export const DIAL_STEP = 0.1;
 

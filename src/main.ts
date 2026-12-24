@@ -240,11 +240,11 @@ async function startGame(): Promise<void> {
     ? { service: await createMemoryProfileService(), persistent: false }
     : await createProfileService(pieces, appConfig.flags.testPlayers, () => songs?.pieceIds() ?? new Set());
   profiles.setLateLightShare(adminSettings.lateLightShare);
-  // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   // how each character plays in the scenes' music, as the admin's dashboard set it (ft_1_50): read once here, then again as each scene opens
   const castDefaults = createCastDefaults(store);
   void castDefaults.read();
   natures.of = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
+  // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)

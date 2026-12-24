@@ -1,6 +1,9 @@
 /** What the characters hum with (ft_1_82), as the game ships it: every voice of `content/voices/` with its lines and its nature. */
+import tunesJson from '../../content/music/tunes.json';
 import voicesJson from '../../content/music/voices.json';
 import { dialsOf, type Dials, type Nature } from '../core/character/nature';
+import { AUDITION, soundsAlike } from '../core/sound/audition';
+import { tunesFileSchema } from '../core/sound/music';
 import { voicesFileSchema, type Hum } from '../core/sound/sceneVoices';
 import { humFrom, parseManner, parseSayings, type Repertoire } from '../core/voices';
 
@@ -25,4 +28,11 @@ export function shippedDials(character: string): Dials | undefined {
   const tunes = SCENE_VOICES.find((v) => v.character === character)?.tunes;
   const own = tunes === undefined ? undefined : repertoires.get(tunes)?.manner;
   return own && dialsOf(own, undefined);
+}
+
+/** Whether a character's audition (ft_1_82.AC13) is the same by two settings of its dials: the change is not heard there. */
+export function auditionAlike(character: string, a: Dials, b: Dials): boolean {
+  const voice = SCENE_VOICES.find((v) => v.character === character);
+  const tune = tunesFileSchema.parse(tunesJson).tunes.find((t) => t.id === AUDITION.tune);
+  return voice === undefined || tune === undefined || soundsAlike(tune, voice, a, b, shippedHum());
 }

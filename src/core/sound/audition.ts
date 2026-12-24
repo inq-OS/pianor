@@ -8,10 +8,11 @@ import type { Tune } from './music';
 import { phraseSeconds, planVoices, startVoices, type Hum, type SceneVoice, type VoiceTurn } from './sceneVoices';
 
 /**
- * `AX-3 provisional:` how many phrases are heard, over which tune and with what luck: of 222 tried, the one where every dial
- * turned from end to end is best heard to do what it says, for the characters there were; with many a dial changed nothing.
+ * `AX-3 provisional:` how many phrases are heard, over which tune and with what luck: of 67 tried, one where every dial turned
+ * from end to end does what it says and most steps of a dial change a note, for the characters there were. A step that
+ * changes none (`soundsAlike`) is said on the page: a phrase of a tune takes a dial's next value only here and there.
  */
-export const AUDITION = { phrases: 3, tune: 'warm-meadow', seed: 50 } as const;
+export const AUDITION = { phrases: 3, tune: 'easy-afternoon', seed: 21 } as const;
 
 export interface AuditionPlan {
   /** The tune for the piano, begun at the chord the first phrase is played over. */
@@ -32,4 +33,10 @@ export function planAudition(tune: Tune, voice: SceneVoice, dials: Dials, hum: H
     planVoices(tune, i + 1, i * chordSeconds, [voice.character], [voice], state, mulberry32(AUDITION.seed + i * 100), { hum, dials }).turn);
   const [first, ...rest] = tune.chords;
   return { tune: { ...tune, chords: [...rest, first!] }, turns: turns.filter((turn) => turn !== null), chordSeconds, seconds: AUDITION.phrases * chordSeconds };
+}
+
+/** Whether nothing at all is heard to change between two settings of the dials. */
+export function soundsAlike(tune: Tune, voice: SceneVoice, a: Dials, b: Dials, hum: Hum): boolean {
+  const heard = (dials: Dials) => JSON.stringify(planAudition(tune, voice, dials, hum).turns);
+  return heard(a) === heard(b);
 }
