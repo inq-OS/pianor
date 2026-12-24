@@ -235,9 +235,7 @@ export class RhythmScene extends PixelScene {
     const { profiles } = contextOf(this), before = profiles.progress, { level, piece, hands } = round.ask, item = rhythmItem(round.ask);
     const xp = this.pay(item, round.payAnswer(this.again));
     void profiles.keepAnswers([{ item, firstTry: round.counted }], false);
-    void profiles.saveRhythm(afterRhythmRound(this.progress, {
-      step: roundStep(round.ask), own: !piece && this.picked === null && !this.again ? level : null, clean: round.clean, both: !piece && hands === 'both' && round.counted,
-    }));
+    void profiles.saveRhythm(afterRhythmRound(this.progress, { level, piece, clean: round.clean, counted: round.counted, own: this.picked === null && !this.again, hands }));
     this.ended = { xp, rose: this.risen(before) ?? [] };
     void profiles.logRound({ ...round.logged(), ms: Math.round(performance.now() - this.startedMs), xp });
     // the next round's level goes by these answers too

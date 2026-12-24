@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { chartFromAbc, chartWith } from '../../../tests/helpers/charts';
 import { askOf, RHYTHM_BARS } from '../../../tests/helpers/rhythm';
 import { chartSchema } from '../chart';
-import { hasRhythms, pieceHands, rhythmItem, RhythmRound, roundStep, type RhythmAsk, type RhythmQuestion } from './index';
+import { afterRhythmRound, hasRhythms, pieceHands, rhythmItem, RhythmRound, roundStep, START_RHYTHM, type RhythmAsk, type RhythmQuestion } from './index';
 
 const TWO = chartFromAbc('V:RH\nC2 D E | F/2G/2 A z G | E3 D | [CE]2 [CE]2 |\nV:LH\nC,4 | C,2 C,2 | z2 C,2 | C,4 |');
 const round = (chart: typeof TWO, over: Partial<RhythmAsk> = {}) => new RhythmRound(RHYTHM_BARS, askOf(1, { piece: chart, bars: 1, ...over }));
@@ -76,6 +76,9 @@ describe('the rhythm of the piece in hand (ft_1_78 rule 14)', () => {
   it('ft_1_78.AC13 it is paid and kept by the piece, and tells the student\'s level nothing', () => {
     const made = round(TWO, { hands: 'both' }), { ask } = made;
     expect([roundStep(ask), rhythmItem(ask)]).toEqual(['piece:test', 'rhythm:piece:test:both']);
+    // asked for both, a piece of one hand is that hand's exercise
+    expect(rhythmItem({ level: 1, hands: 'both', piece: chartFromAbc('C2 D E | E3 D |') })).toBe('rhythm:piece:test');
+    for (const hands of ['RH', 'both'] as const) expect(afterRhythmRound({ ...START_RHYTHM, level: 9 }, { ...ask, hands, clean: true, counted: true, own: true })).toEqual({ ...START_RHYTHM, level: 9, rounds: 1, clean: { 'piece:test': 1 } });
     while (!made.over) { made.keep(); made.next(60); }
     expect(made.takeAnswers()).toEqual([]);
     expect(made.logged()).toMatchObject({ kind: 'rhythm', step: 'piece:test', piece: 'test' });

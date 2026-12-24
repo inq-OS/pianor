@@ -72,16 +72,28 @@ export function handsWays({ both = 0 }: Pick<RhythmProgress, 'both'>): readonly 
   return [HANDS_WAYS[Math.max(0, at - 1)]!, HANDS_WAYS[at]!];
 }
 
-/** A round played to its end: what it was about (`roundStep`), its level where the answers asked for it, no bar of it missed, and whether it was a counted one of both hands. */
-export interface RoundPlayed {
-  readonly step: string;
-  readonly own: number | null;
-  readonly clean: boolean;
-  readonly both: boolean;
+/** What a round is about: its level, or a piece. */
+export interface RoundAbout {
+  readonly level: number;
+  readonly piece?: { readonly id: string } | undefined;
 }
 
-/** The progress after a round. */
-export const afterRhythmRound = (progress: RhythmProgress, { step, own, clean, both }: RoundPlayed): RhythmProgress => ({
-  ...progress, ...(own === null ? {} : { level: own }), ...(both ? { both: (progress.both ?? 0) + 1 } : {}), rounds: progress.rounds + 1,
-  clean: clean ? { ...progress.clean, [step]: (progress.clean[step] ?? 0) + 1 } : progress.clean,
-});
+/** What a round is about, by name, as it is logged, paid and kept. */
+export const roundStep = ({ level, piece }: RoundAbout): string => (piece ? `piece:${piece.id}` : String(level));
+
+/** A round played to its end: what it was about, no bar of it missed, whether it counted, whether its level was the one the answers asked for, and its hands. */
+export interface RoundPlayed extends RoundAbout {
+  readonly clean: boolean;
+  readonly counted: boolean;
+  readonly own: boolean;
+  readonly hands: RhythmHands;
+}
+
+/** The progress after a round: one of both hands asks a level below the student's own, and one of a piece none, so neither moves it. */
+export const afterRhythmRound = (progress: RhythmProgress, { clean, counted, own, hands, ...about }: RoundPlayed): RhythmProgress => {
+  const both = hands === 'both', made = about.piece === undefined, step = roundStep(about);
+  return {
+    ...progress, ...(own && made && !both ? { level: about.level } : {}), ...(both && made && counted ? { both: (progress.both ?? 0) + 1 } : {}), rounds: progress.rounds + 1,
+    clean: clean ? { ...progress.clean, [step]: (progress.clean[step] ?? 0) + 1 } : progress.clean,
+  };
+};

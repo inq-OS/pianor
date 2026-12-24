@@ -11,9 +11,9 @@ import type { ItemAnswer } from '../trainer/noteBook';
 import { barsIn, levelBefore, type RhythmBar } from './bars.ts';
 import { askBoth, partnerOf, runOf, type BarRun } from './hands.ts';
 import type { RhythmMeter } from './meters.ts';
-import { pieceQuestions } from './piece.ts';
+import { pieceHands, pieceQuestions } from './piece.ts';
 import { drawnMeter, lengthsOf, phraseOf } from './phrase.ts';
-import { handsWays, RHYTHM_TRAINER, type HandsWay, type RhythmBars, type RhythmHands } from './progress.ts';
+import { handsWays, RHYTHM_TRAINER, roundStep, type HandsWay, type RhythmBars, type RhythmHands } from './progress.ts';
 import { askBar, atTempo, RHYTHM_STEPS, type BarHand, type RhythmQuestion } from './question.ts';
 
 /** Bars of each step in a round. */
@@ -204,7 +204,5 @@ export class RhythmRound {
   }
 }
 
-/** What a round is about, by name: its level, or a piece. */
-export const roundStep = ({ level, piece }: Pick<RhythmAsk, 'level' | 'piece'>): string => (piece ? `piece:${piece.id}` : String(level));
-/** What a round is paid and recorded by; both hands at once are an exercise of their own. */
-export const rhythmItem = (ask: Pick<RhythmAsk, 'level' | 'hands' | 'piece'>): string => `rhythm:${roundStep(ask)}${ask.hands === 'both' ? ':both' : ''}`;
+/** What a round is paid and recorded by; both hands at once are an exercise of their own, where a piece has both. */
+export const rhythmItem = (ask: Pick<RhythmAsk, 'level' | 'hands' | 'piece'>): string => `rhythm:${roundStep(ask)}${(ask.piece ? pieceHands(ask.piece, ask.hands) : ask.hands) === 'both' ? ':both' : ''}`;
