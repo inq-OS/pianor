@@ -751,6 +751,13 @@ export class PracticeScene extends PixelScene {
   /** The pass left for the settings, to be picked up in `create` (`PracticeData.resume`); null on any other start. */
   private resume: PracticeData['resume'] | null = null;
 
+  /** The whole piece this start is about: the chart it brings, or the piece it names. */
+  private chartToPlay({ chart, chartId = '' }: PracticeData): Chart {
+    const found = chart ?? this.pieceToPlay(chartId)?.chart;
+    if (!found) throw new Error(`Unknown piece: ${chartId}`);
+    return found;
+  }
+
   init(start: PracticeData): void {
     let data = start;
     this.startData = data;
@@ -765,13 +772,7 @@ export class PracticeScene extends PixelScene {
     this.preview = data.preview === true;
     this.returnTo = data.returnTo ?? 'preview';
     this.readLesson(data);
-    if (data.chart) {
-      this.fullChart = data.chart;
-    } else {
-      const piece = this.pieceToPlay(data.chartId ?? '');
-      if (!piece) throw new Error(`Unknown piece: ${data.chartId}`);
-      this.fullChart = piece.chart;
-    }
+    this.fullChart = this.chartToPlay(data);
     this.takeLearning(data);
     data = this.takeTurns(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
@@ -818,7 +819,6 @@ export class PracticeScene extends PixelScene {
     const looping = !data.section && (data.lap ?? 0) > 0;
     // after a pass Kiur says its numbers (the stats the old score screen showed per play)
     this.readStartMarks(data, looping);
-    this.resetStart = data.reset === true && !data.wrap;
     this.waitForStart = data.waitForStart === true;
     this.initialMissedBars = data.missedBars ?? 0;
     // while it plays the piece Kiur says nothing: the staff and the sound are the message (the clean-screen rule); a lap
@@ -853,8 +853,9 @@ export class PracticeScene extends PixelScene {
     delete this.startData.listen;
   }
 
-  private takeWrap({ wrap, bandPlaying = null }: PracticeData): void {
+  private takeWrap({ wrap, reset, bandPlaying = null }: PracticeData): void {
     this.wrap = wrap ?? null;
+    this.resetStart = reset === true && !wrap;
     this.wrapKeys = [];
     // the band goes on, and gets this lap's notes once the clock runs
     this.band = bandPlaying;
