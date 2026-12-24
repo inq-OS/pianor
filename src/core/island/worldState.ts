@@ -36,6 +36,8 @@ export interface BandState {
   readonly musicians: Readonly<Record<CharacterId, { readonly rounds?: number; readonly provenOn?: DayString; readonly joinedOn?: DayString; readonly job?: Job }>>;
   /** The evening each musician asked the student to (ft_1_83, "Events"): the day agreed, and the day it was played. */
   readonly evenings?: Readonly<Record<CharacterId, { readonly on: DayString; readonly playedOn?: DayString }>>;
+  /** Who does which job when the band plays in the student's room (`band/seats.ts`), `student` for the student; absent: never chosen. */
+  readonly seats?: Readonly<Partial<Record<Job, string>>>;
 }
 export interface PairDays {
   readonly heardOn: DayString;
