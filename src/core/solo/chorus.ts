@@ -129,6 +129,12 @@ interface Bar {
 
 const inChord = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].rests.slice(0, 4).includes(pitchClass(midi - c.root));
 
+/** Whether a note is of the scale of the chord it sounds over: the next bar's where it is held into that. */
+const scaleHas = (chords: readonly SoloChord[], n: SoloNote) => {
+  const chord = chordAt(chords, (n.tick % BAR) + n.dur > BAR ? n.tick + n.dur - 1 : n.tick);
+  return COLOUR_SCALES[chord.colour].scale.includes(pitchClass(n.midi - chord.root));
+};
+
 class Composer {
   private readonly keyNotes: readonly number[];
   private readonly home: number;
@@ -226,6 +232,10 @@ class Composer {
     // a leap past a sixth only after a breath, and none past an octave
     const parted = (i: number) => notes[i]!.tick - notes[i - 1]!.tick - notes[i - 1]!.dur >= EIGHTH || notes[i - 1]!.dur >= PPQ;
     if (midis.some((m, i) => i > 0 && Math.abs(m - midis[i - 1]!) > (parted(i) ? 12 : 9))) return Infinity;
+    // a question never ends at home, and a note from outside its chord leans into a neighbour
+    const asks = bars[bars.length / 2 - 1]!.notes.at(-1)!;
+    if (pitchClass(asks.midi - this.home) === 0) return Infinity;
+    if (notes.some((n, i) => !scaleHas(this.r.chords, n) && ![midis[i - 1], midis[i + 1]].some((m) => m !== undefined && Math.abs(m - n.midi) === 1))) return Infinity;
     let cost = 0;
     bars.forEach((b, i) => {
       const before = bars[i - 1];

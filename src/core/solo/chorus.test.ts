@@ -6,13 +6,14 @@ import { pitchClass } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import { Random } from '../random.ts';
 import { STYLES } from '../templates';
-import { COLOUR_SCALES } from './cells.ts';
+import { COLOUR_SCALES, loadCells } from './cells.ts';
 import { BAR, chordsOf, loadForms, makeChorus } from './chorus.ts';
-import { chordAt } from './solo.ts';
+import { spells } from './riffTrade.ts';
+import { chordAt, rhythmOf } from './solo.ts';
 
 const HALF_BAR = 2 * PPQ;
 const range = { low: 57, high: 81 };
-const tunes = styleBook.forms.flatMap((form) => [0, -1, 1].flatMap((fifths) => ['a', 'b'].map((seed) => {
+const tunes = styleBook.forms.flatMap((form) => [0, -1, 1].flatMap((fifths) => ['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => {
   const key: BackingKey = { fifths, mode: form.mode };
   const chords = chordsOf(form, key);
   const notes = makeChorus({ style: form.style, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: true }, Random.derive(seed, form.style, fifths, chords.length));
@@ -40,8 +41,7 @@ describe('a tune in a style', () => {
       expect(answers.dur).toBeGreaterThanOrEqual(HALF_BAR);
       const homes = form.style === 'manouche' ? [0, 3, 4, 7, 9] : [0, 2, 3, 4, 7, 11];
       expect(homes).toContain(pitchClass(answers.midi - home));
-      // where the question closes on a long note it is not the home note
-      if (asks.dur >= HALF_BAR && asks.tick >= half - BAR) expect(pitchClass(asks.midi - home)).not.toBe(0);
+      expect(pitchClass(asks.midi - home)).not.toBe(0);
     }
   });
 
@@ -52,6 +52,45 @@ describe('a tune in a style', () => {
         expect(COLOUR_SCALES[chord.colour].scale, `${n.midi} over ${chord.root} ${chord.colour}`).toContain(pitchClass(n.midi - chord.root));
       }
     }
+  });
+
+  it('ft_1_58.AC15 leans every note from outside its chord into a neighbour a half step away', () => {
+    for (const { notes, chords } of tunes) {
+      notes!.forEach((n, i) => {
+        const chord = chordAt(chords, (n.tick % BAR) + n.dur > BAR ? n.tick + n.dur - 1 : n.tick);
+        const near = [notes![i - 1], notes![i + 1]].some((k) => k && Math.abs(k.midi - n.midi) === 1);
+        expect(COLOUR_SCALES[chord.colour].scale.includes(pitchClass(n.midi - chord.root)) || near).toBe(true);
+      });
+    }
+  });
+
+  it('ft_1_58.AC15 holds in every bar a note its chord can rest on, on a beat or as its longest', () => {
+    const bad: string[] = [];
+    for (const { notes, chords } of tunes) {
+      for (const chord of chords) {
+        const bar = notes!.filter((n) => n.tick >= chord.tick && n.tick < chord.tick + BAR), longest = Math.max(...bar.map((n) => n.dur));
+        if (bar.length < 3) continue;
+        const own = COLOUR_SCALES[chord.colour].rests;
+        if (!bar.some((n) => own.includes(pitchClass(n.midi - chord.root)) && (n.tick % PPQ === 0 || n.dur === longest))) bad.push(`${chord.colour}: ${bar.map((n) => `${pitchClass(n.midi - chord.root)}:${n.dur / 240}`).join(' ')}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('ft_1_58.AC15 says a riff again only where it still spells the chord', () => {
+    let again = 0;
+    for (const { notes, chords, key, home } of tunes) {
+      const bars = chords.map((c) => notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + BAR));
+      const inKey = (key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + home));
+      // a riff ends on a longer note, a line on an eighth, and a close has no more than three notes
+      if (bars[0]!.length < 4 || bars[0]!.length > 7 || bars[0]!.at(-1)!.dur < PPQ) continue;
+      for (const bar of bars.slice(1)) {
+        if (bar.length !== bars[0]!.length || rhythmOf(bar) !== rhythmOf(bars[0]!)) continue;
+        again++;
+        expect(spells(bar, chords, inKey), bar.map((n) => n.midi).join(' ')).toBe(true);
+      }
+    }
+    expect(again).toBeGreaterThan(50);
   });
 
   it('ft_1_58.AC15 leaps past a sixth only after a breath, and never past an octave', () => {
@@ -79,6 +118,22 @@ describe('a tune in a style', () => {
       const even = makeChorus({ style: form.style, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: false }, Random.derive('t', form.style));
       expect(even === null || !over(even)).toBe(true);
     }
+  });
+});
+
+describe('a tune of few cells', () => {
+  const key: BackingKey = { fifths: 0, mode: 'minor' };
+  const chordsIn = (row: string) => chordsOf(loadForms({ schemaVersion: 1, forms: [{ style: 'manouche', mode: 'minor', chords: row }] })[0]!, key);
+  const made = (row: string, cells: Parameters<typeof loadCells>[0]) => Array.from({ length: 40 }, (_, s) => makeChorus({ style: 'manouche', key, chords: chordsIn(row), cells: loadCells({ schemaVersion: 1, cells }), range, reads: () => true, ties: true }, Random.derive(`few-${s}`)));
+
+  it('ft_1_58.AC15 takes no close early where that leaves a note from outside its chord hanging', () => {
+    // the line ends Bb B, and the close is C: without its B the Bb has nowhere to go
+    const tunes = made('i6 V7 | V7 i6', [
+      { over: 'm6', role: 'line', notes: '0 2 3 5 7 5 3 2' },
+      { over: 'dark', role: 'line', notes: '8 7 5 7 5 4 6 7' }, { over: 'dark', role: 'close', notes: '7:4' }, { over: 'm6', role: 'close', notes: '3:4' },
+    ]).filter((n) => n !== null);
+    const hangs = tunes.filter((notes) => notes.some((n, i) => pitchClass(n.midi) === 10 && ![notes[i - 1], notes[i + 1]].some((k) => k && Math.abs(k.midi - n.midi) === 1)));
+    expect([tunes.length > 20, hangs]).toEqual([true, []]);
   });
 });
 

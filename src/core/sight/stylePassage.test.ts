@@ -51,6 +51,14 @@ describe.each(STYLES)('ft_1_58.AC14 a %s passage', (style) => {
     for (const { chart, abc } of made) for (const { spelling: s } of chart.notes) expect([Math.abs(s.alter) <= 1, /^(E1|B1|C-1|F-1)$/.test(s.step + s.alter)], abc).toEqual([true, false]);
   });
 
+  it('is written in C, F or G major or their minors', () => {
+    expect(new Set(made.map((m) => m.chart.keyMap[0]!.fifths))).toEqual(new Set([0, -1, 1]));
+  });
+
+  it('plays with both hands at every level it is written for', () => {
+    for (const level of [5, 6, 7]) expect(made.some((m) => m.level === level && m.both), `level ${level}`).toBe(true);
+  });
+
   it('has a left hand of the chords\' own notes, under the tune, that ends on the home chord\'s bass', () => {
     expect(made.some((m) => m.both) && made.some((m) => !m.both)).toBe(true);
     for (const { under, tune, chords, abc } of made.filter((m) => m.both)) {
@@ -65,6 +73,11 @@ describe.each(STYLES)('ft_1_58.AC14 a %s passage', (style) => {
   });
 });
 
+it('ft_1_58.AC14 plays la pompe under some manouche tunes: a bass note and a chord by turns', () => {
+  const pumps = Array.from({ length: 24 }, (_, s) => make('manouche', `p${s}`, 7, 8)).filter((p) => p.ok && p.chart.notes.some((n) => n.tick === PPQ && p.chart.notes.filter((k) => k.tick === PPQ && k.dur === PPQ && k.midi < 60).length === 2));
+  expect(pumps.length).toBeGreaterThan(2);
+});
+
 describe('how a tune over chords is written', () => {
   const [form] = loadForms({ schemaVersion: 1, forms: [{ style: 'manouche', mode: 'minor', chords: 'i6 V7 | V7 i6' }] });
   const key = { fifths: 0, mode: 'minor' } as const;
@@ -77,6 +90,25 @@ describe('how a tune over chords is written', () => {
   it('ft_1_58.AC1 writes a note that leans up as the letter below, one that falls as the letter above', () => {
     expect(write(0, 63, 64)).toBe('D#4 E4');
     expect(write(0, 70, 69)).toBe('Bb4 A4');
+  });
+  const inKey = (chords: string, fifths: number, mode: 'major' | 'minor', ...notes: (readonly [tick: number, dur: number, midi: number])[]) => {
+    const [row] = loadForms({ schemaVersion: 1, forms: [{ style: 'cool', mode, chords }] }), at = { fifths, mode };
+    return spellTune(notes.map(([tick, dur, midi]) => ({ tick, dur, midi })), chordsOf(row!, at), at).map((s) => s.step + (s.alter > 0 ? '#' : s.alter < 0 ? 'b' : '')).join(' ');
+  };
+  const E = PPQ / 2;
+  it('ft_1_58.AC14 writes a chord\'s note on its letter also where the signature would have another: the third of D seven F# in F major', () => {
+    expect(inKey('VI7 ii7 | V7 I6', -1, 'major', [0, E, 66], [E, E, 69])).toBe('F# A');
+  });
+  it('ft_1_58.AC14 writes a falling half step flat in a sharp key and a rising one sharp in a flat key', () => {
+    expect(inKey('I6 V7 | V7 I6', 1, 'major', [0, E, 75], [E, E, 74])).toBe('Eb D');
+    expect(inKey('I6 V7 | V7 I6', -1, 'major', [0, E, 68], [E, E, 69])).toBe('G# A');
+  });
+  it('ft_1_58.AC14 writes a note taken early as the chord it is held into', () => {
+    // over F six it would lean on nothing; in D seven it is the third
+    expect(inKey('I6 VI7 | V7 I6', -1, 'major', [7 * E, 5 * E, 66])).toBe('F#');
+  });
+  it('ft_1_58.AC14 keeps the name of a key struck again', () => {
+    expect(inKey('V7 i6 | V7 i6', 1, 'minor', [0, PPQ, 63], [8 * E, E, 63], [9 * E, E, 62])).toBe('D# D# D');
   });
   it('gives the octave of the letter, also where a sign crosses the C', () => {
     const spelled = spellTune([{ tick: 0, dur: PPQ, midi: 59 }, { tick: PPQ, dur: PPQ, midi: 60 }], chordsOf(form!, key), key);

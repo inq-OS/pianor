@@ -32,9 +32,9 @@ const MODE_WEIGHT: Readonly<Record<StyleName, Readonly<Record<BackingKey['mode']
 const HANDS = [['RH', 3], ['both', 4], ['LH', 2]] as const;
 /** `AX-3 provisional:` where the tune lies on each staff, at most two ledger lines out; over a left hand it keeps clear of it. */
 const TUNE: Readonly<Record<'RH' | 'both' | 'LH', Span>> = { RH: { low: 57, high: 84 }, both: { low: 60, high: 84 }, LH: { low: 40, high: 64 } };
-/** The left hand's bass notes and its chords of two notes. */
-const BASS: Span = { low: 41, high: 53 };
-const SHELL: Span = { low: 48, high: 60 };
+/** The left hand's bass notes and its chords of two notes, an octave each: from here, or from the row's lowest key where that is higher. */
+const BASS_FROM = 41;
+const SHELL_FROM = 48;
 
 /**
  * What the left hand plays: the bass note held, the bass note and the fifth, two notes of the chord held, or la pompe, the
@@ -44,7 +44,7 @@ const TEXTURES = [
   { kind: 'held', from: 5, weight: { manouche: 1, cool: 2 } },
   { kind: 'fifth', from: 5, weight: { manouche: 3, cool: 1 } },
   { kind: 'shell', from: 6, weight: { manouche: 0, cool: 4 } },
-  { kind: 'pompe', from: 6, weight: { manouche: 6, cool: 0 } },
+  { kind: 'pompe', from: 7, weight: { manouche: 6, cool: 0 } },
 ] as const;
 type Texture = (typeof TEXTURES)[number]['kind'];
 
@@ -88,7 +88,11 @@ export function spellTune(notes: readonly SoloNote[], chords: readonly ChorusCho
     const written = spelledOver(chordAt(chords, over) as ChorusChord, midi, notes[i + 1]?.midi ?? null, out[0] ?? null, key);
     out.unshift({ ...written, octave: Math.round((midi - written.alter - STEP_SEMITONES[written.step]) / 12) - 1 });
   }
-  return out;
+  // a key struck again keeps its name
+  return out.reduce<Spelling[]>((all, s, i) => {
+    const again = i > 0 && notes[i]!.midi === notes[i - 1]!.midi && !COLOUR_SCALES[(chordAt(chords, notes[i]!.tick) as ChorusChord).colour].scale.includes(pitchClass(notes[i]!.midi - chordAt(chords, notes[i]!.tick).root));
+    return [...all, again ? all[i - 1]! : s];
+  }, []);
 }
 
 /** Notes struck together, or a rest where there are none. */
@@ -159,24 +163,22 @@ function handAbc(sounds: readonly Sound[], bars: number, fifths: number): string
   }).join(' | ');
 }
 
-/** The left hand under the tune: every bar's chord in one texture, each bass note and chord near the one before. */
-function leftHand(chords: readonly ChorusChord[], texture: Texture, key: BackingKey): Sound[] {
-  const near = (pc: number, span: Span, to: number) => Array.from({ length: span.high - span.low + 1 }, (_, i) => span.low + i).filter((m) => pitchClass(m) === pitchClass(pc)).reduce((a, b) => (Math.abs(b - to) < Math.abs(a - to) ? b : a));
-  let bass = 45, middle = 54;
+/** The left hand under the tune: every bar's chord in one texture, each note in its hand's one octave, so chords follow each other closely. */
+function leftHand(chords: readonly ChorusChord[], texture: Texture, key: BackingKey, lowest: number): Sound[] {
+  const place = (pc: number, from: number) => from + pitchClass(pc - from);
+  const bassFrom = Math.max(BASS_FROM, lowest), shellFrom = Math.max(SHELL_FROM, lowest);
   return chords.flatMap((chord, bar) => {
     const { tick, keyed } = chord;
     const spelled = (midi: number): Spelling => spellTune([{ tick, dur: 0, midi }], chords, key)[0]!;
-    bass = near(keyed.tones[0]!, BASS, bass);
+    const bass = place(keyed.tones[0]!, bassFrom);
     const root = spelled(bass);
     if (texture === 'held') return [{ tick, dur: BAR, notes: [root] }];
-    const fifth = spelled([bass + 12, bass, bass - 12].map((b) => b + pitchClass(keyed.tones[2]! - keyed.tones[0]!)).filter((m) => m <= BASS.high + 5).find((m) => m >= BASS.low - 1)!);
+    const fifth = spelled(place(keyed.tones[2]!, bassFrom));
     if (texture === 'fifth') return [{ tick, dur: BAR / 2, notes: [root] }, { tick: tick + BAR / 2, dur: BAR / 2, notes: [fifth] }];
     // the third and the seventh, or the sixth where the chord has that: the two notes that tell it from every other
-    const third = near(keyed.tones[1]!, SHELL, middle), top = near(keyed.tones[3] ?? keyed.tones[2]!, SHELL, middle);
-    middle = (third + top) / 2;
-    const shell = [third, top].sort((a, b) => a - b).map(spelled);
+    const shell = [place(keyed.tones[1]!, shellFrom), place(keyed.tones[3] ?? keyed.tones[2]!, shellFrom)].sort((a, b) => a - b).map(spelled);
     // the last chord rests on its own bass
-    if (texture === 'shell') return [{ tick, dur: BAR, notes: bar === chords.length - 1 ? [root, spelled(bass + pitchClass(keyed.tones[2]! - keyed.tones[0]!))] : shell }];
+    if (texture === 'shell') return [{ tick, dur: BAR, notes: bar === chords.length - 1 ? [root] : shell }];
     if (bar === chords.length - 1) return [{ tick, dur: PPQ, notes: [root] }, { tick: tick + PPQ, dur: PPQ, notes: shell }, { tick: tick + 2 * PPQ, dur: 2 * PPQ, notes: [root] }];
     return [root, shell, fifth, shell].map((n, i) => ({ tick: tick + i * PPQ, dur: PPQ, notes: Array.isArray(n) ? n : [n] }));
   });
@@ -211,7 +213,7 @@ export function stylePassage(r: StylePassageRequest, book: StyleBook, context: P
     }
     const tune = spellTune(notes, chords, key).map((s, k): Sound => ({ tick: notes[k]!.tick, dur: notes[k]!.dur, notes: [s] }));
     const textures = TEXTURES.filter((t) => r.row.level >= t.from && t.weight[r.style] > 0);
-    const under = hands === 'both' ? leftHand(chords, random.weighted(textures.map((t) => [t.kind, t.weight[r.style]] as const)), key) : null;
+    const under = hands === 'both' ? leftHand(chords, random.weighted(textures.map((t) => [t.kind, t.weight[r.style]] as const)), key, r.row.range.low) : null;
     const id = `${r.style}-${r.seed}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const head = `X:1\nT:${id}\nM:4/4\nL:1/16\nQ:1/4=${r.bpm}\nR:swing\nK:${abcKey(key.fifths, key.mode)}\n`;
     const voice = (hand: 'RH' | 'LH') => `V:${hand} clef=${hand === 'RH' ? 'treble' : 'bass'}\n`;
