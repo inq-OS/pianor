@@ -31,7 +31,12 @@ const THROAT = melt(0.3, bar([0.1, 11.4, 0.05], [0.12, 10.2, 0.1], 0.5, 0.62), b
 const SKIN = (tone: number): number => (tone > 0.8 ? 0.95 : tone > 0.6 ? 0.88 : tone > 0.45 ? 0.76 : tone > 0.3 ? 0.62 : 0.5);
 /** The face's own edge under the hair. */
 const bare = (l: number, u: number, f: number): boolean => f > 0 && (l / 0.72) ** 2 + ((u + 0.2) / 0.92) ** 2 < 1;
-export function headBelow(b: Block): { face: number; hair: number; throat: number } {
+/** One plane of her face: its middle in the picture, how much lighter it is than its slope alone makes it, and whether the tool's strokes show on it (round nose and mouth they would read as hair). */
+export interface FacePlane { at: Point; lift: number; rough: boolean }
+/** The planes a sculptor cuts a face in, each by its middle and its lift: down the midline, then one of each pair to a side (the lift toward the light, the lift away from it). */
+const MIDLINE = [[0.55, 0], [0.12, 0.12], [-0.08, 0.1], [-0.25, 0.14], [-0.47, 0.06], [-0.78, -0.08], [-1, 0.08]] as const;
+const PAIRS = [[0.34, 0.55, 0, 0], [0.3, 0.29, 0.04, -0.04], [0.33, 0.07, 0, 0], [0.16, -0.08, -0.16, -0.16], [0.17, -0.27, -0.08, -0.14], [0.42, -0.2, 0.1, 0.1], [0.66, -0.05, 0, -0.05], [0.66, 0.36, -0.06, -0.06], [0.27, -0.42, -0.02, -0.04], [0.52, -0.46, 0, -0.06], [0.2, -0.66, -0.04, -0.08], [0.36, -0.82, 0.04, 0]] as const;
+export function headBelow(b: Block): { face: number; hair: number; throat: number; planes: FacePlane[] } {
   const throat = ++b.parts, hair = ++b.parts, face = ++b.parts;
   sculpt(b, THROAT, [270, 330, 380, 480], throat, -0.12);
   sculpt(b, (x, y, z) => SKULL(...inHead(x, y, z)), [255, 215, 395, 420], hair, 0.05, 0, (p, tone) => {
@@ -55,7 +60,7 @@ export function headBelow(b: Block): { face: number; hair: number; throat: numbe
   }
   groove([[-0.22, -0.585], [-0.12, -0.65], [0, -0.635], [0.12, -0.645], [0.25, -0.55]]);
   line(0.5, [[-0.12, -0.82], [0, -0.84], [0.12, -0.82]]);
-  return { face, hair, throat };
+  return { face, hair, throat, planes: [...MIDLINE.map(([u, lift]) => ({ at: at(0, u), lift, rough: false })), ...PAIRS.flatMap(([l, u, near, away]) => [{ at: at(-l, u), lift: near, rough: l > 0.4 }, { at: at(l, u), lift: away, rough: l > 0.4 }])] };
 }
 
 // ---- the pan, her arms and her hands

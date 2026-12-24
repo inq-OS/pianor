@@ -86,7 +86,7 @@ const NEAR_SLEEVE: readonly Point[] = [[214, 321], [230, 313], [250, 308], [273,
 const FAR_SLEEVE: readonly Point[] = [[378, 352], [394, 346], [411, 346], [427, 351], [429, 368], [423, 393], [411, 421], [399, 449], [392, 478], [389, 512], [360, 490], [362, 388], [373, 372]];
 const BODICE: readonly Point[] = [[283, 392], [294, 386], [301, 400], [317, 420], [341, 437], [357, 421], [368, 402], [374, 388], [388, 398], [396, 440], [393, 480], [390, 516], [366, 504], [338, 500], [308, 503], [281, 516], [277, 470], [273, 430]];
 const ROBE: readonly Point[] = [[281, 512], [308, 502], [338, 498], [366, 502], [391, 512], [398, 550], [410, 600], [425, 650], [444, 712], [244, 712], [259, 650], [270, 600], [277, 550]];
-function clothes(b: Block): void {
+function clothes(b: Block): Set<number> {
   const sleeves = ++b.parts, part = ++b.parts;
   cloth(b, FAR_SLEEVE, [{ at: [[418, 360], [410, 390], [396, 425], [386, 470], [383, 500]] }, { at: [[404, 356], [397, 384], [384, 414], [376, 446]] }, { at: [[390, 360], [384, 382], [374, 402]], deep: 0.8 }], 0.5, sleeves, { hem: 4 });
   cloth(b, NEAR_SLEEVE, [{ at: [[224, 330], [230, 360], [248, 396], [266, 432], [278, 470], [283, 500]] }, { at: [[238, 326], [246, 356], [264, 390], [280, 424], [288, 460]] }, { at: [[253, 322], [262, 348], [280, 376], [294, 404]] }, { at: [[266, 318], [275, 340], [290, 360]], deep: 0.8 }], 0.72, sleeves, { hem: 4 });
@@ -95,6 +95,7 @@ function clothes(b: Block): void {
   cloth(b, BODICE, from.map(([x, y], k) => ({ at: [[x, y], [x + (to[k]! - x) * 0.2 + (k < 5 ? -5 : 5), y + (502 - y) * 0.34], [x + (to[k]! - x) * 0.7, y + (502 - y) * 0.72], [to[k]!, 502]] as Point[], deep: k % 3 === 1 ? 0.7 : 1 })), 0.6, part, { shade: [[308, 446, 24, 22, 0.24], [374, 446, 18, 22, 0.2], [310, 476, 28, 9, -0.34], [374, 476, 20, 9, -0.34]] });
   const robe = ++b.parts, tops = [290, 301, 312, 322, 333, 345, 356, 367, 378, 386], ends = [257, 279, 300, 318, 338, 360, 381, 400, 420, 436];
   cloth(b, ROBE, tops.map((x, k) => { const e = ends[k]!, begins = 506 + 40 * hash2(k, 1, 323) * (k % 2); return { at: [[x, begins], [x + (e - x) * 0.22 + 3 * (hash2(k, 2, 323) - 0.5), 560], [x + (e - x) * 0.55 + 6 * (hash2(k, 3, 323) - 0.5), 624], [e, 706]] as Point[], deep: k % 3 === 2 ? 0.75 : 1.15 }; }), 0.62, robe, { shade: [[338, 508, 60, 9, -0.3]] });
+  return new Set([sleeves, part, robe]);
 }
 
 /** A ship's rope, laid of three strands: seen from below it rises over her front. */
@@ -180,13 +181,14 @@ function carved(): { b: Block; stone: number } {
   panBelow(b);
   const skin = new Set([armBelow(b, 1, 0), armBelow(b, -1, 0.24)]);
   headBelow(b);
-  clothes(b); rope(b);
+  const cloth = clothes(b);
+  rope(b);
   plait(b, [[362, 352, 10], [370, 384, 11], [375, 424, 11.4], [374, 466, 11], [372, 504, 10.6], [377, 548, 9.6], [383, 584, 7], [385, 604, 4]], -0.1, 21);
   plait(b, [[289, 350, 10.6], [290, 382, 11.6], [295, 414, 11.8], [298, 444, 11.4], [299, 470, 11]], 0.02, 21, true);
-  const again = blockAt(0, 0, W, H, b.parts), { throat, face } = headBelow(again); b.parts = again.parts; skin.add(throat).add(face); for (const p of again.low) b.low.add(p);
+  const again = blockAt(0, 0, W, H, b.parts), { throat, face, planes } = headBelow(again); b.parts = again.parts; skin.add(throat).add(face); for (const p of again.low) b.low.add(p);
   again.part.forEach((p, i) => { if (p > again.parts - 2) { b.part[i] = p; b.tone[i] = again.tone[i]!; b.iron[i] = 0; } });
   wreathBelow(b);
-  chiselled(b, skin);
+  chiselled(b, { skin, cloth, face: { part: face, planes } });
   const raw = blockAt(0, 0, W, H, b.parts);
   boulder(raw); b.parts = raw.parts;
   for (let i = 0; i < b.part.length; i++) {
@@ -274,7 +276,7 @@ export function paintPierBelow(phase: SkyPhase = 'day'): Bitmap {
   // the raw rock is roughest, her cloth and hair smoother, her skin and the sky stay even
   const rough = (x: number, y: number): boolean => y > 600 + 60 * noise2(x / 9, y / 16, 343) + (x > 250 && x < 440 ? 60 : 0), skin = (x: number, y: number): boolean => y < 306 || (x > 290 && x < 366 && y < 440);
   grain(pic, W, [F.crag], { seed: 9, strength: 0.18, keep: (i) => !rough(i % W, Math.floor(i / W)) });
-  grain(pic, W, [F.crag], { seed: 11, strength: 0.11, keep: (i) => rough(i % W, Math.floor(i / W)) || skin(i % W, Math.floor(i / W)) });
+  grain(pic, W, [F.crag], { seed: 11, strength: 0.05, keep: (i) => rough(i % W, Math.floor(i / W)) || skin(i % W, Math.floor(i / W)) });
   grain(pic, W, [F.iron, F.rust], { seed: 13, strength: 0.14 });
   return { width: W, height: H, pixels: pic };
 }
