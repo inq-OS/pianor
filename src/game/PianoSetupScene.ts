@@ -90,6 +90,7 @@ export class PianoSetupScene extends PixelScene {
     this.past = [];
     this.connected = false;
     this.sounding = false;
+    this.backWanted = false;
     this.failed = false;
     this.saving = false;
   }
@@ -122,6 +123,7 @@ export class PianoSetupScene extends PixelScene {
     if (now && (now.key !== this.piano?.key || (now.canSend && !this.walk.canSend))) return this.begin();
     const was = this.connected;
     this.connected = now !== null && now.canSend === this.walk.canSend;
+    if (!this.connected) this.backWanted = false;
     if (!this.connected || was) return;
     this.darken();
     this.ask();
@@ -134,6 +136,8 @@ export class PianoSetupScene extends PixelScene {
     this.ear = new EchoEar();
     this.failed = false;
     this.past = [];
+    this.sounding = false;
+    this.backWanted = false;
     this.connected = this.piano !== null;
     const { piano } = this;
     this.walk = startWalk({ canSend: piano?.canSend ?? false, ...(piano ? { channels: likelyChannels(piano) } : {}) });
