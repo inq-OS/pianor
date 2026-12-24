@@ -147,6 +147,18 @@ export const tuneClean = (summary: RowSummary): boolean => summary.right === sum
  */
 export const ROW_KEYS = { low: 60, high: 71 } as const;
 
+/**
+ * The on-screen keys the big staff shows (rule 14): the row's octave, reaching down to the C or F and up to the B or E past the
+ * notes of the song, so a note lower on the staff has its own key further left.
+ */
+export function staffKeys(notes: readonly { readonly midi: number }[]): { low: number; high: number } {
+  let { low, high }: { low: number; high: number } = ROW_KEYS;
+  const lowest = Math.min(low, ...notes.map((n) => n.midi)), highest = Math.max(high, ...notes.map((n) => n.midi));
+  while (low > lowest || (low % 12 !== 0 && low % 12 !== 5)) low--;
+  while (high < highest || (high % 12 !== 4 && high % 12 !== 11)) high++;
+  return { low, high };
+}
+
 /** The key of `midi`'s letter in the row's octave. */
 export function rowKeyOf(midi: number): number {
   return ROW_KEYS.low + (((midi - ROW_KEYS.low) % 12) + 12) % 12;

@@ -1,6 +1,6 @@
 // Covers ft_1_61.AC15 (a song learned phrase by phrase, the game's turn and the student's).
 import { describe, expect, it } from 'vitest';
-import { betterMark, goOn, heardPhrase, hearAgain, phrasePlayed, skipPhrase, songMark, SONG_RULES, startSong, type SongRun } from './songRun';
+import { betterMark, goOn, heardPhrase, hearAgain, phrasePlayed, skipPhrase, songMark, SONG_RULES, startSong, type SongRun, songCounts } from './songRun';
 
 const song = { phrases: [{}, {}] as never[] };
 const played = (run: SongRun, clean: boolean) => goOn(phrasePlayed(heardPhrase(run), clean));
@@ -57,5 +57,12 @@ describe('a song of the colour row, phrase by phrase (ft_1_61)', () => {
     expect(betterMark(undefined, 'played')).toBe('played');
     expect(betterMark('played', 'clean')).toBe('clean');
     expect(betterMark('clean', 'played')).toBe('clean');
+  });
+
+  it('ft_1_61.AC18 counts the songs played and the clean ones, the row and the big staff apart', () => {
+    const ids = ['a', 'b', 'c'];
+    const marks = { a: 'clean', b: 'played', 'a/staff': 'played', gone: 'clean' } as const;
+    expect(songCounts(ids, marks, false)).toEqual({ played: 2, clean: 1, of: 3 });
+    expect(songCounts(ids, marks, true)).toEqual({ played: 1, clean: 0, of: 3 });
   });
 });

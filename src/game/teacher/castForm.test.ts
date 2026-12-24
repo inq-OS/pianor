@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import { DEFAULT_WANDERER_RULES } from '../../core/island/wanderer';
-import { castChanged, changedMembers, castLines, castValues, paintCastHour, sentToday, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withPiece } from './castForm';
+import { castChanged, changedMembers, castLines, castValues, paintCastHour, sentToday, stepChance, stepJitter, stepNeediness, toggleCastDay, toggleOn, toggleSend, withDial, withNature, withPiece } from './castForm';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const rules = { presence: DEFAULT_PRESENCE_RULES, wanderers: DEFAULT_WANDERER_RULES, tugShares: [0.6, 0.8, 0.95] };
@@ -64,6 +64,18 @@ describe("the teacher's cast page (ft_1_37)", () => {
     expect(castChanged(plain, changed)).toBe(true);
     expect(changedMembers(plain, changed)).toEqual(['puuvaim', 'traveller']);
     expect(changedMembers(changed, changed)).toEqual([]);
+  });
+});
+
+describe("a character's dials (ft_1_82 rule 3)", () => {
+  const own = { pace: 0.45, talk: 0.6, firm: 0.6, high: 0.5, wander: 0.2 };
+
+  it('ft_1_82.AC14 a dial turned is not saved yet; turned back, or all put back, nothing is left', () => {
+    const quick = withDial(plain, 'fisherman', 'pace', 0.55, own);
+    expect(quick.cast?.characters).toEqual({ fisherman: { nature: { pace: 0.55 } } });
+    expect(changedMembers(plain, quick)).toEqual(['fisherman']);
+    expect(castChanged(plain, withDial(quick, 'fisherman', 'pace', 0.45, own))).toBe(false);
+    expect(castChanged(plain, withNature(withDial(quick, 'fisherman', 'high', 1, own), 'fisherman'))).toBe(false);
   });
 });
 

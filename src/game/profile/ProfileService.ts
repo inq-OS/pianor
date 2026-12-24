@@ -1034,6 +1034,12 @@ export class ProfileService {
     return knowledgeSkillChart(KNOWLEDGE_RULES.skills, skillBest(knowledge, KNOWLEDGE_RULES), currentSkills(knowledge, KNOWLEDGE_RULES, at), estimate);
   }
 
+  /** Any player's songs of the colour row and grown key-light wait, read only (the teacher's young-player page, ft_1_61 rule 15); null when that save cannot be read. */
+  async youngProgressOf(id: string): Promise<{ readonly songs: Readonly<Record<string, SongMark>>; readonly lightWait: LightWait | undefined } | null> {
+    const profile = id === this.active.id ? this.active : await this.keeper.read(id);
+    return profile ? { songs: profile.youngSongs ?? {}, lightWait: profile.lightWait } : null;
+  }
+
   /** Any player's level (the teacher's key-light page, ft_Y_06): the active player's from memory, another's from its save; null when that save cannot be read. */
   async levelOf(id: string): Promise<number | null> {
     if (id === this.active.id) return this.progress.level.level;
