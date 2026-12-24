@@ -248,4 +248,5 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d379](game.md#d379) | A song's chords can be seen and played as a backing track, and a player makes backing tracks of their own from a key, progressions and any number of sections; playing along is never judged and pays no XP | ft_1_81, ft_1_58 |
 | [d380](game.md#d380) | The band is the student's own: it is not there at the start, the student builds it from the island's characters over the whole game, and in the end conducts it | ft_1_83, ft_1_41 |
 | [d381](play.md#d381) | The game's own piano notes and its click sound from the attached keyboard by themselves when the game knows that keyboard can play them (the EZ-220), and from the computer otherwise | ft_0_07, core_02, core_01 |
+| [d382](art.md#d382) | A spot seen in more than one view of a place is one record in metres, and every view agrees with it | ft_1_19, ft_1_24 |
 <!-- /docs:index -->
