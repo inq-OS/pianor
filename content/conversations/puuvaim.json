@@ -333,6 +333,9 @@
     ],
     "hummedBook": [
       "talk.puuvaim.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.puuvaim.recall.hummedYours"
     ]
   },
   "sees": {

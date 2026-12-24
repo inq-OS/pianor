@@ -35,7 +35,8 @@ export const LINE_RULES = { fewest: 4, most: 12, restBeats: 2 } as const;
 /** A tune's top notes with ties joined: when each is struck, and for how long it sounds. */
 function struck(chart: Chart): (ChartNote & { end: number })[] {
   const out: (ChartNote & { end: number; ties: boolean })[] = [];
-  const tune = chart.notes[0]?.track;
+  // the tune is the right hand's in a piece for two hands
+  const tune = chart.tracks.find((t) => t.role === 'play' && t.hand === 'RH')?.id ?? chart.notes[0]?.track;
   const melody = chart.notes.filter((x) => x.voice === 1 && x.track === tune).sort((a, b) => a.tick - b.tick || b.midi - a.midi);
   for (const n of melody.filter((x, i) => melody[i - 1]?.tick !== x.tick)) {
     const held = out.find((o) => o.ties && o.midi === n.midi && o.end === n.tick);
@@ -50,8 +51,8 @@ function struck(chart: Chart): (ChartNote & { end: number })[] {
 const LETTERS = 'CDEFGAB';
 const SEMITONES = [0, 2, 4, 5, 7, 9, 11];
 
-/** The lines of one tune: cut after a long note or a rest, too short a line joined to the next (the last one to the one before), too long a one cut again after its longest notes. */
-export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
+/** The lines of one tune: cut after a long note or a rest, too short a line joined to the next (the last one to the one before), too long a one cut again after its longest notes; each with the beat it begins on. */
+function cutLines(chart: Chart): { from: number; notes: SayingsFile['lines'][number]['notes'] }[] {
   const beat = pulseTicks(chart.meterMap[0]!);
   const { fifths, mode } = chart.keyMap[0]!;
   const letter = (((fifths * 4 + (mode === 'minor' ? 5 : 0)) % 7) + 7) % 7;
@@ -83,11 +84,10 @@ export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
     const end = lengths.lastIndexOf(Math.max(...lengths)) + 1;
     return [line.slice(0, end), ...cut(line.slice(end))];
   };
-  return lines.flatMap(cut).map((kept, at) => {
+  return lines.flatMap(cut).map((kept) => {
     const from = kept[0]!.tick;
     return {
-      tune,
-      line: at,
+      from: heard(from) / beat,
       notes: kept.map((n) => [
         n.midi - home,
         (n.spelling.octave + 1) * 7 + LETTERS.indexOf(n.spelling.step) - homeSteps,
@@ -98,6 +98,8 @@ export function linesOf(tune: string, chart: Chart): SayingsFile['lines'] {
   });
 }
 
+export const linesOf = (tune: string, chart: Chart): SayingsFile['lines'] => cutLines(chart).map(({ notes }, line) => ({ tune, line, notes }));
+
 /** How often each degree of the scale goes to each other in the lines (0 the home note). */
 export function movesIn({ lines }: Sayings): number[][] {
   const moves = Array.from({ length: 7 }, () => Array.from({ length: 7 }, () => 0));
@@ -107,6 +109,24 @@ export function movesIn({ lines }: Sayings): number[][] {
 }
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
+
+/**
+ * The lines of a tune from outside a voice's own file, as they are hummed: one the student has learned. A line of one or two
+ * pitches says nothing by itself, so it goes on into the next, and the last one is left out.
+ */
+export function linesHeard(tune: string, chart: Chart): Line[] {
+  const lines: LineNote[][] = [];
+  let open: LineNote[] = [];
+  let began = 0;
+  for (const { from, notes } of cutLines(chart)) {
+    if (open.length === 0) began = from;
+    open.push(...notes.map(([half, step, at, len]) => ({ half, step, at: round(from - began + at), len })));
+    if (new Set(open.map((n) => n.half)).size < 3) continue;
+    lines.push(open);
+    open = [];
+  }
+  return lines.map((notes, line) => ({ tune, line, notes }));
+}
 
 export function parseSayings(json: unknown): Sayings {
   return sayingsSchema.parse(json);

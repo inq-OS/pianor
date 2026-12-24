@@ -20,13 +20,13 @@ export type MarkSide = 'above' | 'below';
 /** The label's left edge: centred on its bracket. */
 export const markLabelX = (mark: MarkSpan): number => Math.round((mark.from + mark.to) / 2 - mark.width / 2);
 
-/** Each mark's side, in order: above unless its label would touch the last label above. */
-export function markSides(marks: readonly MarkSpan[]): MarkSide[] {
+/** Each mark's side, in order: above unless its label (with `brackets`, its bracket too) would touch the last one above. */
+export function markSides(marks: readonly MarkSpan[], brackets = false): MarkSide[] {
   let lastRight = Number.NEGATIVE_INFINITY;
   return marks.map((mark) => {
-    const x = markLabelX(mark);
+    const labelX = markLabelX(mark), x = brackets ? Math.min(labelX, mark.from) : labelX;
     if (x < lastRight + MARK_LABEL_GAP) return 'below';
-    lastRight = x + mark.width;
+    lastRight = Math.max(labelX + mark.width, brackets ? mark.to : Number.NEGATIVE_INFINITY);
     return 'above';
   });
 }

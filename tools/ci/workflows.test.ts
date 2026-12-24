@@ -286,6 +286,15 @@ describe('the CI workflows (d042, d090)', () => {
     expect(ci).not.toContain("'0 3 * * 1'");
   });
 
+  it('runs the security scan once a week and by hand, never on a push or a pull request, over all three of our languages', () => {
+    const on = triggers('codeql.yml');
+    expect(on).toMatch(/workflow_dispatch:[\s\S]*cron: '\d+ \d+ \* \* \d'/);
+    expect(on).not.toMatch(/pull_request|\n {2}push:/);
+    const scan = job('codeql.yml', 'analyze');
+    expect(scan).toContain('language: [javascript-typescript, python, actions]');
+    expect(scan).toContain('security-events: write');
+  });
+
   it('runs the smoke tests on every push to main, and a red one or a red nightly run opens an issue (d090)', () => {
     const smoke = file('main-smoke.yml');
     expect(triggers('main-smoke.yml')).toContain('branches: [main]');

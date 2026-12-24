@@ -19,13 +19,13 @@ const sources = shippedLessonJsons().map((json) => lessonSourceSchema.parse(json
 
 /** Whether the rhythm trainer's judge counts a bar whose every note is struck and held as written. */
 function tappedAsWritten(item: LessonItem): boolean {
-  const run = new RhythmRun(rhythmQuestion(item, 72)), { notes } = run.question.chart;
+  const run = new RhythmRun(rhythmQuestion(item, 72));
   const key = (kind: 'on' | 'off', midi: number, timeMs: number) => run.key({ kind, midi, velocity: 80, timeMs, source: 'test' });
   key('on', 60, 0);
-  for (const note of notes) {
-    key('on', note.midi, run.transport.timeOfTick(note.tick)!);
-    key('off', note.midi, run.transport.timeOfTick(note.tick + note.dur)! - 40);
-  }
+  run.asked().forEach(({ from, to }, i) => {
+    key('on', item.answer[i]!, run.transport.timeOfTick(from)!);
+    key('off', item.answer[i]!, run.transport.timeOfTick(to)! - 40);
+  });
   run.advance(run.transport.timeOfTick(1920)! + 1);
   return run.counts;
 }
