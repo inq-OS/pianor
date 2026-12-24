@@ -31,7 +31,7 @@ export const HABIT_RULES = {
   run: { step: [0.16, 0.24], notes: [4, 6], ends: 0.7, level: 0.72 },
   echo: { notes: 3, level: 0.5, quicker: 0.8, ends: 0.6 },
   tongue: { least: 0.7, stroke: 0.14, now: 0.5 },
-  roll: { spread: 0.07, level: 0.5, sweep: [0.13, 0.2], most: 9, broken: [0.38, 0.5], slowly: 0.45 },
+  roll: { spread: 0.07, level: 0.5, sweep: [0.13, 0.2], most: 9, broken: [0.38, 0.5], slowly: 0.45, past: 12 },
   thumb: { apart: 0.5, level: 0.55, finger: 0.4 },
 } as const;
 
@@ -86,11 +86,11 @@ export function dressed(melody: readonly FigureNote[], round: Round, random: Ran
   if (does('run')) line = run(line, round, random);
   if (does('echo')) line = echoed(line, melody, round);
   if (!round.borrowed) {
+    line = line.map((n) => (!n.slur && n.length >= HABIT_RULES.bend.least && does('bend') ? { ...n, slide: HABIT_RULES.bend.by } : n));
     if (does('turn')) line = turned(line, melody, round, random);
     // a signal given in every phrase is no signal
     if (does('tongue') && random.chance(HABIT_RULES.tongue.now)) line = tongued(line);
   }
-  if (has('bend')) line = line.map((n) => (!n.slur && n.length >= HABIT_RULES.bend.least && does('bend') ? { ...n, slide: HABIT_RULES.bend.by } : n));
   // two at most: the tune in two voices, or the dance under it, not both at once
   const inThirds = does('thirds');
   return [
@@ -175,15 +175,15 @@ function tongued(line: FigureNote[]): FigureNote[] {
 /** The end of the tune in two voices: a third below it, or a sixth. */
 function thirds(line: readonly FigureNote[], { scale, held }: Round, random: Random): FigureNote[] {
   const from = random.int(0, Math.floor(line.length / 2));
-  let before = -1;
+  let before = { on: -1, midi: 0 };
   return line.flatMap((n, i) => {
     if (i < from) return [];
     const fits = n.length >= HABIT_RULES.long ? held : scale;
     const by = HABIT_RULES.thirds.apart.find((d) => fits.includes(n.midi - d));
     if (by === undefined) return [];
-    const slur = n.slur && before === i - 1;
-    before = i;
-    return [{ ...n, midi: n.midi - by, level: n.level * HABIT_RULES.thirds.level, slur }];
+    const midi = n.midi - by, slur = n.slur && before.on === i - 1 && before.midi !== midi;
+    before = { on: i, midi };
+    return [{ ...n, midi, level: n.level * HABIT_RULES.thirds.level, slur }];
   });
 }
 
@@ -231,7 +231,7 @@ function vamp(line: readonly FigureNote[], { plain, beats }: Round): FigureNote[
 
 /** What a harp plays round a tune that rings: long notes rolled up from below, and at the longest one a sweep up through the chord, past the tune, or the chord broken slowly under it. */
 export function rolled(tune: readonly FigureNote[], { plain, bass, seconds }: Round, random: Random): FigureNote[] {
-  const { spread, level, sweep, most, broken, slowly } = HABIT_RULES.roll;
+  const { spread, level, sweep, most, broken, slowly, past } = HABIT_RULES.roll;
   const waits = tune.map((n, i) => (tune[i + 1]?.at ?? seconds) - n.at);
   const longest = waits.indexOf(Math.max(...waits));
   const lowest = Math.min(...tune.map((n) => n.midi));
@@ -244,7 +244,7 @@ export function rolled(tune: readonly FigureNote[], { plain, bass, seconds }: Ro
     else if (waits[i]! >= HABIT_RULES.long) added.push(...below.slice(-3).map((midi, k, all) => ({ ...ring, at: Math.max(0, n.at - (all.length - k) * spread), midi })));
     if (i === longest && waits[i]! >= 1.5) {
       const slow = random.chance(slowly), step = between(slow ? broken : sweep, random.next()), start = n.at + Math.min(0.7, waits[i]! / 3);
-      const up = plain.filter((m) => m >= (below[0] ?? n.midi) && m !== n.midi && (!slow || m < n.midi)).slice(0, Math.min(most, Math.floor((waits[i]! - (start - n.at)) / step)));
+      const up = plain.filter((m) => m >= (below[0] ?? n.midi) && m !== n.midi && m < n.midi + (slow ? 0 : past)).slice(0, Math.min(most, Math.floor((waits[i]! - (start - n.at)) / step)));
       // it dies away toward the top
       added.push(...up.map((midi, k) => ({ ...ring, at: start + k * step, midi, level: ring.level * (1 - (0.5 * k) / most) })));
     }

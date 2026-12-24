@@ -145,7 +145,7 @@ export interface HumRequest {
 /** A note of a made-up figure: slid up to only where it says so. */
 export type HumNote = Omit<VoiceNote, 'slide'> & { readonly slide?: number };
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly HumNote[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** Made as an answer to `answers`. */ readonly answered?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly HumNote[]; /** What it plays instead when another joins it (absent: the same). */ readonly beside?: readonly HumNote[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** Made as an answer to `answers`. */ readonly answered?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
 /** How many made-up figures and tunes taken up are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
 
@@ -215,6 +215,9 @@ function remember({ said, places, begun }: VoiceState, character: string, own: T
   places.set(character, { tune: own.tune, line: own.line, midi: own.midi });
 }
 
+/** What it plays: with another joining, it leaves room. */
+const notesOf = ({ notes, beside = notes }: Pick<NonNullable<ReturnType<Hum>>, 'notes' | 'beside'>, along: unknown): readonly HumNote[] => (along ? beside : notes);
+
 /**
  * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s), and how long that chord
  * lasts. One plays the tune, a phrase to a chord and the next right after it, so it runs on; in company another takes
@@ -253,7 +256,7 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
     const along = next !== voice && state.row >= TURN && rng() < TOGETHER ? own.second?.(next) : null;
     return {
       seconds,
-      turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: heard(own.notes) },
+      turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: heard(notesOf(own, along)) },
       answered: own.answered ?? false,
       ...(along ? { joins: { character: next.character, instrument: next.instrument, notes: heard(along) } } : {}),
     };

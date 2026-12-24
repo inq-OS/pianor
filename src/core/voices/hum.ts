@@ -41,7 +41,7 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: 
     if (!figure) return null;
     const second = (other: SceneVoice) => {
       const theirs = other.tunes === undefined ? undefined : repertoires.get(other.tunes);
-      return theirs ? makeSecond({ melody: figure.melody, sounding: figure.notes, manner: felt(theirs, natureOf(other.character)), chord, chords, ...playing(other), seconds }) : null;
+      return theirs ? makeSecond({ melody: figure.melody, sounding: figure.beside, manner: felt(theirs, natureOf(other.character)), chord, chords, ...playing(other), seconds }) : null;
     };
     return { ...figure, quotes: figure.way !== 'new' && figure.way !== 'answer', answered: figure.way === 'answer', second };
   };

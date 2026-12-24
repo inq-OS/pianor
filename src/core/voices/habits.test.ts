@@ -62,15 +62,22 @@ describe('the habits of a player (ft_1_82 rule 20)', () => {
     for (const { notes } of figures(['turn', 'tongue', 'call', 'run', 'echo', 'thirds', 'drone', 'dance', 'vamp'])) notes.forEach((n, i) => { if (n.slur) expect(n.at).toBeGreaterThan(notes[i - 1]!.at); });
   });
 
-  it('ft_1_82.AC24 a tune from the student has nothing put into it', () => {
+  it.each(HABITS)('ft_1_82.AC24 %s puts nothing into a tune from the student', (habit) => {
     const heardFrom = [{ ...sayings.lines[0]!, tune: 'yours:x' }];
-    const request = { ...asked(['turn', 'tongue']), heardFrom };
     let played = 0;
     for (let i = 0; i < 200; i++) {
-      const figure = makeFigure(request, new Random(`yours ${i}`));
-      if (figure?.tune === 'yours:x' ) { played++; expect(figure.notes.map((n) => n.midi)).toEqual(figure.melody.map((n) => n.midi)); }
+      const figure = makeFigure({ ...asked([habit]), heardFrom }, new Random(`yours ${i}`));
+      if (figure?.tune !== 'yours:x') continue;
+      played++;
+      for (const m of figure.melody) expect(figure.notes.some((n) => n.at === m.at && n.midi === m.midi && n.slide === undefined)).toBe(true);
+      if (['turn', 'tongue', 'bend', 'slide'].includes(habit)) expect(figure.notes).toHaveLength(figure.melody.length);
     }
     expect(played).toBeGreaterThan(5);
+  });
+
+  it('ft_1_82.AC24 one whom another joins plays the tune without what would crowd the other', () => {
+    for (const { beside, melody } of figures(['bend', 'call', 'run', 'echo', 'thirds', 'drone', 'dance', 'vamp'])) expect(beside.map((n) => [n.at, n.midi])).toEqual(melody.map((n) => [n.at, n.midi]));
+    for (const { beside, notes } of figures(['roll', 'thumb'])) expect(beside).toEqual(notes);
   });
 
   it('ft_1_82.AC24 the fiddle leans on an open string, the harp sweeps past the tune, the thumb goes between two strings', () => {

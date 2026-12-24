@@ -10,7 +10,7 @@ import type { Random } from '../random.ts';
 import { scaleOver, type Phrase, type TunePlace } from '../sound/sceneVoices.ts';
 import type { Cell } from '../solo/cells.ts';
 import { ExactChain, leapGoesOn, type ChainModel } from '../templates/index.ts';
-import { ofStrings, type Habit } from './habitNames.ts';
+import { isTouch, ofStrings, type Habit } from './habitNames.ts';
 import { dressed, rolled, slid, thumbed, type Round } from './habits.ts';
 import { colourOver, JAZZ, jazzLine } from './jazz.ts';
 import type { Manner } from './manner.ts';
@@ -77,6 +77,8 @@ export type Way = 'whole' | 'head' | 'twice' | 'new' | 'answer';
 
 export interface Figure extends TunePlace {
   readonly notes: readonly FigureNote[];
+  /** The same when another plays along: what a blown or bowed instrument's habits put after the tune or under it would crowd the other, so it is left out. */
+  readonly beside: readonly FigureNote[];
   /** The tune alone, without what strings play under it or a player's habits add. */
   readonly melody: readonly FigureNote[];
   /** The note it begins on, without what strings play under it. */
@@ -378,9 +380,11 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
 
 /** The figure these notes make, `melody` as they are timed. */
 function figureOf({ tune, line }: Line, way: Way, notes: readonly LineNote[], midis: readonly number[], melody: FigureNote[], beat: number, request: FigureRequest, scale: readonly number[], borrowed: boolean, random: Random): Figure {
-  const played = withHabits(notes, melody, beat, request, scale, borrowed, random).map((n) => ({ ...n, length: Math.min(n.length, request.seconds - n.at) }));
+  const by = (habits: readonly Habit[] = []) => withHabits(notes, melody, beat, { ...request, habits }, scale, borrowed, random).map((n) => ({ ...n, length: Math.min(n.length, request.seconds - n.at) }));
+  const played = by(request.habits);
+  const beside = request.habits?.some((h) => !ofStrings(h) && !isTouch(h)) ? by(request.habits.filter(isTouch)) : played;
   const said = notes.map((n, i) => `${midis[i]! - midis[0]!}:${n.len}`).join(' ');
-  return { notes: played, melody, tune, line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
+  return { notes: played, beside, melody, tune, line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
 }
 
 /** A line of a jazz player's own over the chord, in the room there is, or null where nothing it tried sits well there; `left`: how many it may still try. */

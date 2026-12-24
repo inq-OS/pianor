@@ -72,7 +72,9 @@ describe('the characters humming in a scene (ft_1_82)', () => {
   it.each(HUMMERS)('ft_1_82.AC9 no hole is heard when %s plays alone: hardly a second passes in which nothing of it sounds', (one) => {
     const waits = playedBy({ who: [one], name: one }).flatMap((all) => {
       const notes = all.flatMap((c) => c.turn?.notes ?? []);
-      return notes.slice(1).map((n, i) => n.at - Math.max(...notes.slice(Math.max(0, i - 12), i + 1).map((m) => m.at + m.length)));
+      // a note held long may stand far before the short ones played under it
+      let until = notes[0]!.at;
+      return notes.sort((a, b) => a.at - b.at).map((n) => { const wait = n.at - until; until = Math.max(until, n.at + n.length); return wait; });
     });
     expect(waits.filter((w) => w > 1).length / waits.length, one).toBeLessThan(0.01);
     expect(Math.max(...waits), one).toBeLessThan(1.2);
@@ -110,7 +112,9 @@ describe('the characters humming in a scene (ft_1_82)', () => {
       const state = startVoices();
       const turns = tunes.flatMap((tune, i) => whole(tune, [one], state, i, now, 2)).flatMap((c) => (c.turn ? [c.turn] : []));
       const mean = (of: (t: VoiceTurn) => number) => turns.reduce((sum, t) => sum + of(t), 0) / turns.length;
-      return { loud: mean((t) => Math.max(...t.notes.map((n) => n.level))), high: mean((t) => Math.max(...t.notes.map((n) => n.midi))) };
+      const loudest = (t: VoiceTurn) => Math.max(...t.notes.map((n) => n.level));
+      // how high its tune goes: what its hands add round it is softer
+      return { loud: mean(loudest), high: mean((t) => Math.max(...t.notes.filter((n) => n.level > 0.6 * loudest(t)).map((n) => n.midi))) };
     };
     const usually = new Map(['fisherman', 'puuvaim', 'traveller'].map((one) => [one, heard(one, { phase: 'day', wind: 1 })]));
     const change = (one: string, now: PlaceNow) => {
