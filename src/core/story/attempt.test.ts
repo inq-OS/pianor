@@ -101,7 +101,7 @@ clue.en = F`;
   });
 
   it('ft_1_84.AC14 the knocking gives way once the taps go at a pace of their own', () => {
-    expect([null, 1000, 940, 1060].map((ms) => leavesTheKnock(ms, 60))).toEqual([false, false, false, false]);
+    expect([null, 1000, 850, 1150].map((ms) => leavesTheKnock(ms, 60))).toEqual([false, false, false, false]);
     expect([700, 1300].map((ms) => leavesTheKnock(ms, 60))).toEqual([true, true]);
   });
 });

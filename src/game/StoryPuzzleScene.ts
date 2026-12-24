@@ -64,9 +64,9 @@ export class StoryPuzzleScene extends PixelScene {
   private judged: JudgeEvent[] = [];
   private toJudge: ((event: NoteEvent) => void) | null = null;
   private taps = new Taps();
-  /** How far the reading lamp has grown, and the bar the student or the wait moved a small one to before the first key. */
   /** How far the tool that helps here has grown; 0 also without one. */
   private toolStep = 0;
+  /** The bar the student or the wait moved a small lamp to before the first key. */
   private lampAt = 0;
   private lampWalks: Phaser.Time.TimerEvent | null = null;
   /** It was played to its end and stayed shut: how the taps met the beat stands until the next one. */
@@ -106,7 +106,7 @@ export class StoryPuzzleScene extends PixelScene {
     this.knocked = null;
     const unbeat = audio.metronome.onBeat(({ index, beatInBar }) => this.knock(index, beatInBar));
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    watchKeyBash(this, keyboard, () => this.leave());
+    watchKeyBash(this, keyboard, () => this.leave(), { held: () => this.stopKnocking() });
     const unsubscribe = keyboard.onNote((event) => {
       if (!this.scene.isActive() || this.phase !== 'play') return;
       // the student's turn: the shell falls silent, the beat goes on under the taps
@@ -222,6 +222,7 @@ export class StoryPuzzleScene extends PixelScene {
   private startOver(): void {
     this.shutEnds?.remove();
     this.stopKnocking();
+    this.listenAlong?.stop();
     this.phase = 'play';
     this.again = true;
     this.session?.clearWrongKey();
