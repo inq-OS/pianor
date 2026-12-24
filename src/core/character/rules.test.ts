@@ -34,7 +34,6 @@ const facts = (over: Partial<CharacterFacts> = {}): CharacterFacts => ({
   text: (key) => (key in text ? { et: text[key]!, en: `${text[key]!} (en)` } : undefined),
   keys: Object.keys(text),
   hasActor: (id) => id === 'tree',
-  musician: () => false,
   drawn: () => true,
   ...over,
 });
@@ -50,8 +49,6 @@ describe('characterProblems: the rules every character keeps (d169)', () => {
     expect(characterProblems({ ...def, phrases: { 1: ['tree-1'], 3: ['gone'] } }, facts())).toEqual([
       'tree: level 3 comes with no level 2 before it', 'tree: level 3: piece gone does not exist or does not compile', "tree: piece gone's background: no text for piece.gone.about"]);
     expect(characterProblems({ ...def, phrases: {}, prizes: ['leaf'] }, facts())).toEqual(['tree: teaches no level']);
-    // one who can be won for the band brings its part of a tune instead (ft_1_83)
-    expect(characterProblems({ ...def, phrases: {}, prizes: ['leaf'] }, facts({ musician: (id) => id === 'tree' }))).toEqual([]);
     expect(characterProblems({ ...def, phrases: { 1: [] }, prizes: ['leaf'] }, facts())).toEqual(['tree: level 1 teaches no piece']);
   });
 

@@ -58,7 +58,7 @@ async function keepChords(page: Page): Promise<void> {
 }
 
 test.describe('The accordionist (ft_1_83)', () => {
-  test('ft_1_83.AC1 met after the evening they ask for the chords under their dance: left it waits, kept three times they offer a part, and no thinned round is a play of it', async ({ page }) => {
+  test('ft_1_83.AC1 with their waltz taught they ask for the chords under their dance: left it waits, kept three times they offer a part, and no thinned round is a play of it', async ({ page }) => {
     test.setTimeout(300_000);
     const errors = await openGame(page, '?device=virtual&actors=1&learn=1');
     await page.evaluate(async () => {
@@ -74,15 +74,24 @@ test.describe('The accordionist (ft_1_83)', () => {
     await shot(page, 'dance-1-hello');
     for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
     await shot(page, 'dance-2-menu');
-    // may I play along?
-    await choose(page, 2);
-    for (let i = 0; i < 4 && (await talk(page))?.node === 'ask'; i++) await page.keyboard.press('Space');
-    expect(await talk(page)).toMatchObject({ node: 'band-asks' });
+    // may the student learn a song? Then the waltz taught, and the next talk is of the band
+    await choose(page, 3);
+    await sayOn(page);
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, saved = (await profiles.worldOf(id))!;
+      await profiles.saveWorld(id, { ...saved, flags: [...saved.flags, 'accordionist-taught-said'], met: { ...saved.met, accordionist: { ...saved.met.accordionist, taught: ['accordionist-1'] } } });
+      window.__game.scene.stop('knoll');
+      window.__game.scene.start('knoll', {});
+    });
+    await waitForScene(page, 'knoll');
+    await meet(page);
+    expect(await talk(page)).toMatchObject({ node: 'band-dance' });
     await choose(page, 1);
     await sayOn(page);
     await expect.poll(() => playing(page)).not.toBeNull();
     await page.waitForTimeout(4000);
     await shot(page, 'dance-3-first');
+    // left before the end nobody says anything, and nothing is counted
     await page.keyboard.press('Escape');
     await expect.poll(() => playing(page)).toBeNull();
     expect((await world(page)).band?.musicians).not.toHaveProperty('accordionist');

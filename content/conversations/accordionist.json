@@ -3,11 +3,20 @@
   "id": "accordionist",
   "start": "band-joins",
   "recalls": {
+    "mine": [
+      "talk.accordionist.recall.mine"
+    ],
     "learned": [
       "talk.accordionist.recall.learned"
     ],
     "newTune": [
       "talk.accordionist.recall.newTune"
+    ],
+    "answers": [
+      "talk.accordionist.recall.answers"
+    ],
+    "unfinished": [
+      "talk.accordionist.recall.unfinished"
     ],
     "away": [
       "talk.accordionist.recall.away"
@@ -116,6 +125,29 @@
         {
           "text": "talk.accordionist.askLater",
           "next": "bye"
+        }
+      ],
+      "next": "taught"
+    },
+    "taught": {
+      "speaker": "character",
+      "line": "talk.accordionist.taught",
+      "when": {
+        "all": [
+          {
+            "taught": "accordionist-1"
+          },
+          {
+            "notFlag": "accordionist-taught-said"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "setFlag": "accordionist-taught-said"
+        },
+        {
+          "leave": true
         }
       ],
       "next": "band-dance"
@@ -259,6 +291,35 @@
           "next": "ask"
         }
       ],
+      "next": "band-member"
+    },
+    "band-member": {
+      "speaker": "character",
+      "line": "talk.accordionist.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-accordionist"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.accordionist.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "hello"
     },
     "hello": {
@@ -294,11 +355,8 @@
           "next": "who"
         },
         {
-          "text": "talk.accordionist.askJoin",
-          "next": "band-asks",
-          "when": {
-            "band": "dance"
-          }
+          "text": "talk.accordionist.askTeach",
+          "next": "teach"
         },
         {
           "text": "talk.accordionist.askLater",
@@ -306,28 +364,6 @@
         }
       ],
       "next": "menu",
-      "recall": true
-    },
-    "menu": {
-      "speaker": "character",
-      "line": "talk.accordionist.menu",
-      "choices": [
-        {
-          "text": "talk.accordionist.askTogether",
-          "next": "together",
-          "when": {
-            "band": "member"
-          }
-        },
-        {
-          "text": "talk.accordionist.askWaltz",
-          "next": "waltz"
-        },
-        {
-          "text": "talk.accordionist.askLater",
-          "next": "bye"
-        }
-      ],
       "recall": true
     },
     "who": {
@@ -340,8 +376,22 @@
       ],
       "choices": [
         {
-          "text": "talk.accordionist.askWaltz",
-          "next": "waltz"
+          "text": "talk.accordionist.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.accordionist.askTug",
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "accordionist-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
         },
         {
           "text": "talk.accordionist.askLater",
@@ -349,21 +399,63 @@
         }
       ]
     },
-    "waltz": {
+    "menu": {
       "speaker": "character",
-      "line": "talk.accordionist.waltz",
+      "line": "talk.accordionist.menu",
+      "choices": [
+        {
+          "text": "talk.accordionist.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.accordionist.askTug",
+          "next": "exchange",
+          "when": {
+            "any": [
+              {
+                "taught": "accordionist-1"
+              },
+              {
+                "exchange": true
+              }
+            ]
+          }
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "teach": {
+      "speaker": "character",
+      "line": "piece.accordionist-1.about",
       "effects": [
         {
-          "leave": true
+          "teach": "accordionist-1"
         }
       ]
     },
-    "together": {
+    "exchange": {
       "speaker": "character",
-      "line": "talk.accordionist.together",
+      "line": "talk.accordionist.exchange",
+      "when": {
+        "exchange": true
+      },
+      "next": "tug",
       "effects": [
         {
-          "band": "rehearse"
+          "exchange": true
+        }
+      ]
+    },
+    "tug": {
+      "speaker": "character",
+      "line": "talk.accordionist.tug",
+      "effects": [
+        {
+          "tug": 1
         }
       ]
     },
@@ -376,17 +468,12 @@
         }
       ]
     },
-    "band-asks": {
+    "together": {
       "speaker": "character",
-      "line": "talk.accordionist.band.dance",
-      "choices": [
+      "line": "talk.accordionist.together",
+      "effects": [
         {
-          "text": "talk.accordionist.band.askDance",
-          "next": "band-starts"
-        },
-        {
-          "text": "talk.accordionist.askLater",
-          "next": "bye"
+          "band": "rehearse"
         }
       ]
     },

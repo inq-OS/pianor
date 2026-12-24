@@ -17,7 +17,7 @@ import { BarRecorder } from '../practice/BarRecorder';
 import { startScene } from '../scenes';
 import type { KeriScreen } from '../visit/islandVisit';
 import type { BandHandlers, BandInput } from './bandView';
-import { CHARACTERS, MUSICIANS } from './scenesData';
+import { MUSICIANS } from './scenesData';
 
 const dayOf = (iso: string): DayString => dayString(new Date(iso));
 
@@ -31,7 +31,7 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
     const { chart } = pieces.find(part)!, kept = profiles.learnProgressOf(part);
     const learnedOn = !pieceLearned(chart, kept, learnSettings) ? null : kept.learnedAt !== undefined ? dayOf(kept.learnedAt) : (kept.lastDay ?? day);
     return { learnedOn, cleanOn: cleanPlayDays(profile.practice, part, chart.bars.length, dayOf), lastOn: kept.lastDay };
-  }, { skipAsking: musician.asks === 'beat' && !steadyOn(learnSettings), teaches: Object.values(CHARACTERS.get(id)?.phrases ?? {}).flat().length > 0 });
+  }, musician.asks === 'beat' && !steadyOn(learnSettings));
 }
 
 export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | 'dance' | 'rehearse' | 'evening'>;

@@ -4,7 +4,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseMusicians } from '../../src/core/band/persuade';
 import { characterDefSchema, type CharacterDef } from '../../src/core/character/character';
 import { castProblems, characterProblems, type CharacterFacts } from '../../src/core/character/rules';
 import { conversationSchema } from '../../src/core/dialogue/conversation';
@@ -41,7 +40,6 @@ const conversations = new Map(readdirSync(join(root, 'content/conversations')).f
   return [conv.id, conv] as const;
 }));
 const items = parseItems(read('content/items/items.json'));
-const musicians = parseMusicians(read('content/band/musicians.json'));
 const characters = readdirSync(join(root, 'content/characters')).filter((f) => f.endsWith('.json'))
   .map((f) => characterDefSchema.parse(read(`content/characters/${f}`)));
 
@@ -52,7 +50,6 @@ const facts: CharacterFacts = {
   text: (key) => (key in strings ? { et: stringsEt[key as StringKey], en: strings[key as StringKey] } : undefined),
   keys: Object.keys(strings),
   hasActor: (id) => existsSync(join(root, `content/actors/${id}.json`)),
-  musician: (id) => musicians.has(id),
   drawn: (picture) => picture in PRIZE_PICTURES,
 };
 
@@ -81,16 +78,14 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
-  /** The memories a character can never have: of a phrase or turns with one who teaches none, of help to one never unwell. */
-  const neverRecalls = (def: CharacterDef): ReadonlySet<RecallKind> => new Set<RecallKind>([
-    ...(tunesAwaited(def, 0) === null ? ['waits' as const] : []), ...(Object.keys(def.phrases).length === 0 ? ['mine' as const, 'answers' as const, 'unfinished' as const] : []), ...(def.ailments ? [] : ['healed' as const]),
-  ]);
+  /** The memories a character can never have: of habits that wait for the student, of help to one never unwell. */
+  const neverRecalls = (def: CharacterDef): readonly RecallKind[] => [...(tunesAwaited(def, 0) === null ? ['waits' as const] : []), ...(def.ailments ? [] : ['healed' as const])];
 
   it('ft_1_22.AC14 a character has a line for all it remembers and every moment, each naming only what its kind knows and one page long, so a memory costs no press', () => {
     for (const def of characters) {
       const long: string[] = [];
       const { recalls = {} } = conversations.get(def.conversation)!;
-      expect(Object.keys(recalls).sort(), def.id).toEqual(RECALL_KINDS.filter((kind) => !neverRecalls(def).has(kind)).sort());
+      expect(Object.keys(recalls).sort(), def.id).toEqual(RECALL_KINDS.filter((kind) => !neverRecalls(def).includes(kind)).sort());
       for (const [kind, keys] of Object.entries(recalls)) {
         for (const text of keys.flatMap((key) => [strings[key as StringKey], stringsEt[key as StringKey]])) {
           const names = [...text.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!);

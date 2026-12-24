@@ -70,15 +70,13 @@ export interface Persuasion {
 export const musicianPart = (musician: Pick<Musician, 'tune'>, job: Job): PieceId => partPieceId(musician.tune, job);
 
 /**
- * Where the student stands with `musician` on `day`; null while it does not think of a band yet: it has first to have met the
- * student, and with something of its own to teach (`teaches`) to have taught it. `skipAsking` leaves out its own asking (the
- * teacher's switch for those rounds is off).
+ * Where the student stands with `musician` on `day`; null while it does not think of a band yet: it has first to have taught the
+ * student something of its own. `skipAsking` leaves out its own asking (the teacher's switch for those rounds is off).
  */
-export function persuasion(musician: Musician, world: WorldState, day: DayString, play: (part: PieceId) => PartPlay, { skipAsking = false, teaches = true } = {}): Persuasion | null {
+export function persuasion(musician: Musician, world: WorldState, day: DayString, play: (part: PieceId) => PartPlay, skipAsking = false): Persuasion | null {
   const kept = world.band?.musicians[musician.character];
   if (kept?.joinedOn !== undefined) return { stage: 'member', ...(kept.job === undefined ? {} : { job: kept.job }) };
-  const met = world.met[musician.character];
-  if (!met || (teaches && met.taught.length === 0)) return null;
+  if ((world.met[musician.character]?.taught.length ?? 0) === 0) return null;
   if (kept?.provenOn === undefined && !skipAsking) return { stage: musician.asks };
   const learned = musician.jobs.flatMap((job) => {
     const { learnedOn, cleanOn } = play(musicianPart(musician, job));

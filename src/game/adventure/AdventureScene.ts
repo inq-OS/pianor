@@ -1469,8 +1469,7 @@ export class AdventureScene extends PixelScene {
   /** What a talk knows of the character as a musician (ft_1_83.AC1); one whose part has just been played clean joins the band here, before it says so. */
   private bandFacts(id: CharacterId): Pick<TalkFacts, 'band'> {
     if (!this.world) return {};
-    // the talk itself is the first meeting
-    const day = this.todayString(), now = persuasionOf(this, meetCharacter(this.world, id, day), id, day);
+    const day = this.todayString(), now = persuasionOf(this, this.world, id, day);
     if (now === null) return {};
     if (now.stage === 'joins' && now.job !== undefined) this.world = joinBand(this.world, id, now.job, day);
     // it heard its part to the end a moment ago, and there was a wrong key in it
