@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Selection } from './affected';
-import { listLine, listedKey, movedFiles, partOf, patches, readList, readSeen, remember, stillPassed, type Listed, type Seen } from './part';
+import { listLine, listedKey, movedFiles, notPlayed, partOf, patches, readList, readSeen, remember, stillPassed, type Listed, type Seen } from './part';
 
 const t = (area: string, title: string, file = 'tests/e2e/a.spec.ts'): Listed => ({ area, file, path: ['a group', title] });
 const now = new Date('2000-01-02T12:00:00Z');
@@ -13,6 +13,8 @@ describe('one part of the browser tests', () => {
     const json = { suites: [{ title: 'a.spec.ts', file: 'a.spec.ts', specs: [{ title: 'alone', tests: [{ projectName: 'menu' }] }],
       suites: [{ title: 'outer', file: 'a.spec.ts', suites: [{ title: 'inner', file: 'a.spec.ts', specs: [{ title: 'deep', tests: [{ projectName: 'menu' }] }] }] }] }] };
     expect(readList(json)).toEqual([{ area: 'menu', file: 'tests/e2e/a.spec.ts', path: ['alone'] }, { area: 'menu', file: 'tests/e2e/a.spec.ts', path: ['outer', 'inner', 'deep'] }]);
+    const untitled = { suites: [{ title: 'a.spec.ts', file: 'a.spec.ts', suites: [{ title: '', file: 'a.spec.ts', specs: [{ title: 'inside', tests: [{ projectName: 'menu' }] }] }] }] };
+    expect(readList(untitled)[0]!.path).toEqual(['inside']);
   });
 
   it('gives every test to exactly one of the ten parts, evenly, the same in every run', () => {
@@ -22,6 +24,11 @@ describe('one part of the browser tests', () => {
     expect(Math.min(...count)).toBeGreaterThan(85);
     expect(Math.max(...count)).toBeLessThan(155);
     expect(partOf('menu › a › b', 10)).toBe(partOf('menu › a › b', 10));
+  });
+
+  it('names every test that was to play and never ended', () => {
+    const [a, b] = [t('menu', 'one'), t('menu', 'two')];
+    expect(notPlayed([a, b], [{ area: 'menu', file: a.file, title: 'a group › one' }])).toEqual([listedKey(b)]);
   });
 
   it('writes a title Playwright would cut as the path above it, so more runs and never less', () => {
@@ -67,20 +74,25 @@ describe('a test that passed is not played again', () => {
 });
 
 describe('what the pull request itself changed between two commits', () => {
-  const diff = (file: string, body: string, blob = '1..2', at = 1): string => `diff --git a/${file} b/${file}\nindex ${blob} 100644\n--- a/${file}\n+++ b/${file}\n@@ -${at},2 +${at},2 @@ function x\n${body}\n`;
+  const diff = (file: string, body: string, blob = 'a1..b1', at = 1): string => `diff --git a/${file} b/${file}\nindex ${blob} 100644\n--- a/${file}\n+++ b/${file}\n@@ -${at},2 +${at},2 @@ function x\n${body}\n`;
 
   it('main moving under the same change is no change', () => {
-    expect(movedFiles(patches(diff('src/a.ts', '-old\n+new')), patches(diff('src/a.ts', '-old\n+new', '3..4', 90)))).toEqual([]);
+    expect(movedFiles(patches(diff('src/a.ts', '-old\n+new')), patches(diff('src/a.ts', '-old\n+new', 'a2..b2', 90)))).toEqual([]);
   });
 
   it('an edit, a new file and a dropped one are', () => {
-    const before = patches(diff('src/a.ts', '-old\n+new') + diff('src/gone.ts', '+x')), after = patches(diff('src/a.ts', '-old\n+newer') + diff('docs/new file.md', '+y'));
+    const before = patches(diff('src/a.ts', '-old\n+new') + diff('src/gone.ts', '+x')), after = patches(diff('src/a.ts', '-old\n+newer', 'a1..b2') + diff('docs/new file.md', '+y'));
     expect(movedFiles(before, after)).toEqual(['docs/new file.md', 'src/a.ts', 'src/gone.ts']);
   });
 
+  it('the same line moved to a place that looks alike is', () => {
+    expect(movedFiles(patches(diff('src/a.ts', ' }\n+new', 'a1..b1', 5)), patches(diff('src/a.ts', ' }\n+new', 'a1..b2', 50)))).toEqual(['src/a.ts']);
+  });
+
   it('a binary file counts by its content', () => {
-    const png = (blob: string): Map<string, string> => patches(`diff --git a/x.png b/x.png\nindex ${blob} 100644\nBinary files a/x.png and b/x.png differ\n`);
-    expect(movedFiles(png('1..2'), png('1..2'))).toEqual([]);
-    expect(movedFiles(png('1..2'), png('1..3'))).toEqual(['x.png']);
+    const png = (blob: string): ReturnType<typeof patches> => patches(`diff --git a/x.png b/x.png\nindex ${blob} 100644\nBinary files a/x.png and b/x.png differ\n`);
+    expect(movedFiles(png('a1..b1'), png('a1..b1'))).toEqual([]);
+    expect(movedFiles(png('a1..b1'), png('a2..b1'))).toEqual([]);
+    expect(movedFiles(png('a1..b1'), png('a2..b2'))).toEqual(['x.png']);
   });
 });

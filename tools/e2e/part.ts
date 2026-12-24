@@ -42,7 +42,7 @@ export function readList(json: { suites: JsonSuite[] }): Listed[] {
   const out: Listed[] = [];
   const walk = (suite: JsonSuite, path: string[]): void => {
     for (const spec of suite.specs ?? []) for (const t of spec.tests) out.push({ area: t.projectName, file: `tests/e2e/${suite.file}`, path: [...path, spec.title] });
-    for (const s of suite.suites ?? []) walk(s, [...path, s.title]);
+    for (const s of suite.suites ?? []) walk(s, s.title === '' ? path : [...path, s.title]); // the reporter and the list file leave out a describe without a title too
   };
   for (const file of json.suites) walk(file, []);
   return out;
@@ -82,6 +82,12 @@ export function stillPassed(tests: Listed[], seen: Seen, since: (commit: string)
   return out;
 }
 
+/** The tests that were to be played and never ended: a title the list file does not find, or a run cut short. */
+export const notPlayed = (wanted: Listed[], played: Pick<TestRecord, 'area' | 'file' | 'title'>[]): string[] => {
+  const ended = new Set(played.map(testKey));
+  return wanted.map(listedKey).filter((k) => !ended.has(k));
+};
+
 /** The memory after a run: each test played counts by how it went last. */
 export function remember(seen: Seen, played: Pick<TestRecord, 'area' | 'file' | 'title' | 'status'>[], commit: string, now: Date): Seen {
   const passed = { ...seen.passed };
@@ -103,23 +109,38 @@ export function readSeen(text: string | null): Seen {
   return { schemaVersion: 1, passed: {} };
 }
 
-/** A `git diff` cut into files, without what moves when main moves under the change (blob names, line numbers). */
-export function patches(diff: string): Map<string, string> {
-  const out = new Map<string, string>();
+/** What a change does to one file: its content before and after (blob names) and the lines, without their numbers. */
+export interface Patch {
+  from: string;
+  to: string;
+  lines: string;
+}
+
+/** A `git diff --full-index --no-renames` cut into its files. */
+export function patches(diff: string): Map<string, Patch> {
+  const out = new Map<string, Patch>();
   for (const piece of diff.split(/^(?=diff --git )/m)) {
     if (!piece.startsWith('diff --git ')) continue;
     const [head = '', ...rest] = piece.split('\n');
-    // a binary file shows its content only in its blob names, so those stay
-    const binary = rest.some((l) => l.startsWith('Binary files '));
-    out.set(head, rest.filter((l) => binary || !l.startsWith('index ')).map((l) => l.replace(/^@@ .*? @@.*$/, '@@')).join('\n'));
+    const [, from = '', to = ''] = rest.find((l) => l.startsWith('index '))?.match(/^index (\w+)\.\.(\w+)/) ?? [];
+    // without renames both names are the same, half of the line each
+    const name = head.slice(head.length - (head.length - 'diff --git a/'.length - ' b/'.length) / 2);
+    out.set(name, { from, to, lines: rest.filter((l) => !l.startsWith('index ')).map((l) => l.replace(/^@@ .*? @@.*$/, '@@')).join('\n') });
   }
   return out;
 }
 
-/** The files whose own change is another one in `b` than in `a` (both from `patches`; without renames, so a name has no arrow). */
-export function movedFiles(a: Map<string, string>, b: Map<string, string>): string[] {
-  const name = (head: string): string => head.slice(head.length - (head.length - 'diff --git a/'.length - ' b/'.length) / 2);
-  return [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k)).map(name).sort();
+/**
+ * The files whose own change is another one in `b` than in `a`. The same lines onto another version of main are the same change;
+ * onto the same version they must give the same file (a line moved to a place that looks alike), and so must a binary file always.
+ */
+export function movedFiles(a: Map<string, Patch>, b: Map<string, Patch>): string[] {
+  const same = (x: Patch, y: Patch): boolean =>
+    x.lines === y.lines && (x.to === y.to || (x.from !== y.from && !/^(Binary files |GIT binary patch)/m.test(x.lines)));
+  return [...new Set([...a.keys(), ...b.keys()])].filter((name) => {
+    const [x, y] = [a.get(name), b.get(name)];
+    return !x || !y || !same(x, y);
+  }).sort();
 }
 
 /** For the log. */

@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { createRequire } from 'node:module';
 import { dirname } from 'node:path';
 import { playwrightArgs, selectAreas, type Selection } from './affected.ts';
-import { inWords, listLine, listedKey, movedFiles, partOf, patches, readList, readSeen, remember, stillPassed } from './part.ts';
+import { inWords, listLine, listedKey, movedFiles, notPlayed, partOf, patches, readList, readSeen, remember, stillPassed, type Patch } from './part.ts';
 import type { TestRecord } from './runLog.ts';
 
 // One part of a pull request's browser tests on CI (browser-tests.yml; docs/testing.md section 10):
@@ -18,7 +18,7 @@ const [command, base = 'origin/main', which = '1/1'] = process.argv.slice(2);
 mkdirSync(dirname(SEEN), { recursive: true });
 
 /** The change of the pull request as it stood at a commit, against the main it held then. */
-const own = (commit: string): Map<string, string> => patches(git('-c', 'core.quotePath=false', 'diff', '--no-renames', '--no-ext-diff', git('merge-base', base, commit).trim(), commit));
+const own = (commit: string): Map<string, Patch> => patches(git('-c', 'core.quotePath=false', 'diff', '--no-renames', '--no-ext-diff', '--full-index', git('merge-base', base, commit).trim(), commit));
 
 /** The areas the pull request itself changed from `commit` to now; null when the commit is gone (a rewritten branch). */
 function since(commit: string): Selection | null {
@@ -50,14 +50,20 @@ function play(): number {
   const left = mine.filter((t) => !skip.has(listedKey(t)));
   if (left.length === 0) return 0;
   writeFileSync(LIST, `${left.map(listLine).join('\n')}\n`);
-  return spawnSync(process.execPath, [cli, 'test', '--test-list', LIST], {
+  const status = spawnSync(process.execPath, [cli, 'test', '--test-list', LIST], {
     stdio: 'inherit', env: { ...process.env, E2E_SELECTION: JSON.stringify(selection.reasons), E2E_PLAYED: PLAYED },
   }).status ?? 1;
+  const missing = notPlayed(left, playedLog());
+  if (missing.length === 0 || status > 1) return status;
+  console.error(`::error::${missing.length} tests of this part never ended, so nobody knows whether they pass:\n${missing.join('\n')}`);
+  return 3; // not 1: main's list of red tests excuses no test that did not play (browser-tests.yml)
 }
 
-if (command === 'play') process.exitCode = play();
+const playedLog = (): TestRecord[] => (read(PLAYED) ?? '').split('\n').filter((l) => l.endsWith('}')).map((l) => JSON.parse(l) as TestRecord);
+
+if (command === 'play') process.exit(play());
 else if (command === 'remember') {
-  const played = (read(PLAYED) ?? '').split('\n').filter((l) => l.endsWith('}')).map((l) => JSON.parse(l) as TestRecord);
+  const played = playedLog();
   const seen = remember(readSeen(read(SEEN)), played, head, new Date());
   writeFileSync(SEEN, JSON.stringify(seen));
   console.log(`${played.length} played, ${Object.keys(seen.passed).length} remembered as passed`);
