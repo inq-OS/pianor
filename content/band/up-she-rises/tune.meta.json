@@ -3,7 +3,7 @@
   "id": "up-she-rises",
   "title": "Up She Rises",
   "titles": { "et": "Üles ta tõuseb" },
-  "status": "draft",
+  "status": "approved",
   "levels": { "tune": 6, "tune-full": 6, "second": 3, "second-full": 6, "chords": 4, "chords-full": 5, "bass": 2, "bass-full": 7 },
   "phrases": [
     { "name": "Haul", "bars": [1, 4] },

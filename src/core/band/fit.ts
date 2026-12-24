@@ -59,14 +59,42 @@ export function bandProblems(parts: BandParts, chords: string): string[] {
       if (chord && leans && !chord.tones.includes(pitchClass(n.midi))) problems.push(`${part} bar ${barOf(chart, n.from)}: ${n.midi} is not of the chord it rests on`);
     }
   }
+  const last = spans.at(-1)!.chord;
+  for (const part of PARTS) {
+    const ending = heard.get(part)!.filter((n) => n.to === end(parts[part]));
+    // the last round of a band ends as every round does
+    if (ending.some((n) => !last.tones.includes(pitchClass(n.midi)))) problems.push(`${part} ends on a note that is not of the last chord`);
+  }
+  first.bars.forEach((bar, i) => {
+    const moves = PARTS.some((part) => part === jobOf(part) && heard.get(part)!.some((n) => n.from > bar.startTick && n.from < bar.endTick));
+    if (!moves) problems.push(`bar ${i + 1}: every plain part holds one note, so the band stands still`);
+  });
   PARTS.forEach((one, i) => PARTS.slice(i + 1).forEach((other) => {
     if (jobOf(one) !== jobOf(other)) problems.push(...clashes(one, other, heard.get(one)!, heard.get(other)!, { spans, beat, chart: first }));
   }));
   return problems;
 }
 
+/** How many beats two parts may go in octaves (or as one) before they are one voice. */
+const OCTAVES = 3;
+
+/** The longest row of beats from one bar on which two parts move together in octaves; two parts that only repeat a note are not moving. */
+function inOctaves(one: readonly Sounding[], other: readonly Sounding[], beat: number, end: number): number | null {
+  let row: { at: number; pc: number }[] = [];
+  for (let at = 0; at < end; at += beat) {
+    const [a, b] = [one, other].map((part) => part.filter((n) => n.from <= at && n.to > at));
+    const same = a!.length === 1 && b!.length === 1 && (a![0]!.from === at || b![0]!.from === at) && pitchClass(a![0]!.midi - b![0]!.midi) === 0;
+    row = same ? [...row, { at, pc: pitchClass(a![0]!.midi) }] : [];
+    if (row.filter((r, i) => r.pc !== row[i - 1]?.pc).length > OCTAVES) return row[0]!.at;
+  }
+  return null;
+}
+
 function clashes(one: PartId, other: PartId, high: readonly Sounding[], low: readonly Sounding[], { spans, beat, chart }: { spans: readonly Span[]; beat: number; chart: Chart }): string[] {
-  return high.flatMap((a) => low.flatMap((b) => {
+  // the chords are three voices, which no single one can swallow
+  const together = jobOf(one) === 'chords' ? null : inOctaves(high, low, beat, chart.bars.at(-1)!.endTick);
+  const octaves = together === null ? [] : [`${one} and ${other} bar ${barOf(chart, together)}: they move in octaves, so two parts sound as one`];
+  return [...octaves, ...high.flatMap((a) => low.flatMap((b) => {
     const from = Math.max(a.from, b.from), shared = Math.min(a.to, b.to) - from;
     if (shared <= 0) return [];
     const where = `${one} and ${other} bar ${barOf(chart, from)}`, tones = spans.find((s) => from >= s.from && from < s.to)?.chord.tones ?? [];
@@ -74,7 +102,11 @@ function clashes(one: PartId, other: PartId, high: readonly Sounding[], low: rea
     const heard = from % beat === 0 || shared >= beat;
     const found: string[] = [];
     if (heard && rubs(a.midi, b.midi) && !(tones.includes(pitchClass(a.midi)) && tones.includes(pitchClass(b.midi)))) found.push(`${where}: ${a.midi} rubs against ${b.midi}`);
-    if (jobOf(other) === 'bass' && jobOf(one) === 'chords' && b.midi > a.midi) found.push(`${where}: the bass ${b.midi} lies over the chord's ${a.midi}`);
+    if (jobOf(other) === 'bass' && jobOf(one) === 'chords') {
+      if (b.midi > a.midi) found.push(`${where}: the bass ${b.midi} lies over the chord's ${a.midi}`);
+      // so low, a whole step is mud
+      if (heard && a.midi - b.midi === 2) found.push(`${where}: the bass ${b.midi} lies a step under the chord's ${a.midi}`);
+    }
     return found;
-  }));
+  }))];
 }

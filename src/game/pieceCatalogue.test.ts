@@ -50,6 +50,17 @@ describe('PieceCatalogue', () => {
     expect(production.drafts()).toEqual([]);
   });
 
+  it('ft_1_83 finds a part of a band tune by its id and leaves it out of every list of pieces', () => {
+    const part = (id: string, status: 'draft' | 'approved'): PieceFile => ({ ...file(id, status), meta: { ...file(id, status).meta, generator: { kind: 'band' } } });
+    const built = catalogue({ files: [file('approved-tune', 'approved'), part('shanty-bass', 'approved'), part('shanty-chords', 'draft')], showDrafts: false });
+    expect(built.find('shanty-bass')?.chart.id).toBe('shanty-bass');
+    expect(built.find('shanty-chords')).toBeUndefined();
+    expect(ids(built.list())).toEqual(['approved-tune']);
+    expect(built.drafts()).toEqual([]);
+    expect(built.handWrittenCharts().map((c) => c.id)).toEqual(['approved-tune']);
+    expect(built.bundledIds()).toContain('shanty-bass');
+  });
+
   it('still reserves the ids of the pieces the build left out, and those of the dev samples', () => {
     const production = catalogue({ files: [file('approved-tune', 'approved')], omittedIds: ['draft-tune'], devCharts: [] });
     expect(production.bundledIds().sort()).toEqual(['approved-tune', 'draft-tune']);

@@ -1,6 +1,7 @@
 /**
  * The pieces the auto-player's check plays (ft_1_57 rule 9, `autoplay-sweep-cli.ts --check`), read from disk the way the
- * game would get them: a piece folder (`piece.abc` + `piece.meta.json`) compiled as written; a corpus score
+ * game would get them: a piece folder (`piece.abc` + `piece.meta.json`) compiled as written, a band's tune
+ * (`tune.abc` + `tune.meta.json`, ft_1_83) as the pieces its parts are; a corpus score
  * (`score.chart.json`), a MusicXML file (`.mxl`, `.musicxml`, `.xml`) or a LilyPond file (`.ly`, through
  * `tools/import/lilypond/ly2xml.py`) first written as the game's ABC (`chartToAbc`) and compiled back, as an imported piece
  * is. A file that does not get that far is named with its reason: an import refusal, not a play finding.
@@ -12,6 +13,7 @@ import { basename, dirname, extname, join } from 'node:path';
 import type { Chart } from '../../src/core/chart';
 import { chartToAbc } from '../../src/core/import/toAbc.ts';
 import { compilePiece } from '../../src/core/piece/compile.ts';
+import { bandTuneMetaSchema, partPieces } from '../../src/core/band/tune.ts';
 import { readMusicXmlFile } from './scoreFile.ts';
 
 export interface CheckInputs {
@@ -41,11 +43,11 @@ interface Walk extends CheckInputs {
   shard: Shard;
 }
 
-const PIECE_FILES = new Set(['piece.abc', 'piece.meta.json', 'score.chart.json']);
+const PIECE_FILES = new Set(['piece.abc', 'piece.meta.json', 'score.chart.json', 'tune.abc', 'tune.meta.json']);
 
 /** The piece folders whose own files are among the changed files (`npm run autoplay:changed`, part of `npm run check`). */
 export function pieceFoldersOf(files: readonly string[]): string[] {
-  const folders = files.filter((f) => /^content\/(pieces|corpus)\//.test(f) && PIECE_FILES.has(basename(f))).map((f) => dirname(f));
+  const folders = files.filter((f) => /^content\/(pieces|corpus|band)\//.test(f) && PIECE_FILES.has(basename(f))).map((f) => dirname(f));
   return [...new Set(folders)].sort();
 }
 
@@ -55,6 +57,7 @@ function walk(path: string, out: Walk): void {
   });
   if (statSync(path).isDirectory()) {
     if (existsSync(join(path, 'piece.abc')) && existsSync(join(path, 'piece.meta.json'))) return add(out, basename(path), () => fromAbc(path));
+    if (existsSync(join(path, 'tune.abc')) && existsSync(join(path, 'tune.meta.json'))) return bandParts(path).forEach(({ id, abc, meta }) => add(out, id, () => compiled(abc, meta)));
     if (existsSync(join(path, 'score.chart.json'))) return add(out, basename(path), () => fromChart(JSON.parse(readFileSync(join(path, 'score.chart.json'), 'utf-8')) as Chart));
     for (const name of readdirSync(path).sort()) walk(join(path, name), out);
     return;
@@ -80,7 +83,15 @@ function add(out: Walk, id: string, read: () => Chart): void {
 }
 
 function fromAbc(dir: string): Chart {
-  const { chart, diagnostics } = compilePiece({ abc: readFileSync(join(dir, 'piece.abc'), 'utf-8'), meta: readFileSync(join(dir, 'piece.meta.json'), 'utf-8') });
+  return compiled(readFileSync(join(dir, 'piece.abc'), 'utf-8'), readFileSync(join(dir, 'piece.meta.json'), 'utf-8'));
+}
+
+function bandParts(dir: string): ReturnType<typeof partPieces> {
+  return partPieces(bandTuneMetaSchema.parse(JSON.parse(readFileSync(join(dir, 'tune.meta.json'), 'utf-8'))), readFileSync(join(dir, 'tune.abc'), 'utf-8'));
+}
+
+function compiled(abc: string, meta: string): Chart {
+  const { chart, diagnostics } = compilePiece({ abc, meta });
   if (!chart) throw new Error(diagnostics.filter((d) => d.severity === 'error').map((d) => d.message).slice(0, 3).join('; '));
   return chart;
 }

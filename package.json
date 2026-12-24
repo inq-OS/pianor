@@ -58,7 +58,7 @@
     "human:board": "tsx tools/board/human-cli.ts",
     "piece:preview": "vite --open /?demo=preview",
     "demo": "vite --open /?autoplay=1",
-    "autoplay:check": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --laps 6 --pool 2 --made content/pieces content/corpus",
+    "autoplay:check": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --laps 6 --pool 2 --made content/pieces content/band content/corpus",
     "autoplay:grades": "tsx tools/analysis/autoplay-sweep-cli.ts --runs 10",
     "autoplay:changed": "tsx tools/analysis/autoplay-sweep-cli.ts --check --runs 1 --changed",
     "grades:join": "tsx tools/analysis/join-grades-cli.ts",

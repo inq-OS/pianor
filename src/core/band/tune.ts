@@ -90,4 +90,4 @@ export function partPieces(meta: BandTuneMeta, abc: string): PartPiece[] {
 }
 
 /** Whether a piece is a part of a band's tune. */
-export const isBandPart = (meta: Pick<PieceMeta, 'generator'>): boolean => meta.generator.kind === 'band';
+export const isBandPart = (meta: Pick<PieceMeta, 'generator'>): boolean => (meta as Partial<typeof meta>).generator?.kind === 'band';
