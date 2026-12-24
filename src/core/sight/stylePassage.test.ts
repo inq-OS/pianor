@@ -64,7 +64,8 @@ describe.each(STYLES)('ft_1_58.AC14 a %s passage', (style) => {
     for (const { under, tune, chords, abc } of made.filter((m) => m.both)) {
       for (const n of under) {
         const chord = chords[Math.floor(n.tick / (4 * PPQ))]!;
-        expect(chord.keyed.tones, abc).toContain(pitchClass(n.midi));
+        // a blues has the sixth over its bass too
+        expect([...chord.keyed.tones, ...(chord.colour === 'blue' ? [pitchClass(chord.root + 9)] : [])], abc).toContain(pitchClass(n.midi));
         expect(tune.filter((t) => t.tick < n.tick + n.dur && t.tick + t.dur > n.tick).every((t) => t.midi > n.midi - 1), abc).toBe(true);
       }
       const last = under.filter((n) => n.tick >= (chords.length - 1) * 4 * PPQ).sort((a, b) => b.tick - a.tick || a.midi - b.midi)[0]!;

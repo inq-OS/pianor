@@ -14,7 +14,7 @@ import { spells } from './riffTrade.ts';
 import { chordAt, movedOver, rhythmOf, type SoloChord, type SoloNote } from './solo.ts';
 
 /** The styles of jazz a tune can be made in (ft_1_58). */
-export const STYLES = ['manouche', 'cool'] as const;
+export const STYLES = ['manouche', 'cool', 'blues'] as const;
 export type StyleName = (typeof STYLES)[number];
 
 export const BAR = 4 * PPQ;
@@ -60,11 +60,11 @@ export function chordsOf(form: ChorusForm, key: BackingKey): ChorusChord[] {
     // a dominant said twice still goes where it goes
     const next = keyed.slice(i + 1).find((c) => c.tones[0] !== chord.tones[0]) ?? keyed[0]!;
     const toMinor = minor(next) && pitchClass(next.tones[0]! - chord.tones[0]!) === 5;
-    return { tick: i * BAR, ticks: BAR, root: chord.tones[0]!, colour: colourOf(chord.suffix, toMinor, all[i]!.degree === 1 && all[i]!.alter === 0), keyed: chord };
+    return { tick: i * BAR, ticks: BAR, root: chord.tones[0]!, colour: form.style === 'blues' ? 'blue' : colourOf(chord.suffix, toMinor, all[i]!.degree === 1 && all[i]!.alter === 0), keyed: chord };
   });
 }
 
-/** `AX-3 provisional:` what the two styles ask of a tune, by their readers and the common vocabulary of the styles. */
+/** `AX-3 provisional:` what the styles ask of a tune, by their readers and the common vocabulary of the styles. */
 interface StyleRules {
   /** Half steps over the home note the answer may end on. */
   readonly home: Readonly<Record<BackingKey['mode'], readonly number[]>>;
@@ -76,6 +76,7 @@ interface StyleRules {
 const STYLE_RULES: Readonly<Record<StyleName, StyleRules>> = {
   manouche: { home: { minor: [0, 3, 7, 9], major: [0, 4, 7, 9] }, span: 19, early: 0.45 },
   cool: { home: { minor: [0, 3, 7, 2], major: [0, 4, 7, 11, 2] }, span: 16, early: 0.5 },
+  blues: { home: { minor: [0, 3, 7], major: [0, 4, 7] }, span: 17, early: 0.5 },
 };
 
 /** What a bar does: a riff, that riff again, a line that runs on, a close. */
@@ -84,7 +85,8 @@ type Part = 'riff' | 'again' | 'line' | 'close';
  * `AX-3 provisional:` how a question and its answer go, by the bars of each. What readers of the saxophone's solos named as
  * holding a tune together is the idea that comes back, so nearly every plan says its riff again.
  */
-const PLANS: Readonly<Record<number, readonly { readonly question: readonly Part[]; readonly answer: readonly Part[]; readonly weight: number }[]>> = {
+type Plans = Readonly<Record<number, readonly { readonly question: readonly Part[]; readonly answer: readonly Part[]; readonly weight: number }[]>>;
+const PLANS: Plans = {
   2: [
     { question: ['riff', 'close'], answer: ['again', 'close'], weight: 3 },
     { question: ['line', 'close'], answer: ['line', 'close'], weight: 2 },
@@ -97,6 +99,20 @@ const PLANS: Readonly<Record<number, readonly { readonly question: readonly Part
     { question: ['riff', 'line', 'again', 'close'], answer: ['again', 'line', 'line', 'close'], weight: 2 },
     { question: ['line', 'close', 'line', 'close'], answer: ['riff', 'again', 'line', 'close'], weight: 2 },
     { question: ['riff', 'close', 'again', 'close'], answer: ['again', 'line', 'again', 'close'], weight: 2 },
+  ],
+};
+
+/** `AX-3 provisional:` a blues calls, calls again over the next chord, and answers. */
+const BLUES_PLANS: Plans = {
+  2: [
+    { question: ['riff', 'again'], answer: ['line', 'close'], weight: 5 },
+    { question: ['riff', 'close'], answer: ['line', 'close'], weight: 2 },
+  ],
+  4: [
+    { question: ['riff', 'close', 'again', 'close'], answer: ['line', 'line', 'again', 'close'], weight: 3 },
+    { question: ['riff', 'again', 'again', 'close'], answer: ['line', 'line', 'line', 'close'], weight: 2 },
+    { question: ['riff', 'line', 'again', 'close'], answer: ['line', 'again', 'line', 'close'], weight: 3 },
+    { question: ['riff', 'line', 'again', 'close'], answer: ['again', 'line', 'line', 'close'], weight: 3 },
   ],
 };
 
@@ -116,6 +132,10 @@ export interface ChorusRequest {
 /** `AX-3 provisional:` drafts made, and of them those good enough to keep before the search stops early. */
 const DRAFTS = 240;
 const KEEP = 24;
+/** How often a blues says its riff again on the same keys, where that spells the chord, and does not move it. */
+const CALLED = 0.75;
+/** The widest move out of a blue note, the lowered third or fifth, in half steps. */
+const BLUE_MOVE = 3;
 /** How likely a joint of so many half steps is inside a phrase, as the saxophone's (`SOLO_RULES`). */
 const JOINT = [0.1, 1.5, 1.4, 0.9, 0.7, 0.6, 0.05, 0.3, 0.1, 0.1];
 /** How far a tune's middle may drift from the middle of the range before it is drawn back, in half steps. */
@@ -147,7 +167,7 @@ class Composer {
     this.rules = STYLE_RULES[r.style];
     this.centre = (r.range.low + r.range.high) / 2;
     this.home = pitchClass(r.key.fifths * 7 + (r.key.mode === 'minor' ? 9 : 0));
-    this.keyNotes = (r.key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + this.home));
+    this.keyNotes = (r.style === 'blues' ? COLOUR_SCALES.blue.scale : r.key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + this.home));
   }
 
   private plays(midi: number): boolean {
@@ -193,7 +213,7 @@ class Composer {
   /** One tune, bar by bar, or null where the plan finds no way. */
   private draft(): Bar[] | null {
     const half = this.r.chords.length / 2;
-    const plan = this.random.weighted(PLANS[half]!.map((p) => [p, p.weight] as const));
+    const plan = this.random.weighted((this.r.style === 'blues' ? BLUES_PLANS : PLANS)[half]!.map((p) => [p, p.weight] as const));
     const parts = [...plan.question, ...plan.answer];
     const bars: Bar[] = [];
     let riff: readonly SoloNote[] | null = null;
@@ -206,8 +226,11 @@ class Composer {
       else if (part === 'close') notes = this.close(start, before ?? this.centre, i === parts.length - 1, i === half - 1);
       else if (riff) {
         const at = Math.floor(riff[0]!.tick / BAR) * BAR;
-        const moved = movedOver(riff, start - at, this.r.chords, before ?? riff[0]!.midi, (m) => this.plays(m), this.random);
-        notes = moved && spells(moved, this.r.chords, this.keyNotes) ? moved : null;
+        const called = this.r.style === 'blues' && this.random.chance(CALLED) ? this.calledAgain(riff, start - at) : null;
+        const moved = called ?? movedOver(riff, start - at, this.r.chords, before ?? riff[0]!.midi, (m) => this.plays(m), this.random);
+        // a blues riff moved to another chord takes that chord's notes, blue ones too, and none from outside
+        const fits = called !== null || this.r.style !== 'blues' || (moved?.every((n) => scaleHas(this.r.chords, n)) ?? false);
+        notes = moved && fits && spells(moved, this.r.chords, this.keyNotes) ? moved : null;
       }
       if (!notes) return null;
       const early = part === 'close' && this.r.ties && this.random.chance(this.rules.early) ? this.early(bars.at(-1), notes) : null;
@@ -215,6 +238,18 @@ class Composer {
       bars.push({ notes: early?.notes ?? notes, part });
     }
     return bars;
+  }
+
+  /**
+   * A blues riff on the keys it was first played on, its major third lowered over the chord on the fourth, whose seventh that
+   * is; null where the bar does not spell its chord so.
+   */
+  private calledAgain(riff: readonly SoloNote[], shift: number): SoloNote[] | null {
+    const said = riff.map((n) => {
+      const tick = n.tick + shift, fourth = pitchClass(chordAt(this.r.chords, tick).root - this.home) === 5;
+      return { ...n, tick, midi: fourth && pitchClass(n.midi - this.home) === 4 ? n.midi - 1 : n.midi };
+    });
+    return spells(said, this.r.chords, this.keyNotes) && said.every((n, i) => i === 0 || n.midi !== said[i - 1]!.midi || riff[i]!.midi === riff[i - 1]!.midi) ? said : null;
   }
 
   /** A close of one long note taken half a beat early, in place of the line's last eighth: the push that makes a line swing. */
@@ -239,6 +274,7 @@ class Composer {
     const asks = bars[bars.length / 2 - 1]!.notes.at(-1)!;
     if (pitchClass(asks.midi - this.home) === 0) return Infinity;
     if (notes.some((n, i) => !scaleHas(this.r.chords, n) && ![midis[i - 1], midis[i + 1]].some((m) => m !== undefined && Math.abs(m - n.midi) === 1))) return Infinity;
+    if (this.r.style === 'blues' && !this.isBlues(bars)) return Infinity;
     let cost = 0;
     bars.forEach((b, i) => {
       const before = bars[i - 1];
@@ -278,6 +314,14 @@ class Composer {
     const eighths = notes.filter((n) => n.dur === EIGHTH && n.tick % PPQ === EIGHTH).length;
     if (eighths < bars.length) cost += 2;
     return cost;
+  }
+
+  /** Whether every blue note goes on by a small move, and every bar of a few notes tells its chord by a third or the fifth. */
+  private isBlues(bars: readonly Bar[]): boolean {
+    const over = (n: SoloNote) => pitchClass(n.midi - chordAt(this.r.chords, n.tick).root);
+    const notes = bars.flatMap((b) => b.notes);
+    const goesOn = notes.every((n, i) => ![3, 6].includes(over(n)) || Math.abs((notes[i + 1]?.midi ?? Infinity) - n.midi) <= BLUE_MOVE);
+    return goesOn && bars.every((b) => b.notes.length < 3 || b.notes.some((n) => [3, 4, 7].includes(over(n))));
   }
 
   compose(): SoloNote[] | null {
