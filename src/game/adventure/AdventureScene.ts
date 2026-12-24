@@ -61,7 +61,7 @@ import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
-import { atShelter, shelterIn } from '../../core/island/stormEvening';
+import { atShelter, wandererSpot } from '../../core/island/stormEvening';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
@@ -1253,7 +1253,8 @@ export class AdventureScene extends PixelScene {
   /** Who stands where by the day: `today`, and every character for a power user (ft_Y_20) and the dev switches. */
   private get dayCast(): CastToday {
     const day = atShelter(this.today ?? NOBODY_YET, this.castIn);
-    if (!this.everyoneHere) return day;
+    // on a stormy evening one is alone here for them too
+    if (!this.everyoneHere || day.lone?.scene === this.castScene) return day;
     const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene)).map((c) => [c.id, this.castScene] as const);
     return { ...day, characters: { ...day.characters, ...Object.fromEntries(all) } };
   }
@@ -1272,7 +1273,7 @@ export class AdventureScene extends PixelScene {
   }
 
   private get castPeople() {
-    return scenePeople(this.sceneData, this.castIn, CHARACTERS.values(), WANDERER_RULES.wanderers);
+    return scenePeople(this.sceneData, this.castIn, CHARACTERS.values(), WANDERER_RULES.wanderers, this.today?.lone);
   }
 
   private get castChanges(): CastChanges {
@@ -2079,8 +2080,7 @@ export class AdventureScene extends PixelScene {
     const { leaving } = this.walkers, { lone } = this.castNow;
     for (const def of WANDERER_RULES.wanderers) {
       const { id } = def, ask = this.castNow.wanderers[id], actor = ACTORS.get(def.actor);
-      // alone in the storm it sits in the shelter
-      const place = lone?.who === id && lone.scene === this.castScene ? shelterIn(this.sceneData) : wandererPlace(this.sceneData);
+      const place = wandererSpot(this.sceneData, this.castScene, id, lone);
       if (!actor || !place) continue;
       if (ask?.scene !== this.sceneData.id) {
         // on its way out: seen, no longer spoken to

@@ -1,4 +1,5 @@
 // Covers ft_1_40.AC1, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm), ft_1_42.AC4 (the effects' setting).
+import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, openPiece, sceneButton, waitForScene } from './helpers';
@@ -183,8 +184,9 @@ test.describe('place sounds (ft_1_40)', () => {
       expect(await tune()).toBe(first);
     }
     // asked, the traveler tells which it is
+    const title = new RegExp(`T:(.*)\\nR:${first}\\n`).exec(readFileSync('content/voices/traveller/tunes.abc', 'utf8'))![1]!;
     await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).not.toBeNull();
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).toContain(`That was "${title}".`);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/storm-told.png` });
     expectNoErrors(errors);
   });

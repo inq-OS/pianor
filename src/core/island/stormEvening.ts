@@ -9,6 +9,7 @@ import { Random } from '../random';
 import type { SceneData, StandingPlace } from '../scene/scene';
 import type { SkyPhase } from '../sky/skyPhase';
 import type { Moment } from './habits';
+import { wandererPlace } from './haunts';
 
 /**
  * `AX-3 provisional:` who plays, the scene whose shelter it is, the hours of the sky, how many evenings of each wind (calm, breeze, wind, storm) are such ones,
@@ -38,3 +39,7 @@ export function atShelter<T extends { readonly lone?: LoneEvening; readonly wand
 
 /** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge. */
 export const shelterIn = (scene: Pick<SceneData, 'places'>): StandingPlace | undefined => scene.places.find((p) => p.seat === 'ledge');
+
+/** Where the wanderer `id` is in `scene`, whose characters are those of `characters`: alone there in a storm, in the shelter; else on the wanderers' place. */
+export const wandererSpot = (scene: Pick<SceneData, 'places'>, characters: string, id: string, lone: Pick<LoneEvening, 'who' | 'scene'> | undefined): StandingPlace | undefined =>
+  lone?.who === id && lone.scene === characters ? shelterIn(scene) : wandererPlace(scene);
