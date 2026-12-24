@@ -38,10 +38,10 @@ async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | '
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
     const world = await profiles.worldOf(profiles.profile.id);
-    // the traveler, whose turn comes first, stays away, and the fisherman beside the oak has no grey day
-    await profiles.updateLearnSettings({ modes: false });
+    // the traveler, whose turn comes first, stays away; whoever else may be unwell was made well yesterday
+    const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
     await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
-    await profiles.saveWorld(profiles.profile.id, { ...world!, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+    await profiles.saveWorld(profiles.profile.id, { ...world!, helped: { fisherman: { rounds: 0, wellOn: yesterday } }, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   }, [...pieces]);
   if (lang === 'et') {
     await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('knoll'); });
@@ -149,7 +149,7 @@ test.describe('A character who is unwell (ft_1_73)', () => {
   });
 });
 
-test.describe('The fisherman under a grey sky (ft_1_73, ft_1_76)', () => {
+test.describe('The fisherman unwell (ft_1_73, ft_1_76)', () => {
   type Docks = { talkState: { node: string; showing: string } | null; talkTo(id: string): Promise<boolean>; root: Phaser.GameObjects.Container };
   const node = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkState?.node ?? null);
   const thinks = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).root.getByName('ailment:fisherman') !== null);
@@ -161,45 +161,64 @@ test.describe('The fisherman under a grey sky (ft_1_73, ft_1_76)', () => {
     { wish: 'company', lang: 'en', of: 'lone-boat', to: 3, asks: 'lonely', thanks: 'kept-company' },
     { wish: 'cheering up', lang: 'et', of: 'grey-sky', to: 0, asks: 'grey', thanks: 'cheered' },
   ] as const;
+  /** The docks with the fisherman one round from well with `picture`, so the day need not draw it; asked, and through what he says to the rounds of `rounds`. */
+  const askedOnTheDocks = async (page: Page, picture: string, asks: string, rounds: string, lang: 'en' | 'et') => {
+    const errors = await openGame(page, '?device=virtual&actors=1', lang);
+    await page.evaluate(async (of) => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      const world = await profiles.worldOf(id);
+      await profiles.saveWorld(id, { ...world!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { fisherman: { rounds: 2, on: new Date().toLocaleDateString('sv'), of } } });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('docks');
+    }, picture);
+    await waitForScene(page, 'docks');
+    await expect.poll(() => thinks(page)).toBe(true);
+    await shot(page, `${picture}-1-thought`);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkTo('fisherman'))).toBe(true);
+    expect(await node(page)).toBe(asks);
+    await shot(page, `${picture}-2-asks`);
+    const showing = () => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkState?.showing ?? null);
+    for (let i = 0; i < 12 && (await showing()) !== 'choices'; i++) await page.keyboard.press('Space');
+    await page.keyboard.press('1');
+    for (let i = 0; i < 12 && (await showing().catch(() => null)) !== null; i++) await page.keyboard.press('Space');
+    await waitForScene(page, rounds);
+    return errors;
+  };
+  /** On from the last round: back on the docks he says `thanks`, and his help is kept. */
+  const thanked = async (page: Page, rounds: string, thanks: string, of: string) => {
+    await page.evaluate((k) => { (window.__game.scene.getScene(k) as unknown as { next(): void }).next(); }, rounds);
+    await waitForScene(page, 'docks');
+    await expect.poll(() => node(page)).toBe(thanks);
+    expect(await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return (await profiles.worldOf(profiles.profile.id))?.helped?.fisherman;
+    })).toMatchObject({ rounds: 0, of });
+  };
   for (const { wish, lang, of, to, asks, thanks } of days) {
     test(`ft_1_73.AC5 he asks for ${wish}, the rounds are played that way, and he is well`, async ({ page }) => {
-      const errors = await openGame(page, '?device=virtual&actors=1', lang);
-      // one round from well with this very wish, so the day need not draw it
-      await page.evaluate(async (picture) => {
-        const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
-        await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
-        await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
-        const world = await profiles.worldOf(id);
-        await profiles.saveWorld(id, { ...world!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { fisherman: { rounds: 2, on: new Date().toLocaleDateString('sv'), of: picture } } });
-        window.__game.scene.stop('menu');
-        window.__game.scene.start('docks');
-      }, of);
-      await waitForScene(page, 'docks');
-      await expect.poll(() => thinks(page)).toBe(true);
-      await shot(page, `${of}-1-thought`);
-      await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkTo('fisherman'))).toBe(true);
-      expect(await node(page)).toBe(asks);
-      await shot(page, `${of}-2-asks`);
-      const showing = () => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkState?.showing ?? null);
-      for (let i = 0; i < 12 && (await showing()) !== 'choices'; i++) await page.keyboard.press('Space');
-      await page.keyboard.press('1');
-      for (let i = 0; i < 12 && (await showing().catch(() => null)) !== null; i++) await page.keyboard.press('Space');
-      await waitForScene(page, 'modes');
+      const errors = await askedOnTheDocks(page, of, asks, 'modes', lang);
       expect(await round(page)).toMatchObject({ phase: 'play', well: false, to });
       await shot(page, `${of}-3-round`);
       await playWithVirtualPiano(page, (await round(page)).keys);
       await expect.poll(() => round(page)).toMatchObject({ phase: 'over', well: true });
       await shot(page, `${of}-4-well`);
-      await page.evaluate(() => { (window.__game.scene.getScene('modes') as unknown as { next(): void }).next(); });
-      await waitForScene(page, 'docks');
-      await expect.poll(() => node(page)).toBe(thanks);
-      expect(await page.evaluate(async () => {
-        const { profiles } = window.__game.registry.get('context');
-        return (await profiles.worldOf(profiles.profile.id))?.helped?.fisherman;
-      })).toMatchObject({ rounds: 0, of });
+      await thanked(page, 'modes', thanks, of);
       expectNoErrors(errors);
     });
   }
+
+  test('ft_1_73.AC6 with a sore throat he asks for the oak spirit\'s rounds in his own words, under his own picture, and is well', async ({ page }) => {
+    const errors = await askedOnTheDocks(page, 'sore-throat', 'hoarse', 'transpose', 'et');
+    expect(await rounds(page)).toMatchObject({ phase: 'play', rounds: 2, well: false });
+    await shot(page, 'sore-throat-3-round');
+    await playWithVirtualPiano(page, (await rounds(page)).asked);
+    await expect.poll(() => rounds(page)).toMatchObject({ phase: 'over', well: true });
+    await shot(page, 'sore-throat-4-well');
+    await thanked(page, 'transpose', 'voice-back', 'sore-throat');
+    expectNoErrors(errors);
+  });
 });
 
 test.describe('A homesick or seasick wanderer (ft_1_73, ft_1_75, ft_1_77)', () => {

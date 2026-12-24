@@ -3,8 +3,8 @@ id: "ft_1_73"
 title: "Ailments and moods: characters who ask the student for help"
 scope: "The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last"
 effort: "large"
-status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); the third (slice 3): the fisherman has grey days under a grey sky, some for company in minor and some for cheering up into major (ft_1_76), met round the island and on the docks (ft_1_25); the fourth (half of slice 5): on some visits the traveler comes off a rough boat, seasick, and is made well by playing swaying tunes evenly (ft_1_77); left: the painted looks, every later ailment, mood"
-completeness: 38
+status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); the third (slice 3): the fisherman has grey days under a grey sky, some for company in minor and some for cheering up into major (ft_1_76), met round the island and on the docks (ft_1_25), and on others a sore throat, made well by transposing as the oak's branch is; the fourth (half of slice 5): on some visits the traveler comes off a rough boat, seasick, and is made well by playing swaying tunes evenly (ft_1_77); left: the painted looks, every later ailment, mood"
+completeness: 40
 depends_on: ["ft_1_72", "ft_1_75", "ft_1_76", "ft_1_77", "ft_1_22", "ft_1_70", "core_19"]
 ---
 # ft_1_73: Ailments and moods
@@ -79,6 +79,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 - Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailments` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/ailmentArt.ts` (the pictures and the thought); the rounds in `src/game/TransposeScene.ts`.
 - Built (slice 2): the need `home`; `unwell` of a wanderer in `content/world/wanderers.json` (its ailment and its two lines, one page each), `wanderersAiling` in `src/core/island/wanderer.ts`, the board in `src/game/adventure/AdventureScene.ts`; the rounds in `src/game/EndingScene.ts`.
 - Built (slice 3): the need `colour` with its `wish`; several `ailments` of one character, `ailmentToday`, and `ails` in a conversation, which of them it speaks of.
+- Built (after slice 3): the fisherman's sore throat, the need `reach` a second time: only his data, words and picture.
 - Built (slice 5, seasickness): the need `pulse`; a wanderer has several `ailments`, each with its two lines, one of them on a visit; the rounds in `src/game/SteadyScene.ts`.
 - IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
 - TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and boats, the traveler's house and wave and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
@@ -88,7 +89,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 
 - **ft_1_73.AC1** (built, `tests/e2e/ailments.spec.ts`) A character with an ailment asks for help in its talk, and a round of it is played to its end from there (slice 1).
 - **ft_1_73.AC2** (built, `src/core/ailment/ailment.test.ts`) One character at most is unwell on a day, and neither mistakes nor days away bring or worsen an ailment (slice 1).
-- **ft_1_73.AC6** (built; two characters of one need come with the sore throat) The same need asked by two characters shows each one's own name, picture and words, and the same rounds; on the stand it shows none of them (slice 1).
+- **ft_1_73.AC6** (built, `src/core/dialogue/talk.test.ts`, `tests/e2e/ailments.spec.ts`) The same need asked by two characters shows each one's own name, picture and words, and the same rounds; on the stand it shows none of them (slice 1).
 - **ft_1_73.AC3** (built, `tests/e2e/ailments.spec.ts`) A tune that stopped away from home is ended by the student on its home note (slice 2).
 - **ft_1_73.AC7** (built, `src/core/island/castToday.test.ts`, `tests/e2e/ailments.spec.ts`) The traveler comes by itself on some days, only to a student who can help it, and never when the teacher switched it off (slice 2).
 - **ft_1_73.AC8** (built, `tests/e2e/ailments.spec.ts`) The traveler is homesick on some visits and seasick on others, says which in its own words, and is made well by that need's rounds (slice 5).

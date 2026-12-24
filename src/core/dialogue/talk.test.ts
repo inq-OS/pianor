@@ -408,7 +408,7 @@ describe('Puuvaim unwell (ft_1_73)', async () => {
 describe('a character whose rounds the student knows to the last step (ft_1_73)', () => {
   it('ft_1_73.AC11 asks for the pleasure of it, not for help, and the same rounds follow', async () => {
     const load = async (id: 'puuvaim' | 'fisherman') => conversationSchema.parse((id === 'puuvaim' ? await import('../../../content/conversations/puuvaim.json') : await import('../../../content/conversations/fisherman.json')).default);
-    for (const [id, ails, line, how] of [['puuvaim', 'broken-branch', 'pleasure', 'pleasureHelp'], ['fisherman', 'lone-boat', 'pleasureGrey', 'keepCompany'], ['fisherman', 'grey-sky', 'pleasureBright', 'cheerUp']] as const) {
+    for (const [id, ails, line, how] of [['puuvaim', 'broken-branch', 'pleasure', 'pleasureHelp'], ['fisherman', 'lone-boat', 'pleasureGrey', 'keepCompany'], ['fisherman', 'grey-sky', 'pleasureBright', 'cheerUp'], ['fisherman', 'sore-throat', 'pleasureVoice', 'restVoice']] as const) {
       const c = await load(id), known: TalkFacts = { ...facts, flags: [`met-${id}`, `known-${id}`], met: [id] };
       const asks = startTalk(c, { ...known, pleasure: true, ails })!;
       expect(asks.line).toBe(`talk.${id}.${line}`);
@@ -459,6 +459,22 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
 
   it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
     for (const { id, conv } of talks.filter((c) => c.ails)) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
+  });
+});
+
+describe('One need under two names (ft_1_73)', () => {
+  it('ft_1_73.AC6 the fisherman asks for the oak spirit\'s rounds with a sore throat of his own, in his own words', async () => {
+    const [oak, fisherman] = (await Promise.all([import('../../../content/conversations/puuvaim.json'), import('../../../content/conversations/fisherman.json')])).map((c) => conversationSchema.parse(c.default)) as [ReturnType<typeof conversationSchema.parse>, ReturnType<typeof conversationSchema.parse>];
+    const known = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`], met: [id] });
+    const asks = startTalk(fisherman, { ...known('fisherman'), unwell: true, ails: 'sore-throat' })!, helps = continueTalk(fisherman, asks, 0)!;
+    expect([asks.line, helps.line, helps.outcome]).toEqual(['talk.fisherman.hoarse', 'talk.fisherman.restVoice', { help: true }]);
+    expect(startTalk(fisherman, { ...known('fisherman'), helped: true, ails: 'sore-throat' })!.line).toBe('talk.fisherman.voiceBack');
+    const others = startTalk(oak, { ...known('puuvaim'), unwell: true, ails: 'broken-branch' })!;
+    expect(continueTalk(oak, others, 0)!.outcome).toEqual(helps.outcome);
+    expect(others.line).not.toBe(asks.line);
+    const ailments = (def: { default: { ailments?: { need: string; picture: string }[] } }) => def.default.ailments ?? [];
+    const [his, its] = [ailments(await import('../../../content/characters/fisherman.json')), ailments(await import('../../../content/characters/puuvaim.json'))];
+    expect(his.find((a) => a.picture === 'sore-throat')?.need).toBe(its.find((a) => a.picture === 'broken-branch')?.need);
   });
 });
 
