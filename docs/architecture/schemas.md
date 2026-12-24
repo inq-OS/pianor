@@ -27,7 +27,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Piece approvals | browser storage, one a device | 1 | `APPROVALS_SCHEMA_VERSION` in `src/core/piece/approvals.ts` | none yet | none yet |
 | Generator workbench marks | browser storage, one a device | 1 | `BENCH_MARKS_SCHEMA_VERSION` in `src/core/templates/bench.ts` | none yet | none yet |
 | System config trial | browser storage, one a device | 1 | `SYSTEM_TRIAL_SCHEMA_VERSION` in `src/core/system/trial.ts` | none yet | none yet |
-| Admin settings | browser storage, one a device | 1 | `ADMIN_SETTINGS_SCHEMA_VERSION` in `src/core/admin/adminSettings.ts` | none yet | none yet |
+| Admin settings | browser storage, one a device | 2 | `ADMIN_SETTINGS_SCHEMA_VERSION` in `src/core/admin/adminSettings.ts` | `src/core/admin/adminSettings.ts` | `src/core/admin/adminSettings.test.ts` |
 | Admin and teacher passwords | browser storage, one a device | 1 | `ADMIN_RECORD_VERSION` in `src/core/admin/adminRecord.ts` | none yet | none yet |
 | Players' passwords | browser storage, one a device | 1 | `PROFILE_LOCKS_VERSION` in `src/core/admin/profileLocks.ts` | none yet | none yet |
 | Power users | browser storage, one a device | 1 | `POWER_USERS_SCHEMA_VERSION` in `src/core/admin/powerUsers.ts` | none yet | none yet |

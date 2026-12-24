@@ -20,6 +20,7 @@ export interface AudioInfo {
 }
 
 export interface AudioSystem extends GameAudio {
+  clock: AudioSongClock;
   piano: SamplerPiano;
   metronome: Metronome;
   ambience: AmbiencePlayer;

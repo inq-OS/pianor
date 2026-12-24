@@ -11,17 +11,17 @@ import {
 } from './adminSettings';
 
 describe('the admin settings record', () => {
-  it('stores the settings under their own key, with schema version 1', () => {
+  it('stores the settings under their own key, with schema version 2', () => {
     expect(ADMIN_SETTINGS_KEY).toBe('pianor-admin/settings');
-    expect(ADMIN_SETTINGS_SCHEMA_VERSION).toBe(1);
+    expect(ADMIN_SETTINGS_SCHEMA_VERSION).toBe(2);
   });
 
-  it('has the full piano by default', () => {
-    expect(DEFAULT_ADMIN_SETTINGS).toEqual({ pianoSound: 'full', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
+  it('ft_0_07.AC6 has the automatic piano by default', () => {
+    expect(DEFAULT_ADMIN_SETTINGS).toEqual({ pianoSound: 'auto', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
   });
 
   it('falls back to the defaults when nothing is stored', () => {
-    expect(parseAdminSettings(null)).toEqual({ pianoSound: 'full', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
+    expect(parseAdminSettings(null)).toEqual({ pianoSound: 'auto', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
   });
 
   it('falls back to the defaults on invalid JSON, without throwing', () => {
@@ -35,7 +35,7 @@ describe('the admin settings record', () => {
   });
 
   it('falls back to the defaults on another schema version', () => {
-    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 2, pianoSound: 'light' }))).toEqual(DEFAULT_ADMIN_SETTINGS);
+    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 3, pianoSound: 'light' }))).toEqual(DEFAULT_ADMIN_SETTINGS);
     expect(parseAdminSettings(JSON.stringify({ pianoSound: 'light' }))).toEqual(DEFAULT_ADMIN_SETTINGS);
   });
 
@@ -44,12 +44,12 @@ describe('the admin settings record', () => {
     expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, gradeNoteLength: 'yes' }))).toEqual(DEFAULT_ADMIN_SETTINGS);
   });
 
-  it('serializes with schemaVersion 1', () => {
-    expect(JSON.parse(serializeAdminSettings({ pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN }))).toEqual({ schemaVersion: 1, pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
+  it('serializes with schemaVersion 2', () => {
+    expect(JSON.parse(serializeAdminSettings({ pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN }))).toEqual({ schemaVersion: 2, pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
   });
 
   it('round-trips serialize then parse for every piano', () => {
-    for (const pianoSound of ['full', 'light', 'keyboard'] as const) {
+    for (const pianoSound of ['auto', 'full', 'light', 'keyboard'] as const) {
       expect(parseAdminSettings(serializeAdminSettings({ pianoSound, lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN }))).toEqual({ pianoSound, lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
     }
   });
@@ -57,12 +57,19 @@ describe('the admin settings record', () => {
   it('returns a copy of the defaults, so a caller cannot change them', () => {
     const settings = parseAdminSettings(null);
     settings.pianoSound = 'light';
-    expect(DEFAULT_ADMIN_SETTINGS.pianoSound).toBe('full');
+    expect(DEFAULT_ADMIN_SETTINGS.pianoSound).toBe('auto');
   });
 
-  it('ft_0_07.AC3 keeps the piano sound, and reads a record from before it existed, or with an unknown sound, as the full piano', () => {
+  it('ft_0_07.AC6 reads the full piano of version 1, which was the default written along, as automatic, and keeps every other choice', () => {
+    const old = { schemaVersion: 1, pianoSound: 'full', lateLightShare: 0.75, keyboard: 'acoustic', phoneRing: { ringSeconds: 4, pauseSeconds: 8, rings: 5 } };
+    expect(parseAdminSettings(JSON.stringify(old))).toEqual({ pianoSound: 'auto', lateLightShare: 0.75, keyboard: 'acoustic', phoneRing: { ringSeconds: 4, pauseSeconds: 8, rings: 5 } });
+    for (const pianoSound of ['light', 'keyboard']) expect(parseAdminSettings(JSON.stringify({ ...old, pianoSound })).pianoSound).toBe(pianoSound);
+    expect(parseAdminSettings(JSON.stringify({ ...old, schemaVersion: 2 })).pianoSound).toBe('full');
+  });
+
+  it('ft_0_07.AC3 keeps the piano sound, and reads a record from before it existed, or with an unknown sound, as the automatic one', () => {
     expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'light' }))).toEqual({ pianoSound: 'light', lateLightShare: 0.5, keyboard: 'ez-220', phoneRing: DEFAULT_RING_PATTERN });
-    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1 })).pianoSound).toBe('full');
+    expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1 })).pianoSound).toBe('auto');
     expect(parseAdminSettings(JSON.stringify({ schemaVersion: 1, pianoSound: 'loud' }))).toEqual(DEFAULT_ADMIN_SETTINGS);
   });
 });

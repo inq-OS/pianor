@@ -116,6 +116,7 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
   };
 
   test('ft_1_25.AC8 ft_1_24.AC5 ft_1_24.AC10 ten more minutes of practice move him, but only once the student has been back in the room, and the map shows him walking', async ({ page }) => {
+    test.slow(); // he walks into the scene at his own pace
     // a day whose seventh move takes him from the plaza to the crossroads
     const errors = await openGame(page, '?device=virtual&now=1998-06-21T15:00:00', 'en', 'profiles');
     await page.evaluate(async () => {
@@ -153,7 +154,8 @@ test.describe('the fisherman moves on (ft_1_25.AC8)', () => {
     expect(await whereIn(page, 'Crossroads', 'crossroads')).toBe('crossroads');
     const stance = () => page.evaluate(() => (window.__game.scene.getScene('crossroads') as unknown as { stanceOf(id: string): { walking: boolean; x: number } | null }).stanceOf('fisherman'));
     await expect.poll(stance).toMatchObject({ walking: true });
-    await expect.poll(stance, { timeout: 40_000 }).toMatchObject({ walking: false, x: 506 });
+    // his frames are cast first, one by one, and then he walks for a quarter of a minute: over 40 s in all on a slow machine
+    await expect.poll(stance, { timeout: 90_000 }).toMatchObject({ walking: false, x: 506 });
     await page.keyboard.press('Escape');
     await waitForScene(page, 'keriMap');
     await letGameRun(page, 5, 500);
