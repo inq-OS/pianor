@@ -68,6 +68,16 @@ describe('difficultyOf, per bar', () => {
     expect(bar0([...run([61, 61, 61], Q), { tick: 3 * Q, dur: Q, midi: 60 }]).features.blackKeys).toBe(0.75); // split, the same share
   });
 
+  it('core_08.AC35 a key signature costs less than the black keys it brings: they are charged where they are played', () => {
+    const inEFlat = { keyMap: [{ tick: 0, fifths: -3, mode: 'major' }] };
+    const inC = difficultyOf(chartWith(run([60, 62, 65, 67])));
+    const signOnly = difficultyOf(chartWith(run([60, 62, 65, 67]), inEFlat));
+    const played = difficultyOf(chartWith(run([60, 63, 65, 68]), inEFlat));
+    const sign = signOnly.score - inC.score;
+    expect(sign).toBeGreaterThan(0);
+    expect(played.parts.reading - signOnly.parts.reading).toBeGreaterThan(3 * sign);
+  });
+
   it('an accidental is a note the key signature does not give', () => {
     const inG = { keyMap: [{ tick: 0, fifths: 1, mode: 'major' }] };
     expect(bar0(run([66, 67]), inG).features.accidentals).toBe(0); // F sharp in G major
