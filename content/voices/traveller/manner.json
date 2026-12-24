@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "call": "water-is-wide",
+  "pace": 0.3,
+  "talk": 0.55,
+  "firm": 0.3,
+  "high": 0.45,
+  "wander": 0.15,
+  "feels": {
+    "dawn": { "firm": -0.1 },
+    "dusk": { "pace": -0.1, "talk": 0.15 },
+    "night": { "pace": -0.2, "talk": -0.15, "firm": -0.15 },
+    "storm": { "talk": -0.25, "firm": -0.1, "high": -0.15 }
+  }
+}

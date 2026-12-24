@@ -81,6 +81,52 @@ test('ft_1_24.AC10 a character whose hours close is seen leaving, and cannot be 
   expectNoErrors(errors);
 });
 
+test('ft_1_25.AC2 a scene left open overnight has the next day\'s cast once nothing is open over it: yesterday\'s visitor walks off', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('plaza'); });
+  await waitForScene(page, 'plaza');
+  type Night = Scene & { today: object | null; castDay: string; menuOpen: boolean; wanderersHere: { ids: string[] }; pressWanderer(id: string): boolean; closeWanderer(): void; redraw(): void; followHours(): void };
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Night).today !== null);
+  const seen = () => page.evaluate(() => { const s = window.__game.scene.getScene('plaza') as unknown as Night; return { day: s.castDay, ids: s.wanderersHere.ids }; });
+  // the traveler came yesterday, and asks for its piece as the day turns
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Night;
+    scene.castDay = 'yesterday';
+    scene.today = { picked: {}, characters: {}, wanderers: { traveller: { scene: 'plaza', piece: 'little-steps' } }, helper: null };
+    scene.redraw();
+    scene.pressWanderer('traveller');
+    scene.followHours();
+  });
+  await letGameRun(page, 5, 200);
+  expect(await seen()).toEqual({ day: 'yesterday', ids: ['traveller'] });
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Night;
+    scene.closeWanderer();
+  });
+  // a read that fails changes nothing, and the next look reads again
+  await page.evaluate(async () => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Night, { profiles } = window.__game.registry.get('context');
+    const read = profiles.curriculumOf;
+    profiles.curriculumOf = () => Promise.reject(new Error('not read'));
+    scene.followHours();
+    await new Promise((done) => { setTimeout(done, 200); });
+    profiles.curriculumOf = read;
+  });
+  expect(await seen()).toEqual({ day: 'yesterday', ids: ['traveller'] });
+  await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Night).followHours());
+  await expect.poll(seen).toEqual({ day: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), ids: [] });
+  await expect.poll(() => sceneButton(page, 'plaza', 'Traveler')).toBe(-1);
+  const him = () => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('traveller'));
+  expect(await him()).not.toBeNull();
+  await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as Scene).warm.has('traveller'));
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('plaza') as unknown as Scene;
+    for (let t = 0; t < 90_000 && scene.stanceOf('traveller'); t += 50) scene.walkers.tick(50);
+  });
+  await expect.poll(him).toBeNull();
+  expectNoErrors(errors);
+});
+
 test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and of two that overlap the one in front takes the press', async ({ page }) => {
   const errors = await openGame(page);
   await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('crossroads'); });
