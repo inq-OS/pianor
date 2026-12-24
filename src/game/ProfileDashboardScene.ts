@@ -22,12 +22,13 @@ import { SKILL_AXES } from '../core/progression/skillChart';
 import { skillOfLadder, type Skill } from '../core/progression/skillLevels';
 import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
 import { tunePieces } from './pieceList';
-import { startScene } from './scenes';
+import { isLeaving, startScene } from './scenes';
 import { kiurComes } from '../core/recall/shoulder';
 import type { RecallCard } from '../core/recall/cards';
 import { feedsAxis } from '../core/knowledge/skills';
@@ -124,7 +125,7 @@ import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayo
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
 import { readExercise, type RoomExercise } from './pieceMap/exercise';
-import { readHand, type HeldPiece } from './pieceMap/hand';
+import { handLeft, readHand, type HeldPiece } from './pieceMap/hand';
 import { LEARN_LAYERS } from '../core/learn/pieceMap';
 import { spotStageOf } from '../core/learn/spots';
 import { PAPER } from './ui/sharp/pieceMapShapes';
@@ -501,6 +502,25 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.redraw();
   }
 
+  /** The practice tug is played, and between the intro's steps nothing is to be chosen (ft_1_90 rule 12). */
+  protected override pianoFree(): boolean {
+    return !this.tug && !(this.introStage && !this.talk) && !isLeaving(this);
+  }
+
+  protected override pianoTargets(): PianoTarget[] {
+    return this.talk ? this.talk.pianoTargets() : super.pianoTargets();
+  }
+
+  /** The room's corner asks whether to change the player, which the lowest key does not. */
+  protected override pianoBackIsCorner(): boolean {
+    return false;
+  }
+
+  /** From the room itself there is no way back but the door's question, which has a note of its own. */
+  protected override pianoHome(): boolean {
+    return this.roomFree && !this.menuOpen;
+  }
+
   protected override focusables(): PixelButton[] {
     if (this.tug || this.talk) return [];
     if (this.leaveOpen) return this.leaveButtons;
@@ -652,6 +672,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.checkupPiece = null;
     this.teacherHere = false;
     // what is read a moment later stands as the student last saw it, so coming back from the map nothing jumps (ft_1_62.AC10)
+    this.held = handLeft(contextOf(this));
     const left = roomLeft(contextOf(this).profiles.profile.id);
     this.windowOpen = left.windowOpen;
     this.errandsLeft = left.errands;

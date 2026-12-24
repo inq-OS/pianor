@@ -212,6 +212,8 @@ export class LessonScene extends PixelScene {
     this.events.once('shutdown', () => this.stop());
     this.runMark = ++lessonRuns;
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.dropBar(), back: () => this.takeUp() });
+    // in a rhythm bar that runs every key is a tap, the low ones too: heard at once, and no call (ft_1_90 rule 11)
+    this.playsPiano({ when: () => !this.bar?.running || this.bar.waits, held: () => this.dropBar(), back: () => this.takeUp() });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       // a piano key under the question stays in the lesson, and is not an answer to it
@@ -330,6 +332,8 @@ export class LessonScene extends PixelScene {
   /** The lesson goes on after it was held: the step on the staff, which begins if it is watched or had not begun. */
   private takeUp(): void {
     this.redraw();
+    // under the question whether to leave nothing plays; its No comes here again
+    if (this.asking) return;
     if (this.watched() || this.toEnter) this.enterStep();
   }
 
