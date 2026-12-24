@@ -80,4 +80,4 @@ export function buildVoices(sets: ReadonlyMap<string, readonly Tune[]>, books: P
 }
 
 /** The lines a character hums in the music of a place (ft_1_82 rule 2): those of its tunes, one after the other. */
-export const buildSayings = (id: string, tunes: readonly Tune[]): SayingsFile => ({ schemaVersion: SAYINGS_SCHEMA_VERSION, id, lines: tunes.flatMap((t) => linesOf(t.id, t.chart)) });
+export const buildSayings = (id: string, tunes: readonly Tune[]): SayingsFile => ({ schemaVersion: SAYINGS_SCHEMA_VERSION, id, titles: Object.fromEntries(tunes.map((t) => [t.id, t.title])), lines: tunes.flatMap((t) => linesOf(t.id, t.chart)) });

@@ -151,6 +151,36 @@ describe('the music player (ft_1_41)', () => {
     expect(told.at(-1)).toEqual(place);
   });
 
+  it('ft_1_82.AC13 knows the tune a character was heard playing: not a phrase still to come, one it made up, or one of a while ago', async () => {
+    const starts: number[] = [];
+    const made = new Set([1]);
+    const { context, player, runTo } = setup((_voice, { seconds }) => {
+      const i = starts.push(context.currentTime) - 1;
+      return { phrase: [], said: `${i}`, tune: `tune-${i}`, quotes: !made.has(i), line: 0, midi: 72, notes: [{ at: 0, length: seconds, midi: 72, level: 0.4, slur: false }] };
+    });
+    let here = ['fisherman'];
+    player.setPresent(() => here);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    const until = async (phrases: number) => { while (starts.length < phrases) await runTo(context.currentTime + 0.5); };
+    await until(1);
+    // planned two seconds ahead: nothing has sounded yet
+    expect(player.tuneOf('fisherman')).toBeNull();
+    await runTo(context.currentTime + 2.5);
+    expect(player.tuneOf('fisherman')).toBe('tune-0');
+    expect(player.tuneOf('puuvaim')).toBeNull();
+    await until(2);
+    await runTo(context.currentTime + 2.5);
+    expect(player.tuneOf('fisherman')).toBe('tune-0');
+    await until(3);
+    here = [];
+    await runTo(context.currentTime + 2.5);
+    expect(player.tuneOf('fisherman')).toBe('tune-2');
+    await runTo(context.currentTime + 30);
+    expect(player.tuneOf('fisherman')).toBeNull();
+  });
+
   it('ft_1_41.AC8 the voices are silent while somebody talks, also when the student has just played', async () => {
     const { player, runTo } = setup();
     player.setPresent(() => null);

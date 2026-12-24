@@ -27,6 +27,8 @@ const AHEAD_S = 2;
 const TOP_UP_MS = 500;
 /** A note this many seconds late is let go. */
 const LATE_S = 1;
+/** A tune heard this many seconds ago is still "that one". `AX-3 provisional:` */
+const JUST_HEARD_S = 20;
 
 /** One tune playing: its hall, its tone and where its plan has got to. */
 class TuneVoice {
@@ -170,6 +172,8 @@ export class MusicPlayer implements MusicSound {
   private timer: ReturnType<typeof setInterval> | null = null;
   private readonly players: ScenePlayers;
   private readonly turns = startVoices();
+  /** The last phrases of each character's own tunes: which tune, and when the first note sounds. */
+  private readonly tunes = new Map<string, readonly { readonly tune: string; readonly at: number }[]>();
   /** Reads who is in the scene now; null while somebody talks there. */
   private present: () => readonly string[] | null = () => [];
 
@@ -225,6 +229,12 @@ export class MusicPlayer implements MusicSound {
   /** Who adds a voice to the music (ft_1_41.AC6): read as each chord begins; null while somebody talks, when every voice is silent. */
   setPresent(present: () => readonly string[] | null): void {
     this.present = present;
+  }
+
+  /** The tune of its own `character` was heard playing just now, by id; a phrase still to come does not count, nor one of a while ago. */
+  tuneOf(character: string): string | null {
+    const now = this.context.currentTime;
+    return this.tunes.get(character)?.filter(({ at }) => at <= now && now - at < JUST_HEARD_S).at(-1)?.tune ?? null;
   }
 
   /** The overall loudness, 0 to 1, reached smoothly over `seconds`. */
@@ -297,6 +307,7 @@ export class MusicPlayer implements MusicSound {
     for (const { instrument } of here) void this.players.load(instrument);
     const { seconds, turn } = planVoices(tune, played, at, present, here, this.turns, this.rng, { ready: (instrument) => this.players.has(instrument), hum: this.options.hum, now: this.place?.() });
     if (turn) this.players.play(turn);
+    if (turn?.tune !== undefined) this.tunes.set(turn.character, [...(this.tunes.get(turn.character) ?? []).slice(-2), { tune: turn.tune, at: turn.notes[0]!.at }]);
     return seconds;
   }
 

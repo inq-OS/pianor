@@ -102,7 +102,8 @@ import { characterKnown, prizeFor, winPrize, type CharacterDef } from '../../cor
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
-import { recallsOf } from '../../core/dialogue/recall';
+import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
+import { tuneTitle } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import { phraseBook } from '../../core/exchange/phraseBook';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
@@ -262,6 +263,8 @@ export class AdventureScene extends PixelScene {
   private wandererLine: { id: string; text: string; ask: boolean } | null = null;
   /** The wanderers who said on this visit what they wait for (`wandererIdle`). */
   private readonly waitSaid = new Set<string>();
+  /** Those who told on this visit which tune they were humming (ft_1_82.AC13): once, so the other things they say get their turn. */
+  private readonly tuneSaid = new Set<string>();
   private wandererTimer: Phaser.Time.TimerEvent | null = null;
   private wandererLineImage: PixelImage | null = null;
   /** When the ask's board showed (the scene's clock): a press on it this soon after is a double tap, and is ignored. */
@@ -340,6 +343,7 @@ export class AdventureScene extends PixelScene {
     this.lookImage = null;
     this.learnedNow = null;
     this.waitSaid.clear();
+    this.tuneSaid.clear();
     this.curriculum = null;
     this.today = null;
     this.castOpen = false;
@@ -1253,6 +1257,7 @@ export class AdventureScene extends PixelScene {
         if (named && this.sys.isActive()) this.redraw();
       },
       remembered: () => {
+        if (facts.recalls?.[0]?.words?.['tune'] !== undefined) this.tuneSaid.add(def.id);
         if (!this.world) return;
         this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString());
         save();
@@ -1288,6 +1293,14 @@ export class AdventureScene extends PixelScene {
       .map(({ id, scene }) => ({ id, place: t(placeKey(scene) as StringKey) }));
   }
 
+  /** The tune `id` was humming just now, unless it told of one on this visit already (ft_1_82.AC13): its title, as the student's book has it when it is there. */
+  private hummedBy(id: CharacterId): RecallInput['hummed'] {
+    const { placeSounds, pieces } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id), title = tune ? tuneTitle(tune) : null;
+    if (title === null) return null;
+    const own = pieces.list().find(({ chart }) => chart.title === title)?.chart;
+    return { title: own ? pieceTitle(own) : title, inBook: own !== undefined };
+  }
+
   /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */
   private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed'> {
     const context = contextOf(this), { profile } = context.profiles, met = world.met[def.id], today = this.todayString();
@@ -1301,7 +1314,7 @@ export class AdventureScene extends PixelScene {
     const mineOn = phraseBook(world, cleanDays).flatMap((p) => (p.character === def.id && p.mineOn && met?.taughtOn?.[p.piece] ? [p.mineOn] : []));
     const { phase, wind } = this.look ?? currentLook(context.flags.sky.now ?? Date.now(), context.flags.sky.phase, context.flags.sky.wind);
     return {
-      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), dayOf }),
+      recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], learned, mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
       // the same line for a whole hour, so a talk opened again at once does not change its mind
       recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
     };
@@ -1609,9 +1622,10 @@ export class AdventureScene extends PixelScene {
     else {
       const kept = keptToday(this.world, id, this.todayString());
       if (kept || ask.piece === undefined) {
-        const { key, left } = wandererIdle(WANDERER_RULES, id, { kept, learned: this.learnedNow, said: this.waitSaid.has(id) });
+        const { key, left, tune } = wandererIdle(WANDERER_RULES, id, { kept, learned: this.learnedNow, said: this.waitSaid.has(id), hummed: this.hummedBy(id) });
         if (left !== undefined) this.waitSaid.add(id);
-        this.sayWanderer(id, t(key as StringKey, left === undefined ? {} : { left }), false);
+        if (tune !== undefined) this.tuneSaid.add(id);
+        this.sayWanderer(id, t(key as StringKey, { ...(left === undefined ? {} : { left }), ...(tune === undefined ? {} : { tune }) }), false);
       } else {
         const chart = pieces.find(ask.piece)?.chart;
         this.sayWanderer(id, t('wanderer.ask', { piece: chart ? pieceTitle(chart) : ask.piece }), true);
