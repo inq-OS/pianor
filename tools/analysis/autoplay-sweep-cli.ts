@@ -11,15 +11,16 @@
 // simulated students of every grade play 5 pieces a day for N days and reports their concept levels and rank; --served N
 // serves made phrases for N days to students who truly read a set level and reports where their levels settle and what the
 // easiest phrase earns against what is served; --trainers plays rounds of the note,
-// chord, scales and chords, and ear trainers on every step instead.
+// chord, scales and chords, ear and rhythm trainers on every step instead.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, type ServedReport, sweepServed, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
+import { mergeSweeps, reproTest, smallestRepro, type SweepFinding, chordTrainerScreen, earTrainerCases, sweepLevels, type LevelsReport, type ServedReport, sweepServed, LAPS_START_PERCENT, sweepLaps, type LapsReport, noteTrainerScreen, rhythmTrainerCases, shapeTrainerCases, sectionsOf, sweep, sweepTrainers, type SweepReport, type TrainerSweep } from '../../src/core/autoplay';
 import { loadChordContent } from '../../src/core/trainer/chordTrainer';
 import { loadEarLevels } from '../../src/core/trainer/earLevels';
 import { readingBranches } from '../../src/core/concepts';
+import { loadRhythmBars } from '../piece/rhythm';
 import { loadTrainerSteps, rangeOf } from '../../src/core/trainer/steps';
 import { compilePiece } from '../../src/core/piece/compile';
 import { playedCharts } from '../../src/core/autoplay/views';
@@ -106,6 +107,7 @@ if (check) {
     { name: 'the chord trainer', answers: 'chords played', cases: chords.steps.map((_, i) => ({ id: `chord trainer step ${i + 1}`, open: (sd: string) => chordTrainerScreen(chords, i, sd, 20) })) },
     { name: 'the scales and chords trainer', answers: 'notes right', cases: shapes },
     { name: 'the ear trainer', answers: 'notes found', cases: ear },
+    { name: 'the rhythm trainer', answers: 'sounds right', cases: rhythmTrainerCases(loadRhythmBars()) },
   ].map((t) => ({ ...t, report: sweepTrainers(t.cases, { runs, seed }) }));
   const seconds = (Date.now() - started) / 1000;
   process.stdout.write(swept.map((t) => renderTrainers(t.name, t.answers, t.report, t.cases.length, seconds)).join('\n'));
@@ -114,7 +116,7 @@ if (check) {
 } else if (args.includes('--levels')) {
   const days = Number(arg('levels', '14'));
   const all = loadLadders('content/ladders');
-  const ladders = [...readingBranches(all), ...all.filter((l) => l.kind === 'values' || l.kind === 'intervals')];
+  const ladders = [...readingBranches(all), ...all.filter((l) => l.kind === 'values' || l.kind === 'intervals' || l.kind === 'hands')];
   const ranks = (JSON.parse(readFileSync('content/curriculum/progression.json', 'utf-8')) as { levels: number[] }).levels;
   const started = Date.now();
   const report = sweepLevels(pieces, ladders, { runs, seed, days, perDay: 5, ranks });

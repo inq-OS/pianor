@@ -26,70 +26,73 @@ function whole(tune: Tune, present: readonly string[], state = startVoices(), se
   });
 }
 const shape = (t: VoiceTurn) => t.notes.map((n) => `${n.midi}@${(n.at - t.notes[0]!.at).toFixed(1)}`).join(' ');
-const COMPANIES = [ALL, HUMMERS, ...HUMMERS.map((one) => [one])];
+/** Everybody with a voice, everybody who hums where that is another company, and each alone. */
+const COMPANIES = [ALL, ...(HUMMERS.length < ALL.length ? [HUMMERS] : []), ...HUMMERS.map((one) => [one])].map((who) => ({ who, name: who.length === 1 ? who[0]! : `${who.length} together` }));
+/** What each company plays over every tune, made once: several promises are read from it. */
+const played = new Map<string, ReturnType<typeof whole>[]>();
+const playedBy = ({ who, name }: (typeof COMPANIES)[number]) => {
+  const all = played.get(name) ?? tunes.map((tune) => whole(tune, who));
+  played.set(name, all);
+  return all;
+};
 
 describe('the characters humming in a scene (ft_1_82)', () => {
-  it('ft_1_82.AC8 a character hums out of the voice it asks in, the traveler, who asks nothing, out of its ballads', () => {
-    for (const v of voices) expect(v.tunes, v.character).toBe(v.character === 'traveller' ? 'traveller' : CHARACTERS.get(v.character)?.voice);
-    expect(HUMMERS).toEqual(['fisherman', 'puuvaim', 'traveller']);
+  it('ft_1_82.AC8 a character hums out of the voice it asks in, a wanderer, who asks nothing, out of its own tunes', () => {
+    for (const v of voices) expect(v.tunes, v.character).toBe(CHARACTERS.get(v.character)?.voice ?? v.character);
+    expect(HUMMERS).toEqual(['fisherman', 'puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler', 'technician']);
   });
 
-  it('ft_1_82.AC8 alone it plays over every chord but the piano\'s, and hardly ever the same', () => {
-    for (const one of HUMMERS) {
-      const state = startVoices();
-      const all = tunes.map((tune, i) => whole(tune, [one], state, i));
-      for (const [first, ...rest] of all) {
-        expect(first!.turn).toBeNull();
-        for (const { turn } of rest) expect(turn).not.toBeNull();
+  it.each(HUMMERS)('ft_1_82.AC8 %s alone plays over every chord but the piano\'s, and hardly ever the same', (one) => {
+    const state = startVoices();
+    const all = tunes.map((tune, i) => whole(tune, [one], state, i));
+    for (const [first, ...rest] of all) {
+      expect(first!.turn).toBeNull();
+      for (const { turn } of rest) expect(turn).not.toBeNull();
+    }
+    const said = all.flat().flatMap((c) => (c.turn ? [shape(c.turn)] : []));
+    expect(new Set(said).size / said.length, one).toBeGreaterThan(0.9);
+  });
+
+  it.each(HUMMERS)('ft_1_82.AC9 %s plays on through a tune of its own, line after line', (one) => {
+    let next = 0, all = 0;
+    for (const tune of tunes) {
+      const state = startVoices(), rng = mulberry32(5);
+      for (let i = 0; i < tune.chords.length * ROUNDS; i++) {
+        const was = state.places.get(one);
+        planVoices(tune, i, 0, [one], voices, state, rng, { hum });
+        const now = state.places.get(one);
+        if (!was || !now) continue;
+        all++;
+        if (now.tune === was.tune && now.line > was.line) next++;
       }
-      const said = all.flat().flatMap((c) => (c.turn ? [shape(c.turn)] : []));
-      expect(new Set(said).size / said.length, one).toBeGreaterThan(0.9);
     }
+    expect(next / all, one).toBeGreaterThan(0.6);
   });
 
-  it('ft_1_82.AC9 it plays on through a tune of its own, line after line', () => {
-    for (const one of HUMMERS) {
-      let next = 0, all = 0;
-      for (const tune of tunes) {
-        const state = startVoices(), rng = mulberry32(5);
-        for (let i = 0; i < tune.chords.length * ROUNDS; i++) {
-          const was = state.places.get(one);
-          planVoices(tune, i, 0, [one], voices, state, rng, { hum });
-          const now = state.places.get(one);
-          if (!was || !now) continue;
-          all++;
-          if (now.tune === was.tune && now.line > was.line) next++;
-        }
-      }
-      expect(next / all, one).toBeGreaterThan(0.6);
-    }
+  it.each(HUMMERS)('ft_1_82.AC9 no hole is heard when %s plays alone: hardly a second passes in which nothing of it sounds', (one) => {
+    const waits = playedBy({ who: [one], name: one }).flatMap((all) => {
+      const notes = all.flatMap((c) => c.turn?.notes ?? []);
+      return notes.slice(1).map((n, i) => n.at - Math.max(...notes.slice(Math.max(0, i - 12), i + 1).map((m) => m.at + m.length)));
+    });
+    expect(waits.filter((w) => w > 1).length / waits.length, one).toBeLessThan(0.01);
+    expect(Math.max(...waits), one).toBeLessThan(1.2);
   });
 
-  it('ft_1_82.AC9 no hole is heard: hardly a second passes in which nothing of it sounds', () => {
-    for (const one of HUMMERS) {
-      const waits = tunes.flatMap((tune) => {
-        const notes = whole(tune, [one]).flatMap((c) => c.turn?.notes ?? []);
-        return notes.slice(1).map((n, i) => n.at - Math.max(...notes.slice(Math.max(0, i - 12), i + 1).map((m) => m.at + m.length)));
-      });
-      expect(waits.filter((w) => w > 1).length / waits.length, one).toBeLessThan(0.01);
-      expect(Math.max(...waits), one).toBeLessThan(1.2);
-    }
+  it.each(COMPANIES)('ft_1_82.AC8 $name: every note is near a recorded one, and a held one is the chord\'s and rubs against none of it', (company) => {
+    const wrong = playedBy(company).flatMap((all, i) => all.flatMap(({ chord, turn }) => (turn?.notes ?? []).flatMap((n) => {
+      const what = `${tunes[i]!.id} ${turn!.character} ${n.midi} over ${chord.bass}`;
+      const far = Math.min(...VOICE_SAMPLES[turn!.instrument].map((m) => Math.abs(m - n.midi))) > 3;
+      const held = n.length >= 1.2;
+      const strange = held && ![chord.bass, ...chord.notes].some((c) => c % 12 === n.midi % 12);
+      const rubs = held && chord.notes.some((c) => Math.abs(c - n.midi) === 1);
+      return [...(far ? [`${what}: far from a recorded note`] : []), ...(strange ? [`${what}: not in the chord`] : []), ...(rubs ? [`${what}: rubs`] : [])];
+    })));
+    expect(wrong).toEqual([]);
   });
 
-  it('ft_1_82.AC8 every note is near a recorded one, and a held one is the chord\'s and rubs against none of it', () => {
-    for (const tune of tunes) for (const who of COMPANIES) for (const { chord, turn } of whole(tune, who)) for (const n of turn?.notes ?? []) {
-      const what = `${tune.id} ${turn!.character} ${n.midi} over ${chord.bass}`;
-      expect(Math.min(...VOICE_SAMPLES[turn!.instrument].map((m) => Math.abs(m - n.midi))), what).toBeLessThanOrEqual(3);
-      if (n.length < 1.2) continue;
-      expect([chord.bass, ...chord.notes].map((c) => c % 12), what).toContain(n.midi % 12);
-      expect(chord.notes.map((c) => Math.abs(c - n.midi)), what).not.toContain(1);
-    }
-  });
-
-  it('ft_1_82.AC8 a phrase is done before the next chord begins', () => {
-    for (const tune of tunes) for (const who of COMPANIES) for (const { at, seconds, turn } of whole(tune, who)) {
-      if (turn) expect(Math.max(...turn.notes.map((n) => n.at + n.length))).toBeLessThanOrEqual(at + seconds);
-    }
+  it.each(COMPANIES)('ft_1_82.AC8 $name: a phrase is done before the next chord begins', (company) => {
+    const late = playedBy(company).flat().filter(({ at, seconds, turn }) => turn && Math.max(...turn.notes.map((n) => n.at + n.length)) > at + seconds);
+    expect(late).toEqual([]);
   });
 
   it('ft_1_82.AC14 a scene plays a character by the dials saved for it, and the others by their own', () => {
@@ -109,7 +112,7 @@ describe('the characters humming in a scene (ft_1_82)', () => {
       const mean = (of: (t: VoiceTurn) => number) => turns.reduce((sum, t) => sum + of(t), 0) / turns.length;
       return { loud: mean((t) => Math.max(...t.notes.map((n) => n.level))), high: mean((t) => Math.max(...t.notes.map((n) => n.midi))) };
     };
-    const usually = new Map(HUMMERS.map((one) => [one, heard(one, { phase: 'day', wind: 1 })]));
+    const usually = new Map(['fisherman', 'puuvaim', 'traveller'].map((one) => [one, heard(one, { phase: 'day', wind: 1 })]));
     const change = (one: string, now: PlaceNow) => {
       const [as, usual] = [heard(one, now), usually.get(one)!];
       return { loud: as.loud - usual.loud, high: as.high - usual.high };

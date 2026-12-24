@@ -196,6 +196,8 @@ function valued(base: SharpIcon, value: string): SharpIcon {
 }
 
 export const TRAINER_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
+  // the beats' numbers under a rhythm (ft_1_78)
+  'rhythm.numbers': () => icon(11, 5, [text('123', 5.5, 0.3, 4.4, W)]),
   ...Object.fromEntries(Object.entries(SIGHT).map(([id, shape]) => [`sight.${id}`, shape])),
   ...Object.fromEntries(Object.entries(LANE).map(([id, shape]) => [`lane.${id}`, shape])),
   ...Object.fromEntries(Object.entries(NOTE).map(([id, shape]) => [`note.${id}`, shape])),
