@@ -751,6 +751,15 @@ export class PracticeScene extends PixelScene {
   /** The pass left for the settings, to be picked up in `create` (`PracticeData.resume`); null on any other start. */
   private resume: PracticeData['resume'] | null = null;
 
+  /** What this sitting has played so far, carried from run to run. */
+  private takeSession(data: PracticeData): void {
+    this.session = data.session ?? emptyFreePlay();
+    this.passes = data.passes ?? [];
+    this.waitRun = data.waitRun ?? null;
+    this.faded = data.faded ?? [];
+    this.lastResult = data.lastResult ?? null;
+  }
+
   init(start: PracticeData): void {
     let data = start;
     this.startData = data;
@@ -801,11 +810,7 @@ export class PracticeScene extends PixelScene {
     this.lastBeat = -1;
     this.countInGrace = new CountInGrace();
     this.counting = false;
-    this.session = data.session ?? emptyFreePlay();
-    this.passes = data.passes ?? [];
-    this.waitRun = data.waitRun ?? null;
-    this.faded = data.faded ?? [];
-    this.lastResult = data.lastResult ?? null;
+    this.takeSession(data);
     this.pendingPass = null;
     this.loopTimer = null;
     this.learnAgain = null;
