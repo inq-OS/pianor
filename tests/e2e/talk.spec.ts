@@ -338,4 +338,23 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hummed-yours.png` });
     expectNoErrors(errors);
   });
+
+  test('ft_1_82.AC19 a phrase played on the knoll is answered by the next to play, a few single keys are not', async ({ page }) => {
+    const { errors } = await untilItHums(page);
+    await page.evaluate(() => { delete (window as { sameThrow?: number }).sameThrow; });
+    const play = async (keys: readonly number[]) => {
+      for (const key of keys) {
+        await page.evaluate((midi) => { window.__virtualDevice!.press(midi, 80); window.__virtualDevice!.release(midi); }, key);
+        await page.waitForTimeout(300);
+      }
+    };
+    const owes = () => page.evaluate(() => window.__game.registry.get('context').audio.music.owesAnswer as boolean);
+    await play([60, 62]);
+    await page.waitForTimeout(5000);
+    expect(await owes()).toBe(false);
+    await play([60, 62, 64, 65, 67]);
+    await expect.poll(owes, { timeout: 10_000 }).toBe(true);
+    await expect.poll(owes, { timeout: 40_000 }).toBe(false);
+    expectNoErrors(errors);
+  });
 });

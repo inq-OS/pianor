@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SILENCE, ambienceOf, type AmbienceSet } from '../core/sound/ambience';
+import type { Phrase } from '../core/sound/sceneVoices';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { PlaceSounds } from './placeSounds';
 
@@ -40,7 +41,7 @@ describe('which place sounds play (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
-    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, playingNow: null, tuneOf: () => null };
+    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, playingNow: null, tuneOf: () => null, answer: () => undefined };
     const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined, sing: () => () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
     sounds.enter('profiles');
     sounds.enter('profile');
@@ -73,10 +74,10 @@ describe('which place sounds play (ft_1_40)', () => {
     const { sounds, levels } = setup();
     sounds.enter('profile');
     const full = levels.at(-1)!;
-    sounds.noteHeard();
+    sounds.noteHeard({ midi: 60, atMs: 0 });
     expect(levels.at(-1)).toBeLessThan(full);
     vi.advanceTimersByTime(3000);
-    sounds.noteHeard();
+    sounds.noteHeard({ midi: 60, atMs: 0 });
     vi.advanceTimersByTime(3000);
     expect(levels.at(-1)).toBeLessThan(full);
     vi.advanceTimersByTime(2000);
@@ -100,7 +101,7 @@ describe('when Kiur may sing (ft_1_66)', () => {
     sounds.enter('profile');
     sounds.kiurSings(SONG, 0);
     expect(sung).toEqual([3]);
-    sounds.noteHeard();
+    sounds.noteHeard({ midi: 60, atMs: 0 });
     expect(stopped).toEqual([3]);
     sounds.kiurSings(SONG, 0);
     expect(sung).toEqual([3]);
@@ -140,10 +141,10 @@ describe('where the quiet music plays (ft_1_41)', () => {
     let look = LOOK;
     const readers: ((() => { phase: string; wind: number }) | null)[] = [];
     const levels: number[] = [];
-    const heard: { present: () => readonly string[] | null } = { present: () => [] };
+    const heard: { present: () => readonly string[] | null; phrases: Phrase[] } = { present: () => [], phrases: [] };
     const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined, sing: () => () => undefined }, {
       volume: () => 2, look: () => look, musicVolume: () => step,
-      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, playingNow: 'puuvaim', tuneOf: (id) => `${id}'s tune` },
+      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, playingNow: 'puuvaim', tuneOf: (id) => `${id}'s tune`, answer: (phrase) => { heard.phrases.push(phrase); } },
     });
     return { heard, sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
   }
@@ -176,7 +177,7 @@ describe('where the quiet music plays (ft_1_41)', () => {
     sounds.enter('profile');
     const full = levels.at(-1)!;
     expect(full).toBeGreaterThan(0);
-    sounds.noteHeard();
+    sounds.noteHeard({ midi: 60, atMs: 0 });
     expect(levels.at(-1)).toBe(0);
     vi.advanceTimersByTime(4000);
     expect(levels.at(-1)).toBe(full);
@@ -197,6 +198,19 @@ describe('where the quiet music plays (ft_1_41)', () => {
     expect(heard.present()).toEqual(['puuvaim']);
     leaveNext();
     expect(heard.present()).toEqual([]);
+  });
+
+  it('ft_1_82.AC19 once the student has stopped playing the music is told their last phrase, once, and nothing after a single key', () => {
+    const { sounds, heard } = withMusic();
+    sounds.enter('knoll');
+    [60, 62, 64, 65, 67].forEach((midi, i) => sounds.noteHeard({ midi, atMs: i * 500 }));
+    vi.advanceTimersByTime(3900);
+    expect(heard.phrases).toEqual([]);
+    vi.advanceTimersByTime(200);
+    expect(heard.phrases.map((phrase) => phrase.map((n) => n.midi))).toEqual([[60, 62, 64, 65, 67]]);
+    sounds.noteHeard({ midi: 60, atMs: 20000 });
+    vi.advanceTimersByTime(5000);
+    expect(heard.phrases).toHaveLength(1);
   });
 
   it('ft_1_82.AC13 which tune a character hums is known while the music is on', () => {
