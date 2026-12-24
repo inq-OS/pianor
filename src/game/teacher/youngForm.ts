@@ -26,7 +26,7 @@ export function youngPages(young: boolean, lights: boolean, fit = Number.POSITIV
   if (!young) return [{ group: 'main', lines: ['young'] }];
   const groups: YoungPage[] = [
     { group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', ...(lights ? (['lightAfter'] as const) : [])] },
-    { group: 'songs', lines: ['hand', 'hear', 'kiur', 'steady', 'holds', 'rowColours'] },
+    { group: 'songs', lines: ['hand', 'pairs', 'hear', 'kiur', 'steady', 'holds', 'rowColours'] },
     { group: 'notes', lines: ['staffColours', 'tint', 'fades', 'stripes', 'shine', 'shimmer', 'marks'] },
     ...(lights ? [{ group: 'light', lines: YOUNG_SWITCHES } as const] : []),
   ];

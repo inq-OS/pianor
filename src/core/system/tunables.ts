@@ -36,6 +36,7 @@ import { KEYBOARD_CLICK } from '../sound/keyboardClick';
 import { HOLD_RULES } from '../young/hold';
 import { FADE_RULE } from '../young/fading';
 import { LIGHT_WAIT_RULE } from '../young/lightWait';
+import { PAIR_PRESS } from '../young/rowPlay';
 import { ROW_RULES } from '../young/rowTunes';
 import { SHELF_RULES } from '../young/shelf';
 import { SONG_TIME_RULES } from '../young/steady';
@@ -283,6 +284,10 @@ export const TUNABLES: readonly Tunable[] = [
     shortestBeats: { feature: 'ft_1_61', note: 'A tune has no note shorter than this (a bubble that fills too fast to see)', unit: 'beats', min: 0.25, max: 2, step: 0.25 },
     goOnMs: { feature: 'ft_1_61', note: 'A colour-row tune over goes on by itself after this long (the next if clean, else the same again)', unit: 'ms', min: 1000, max: 30000, step: 500 },
   }, { context: ['HOLD_RULES', 'ROW_COLOURS', 'ROW_COLOURS_DEFAULT'] }),
+  ...fieldsOf('young', 'PAIR_PRESS', 'pair', PAIR_PRESS, {
+    keepMs: { feature: 'ft_1_61', note: 'Of two notes at once, the first key still counts this long after it is let go', unit: 'ms', min: 0, max: 3000, step: 100 },
+    onScreenKeepMs: { feature: 'ft_1_61', note: 'The same on the on-screen keys, where a mouse presses one key after the other', unit: 'ms', min: 500, max: 30000, step: 500 },
+  }, { context: ['ROW_RULES', 'DEFAULT_TOGETHER_WINDOW_MS'] }),
   ...fieldsOf('young', 'SONG_RULES', 'song', SONG_RULES, {
     tries: { feature: 'ft_1_61', note: 'A phrase of a colour-row song is tried this often, then the song goes on all the same', unit: 'count', min: 1, max: 10, step: 1 },
     phraseOnMs: { feature: 'ft_1_61', note: 'From a phrase played to the next, or to the same again', unit: 'ms', min: 1000, max: 10000, step: 500 },
