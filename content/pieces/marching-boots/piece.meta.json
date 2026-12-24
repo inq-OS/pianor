@@ -1,0 +1,48 @@
+{
+  "id": "marching-boots",
+  "title": "Marching Boots",
+  "titles": {
+    "et": "Marsisaapad"
+  },
+  "level": 2,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Stamp, stamp",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Far and near",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "left-hand",
+    "repeated-notes",
+    "stepwise",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "boots marching past",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

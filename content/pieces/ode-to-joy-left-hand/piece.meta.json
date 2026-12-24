@@ -1,0 +1,43 @@
+{
+  "id": "ode-to-joy-left-hand",
+  "title": "Ode to Joy",
+  "titles": {
+    "et": "Ood rõõmule"
+  },
+  "composer": "Ludwig van Beethoven",
+  "level": 2,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Joy",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Joy again",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-position",
+    "left-hand",
+    "stepwise",
+    "loud-and-soft"
+  ],
+  "source": "Ludwig van Beethoven (1770-1827), Symphony No. 9, Op. 125 (1824), the theme set in C for the left hand with its dotted rhythm made even, public domain; the setting ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

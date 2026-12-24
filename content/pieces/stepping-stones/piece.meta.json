@@ -1,0 +1,61 @@
+{
+  "id": "stepping-stones",
+  "title": "Stepping Stones",
+  "titles": {
+    "et": "Astekivid"
+  },
+  "level": 3,
+  "status": "draft",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Over the stream",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "And back",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Splash",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "three-beats",
+    "thirds",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "stones across a stream",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
