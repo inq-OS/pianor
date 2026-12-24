@@ -11,7 +11,7 @@ const world = (page: Page) => page.evaluate(async () => {
 });
 
 test.describe('a wanderer the teacher sends (ft_1_37)', () => {
-  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 ft_1_25.AC10 ft_1_41.AC6 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
+  test('ft_1_37.AC6 ft_1_37.AC7 ft_1_37.AC9 ft_1_25.AC10 ft_1_41.AC6 ft_1_22.AC16 stands in an open scene the day it is sent, asks for its piece, hears one pass and gives one keepsake', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
@@ -78,6 +78,16 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     await page.screenshot({ path: 'test-results/wanderer-waits.png' });
     await press(page, key);
     expect((await here(page, key)).saying).toBe('I gave you something already today. Come again another day.');
+    // on a later day it remembers what was played for it (ft_1_22.AC16)
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      const kept = await profiles.worldOf(id);
+      await profiles.saveWorld(id, { ...kept, wandererGifts: kept.wandererGifts.map((g: object) => ({ ...g, day: '1998-11-18' })) });
+    });
+    await page.evaluate((k) => { window.__game.scene.stop(k); window.__game.scene.start(k, {}); }, key);
+    await waitForScene(page, key);
+    await expect.poll(async () => (await press(page, key), (await here(page, key)).saying)).toBe('I still remember Little Steps. Would you play it for me again?');
+    await page.screenshot({ path: 'test-results/wanderer-remembers.png' });
     expectNoErrors(errors);
   });
 
