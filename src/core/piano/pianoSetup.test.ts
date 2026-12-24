@@ -1,22 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { NO_PIANOS, parsePianoSetups, pianoKey, readEnds, serializePianoSetups, withLater, withPiano, type PianoSetup } from './pianoSetup';
+import { NO_PIANOS, parsePianoSetups, pianoKey, readEnds, serializePianoSetups, withPiano, type PianoSetup } from './pianoSetup';
 
 const SETUP: PianoSetup = { low: 21, high: 108, light: null, sound: { channel: 3 }, drums: true };
 
 describe('the pianos set up on this computer', () => {
   it('ft_1_88.AC5 reads back what it wrote', () => {
-    const setups = withLater(withPiano(NO_PIANOS, 'roland|fp-30x', SETUP), 'akai|mpk');
+    const setups = withPiano(NO_PIANOS, 'roland|fp-30x', SETUP);
     expect(parsePianoSetups(serializePianoSetups(setups))).toEqual(setups);
   });
 
   it('ft_1_88.AC5 reads a broken or unknown record as empty, and leaves out a broken piano alone', () => {
-    for (const raw of [null, '{', '{"schemaVersion":9,"pianos":{},"later":[]}', '[]']) expect(parsePianoSetups(raw)).toEqual(NO_PIANOS);
-    const raw = JSON.stringify({ schemaVersion: 1, pianos: { good: SETUP, bad: { ...SETUP, sound: { channel: 16 } }, upsideDown: { ...SETUP, low: 108, high: 21 } }, later: [] });
+    for (const raw of [null, '{', '{"schemaVersion":9,"pianos":{}}', '[]']) expect(parsePianoSetups(raw)).toEqual(NO_PIANOS);
+    const raw = JSON.stringify({ schemaVersion: 1, pianos: { good: SETUP, bad: { ...SETUP, sound: { channel: 16 } }, upsideDown: { ...SETUP, low: 108, high: 21 },
+      givesAnswersAway: { ...SETUP, light: { channel: 3, velocity: 1 } }, lightsOnDrums: { ...SETUP, light: { channel: 9, velocity: 1 } } } });
     expect(Object.keys(parsePianoSetups(raw).pianos)).toEqual(['good']);
-  });
-
-  it('ft_1_88.AC5 setting a piano up takes it off the "not now" list', () => {
-    expect(withPiano(withLater(NO_PIANOS, 'a'), 'a', SETUP).later).toEqual([]);
   });
 
   it('ft_1_88.AC5 knows a piano again in another USB socket', () => {

@@ -7,6 +7,8 @@ import { clickButton, expectNoErrors, openAdminPage, openGame, sceneButton, scen
 interface FakePiano {
   sent: number[][];
   press(midi: number): void;
+  /** The cable out, or in again: its way in is announced before its way out, as a real one's. */
+  plug(into: boolean): void;
 }
 
 async function attachPiano(page: Page, name: string, options: { echo?: boolean } = {}): Promise<void> {
@@ -22,9 +24,17 @@ async function attachPiano(page: Page, name: string, options: { echo?: boolean }
         if (echo) setTimeout(() => deliver(data), Math.max(0, (at ?? 0) - performance.now()) + 2);
       },
     };
-    const access = { inputs: new Map([['input', input]]), outputs: new Map([['output', output]]), onstatechange: null };
+    const access = { inputs: new Map([['input', input]]), outputs: new Map([['output', output]]), onstatechange: null as (() => void) | null };
     Object.defineProperty(navigator, 'requestMIDIAccess', { value: () => Promise.resolve(access) });
-    const piano: FakePiano = { sent, press: (midi) => { deliver([0x90, midi, 70]); deliver([0x90, midi, 0]); } };
+    const plug = (into: boolean) => {
+      if (into) access.inputs.set('input', input);
+      else access.inputs.delete('input');
+      access.onstatechange?.();
+      if (into) access.outputs.set('output', output);
+      else access.outputs.delete('output');
+      access.onstatechange?.();
+    };
+    const piano: FakePiano = { sent, plug, press: (midi) => { deliver([0x90, midi, 70]); deliver([0x90, midi, 0]); } };
     Object.assign(window, { __piano: piano });
   }, { portName: name, echo: options.echo ?? false });
 }
@@ -33,7 +43,11 @@ const sent = (page: Page) => page.evaluate(() => (window as unknown as { __piano
 /** A person's press: later than a piano would send our own note back (`ECHO_RULES`). */
 const play = (page: Page, midi: number) => page.waitForTimeout(250).then(() => page.evaluate((m) => (window as unknown as { __piano: FakePiano }).__piano.press(m), midi));
 const step = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('pianoSetup') as unknown as { shownStep: string }).shownStep);
+const plug = (page: Page, into: boolean) => page.evaluate((i) => (window as unknown as { __piano: FakePiano }).__piano.plug(i), into);
+/** The answers wait until what the piano plays has been heard. */
+const asked = (page: Page) => expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('pianoSetup') as unknown as { asksNow: boolean }).asksNow)).toBe(true);
 const answer = async (page: Page, label: string, scene = 'pianoSetup') => {
+  if (scene === 'pianoSetup') await asked(page);
   await expect.poll(() => sceneButton(page, scene, label)).toBeGreaterThanOrEqual(0);
   await clickButton(page, scene, await sceneButton(page, scene, label));
 };
@@ -106,6 +120,33 @@ test('ft_1_88.AC6 an EZ-220 is never asked about; its setup stands on the admin 
   await answer(page, 'Set up the piano', 'admin');
   await waitForScene(page, 'pianoSetup');
   expect((await sceneTexts(page, 'pianoSetup')).join(' ')).toContain('Play the lowest key');
+  expectNoErrors(errors);
+});
+
+test('ft_1_88.AC1 a piano switched on while the setup is open, and one whose cable comes out half way', async ({ page }) => {
+  await attachPiano(page, 'Digital Keyboard');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await openAdminPage(page);
+  await plug(page, false);
+  await answer(page, 'Set up the piano', 'admin');
+  await waitForScene(page, 'pianoSetup');
+  expect(await step(page)).toBe('none');
+  await plug(page, true);
+  await play(page, 36);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 96);
+  // it can be sent to, though its way in was announced first
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await answer(page, 'Yes');
+  await expect.poll(async () => (await lit(page)).length).toBe(15);
+  await plug(page, false);
+  await expect.poll(() => step(page)).toBe('none');
+  await plug(page, true);
+  await expect.poll(() => step(page)).toBe('lights');
+  // the arrow goes one question back, and the lit keys go dark
+  await page.keyboard.press('Escape');
+  await expect.poll(() => step(page)).toBe('hasLights');
+  expect(await lit(page)).toEqual([]);
   expectNoErrors(errors);
 });
 

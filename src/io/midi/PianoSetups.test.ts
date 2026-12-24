@@ -33,7 +33,7 @@ describe('the pianos set up on this computer', () => {
     }
   });
 
-  it('ft_1_88.AC6 offers the setup for a piano it does not know, never for an EZ-220, and not after "not now"', async () => {
+  it('ft_1_88.AC6 offers the setup for a piano it does not know, never for an EZ-220 in any socket, and not after "not now" until the next start', async () => {
     const offer = async (port: PortName | null, store = new MemoryStore()) => {
       const record = new PianoSetupRecord();
       record.follow(played(port).keyboard);
@@ -41,12 +41,13 @@ describe('the pianos set up on this computer', () => {
       return { record, store };
     };
     expect((await offer({ name: 'Digital Keyboard', manufacturer: 'Yamaha Corp.' })).record.attached()?.offer).toBe(false);
+    expect((await offer({ name: '2- Digital Keyboard', manufacturer: 'Yamaha Corp.' })).record.attached()?.offer).toBe(false);
     expect((await offer(null)).record.attached()).toBeNull();
     const { record, store } = await offer(SYNTH);
     expect(record.attached()?.offer).toBe(true);
-    await record.later(record.attached()!.key);
+    record.notNow(record.attached()!.key);
     expect(record.attached()?.offer).toBe(false);
-    expect((await offer(SYNTH, store)).record.attached()?.offer).toBe(false);
+    expect((await offer(SYNTH, store)).record.attached()?.offer).toBe(true);
   });
 
   it('ft_1_88.AC6 an EZ-220 keeps its own profile, voice included, until somebody sets it up', () => {
@@ -58,6 +59,35 @@ describe('the pianos set up on this computer', () => {
 
   it('ft_1_88.AC4 a piano that gave no sound gets no notes and no click by itself', () => {
     expect(profileOfSetup({ ...SETUP, light: null, sound: null, drums: false }, EZ220_PROFILE)).toMatchObject({ lightsKeys: false, light: null, drumChannel: null, autoSound: false, voice: null });
+  });
+
+  it('ft_1_88.AC3 the game\'s notes never go to the light channel, even on a piano that gave no sound', () => {
+    for (const channel of [0, 1, 3]) {
+      const profile = profileOfSetup({ ...SETUP, light: { channel, velocity: 1 }, sound: null }, UNKNOWN_PROFILE);
+      expect(profile.soundChannel).not.toBe(channel);
+      expect(profile.autoSound).toBe(false);
+    }
+  });
+
+  it('ft_1_88.AC5 a record that cannot be read is not written over', async () => {
+    const store = new MemoryStore();
+    const read = store.get.bind(store);
+    store.get = () => Promise.reject(new Error('busy'));
+    const record = new PianoSetupRecord();
+    record.follow(played(SYNTH).keyboard);
+    await record.load(store);
+    expect(record.attached()?.offer).toBe(false);
+    await expect(record.save('maker|some synth', SETUP)).rejects.toThrow();
+    store.get = read;
+    expect(await store.get('pianor-admin/pianos')).toBeNull();
+  });
+
+  it('ft_1_88.AC1 a screen opened before the browser allowed MIDI hears of the piano', () => {
+    const record = new PianoSetupRecord();
+    let told = 0;
+    record.onChange(() => { told += 1; });
+    record.follow(played(SYNTH).keyboard);
+    expect(told).toBe(1);
   });
 
   it('ft_1_88.AC5 a save the browser refuses changes nothing', async () => {

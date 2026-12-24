@@ -143,8 +143,6 @@ export class AdminScene extends AdminAskScene {
         },
       },
     ];
-    // teach the game the piano attached by USB (ft_1_88): its keys, lights and sound; beside the keyboard it is about
-    device.push({ label: t('pianoSetup.title'), icon: ICONS.freePlay, onClick: () => startScene(this, 'pianoSetup', { from: 'admin' }) });
     // what a key lit only after wrong presses costs (ft_Y_06.AC6): the picture is the keyboard with the key lit after two misses;
     // not drawn where the keyboard cannot light keys
     if (keyLightsOnDevice(contextOf(this))) {
@@ -196,6 +194,8 @@ export class AdminScene extends AdminAskScene {
       { label: t('adminPages.system'), icon: ICONS.settings, iconOnly: true, tooltip: t('adminPages.system'), onClick: () => this.open('system.html', '_blank') },
       // the generator workbench (ft_1_69): ask the phrase generator, listen and mark; a die on the strip, as the page's rows are full
       { label: t('bench.title'), icon: ICONS.dice, iconOnly: true, tooltip: t('bench.title'), onClick: () => startScene(this, 'generatorBench') },
+      // teach the game the piano attached by USB (ft_1_88): its keys, lights and sound; on the strip for the same reason
+      { label: t('pianoSetup.title'), icon: ICONS.freePlay, iconOnly: true, tooltip: t('pianoSetup.title'), onClick: () => startScene(this, 'pianoSetup', { from: 'admin' }) },
     ];
   }
 }

@@ -13,17 +13,18 @@ Slice 1 built. Index: [FEATURES.md](FEATURES.md). The game was made at one keybo
 
 ## Rules
 
-1. **Never in the way.** A piano plays the game at once, by safe guesses. The setup is offered on the main menu only (a line with Set it up and Not now), never over a screen in play, and Not now is kept for that piano. A piano the game knows by its name (the EZ-220, the YDP-166) is not offered it. The admin page's "Set up the piano" opens it for any piano at any time, and what is set up there wins over what the game knows by name, because another model may carry the same port name (all Casios do).
+1. **Never in the way.** A piano plays the game at once, by safe guesses. The setup is offered on the main menu only (a line with Set it up and Not now), never over a screen in play, and Not now holds until the game starts again, so a child's stray click does not hide it for good. A piano the game knows by its name (the EZ-220, the YDP-166) is not offered it. The piano on the admin page's strip opens it for any piano at any time, and what is set up there wins over what the game knows by name, because another model may carry the same port name (all Casios do).
 2. **The piano answers where it can** (`src/core/piano/setupWalk.ts`), one question a page:
    - **Its two end keys**, lowest then highest. They give the size, and show a transpose or octave button left on (a 61-key keyboard starts at C2, an 88-key one at A0): the page says by how much and asks for it to be set to 0, since right notes would read as wrong. A size nobody makes means an end key was missed, and is asked again; both may be kept as they are.
-   - **Its lights:** first whether the keys can light at all. If so, the game sends a note on 15 channels at once, each on a white key of its own, and the player plays the key that lights: that key names the channel. A second lit key must be played too, so a guess is not believed. Velocity 1 first (silent on the EZ-220), then once more at 30.
-   - **Its sound:** four notes, on the likeliest channel first (Roland's digital pianos play the voice chosen on the panel on channel 3 counted from 0, others on 0), never on the channel that lights keys. No on every try: the computer plays.
+   - **Its lights:** first whether the keys can light at all. If so, the game sends a note on 15 channels at once, each on a white key of its own, and the player plays the key that lights: that key names the channel. A second lit key must be played too, so a guess is not believed. Velocity 1 first (silent on the EZ-220), then once more at 30, said on the page.
+   - **Its sound:** four notes, on the likeliest channel first (Roland's digital pianos play the voice chosen on the panel on channel 3 counted from 0, others on 0), never on the channel that lights keys, found or known by the piano's name. The answers wait until all four have sounded. No on every try: the computer plays.
    - **Its click:** four drum hits on channel 9. A piano without drums plays low piano notes there, so the question asks for a drum.
-3. **A piano that sends our notes back** (an echo, which would read as the student's keys) is noticed by itself when two of our own notes return within `ECHO_RULES.withinMs`: the setup ends there, and the game sends that piano nothing.
-4. **What was found is shown before it is saved** (d286), then used at once: the key lights (ft_Y_06), the game's notes and the click (ft_0_07.AC6, AC7). Kept on this computer under the maker and port name (`pianor-admin/pianos`, schema version 1), outside every player's save.
-5. **Not asked, because nothing uses it yet:** the pedal, aftertouch, how hard the keys can be pressed (a player's touch is measured on the System config page, core_23), the piano's own metronome (few let a computer start it; the game's click goes to the piano's drums instead).
+3. **A piano that sends our notes back** (an echo, which would read as the student's keys) is noticed by itself when three of one question's notes return within `ECHO_RULES.withinMs`: the setup ends there, and the game sends that piano nothing.
+4. **The arrow goes one question back**, and out from the first. A pulled cable keeps the answers: the same piano goes on at the question it was at.
+5. **What was found is shown before it is saved** (d286), then used at once: the key lights (ft_Y_06), the game's notes and the click (ft_0_07.AC6, AC7). Kept on this computer under the maker and port name (`pianor-admin/pianos`, schema version 1), outside every player's save.
+6. **Not asked, because nothing uses it yet:** the pedal, aftertouch, how hard the keys can be pressed (a player's touch is measured on the System config page, core_23), the piano's own metronome (few let a computer start it; the game's click goes to the piano's drums instead).
 
-`AX-3 provisional:` the setup needs no password from the main menu, since it can only change how this piano is used; the louder light velocity, the echo's window, the least distance between the end keys.
+`AX-3 provisional:` the setup needs no password from the main menu, since it can only change how this piano is used; the louder light velocity, the wait before the notes, the echo's window, the least distance between the end keys.
 
 ## The five pianos to be ready for
 
@@ -63,5 +64,5 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 - **ft_1_88.AC3** The light channel is found from the key the player sees lit, whichever it is, confirmed by a second key, and the game's own notes never go to it.
 - **ft_1_88.AC4** A piano that sends our notes back is found out and gets nothing sent; one that gave no sound gets no notes by itself.
 - **ft_1_88.AC5** What was found is kept for that piano on this computer and used at once and after a restart; a broken record reads as empty.
-- **ft_1_88.AC6** An EZ-220 plays as before with no setup and no offer; "not now" is remembered; the admin page opens the setup for any piano.
+- **ft_1_88.AC6** An EZ-220 plays as before with no setup and no offer; "not now" is remembered until the next start; the admin page opens the setup for any piano.
 - **ft_1_88.AC7** [human] On a real piano that is not an EZ-220, the setup finds what the piano has, and the game then plays, lights and clicks on it.

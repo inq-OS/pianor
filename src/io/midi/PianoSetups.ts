@@ -1,6 +1,7 @@
 import type { KeyValueStore } from '../../core/progression';
-import { NO_PIANOS, parsePianoSetups, PIANO_SETUPS_KEY, pianoKey, serializePianoSetups, withLater, withPiano, type PianoSetup, type PianoSetups } from '../../core/piano/pianoSetup';
+import { DRUMS, NO_PIANOS, parsePianoSetups, PIANO_SETUPS_KEY, pianoKey, serializePianoSetups, withPiano, type PianoSetup, type PianoSetups } from '../../core/piano/pianoSetup';
 import type { AttachedPiano, PianoSetupDesk, Unsubscribe } from '../keyboard';
+import { Emitter } from '../emitter';
 import { DRUM_CHANNEL } from './bytes';
 import { profileOfPort, type KeyboardProfile } from './keyboardProfiles';
 import type { NoteOutput } from './KeyboardPiano';
@@ -13,7 +14,9 @@ export interface PortName {
 
 /** The profile of a piano a player set up (ft_1_88): what they found wins over what the game assumed from its name. */
 export function profileOfSetup(setup: PianoSetup, assumed: KeyboardProfile): KeyboardProfile {
-  const soundChannel = setup.sound?.channel ?? assumed.soundChannel;
+  // the game's notes never go to the channel that lights keys (AX-0), not even when an admin sends them to a piano that gave no sound
+  const soundChannel = setup.sound?.channel
+    ?? [assumed.soundChannel, 0, 1].find((c) => c !== setup.light?.channel && c !== DRUMS)!;
   return {
     id: assumed.id, known: true, lightsKeys: setup.light !== null, light: setup.light, soundChannel,
     // bank numbers are only known for the channel and model they were checked on
@@ -39,6 +42,9 @@ export class PianoSetupRecord implements PianoSetupDesk {
   private setups: PianoSetups = NO_PIANOS;
   private store: KeyValueStore | null = null;
   private keyboard: PlayedKeyboard | null = null;
+  private readonly changes = new Emitter<void>();
+  /** The pianos whose player answered "not now"; offered again when the game starts next. */
+  private readonly later = new Set<string>();
 
   profileOf(port: PortName | null): KeyboardProfile {
     const assumed = profileOfPort(port?.name);
@@ -49,11 +55,18 @@ export class PianoSetupRecord implements PianoSetupDesk {
   /** The keyboard being played, once the inputs exist. */
   follow(keyboard: PlayedKeyboard): void {
     this.keyboard = keyboard;
+    keyboard.onChange(() => this.changes.emit());
+    this.changes.emit();
   }
 
+  /** Reads the record. One that cannot be read is never written over: nothing is offered or saved until the next start. */
   async load(store: KeyValueStore): Promise<void> {
-    this.store = store;
-    this.setups = parsePianoSetups(await store.get(PIANO_SETUPS_KEY).catch(() => null));
+    try {
+      this.setups = parsePianoSetups(await store.get(PIANO_SETUPS_KEY));
+      this.store = store;
+    } catch {
+      return;
+    }
     this.keyboard?.refresh();
   }
 
@@ -61,8 +74,10 @@ export class PianoSetupRecord implements PianoSetupDesk {
     const port = this.keyboard?.port();
     if (!port) return null;
     const key = pianoKey(port);
-    const known = this.profileOf(port).known;
-    return { key, ...port, canSend: this.keyboard!.output() !== null, setUp: this.setups.pianos[key] !== undefined, offer: this.store !== null && !known && !this.setups.later.includes(key) };
+    return {
+      key, ...port, canSend: this.keyboard!.output() !== null, lightChannel: profileOfPort(port.name).light?.channel ?? null,
+      offer: this.store !== null && !this.profileOf(port).known && !this.later.has(key),
+    };
   }
 
   send(data: number[], atMs?: number): void {
@@ -76,21 +91,19 @@ export class PianoSetupRecord implements PianoSetupDesk {
   }
 
   onChange(listener: () => void): Unsubscribe {
-    return this.keyboard?.onChange(listener) ?? (() => undefined);
+    return this.changes.on(listener);
   }
 
   async save(key: string, setup: PianoSetup): Promise<void> {
-    await this.write(withPiano(this.setups, key, setup));
+    if (!this.store) throw new Error('the pianos were not read');
+    const next = withPiano(this.setups, key, setup);
+    await this.store.set(PIANO_SETUPS_KEY, serializePianoSetups(next));
+    this.setups = next;
     this.keyboard?.refresh();
   }
 
-  later(key: string): Promise<void> {
-    return this.write(withLater(this.setups, key));
-  }
-
-  private async write(next: PianoSetups): Promise<void> {
-    if (!this.store) throw new Error('the pianos are not loaded yet');
-    await this.store.set(PIANO_SETUPS_KEY, serializePianoSetups(next));
-    this.setups = next;
+  notNow(key: string): void {
+    this.later.add(key);
+    this.changes.emit();
   }
 }

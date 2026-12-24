@@ -59,7 +59,15 @@ describe('setting a piano up', () => {
     const at = run(start, key(36), key(96), yes);
     const guessed = run(at, key(lightKeys(at)[4]!.midi));
     expect(guessed.step).toBe('lightsCheck');
-    expect(run(guessed, key(checkKey(guessed)! + 2))).toMatchObject({ step: 'lights', light: null });
+    const wrong = run(guessed, key(checkKey(guessed)! + 2));
+    expect(wrong).toMatchObject({ step: 'lights', light: null, wrongKey: true });
+    expect(run(wrong, no)).toMatchObject({ step: 'lights', wrongKey: false, lightVelocity: 30 });
+  });
+
+  it('ft_1_88.AC3 a key that no light was tried on is told apart from the lit one', () => {
+    const at = run(start, key(36), key(96), yes);
+    expect(run(at, key(37))).toMatchObject({ step: 'lights', wrongKey: true });
+    expect(run(at, key(37), key(lightKeys(at)[0]!.midi))).toMatchObject({ step: 'lightsCheck', wrongKey: false });
   });
 
   it('ft_1_88.AC3 the game never sounds its notes on the channel that lights keys', () => {
@@ -81,6 +89,10 @@ describe('setting a piano up', () => {
     expect(ear.heard(64, 1600)).toBe(false);
     ear.note(64, 2000);
     expect(ear.heard(64, 2004)).toBe(true);
+    // a student playing along may hit two notes in time
+    expect(ear.proven).toBe(false);
+    ear.note(67, 2300);
+    expect(ear.heard(67, 2303)).toBe(true);
     expect(ear.proven).toBe(true);
   });
 

@@ -76,9 +76,9 @@ export interface AttachedPiano {
   readonly manufacturer: string;
   /** False when the computer cannot send to it: no lights, no sound. */
   readonly canSend: boolean;
-  /** A player set it up on this computer. */
-  readonly setUp: boolean;
-  /** The game does not know it and nobody answered "not now": the main menu offers the setup. */
+  /** The channel (0-based) known by its name to light its keys, so the game's notes are never tried there; null: none known. */
+  readonly lightChannel: number | null;
+  /** The game does not know it and nobody answered "not now" since the game started: the main menu offers the setup. */
   readonly offer: boolean;
 }
 
@@ -89,8 +89,8 @@ export interface PianoSetupDesk {
   send(data: number[], atMs?: number): void;
   /** Keeps what was found and plays by it at once. */
   save(key: string, setup: PianoSetup): Promise<void>;
-  /** Not now: the main menu stops offering this piano. */
-  later(key: string): Promise<void>;
+  /** Not now: the main menu stops offering this piano until the game starts again. */
+  notNow(key: string): void;
   /** The attached piano came, went or changed. */
   onChange(listener: () => void): Unsubscribe;
 }

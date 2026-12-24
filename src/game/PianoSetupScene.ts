@@ -4,7 +4,7 @@ import { noteLabel } from '../core/text/noteName';
 import { pianoPicture } from '../core/layout/pianoPicture';
 import type { Rect } from '../core/layout/rect';
 import { readEnds, type PianoSetup } from '../core/piano/pianoSetup';
-import { checkKey, EchoEar, lightKeys, likelyChannels, setupOf, soundChannels, startWalk, walkOn, type SetupEvent, type SetupStep, type SetupWalk } from '../core/piano/setupWalk';
+import { checkKey, EchoEar, lightKeys, likelyChannels, PIANO_SETUP_RULES, setupOf, soundChannels, startWalk, walkOn, type SetupEvent, type SetupStep, type SetupWalk } from '../core/piano/setupWalk';
 import { KEYBOARD_CLICK } from '../core/sound/keyboardClick';
 import { t, type StringKey } from '../core/text/strings';
 import { MIDI_SOURCE, VIRTUAL_SOURCE, type AttachedPiano } from '../io/keyboard';
@@ -40,8 +40,8 @@ const DRUM_OFF = 0x89;
 /** The four notes the piano is asked to play, and the four clicks: how far apart and how long. */
 const TUNE = { midis: [60, 64, 67, 72], everyMs: 350, heldMs: 300, velocity: 80 };
 const CLICKS = { count: 4, everyMs: 450, heldMs: 50 };
-/** The first message is sent this far ahead, so all of them keep their distance. */
-const AHEAD_MS = 60;
+/** The first note is sent this far ahead: the question is read first, and all of them keep their distance. AX-3 provisional. */
+const AHEAD_MS = 800;
 
 /** The walk's pages, for the count beside the title. */
 const PAGES: readonly (readonly SetupStep[])[] = [['low'], ['high', 'ends'], ['hasLights', 'lights', 'lightsCheck'], ['sound'], ['click'], ['review']];
@@ -63,8 +63,14 @@ export class PianoSetupScene extends PixelScene {
   protected override sharpText = true;
   private from: PianoSetupData['from'];
   private walk: SetupWalk = startWalk({ canSend: false });
-  /** The piano being set up; null while none is attached. */
+  /** The piano being set up, kept while its cable is out; null before the first one. */
   private piano: AttachedPiano | null = null;
+  /** The piano is attached now, both ways it was when its walk began. */
+  private connected = false;
+  /** The questions answered before this one, for the arrow back. */
+  private past: SetupWalk[] = [];
+  /** Notes still sound: an answer now would be given before all were heard, and mix two questions' notes. */
+  private sounding = false;
   private ear = new EchoEar();
   /** Notes lit on the piano now, to be darkened. */
   private lit: { midi: number; channel: number }[] = [];
@@ -79,6 +85,9 @@ export class PianoSetupScene extends PixelScene {
     this.from = data?.from;
     this.piano = null;
     this.lit = [];
+    this.past = [];
+    this.connected = false;
+    this.sounding = false;
     this.failed = false;
     this.saving = false;
   }
@@ -97,13 +106,23 @@ export class PianoSetupScene extends PixelScene {
       this.tell({ kind: 'key', midi: event.midi });
     });
     const offPiano = pianos?.onChange(() => {
-      // the same piano back after a pulled cable goes on where it was
-      const key = pianos.attached()?.key;
-      if (key === this.piano?.key) return;
-      this.begin();
+      this.pianoChanged(pianos.attached());
       this.redraw();
     });
     this.events.once('shutdown', () => { offNotes(); offPiano?.(); this.darken(); });
+  }
+
+  /**
+   * The cable went out or in. The same piano goes on at the question it was at. A piano switched on shows its way in a moment
+   * before its way out, so one that can be sent to only now begins its walk again.
+   */
+  private pianoChanged(now: AttachedPiano | null): void {
+    if (now && (now.key !== this.piano?.key || (now.canSend && !this.walk.canSend))) return this.begin();
+    const was = this.connected;
+    this.connected = now !== null && now.canSend === this.walk.canSend;
+    if (!this.connected || was) return;
+    this.darken();
+    this.ask();
   }
 
   /** The walk from its first question, for the piano attached now. */
@@ -112,25 +131,44 @@ export class PianoSetupScene extends PixelScene {
     this.piano = contextOf(this).pianos?.attached() ?? null;
     this.ear = new EchoEar();
     this.failed = false;
-    this.walk = startWalk({ canSend: this.piano?.canSend ?? false, ...(this.piano ? { channels: likelyChannels(this.piano) } : {}) });
+    this.past = [];
+    this.connected = this.piano !== null;
+    const { piano } = this;
+    this.walk = startWalk({ canSend: piano?.canSend ?? false, ...(piano ? { channels: likelyChannels(piano).filter((c) => c !== piano.lightChannel) } : {}) });
   }
 
+  /** One question back, to answer it again; from the first question, out. */
   protected override back(): void {
+    const last = this.connected ? this.past.pop() : undefined;
+    if (last) return this.show(last);
     if (this.from === 'admin') startScene(this, 'admin');
     else startScene(this, 'profiles');
   }
 
   /** The step shown, for the tests. */
   get shownStep(): string {
-    return this.piano ? this.walk.step : 'none';
+    return this.connected ? this.walk.step : 'none';
+  }
+
+  /** The answers can be given now, for the tests. */
+  get asksNow(): boolean {
+    return this.connected && !this.sounding;
   }
 
   private tell(event: SetupEvent): void {
-    if (!this.piano) return;
+    if (!this.connected) return;
     const before = this.walk;
-    this.walk = walkOn(before, event);
-    if (this.walk === before) return;
+    const next = walkOn(before, event);
+    if (next === before) return;
+    // a wrong key asks the same question again: nothing to go back to
+    if (next.step !== before.step || !next.wrongKey) this.past.push(before);
+    this.show(next);
+  }
+
+  private show(walk: SetupWalk): void {
     this.darken();
+    this.walk = walk;
+    this.failed = false;
     this.ask();
     this.redraw();
   }
@@ -138,6 +176,8 @@ export class PianoSetupScene extends PixelScene {
   /** Sends what the step asks the player about. */
   private ask(): void {
     const { step } = this.walk;
+    this.ear = new EchoEar();
+    this.sounding = false;
     if (step === 'lights') this.light(lightKeys(this.walk), this.walk.lightVelocity);
     if (step === 'lightsCheck' && this.walk.light) {
       const midi = checkKey(this.walk);
@@ -156,7 +196,9 @@ export class PianoSetupScene extends PixelScene {
     this.lit = [...keys];
   }
 
+  /** Notes off for the lit keys; with the cable out they wait for the piano to come back. */
   private darken(): void {
+    if (!contextOf(this).pianos?.attached()?.canSend) return;
     for (const { midi, channel } of this.lit) this.send([NOTE_OFF | channel, midi, 0]);
     this.lit = [];
   }
@@ -169,6 +211,7 @@ export class PianoSetupScene extends PixelScene {
       this.send([NOTE_ON | channel, midi, TUNE.velocity], at);
       this.send([NOTE_OFF | channel, midi, 0], at + TUNE.heldMs);
     });
+    this.soundsFor(AHEAD_MS + (TUNE.midis.length - 1) * TUNE.everyMs + TUNE.heldMs);
   }
 
   private playClicks(): void {
@@ -179,6 +222,18 @@ export class PianoSetupScene extends PixelScene {
       this.send([DRUM_ON, note, i === 0 ? KEYBOARD_CLICK.accentVelocity : KEYBOARD_CLICK.beatVelocity], at);
       this.send([DRUM_OFF, note, 0], at + CLICKS.heldMs);
     }
+    this.soundsFor(AHEAD_MS + (CLICKS.count - 1) * CLICKS.everyMs + CLICKS.heldMs);
+  }
+
+  /** The answers wait until everything sent has been heard. */
+  private soundsFor(ms: number): void {
+    const { ear } = this;
+    this.sounding = true;
+    this.time.delayedCall(ms, () => {
+      if (this.ear !== ear) return;
+      this.sounding = false;
+      this.redraw();
+    });
   }
 
   private send(data: number[], atMs?: number): void {
@@ -189,7 +244,7 @@ export class PianoSetupScene extends PixelScene {
     const { width } = this.px;
     this.sky();
     this.label(MARGIN, TITLE_Y, t('pianoSetup.title'), C.gold, { big: true });
-    if (!this.piano) {
+    if (!this.piano || !this.connected) {
       this.label(MARGIN, QUESTION_Y, t('pianoSetup.none'), C.white, { maxWidth: width - 2 * MARGIN });
       return;
     }
@@ -210,19 +265,20 @@ export class PianoSetupScene extends PixelScene {
     const { walk } = this;
     const yes = { key: 'pianoSetup.yes', onClick: () => this.tell({ kind: 'yes' }) } as const;
     const no = { key: 'pianoSetup.no', onClick: () => this.tell({ kind: 'no' }) } as const;
-    const again = { key: 'pianoSetup.again', onClick: () => this.ask() } as const;
+    const again = { key: 'pianoSetup.again', onClick: () => { this.ask(); this.redraw(); } } as const;
     const dark = { key: 'pianoSetup.noneLit', onClick: no.onClick } as const;
     switch (walk.step) {
       case 'low': return this.question(t('pianoSetup.low'), t('pianoSetup.lowHint'), []);
       case 'high': return this.question(t('pianoSetup.high'), t(walk.wrongKey ? 'pianoSetup.highWrong' : 'pianoSetup.highHint'), [{ key: 'pianoSetup.lowAgain', onClick: no.onClick }]);
       case 'ends': {
         const { keys, odd, shift } = readEnds(walk.low!, walk.high!);
+        const hint = odd ? 'pianoSetup.oddHint' : shift % 12 === 0 ? 'pianoSetup.octaveHint' : 'pianoSetup.shiftedHint';
         const n = shift > 0 ? `+${shift}` : `−${-shift}`;
-        return this.question(odd ? t('pianoSetup.odd', { keys }) : t('pianoSetup.shifted', { n }), t(odd ? 'pianoSetup.oddHint' : 'pianoSetup.shiftedHint'),
+        return this.question(odd ? t('pianoSetup.odd', { keys }) : t('pianoSetup.shifted', { n }), t(hint),
           [{ key: 'pianoSetup.endsAgain', onClick: no.onClick }, { key: 'pianoSetup.keep', onClick: yes.onClick }]);
       }
       case 'hasLights': return this.question(t('pianoSetup.hasLights'), t('pianoSetup.hasLightsHint'), [yes, no]);
-      case 'lights': return this.question(t('pianoSetup.lights'), '', [dark]);
+      case 'lights': return this.question(t('pianoSetup.lights'), walk.wrongKey ? t('pianoSetup.notLit') : walk.lightVelocity === PIANO_SETUP_RULES.lightLoud ? t('pianoSetup.lightsLoud') : '', [dark]);
       case 'lightsCheck': return this.question(t('pianoSetup.lightsCheck'), '', [dark]);
       case 'sound': return this.question(t('pianoSetup.sound'), t('pianoSetup.soundHint', { n: walk.tried + 1, of: soundChannels(walk).length }), [yes, no, again]);
       case 'click': return this.question(t('pianoSetup.click'), t('pianoSetup.clickHint'), [yes, no, again]);
@@ -242,7 +298,7 @@ export class PianoSetupScene extends PixelScene {
     for (const { key, onClick } of answers) {
       const label = t(key);
       const w = Math.max(44, this.textWidth(label) + 2 * ANSWER.side);
-      this.button({ x: x + w / 2, y: ANSWER.y + ANSWER.h / 2, width: w, height: ANSWER.h, label, onClick });
+      this.button({ x: x + w / 2, y: ANSWER.y + ANSWER.h / 2, width: w, height: ANSWER.h, label, disabled: this.sounding, onClick });
       x += w + ANSWER.gap;
     }
   }
@@ -264,10 +320,7 @@ export class PianoSetupScene extends PixelScene {
     });
     const note = this.failed ? t('admin.failed') : this.walk.echo ? t('pianoSetup.echo') : '';
     if (note) this.label(MARGIN, ANSWER.y + ANSWER.h + 6, note, C.orangeLight, { maxWidth: this.px.width - 2 * MARGIN });
-    this.answers([
-      { key: 'pianoSetup.save', onClick: () => void this.save(setup) },
-      { key: 'pianoSetup.restart', onClick: () => { this.begin(); this.redraw(); } },
-    ]);
+    this.answers([{ key: 'pianoSetup.save', onClick: () => void this.save(setup) }]);
   }
 
   private async save(setup: PianoSetup): Promise<void> {
@@ -288,7 +341,7 @@ export class PianoSetupScene extends PixelScene {
     const g = this.add.graphics();
     this.root.add(g);
     const known = walk.low !== null && walk.high !== null;
-    const low = known ? walk.low! : 21, high = known ? walk.high! : 108;
+    const low = known ? walk.low : 21, high = known ? walk.high : 108;
     const line = PALETTE[C.ink] ?? 0, ivory = PALETTE[C.cream] ?? 0xffffff, mark = PALETTE[C.orangeLight] ?? 0xffaa00;
     const keys = pianoPicture(low, high, box);
     const asked = walk.step === 'low' ? low : walk.step === 'high' ? high : null;

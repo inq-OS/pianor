@@ -4,7 +4,7 @@
  * and answers. Channels count from 0.
  */
 import { isWhiteKey } from '../chart/pitch';
-import { readEnds, type PianoSetup } from './pianoSetup';
+import { DRUMS, readEnds, type PianoSetup } from './pianoSetup';
 
 export type SetupStep = 'low' | 'high' | 'ends' | 'hasLights' | 'lights' | 'lightsCheck' | 'sound' | 'click' | 'review';
 
@@ -16,7 +16,7 @@ export interface SetupWalk {
   readonly channels: readonly number[];
   readonly low: number | null;
   readonly high: number | null;
-  /** The last key pressed cannot be the answer (the highest key lies under the lowest, or beside it). */
+  /** The last key pressed cannot be the answer (the highest key lies under the lowest or beside it; a key that was not lit). */
   readonly wrongKey: boolean;
   /** The velocity the lights are tried at now. */
   readonly lightVelocity: number;
@@ -37,8 +37,6 @@ export type SetupEvent = { kind: 'key'; midi: number } | { kind: 'yes' } | { kin
  */
 export const PIANO_SETUP_RULES = { lightSoft: 1, lightLoud: 30, leastSpan: 12 };
 
-/** General MIDI's drums: never tried for lights or notes. */
-const DRUMS = 9;
 /** Every channel a light is looked for on. */
 const LIGHT_CHANNELS = Array.from({ length: 16 }, (_, c) => c).filter((c) => c !== DRUMS);
 
@@ -84,11 +82,11 @@ export function checkKey(walk: SetupWalk): number | null {
   return at < 0 ? null : keys[(at + Math.floor(keys.length / 2)) % keys.length]!.midi;
 }
 
-const afterLights = (walk: SetupWalk): SetupWalk => ({ ...walk, step: 'sound', tried: 0 });
+const afterLights = (walk: SetupWalk): SetupWalk => ({ ...walk, step: 'sound', tried: 0, wrongKey: false });
 const afterEnds = (walk: SetupWalk): SetupWalk => ({ ...walk, step: walk.canSend ? 'hasLights' : 'review' });
 /** No light seen: the louder try, then none. */
 const noLight = (walk: SetupWalk): SetupWalk => (walk.lightVelocity === PIANO_SETUP_RULES.lightSoft
-  ? { ...walk, step: 'lights', light: null, lightVelocity: PIANO_SETUP_RULES.lightLoud }
+  ? { ...walk, step: 'lights', light: null, wrongKey: false, lightVelocity: PIANO_SETUP_RULES.lightLoud }
   : afterLights({ ...walk, light: null }));
 
 /** What a key, a Yes or a No does at each step; what is missing changes nothing. */
@@ -110,7 +108,7 @@ function highKey(walk: SetupWalk, midi: number): SetupWalk {
 
 function litKey(walk: SetupWalk, midi: number): SetupWalk {
   const lit = lightKeys(walk).find((k) => k.midi === midi);
-  return lit ? { ...walk, step: 'lightsCheck', light: { channel: lit.channel, velocity: walk.lightVelocity } } : walk;
+  return lit ? { ...walk, step: 'lightsCheck', wrongKey: false, light: { channel: lit.channel, velocity: walk.lightVelocity } } : { ...walk, wrongKey: true };
 }
 
 const STEPS: Readonly<Record<SetupStep, StepAnswers>> = {
@@ -119,7 +117,7 @@ const STEPS: Readonly<Record<SetupStep, StepAnswers>> = {
   ends: { yes: afterEnds, no: fromStart },
   hasLights: { yes: (walk) => ({ ...walk, step: 'lights', lightVelocity: PIANO_SETUP_RULES.lightSoft }), no: (walk) => afterLights({ ...walk, light: null }) },
   lights: { key: litKey, no: noLight },
-  lightsCheck: { key: (walk, midi) => (midi === checkKey(walk) ? afterLights(walk) : { ...walk, step: 'lights', light: null }), no: noLight },
+  lightsCheck: { key: (walk, midi) => (midi === checkKey(walk) ? afterLights(walk) : { ...walk, step: 'lights', light: null, wrongKey: true }), no: noLight },
   sound: {
     yes: (walk) => ({ ...walk, step: 'click', sound: { channel: soundChannels(walk)[walk.tried]! } }),
     no: (walk) => (walk.tried + 1 < soundChannels(walk).length ? { ...walk, tried: walk.tried + 1 } : { ...walk, step: 'review', sound: null }),
@@ -145,8 +143,11 @@ export function setupOf(walk: SetupWalk): PianoSetup | null {
   return { low: walk.low, high: walk.high, light: walk.light, sound: walk.sound, drums: walk.drums };
 }
 
-/** How long after a note was sent the same note coming in is the piano's echo, in ms, and how many echoes prove it. */
-export const ECHO_RULES = { withinMs: 120, proof: 2 };
+/**
+ * How long after a note was sent the same note coming in is the piano's echo, in ms, and how many echoes of one
+ * question prove it: a student playing along with the tune may hit one or two of its notes in time.
+ */
+export const ECHO_RULES = { withinMs: 120, proof: 3 };
 
 /** Tells the piano sending back our own notes from a person's keys. */
 export class EchoEar {

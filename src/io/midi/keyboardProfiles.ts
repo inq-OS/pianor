@@ -5,6 +5,7 @@
  *
  * What is verified on hardware is in `docs/hardware-notes.md`; the rest of each profile is an assumption marked below.
  */
+import { plainPortName } from '../../core/piano/pianoSetup';
 import type { KeyboardModel } from '../../core/velocity/velocity';
 
 /** A voice picked by bank select and program change (program sent 0-based). */
@@ -69,9 +70,9 @@ const BY_NAME: readonly [RegExp, KeyboardProfile][] = [
 
 /** The profile of the keyboard whose port has this name; `UNKNOWN_PROFILE` for any other or no name. */
 export function profileOfPort(name: string | null | undefined): KeyboardProfile {
-  const port = name ?? '';
+  const port = plainPortName(name ?? '');
   return BY_NAME.find(([pattern]) => pattern.test(port))?.[1] ?? UNKNOWN_PROFILE;
 }
 
 /** Ports the automatic choice prefers over others: a keyboard Pianor knows. */
-export const KNOWN_KEYBOARD_NAME = /EZ-?220|YDP-?166|^Digital (Keyboard|Piano)|Yamaha/i;
+export const KNOWN_KEYBOARD_NAME = /EZ-?220|YDP-?166|^(\d+- ?)?Digital (Keyboard|Piano)|Yamaha/i;

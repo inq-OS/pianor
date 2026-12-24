@@ -196,7 +196,7 @@ export class ProfilesScene extends PixelScene {
       left += w + OFFER.gap;
     };
     answer(t('pianoSetup.start'), () => startScene(this, 'pianoSetup'));
-    answer(t('pianoSetup.later'), () => void pianos.later(piano.key).catch(() => undefined).then(() => { if (this.sys.isActive()) this.redraw(); }));
+    answer(t('pianoSetup.later'), () => pianos.notNow(piano.key));
   }
 
   /**
