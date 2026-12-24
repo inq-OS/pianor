@@ -15,8 +15,9 @@ describe('the tunes of the band', () => {
     const { pieces, diagnostics } = checkBandTune(BAND_DIR, id, levels);
     expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
     expect(pieces.map((p) => p.meta.id)).toEqual(PARTS.map((part) => partPieceId(id, part)));
-    // it goes round and round, so it is short
-    const bars = pieces[0]!.chart.bars.length;
+    // it goes round and round, so it is short (a pick-up aside)
+    const { bars: all } = pieces[0]!.chart, length = (bar: (typeof all)[number]) => bar.endTick - bar.startTick;
+    const bars = all.length - (length(all[0]!) < length(all[1]!) ? 1 : 0);
     expect(bars).toBeGreaterThanOrEqual(8);
     expect(bars).toBeLessThanOrEqual(16);
   });
