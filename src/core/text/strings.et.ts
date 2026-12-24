@@ -3269,6 +3269,7 @@ export const stringsEt: Record<StringKey, string> = {
   'room.steady': 'Ühtlane rütm: mängi viis ühtlaselt',
   'room.rhythm': 'Rütm: kuula, koputa, mängi',
   'rhythm.levelTip': 'Rütmide tase',
+  'rhythm.pieceTip': 'Selle loo rütmid: {piece}',
   'rhythm.barsTip': 'Takte rütmis',
   'rhythm.meterTip': 'Taktimõõt',
   'rhythm.byLevel': 'Taseme järgi',

@@ -1,13 +1,13 @@
 // The rhythm trainer (ft_1_78) as simulated players and learners meet it. Usage:
 //   npx tsx tools/analysis/rhythm-trial-cli.ts [--learners 24] [--days 40] [--rounds 3] [--seed 1] [--numbers file]
-// Every bar it asks, rounds of longer rhythms made of them and rounds for both hands are tapped in each likely way, right and wrong, in every step at three tempi: a right one not counted or a
+// Every bar it asks, rounds of longer rhythms made of them and rounds for both hands, and rounds of every shipped piece, are tapped in each likely way, right and wrong, in every step at three tempi: a right one not counted or a
 // mistake that counted is a finding (exit code 1). Then learners who learn and forget (ft_1_71) live weeks with it, and the
 // report says whether the level it asks keeps to what they know; read it only where the three theories agree.
 import { LEARNER_THEORIES, RIGHT_WAYS, rhythmWays, trialRhythm, WRONG_WAYS } from '../../src/core/autoplay';
 import { Random } from '../../src/core/random';
-import { askBar, askedLevels, HANDS_WAYS, metersAt, placesFor, RHYTHM_STEPS, roundBars } from '../../src/core/rhythm';
+import { askBar, askedLevels, HANDS_WAYS, metersAt, hasRhythms, placesFor, RHYTHM_HANDS, RHYTHM_LENGTHS, RHYTHM_STEPS, RhythmRound, roundBars } from '../../src/core/rhythm';
 import { loadLadders } from '../piece/ladders';
-import { loadRhythmBars } from '../piece/rhythm';
+import { loadPieceCharts, loadRhythmBars } from '../piece/rhythm';
 import { numbersFile, readNumbers } from './learnerFiles';
 import { percent, table, THEORY_NAME } from './learnerTrial';
 
@@ -32,7 +32,10 @@ const longer = askedLevels(bars).flatMap((level) => metersAt(bars, level).flatMa
 // and both hands at once, in each way they go together
 const both = askedLevels(bars).flatMap((level) => metersAt(bars, level).flatMap((meter) => HANDS_WAYS.flatMap((way) => ([1, 2, 4] as const).flatMap((length) => Array.from({ length: BOTH_ROUNDS }, (_, i) =>
   roundBars(bars, { level, meter, bars: length, hands: 'both', ways: [way, way], bpm: TEMPI[0]!, seed: `${seed}/${i}`, places })).flat()))));
-const findings = rhythmWays([...questions, ...longer, ...both], TEMPI, seed);
+// and what the pieces hold, each once
+const pieces = loadPieceCharts().filter(hasRhythms), ofPieces = [...new Map(pieces.flatMap((piece) => RHYTHM_HANDS.flatMap((hands) => RHYTHM_LENGTHS.flatMap((length) =>
+  new RhythmRound(bars, { level: 1, piece, bars: length, hands, bpm: TEMPI[0]!, seed: `${seed}`, places }).questions))).map((q) => [`${q.step} ${q.hands ? `${q.hands.RH.bar.id}/${q.hands.LH.bar.id}` : q.bar.id}`, q])).values()];
+const findings = rhythmWays([...questions, ...longer, ...both, ...ofPieces], TEMPI, seed);
 
 const options = { numbers: readNumbers(numbersFile(args)), learners: count('learners', 24), days: count('days', 40), rounds: count('rounds', 3), seed };
 const trial = trialRhythm(bars, loadLadders('content/ladders').find((l) => l.id === 'values')!, options);
@@ -40,7 +43,7 @@ const each = (cell: (row: (typeof trial.rows)['fading']) => string) => LEARNER_T
 
 process.stdout.write([
   '# The rhythm trainer, played by simulated players', '',
-  `${questions.length} bars and ${longer.length} rhythms of two and four, and ${both.length} for both hands, each tapped in ${Object.keys(RIGHT_WAYS).length} likely right ways and ${Object.keys(WRONG_WAYS).length} likely wrong ones at ${TEMPI.join(', ')}.`, '',
+  `${questions.length} bars and ${longer.length} rhythms of two and four, ${both.length} for both hands and ${ofPieces.length} of ${pieces.length} pieces, each tapped in ${Object.keys(RIGHT_WAYS).length} likely right ways and ${Object.keys(WRONG_WAYS).length} likely wrong ones at ${TEMPI.join(', ')}.`, '',
   findings.length === 0 ? 'No findings: every right way counted, no mistake did.' : `## ${findings.length} findings`, '',
   ...findings.slice(0, 200).map((f) => `- ${f.piece}: ${f.detail}`),
   `## ${options.learners} learners a theory of memory, ${options.rounds} rounds a day for ${options.days} days`, '',

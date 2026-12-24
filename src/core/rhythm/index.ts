@@ -3,6 +3,7 @@ export * from './bars.ts';
 export * from './hands.ts';
 export * from './meters.ts';
 export * from './phrase.ts';
+export * from './piece.ts';
 export * from './progress.ts';
 export * from './question.ts';
 export * from './round.ts';
