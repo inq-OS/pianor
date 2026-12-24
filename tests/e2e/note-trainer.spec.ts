@@ -96,7 +96,11 @@ test.describe('note-name trainer (ft_0_17)', () => {
   test('two wrong keys together cost one heart (AC8)', async ({ page }) => {
     const errors = await openTrainer(page);
     const midi = await target(page);
-    await playTogether(page, [wrongKey(midi), midi + 2 <= 96 ? midi + 2 : midi - 2]);
+    // stamped at one moment, as a piano sends them: the screen is drawn again between the two, which takes longer than the window
+    await page.evaluate((keys) => {
+      const at = performance.now();
+      for (const key of keys) window.__virtualDevice!.press(key, 80, at);
+    }, [wrongKey(midi), midi + 2 <= 96 ? midi + 2 : midi - 2]);
     expect(await lives(page)).toBe(2);
     expectNoErrors(errors);
   });

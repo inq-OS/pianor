@@ -134,7 +134,7 @@ export abstract class SheetGame {
   protected listen(kind: string, chart: Chart, mode: PlayMode | undefined, clock: HeardClock | null, heard: Heard): PlayState {
     this.controller?.dispose();
     const read = notesReadInto(this.scene, chart), mark = phraseMark(kind);
-    const tell = (state: PlayState) => tellAwaited(this.scene, awaitedStep(chart, state, mark, clock?.timeOfTick, clock?.waits));
+    const tell = (state: PlayState) => tellAwaited(this.scene, awaitedStep(chart, state, mark, clock?.timeOfTick, clock?.waits), chart);
     this.controller = new PracticeController(chart, this.keyboard, {
       onChange: (state) => {
         tell(state);

@@ -112,6 +112,19 @@ describe('the frame of every screen (d088)', () => {
     expectInsideAndApart(icons, 320);
   });
 
+  it('takes a little width from buttons that are a word without an icon when they do not all fit beside Back', () => {
+    const words = [60, 62, 54, 58, 70].map((width) => ({ width, iconWidth: width }));
+    const l = toolbarLayout({ ...base, width: 382, player: null, items: [...words, { width: 22, iconWidth: 22 }] });
+    expect(l.fits).toBe(true);
+    l.items.slice(0, 5).forEach((item, i) => {
+      expect(item.rect.w).toBeLessThan(words[i]!.width);
+      expect(item.rect.w).toBeGreaterThanOrEqual(words[i]!.width - 8);
+    });
+    expectInsideAndApart(l, 382);
+    // where they fit, no word gives anything up
+    expect(toolbarLayout({ ...base, width: 420, player: null, items: words }).items.map((i) => i.rect.w)).toEqual(words.map((w) => w.width));
+  });
+
   it('narrows a name too long for the bar (an imported save may have 40 letters) to the room left, so the bar still fits', () => {
     const forty = { nameWidth: 40 * 6, rankWidth: 34, xpTextWidth: 64 };
     const l = toolbarLayout({ ...base, width: 320, player: forty, items: [{ width: 50, iconWidth: 22 }] });
