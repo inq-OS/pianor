@@ -5,7 +5,7 @@ import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { Random } from '../random';
 import { parseVoicePack } from '../voices';
 import {
-  atFirstTry, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
+  askedSong, atFirstTry, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
   startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type SongRequest,
 } from '.';
 
@@ -94,8 +94,10 @@ describe('a song for the left hand (ft_1_85.AC10)', () => {
   });
 
   it('comes every other time, never first', () => {
-    const song = { kind: LAST_WORD }, other = { kind: 'boat-round' };
-    expect([[], [other], [song], [song, other, song], [song, song, song]].map(leftsTurn)).toEqual([false, false, true, false, true]);
+    const song = { kind: LAST_WORD, asked: askedSong('a|b', {}) }, left = { kind: LAST_WORD, asked: askedSong('a|b', { left: true }) }, other = { kind: 'boat-round', asked: 'x' };
+    expect([[], [other], [song, other], [song, left, other], [left, song], [{ kind: LAST_WORD }]].map(leftsTurn)).toEqual([false, false, true, false, true, true]);
+    // the log keeps only so many songs, so it is not their number that tells
+    expect([299, 300].map((n) => leftsTurn([...Array.from({ length: n }, () => left), song]))).toEqual([true, true]);
   });
 });
 

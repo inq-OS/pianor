@@ -89,7 +89,7 @@ import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberSte
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
 import { boatStepAfter, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
-import { LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { askedSong, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
@@ -2671,7 +2671,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), maker.seed, firstTry, startedMs);
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask), firstTry, startedMs);
       },
     });
     return true;

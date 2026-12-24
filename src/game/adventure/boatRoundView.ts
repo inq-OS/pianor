@@ -275,6 +275,7 @@ export class BoatRoundView extends SheetGame {
     const { sheet, staff } = this.plan, page = this.pageNow();
     // in the round the page is gone through twice, and says so by its repeat signs, or it has a second page
     this.sheet = this.input.page(this.phase === 'alone' || this.input.step.hands === 2 ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
+    this.art.leftHand(page, this.plan.rings[0]!);
     this.sheet.view.setInks(new Map(page.notes.map((_, i) => [i, STUDENT_INK])));
     if (this.phase !== 'alone') {
       this.drawWater();
@@ -321,11 +322,17 @@ export class BoatRoundView extends SheetGame {
     return this.phase === 'round' && (this.input.step.hands === 2 ? this.transport?.started === true : this.voice?.begun === true);
   }
 
+  /** Where in the round the boat is: with both hands under the note looked for while it waits, for the clock has gone a little past it. */
+  private boatTick(): number {
+    const awaited = this.input.step.hands === 2 && this.phase === 'round' ? this.state?.awaiting[0] : undefined;
+    return awaited === undefined ? this.atTick : Math.min(this.atTick, this.playing!.notes[awaited]!.tick);
+  }
+
   /** The boat under the note it plays; before its turn at the page's beginning; through, it is gone. */
   private moveBoat(): void {
     const { boats, sheet } = this;
     if (!boats || !sheet) return;
-    const { tune, step } = this.input, at = boatOnPage(tune, step, Math.max(0, this.atTick)), seen = at !== null && this.phase !== 'over';
+    const { tune, step } = this.input, at = boatOnPage(tune, step, Math.max(0, this.boatTick())), seen = at !== null && this.phase !== 'over';
     boats.goes.setVisible(seen && !this.stands);
     boats.lies.setVisible(seen && this.stands);
     if (at === null) return;
@@ -369,7 +376,8 @@ export class BoatRoundView extends SheetGame {
   /** Notes of the round as notes of the page: the lap now. */
   private showPlayed(): void {
     const { state, sheet } = this;
-    if (!state || !sheet) return;
+    // both hands' first page is there before anything of it was played
+    if (!state || !sheet || (this.phase === 'next' && this.input.step.hands === 2)) return;
     const { tune, step } = this.input, count = this.pageNow().notes.length, first = state.awaiting[0], round = this.phase === 'round';
     const lap = first === undefined || !round ? this.lap : onPage(tune, step, first).lap;
     // the second page of both hands is another one

@@ -444,6 +444,7 @@ export class LastWordView {
     const unseen = this.phase !== 'whole' && this.phase !== 'over' && !mine && (line === 'heard' || (line === 'goes' && this.phase === 'find'));
     if (unseen) this.sheet.view.setHidden(all);
     this.drawRings();
+    this.art.leftHand(this.lineChart(0), this.plan.rings[0]!);
     this.drawEar(unseen);
     if (this.phase === 'sing') this.art.hum(this.input.place.head, 'lastWordHum');
     this.showFind();
