@@ -1,7 +1,8 @@
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { mix, type V3 } from '../paint/stage.ts';
-import { cut, limb, set, type Block, type Point } from './carving.ts';
+import { cut, hand, limb, set, type Block, type Point } from './carving.ts';
+import { FAR_HAND, NEAR_HAND } from './pierBelowHands.ts';
 import { ball, bar, her, melt, sculpt, spot, type Shape } from './pierSculpt.ts';
 
 /**
@@ -60,27 +61,11 @@ export function headBelow(b: Block): { face: number; hair: number; throat: numbe
 /** The pan's middle, the height of its mouth and how far it reaches; how high its underside lies at a distance from the middle. */
 export const BOWL = { x: 0.15, z: 0.1, rim: 15.85, wide: 3.08 } as const;
 export const bowlAt = (r: number): number => 15.55 - 1.43 * Math.max(0, 1 - (r / 2.93) ** 2.3) ** 0.72;
-/** One hand: the pan rests in its palm, the fingers run outward along the pan's side, the thumb lies along it toward the front. `g`: -1 her right, 1 her left. */
-function handOf(g: number): { hand: Shape; wrist: V3; elbow: V3; shoulder: V3; lines: Point[][]; nails: Point[] } {
-  const wrist = her(g * 1.42, 13.55, 0.12), out = Math.atan2(wrist[2] - BOWL.z, wrist[0] - BOWL.x);
-  const on = (r: number, turn: number, down: number): V3 => { const a = out + turn; return [BOWL.x + r * Math.cos(a), bowlAt(r) - down, BOWL.z + r * Math.sin(a)]; };
-  const at = (r: number, across: number, down: number): V3 => on(r, across / r, down);
-  // four fingers, the middle ones longest, side by side and bent a little toward each other; each in two bones
-  const fingers = [-0.36, -0.12, 0.12, 0.35].map((s, k) => { const long = [0.9, 1.1, 1.06, 0.82][g < 0 ? k : 3 - k]!; return melt(0.09, bar(at(1.78, s * 0.95, 0.15), at(1.78 + long * 0.55, s * 1.14, 0.16), 0.13, 0.12), bar(at(1.78 + long * 0.55, s * 1.14, 0.16), at(1.78 + long, s * 1.12, 0.1), 0.12, 0.082)); });
-  const palm = melt(0.24, bar(at(1.82, -0.26, 0.16), at(1.45, -0.16, 0.2), 0.17, 0.2), bar(at(1.82, 0.26, 0.16), at(1.45, 0.16, 0.2), 0.17, 0.2), bar(at(1.8, 0, 0.17), at(1.4, 0, 0.22), 0.18, 0.22), bar(at(1.5, 0, 0.22), [wrist[0], wrist[1] + 0.12, wrist[2]], 0.23, 0.2));
-  const side = g < 0 ? 1 : -1, thumb = melt(0.08, bar(at(1.34, side * 0.2, 0.24), at(1.52, side * 0.5, 0.2), 0.16, 0.13), bar(at(1.52, side * 0.52, 0.2), at(2.12, side * 0.94, 0.12), 0.13, 0.085));
-  // what the chisel adds: the gaps between the fingers up to the knuckles, and the nails
-  const flat = (p: V3): Point => { const [x, y] = spot(p); return [x, y]; }, reach = (k: number): number => [0.9, 1.1, 1.06, 0.82][g < 0 ? k : 3 - k]!;
-  const lines = [0, 1, 2].map((k) => { const s = [-0.24, 0, 0.235][k]!, end = 1.78 + Math.min(reach(k), reach(k + 1)); return [0.1, 0.4, 0.7, 1].map((t) => flat(at(1.78 + (end - 1.78) * t, s * (1 + 0.16 * t), 0.24 - 0.06 * t))); });
-  const nails = [-0.36, -0.12, 0.12, 0.35].map((s, k) => flat(at(1.7 + reach(k), s * 1.12, 0.17)));
-  return { lines, nails, hand: melt(0.06, palm, thumb, ...fingers), wrist, elbow: her(g * 2.06, 11.85, 0.42), shoulder: her(g * 1.15, 10.7, 0.1) };
-}
-export function armBelow(b: Block, g: number, lift: number): number {
-  const part = ++b.parts, { hand, wrist, elbow, shoulder, lines, nails } = handOf(g), swell = mix(elbow, wrist, 0.28);
-  sculpt(b, melt(0.22, hand, bar(wrist, swell, 0.2, 0.35), bar(swell, elbow, 0.35, 0.36), bar(elbow, shoulder, 0.38, 0.46)), g < 0 ? [170, 130, 330, 460] : [330, 130, 470, 460], part, lift + (g < 0 ? 0.1 : 0), 0.09);
-  for (const l of lines) cut(b, l, g < 0 ? 0.2 : 0.12);
-  if (g < 0) for (const [x, y] of nails) for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0]] as const) set(b, Math.floor(x) + dx, Math.floor(y) + dy, part, 0.98);
-  return part;
+/** Her arm from the wrist down into the sleeve, and the hand on it. `g`: -1 her right, 1 her left. */
+export function armBelow(b: Block, g: number, lift: number): void {
+  const part = ++b.parts, wrist: V3 = g < 0 ? [-1.22, 13.86, 0.62] : [1.53, 13.93, -0.53], heel: V3 = g < 0 ? [-1.3, 14.06, 0.68] : [1.68, 14.08, -0.5], elbow = her(g * 2.06, 11.85, 0.42), swell = mix(elbow, wrist, 0.35), { x, y, rows } = g < 0 ? NEAR_HAND : FAR_HAND;
+  sculpt(b, melt(0.2, bar(heel, wrist, 0.19, 0.21), bar(wrist, swell, 0.2, 0.34), bar(swell, elbow, 0.35, 0.37), bar(elbow, her(g * 1.15, 10.7, 0.1), 0.38, 0.46)), g < 0 ? [170, 230, 330, 460] : [330, 230, 470, 460], part, lift, 0.09);
+  hand(b, rows, x, y, part);
 }
 
 // ---- her wreath

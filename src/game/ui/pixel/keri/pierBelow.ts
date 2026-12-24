@@ -177,7 +177,7 @@ const rimAt = (x: number): number => { const i = Math.max(1, RIM.findIndex((q) =
 function carved(): { b: Block; stone: number } {
   const b = blockAt(0, 0, W, H);
   panBelow(b);
-  armBelow(b, 1, 0); armBelow(b, -1, 0.14);
+  armBelow(b, 1, 0); armBelow(b, -1, 0.24);
   const { throat, hair, face } = headBelow(b); void throat; void hair; void face;
   clothes(b); rope(b);
   plait(b, [[362, 352, 10], [370, 384, 11], [375, 424, 11.4], [374, 466, 11], [372, 504, 10.6], [377, 548, 9.6], [383, 584, 7], [385, 604, 4]], -0.1, 21);
