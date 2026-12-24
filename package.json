@@ -39,6 +39,7 @@
     "play:report": "tsx tools/analysis/play-report-cli.ts",
     "piece:lint": "tsx tools/piece/lint.ts",
     "piece:fingers": "tsx tools/piece/fingers-cli.ts",
+    "piece:coverage": "tsx tools/analysis/piece-coverage-cli.ts",
     "piece:build": "tsx tools/piece/build.ts",
     "piece:generate": "tsx tools/generate/cli.ts",
     "audio-import": "vite --config tools/audio-import/vite.config.ts",
