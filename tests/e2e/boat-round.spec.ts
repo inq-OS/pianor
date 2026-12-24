@@ -1,0 +1,140 @@
+// Covers ft_1_86.AC7 to AC10: the round opened from the fisherman's talk in his hut, reached from the menu, played to its end
+// with a wrong key and a wait on the way, its round kept and paid; left early; and sailed on without the student.
+import { type Page } from '@playwright/test';
+import { BOAT_RULES } from '../../src/core/boatround/voyage';
+import { expect, test } from './fixtures';
+import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+
+interface BoatRound { phase: 'alone' | 'next' | 'round' | 'over'; step: string; bpm: number; lap: number; tick: number; played: number; amiss: number[]; boat: number | null; fact: string | null; done: boolean }
+interface Hut {
+  boatRoundState: BoatRound | null;
+  exchange: { studentPhrase: { notes: { midi: number; tick: number }[] } | null; transport: { started: boolean; timeOfTick(tick: number): number | null; follow(tick: number, atMs: number): void } | null; hold(): void; goOn(): void } | null;
+  talkState: { showing: string; node: string } | null;
+  talkTo(id: string): Promise<boolean>;
+  chooseTug(o: string): boolean;
+}
+/** Inside the hut on the boulder: the docks' characters stand there. */
+const HUT = 'docks-hut-inside';
+const state = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).boatRoundState, HUT);
+const keys = (page: Page) => page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as Hut).exchange?.studentPhrase?.notes ?? []).map((n) => n.midi), HUT);
+const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: boolean; by?: string; xp?: number }[]);
+
+/** The student's own way: the menu, the room, its door, the map of Keri, the jetty and the hut; then the fisherman's talk to the round. */
+async function openRound(page: Page, done: readonly string[] = []): Promise<void> {
+  await page.evaluate(async (steps) => {
+    const { profiles } = window.__game.registry.get('context');
+    const world = await profiles.worldOf(profiles.profile.id);
+    await profiles.saveWorld(profiles.profile.id, {
+      ...world, flags: ['met-fisherman', 'known-fisherman'], helped: { fisherman: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } },
+      met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } },
+    });
+    for (const step of steps) await profiles.logRound({ kind: 'boat-round', step, of: 8, right: 8, wrong: 0, counted: true });
+  }, done);
+  await clickButton(page, 'menu', await menuButton(page, 'Back'));
+  await waitForScene(page, 'profile');
+  await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+  await waitForScene(page, 'keriMap');
+  for (const [from, way, to] of [['keriMap', 'The jetty', 'docks'], ['docks', 'The thatched hut', 'docks-hut'], ['docks-hut', 'Inside the hut', HUT]] as const) {
+    await clickButton(page, from, await sceneButton(page, from, way));
+    await waitForScene(page, to);
+  }
+  await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).talkTo('fisherman'), HUT)).toBe(true);
+  const talk = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).talkState, HUT);
+  const choose = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).chooseTug('boatRound'), HUT);
+  for (let i = 0; i < 12 && (await talk())?.node !== 'round'; i++) if (!(await choose())) await page.keyboard.press('Space');
+  for (let i = 0; i < 6 && (await talk()) !== null; i++) await page.keyboard.press('Space');
+  await expect.poll(() => state(page)).toMatchObject({ phase: 'alone' });
+}
+
+/** Every key of the round on its beat, up to `count` keys, and with `wrongAt` a wrong key before that one. */
+const playOnTime = (page: Page, count = Infinity, wrongAt = -1) => page.evaluate(({ k, count, wrongAt }) => new Promise<number>((done) => {
+  const clock = window.__game.registry.get('context').audio.clock;
+  let played = 0, last = -1;
+  const step = () => {
+    const scene = window.__game.scene.getScene(k) as unknown as Hut, game = scene.exchange, next = game?.studentPhrase?.notes[0];
+    if (!game || scene.boatRoundState?.phase === 'over' || played >= count || (scene.boatRoundState?.phase === 'round' && !next)) return done(played);
+    if (next && next.tick !== last && scene.boatRoundState?.phase === 'round' && (!game.transport?.started || game.transport.timeOfTick(next.tick)! <= clock.nowMs())) {
+      last = next.tick;
+      const press = (m: number) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); };
+      if (played === wrongAt) press(next.midi + 1);
+      press(next.midi);
+      played += 1;
+    }
+    setTimeout(step, 4);
+  };
+  step();
+}), { k: HUT, count: Number.isFinite(count) ? count : 1e9, wrongAt });
+
+test.describe('the boat round (ft_1_86)', () => {
+  test('ft_1_86.AC7 ft_1_86.AC8 from the menu to the fisherman\'s round, played to its end: the boat waits when the student does, a wrong key and a wait cost their phrase, and the round is kept and pays', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openRound(page);
+    const page1 = await keys(page);
+    await playWithVirtualPiano(page, page1);
+    await expect.poll(async () => (await state(page))?.phase).toBe('round');
+    // keys as fast as this are the fastest pace the boat goes
+    expect(await state(page)).toMatchObject({ step: 'waits', bpm: BOAT_RULES.fastest, boat: 0, amiss: [] });
+    expect(await playOnTime(page, 3, 2)).toBe(3);
+    // the student looks for the next note: the clock stands, and so does the boat
+    const stands = async () => { const from = (await state(page))!.tick; await page.waitForTimeout(400); return (await state(page))!.tick === from; };
+    await expect.poll(stands).toBe(true);
+    expect((await state(page))!.amiss).toContain(0);
+    expect(await playOnTime(page)).toBe(2 * page1.length - 3);
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toMatch(/^[5-7]\/8$/);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => state(page)).toBeNull();
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'waits', of: 8, wrong: 1, by: 'fisherman', xp: 3 * page1.length - 1 });
+    expect((await rounds(page)).at(-1)!.left).toBeUndefined();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC9 left with Esc the notes played are paid, nothing counts, and Kiur at the door begins the round again', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openRound(page);
+    const page1 = await keys(page);
+    await playWithVirtualPiano(page, page1);
+    await expect.poll(async () => (await state(page))?.phase).toBe('round');
+    await playOnTime(page, 2);
+    const visit = await page.evaluate((k) => {
+      const scene = window.__game.scene.getScene(k) as unknown as Hut, before = scene.boatRoundState!.played;
+      scene.exchange!.hold();
+      window.__virtualDevice!.press(60, 80);
+      window.__virtualDevice!.release(60);
+      scene.exchange!.goOn();
+      return [before, scene.boatRoundState!.played, scene.boatRoundState!.phase];
+    }, HUT);
+    expect(visit).toEqual([2, 0, 'round']);
+    // begun again and one note played: the two before the visit are what is paid
+    await playOnTime(page, 1);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => state(page)).toBeNull();
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', of: 0, right: 0, counted: false, left: true, xp: page1.length + 2 });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC10 once the boat sails on it waits for nobody: a student who stops misses their notes, and the round ends by itself', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await openRound(page, ['waits', 'sails']);
+    await playWithVirtualPiano(page, await keys(page));
+    await expect.poll(async () => (await state(page))?.phase).toBe('round');
+    expect((await state(page))!.step).toBe('behind');
+    // the boat leads by two bars
+    await playOnTime(page, 1);
+    const now = (await state(page))!;
+    expect(now.played).toBe(1);
+    expect(now.boat!).toBeGreaterThanOrEqual(8 * 480 - 100);
+    // nobody plays: the notes go by, the boat does not stop
+    await expect.poll(async () => (await state(page))!.played, { timeout: 20_000 }).toBeGreaterThan(5);
+    expect((await state(page))!.amiss).toContain(0);
+    // near the end of the round, which takes most of a minute
+    await page.evaluate((k) => {
+      const { transport } = (window.__game.scene.getScene(k) as unknown as Hut).exchange!;
+      transport!.follow(33_600, window.__game.registry.get('context').audio.clock.nowMs());
+    }, HUT);
+    await expect.poll(async () => (await state(page))?.fact ?? null, { timeout: 20_000 }).toBe('0/8');
+    await expect.poll(() => state(page)).toBeNull();
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ step: 'behind', of: 8, right: 0, counted: false });
+    expectNoErrors(errors);
+  });
+});
