@@ -7,12 +7,14 @@
  */
 import type { z } from 'zod';
 import { diatonicIndex, isWhiteKey, midiToSpelling, naturalAtPosition, noteName, spellingToMidi, staffPosition, type Spelling } from '../chart/pitch';
+import type { RhythmLength } from '../rhythm';
 import { Random } from '../random';
 import { MARK } from '../text/marks';
 import { scaleSpellings, signatureAlter } from '../trainer/scaleChart';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
+import { rhythmItems, strikes } from './rhythm';
 import { intervalOf, itemsSchema, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
@@ -36,6 +38,8 @@ export interface LessonItem {
   chords?: readonly number[];
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
+  /** A bar asked in time, whole: its lengths, and whether any key taps it or its notes are played (`rhythm.ts`). */
+  rhythm?: { lengths: readonly RhythmLength[]; tapped: boolean };
   /** The hand that plays it, when the item asks one. */
   hand?: 'R' | 'L';
   /** What this item asks, when its generator asks several things ("5▲"); otherwise the step's line says it. */
@@ -111,6 +115,7 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       const { fingers, chords } = step;
       if (fingers !== undefined && fingers.length !== step.notes.length) throw new Error(`lesson ${lesson.id}: ${fingers.length} fingers for ${step.notes.length} notes`);
       if (chords !== undefined && chords.reduce((sum, n) => sum + n, 0) !== step.notes.length) throw new Error(`lesson ${lesson.id}: its chords hold other than its ${step.notes.length} notes`);
+      if (step.rhythm !== undefined && !strikes(step.rhythm, step.notes)) throw new Error(`lesson ${lesson.id}: the rhythm ${step.rhythm} does not strike its ${step.notes.length} notes`);
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);
@@ -212,6 +217,8 @@ function questions(items: LessonItems): LessonItem[] {
           ...(items.direction === 'up' || high > TREBLE_TOP ? [] : [{ shown: [high], answer: [low], sign: `${number}${MARK.down}` }]),
         ];
       }));
+    case 'rhythm':
+      return items.bars.flatMap((bar) => rhythmItems(bar));
     case 'finger':
       return fingerQuestions(items.hands);
     case 'third':
@@ -235,19 +242,34 @@ export function itemsRange(items: LessonItems): { low: number; high: number } {
   return { low: Math.min(...keys), high: Math.max(...keys) };
 }
 
+/** `count` bars: every text of `bars` has its turn, in a new order each time round, before one comes back, so a check leaves no sign out. */
+function rhythmDraw(bars: readonly string[], random: Random, count: number, after: LessonItem | null): LessonItem[] {
+  const out: LessonItem[] = [], before = JSON.stringify(after?.rhythm);
+  let left: string[] = [], last = bars.find((bar) => rhythmItems(bar).some((q) => JSON.stringify(q.rhythm) === before)) ?? '';
+  while (out.length < count) {
+    if (left.length === 0) left = [...bars];
+    last = random.pick(left.filter((bar) => bar !== last));
+    left.splice(left.indexOf(last), 1);
+    out.push(random.pick(rhythmItems(last)));
+  }
+  return out;
+}
+
 /**
  * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same shown notes twice in a
- * row; `after` is what the question just before them showed, if any.
+ * row; `after` is the question just before them, if any.
  */
-export function lessonItems(items: LessonItems, seed: string, count: number, after: readonly number[] | null = null): LessonItem[] {
+export function lessonItems(items: LessonItems, seed: string, count: number, after: LessonItem | null = null): LessonItem[] {
   const random = Random.derive('lesson', seed);
+  if (items.kind === 'rhythm') return rhythmDraw(items.bars, random, count, after);
   const all = questions(items);
   const key = (notes: readonly number[]) => notes.join(' ');
+  const own = (q: LessonItem) => key(q.shown);
   const out: LessonItem[] = [];
-  let previous = after === null ? null : key(after);
+  let previous = after === null ? null : key(after.shown);
   for (let i = 0; i < count; i++) {
-    const item = random.pick(all.filter((q) => key(q.shown) !== previous));
-    previous = key(item.shown);
+    const item = random.pick(all.filter((q) => own(q) !== previous));
+    previous = own(item);
     out.push(item);
   }
   return out;

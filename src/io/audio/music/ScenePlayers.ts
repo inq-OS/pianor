@@ -12,7 +12,7 @@ import { hallOf } from './hall';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
-const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, saxophone: 1.4, harp: 0.64, nylon: 1.75 };
+const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, accordion: 0.6, clarinet: 0.6, flute: 0.6, fiddle: 0.55, trumpet: 0.55, saxophone: 1.4, harp: 0.64, nylon: 1.75 };
 /** A place's own hall; players who stand in a room already (the backing's band) have none. */
 const HALL = { decay: 1.3, wet: 0.5 } as const;
 /** What a player does on an instrument that holds its notes, by ear like the levels. */
@@ -29,6 +29,14 @@ interface Held {
 export type HeldInstrument = Exclude<VoiceInstrument, RingingInstrument>;
 const HELD: Record<HeldInstrument, Held> = {
   harmonica: { scoop: 22, slide: 90, vibrato: 9, bright: 0.75, speaks: 0.09 },
+  // each button has its own reeds: nothing between two pitches, and the bellows only swell
+  accordion: { scoop: 0, slide: 0, vibrato: 0, bright: 0.9, speaks: 0.05 },
+  clarinet: { scoop: 12, slide: 60, vibrato: 0, bright: 0.9, speaks: 0.06 },
+  // these two were recorded with their vibrato
+  flute: { scoop: 8, slide: 40, vibrato: 0, bright: 1.1, speaks: 0.08 },
+  fiddle: { scoop: 15, slide: 90, vibrato: 0, bright: 0.9, speaks: 0.07 },
+  // muted, so the edge is on the recording already; soft notes still darken
+  trumpet: { scoop: 18, slide: 70, vibrato: 7, bright: 0.9, speaks: 0.06 },
   // the tongue starts it at once, the lip bends into it, and its late shake is wide
   saxophone: { scoop: 15, slide: 100, vibrato: 14, bright: 1, speaks: 0.02 },
 };
@@ -104,9 +112,9 @@ export class ScenePlayers {
     // the whole figure goes: half of it, or all at once, would be no figure
     if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return false;
     this.openHall();
-    const now = this.context.currentTime, until = Math.max(...turn.notes.map((n) => n.at + n.length));
-    this.figures = [...this.figures.filter((f) => f.until > now), { character: turn.character, from: turn.notes[0]!.at, until }];
     const { instrument, notes } = turn;
+    const now = this.context.currentTime, until = Math.max(...notes.map((n) => n.at + n.length));
+    this.figures = [...this.figures.filter((f) => f.until > now), { character: turn.character, from: notes[0]!.at, until }];
     notes.forEach((note, i) => {
       if (ringsOn(instrument)) this.pluck(instrument, note);
       else this.blow(instrument, note, note.slur ? notes[i - 1] : undefined, notes[i + 1]?.slur ? notes[i + 1] : undefined);

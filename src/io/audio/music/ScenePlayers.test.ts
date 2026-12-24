@@ -25,7 +25,7 @@ describe('the players of the voices (ft_1_41)', () => {
     expect(plain!.playbackRate.value).toBe(1);
   });
 
-  it('ft_1_41.AC6 a harmonica bends into its notes and shakes a long one; a saxophone bends less into a new breath and slides further in a slur', async () => {
+  it('ft_1_41.AC6 a harmonica bends into its notes and shakes a long one; a saxophone bends less into a breath and further in a slur; an accordion, whose buttons have one pitch each, does neither', async () => {
     const bends = async (instrument: VoiceInstrument) => {
       const context = new FakeContext();
       const players = new ScenePlayers(context as unknown as BaseAudioContext, new FakeNode() as unknown as AudioNode, () => Promise.resolve(new ArrayBuffer(8)), mulberry32(1));
@@ -36,6 +36,7 @@ describe('the players of the voices (ft_1_41)', () => {
     };
     expect(await bends('harmonica')).toEqual({ starts: [-22, 90], shakes: 2 });
     expect(await bends('saxophone')).toEqual({ starts: [-15, 100], shakes: 2 });
+    expect(await bends('accordion')).toEqual({ starts: [0, 0], shakes: 0 });
   });
 
   it('ft_1_24.AC12 tells whose figure sounds now: nobody before it, after it, while the voices are silent, or once they stop', async () => {
