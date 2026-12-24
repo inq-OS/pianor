@@ -13,9 +13,11 @@ import { DEFAULT_THEME, StaffView } from './StaffView';
 /** The staff's share of the sheet, then where the numbers, the game's lane and the student's stand in it, by their middles. */
 const SHARES = { staff: 0.56, numbers: 0.62, game: 0.74, student: 0.87 } as const;
 /** The numbers stand no farther under the lowest line or note than this, in staff spaces: small notes and their lanes move together. */
-const NEAR = 7;
+const NEAR = 6;
 /** A lane's height, in staff spaces of its own. */
 const LANE = 1.5;
+/** The numbers and the lanes of a long rhythm, whose notes are small, are never smaller than this share of the sheet's height. */
+const LEAST = { numbers: 0.036, lane: 0.055 } as const;
 const COLOURS = {
   right: DEFAULT_THEME.correct, off: DEFAULT_THEME.retried, wrong: DEFAULT_THEME.wrong, game: DEFAULT_THEME.ink, faint: 0x8a7a5c, line: 0xe0a800,
 } as const;
@@ -48,8 +50,8 @@ export class RhythmBarView {
   private readonly staff: StaffView;
   private readonly lines: RhythmStaff;
   private readonly lanes: Phaser.GameObjects.Graphics;
-  /** The middles of the game's lane and the student's, and their height, in pixels of the sheet. */
-  private readonly lane: { readonly game: number; readonly student: number; readonly height: number };
+  /** The middles of the game's lane and the student's, their height and that of the signs before them, in pixels of the sheet. */
+  private readonly lane: { readonly game: number; readonly student: number; readonly height: number; readonly sign: number };
   private readonly signs: { readonly game: SharpImage | null; readonly student: SharpImage };
   private readonly numbers: Phaser.GameObjects.Text[] = [];
   /** Where the hand's picture stands beside the student's lane, in the layer's art pixels. */
@@ -73,13 +75,13 @@ export class RhythmBarView {
     this.lines = { layout, chart };
     this.staff = new StaffView(scene, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     const S = layout.staffSpace;
-    this.lane = { game: height * SHARES.game - drop, student: height * (step === 'hear' ? SHARES.student : (SHARES.game + SHARES.student) / 2) - drop, height: Math.min(LANE * S, height * 0.09) };
+    this.lane = { game: height * SHARES.game - drop, student: height * (step === 'hear' ? SHARES.student : (SHARES.game + SHARES.student) / 2) - drop, height: Math.min(Math.max(LANE * S, height * LEAST.lane), height * 0.09), sign: Math.min(LANE * S, height * 0.09) * 1.6 };
     this.lanes = scene.add.graphics().setPosition(0, top);
     if (place.numbers) {
-      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.25)}px`, color: DEFAULT_THEME.hint };
+      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(Math.max(S * 1.25, height * LEAST.numbers))}px`, color: DEFAULT_THEME.hint };
       for (const sign of countSigns(this.lines)) this.numbers.push(scene.add.text(sign.x, top + height * SHARES.numbers - drop, sign.text, style).setOrigin(0.5).setName('beatNumber'));
     }
-    const k = this.lane.height * 1.6 / (12 * scale);
+    const k = this.lane.sign / (12 * scale);
     const sign = (who: 'game' | 'student', y: number) => {
       const image = new SharpImage(scene, 0, 0, laneSign(who, false), new Map(), scale, k);
       image.setPosition((rhythmX(this.lines, 0) / scale) - 12 * k * 1.8, place.layerTop + y / scale - 6 * k).setName(`lane:${who}`);
@@ -129,7 +131,7 @@ export class RhythmBarView {
       signs.student.show(laneSign('student', turn === 'student' || asks), new Map());
     }
     if (!asks) return;
-    const { student, height } = this.lane, size = height * 1.6, wave = motionAllowed() ? 0.5 - 0.5 * Math.cos(now / 250) : 0.5, out = height * (0.12 + 0.14 * wave);
+    const { student, height, sign: size } = this.lane, wave = motionAllowed() ? 0.5 - 0.5 * Math.cos(now / 250) : 0.5, out = height * (0.12 + 0.14 * wave);
     g.lineStyle(Math.max(3, height * 0.08), COLOURS.line, 1);
     g.strokeRoundedRect(signs.student.x * this.place.scale - out, student - size / 2 - out, size + 2 * out, size + 2 * out, height * 0.15);
   }

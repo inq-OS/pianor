@@ -31,7 +31,7 @@ import { RhythmBarView } from './ui/staff/RhythmBarView';
 const ROW_Y = 4;
 const STAFF_TOP = 22;
 /** How a bar went stands this long before the next one comes: longer where there is something to see (ms). */
-const SHOWN_MS = { right: 1200, missed: 3000 } as const;
+const SHOWN_MS = { right: 1200, missed: 3000, eachBarMore: 1000 } as const;
 /** A key brings the next bar or round only so long after the last, so a tap that comes late wipes no result (ms). */
 const KEY_AFTER_MS = { right: 700, missed: 1500, over: 2000 } as const;
 /** The game's notes go to the sound this long ahead (ms), and end this much of them early, so two in a row are two. */
@@ -201,7 +201,7 @@ export class RhythmScene extends PixelScene {
   /** The bar is over: what it told is kept, and how it went stands a while. */
   private barOver(): void {
     const round = this.round!;
-    this.standsMs = round.run.counts ? SHOWN_MS.right : SHOWN_MS.missed;
+    this.standsMs = round.run.counts ? SHOWN_MS.right : SHOWN_MS.missed + SHOWN_MS.eachBarMore * (round.run.question.chart.bars.length - 1);
     this.hush();
     round.keep();
     const answers = round.takeAnswers();
@@ -351,34 +351,34 @@ export class RhythmScene extends PixelScene {
     else this.redraw();
   }
 
-  /** How long the rhythms are and their meter: as the student chose, or the level's own way, a die; the strip tells the one on the screen. */
+  /** How long the rhythms are and their meter: as the student chose, which stands lit, or the level's own way; the strip then tells the one on the screen. */
   private shapeItems(level: number): ToolbarItem[] {
     const { bars, meter } = this.progress, meters = metersAt(allBars(), level), chosen = meter !== undefined && meters.includes(meter) ? meter : null;
     const asked = this.run?.question;
     const grow = t('rhythm.byLevel'), length = t('rhythm.barsTip'), beats = t('rhythm.meterTip');
     return [
       {
-        label: displayText(length), icon: RHYTHM_ICONS.bars, value: String(asked?.chart.bars.length ?? 1), tooltip: length, onClick: () => undefined, wheel: false,
+        label: displayText(length), icon: RHYTHM_ICONS.bars, value: String(bars ?? asked?.chart.bars.length ?? 1), active: bars !== undefined, tooltip: length, onClick: () => undefined, wheel: false,
         menu: { items: () => [
-          { label: grow, icon: ICONS.dice, active: bars === undefined, tooltip: grow, onPick: () => this.setShape({ bars: null }) },
+          { label: grow, icon: TOOL_ICONS.steps, active: bars === undefined, tooltip: grow, onPick: () => this.setShape({ bars: null }) },
           ...RHYTHM_LENGTHS.map((n) => ({ label: String(n), active: n === bars, tooltip: length, onPick: () => this.setShape({ bars: n }) })),
         ], cell: CELL, columns: 1 + RHYTHM_LENGTHS.length },
       },
       ...(meters.length < 2 ? [] : [{
-        label: displayText(beats), icon: TOOL_ICONS.meter, value: asked ? meterName(asked.bar.meter) : '', tooltip: beats, onClick: () => undefined, wheel: false as const,
+        label: displayText(beats), icon: TOOL_ICONS.meter, value: chosen ?? (asked ? meterName(asked.bar.meter) : ''), active: chosen !== null, tooltip: beats, onClick: () => undefined, wheel: false as const,
         menu: { items: () => [
-          { label: grow, icon: ICONS.dice, active: chosen === null, tooltip: grow, onPick: () => this.setShape({ meter: null }) },
+          { label: grow, icon: TOOL_ICONS.steps, active: chosen === null, tooltip: grow, onPick: () => this.setShape({ meter: null }) },
           ...meters.map((m) => ({ label: m, active: m === chosen, tooltip: beats, onPick: () => this.setShape({ meter: m }) })),
         ], cell: { w: 28, h: 16 }, columns: 1 + meters.length },
       }]),
     ];
   }
 
-  /** The lesson on what is new at the level, while it is new; back from it leads here. */
+  /** The lesson on what is new at the level, while it is new; back from it leads here. Never out of a round begun: a stray press would lose it. */
   private lessonItems(level: number): ToolbarItem[] {
     const id = lessonAt(VALUES_LADDER, level), tip = t('rhythm.lessonTip');
     if (id === null || !LESSON_SOURCES.has(id) || !numbersStand(this.progress, level)) return [];
-    return [{ label: displayText(tip), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: tip, onClick: () => startScene(this, 'lesson', { id, from: 'rhythm' }) }];
+    return [{ label: displayText(tip), icon: TOOL_ICONS.bookOpen, iconOnly: true, tooltip: tip, disabled: this.round?.begun === true && !this.round.over, onClick: () => startScene(this, 'lesson', { id, from: 'rhythm' }) }];
   }
 
   protected override stripActions(): ToolbarItem[] {
