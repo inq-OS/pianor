@@ -71,7 +71,7 @@ describe('the characters\' humming (ft_1_82)', () => {
       pace: [(all) => -Math.log(mean(all.flatMap(({ notes }) => notes.slice(1).map((n, i) => n.at - notes[i]!.at)))), 0.05],
       talk: [(all) => Math.log(mean(all.map((f) => f.said.split(' ').length))), 0.01],
       firm: [(all) => mean(all.flatMap((f) => f.notes.map((n) => n.level))), 0.03],
-      high: [(all) => mean(all.flatMap((f) => f.notes.map((n) => n.midi))), 0.5],
+      high: [(all) => mean(all.flatMap((f) => f.notes.map((n) => n.midi))), 0.25],
       wander: [(all) => all.filter((f) => f.way !== 'whole').length / all.length, 0.05],
     };
     for (const id of voiceIds()) {

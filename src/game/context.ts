@@ -80,8 +80,10 @@ export interface KeyboardSwitch {
   enabled(): boolean;
   /** Called after every change of `shown`; returns the unsubscribe. */
   onChange(listener: () => void): () => void;
-  /** Coloured stickers on the on-screen keys (a young player's note colours, ft_1_61), CSS colours by MIDI number; null takes them off. */
-  setKeyColours(colours: ReadonlyMap<number, string> | null): void;
+  /** Coloured stickers on the on-screen keys (a young player's note colours, ft_1_61), CSS colours by MIDI number, with a big name on each key given one; null takes them off. */
+  setKeyColours(colours: ReadonlyMap<number, string> | null, names?: ReadonlyMap<number, string> | null): void;
+  /** The on-screen keys pale while the game plays and the student listens (ft_1_61 rule 12). Absent in a stub. */
+  setPale?(pale: boolean): void;
   /** Only the keys from `low` to `high` shown (the youngest student's one octave, ft_1_61), or all with null. Absent in a stub. */
   setRange?(range: { low: number; high: number } | null): void;
   /** Where an on-screen key is on the page, or null while it is not shown. Absent in a stub. */
