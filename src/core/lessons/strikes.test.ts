@@ -36,6 +36,33 @@ describe('notes struck together', () => {
     expect(takeKey(line, 0, 60)).toBe(line);
   });
 
+  it('takes each chord of the slash lesson\'s play-along as the answer to its own symbol', () => {
+    const items = lessonItems({ kind: 'slash' }, 's', 200);
+    for (const [sign, keys] of [['Am/G', [43, 60, 64, 69]], ['F/G', [43, 60, 65, 69]]] as const) {
+      const asked = items.find((q) => q.sign === sign)!;
+      expect(keys.reduce<LessonItem | null>((item, midi, i) => item && takeKey(item, i, midi), asked), sign).not.toBeNull();
+    }
+  });
+
+  it('takes a bar of the blues in any octave and inversion, its root lowest or not, and no other chord', () => {
+    const five = lessonItems({ kind: 'blues' }, 's', 200).find((q) => q.sign === 'C' && q.bar === 9)!;
+    const play = (...keys: number[]) => keys.reduce<LessonItem | null>((item, midi, i) => item && takeKey(item, i, midi), five);
+    for (const keys of [[67, 71, 74], [55, 59, 62], [59, 62, 67]]) expect(play(...keys)).not.toBeNull();
+    expect(play(65, 69, 72)).toBeNull();
+  });
+
+  it('takes a slash chord with its bass in any octave under the chord, the chord itself in any inversion, and no other note lowest', () => {
+    const over = lessonItems({ kind: 'slash' }, 's', 60).find((q) => q.sign === 'C/E')!;
+    const play = (...keys: number[]) => keys.reduce<LessonItem | null>((item, midi, i) => item && takeKey(item, i, midi), over);
+    expect(play(52, 60, 64, 67)).not.toBeNull();
+    expect(play(40, 60, 64, 67)).not.toBeNull();
+    expect(play(40, 64, 67, 72)).not.toBeNull();
+    // turned under its root, as a hand near middle C has it
+    expect(play(52, 55, 60, 64)).not.toBeNull();
+    expect(play(48, 60, 64, 67)).toBeNull();
+    expect(play(60, 64, 67, 72)).toBeNull();
+  });
+
   it('takes a chord named by its place in the key in any inversion from the shown note up, and no other octave or key', () => {
     const four = lessonItems({ kind: 'numeral' }, 's', 60).find((q) => q.sign === 'C: IV▲')!;
     const strike = (keys: number[]) => keys.reduce<LessonItem | null>((item, midi, played) => item && takeKey(item, played, midi), four);
