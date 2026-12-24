@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import littleSteps from '../fixtures/charts/little-steps.v2.json';
 import { chartWith } from '../helpers/charts';
 import { chartSchema, sliceChart } from '../../src/core/chart';
+import { tickToMs } from '../../src/core/chart/time';
 import { defaultLaneLook } from '../../src/core/layout/beatLane';
 import type { NoteEvent, NoteJudged, PieceResult } from '../../src/core/judge';
 import { PIANO_SHIFT } from '../../src/core/piano/shiftWatch';
@@ -368,7 +369,7 @@ describe('PlaySession', () => {
 });
 
 describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
-  function young(mistakes: Parameters<typeof composePerformance>[1] = {}, played = chart) {
+  function young(mistakes: Parameters<typeof composePerformance>[1] = {}, played = chart, percent?: number) {
     const { scene } = fakeScene();
     const keyboard = new ScriptedKeyboard(composePerformance(played, mistakes));
     const clock = { ms: 0 };
@@ -376,7 +377,7 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
     const held: number[] = [];
     const lit: number[][] = [];
     const session = new PlaySession(scene, {
-      chart: played, keyboard, now: () => clock.ms,
+      chart: played, keyboard, now: () => clock.ms, ...(percent === undefined ? {} : { tempo: { percent, scoreView: 'colour' as const, startAtMs: 0 } }),
       keyLights: {
         settings: () => ({ enabled: true, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: 5 }),
         output: { setLitKeys: (keys: readonly number[]) => lit.push([...keys]) } as never,
@@ -441,6 +442,14 @@ describe('a young player\'s waiting key light (ft_1_61.AC4, AC6)', () => {
     expect(lit.at(-1)).toEqual([chart.notes[1]!.midi]);
     keyboard.flush();
     expect(held.slice(0, 2)).toEqual([0, length]);
+  });
+
+  it('ft_1_61.AC31 in a Tempo run at half speed the note before is held twice as long, and the wait starts after that', () => {
+    const { session, clock } = young({}, chart, 50);
+    while (session.controller.getState().stepIndex < 1) session.advance(clock.ms += 10);
+    const length = tickToMs(chart.tempoMap, chart.notes[1]!.tick) - tickToMs(chart.tempoMap, chart.notes[0]!.tick);
+    expect(session.lightWaitFraction(clock.ms + 2 * length - 1)).toBeNull();
+    expect(session.lightWaitFraction(clock.ms + 2 * length + 2500)).toBeCloseTo(0.5);
   });
 
   it('ft_1_61.AC4 each awaited note of a lit run is told once, with its time, or null after a wrong key', () => {

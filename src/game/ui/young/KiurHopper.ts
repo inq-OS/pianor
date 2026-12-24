@@ -42,11 +42,12 @@ export class KiurHopper {
    * with `ink` so it reads on any sky, his wing held out to the first key's side. AX-3 provisional: a dashed line and an arrowhead.
    */
   pointAt(targets: readonly { readonly key: number; readonly pointer: KeyPointer; readonly colour: number }[], ink: number): void {
+    // the side from where he stands or is about to land, not from where a hop has him now
+    const [first] = targets;
+    if (first && this.place) this.rest(first.pointer.head[0] < this.place.x + this.image.displayWidth / 2 ? 'left' : 'right');
     const drawn = JSON.stringify(targets.map(({ key, pointer, colour }) => [key, pointer.dashes.length, pointer.head.map(Math.round), colour]));
     if (this.pointed?.drawn === drawn) return;
     this.pointed = { keys: targets.map(({ key }) => key), drawn };
-    const [first] = targets;
-    if (first) this.rest(first.pointer.head[0] < this.image.x + this.image.displayWidth / 2 ? 'left' : 'right');
     const g = this.pointer.clear();
     for (const { pointer, colour } of targets) {
       for (const [width, tint] of [[pointer.width + 4, ink], [pointer.width, colour]] as const) {
@@ -75,6 +76,7 @@ export class KiurHopper {
 
   /** How he stands between two moods: his wing out to the side he points to, or idle. */
   private rest(side: 'left' | 'right' | null): void {
+    if (side === this.resting) return;
     this.resting = side;
     if (!this.moodTimer) this.showRest();
   }

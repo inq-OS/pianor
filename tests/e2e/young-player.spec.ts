@@ -593,8 +593,13 @@ test.describe('young player (ft_1_61)', () => {
     await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[1]!.midi));
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.hopping ?? true)).toBe(false);
-    // his wing goes out to the key's side
-    expect(await rowView(page, (v) => v.kiurShown?.wing ?? null)).toMatch(/left|right/);
+    // his wing goes out to the side of the bubble the key lies on
+    const side = (midi: number) => page.evaluate((m) => {
+      const scene = window.__game.scene.getScene('colourRow') as unknown as { awaitedAt: { x: number }; scale: { width: number }; game: { canvas: HTMLCanvasElement } };
+      const canvas = scene.game.canvas.getBoundingClientRect(), key = document.querySelector(`[data-midi="${m}"]`)!.getBoundingClientRect();
+      return ((key.left + key.width / 2 - canvas.left) / canvas.width) * scene.scale.width < scene.awaitedAt.x ? 'left' : 'right';
+    }, midi);
+    expect(await rowView(page, (v) => v.kiurShown?.wing ?? null)).toBe(await side(keyOf(tune.dots[1]!.midi)));
     await page.screenshot({ path: 'test-results/colour-row-kiur-points.png' });
     // the keys hidden: he points at nothing
     await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));

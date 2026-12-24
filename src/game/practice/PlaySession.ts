@@ -580,7 +580,9 @@ export class PlaySession {
     if (this.keyLightPlay.awaited?.step !== state.stepIndex) {
       const { tempoMap, ppq } = this.chart;
       const tick = this.chart.notes[state.awaiting[0]!]!.tick;
-      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq);
+      // a slowed Tempo run holds its notes longer
+      const pace = (this.options.tempo?.percent ?? 100) / 100;
+      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : (tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq)) / pace;
       this.awaitedTick = tick;
       this.helpAtMs = null;
     }
