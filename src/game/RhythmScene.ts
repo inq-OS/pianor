@@ -115,6 +115,8 @@ export class RhythmScene extends PixelScene {
     this.pay = this.exercisePay();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave(), { held: () => this.sameBar() });
+    // in a bar that runs every key is a tap, the low ones too: heard at once, and no call (ft_1_90 rule 11)
+    this.playsPiano({ when: () => this.phase !== 'bar' || this.run?.transport.started !== true, held: () => this.sameBar() });
     const unsubscribe = keyboard.onNote((event) => { if (this.scene.isActive()) this.key(event); });
     this.events.once('shutdown', () => {
       unsubscribe();
