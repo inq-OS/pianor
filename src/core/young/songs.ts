@@ -99,13 +99,17 @@ export const tuneForHand = (tune: RowTune, hand: Hand): RowTune => lower(tune, h
 
 /**
  * A tune of the mix for one hand (rule 18). It comes from a piece's right hand, which may lie high, so for the left it goes
- * down by the whole octaves that bring its notes nearest to the left hand's own (C3 to B3).
+ * down by the whole octaves that bring its notes nearest to the left hand's own (C3 to B3): the note farthest out first,
+ * then all of them together.
  */
 export function mixTuneForHand(tune: RowTune, hand: Hand): RowTune {
   if (hand === 'right') return tune;
   const [low, high] = [60 - LEFT_HAND_DOWN, 71 - LEFT_HAND_DOWN];
-  const outside = (by: number) => tune.dots.reduce((sum, { midi }) => sum + Math.max(0, low - (midi - by), midi - by - high), 0);
-  return lower(tune, [0, 12, 24, 36].reduce((best, by) => (outside(by) < outside(best) ? by : best)));
+  const places = [0, 12, 24, 36].map((by) => {
+    const outside = tune.dots.map(({ midi }) => Math.max(0, low - (midi - by), midi - by - high));
+    return { by, farthest: Math.max(0, ...outside), all: outside.reduce((sum, o) => sum + o, 0) };
+  });
+  return lower(tune, places.reduce((best, p) => (p.farthest < best.farthest || (p.farthest === best.farthest && p.all < best.all) ? p : best)).by);
 }
 
 /** The song for one hand (rule 18): for the left the same letters an octave lower, its chords then over the tune. */

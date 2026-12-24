@@ -1,0 +1,60 @@
+{
+  "id": "schumann-little-study",
+  "title": "Little Study",
+  "titles": {
+    "et": "Väike etüüd"
+  },
+  "composer": "Robert Schumann",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The first waves",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Darker waves",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The waves again",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        25,
+        32
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "six-eight",
+    "eighths",
+    "broken-chords",
+    "two-hands"
+  ],
+  "source": "Robert Schumann (1810-1856), Album für die Jugend Op. 68 (1848), No. 14, public domain; from an open score file of the PDMX dataset (CC0-1.0, QmTqcy2mY1vfL5RyJZ2HUp6jEYMHevt1yHAmdq5yinK7RX.mxl), every note compared with a second typesetting; bars 1 to 16 and 49 to 64, the bars between left out; the finger numbers of our own where the file has none",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
