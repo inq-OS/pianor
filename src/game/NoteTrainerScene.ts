@@ -1,3 +1,4 @@
+import { keyFor, noteOfKey } from '../core/piano/standIn';
 import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
@@ -192,6 +193,7 @@ export class NoteTrainerScene extends PixelScene {
     contextOf(this).awaited?.(asked);
     this.light.ask(asked);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
+    this.staff.setStandIns([(keyFor(this.round.target) - this.round.target) / 12]);
     // a wrong key stands beside the note as practice shows it (d312): the played key's ghost with its name, an 8 for an octave off
     if (this.wrong) {
       const mark = playedMark(layout, trainerChart(this.round.target, this.rangeFor(this.staffStep)), [0], this.wrong.midi);
@@ -347,7 +349,8 @@ export class NoteTrainerScene extends PixelScene {
    * One key press goes to the rule, with its time so keys pressed together are one press (AC8). A wrong press puts the name
    * on the note (and words for a wrong octave); a right one clears them and the next note comes. Returns the rule's verdict.
    */
-  private press(midi: number, atMs: number): PressVerdict {
+  private press(key: number, atMs: number): PressVerdict {
+    const midi = noteOfKey(key, this.round.target);
     const before = contextOf(this).profiles.progress;
     // a key that was lit is given away, as a name is (ft_1_61 rule 20)
     const { given } = this.light;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import placeholderConversation from '../../../tests/fixtures/contracts/placeholder.conversation.json';
 import { strings } from '../text/strings';
 import { conversationSchema, type Conversation, type ConversationNode } from './conversation';
-import { conditionHolds, continueTalk, lintConversation, startTalk, type TalkFacts } from './talk';
+import { conditionHolds, continueTalk, lintConversation, startTalk, talkTeaching, type TalkFacts } from './talk';
 
 const facts: TalkFacts = { flags: [], items: [], met: [], taught: [], knowledge: false };
 
@@ -366,6 +366,22 @@ describe('a choice that leads to teaching a piece not in the game', () => {
   });
 });
 
+describe('a character that teaches another tune than the one its talk is written with (ft_1_22)', () => {
+  const c = conv({
+    menu: say('l.menu', { choices: [{ text: 'l.teach', next: 'teach' }, { text: 'l.bye', next: 'bye' }] }),
+    teach: say('piece.first.about', { effects: [{ teach: 'first' }] }),
+    bye: say('l.bye', { effects: [{ leave: true }] }),
+  });
+
+  it('ft_1_22.AC19 tells the story of the tune it teaches, not of the one written there', () => {
+    const teaching = talkTeaching(c, { piece: 'second', line: 'piece.second.about' });
+    const asked = continueTalk(teaching, startTalk(teaching, { ...facts, teachable: ['second'] })!, 0)!;
+    expect(asked).toMatchObject({ node: 'teach', line: 'piece.second.about', outcome: { teach: 'second' }, end: true });
+    expect(teaching.nodes['bye']).toEqual(c.nodes['bye']);
+    expect(c.nodes['teach']!.line).toBe('piece.first.about');
+  });
+});
+
 describe('Puuvaim unwell (ft_1_73)', async () => {
   const puuvaim = conversationSchema.parse((await import('../../../content/conversations/puuvaim.json')).default);
   const met = { ...facts, flags: ['met-puuvaim', 'known-puuvaim'] };
@@ -419,8 +435,10 @@ describe('The fisherman under a grey sky (ft_1_73)', async () => {
 });
 
 describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
-  const talks = await Promise.all((['puuvaim', 'fisherman'] as const).map(async (id) => ({ id, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
-  const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1'] });
+  // every character that teaches a tune
+  const cast = Object.values(import.meta.glob<{ id: string; phrases: Record<string, string[]>; ailments?: unknown[] }>('../../../content/characters/*.json', { eager: true, import: 'default' }));
+  const talks = await Promise.all(cast.filter((c) => Object.values(c.phrases).flat().length > 0).map(async ({ id, ailments }) => ({ id, ails: ailments !== undefined, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
+  const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1', 'accordionist-1'] });
 
   it('ft_1_22.AC17 missing a tune it asks first; playing it opens the piano, something else is its menu, and missing none it says nothing of it', () => {
     for (const { id, conv } of talks) {
@@ -440,7 +458,7 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
   });
 
   it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
-    for (const { id, conv } of talks) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
+    for (const { id, conv } of talks.filter((c) => c.ails)) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky' })!.node).not.toBe('tune');
   });
 });
 

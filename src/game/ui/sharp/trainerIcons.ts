@@ -1,6 +1,6 @@
 import { C } from '../pixel/palette';
 import { QUARTER_REST_STROKE, smoothPath, type Pt } from '../staff/glyphs';
-import { PRACTICE_ICON_SHAPES, quarterNote } from './practiceIcons';
+import { handRight, mirrored, PRACTICE_ICON_SHAPES, quarterNote } from './practiceIcons';
 import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
@@ -195,9 +195,23 @@ function valued(base: SharpIcon, value: string): SharpIcon {
   return icon(width, base.height + 6, [...translate([...base.parts], Math.floor((width - base.width) / 2), 0), ...valueGlyph(value, width / 2, base.height + 1)]);
 }
 
+/** The two hands side by side, each a good two thirds of the one alone. */
+function smallHands(): Parts {
+  const k = 0.65, small = handRight().map((part): SharpPart => {
+    const by = (p: Pt) => pt(p.x * k, p.y * k);
+    return part.kind === 'line' ? { ...part, points: part.points.map(by), width: part.width * k } : part.kind === 'polygon' ? { ...part, points: part.points.map(by) } : part;
+  });
+  return [...mirrored(6.7, small), ...translate(small, 7.3, 0)];
+}
+
 export const TRAINER_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the beats' numbers under a rhythm (ft_1_78)
   'rhythm.numbers': () => icon(11, 5, [text('123', 5.5, 0.3, 4.4, W)]),
+  // three bar lines on the rhythm's one line: how many bars it has
+  'rhythm.bars': () => icon(11, 5, [row(0, 10, 2, W), ...[0.5, 5.5, 10.5].map((x) => line([pt(x, 0), pt(x, 5)], 1, W, 'butt'))]),
+  // both hands, small enough for one button; by turns an arrow leads from one to the other
+  'rhythm.both': () => icon(14, 7, smallHands()),
+  'rhythm.turns': () => icon(14, 10, [...smallHands(), line([pt(3, 8.5), pt(10, 8.5)], 0.9, W), polygon([pt(9.3, 7.1), pt(11.5, 8.5), pt(9.3, 9.9)], W)]),
   ...Object.fromEntries(Object.entries(SIGHT).map(([id, shape]) => [`sight.${id}`, shape])),
   ...Object.fromEntries(Object.entries(LANE).map(([id, shape]) => [`lane.${id}`, shape])),
   ...Object.fromEntries(Object.entries(NOTE).map(([id, shape]) => [`note.${id}`, shape])),

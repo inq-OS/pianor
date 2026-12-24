@@ -245,6 +245,98 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC8 ft_1_39.AC12 a cadence is named over the pair being copied, asked by that name with its chords beside it, then by the name alone', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'cadences' }); });
+    await waitForScene(page, 'lesson');
+    const names = async () => (await sceneTexts(page, 'lesson')).filter((text) => ['Perfect', 'Imperfect', 'Plagal', 'Interrupted'].includes(text));
+    await press(page, 60); // a key ends the show
+    for (const name of ['Perfect', 'Imperfect', 'Plagal', 'Interrupted']) {
+      await expect.poll(names).toEqual([name]);
+      for (let key = 0; key < 6; key++) {
+        const { answer, played } = (await run(page)).current!;
+        await press(page, answer[played]!);
+      }
+    }
+    while ((await run(page)).step !== 'try') await playItem(page);
+    const asked = async () => (await sceneTexts(page, 'lesson')).find((text) => /^[A-G]♭?: [a-z]/.test(text));
+    await expect.poll(asked).toMatch(/: (perfect V→I|plagal IV→I|imperfect I→V|interrupted V→vi)$/);
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(asked).toMatch(/: (perfect|plagal|imperfect|interrupted)$/);
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC12 the seventh of V7 is asked beside its chord by its place in the key, and an interval is turned over by both its keys', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      await press(page, 60); // a key ends the show
+      while ((await run(page)).step !== 'try') await playItem(page);
+    };
+    const asked = async (sign: RegExp) => (await sceneTexts(page, 'lesson')).find((text) => sign.test(text));
+    await open('seventh-goes');
+    await expect.poll(() => asked(/^[47]→/)).toMatch(/^(4→3|7→1)$/);
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[47]→/)).toMatch(/^[47]→\?$/);
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    await open('turn-over');
+    await expect.poll(() => asked(/^[2-7]→\?/)).toBeTruthy();
+    // the upper key first: the other "?" stays by it
+    const marks = () => page.evaluate(() => {
+      const find = (o: Phaser.GameObjects.GameObject): Phaser.GameObjects.GameObject[] => [o, ...((o as Phaser.GameObjects.Container).list ?? []).flatMap(find)];
+      return window.__game.scene.getScene('lesson').children.list.flatMap(find).filter((o: Phaser.GameObjects.GameObject) => o.name === 'answerMark').length;
+    });
+    expect(await marks()).toBe(2);
+    const { answer } = (await run(page)).current!;
+    await press(page, answer[1]!);
+    expect(await marks()).toBe(1);
+    expect((await run(page)).current!.played).toBe(1);
+    await press(page, answer[0]!);
+    expect((await run(page)).current!.played).toBe(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC12 a scale is asked by its name and a progression without its last chord, both told in full only while Try helps', async ({ page }) => {
+    const errors = await openBook(page);
+    const open = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      while ((await run(page)).step !== 'try') {
+        if ((await run(page)).step === 'show') await press(page, 60); // a key ends the show
+        else await playItem(page);
+      }
+    };
+    const asked = async (sign: RegExp) => (await sceneTexts(page, 'lesson')).find((text) => sign.test(text));
+    await open('modes');
+    await expect.poll(() => asked(/ = [A-G]m?: /)).toBeTruthy();
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[A-G] (Dorian|Phrygian|Lydian|Mixolydian|Locrian)▲$/)).toBeTruthy();
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    await open('common-progressions');
+    await expect.poll(() => asked(/^[A-G]♭?: (I V vi IV|ii V I|I vi IV V)$/)).toBeTruthy();
+    while ((await run(page)).step !== 'check') await playItem(page);
+    await expect.poll(() => asked(/^[A-G]♭?: (I V vi|ii V|I vi IV) \?$/)).toBeTruthy();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });
+    await waitForScene(page, 'lesson');
+    await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
+    expect((await sceneTexts(page, 'lesson')).filter((text) => /^[1-4]$/.test(text)).join('')).toContain('312312');
+    await tapBar(page);
+    expect(await barOn(page)).toMatchObject({ step: 'copy' });
+    await tapBar(page);
+    expect((await run(page)).step).toBe('pitfall');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a lesson on rhythm: the game plays a bar, a bar cut short is asked again, the check is tapped to its medal, and its end leads into the rhythm trainer', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = await openBook(page, ORDER.slice(0, ORDER.indexOf('note-values')));

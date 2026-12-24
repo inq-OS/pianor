@@ -71,4 +71,12 @@ describe('the stripes of the pieces\' staff (ft_1_61 rule 16)', () => {
     expect(stripeBeat({ clock: null, click: 900 })).toBe(900);
     expect(stripeBeat({ clock: null, click: null })).toBeNull();
   });
+
+  it('ft_1_61.AC29 fill with the key that plays the note on a piano too short for it', () => {
+    const keys = new HeldKeys((midi) => midi - 12);
+    keys.key(on(48, 0));
+    keys.judged([right(0, 60)]);
+    keys.key(off(48, full(1)));
+    expect(stripeFills(chart, ['correct', 'pending', 'pending'], keys, 5000)[0]).toBeCloseTo(0.5);
+  });
 });

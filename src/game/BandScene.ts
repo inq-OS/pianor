@@ -10,11 +10,11 @@ import { bandPageLayout, rollDashes, rollX, type BandLine } from '../core/layout
 import { rectCentre } from '../core/layout/rect';
 import { pieceLearned } from '../core/learn/route';
 import { MARK, lapMark } from '../core/text/marks';
-import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { bandPace } from './adventure/bandTalk';
 import { CHARACTERS, MUSICIANS } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
+import { bandTitle } from './band/bandTitle';
 import { loadMusicians, partsTaken, type PartTaken } from './band/musiciansUnder';
 import { RoundsHeard } from './band/RoundsHeard';
 import { contextOf } from './context';
@@ -150,8 +150,7 @@ export class BandScene extends PixelScene {
   }
 
   private titleOf(tune: string): string {
-    const title = pieceTitle(this.chartOf(partPieceId(tune, 'tune'))!), end = title.lastIndexOf(': ');
-    return end < 0 ? title : title.slice(0, end);
+    return bandTitle(this.chartOf(partPieceId(tune, 'tune'))!);
   }
 
   private nameOf(who: Sitter | null): string {

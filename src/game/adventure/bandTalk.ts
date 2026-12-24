@@ -38,12 +38,16 @@ export function persuasionOf(scene: Phaser.Scene, world: WorldState, id: Charact
 
 export type BandAsk = Exclude<Extract<Outcome, { band: string }>['band'], 'agree' | 'dance' | 'rehearse' | 'evening'>;
 
-/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, learning or practising its part, or playing that part to it. */
+/** Opens what the talk with musician `id` led to, and it comes back to `back`: the rounds of its beat, pages read at sight, learning or practising its part, or playing that part to it. */
 export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day, back }: { readonly id: CharacterId; readonly world: WorldState; readonly day: DayString; readonly back: KeriScreen }): boolean {
   const musician = MUSICIANS.get(id);
   if (!musician) return false;
   if (ask === 'beat') {
     startScene(scene, 'steady', { ask: { character: id, picture: 'net', helped: askedRounds(world, id), day, scene: back, band: musician.tune } });
+    return true;
+  }
+  if (ask === 'sight') {
+    startScene(scene, 'firstSight', { ask: { character: id, helped: askedRounds(world, id), day, scene: back } });
     return true;
   }
   const job = ask === 'resume' || ask === 'practice' || ask === 'play' ? persuasionOf(scene, world, id, day)?.job : ask;

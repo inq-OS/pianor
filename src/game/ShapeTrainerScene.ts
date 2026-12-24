@@ -1,3 +1,4 @@
+import { keyPlanOf, octavesOff } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -178,6 +179,8 @@ export class ShapeTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(this.round.chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
+    const plan = keyPlanOf(this.round.chart);
+    this.staff.setStandIns(octavesOff(this.round.chart, plan), plan?.move !== 0);
     this.staff.applyProgress(play.noteProgress, play.awaiting);
     // the wrong key as practice shows it: its ghost beside the awaited note with its name and sharp or flat, an 8 for an octave off
     if (this.playedWrong) {

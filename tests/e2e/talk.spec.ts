@@ -1,7 +1,8 @@
 // Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
+import { readdirSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, pressOf, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string; page: number; choices: string[]; lit: number }
 
@@ -41,7 +42,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     const errors = await openKnoll(page);
     // click the tree spirit where he stands: not asked who he is yet, he is "???" (ft_1_22.AC10)
     expect(await sceneButton(page, 'knoll', 'Oak spirit')).toBe(-1);
-    const spirit = await lastButton(page, 'knoll', '???');
+    const spirit = await pressOf(page, 'knoll', 'puuvaim');
     expect(spirit).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'knoll', spirit);
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello', line: 'talk.puuvaim.hello' });
@@ -77,7 +78,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
     const before = await strangers(page);
-    await clickButton(page, 'knoll', await lastButton(page, 'knoll', '???'));
+    await clickButton(page, 'knoll', await pressOf(page, 'knoll', 'puuvaim'));
     await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
     await page.keyboard.press('1'); // "Who are you?"
@@ -283,19 +284,24 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   });
 
   /** From the menu to the knoll with only the oak spirit there, known already; back once a tune of its own, or of the student's, sounds. There every throw of the dice is the same one, so that a tune soon comes: whatever the chord it is the student's where there is one. */
-  const untilItHums = async (page: Page, learned: readonly string[] = []) => {
+  const untilItHums = async (page: Page, learned: readonly string[] = [], which = /./) => {
     await page.addInitScript(() => {
       const dice = Math.random;
       Math.random = () => (window as { sameThrow?: number }).sameThrow ?? dice();
     });
     const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
-    await page.evaluate(async (pieces) => {
+    // nobody else on the knoll, whoever the island has
+    const away = Object.fromEntries(readdirSync('content/characters').map((f) => f.replace('.json', '')).filter((id) => id !== 'puuvaim').map((id) => [id, { on: false }]));
+    await page.evaluate(async ({ pieces, characters }) => {
       const { profiles } = window.__game.registry.get('context');
       const id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      // with tunes of their own these tests listen for those, so no piece is suggested that would be hummed first (ft_1_82.AC20)
+      if (pieces.length > 0) await profiles.updateLearnSettings({ suggest: false });
       for (const piece of pieces) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, fisherman: { on: false } } } });
-      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
-    }, learned);
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters } });
+      // made well today, so nobody is unwell: the day's draw goes by the player, and an unwell character speaks of that first
+      await profiles.saveWorld(id, { ...world, helped: { puuvaim: { rounds: 0, wellOn: '1998-11-20' } }, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+    }, { pieces: learned, characters: away });
     // from the menu: the room, its door, the map, the knoll
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
     await waitForScene(page, 'profile');
@@ -307,7 +313,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.evaluate(() => { (window as { sameThrow?: number }).sameThrow = 0.47; });
     // the music begins after a moment, and its first chord is the piano's
     const tune = () => page.evaluate(() => window.__game.registry.get('context').audio.music.tuneOf('puuvaim') as string | null);
-    await expect.poll(tune, { timeout: 40_000 }).not.toBeNull();
+    await expect.poll(tune, { timeout: 60_000 }).toMatch(which);
     return { errors, tune: await tune() };
   };
 
@@ -331,11 +337,19 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   });
 
   test('ft_1_82.AC17 a tune the student has learned goes round the knoll, and the character says whose it is', async ({ page }) => {
-    const { errors, tune } = await untilItHums(page, ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f']);
+    const { errors, tune } = await untilItHums(page, ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f'], /^yours:/);
     expect(tune).toMatch(/^yours:/);
     const told = await pressed(page);
     expect(told).toMatchObject({ line: expect.stringMatching(/^talk\.puuvaim\.recall\.hummedYours/), words: { tune: expect.stringMatching(/^[A-Z]/) } });
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hummed-yours.png` });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC20 the piece suggested to a new student goes round the knoll, and the character says it is in the book', async ({ page }) => {
+    const { errors, tune } = await untilItHums(page, [], /^next:/);
+    const told = await pressed(page);
+    expect(told).toMatchObject({ line: expect.stringMatching(/^talk\.puuvaim\.recall\.hummedBook/), words: { tune: expect.stringMatching(/^[A-Z]/) } });
+    expect(tune).toMatch(/^next:/);
     expectNoErrors(errors);
   });
 
@@ -349,11 +363,17 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
       }
     };
     const owes = () => page.evaluate(() => window.__game.registry.get('context').audio.music.owesAnswer as boolean);
+    // each phrase the music is asked to answer is counted: it may be answered at once, sooner than a look at what is owed
+    await page.evaluate(() => {
+      const { music } = window.__game.registry.get('context').audio as { music: { answer(phrase: unknown): void } }, answer = music.answer.bind(music);
+      music.answer = (phrase) => { (window as { asked?: number }).asked = ((window as { asked?: number }).asked ?? 0) + 1; answer(phrase); };
+    });
+    const asked = () => page.evaluate(() => (window as { asked?: number }).asked ?? 0);
     await play([60, 62]);
     await page.waitForTimeout(5000);
-    expect(await owes()).toBe(false);
+    expect(await asked()).toBe(0);
     await play([60, 62, 64, 65, 67]);
-    await expect.poll(owes, { timeout: 10_000 }).toBe(true);
+    await expect.poll(asked, { timeout: 10_000 }).toBe(1);
     await expect.poll(owes, { timeout: 40_000 }).toBe(false);
     expectNoErrors(errors);
   });

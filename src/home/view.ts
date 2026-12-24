@@ -2,8 +2,8 @@
  * Small helpers of the parent's page (ft_Y_17): sums in euros, carrier names, new ids, and the placeholder pictures until the
  * painter's arrive (TODO(painter, R3) in ft_Y_17).
  */
-import wanderers from '../../content/world/wanderers.json';
 import type { Carrier } from '../core/errands/errands';
+import { personName } from '../core/text/personName';
 import { t, type StringKey } from '../core/text/strings';
 
 /** Euro cents as the page shows them: `0.50`, `12.00` (a comma in Estonian). */
@@ -15,8 +15,7 @@ export function euros(cents: number, lang: 'et' | 'en' = document.documentElemen
 export function carrierName(carrier: Carrier): string {
   if (carrier.kind === 'kiur') return t('home.carrier.kiur');
   if (carrier.kind === 'visitor') return t(`home.visitor.${carrier.id}` as StringKey);
-  const wanderer = wanderers.wanderers.find((w) => w.id === carrier.id);
-  return wanderer ? t(wanderer.name as StringKey) : carrier.id;
+  return personName(carrier.id);
 }
 
 /** A new list's id: random, lowercase kebab (`l-` and 12 hex digits). */

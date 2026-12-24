@@ -92,7 +92,7 @@ import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
-import { bandOf, goBackFrom, type SongReturn } from './songReturn';
+import { bandOf, goBackFrom, placeOf, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
@@ -1654,7 +1654,7 @@ export class PracticeScene extends PixelScene {
   private lightListened(chartNotes: readonly number[]): void {
     const context = contextOf(this);
     if (!keyLightsOnDevice(context)) return;
-    context.lights.setLitKeys(chartNotes.map((i) => this.playSession.chart.notes[i]!.midi));
+    context.lights.setLitKeys(chartNotes.map((i) => this.playSession.keyOf(i)));
   }
 
   /**
@@ -2515,12 +2515,13 @@ export class PracticeScene extends PixelScene {
       goBackFrom(this, this.startData.fromSong);
       return;
     }
-    const teacher = this.startData.teacher;
-    // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character or the room
-    const then = teacher ? teacher.scene : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
+    const teacher = this.startData.teacher, place = placeOf(this.startData.fromSong);
+    // the book opens and the clef drops onto the piece's card (ft_1_32.AC22); then on to the character, the place on Keri it was opened in, or the room
+    const then = teacher ? teacher.scene : place ? place.place : this.startData.learn === true ? this.startData.learnFrom ?? 'profile' as const : null;
     // a musician's part has no card in the book to drop the clef onto
     if (this.clefFlight && !teacher?.musician) startScene(this, 'menu', { clefFlight: { ...this.clefFlight, ...(then ? { then } : {}) } });
     else if (teacher) this.backToTeacher(teacher);
+    else if (place) goBackFrom(this, place);
     else if (this.startData.learn === true) startScene(this, this.startData.learnFrom ?? 'profile', {});
     else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true });
   }

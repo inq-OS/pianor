@@ -1,12 +1,15 @@
-// Covers ft_1_89.AC1, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6.
+// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openAdminPage, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openAdminPage, openGame, openPiece, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 /** A simulated piano behind the browser's own Web MIDI: what it is sent, keys to press on it, and whether it sends notes back. */
 interface FakePiano {
   sent: number[][];
-  press(midi: number): void;
+  /** A press, stamped now or at `at` (DOM time). */
+  press(midi: number, at?: number): void;
+  /** Told of each drum it is sent, with the time it sounds. */
+  onDrum?: (at: number) => void;
   /** The cable out, or in again: its way in is announced before its way out, as a real one's. */
   plug(into: boolean): void;
 }
@@ -16,11 +19,12 @@ async function attachPiano(page: Page, name: string, options: { echo?: boolean }
     const port = (type: string) => ({ id: type, type, name: portName, manufacturer: 'Maker', state: 'connected' });
     const input = { ...port('input'), onmidimessage: null as ((e: unknown) => void) | null };
     const sent: number[][] = [];
-    const deliver = (data: number[]) => input.onmidimessage?.({ data: new Uint8Array(data), timeStamp: performance.now() });
+    const deliver = (data: number[], at = performance.now()) => input.onmidimessage?.({ data: new Uint8Array(data), timeStamp: at });
     const output = {
       ...port('output'),
       send(data: number[], at?: number) {
         sent.push([...data]);
+        if (data[0] === 0x99) piano.onDrum?.(at ?? performance.now());
         if (echo) setTimeout(() => deliver(data), Math.max(0, (at ?? 0) - performance.now()) + 2);
       },
     };
@@ -34,7 +38,7 @@ async function attachPiano(page: Page, name: string, options: { echo?: boolean }
       else access.outputs.delete('output');
       access.onstatechange?.();
     };
-    const piano: FakePiano = { sent, plug, press: (midi) => { deliver([0x90, midi, 70]); deliver([0x90, midi, 0]); } };
+    const piano: FakePiano = { sent, plug, press: (midi, at) => { deliver([0x90, midi, 70], at); deliver([0x90, midi, 0], at); } };
     Object.assign(window, { __piano: piano });
   }, { portName: name, echo: options.echo ?? false });
 }
@@ -84,6 +88,8 @@ test('ft_1_89.AC1 ft_1_89.AC5 a new piano is offered on the main menu, set up on
   await expect.poll(() => step(page)).toBe('click');
   expect((await sent(page)).filter((d) => d[0] === 0x99)).toHaveLength(4);
   await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('tap');
+  await answer(page, 'Skip');
   await expect.poll(async () => (await sceneTexts(page, 'pianoSetup')).join(' ')).toContain('61 (C2 to C7)');
   await answer(page, 'Save');
   await waitForScene(page, 'profiles');
@@ -169,6 +175,80 @@ test('ft_1_89.AC3 an answer, and the arrow back, wait until the notes sent have 
   await page.keyboard.press('Escape');
   expect(await tries()).toContain('Try 2/3');
   await expect.poll(tries).toContain('Try 1/3');
+  expectNoErrors(errors);
+});
+
+test('ft_1_89.AC8 the tap test: a key starts it, taps along with the clicks give the delay, and it can be done again alone', async ({ page }) => {
+  test.slow();
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 36);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 96);
+  for (const say of ['No', 'Yes', 'Yes']) await answer(page, say);
+  await expect.poll(() => step(page)).toBe('tap');
+  // the player hears each drum and plays 60 ms after it; the stamp is the moment meant, whenever this page gets to it
+  await page.evaluate(() => {
+    const { __piano: piano } = window as unknown as { __piano: FakePiano };
+    piano.onDrum = (at) => setTimeout(() => piano.press(60, at + 60), Math.max(0, at + 60 - performance.now()));
+  });
+  // a key too soon after the question before starts nothing, so the first one here may have to be played again
+  const startTaps = () => expect.poll(async () => { if (!(await taps())) await play(page, 60); return taps(); }, { intervals: [600] }).toBe(true);
+  const taps = async () => (await texts()).includes('then play along');
+  const texts = async () => (await sceneTexts(page, 'pianoSetup')).join(' ');
+  await startTaps();
+  await expect.poll(() => step(page), { timeout: 40_000 }).toBe('review');
+  const found = Number(/(\d+) ms/.exec(await texts())![1]);
+  expect(Math.abs(found - 60)).toBeLessThan(15);
+  await answer(page, 'Save');
+  await waitForScene(page, 'profiles');
+  await openAdminPage(page);
+  await answer(page, 'Set up the piano', 'admin');
+  await waitForScene(page, 'pianoSetup');
+  // set up before: what was found is shown, and the tap test alone can be asked for
+  expect(await texts()).toContain(`${found} ms`);
+  await answer(page, 'Delay test');
+  await expect.poll(() => step(page)).toBe('tap');
+  await answer(page, 'Keep the old one');
+  expect(await texts()).toContain(`${found} ms`);
+  // measured again with the delay in use, all of it is found again, and not what is left of it
+  await answer(page, 'Delay test');
+  await startTaps();
+  await expect.poll(() => step(page), { timeout: 40_000 }).toBe('review');
+  expect(Math.abs(Number(/(\d+) ms/.exec(await texts())![1]) - 60)).toBeLessThan(15);
+  // a page that stood still while the clicks ran: refused, whatever the taps
+  await answer(page, 'Delay test');
+  await startTaps();
+  await page.evaluate(() => { const until = performance.now() + 2500; while (performance.now() < until); });
+  await expect.poll(texts).toContain('too uneven or too few');
+  // a key too many of that run does not start the next one, so the words stay to be read
+  await play(page, 60);
+  expect(await texts()).toContain('too uneven or too few');
+  expectNoErrors(errors);
+});
+
+test('ft_1_89.AC9 on a short piano the notes it lacks are marked and played on the same letter an octave away', async ({ page }) => {
+  await attachPiano(page, 'Mini Keys');
+  const errors = await openGame(page, '?');
+  // 25 keys from C5: the piece lies under them and is played an octave higher, said once on each line of the staff
+  await page.evaluate(async () => {
+    const { pianos } = window.__game.registry.get('context');
+    await pianos!.save(pianos!.attached()!.key, { low: 72, high: 96, light: { channel: 0, velocity: 1 }, sound: null, drums: false, delay: null });
+  });
+  await openPiece(page, 'Little Steps');
+  const practice = () => page.evaluate(() => {
+    const { playSession } = window.__game.scene.getScene('practice') as unknown as { playSession: { chart: { notes: { midi: number }[] }; staffView: { standInsShown: number }; controller: { getState(): { stepIndex: number } } } };
+    return { notes: playSession.chart.notes.map((n) => n.midi), marked: playSession.staffView.standInsShown, at: playSession.controller.getState().stepIndex };
+  });
+  const { notes, marked } = await practice();
+  expect(marked).toBeGreaterThan(0);
+  expect(marked).toBeLessThan(notes.length);
+  for (const [i, midi] of notes.slice(0, 3).entries()) {
+    await play(page, midi + 12);
+    await expect.poll(async () => (await practice()).at).toBe(i + 1);
+  }
   expectNoErrors(errors);
 });
 

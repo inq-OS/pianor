@@ -27,6 +27,9 @@ export class HeldKeys {
   private readonly keys = new Map<number, { pressMs: number; releaseMs: number | null; beatMs: number | null }>();
   private readonly notes = new Map<number, HeldKey>();
 
+  /** `keyOf`: the key a note is played on, another than its own on a short piano (ft_1_89 rule 7). */
+  constructor(private readonly keyOf: (midi: number) => number = (midi) => midi) {}
+
   /** A key event, before the judge hears it. */
   key({ midi, kind, velocity, timeMs }: Pick<NoteEvent, 'midi' | 'kind' | 'velocity' | 'timeMs'>): void {
     const open = this.keys.get(midi);
@@ -39,7 +42,7 @@ export class HeldKeys {
   judged(events: readonly JudgeEvent[]): void {
     for (const e of events) {
       if (e.type !== 'NoteJudged' || e.verdict !== 'correct') continue;
-      const key = this.keys.get(e.midi);
+      const key = this.keys.get(this.keyOf(e.midi)) ?? this.keys.get(e.midi);
       if (key) this.notes.set(e.noteIndex, key);
     }
   }

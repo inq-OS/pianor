@@ -1,8 +1,10 @@
 import { mulberry32 } from '../random.ts';
+import type { Motif } from './kiurMotifs.ts';
 
 /**
  * Kiur's song as notes in time (ft_1_66 rule 9), after the real tree pipit's: a phrase or two of the same quick note over and
- * over, a rattle, and the slow falling "seea seea seea" that ends it. Pure data from a seed: the sound (`io/audio/ambience/`)
+ * over, a rattle, and the slow falling "seea seea seea" that ends it. In some songs he begins with a few notes of a classical piece
+ * instead (`kiurMotifs.ts`), as a bird does that has heard them often. Pure data from a seed: the sound (`io/audio/ambience/`)
  * and his bill (`kiurMotion.ts`) both read it, so he opens it on every note that is heard.
  */
 export interface BirdNote {
@@ -59,8 +61,24 @@ function seea(rng: Rng, at: number, count: number): Phrase {
   return repeat(rng, at, count, 0.33, 0.24, [top * 0.94, top, Math.max(VOICE.low, top * 0.6)], 0.8, 1.07);
 }
 
-/** His song, never longer than `seconds`: quick phrases first, then the slow falling end. */
-export function kiurSong(seed: number, seconds: number): BirdNote[] {
+/** How many of his songs begin with a motif, when there is time for one. AX-3 provisional. */
+const QUOTES = 0.45;
+
+/** A motif as he whistles it: each note clear and level, scooped into from just below, the long ones held; no note runs into the next. */
+function whistled(motif: Motif, at: number): Phrase {
+  const notes = motif.notes.map((note): BirdNote => ({ at: at + note.at, lasts: Math.min(0.62, note.lasts * 0.86), hz: [note.hz * 0.965, note.hz, note.hz * 0.998], loud: 0.75 }));
+  return { notes, ends: at + motif.seconds };
+}
+
+/** His song, never longer than `seconds`: quick phrases first, or one of `motifs` that fits, then the slow falling end. */
+export function kiurSong(seed: number, seconds: number, motifs: readonly Motif[] = []): BirdNote[] {
+  // which motif, and whether any, is drawn apart, so the songs without one are the same with and without the list
+  const quote = mulberry32(seed ^ 0x5eed), quotes = quote() < QUOTES, fitting = motifs.filter((motif) => motif.seconds < seconds - 1.35);
+  if (quotes && fitting.length > 0) {
+    const { notes, ends } = whistled(fitting[Math.floor(quote() * fitting.length)]!, 0.15);
+    const count = Math.min(3, Math.floor((seconds - ends - 0.15) / 0.38));
+    return [...notes, ...seea(quote, ends + 0.12, count).notes].filter((note) => note.at + note.lasts < seconds);
+  }
   const rng = mulberry32(seed);
   const notes: BirdNote[] = [];
   const last = Math.min(6, Math.max(2, Math.round(seconds * 0.55 / 0.38)));
