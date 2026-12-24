@@ -3,7 +3,8 @@
  * playing and sound as on the backing's own screen, laid bar by bar over whatever is played of the piece, a section, a
  * repeat or a pick-up included. Pure.
  */
-import type { BandNote, BandScore, Job } from '../band/score.ts';
+import type { BandNote } from '../band/score.ts';
+import type { Job } from '../band/tune.ts';
 import type { Chart } from '../chart/schema.ts';
 import { PPQ, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { numeralOf, type BackingKey, type DegreeChord } from './degree.ts';
@@ -76,7 +77,7 @@ function throughout(track: BackingTrack, whole: BackingTrack): Pick<BackingTrack
 }
 
 /** The score of `jobs` under `played`, at `percent` of the song's tempo (the strings of a strum are crossed as fast at any). */
-export function bandScore(band: SongBand, played: PlayedOf, jobs: readonly Job[], percent = 100): BandScore {
+export function bandScore(band: SongBand, played: PlayedOf, jobs: readonly Job[], percent = 100): BandNote[] {
   const track = { ...band.track, bpm: (band.track.bpm * percent) / 100 };
   const tune = { key: track, notes: band.tune };
   const round = roundOf(track, tune);

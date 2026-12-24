@@ -18,9 +18,9 @@ export interface E2eArea {
 export const E2E_AREAS: E2eArea[] = [
   {
     name: 'practice',
-    specs: ['practice', 'practice-tools', 'laps-in-a-row', 'teacher-plays', 'homework', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'young-player', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble', 'power-user-autoplay', 'touch-practice', 'autotrainer', 'performance', 'mistakes', 'backing', 'keyboard-sound'],
+    specs: ['practice', 'practice-tools', 'laps-in-a-row', 'teacher-plays', 'homework', 'microphone', 'beat-lane', 'onscreen-keyboard', 'key-lights', 'young-player', 'tempo', 'play-loop', 'analyze', 'kiur-door', 'learn', 'learn-stats', 'staff-focus', 'settings-bubble', 'power-user-autoplay', 'touch-practice', 'autotrainer', 'performance', 'mistakes', 'backing', 'band-room', 'keyboard-sound'],
     sources: [
-      'src/game/PracticeScene.ts', 'src/game/BackingScene.ts', 'src/game/backing/', 'src/core/backing/', 'src/core/solo/', 'content/solo/', 'public/audio/saxophone/', 'src/game/band/', 'src/core/band/', 'content/backing/', 'src/io/audio/Band.ts', 'src/core/autotrain/', 'src/core/learn/performance.ts', 'src/core/learn/spots.ts', 'src/core/learn/grind.ts', 'src/core/learn/touchQuest.ts', 'src/game/GateChoiceScene.ts', 'src/game/ui/sharp/grindShapes.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
+      'src/game/PracticeScene.ts', 'src/game/BackingScene.ts', 'src/game/BandScene.ts', 'src/game/backing/', 'src/core/backing/', 'src/core/solo/', 'content/solo/', 'public/audio/saxophone/', 'src/game/band/', 'src/core/band/', 'content/backing/', 'src/io/audio/Band.ts', 'src/core/autotrain/', 'src/core/learn/performance.ts', 'src/core/learn/spots.ts', 'src/core/learn/grind.ts', 'src/core/learn/touchQuest.ts', 'src/game/GateChoiceScene.ts', 'src/game/ui/sharp/grindShapes.ts', 'src/game/KiurDoorScene.ts', 'src/game/AnalyzeScene.ts', 'src/core/analysis/', 'src/game/ResultsScene.ts', 'src/game/practice/',
       'src/game/ui/staff/', 'src/core/judge/', 'src/core/scoring/', 'src/core/transport/', 'src/core/layout/',
       'src/core/listen/', 'src/io/audio/mic/', 'src/io/audio/RoutedPiano.ts', 'src/io/audio/Metronome.ts', 'src/io/midi/KeyboardPiano.ts', 'src/core/young/', 'src/game/young/', 'src/game/ui/young/', 'src/game/ColourRowScene.ts', 'src/game/TeacherYoungScene.ts', 'src/game/teacher/youngForm.ts',
     ],
@@ -50,6 +50,14 @@ export const E2E_AREAS: E2eArea[] = [
     name: 'preview',
     specs: ['preview', 'analyse', 'audio-import'],
     sources: ['src/game/PreviewScene.ts', 'src/game/preview/', 'tools/piece/', 'tools/vite-pieces.ts', 'src/core/import/'],
+  },
+  {
+    // Games of music traditions played from one page over a scene (ft_1_86, ft_1_87).
+    name: 'games',
+    specs: ['boat-round', 'pass-the-ember'],
+    sources: [
+      'src/core/boatround/', 'src/core/ember/', 'src/core/lastword/', 'src/core/dialogue/', 'src/game/adventure/', 'src/game/ui/staff/', 'content/scenes/', 'content/conversations/',
+    ],
   },
   {
     name: 'dev',
