@@ -3,7 +3,7 @@ id: "core_05"
 title: "Piece properties"
 scope: "Hover card: styles, stars, derived features"
 effort: "simple"
-status: "slices built: derived features, the info card and the closed style list; menu filter, piece stats and class mapping open"
+status: "slices built: derived features, the info card and the closed style list; menu filter and class mapping open"
 completeness: 60
 ---
 
@@ -15,10 +15,10 @@ What a piece is, shown on an info card, the info tab of the piece's details scre
 
 1. **Styles:** `styles` in the meta file, from the closed list `content/pieces/styles.json` (`schemaVersion` 1, provisional): `folk`, `classical`, `jazz` (ft_1_58), `exercise` (drills and studies; alone it says that the piece holds no tune, ft_1_59 rule 5), `original` (tunes written for Pianor), named through string keys ("Folk song", "Classical", "Jazz", "Exercise", "Pianor tune"). A piece may have several. Old meta files and own pieces still load (d066). `piece:lint` rule `style` (`src/core/piece/lintRules.ts`) checks it. The editor writes no style. Free `tags` stay for technique and provenance (`c-position`, `generated`) and are not styles; the card shows "Style:" and not the tags.
 2. **Complexity:** `complexityOf` (`complexity.ts`) turns the piece's points (the meta file's confirmed half stars times two, else its score joined with outside grades, core_08 rule 26) into its grade, Beginner to Master, and the grade's five stars filled partly, four points a star ([d157](../decisions/game.md#d157)). An own piece has the points of its notes; a piece without a note, a whole song and the hand-written dev samples show none.
-3. **Features:** `pieceFeatures` (`src/core/properties/features.ts`) derives them from the chart. "Hands apart" means the lowest right-hand note is above the highest left-hand note; the fastest note is the shortest the student plays, named from its length (no plain name says "Fast special notes"); an odd meter is anything outside 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8. `pieceInfo` (`info.ts`) puts stars, tags and features together; the card is `src/game/menu/PieceInfoCard.ts`, opened from `MenuScene.ts`.
+3. **Features:** `pieceFeatures` (`src/core/properties/features.ts`) derives them from the chart. "Hands apart" means the lowest right-hand note is above the highest left-hand note; the fastest note is the shortest the student plays, named from its length (no plain name says "Fast special notes"); an odd meter is anything outside 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8, 12/8. `pieceInfo` (`info.ts`) puts stars, tags and features together; the card is `src/game/menu/PieceInfoCard.ts`, a tab of the piece's details screen beside its stats (core_04).
 4. Tags have names through string keys (`tag.<id>`, `tagLabel`).
 5. Tests: unit and property tests beside the code, `tests/content/pieceFeatures.test.ts` on the real pieces, `tests/e2e/pieceInfo.spec.ts`.
-6. Not built: the player's stats on the card (needs core_04), menu filter by style.
+6. Not built: menu filter by style.
 7. Not verified (a person): how the card reads for a young student ("How hard", "In this piece:", "Fastest: quarter notes"), whether pressing the stars is found, the card on a tablet with a finger (the button is 11 art pixels, 44 screen pixels at 4x), screenshot baselines (none).
 
 ## Acceptance criteria
