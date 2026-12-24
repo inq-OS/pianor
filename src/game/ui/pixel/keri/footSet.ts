@@ -1,3 +1,4 @@
+import { LIGHTHOUSE_FOOT_FINE } from '../../../../core/layout/lighthouseFoot.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { add, Build, mul, norm, rayOf, viewFrom, type Corner, type V3, type View } from '../paint/stage.ts';
@@ -11,7 +12,7 @@ import { add, Build, mul, norm, rayOf, viewFrom, type Corner, type V3, type View
  * told by its turn round the tower in radians and its height.
  */
 
-export const FOOT_W = 640, FOOT_H = 1424;
+export const FOOT_W = LIGHTHOUSE_FOOT_FINE.w, FOOT_H = LIGHTHOUSE_FOOT_FINE.h;
 export const DEG = Math.PI / 180;
 
 /** The viewer stands before the doors and looks up: the picture is more than three and a half screens tall and the game shows one at a time. */

@@ -39,6 +39,8 @@ export const strings = {
   'map.scene.docks': 'The jetty',
   'map.scene.docks-hut': 'The thatched hut',
   'map.scene.docks-hut-inside': 'Inside the hut',
+  'map.scene.lighthouse-foot': 'The lighthouse\'s doors',
+  'map.scene.lighthouse-back': 'Foot of the lighthouse',
   'map.scene.knoll.at': 'by the bonfire place',
   'map.scene.crossroads.at': 'at the crossroads',
   'map.scene.plaza.at': 'on the village plaza',
@@ -50,6 +52,14 @@ export const strings = {
   // the harbour's two views (ft_1_19): a press on the water dives under it, a press near the top rises again
   'scene.dive': 'Dive in',
   'scene.rise': 'Back up',
+  // the lighthouse's foot (ft_1_19): the view glides up the tower and back down, and the way leads round it
+  'scene.lookUp': 'Look up',
+  'scene.lookDown': 'Look back down',
+  'scene.lighthouse.round': 'Round the lighthouse',
+  'scene.lighthouse.doors': 'Iron doors',
+  'scene.lighthouse.doorsLook': 'Shut tight.',
+  'scene.lighthouse.anchor': 'Old anchor',
+  'scene.lighthouse.anchorLook': 'Too heavy to move.',
   'room.piano': 'Piano',
   // the old telephone on the room's round table (ft_1_34): its name in its bubble, while it rings, and Kiur's line when it is quiet
   'room.phone': 'Telephone',

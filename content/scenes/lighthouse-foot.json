@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "lighthouse-foot",
+  "picture": "lighthouse-foot",
+  "hotspots": [
+    {
+      "id": "doors",
+      "area": {
+        "x": 250,
+        "y": 38,
+        "w": 142,
+        "h": 216
+      },
+      "name": "scene.lighthouse.doors",
+      "look": "scene.lighthouse.doorsLook"
+    }
+  ],
+  "places": [],
+  "exits": [
+    {
+      "id": "round-left",
+      "area": {
+        "x": 0,
+        "y": 225,
+        "w": 76,
+        "h": 135
+      },
+      "to": "lighthouse-back",
+      "name": "scene.lighthouse.round",
+      "arrow": "left"
+    },
+    {
+      "id": "round-right",
+      "area": {
+        "x": 564,
+        "y": 225,
+        "w": 76,
+        "h": 135
+      },
+      "to": "lighthouse-back",
+      "name": "scene.lighthouse.round",
+      "arrow": "right"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
 import type { ActorDef, ActorState } from '../../core/scene/actor';
 import { actorFrame, actorStateOf, behindWay, placeActor } from '../../core/scene/actorRuntime';
-import type { SceneData, StandingPlace } from '../../core/scene/scene';
+import type { ExitWay, SceneData, StandingPlace } from '../../core/scene/scene';
 import type { CharacterId, Facing, ItemId, PieceId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
 import { t, type StringKey } from '../../core/text/strings';
@@ -60,6 +60,7 @@ import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { actorFace } from './actorFace';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
+import { glideAt } from '../../core/layout/glide';
 import { EXIT_ARROWS } from '../ui/pixel/exitArrowArt';
 import { WORDED_GAP, standPanel } from '../../core/layout/standPanel';
 import { panelBitmap } from '../ui/pixel/frames';
@@ -126,10 +127,12 @@ import { Random } from '../../core/random';
 import { phraseBook } from '../../core/exchange/phraseBook';
 import { cleanPlayDays } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
-import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture } from './sceneLife';
+import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
 
 /** How long the view takes to pan down into a place's second view, or up out of it (ft_1_19). */
 const PAN_MS = 900;
+/** How long it takes to look up a tall picture, or back down it (ft_1_19.AC15; AX-3 provisional): slow enough to feel how high it is. */
+const LOOK_UP_MS = 2600;
 
 const NAME_ABOVE = 9;
 /** Rows under the pictures of the wanderer's board for their words. */
@@ -260,8 +263,10 @@ export class AdventureScene extends PixelScene {
   private readonly warm = new Set<string>();
   private walkedAt = 0;
   private castAt = 0;
-  /** Down in the place's second view (`SceneLife.dive`); every visit starts on top. */
+  /** Away in the place's second view: under the water (`SceneLife.dive`), or up at the top of a tall picture (`SceneLife.tower`); every visit starts in the first. */
   private deep = false;
+  /** A tall picture and all that lives in it, which glides as one, and what lies still over it (ways, press areas). */
+  private tall: { picture: Phaser.GameObjects.Container; over: Phaser.GameObjects.GameObject[] } | null = null;
   /** The gulls and the school, kept while the scene is open so a redraw (a look, a resize) does not start them again. */
   private flocks: { gulls?: Flock; school?: Flock } = {};
   /** While the view pans between the two, presses do nothing. */
@@ -329,9 +334,10 @@ export class AdventureScene extends PixelScene {
     if (this.scripted?.skip()) return;
     if (this.panning) return;
     if (this.castOpen) return this.showCast(false);
-    // down in the second view, Back rises first
+    // from the second view Back goes to the first
     if (this.deep) {
-      this.pan(false);
+      if (this.life.tower) this.glide(false);
+      else this.pan(false);
       return;
     }
     startScene(this, this.visiting ? 'profile' : 'keriMap');
@@ -543,6 +549,8 @@ export class AdventureScene extends PixelScene {
   protected override clear(): void {
     // what is drawn anew has no pan under way
     this.panning = false;
+    this.tall = null;
+    this.exitArrows.clear();
     this.figures.clear();
     this.characterSpots.clear();
     this.figureStage = null;
@@ -574,7 +582,9 @@ export class AdventureScene extends PixelScene {
     const picture = this.loaded(this.life.pictures, this.look.phase);
     if (!picture) return;
     const { palette } = picture;
-    const origin = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL };
+    const { tower } = this.life;
+    // the whole picture's corner: a tall one starts far above the screen until one looks up
+    const origin = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL - (tower ? tower[this.deep ? 'top' : 'foot'] : 0) };
     const { wind } = this.look;
     const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, palette));
     const dive = this.life.dive;
@@ -591,6 +601,11 @@ export class AdventureScene extends PixelScene {
 
     // back to front: the picture with its sky bare, the day's clouds, what stands before the sky, then what moves over it;
     // all on one wind whose gusts cross the place (`windField.ts`)
+    const root = this.root;
+    if (tower) {
+      this.root = this.add.container(0, 0);
+      root.add(this.root);
+    }
     const seed = daySky(now, wind).seed;
     const width = picture.frames[0]!.width;
     const air = airOf(wind, this.life.way, seed);
@@ -606,6 +621,10 @@ export class AdventureScene extends PixelScene {
     this.cycle(laid(picture.fore), sway, undefined, gusting);
     const behind = this.layers(this.life.layers(picture, this.look, seed), laid, origin, palette, air);
     this.living(picture, origin, air, seed);
+    if (tower) {
+      this.standBefore(root, tower, at, strip);
+      return;
+    }
     // the strip under the picture, kept free for the verb buttons and the inventory, as under the room
     if (strip.h > 0) this.root.add(new PixelImage(this, strip.x, strip.y, stripArt(strip.w, strip.h)));
 
@@ -776,6 +795,61 @@ export class AdventureScene extends PixelScene {
     });
   }
 
+  /** What lies still over a tall picture, which keeps the layer it was drawn in to glide as one: at its foot the wall one presses, the things and the ways; at its top the way back down. */
+  private standBefore(root: Phaser.GameObjects.Container, tower: SceneTower, at: Rect, strip: Rect): void {
+    const picture = this.root, first = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL };
+    this.root = root;
+    this.coverBeyond(at);
+    if (strip.h > 0) this.root.add(new PixelImage(this, strip.x, strip.y, stripArt(strip.w, strip.h)));
+    const under = root.list.length;
+    if (this.deep) this.way('look-down', at, 'down', t('scene.lookDown'), () => this.glide(false));
+    else {
+      const placed = (box: Rect): Rect => ({ ...box, x: at.x + box.x, y: at.y + box.y });
+      if (!this.visiting) this.way('look-up', placed(tower.wall), 'up', t('scene.lookUp'), () => this.glide(true), placed(tower.arrow));
+      this.spots(first);
+    }
+    this.lookLine(first, at);
+    this.tall = { picture, over: root.list.slice(under) };
+  }
+
+  /** Lays the desk again over the rows above and under the picture's box, where a tall picture runs on (a window that is not 16:9). */
+  private coverBeyond(at: Rect): void {
+    const width = this.px.width * ART_DETAIL, under = at.y + at.h;
+    if (at.y > 0) this.sky().setCrop(0, 0, width, at.y * ART_DETAIL);
+    if (under < this.mainRows) this.sky().setCrop(0, under * ART_DETAIL, width, (this.mainRows - under) * ART_DETAIL);
+  }
+
+  /**
+   * Glides the view up a tall picture (`up`) or back down it (ft_1_19.AC15): the picture with its clouds, gulls and flowers
+   * moves as one, alive the whole way, and what lies over it is away until the view stands still. With reduced motion it is there at once.
+   */
+  private glide(up: boolean): void {
+    const { tower } = this.life, { tall } = this;
+    if (!tower || !tall || this.panning || this.deep === up || this.overScene.length > 0) return;
+    const arrive = (): void => {
+      this.deep = up;
+      this.redraw();
+    };
+    // what was being said of a thing down here ends as the view leaves it
+    this.lookTimer?.remove();
+    this.lookTimer = this.looking = null;
+    if (!motionAllowed()) return arrive();
+    const far = tower.foot - tower.top;
+    this.panning = true;
+    for (const over of tall.over) (over as Phaser.GameObjects.GameObject & { setVisible?(shown: boolean): unknown }).setVisible?.(false);
+    let start: number | null = null, landed = false;
+    this.animators.push((time) => {
+      if (landed) return;
+      start ??= time;
+      const come = glideAt(time - start, LOOK_UP_MS, far);
+      tall.picture.setY((up ? come : -come) / ART_DETAIL);
+      if (come < far) return;
+      landed = true;
+      // drawn again after this frame's animators, not in the middle of them
+      this.time.delayedCall(0, arrive);
+    });
+  }
+
   /**
    * The scene's hotspots and exits (ft_1_24.AC1, AC4), each a press area over the picture (fine pixels in the scene file).
    * A hotspot's look line is said by the student over it, in the student's colour, for its reading time or until the next
@@ -790,23 +864,23 @@ export class AdventureScene extends PixelScene {
       const box = boxOf(spot.area);
       pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
     }
-    this.exitArrows.clear();
-    for (const exit of this.ways()) {
-      const box = boxOf(exit.area), art = EXIT_ARROWS[exit.arrow];
-      const at = exitArrowAt(box, exit.arrow, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN);
-      const arrow = new PixelImage(this, Math.round(at.x), Math.round(at.y), art).setName(`exitArrow-${exit.id}`).setVisible(this.arrowsAlways());
-      this.root.add(arrow);
-      this.exitArrows.set(exit.id, arrow);
-      this.button({
-        ...rectCentre(box), label: lineText(exit.name), picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))),
-        onClick: () => this.leaveBy(exit.id),
-        onHover: (over) => {
-          if (over) this.overWays.add(exit.id);
-          else this.overWays.delete(exit.id);
-          this.showArrows();
-        },
-      });
-    }
+    for (const exit of this.ways()) this.way(exit.id, boxOf(exit.area), exit.arrow, lineText(exit.name), () => this.leaveBy(exit.id));
+  }
+
+  /** A way on from here: a clear press area with its arrow and its name, by exit id or `look-up` and `look-down`. */
+  private way(id: string, box: Rect, to: ExitWay, label: string, onClick: () => void, arrowIn: Rect = box): void {
+    const art = EXIT_ARROWS[to], at = exitArrowAt(arrowIn, to, { w: art.width, h: art.height }, EXIT_ARROW_MARGIN);
+    const arrow = new PixelImage(this, Math.round(at.x), Math.round(at.y), art).setName(`exitArrow-${id}`).setVisible(this.arrowsAlways());
+    this.root.add(arrow);
+    this.exitArrows.set(id, arrow);
+    this.button({
+      ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick,
+      onHover: (over) => {
+        if (over) this.overWays.add(id);
+        else this.overWays.delete(id);
+        this.showArrows();
+      },
+    });
   }
 
   /** Each way's arrow shows while the pointer or the focus is on it, or all of them while `arrowsAlways`. */

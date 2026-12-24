@@ -23,14 +23,14 @@ export function litPane(across: number, y: number): number {
   return R.ember[far < 0.34 ? 4 : far < 0.72 ? 3 : 2]!;
 }
 
-/** The stars, before the clouds are laid: only in the dark part of the sky. */
+/** The stars: only in the dark part of the sky. */
 export function stars(out: Uint8Array, skyRows: number): void {
   starField({ x0: 0, x1: FOOT_W, top: 0, bottom: Math.round(skyRows * STAR_SKY), seed: 33 }, R.star, (x, y, c) => { out[y * FOOT_W + x] = c; });
 }
 
 /** A colour some places lighter along its own run, or the colour itself when it has none. */
 function lifted(colour: number, by: number): number {
-  for (const run of [F.sky, F.zenith, F.cloud]) {
+  for (const run of [F.sky, F.zenith]) {
     const k = run.indexOf(colour);
     if (k >= 0) return run === F.zenith ? F.sky[Math.min(F.sky.length - 1, by)]! : run[Math.min(run.length - 1, k + by)]!;
   }

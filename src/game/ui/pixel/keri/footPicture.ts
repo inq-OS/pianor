@@ -1,5 +1,7 @@
 import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
+import { LIGHTHOUSE_GULLS } from '../../../../core/layout/lighthouseFoot.ts';
 import { blit, type Bitmap } from '../bitmap.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
@@ -9,7 +11,7 @@ import { anchorTone, layBack, roundAnchor } from './footBack.ts';
 import { doorTone, dressedTone } from './footDoors.ts';
 import { brushed, F, of, R, SHARED } from './footInks.ts';
 import { burns, LAMP, lampLight, litPane, stars } from './footLamp.ts';
-import { grasses, nearPlants, overgrown } from './footPlants.ts';
+import { dogRose, grasses, overgrown, yellowFlowers, type Swaying } from './footPlants.ts';
 import { buildFoot, DOOR, DOORWAY, FOOT_H, FOOT_W, footView, jambWide, LINTEL, MADE, reach, saltOf, type Side, SMALL, SUN } from './footSet.ts';
 import { layTower, paneHeight, paneTone, towerTone } from './footTower.ts';
 import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
@@ -21,9 +23,6 @@ import { rimTone, sheetTurn, underTone, wallTone } from './footWall.ts';
 
 export const footPalette = (phase: SkyPhase): readonly number[] => SHARED.at(phase);
 export const footRuns = (): typeof F => F;
-
-/** The row at the viewer's eye height, where the sea would lie if the wall did not hide it. */
-export const FOOT_HORIZON = 1129;
 
 /** The clouds behind the tower, each its own (art-direction rule 13), their heads to the left: the wind's way. */
 const CLOUDS: Readonly<Record<Side, readonly { at: readonly [number, number]; spec: CurlSpec }[]>> = { doors: [
@@ -156,12 +155,14 @@ function outline(stage: Stage, out: Uint8Array): void {
 }
 
 export interface FootPicture {
-  bitmap: Bitmap;
-  clouds: { x: number; y: number; bitmap: Bitmap }[];
   palette: readonly number[];
-  stage: Stage;
-  /** 1 where the plants before the viewer stand: they hide who walks behind them. As the finished picture stands. */
-  near: Bitmap;
+  /** The picture with its sky bare and nothing on it that moves. */
+  frames: Bitmap[];
+  clouds: { x: number; y: number; bitmap: Bitmap }[];
+  /** What stands before the sky, as far down as the clouds and the gulls come. */
+  fore: Overlay;
+  gull: number;
+  flowers: Swaying;
 }
 
 /** Turns a picture over, left to right. */
@@ -171,7 +172,9 @@ function turnedOver(from: Bitmap): Bitmap {
   return { ...from, pixels };
 }
 
-/** The picture of one side of the foot. The back's `stage` is as it was painted, before the picture was turned over. */
+const overlayOver = ({ x, y, frames }: Overlay): Overlay => ({ x: FOOT_W - x - frames[0]!.width, y, frames: frames.map(turnedOver) });
+
+/** The picture of one side of the foot. The back is painted as the doors' side is and turned over at the end. */
 export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
   const view = footView(), stage = new Stage(FOOT_W, FOOT_H, view), out = new Uint8Array(FOOT_W * FOOT_H), bitmap: Bitmap = { width: FOOT_W, height: FOOT_H, pixels: out }, over = side === 'back';
   const set = buildFoot(side);
@@ -180,22 +183,32 @@ export function paintFoot(phase: SkyPhase, side: Side = 'doors'): FootPicture {
   stage.lay(set.tris);
   sky(out, phase);
   if (phase === 'night') stars(out, 860);
-  const clouds = cloudsOf(side);
-  // the clouds are told as they stand in the finished picture: the wind blows one way
-  for (const c of clouds) if (over) blit(bitmap, turnedOver(c.bitmap), FOOT_W - c.x - c.bitmap.width, c.y); else blit(bitmap, c.bitmap, c.x, c.y);
+  const bare = new Uint8Array(FOOT_W * FOOT_H);
   for (let y = 0; y < FOOT_H; y++) for (let x = 0; x < FOOT_W; x++) {
     const i = y * FOOT_W + x;
     const d = rayOf(view, x, y), t = d[1] < 0 ? -view.eye[1] / d[1] : Infinity;
     if (t < stage.far[i]! - 0.01 && t < 1e3) { stage.made[i] = MADE.none; stage.part[i] = 999; stage.far[i] = t; out[i] = groundTone(add(view.eye, mul(d, t)), x, y, side); }
     else if (stage.made[i]) out[i] = toneAt(stage, i, x, side, burns(phase));
+    else bare[i] = 1;
   }
   if (burns(phase)) lampLight(out, stage, phase);
   outline(stage, out);
   grasses(out, stage, view, phase, side, WAY.from, (turn) => (side === 'doors' && castOn(turn, 0.1)) || Math.cos(turn) * SUN[0] + Math.sin(turn) * SUN[2] < 0.1);
   if (over) overgrown(out, stage, view, phase);
-  const bare = out.slice();
-  nearPlants(out, stage, phase, side);
-  const near: Bitmap = { ...bitmap, pixels: out.map((c, i) => (c === bare[i] ? 0 : 1)) };
+  dogRose(out, stage, phase, side);
   grain(out, FOOT_W, [F.crag, F.dusky, F.grass, F.bush, F.slate, F.moor], { seed: 41, strength: 0.18 });
-  return { bitmap: over ? turnedOver(bitmap) : bitmap, clouds, palette: footPalette(phase), stage, near: over ? turnedOver(near) : near };
+  const clouds = cloudsOf(side), reach = FOOT_W * Math.max(LIGHTHOUSE_GULLS.y + LIGHTHOUSE_GULLS.h, ...clouds.map((c) => c.y + c.bitmap.height));
+  const fore = cropTogether([{ ...bitmap, pixels: out.map((c, i) => (i < reach && !bare[i] ? c : 0)) }]), flowers = yellowFlowers(stage, phase, side);
+  return {
+    palette: footPalette(phase), frames: [over ? turnedOver(bitmap) : bitmap], clouds, fore: over ? overlayOver(fore) : fore, gull: F.cloud[0]!,
+    flowers: over ? { bunches: flowers.bunches.map(overlayOver), leaves: overlayOver(flowers.leaves) } : flowers,
+  };
+}
+
+/** The picture as it stands with nothing moving, its clouds where they are painted. */
+export function footStill({ frames, clouds, fore, flowers }: FootPicture): Bitmap {
+  const out: Bitmap = { ...frames[0]!, pixels: frames[0]!.pixels.slice() };
+  for (const c of clouds) blit(out, c.bitmap, c.x, c.y);
+  for (const o of [fore, ...flowers.bunches, flowers.leaves]) blit(out, o.frames[0]!, o.x, o.y);
+  return out;
 }

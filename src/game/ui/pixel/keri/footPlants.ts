@@ -2,6 +2,7 @@ import type { SkyPhase } from '../../../../core/sky/skyPhase.ts';
 import { clamp01 } from '../paint/ease.ts';
 import { hash2, noise2 } from '../paint/noise.ts';
 import { seen, type Stage, type V3, type View } from '../paint/stage.ts';
+import { cropTogether, type Overlay } from '../pack.ts';
 import { F, of, R, SHARED } from './footInks.ts';
 import { grownOver } from './footBack.ts';
 import { DOOR, FOOT_H, FOOT_W, MADE, reach, saltOf, type Side } from './footSet.ts';
@@ -105,8 +106,8 @@ function cane(b: KitBrush, x: number, y: number, long: number, way: number, seed
   }
 }
 
-/** What stands right before the viewer, cut by the picture's lower corners: the plants push the tower back. */
-export function nearPlants(out: Uint8Array, stage: Stage, phase: SkyPhase, side: Side): void {
+/** The dog rose that stands right before the viewer, cut by the picture's lower left corner: with the yellow flowers in the other corner it pushes the tower back. */
+export function dogRose(out: Uint8Array, stage: Stage, phase: SkyPhase, side: Side): void {
   const b = brush(out, stage, phase, null, false), doors = side === 'doors', seed = doors ? 0 : 7;
   const wide = doors ? 176 : 146, high = doors ? 128 : 104, foot = FOOT_H + 14, petals = new Set<number>([...b.run.rose!, R.bloom[1]!]);
   for (let k = 0; k < 9; k++) cane(b, 6 + (wide * 0.62 * (k + hash2(k, 1, 765 + seed))) / 9, foot - high * (0.95 - 0.5 * clamp01((k - 3) / 6)), 26 + 20 * hash2(k, 2, 765 + seed), hash2(k, 3, 765 + seed) > 0.3 ? 0.7 : -0.5, k + seed);
@@ -120,15 +121,30 @@ export function nearPlants(out: Uint8Array, stage: Stage, phase: SkyPhase, side:
   }
   // grass at the thicket's foot, where it comes down to the way
   for (let k = 0; k < 16; k++) tuft(b, 92 + Math.round(66 * hash2(k, 1, 771 + seed)), FOOT_H + 5 - Math.round(9 * hash2(k, 2, 771 + seed)), 9 + 18 * hash2(k, 3, 771 + seed) ** 2, k % 5 === 0, 500 + k + seed, k % 3 ? 1 : 2);
-  // the yellow flowers, higher toward the picture's edge, in grass of their own
-  const plumes = Array.from({ length: doors ? 17 : 21 }, (_, k) => ({ x: 640 - (doors ? 78 : 96) * hash2(k, 1, 781 + seed) ** 1.25, k })).map(({ x, k }) => ({ x, k, high: 34 + 66 * clamp01((x - 548) / 92) * (0.55 + 0.6 * hash2(k, 2, 781 + seed)) })).sort((p, q) => q.high - p.high);
-  for (const [i, p] of plumes.entries()) {
-    plume(b, p.x, FOOT_H + 4, p.high, 26 * (hash2(p.k, 3, 781 + seed) - 0.6), p.k + 30 * seed);
-    if (i % 2) tuft(b, Math.round(p.x - 4), FOOT_H + 3, 14 + 20 * hash2(p.k, 4, 781 + seed), i % 6 === 3, 600 + p.k + seed, i % 4 === 1 ? 2 : 1);
-  }
-  // their foot is closed by broad dark leaves that run below the picture
-  for (let k = 0; k < 70; k++) {
-    const h = (n: number): number => hash2(k, n, 795 + seed), x = 640 - (doors ? 84 : 102) * h(1), long = 12 + 15 * h(2), up = FOOT_H + 6 - 16 * h(3) * clamp01((x - 540) / 50), lean = 1.5 * (h(4) - 0.5);
-    for (let s = 0; s <= long; s += 0.5) { const t = s / long, half = 2.6 * Math.sin(Math.PI * t ** 0.8); for (let q = -half; q <= half; q += 0.5) b.put(x + lean * s + q, up - s + 0.3 * t * long * Math.abs(lean), of(F.bush, clamp01(0.06 + 0.2 * h(5) + (q > 0.4 ? 0.16 : 0) + 0.12 * t))); }
-  }
 }
+
+/** The yellow flowers in the lower right corner as the wind takes them: bunches that sway each by itself, back to front, and the broad dark leaves that close their foot. */
+export interface Swaying { bunches: Overlay[]; leaves: Overlay }
+
+/** The yellow flowers, higher toward the picture's edge, in grass of their own; they stand before everything else. */
+export function yellowFlowers(stage: Stage, phase: SkyPhase, side: Side): Swaying {
+  const doors = side === 'doors', seed = doors ? 0 : 7, layer = (paint: (b: KitBrush) => void): Overlay => { const pixels = new Uint8Array(FOOT_W * FOOT_H); paint(brush(pixels, stage, phase, null, false)); return cropTogether([{ width: FOOT_W, height: FOOT_H, pixels }]); };
+  const plumes = Array.from({ length: doors ? 17 : 21 }, (_, k) => ({ x: 640 - (doors ? 78 : 96) * hash2(k, 1, 781 + seed) ** 1.25, k })).map(({ x, k }) => ({ x, k, high: 34 + 66 * clamp01((x - 548) / 92) * (0.55 + 0.6 * hash2(k, 2, 781 + seed)) })).sort((p, q) => q.high - p.high);
+  const each = Math.ceil(plumes.length / BUNCHES);
+  const bunches = Array.from({ length: BUNCHES }, (_, n) => layer((b) => {
+    for (let i = n * each; i < Math.min(plumes.length, (n + 1) * each); i++) {
+      const p = plumes[i]!;
+      plume(b, p.x, FOOT_H + 4, p.high, 26 * (hash2(p.k, 3, 781 + seed) - 0.6), p.k + 30 * seed);
+      if (i % 2) tuft(b, Math.round(p.x - 4), FOOT_H + 3, 14 + 20 * hash2(p.k, 4, 781 + seed), i % 6 === 3, 600 + p.k + seed, i % 4 === 1 ? 2 : 1);
+    }
+  }));
+  const leaves = layer((b) => {
+    for (let k = 0; k < 70; k++) {
+      const h = (n: number): number => hash2(k, n, 795 + seed), x = 640 - (doors ? 84 : 102) * h(1), long = 12 + 15 * h(2), up = FOOT_H + 6 - 16 * h(3) * clamp01((x - 540) / 50), lean = 1.5 * (h(4) - 0.5);
+      for (let s = 0; s <= long; s += 0.5) { const t = s / long, half = 2.6 * Math.sin(Math.PI * t ** 0.8); for (let q = -half; q <= half; q += 0.5) b.put(x + lean * s + q, up - s + 0.3 * t * long * Math.abs(lean), of(F.bush, clamp01(0.06 + 0.2 * h(5) + (q > 0.4 ? 0.16 : 0) + 0.12 * t))); }
+    }
+  });
+  return { bunches, leaves };
+}
+/** How many bunches the yellow flowers sway in. */
+const BUNCHES = 5;
