@@ -1,5 +1,6 @@
 // Covers ft_1_61.AC15 (the songs of the colour row: content, phrases, playback).
 import { describe, expect, it } from 'vitest';
+import type { Letter } from './colours';
 import songsJson from '../../../content/young/songs.json';
 import { ROW_LAYOUT } from '../layout/colourRow';
 import { compilePiece } from '../piece/compile';
@@ -65,6 +66,12 @@ describe('the songs of the colour row (ft_1_61)', () => {
       expect(Math.min(...chords.map((n) => n.midi)), song.id).toBeGreaterThan(Math.max(...midis(left)));
     }
     expect(songForHand(songs[0]!, 'right')).toEqual(songs[0]);
+  });
+
+  it('ft_1_61.AC23 one far note moves the whole tune an octave more, rather than stick out by itself', () => {
+    const dot = (letter: Letter, midi: number) => ({ letter, midi, beats: 1 });
+    const tune = { id: 'x@0', piece: 'x', bar: 0, colours: 3, dots: [dot('B', 71), dot('A', 69), dot('G', 67), dot('G', 79)] };
+    expect(mixTuneForHand(tune, 'left').dots.map((d) => d.midi)).toEqual([47, 45, 43, 55]);
   });
 
   it('ft_1_61.AC23 every tune of the mix comes under the left hand, whole octaves down', () => {
