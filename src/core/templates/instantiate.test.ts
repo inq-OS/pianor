@@ -8,7 +8,6 @@ import beatJson from '../../../content/templates/beat-figures.json';
 import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
-import styleFiguresJson from '../../../content/templates/style-figures.json';
 import { levelsFileSchema, sliceChart, type Chart } from '../chart';
 import { NOTE_TICKS } from '../chart/time';
 import type { Ladder } from '../concepts';
@@ -17,7 +16,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { cellWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell, type StyleFigure } from './index';
+import { cellWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type PoolContext, type RhythmCell } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -616,98 +615,8 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
   }, 240_000);
 });
 
-describe('style figures (ft_1_58)', () => {
-  const styled: PoolContext = { ...context, repo: { ...repo, styleFigures: t<StyleFigure>(styleFiguresJson) } };
-  const company = { 'reading-c4': 9, 'reading-c3': 5, 'reading-g4': 3, 'reading-c5': 1, intervals: 6 };
-  const KEY_ALTERS: Record<number, Record<string, number>> = {};
-  const keyAlter = (fifths: number, step: string) => {
-    const sharps = 'FCGDAEB';
-    const flats = 'BEADGCF';
-    KEY_ALTERS[fifths] ??= {};
-    return (KEY_ALTERS[fifths][step] ??= fifths > 0 && sharps.slice(0, fifths).includes(step) ? 1 : fifths < 0 && flats.slice(0, -fifths).includes(step) ? -1 : 0);
-  };
-  const outside = (made: { chart: { notes: readonly { spelling: { step: string; alter: number } }[]; keyMap: readonly { fifths: number }[] } }) =>
-    made.chart.notes.filter((n) => n.spelling.alter !== keyAlter(made.chart.keyMap[0]!.fifths, n.spelling.step));
-
-  it('ft_1_58.AC1 a style figure leaves the key by a half step, spelled by its letter with one sharp, flat or natural the company reads, and the pair passes every check', () => {
-    expect(templateProblems(parseTemplates(styleFiguresJson))).toEqual([]);
-    for (const style of ['manouche', 'cool'] as const) {
-      const { pairs } = poolFor({ ladder: 'values', level: 8, levels: company, count: 12, seed: `ac1-${style}`, style }, styled);
-      expect(pairs.length, style).toBe(12);
-      for (const made of pairs) {
-        expect(made.derivation.style).toBe(style);
-        expect(made.profile.demand['reading-c4'] ?? 0, made.abc).toBeLessThanOrEqual(company['reading-c4']);
-        expect(made.profile.beyond).toEqual([]);
-        for (const n of made.chart.notes) expect(Math.abs(n.spelling.alter), made.abc).toBeLessThanOrEqual(1);
-      }
-      // the figures leave the key in some pairs, and only by a half step from a note of the key
-      expect(pairs.filter((p) => outside(p).length > 0).length, style).toBeGreaterThan(0);
-    }
-  }, 90_000);
-
-  it('ft_1_58.AC1 the minor-sixth arpeggio plays the raised sixth of a minor key', () => {
-    const arpeggio = t<StyleFigure>(styleFiguresJson).filter((f) => f.id === 'sty-u2-u4-u5-a0-0-3-7-9');
-    const only: PoolContext = { ...context, repo: { ...repo, styleFigures: arpeggio } };
-    const { pairs } = poolFor({ ladder: 'values', level: 8, levels: company, count: 6, seed: 'm6', style: 'manouche' }, only);
-    expect(pairs.length).toBeGreaterThan(0);
-    for (const made of pairs) {
-      expect(made.derivation.key, made.abc).toMatch(/minor/u);
-      expect(made.derivation.bars.some((b) => b.figures.includes(arpeggio[0]!.id))).toBe(true);
-    }
-    // in A minor the arpeggio from the home note is A C E F#
-    const inA = pairs.filter((p) => p.derivation.key === 'A minor' && p.derivation.bars.some((b) => b.figures.includes(arpeggio[0]!.id)));
-    for (const made of inA) expect(made.abc.includes('^F') || made.chart.notes.every((n) => n.spelling.step !== 'F' || n.spelling.alter === 0)).toBe(true);
-  }, 90_000);
-
-  it('ft_1_58.AC2 manouche plays a minor key as harmonic minor where its raised seventh is read: the seventh is raised wherever it sounds, and the answer ends on the minor home note', () => {
-    const { pairs } = poolFor({ ladder: 'values', level: 8, levels: company, count: 16, seed: 'ac2', style: 'manouche' }, styled);
-    const harmonic = pairs.filter((p) => p.derivation.key.includes('harmonic'));
-    expect(harmonic.length).toBeGreaterThan(0);
-    const LETTERS = 'CDEFGAB';
-    const SHARPS = 'FCGDAEB';
-    const FLATS = 'BEADGCF';
-    for (const made of harmonic) {
-      const fifths = made.chart.keyMap[0]!.fifths;
-      const sig = (step: string) => (fifths > 0 && SHARPS.slice(0, fifths).includes(step) ? 1 : fifths < 0 && FLATS.slice(0, -fifths).includes(step) ? -1 : 0);
-      // the minor's home note is a sixth above the major's; its seventh is the letter below the home note
-      const home = (((fifths * 4) % 7) + 7 + 5) % 7;
-      const seventh = LETTERS[(home + 6) % 7]!;
-      const sevenths = made.chart.notes.filter((n) => n.spelling.step === seventh);
-      for (const n of sevenths) expect(n.spelling.alter, made.abc).toBe(sig(seventh) + 1);
-      // the hands may take turns: the tune's last note is the highest of those that sound last
-      const last = [...made.chart.notes].sort((a, b) => a.tick - b.tick || a.midi - b.midi).at(-1)!;
-      expect(last.spelling.step, made.abc).toBe(LETTERS[home]);
-    }
-  }, 90_000);
-
-  it('ft_1_58.AC3 a request naming a style plays a figure of it in every pair; one without a style plays none, though the repository holds them', () => {
-    // drawn unheld (rule 27): the style is what is tested, and the held draw triples the time
-    const unheld: PoolContext = { ...styled, selfBand: false };
-    const withStyle = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3', style: 'cool' }, unheld).pairs;
-    expect(withStyle.length).toBe(10);
-    for (const made of withStyle) expect(made.derivation.bars.some((b) => b.figures.some((f) => f.startsWith('sty-'))), made.abc).toBe(true);
-    const without = poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, unheld).pairs;
-    expect(without.length).toBe(10);
-    for (const made of without) expect(made.derivation.bars.every((b) => b.figures.every((f) => !f.startsWith('sty-')))).toBe(true);
-    expect(without.map((p) => p.abc)).toEqual(poolFor({ ladder: 'values', level: 8, levels: company, count: 10, seed: 'ac3' }, { ...context, selfBand: false }).pairs.map((p) => p.abc));
-  }, 90_000);
-
-  it('ft_1_58.AC7 the cool style\'s pairs keep their tune within an eleventh, ten letter steps', () => {
-    for (const seed of ['ac7a', 'ac7b', 'ac7c']) {
-      // the style's span is checked, not the load: drawn unheld, a third of the work
-      const pairs = poolFor({ ladder: 'values', level: 8, levels: { 'reading-c4': 10, 'reading-c3': 7, 'reading-g4': 3, 'reading-c5': 1, 'reading-across': 1, intervals: 8 }, count: 10, seed, style: 'cool' }, { ...styled, selfBand: false }).pairs;
-      expect(pairs.length).toBe(10);
-      for (const made of pairs) {
-        const tune = made.chart.notes.filter((n) => n.track === made.chart.notes[0]!.track);
-        const steps = tune.map((n) => n.spelling.octave * 7 + 'CDEFGAB'.indexOf(n.spelling.step));
-        expect(Math.max(...steps) - Math.min(...steps), made.abc).toBeLessThanOrEqual(10);
-      }
-    }
-  }, 90_000);
-
-  it('core_22.AC25 the student\'s hands level is taken from the company\'s up: a low or missing one never takes the second hand away', () => {
-    expect(companyOf({ values: 2 })).toEqual({ values: 2, hands: 5 });
-    expect(companyOf({ values: 2, hands: 1 })).toEqual({ values: 2, hands: 5 });
-    expect(companyOf({ hands: 8 })).toEqual({ hands: 8 });
-  });
+it('core_22.AC25 the student\'s hands level is taken from the company\'s up: a low or missing one never takes the second hand away', () => {
+  expect(companyOf({ values: 2 })).toEqual({ values: 2, hands: 5 });
+  expect(companyOf({ values: 2, hands: 1 })).toEqual({ values: 2, hands: 5 });
+  expect(companyOf({ hands: 8 })).toEqual({ hands: 8 });
 });
