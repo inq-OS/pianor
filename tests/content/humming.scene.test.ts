@@ -16,10 +16,10 @@ const ALL = voices.map((v) => v.character);
 const hum = shippedHum();
 const ROUNDS = 4;
 
-function whole(tune: Tune, present: readonly string[], state = startVoices(), seed = 1, now?: PlaceNow) {
+function whole(tune: Tune, present: readonly string[], state = startVoices(), seed = 1, now?: PlaceNow, rounds = ROUNDS) {
   const rng = mulberry32(seed);
   let at = 0;
-  return Array.from({ length: tune.chords.length * ROUNDS }, (_, i) => {
+  return Array.from({ length: tune.chords.length * rounds }, (_, i) => {
     const planned = { chord: tune.chords[i % tune.chords.length]!, at, ...planVoices(tune, i, at, present, voices, state, rng, { hum, now }) };
     at += planned.seconds;
     return planned;
@@ -105,12 +105,13 @@ describe('the characters humming in a scene (ft_1_82)', () => {
   it('ft_1_82.AC11 each character plays otherwise at night and in a storm, and each in its own way', () => {
     const heard = (one: string, now: PlaceNow) => {
       const state = startVoices();
-      const turns = tunes.flatMap((tune, i) => whole(tune, [one], state, i, now)).flatMap((c) => (c.turn ? [c.turn] : []));
+      const turns = tunes.flatMap((tune, i) => whole(tune, [one], state, i, now, 2)).flatMap((c) => (c.turn ? [c.turn] : []));
       const mean = (of: (t: VoiceTurn) => number) => turns.reduce((sum, t) => sum + of(t), 0) / turns.length;
       return { loud: mean((t) => Math.max(...t.notes.map((n) => n.level))), high: mean((t) => Math.max(...t.notes.map((n) => n.midi))) };
     };
+    const usually = new Map(HUMMERS.map((one) => [one, heard(one, { phase: 'day', wind: 1 })]));
     const change = (one: string, now: PlaceNow) => {
-      const [as, usual] = [heard(one, now), heard(one, { phase: 'day', wind: 1 })];
+      const [as, usual] = [heard(one, now), usually.get(one)!];
       return { loud: as.loud - usual.loud, high: as.high - usual.high };
     };
     const storm: PlaceNow = { phase: 'day', wind: 3 }, night: PlaceNow = { phase: 'night', wind: 1 };

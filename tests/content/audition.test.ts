@@ -31,10 +31,10 @@ describe('hearing a character by the dials being turned (ft_1_82)', () => {
 
   it('ft_1_82.AC13 most steps of a dial change what is heard, and a step that does not is known', () => {
     const hum = shippedHum();
-    const steps = hummers.flatMap((voice) => DIALS.flatMap((dial) => Array.from({ length: 10 }, (_, i) => {
-      const at = (tenths: number) => ({ ...shippedDials(voice.character)!, [dial]: tenths / 10 });
-      return soundsAlike(tune, voice, at(i), at(i + 1), hum);
-    })));
+    const steps = hummers.flatMap((voice) => DIALS.flatMap((dial) => {
+      const heard = Array.from({ length: 11 }, (_, tenths) => JSON.stringify(planAudition(tune, voice, { ...shippedDials(voice.character)!, [dial]: tenths / 10 }, hum).turns));
+      return heard.slice(1).map((now, i) => now === heard[i]);
+    }));
     expect(steps.filter((alike) => !alike).length / steps.length).toBeGreaterThan(0.6);
     const own = shippedDials(hummers[0]!.character)!;
     expect(soundsAlike(tune, hummers[0]!, own, { ...own }, hum)).toBe(true);
