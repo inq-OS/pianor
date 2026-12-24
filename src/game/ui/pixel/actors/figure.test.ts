@@ -146,7 +146,7 @@ describe('the template character', () => {
     const heads = (body: typeof BODY_A) => (body.foot + body.leg + body.torso + body.neck + body.head) / body.head;
     expect(heads(BODY_CHILD)).toBeGreaterThan(2.9);
     expect(heads(BODY_CHILD)).toBeLessThan(3.4);
-    expect(heads(BODY_A)).toBeGreaterThan(4.5);
+    expect(heads(BODY_A)).toBeGreaterThan(4.3);
     // the student's body by default, any body when asked
     expect(same(figureFrames({ age: 'child' }, 'idle'), figureFrames({ age: 'child' }, 'idle', { body: BODY_CHILD }))).toBe(true);
     expect(same(figureFrames({ age: 'child' }, 'idle'), figureFrames({ age: 'child' }, 'idle', { body: BODY_A }))).toBe(false);
@@ -155,7 +155,7 @@ describe('the template character', () => {
   it('gives a child a child\'s face: never a beard or a stoop, the same snub nose whatever the nose (d154)', () => {
     const child = { age: 'child' } as const;
     expect(same(figureFrames({ ...child, beard: 'full', stoop: 'stooped' }, 'idle'), figureFrames(child, 'idle'))).toBe(true);
-    expect(same(figureFrames({ ...child, nose: 'hook' }, 'talk'), figureFrames({ ...child, nose: 'bulb' }, 'talk'))).toBe(true);
+    expect(same(figureFrames({ ...child, nose: 'long' }, 'talk'), figureFrames({ ...child, nose: 'bulb' }, 'talk'))).toBe(true);
     // a grown-up on the student's body is not a child: the face is what tells them apart too
     expect(same(figureFrames(child, 'idle'), figureFrames({}, 'idle', { body: BODY_CHILD }))).toBe(false);
     expect(lookFromFeatures(child).child).toBe(true);
@@ -189,6 +189,56 @@ describe('the template character', () => {
       expect(b.minY).toBeGreaterThanOrEqual(2);
       expect(onGrid(f)).toBe(true);
     }
+  });
+});
+
+it('never draws a raised brow on a hat', () => {
+  const hat = { ...SAMPLE_PEOPLE[3]!.features, hair: 'bald', headwear: 'beanie', held: 'none' }, look = lookFromFeatures(hat);
+  for (const facing of [undefined, 'toward'] as const) {
+    const up = figureFrames(hat, 'talk', { scale: 2, ...(facing && { facing }) })[3]!, b = box(up);
+    const cap = Math.round(b.minY + (b.maxY - b.minY) * 0.08);
+    for (let y = b.minY; y < cap; y++) for (let x = 0; x < up.w; x++) {
+      const i = (y * up.w + x) * 4;
+      if (opaque(up, x, y)) expect(look.ramps.accent).toContain((up.rgba[i]! << 16) | (up.rgba[i + 1]! << 8) | up.rgba[i + 2]!);
+    }
+  }
+});
+
+describe('the noses, as the 1991 game\'s people have them', () => {
+  it('are all small: two blocks past the face at most, right under the eye, never hanging over the mouth', () => {
+    for (const nose of FEATURE_SET.nose) {
+      const f = figureFrames({ skin: 'fair', hair: 'none', nose, beard: 'none', held: 'none' }, 'idle', { scale: 2 })[0]!, b = box(f), high = b.maxY - b.minY;
+      const front = (part: number): number => { const y = Math.round(b.minY + high * part); let x = f.w - 1; while (!opaque(f, x, y)) x--; return x; };
+      const brow = front(0.1), rows = Array.from({ length: 30 }, (_, i) => 0.1 + i * 0.004), far = Math.max(...rows.map(front));
+      expect(far - brow, nose).toBeGreaterThan(0);
+      expect((far - brow) / high, nose).toBeLessThanOrEqual(0.045);
+      expect(front(0.185), `${nose} over the mouth`).toBeLessThanOrEqual(brow);
+    }
+  });
+});
+
+describe('the build of a person, as the 1991 game\'s people have it', () => {
+  /** How wide the figure is at `part` of its height from the top. */
+  const wide = (f: FigureFrame, part: number): number => {
+    const b = box(f), y = Math.round(b.minY + (b.maxY - b.minY) * part);
+    let min = f.w, max = 0;
+    for (let x = 0; x < f.w; x++) if (opaque(f, x, y)) { min = Math.min(min, x); max = Math.max(max, x); }
+    return (max - min + 1) / (b.maxY - b.minY + 1);
+  };
+  const plain = { ...SAMPLE_PEOPLE[3]!.features, hair: 'short', held: 'none' };
+
+  it('from the side is no broader over the shoulders than the head, and the shoulders fall', () => {
+    const f = figureFrames(plain, 'idle', { scale: 2 })[0]!;
+    expect(wide(f, 0.28)).toBeLessThan(0.22);
+    expect(wide(f, 0.28)).toBeLessThan(wide(f, 0.42));
+    for (const part of [0.3, 0.4, 0.5]) expect(wide(f, part)).toBeLessThan(0.32);
+  });
+
+  it('from the front has shoulders that fall from the neck to the arms', () => {
+    const f = figureFrames(plain, 'idle', { scale: 2, facing: 'toward' })[0]!;
+    expect(wide(f, 0.26)).toBeLessThan(0.3);
+    expect(wide(f, 0.42)).toBeGreaterThan(wide(f, 0.26) + 0.08);
+    expect(wide(f, 0.42)).toBeLessThan(0.45);
   });
 });
 

@@ -7,7 +7,6 @@ import type { SkyPhase } from '../../core/sky/skyPhase';
 import { motionAllowed } from '../motion';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PixelImage, RgbaArt } from '../ui/pixel/PixelObjects';
-import { LOG_DROP } from '../ui/pixel/actors/seats';
 import { actorPose, castSize } from './actorSheets';
 
 /** What a figure needs of its scene. */
@@ -31,9 +30,12 @@ export class SceneFigure {
 
   /** Its box on the screen as it stands at `stance` (art pixels). */
   box(stance: Stance): Rect {
-    const at = placeActor(this.actor, { ...stance, id: this.actor.id }), { area } = this.stage;
-    const lower = stance.seat ? LOG_DROP * at.scale : 0;
-    return { x: area.x + at.x / ART_DETAIL, y: area.y + (at.y + lower) / ART_DETAIL, w: (this.actor.size.w * at.scale) / ART_DETAIL, h: (this.actor.size.h * at.scale - lower) / ART_DETAIL };
+    const { actor, stage: { area, hour } } = this, cast = castSize(actor, stance.scale);
+    // one who sits is lower than its standing frame
+    const sits = stance.seat && actorPose(actor, 'idle', hour, 0, cast, 'side', stance.seat);
+    const { size, anchor, scale } = sits ? { size: { w: sits.art.width, h: sits.art.height }, anchor: sits.anchor, scale: stance.scale / cast } : { ...actor, scale: stance.scale };
+    const at = placeActor({ ...actor, size, anchor }, { ...stance, scale, id: actor.id });
+    return { x: area.x + at.x / ART_DETAIL, y: area.y + at.y / ART_DETAIL, w: (size.w * at.scale) / ART_DETAIL, h: (size.h * at.scale) / ART_DETAIL };
   }
 
   /** Shows it at `stance` in `state` at `time`; nowhere without a stance. */
