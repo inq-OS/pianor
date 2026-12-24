@@ -999,7 +999,8 @@ export class PracticeScene extends PixelScene {
   }
 
   private get turnsOffered(): boolean {
-    return this.bandOffered && hasPartner(this.song);
+    // the student's own musicians have a part each, and none of them the left hand made for the turns
+    return this.musicians === null && this.bandOffered && hasPartner(this.song);
   }
 
   /** Accompany, then swap: on, the student has the left hand first; off, the piece is as it was before. */
@@ -2026,7 +2027,7 @@ export class PracticeScene extends PixelScene {
 
   /** Who plays under the student from now on: the song's band for this visit, the student's own for as long as they come from its page. */
   private setBand(on: boolean): void {
-    const own = bandOf(this.startData.fromSong);
+    const own = this.musicians && bandOf(this.startData.fromSong);
     if (own) this.startData.fromSong = { ...own, out: !on };
     else this.startData.band = on;
   }

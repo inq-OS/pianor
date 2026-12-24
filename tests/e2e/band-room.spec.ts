@@ -133,6 +133,8 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await waitForScene(page, 'practice');
     const on = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { bandOn: boolean }).bandOn);
     expect(await on()).toBe(true);
+    // no turns with the song's band while the student's own plays
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { turnsOffered: boolean }).turnsOffered)).toBe(false);
     await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { toggleBand(): void }).toggleBand());
     await expect.poll(on).toBe(false);
     await waitForScene(page, 'practice');
@@ -141,6 +143,13 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'practice');
     expect(await on()).toBe(false);
+
+    // with every musician at rest the song's own band is there to switch on, as with any piece
+    await page.evaluate(() => { window.__game.scene.stop('practice'); window.__game.scene.start('practice', { chartId: 'up-she-rises-tune', fromSong: { bandTune: 'up-she-rises', seats: { tune: 'student' } } }); });
+    await waitForScene(page, 'practice');
+    await expect.poll(on).toBe(false);
+    await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { toggleBand(): void }).toggleBand());
+    await expect.poll(on).toBe(true);
     expectNoErrors(errors);
   });
 
