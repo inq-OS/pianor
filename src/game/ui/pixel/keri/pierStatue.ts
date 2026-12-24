@@ -193,7 +193,7 @@ function robe(b: Block): number {
   return part;
 }
 
-/** The ship's rope round her waist, laid of three strands, its knot and one hanging end. */
+/** The ship's rope round her waist, laid of three strands, its knot and a loose second turn. */
 function rope(b: Block): void {
   const lay = (bones: readonly Bone[], from: number): void => {
     const line = bones.map(inPixels), part = ++b.parts; let far = from, [ox, oy] = along(line, 0) as [number, number, number];
@@ -203,10 +203,9 @@ function rope(b: Block): void {
       for (let v = -1; v <= 1; v += 0.12) { const twist = (((far + v * r * 1.1) / 3.2) % 1 + 1) % 1, up = v * (nx * LIGHT[0] + ny * LIGHT[1]); set(b, Math.floor(x + nx * v * r), Math.floor(y + ny * v * r), part, twist < 0.3 ? 0.16 : clamp01(0.62 + 0.36 * up + (twist > 0.6 ? 0.14 : 0) - (x > 318.5 ? 0.16 : 0))); }
     }
   };
+  // twice round her, the second turn loose on her near hip; no end hangs down
+  lay([[283, 165, 2.4], [289, 176, 2.6], [299, 182, 2.7], [309, 179.5, 2.7], [317, 170, 2.6]], 1);
   lay([[284, 162, 3], [294, 166.5, 3.2], [308, 169, 3.3], [321, 168, 3.1], [330, 164, 2.8]], 0);
-  // the end that hangs from the knot, and its tassel
-  lay([[317, 171, 2.6], [318.6, 182, 2.5], [316.6, 194, 2.4], [318.6, 203, 2.3]], 1);
-  limb(b, [[319, 205, 2.8], [319.6, 211, 2]], 0.05);
   limb(b, [[315, 167.5, 4], [320.6, 169, 3.8]], 0.1);
 }
 
