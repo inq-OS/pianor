@@ -69,4 +69,13 @@ describe('the keyboard as the screens hear it', () => {
     free.key('on', 36);
     expect(free.heard).toEqual(['on 36']);
   });
+
+  it('ft_1_90.AC10 the key that puts the notes away is not heard, the next one is', () => {
+    const { gate, heard, key } = setUp();
+    gate.shut(true);
+    const stop = gate.onEveryKey((event) => { if (event.midi === 45) gate.shut(false); return true; });
+    for (const midi of [43, 45, 47]) { key('on', midi); key('off', midi); }
+    stop();
+    expect(heard).toEqual(['on 47', 'off 47']);
+  });
 });

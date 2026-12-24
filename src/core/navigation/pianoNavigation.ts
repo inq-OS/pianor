@@ -19,7 +19,7 @@ export const PIANO_NAV_RULES: { on: number; lights: number; callKeys: number; to
 };
 
 /** A key never seen let go (a cable pulled, a lost message) stops counting as held after this long. */
-const LOST_MS = 10_000;
+export const LOST_MS = 10_000;
 
 export interface NavState {
   readonly open: boolean;

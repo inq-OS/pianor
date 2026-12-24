@@ -51,15 +51,18 @@ export class KeyGate implements KeyboardInput, KeyWatch {
 
   private hear(event: NoteEvent): void {
     const down = event.kind === 'on' && event.velocity > 0, ends = this.ends();
+    // as it was when the key came: the key that puts the notes away is no music either
+    const { closed } = this;
     const plays = [...this.watchers].map((watch) => watch(event)).includes(true);
-    if (this.closed && down) {
+    if ((closed || this.closed) && down) {
       this.kept.add(event.midi);
       return;
     }
     if (down) this.kept.delete(event.midi);
     else if (this.kept.delete(event.midi)) return;
-    if (!plays || !ends) this.pass([...this.hold.drop(), event]);
-    else this.pass(this.hold.key({ down, midi: event.midi, ms: performance.now(), event }, ends, this.asked.some((midi) => midi <= ends.low + 2)));
+    const key = { down, midi: event.midi, ms: performance.now(), event };
+    if (!plays || !ends) this.pass(this.hold.through(key, ends));
+    else this.pass(this.hold.key(key, ends, this.asked.some((midi) => midi <= ends.low + 2)));
     this.wait();
   }
 

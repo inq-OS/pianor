@@ -57,7 +57,7 @@ describe('the pianos set up on this computer', () => {
     expect(profileOfSetup(same, EZ220_PROFILE)).toEqual(EZ220_PROFILE);
   });
 
-  it('ft_1_90.AC5 the end keys are those found in the setup, an EZ-220 by its name, and nobody\'s guess', async () => {
+  it('ft_1_90 rule 13: the end keys are those found in the setup, an EZ-220 by its name, and nobody\'s guess', async () => {
     const keysOf = async (port: PortName | null, setup?: PianoSetup) => {
       const record = new PianoSetupRecord();
       record.follow(played(port).keyboard);

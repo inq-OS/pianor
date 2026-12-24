@@ -192,7 +192,10 @@ export class PianoNavigator {
     if (chosen.steps < 5) return;
     this.chosen = null;
     if (!scene.sys.isActive() || scene.sys.isPaused()) return;
-    if (chosen.target.stays) return this.comeBack();
+    if (chosen.target.stays) {
+      this.comeBack();
+      if (this.stopped) return;
+    }
     if (!this.screen.menu()) return this.screen.plays()?.back?.();
     this.state = navOpened(this.state, performance.now());
     this.stop();
@@ -306,7 +309,9 @@ export class PianoNavigator {
     this.comeBack();
     const now = performance.now(), ends = this.ends();
     if (!ends || !this.usable()) {
-      if (this.layer || this.lit) this.wipe();
+      // the piano whose keys were known is gone: nothing could put the notes away any more
+      if (this.stopped) this.close();
+      else if (this.layer || this.lit) this.wipe();
       return;
     }
     if (this.state.open) {

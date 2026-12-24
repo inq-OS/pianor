@@ -53,4 +53,23 @@ describe('the calling keys on a screen that plays', () => {
     hold.key(up(36, 3400), EZ, false);
     expect(hold.key(down(36, 9000), EZ, true)).toEqual(['+36']);
   });
+
+  it('ft_1_90.AC10 a piano that tells every press and release twice still calls', () => {
+    const hold = new CallHold<string>();
+    for (const midi of [36, 36, 38, 38]) expect(hold.key(down(midi, 1000), EZ, false)).toEqual([]);
+    expect(hold.dueMs).toBe(2500);
+    expect(hold.key(up(38, 1100), EZ, false)).toEqual([]);
+    expect(hold.key(up(38, 1100), EZ, false)).toEqual([]);
+  });
+
+  it('ft_1_90.AC10 a key let go where nobody could call, or never seen let go, does not stand in the way of a call', () => {
+    const hold = new CallHold<string>();
+    hold.key(down(60, 1000), EZ, false);
+    expect(hold.through(up(60, 2000), EZ)).toEqual(['-60']);
+    expect(hold.key(down(36, 3000), EZ, false)).toEqual([]);
+    hold.drop();
+    hold.key(up(36, 3100), EZ, false);
+    hold.key(down(62, 4000), EZ, false);
+    expect(hold.key(down(36, 14_000), EZ, false)).toEqual([]);
+  });
 });

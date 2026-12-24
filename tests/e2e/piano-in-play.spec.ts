@@ -140,3 +140,33 @@ test('ft_1_90.AC11 the tempo is stepped twice with the notes still up, then the 
   await expect.poll(async () => (await practice(page)).awaiting).not.toEqual([note]);
   expectNoErrors(errors);
 });
+
+test('ft_1_90.AC10 ft_1_90.AC11 in Tempo mode the clock of the pass left does not run on when a thing is chosen: nothing is missed', async ({ page }) => {
+  const errors = await openGame(page);
+  await page.evaluate(() => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo' }));
+  await openPiece(page, 'Hot Cross Buns');
+  await waitForScene(page, 'practice');
+  await letGameRun(page, 5, 50);
+  await call(page, 'practice');
+  // the pass under the notes, watched: its judge may not be moved on any more
+  await page.evaluate(() => {
+    const { playSession } = window.__game.scene.getScene('practice') as unknown as { playSession: { advance(ms: number): void } };
+    const w = window as unknown as { __advanced: number };
+    const advance = playSession.advance.bind(playSession);
+    w.__advanced = 0;
+    playSession.advance = (ms) => { w.__advanced += 1; advance(ms); };
+  });
+  const before = (await practice(page)).click;
+  await choose(page, 'practice', /click|metronome|beat/i);
+  await letGameRun(page, 8, 50);
+  if ((await nav(page, 'practice')).open) await choose(page, 'practice', /click|metronome/i);
+  await expect.poll(async () => (await practice(page)).click).toBe(!before);
+  expect(await page.evaluate(() => (window as unknown as { __advanced: number }).__advanced)).toBe(0);
+  if ((await practice(page)).paused) {
+    await key(page, LOW);
+    await key(page, LOW);
+  }
+  await expect.poll(async () => (await practice(page)).paused).toBe(false);
+  await expect.poll(async () => (await activeScenes(page))).toContain('practice');
+  expectNoErrors(errors);
+});

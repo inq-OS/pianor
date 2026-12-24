@@ -1238,6 +1238,7 @@ export class PracticeScene extends PixelScene {
     // a learning run is drawn like a section, at the size of the whole piece
     const { section, logged } = this.playedBars();
     this.atDoor = false;
+    this.playWaits = false;
     this.guarded = new GuardedKeyboard(context.keyboard, { passHeld: passHeldFor(this.chart) }, () => this.onBash());
     this.prepareSongMap(section);
     this.playSession = new PlaySession(this, {
@@ -2011,6 +2012,8 @@ export class PracticeScene extends PixelScene {
       if (this.endingPress?.over(contextOf(this).audio.clock.nowMs())) this.endHearing();
       return;
     }
+    // the play waits (Kiur's door, the notes of the piano's keys), also for the frames before it is told to go on
+    if (this.playWaits) return;
     // the teacher's keys: nothing awaited runs on, no clock judges a note missed (ft_1_26.AC13)
     if (this.teacherPlays) return;
     const context = contextOf(this);
@@ -2670,6 +2673,9 @@ export class PracticeScene extends PixelScene {
     return !this.atDoor && !(this.leaving && this.loopTimer === null && this.learnAgain === null);
   }
 
+  /** From `holdPlay` to `fromDoor`: no clock runs the play on, though a thing chosen by a note is pressed in between. */
+  private playWaits = false;
+
   /** Whatever the screen is doing stops and no key is judged, until `fromDoor`. */
   private holdPlay(): void {
     // a learning run stopped: the step does not start again under Kiur, Back starts it (`fromDoor`)
@@ -2683,6 +2689,7 @@ export class PracticeScene extends PixelScene {
       this.lightListened([]);
     }
     this.atDoor = true;
+    this.playWaits = true;
     this.guarded.setMuted(true);
     this.stopMetronome();
     // a pass's score stays for the rest of its wait after Back
@@ -2786,6 +2793,7 @@ export class PracticeScene extends PixelScene {
    */
   private fromDoor(choice: OverlayOutcome<'kiurDoor'>): void {
     this.atDoor = false;
+    this.playWaits = false;
     if (choice !== 'door') {
       // a bash as a learning run stopped (ft_1_15.AC7): Back starts the same step again
       if (this.learnAgain) {
