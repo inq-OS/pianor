@@ -1,0 +1,6 @@
+Accordion: Button Accordion HN, by FreePats (a Hohner Erica button accordion, a bass and treble reed together)
+https://github.com/freepats/button-accordion-HN
+
+Licence: CC0 1.0 (public domain), https://creativecommons.org/publicdomain/zero/1.0/ ; no credit is asked, Pianor gives it.
+
+What is here: one recording for every third or fourth half step, named by MIDI number, tuned, held for 4.5 seconds by going round the library's own loop, mono, evened in loudness and packed as MP3.

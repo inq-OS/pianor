@@ -256,6 +256,28 @@ export function guitar(): Bitmap {
 }
 
 /**
+ * The student's band (ft_1_83): a page with four lines of notes under each other, each musician's in its own colour. AX-3
+ * provisional: a first sketch from shapes; the painter draws the real one (the TODO in the feature file).
+ */
+export function bandPage(): Bitmap {
+  const { bitmap, pen } = canvas();
+  const { w, h } = STAND_ART;
+  for (let y = 3; y < h - 3; y++) for (let x = 4; x < w - 4; x++) pen(x, y, x > w - 8 || y > h - 7 ? C.downShade : C.down);
+  rimmed(bitmap, () => C.brownLight);
+  // each note a bar: how far in, how long, how far up its line
+  const lines: readonly [number, readonly (readonly [number, number, number])[]][] = [
+    [C.ink, [[9, 8, 1], [19, 6, 3], [27, 8, 2], [37, 6, 3], [45, 9, 1]]],
+    [C.blue, [[9, 16, 0], [27, 8, 1], [37, 16, 0]]],
+    [C.orangeDark, [[9, 9, 2], [9, 9, 0], [27, 9, 2], [27, 9, 0], [45, 9, 2], [45, 9, 0]]],
+    [C.green, [[9, 16, 1], [27, 26, 0]]],
+  ];
+  lines.forEach(([colour, notes], i) => {
+    for (const [x, long, up] of notes) for (let dx = 0; dx < long; dx++) for (let dy = 0; dy < 2; dy++) pen(x + dx, 13 + i * 9 - up * 2 + dy, colour);
+  });
+  return bitmap;
+}
+
+/**
  * Kiur's Learn (ft_1_32 rule 14): an open music book, a staff on its right page with a row of notes growing bar by bar
  * (one note, then two, then three). AX-3 provisional: a first sketch from shapes; the painter draws the real one (the
  * TODO in ft_1_32).
@@ -426,6 +448,25 @@ export function evenBeats(): Bitmap {
     for (let y = 34; y <= 40; y++) for (let x = cx - 3; x <= cx + 3; x++) if (within(x, y, cx, 37, 3.2, 3.2)) pen(x, y, C.blue);
   }
   rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
+ * The rhythm trainer (ft_1_78 rule 11): a half note and two quarters on one line, each over a box as long as it is held, the last one
+ * still empty. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_78).
+ */
+export function heldTaps(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (let x = 6; x < 58; x++) pen(x, 23, C.dim);
+  for (const [cx, hollow] of [[12, true], [36, false], [49, false]] as const) {
+    for (let y = 20; y <= 26; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 23, 4.6, 3.1)) pen(x, y, hollow && within(x, y, cx, 23, 2.8, 1.6) ? C.cream : C.ink);
+    for (let y = 10; y <= 23; y++) pen(cx + 4, y, C.ink);
+  }
+  for (const { x0, x1, full } of [{ x0: 8, x1: 29, full: true }, { x0: 32, x1: 42, full: true }, { x0: 45, x1: 55, full: false }]) {
+    for (let y = 32; y <= 39; y++) for (let x = x0; x <= x1; x++) if (full || ((x === x0 || x === x1 || y === 32 || y === 39) && (x + y) % 4 < 2)) pen(x, y, full ? C.leaf : C.ink);
+  }
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c === C.leaf ? C.leafDark : c));
   return bitmap;
 }
 

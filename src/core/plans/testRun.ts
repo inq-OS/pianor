@@ -15,9 +15,9 @@ import type { TopicId } from '../knowledge/topics';
 import type { TestSpec } from './plan';
 import type { PlayedLine } from '../progression/playXp';
 
-/** Each topic's item generator: the check items of the lesson that teaches it. */
+/** Each topic's item generator: the check items of the lesson that teaches it; a rhythm, tapped in time, has none here. */
 export function lessonGenerators(lessons: readonly Lesson[]): Map<TopicId, LessonItems> {
-  return new Map(lessons.map((l) => [l.topic, l.check.items]));
+  return new Map(lessons.filter((l) => l.check.items.kind !== 'rhythm').map((l) => [l.topic, l.check.items]));
 }
 
 /** Whether a spec has a topic the game can draw items for. */
@@ -61,7 +61,7 @@ export class TestRun {
     this.topics = Array.from({ length: spec.items }, (_, i) => topics[i % topics.length]!);
     for (let i = 0; i < spec.items; i++) {
       const generator = generators.get(this.topics[i]!)!;
-      items.push(lessonItems(generator, `${seed}:${i}`, 1, items.at(-1)?.shown ?? null)[0]!);
+      items.push(lessonItems(generator, `${seed}:${i}`, 1, items.at(-1) ?? null)[0]!);
     }
     this.items = items;
     this.marks = items.map(() => 'open');

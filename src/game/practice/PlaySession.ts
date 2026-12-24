@@ -1240,7 +1240,8 @@ export class PlaySession {
 
   /**
    * The sitting went over to this layer (ft_1_64 rule 17): its sign, Pulse's time signature or Notes' clef, stands big on the
-   * sheet and drops onto its place in the prize column; with reduced motion it stands there and goes. `endArrival` ends it.
+   * sheet and drops onto its place in the prize column; with reduced motion it stands there and goes. `endArrival` ends it. Called again it starts over
+   * (the hands still play on, ft_1_64.AC13).
    */
   arriveSign(): void {
     const layout = this.layoutNow;
@@ -1262,6 +1263,7 @@ export class PlaySession {
 
   /** The arriving sign is gone: it landed, or the first key was played. */
   endArrival(): void {
+    if (this.arriving) this.scene.tweens.killTweensOf(this.arriving);
     this.arriving?.destroy();
     this.arriving = null;
   }

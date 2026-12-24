@@ -326,6 +326,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('exchange', 'AILMENT_RULES', 'ailment', AILMENT_RULES, {
     rounds: { feature: 'ft_1_73', note: 'A character who is unwell is well after this many counted rounds', unit: 'count', min: 1, max: 9, step: 1 },
     wellDays: { feature: 'ft_1_73', note: 'A character made well asks again this many days later at the earliest', unit: 'days', min: 1, max: 30, step: 1 },
+    waitDays: { feature: 'ft_1_73', note: 'A character helped in part is the only one who asks for this many days; then others have their turn too, and the count is kept', unit: 'days', min: 1, max: 30, step: 1 },
   }, { context: ['TRANSPOSE_RULES'] }),
 ];
 

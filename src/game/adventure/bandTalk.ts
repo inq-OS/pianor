@@ -56,15 +56,21 @@ export function startBandAsk(scene: Phaser.Scene, ask: BandAsk, { id, world, day
 /** `AX-3 provisional:` the pace the band plays at, in percent of the tune's: the student's own from learning the part, within these; the first where none was measured. */
 const PACE = { unknown: 75, least: 50, most: 100 } as const;
 
+/** At how many percent of its tempo the band plays when the student has `part`. */
+export function bandPace(scene: Phaser.Scene, part: string): number {
+  const { pieces, profiles } = contextOf(scene), chart = pieces.find(part)?.chart;
+  const own = (chart && baselinePercent(profiles.learnProgressOf(part).bpm ?? [], chart.tempoMap[0]!.bpm)) ?? PACE.unknown;
+  return Math.max(PACE.least, Math.min(PACE.most, own));
+}
+
 /** The band as it plays with the student now: their part of the tune of `id`, the pace, and that musician on the job beside theirs; null when it cannot. */
 export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId): Pick<BandInput, 'chart' | 'percent' | 'voices'> | null {
-  const musician = MUSICIANS.get(id), job = world.band?.musicians[id]?.job, { pieces, profiles } = contextOf(scene);
+  const musician = MUSICIANS.get(id), job = world.band?.musicians[id]?.job, { pieces } = contextOf(scene);
   if (!musician || job === undefined) return null;
   const part = musicianPart(musician, job), chart = pieces.find(part)?.chart, beside = jobBeside(musician.jobs, job);
   const other = beside === null ? undefined : pieces.find(musicianPart(musician, beside))?.chart;
   if (!chart || !other) return null;
-  const own = baselinePercent(profiles.learnProgressOf(part).bpm ?? [], chart.tempoMap[0]!.bpm) ?? PACE.unknown;
-  const percent = Math.max(PACE.least, Math.min(PACE.most, own));
+  const percent = bandPace(scene, part);
   return { chart, percent, voices: [{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent) }] };
 }
 

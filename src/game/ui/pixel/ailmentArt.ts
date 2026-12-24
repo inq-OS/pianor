@@ -71,6 +71,24 @@ function boat(level: Pen, x: number, y: number, lean = 0): void {
   for (let j = 5; j <= 7; j++) for (let i = 5; i <= 7; i++) pen(x + i, y - j, j === 7 ? C.blueLight : C.cream);
 }
 
+/** Where the boat's rim is in its pictures without a sea. */
+const RIM = 7;
+/** The same boat with nothing round it, the fisherman's place on the page of the boat round (ft_1_86): rowed, lying at its anchor, or under sail. All one size. */
+export const BOAT_PICTURES = {
+  rowed: pictureOf(13, 18, (pen) => boat(pen, 0, RIM)),
+  anchored: pictureOf(13, 18, (pen) => {
+    boat(pen, 0, RIM);
+    for (let y = RIM + 4; y <= RIM + 9; y++) pen(6, y, C.umberDark);
+    for (const [x, y] of [[5, 12], [7, 12], [3, 15], [9, 15], [4, 16], [8, 16], [5, 17], [6, 17], [7, 17]] as const) pen(x, y, C.umberDark);
+  }),
+  sails: pictureOf(13, 18, (pen) => {
+    boat(pen, 0, RIM);
+    for (let y = 0; y < RIM; y++) { pen(8, y, C.umberDark); for (let x = 9; x < 9 + Math.ceil((y * 4) / 6); x++) pen(x, y, y === RIM - 1 ? C.redDark : C.red); }
+  }),
+} as const satisfies Readonly<Record<string, Bitmap>>;
+/** Rows from the top of those pictures to the water. */
+export const BOAT_WATERLINE = RIM + 3;
+
 /** A low bank of cloud. */
 function cloud(pen: Pen, blobs: readonly (readonly [number, number, number])[]): void {
   for (const [cx, cy, rx] of blobs) blob(pen, cx, cy, rx, 3, C.silverDark, C.silverDark);

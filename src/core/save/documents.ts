@@ -229,12 +229,13 @@ const worldStateSchema = z.object({
   wandererGifts: z.array(z.object({ day, wanderer: z.string().min(1), item: z.string().min(1), piece: z.string().min(1).exactOptional() })).exactOptional(),
   // ft_1_22.AC12: added without a version step (d069.3)
   pairs: z.record(z.string().min(1), z.object({ heardOn: day, mineOn: day.exactOptional() })).exactOptional(),
-  // ft_1_73: added without a version step (d069.3)
-  helped: z.record(z.string().min(1), z.object({ rounds: z.int().min(0), wellOn: day.exactOptional(), of: z.string().min(1).exactOptional() })).exactOptional(),
+  // ft_1_73: added without a version step (d069.3), and so was `on`
+  helped: z.record(z.string().min(1), z.object({ rounds: z.int().min(0), on: day.exactOptional(), wellOn: day.exactOptional(), of: z.string().min(1).exactOptional() })).exactOptional(),
   // ft_1_83: added without a version step (d069.3)
   band: z.object({
     musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
     evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
+    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional() }).exactOptional(),
   }).exactOptional(),
 });
 
