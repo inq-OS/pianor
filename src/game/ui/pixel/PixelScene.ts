@@ -1183,10 +1183,10 @@ export abstract class PixelScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.pianoNavigator = null; });
     this.pianoNavigator = new PianoNavigator({
       scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
-      free: () => this.pianoFree(), targets: () => this.pianoTargets(), firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), asking: () => this.pianoAsking(), back: () => this.pianoBack(),
+      free: () => this.pianoFree(), targets: () => this.pianoTargets(), firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), asking: () => this.pianoAsking(), back: () => this.pianoBack(), closed: () => { this.pianoLine = null; },
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
-        x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(),
+        x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(), ...(this.pianoLine ? { line: this.pianoLine.rect } : {}),
       }),
     });
   }
@@ -1254,17 +1254,18 @@ export abstract class PixelScene extends Phaser.Scene {
   /** A page of close lines, a form or a list: the tags are small, and a line of several boxes is chosen first (ft_1_90 rule 17). `before`: the names stand after the boxes, so the tags before them. */
   protected pianoByLine: boolean | 'before' = false;
   /** The line chosen, by the middle of its row and its left end, whose things have the notes now. */
-  private pianoLine: { readonly x: number; readonly y: number } | null = null;
+  private pianoLine: { readonly x: number; readonly y: number; readonly rect: Rect } | null = null;
 
   private pianoLines(buttons: readonly PixelButton[]): PianoTarget[] {
     const width = this.px.width;
-    const plan = planLines(buttons.map((b) => ({ x: b.rect.x, y: b.rect.y, w: b.rect.width, h: b.rect.height, boxed: b.boxed, bar: b.rect.y + b.rect.height / 2 < 0 })), NAV_TAG_SMALL, width, this.pianoByLine === 'before');
+    const plan = planLines(buttons.map((b) => ({ x: b.rect.x, y: b.rect.y, w: b.rect.width, h: b.rect.height, boxed: b.boxed, ...(b.wordsEnd === undefined ? {} : { end: b.wordsEnd }), bar: b.rect.y + b.rect.height / 2 < 0 })), NAV_TAG_SMALL, width, this.pianoByLine === 'before');
     const same = (rect: Rect) => this.pianoLine !== null && Math.abs(rect.x - this.pianoLine.x) < 2 && Math.abs(rect.y - this.pianoLine.y) < 2;
     const open = plan.lines.find((line) => same(line.rect));
     if (open) {
-      const row = open.things.map((i) => buttons[i]!), able = row.filter((b) => !b.disabled);
-      const tags = rowTags(able.map(({ rect: r }) => ({ x: r.x, y: r.y, w: r.width, h: r.height })), NAV_TAG_SMALL, width);
-      if (able.length > 0) return able.map((button, i) => ({ ...this.pianoTargetOf(button), smallTagAt: tags[i]! }));
+      const row = open.things.map((i) => buttons[i]!), rectOf = ({ rect: r }: PixelButton): Rect => ({ x: r.x, y: r.y, w: r.width, h: r.height });
+      const tags = rowTags(row.map(rectOf), NAV_TAG_SMALL, width, buttons.filter((b) => !row.includes(b)).map(rectOf));
+      // one that can go no further keeps its key, so the same key never turns into its neighbour
+      if (row.some((b) => !b.disabled)) return row.map((button, i) => ({ ...this.pianoTargetOf(button), disabled: false, idle: button.disabled, smallTagAt: tags[i]! }));
     }
     this.pianoLine = null;
     const onLine = new Set(plan.lines.flatMap((line) => line.things));
@@ -1272,7 +1273,7 @@ export abstract class PixelScene extends Phaser.Scene {
     const lines = plan.lines.map(({ things, rect, tag }): PianoTarget => ({
       name: things.map((i) => buttons[i]!.labelText).join(' | '), rect: { x: rect.x, y: rect.y, width: rect.w, height: rect.h }, smallTagAt: tag,
       disabled: things.every((i) => buttons[i]!.disabled),
-      press: () => { this.pianoLine = { x: rect.x, y: rect.y }; },
+      press: () => { this.pianoLine = { x: rect.x, y: rect.y, rect }; },
       point: (on) => this.markPianoLine(on ? rect : null),
     }));
     const singles = buttons.flatMap((button, i) => (onLine.has(i) ? [] : [{ ...this.pianoTargetOf(button), ...(plan.tags.has(i) ? { smallTagAt: plan.tags.get(i)! } : {}) }]));

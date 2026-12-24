@@ -33,6 +33,20 @@ test('ft_1_90.AC17 on a form the line is chosen, then its button, again and agai
   await expect.poll(() => names(page, 'teacherCast')).toEqual(['-1', '+1']);
   await choose(page, 'teacherCast', /^\+1$/);
   await expect.poll(async () => (await needy())[0]).toBe(once! + 1);
+  // at its end a number's key does nothing: it never turns into its neighbour's
+  const up = Number(Object.entries((await nav(page, 'teacherCast')).on).find(([, name]) => name === '+1')![0]);
+  for (let i = 0; i < 6; i++) await key(page, up);
+  const most = (await needy())[0];
+  await key(page, up);
+  expect((await needy())[0]).toBe(most);
+  await letGameRun(page, 3, 50);
+  await shot(page, '53-form-end');
+  // put away and called again, the notes stand on the lines
+  const { width, height } = page.viewportSize()!;
+  await page.mouse.click(0.7 * width, 0.85 * height);
+  await expect.poll(async () => (await nav(page, 'teacherCast')).open).toBe(false);
+  await call(page, 'teacherCast');
+  await choose(page, 'teacherCast', /^-1 \| \+1$/);
   await key(page, LOW);
   await expect.poll(() => names(page, 'teacherCast')).toContain('Save');
   await choose(page, 'teacherCast', /^Save$/);
@@ -40,6 +54,21 @@ test('ft_1_90.AC17 on a form the line is chosen, then its button, again and agai
   // from the lines the lowest key leaves the page
   await key(page, LOW);
   await waitForScene(page, 'teacher');
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC17 a step that can go no further has no note, and its neighbour keeps its own', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+  await start(page, 'teacherKeyLights');
+  await call(page, 'teacherKeyLights');
+  await choose(page, 'teacherKeyLights', /^-1 \| \+1 \| Bar/);
+  const on = async () => (await nav(page, 'teacherKeyLights')).on;
+  await expect.poll(on).toEqual({ 64: '+1' });
+  // the key of the step down, off now, does nothing
+  await key(page, 60);
+  await expect.poll(on).toEqual({ 64: '+1' });
+  await key(page, 64);
+  await expect.poll(on).toMatchObject({ 60: '-1', 64: '+1' });
   expectNoErrors(errors);
 });
 

@@ -21,6 +21,8 @@ export interface PianoTarget {
   /** Where it is now, in layout cells of the main area. */
   readonly rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   readonly disabled?: boolean;
+  /** Keeps its key although it takes no press now (a number at its end): no tag, and the key does nothing. */
+  readonly idle?: boolean;
   /** The middle of its tag, on a line of a list: the tag is then a small one, on that line. `tail`: it stands off its thing and points at it. */
   readonly smallTagAt?: { readonly x: number; readonly y: number; readonly tail?: boolean };
   /** On a screen that plays, chosen by its note twice in a row: the way out, whose note may be the piece's own. */
@@ -69,8 +71,10 @@ export interface PianoScreen {
   asking(): EndKeys | null;
   /** Go back one step. */
   back(): void;
+  /** The notes were put away: what was half chosen with them is given up. */
+  closed(): void;
   /** Where tags may stand, in layout cells, and the screen's place and scale. */
-  view(): { readonly area: Rect; readonly x: number; readonly y: number; readonly scale: number; /** The foot of the end keys' signs. */ readonly signFoot: number };
+  view(): { readonly area: Rect; readonly x: number; readonly y: number; readonly scale: number; /** The foot of the end keys' signs. */ readonly signFoot: number; /** The line whose things alone have notes: the rest is dimmed. */ readonly line?: Rect };
 }
 
 /** The `source` of the keys heard by the microphone: a note let go is not heard for sure, so an acoustic piano does not navigate. */
@@ -165,7 +169,7 @@ export class PianoNavigator {
   /** Whether the notes are up, on which keys the things stand, and the page: for the tests. */
   get now(): { open: boolean; page: number; pages: number; hint: boolean; on: Record<number, string> } {
     const up = this.layer !== null && this.state.open;
-    return { open: up, page: this.state.page, pages: this.pages.length, hint: this.layer !== null && !this.state.open, on: up ? Object.fromEntries(this.tags.map((t) => [t.midi, this.targets[t.at]!.name])) : {} };
+    return { open: up, page: this.state.page, pages: this.pages.length, hint: this.layer !== null && !this.state.open, on: up ? Object.fromEntries(this.tags.filter((t) => !this.targets[t.at]!.idle).map((t) => [t.midi, this.targets[t.at]!.name])) : {} };
   }
 
   private ends(): EndKeys | null {
@@ -259,6 +263,7 @@ export class PianoNavigator {
     if (ask.kind === 'close') return this.close();
     if (ask.kind === 'press') {
       const target = this.targetAt(ask.at);
+      if (target?.idle) return this.point(null);
       if (this.stopped && target?.twice && armed !== target.name) {
         // its ring and its lit note stay: the same key again goes there
         this.armed = target.name;
@@ -312,7 +317,8 @@ export class PianoNavigator {
 
   private point(at: number | null): void {
     this.pointed?.point(false);
-    this.pointed = at === null ? null : this.targetAt(at) ?? null;
+    const target = at === null ? undefined : this.targetAt(at);
+    this.pointed = target?.idle ? null : target ?? null;
     this.pointed?.point(true);
     this.showTags();
   }
@@ -335,6 +341,7 @@ export class PianoNavigator {
     this.state = navClosed(this.state);
     this.hintFrom = -Infinity;
     this.wipe();
+    this.screen.closed();
     this.go(true);
   }
 
@@ -347,7 +354,7 @@ export class PianoNavigator {
     // a step pressed again and again (a number of a form) keeps its note
     if (pressedOn && samePage(pressedOn.names, this.targets.map((t) => t.name))) this.state = { ...this.state, page: pressedOn.page };
     const { scale, area, signFoot } = this.screen.view();
-    const shown = JSON.stringify([this.targets.map((t) => [t.name, t.disabled === true]), scale, area, signFoot]);
+    const shown = JSON.stringify([this.targets.map((t) => [t.name, t.disabled === true, t.idle === true]), scale, area, signFoot]);
     if (shown === this.shown) return;
     if (this.shown !== '') {
       // a note played as the things change could be meant for another one
@@ -448,6 +455,7 @@ export class PianoNavigator {
     const layer = this.newLayer();
     // over a play the notes to choose from stand out from the notes to read, and the screen reads as waiting; a screen that is all choices needs neither
     if (this.stopped && this.screen.home()) layer.add(scene.add.rectangle(area.x, area.y, area.w, area.h, PALETTE[C.duskDeep], VEIL).setOrigin(0));
+    this.dimAround(layer);
     layer.add(this.tails = scene.add.graphics().setScale(1 / scale));
     const taken = [this.sign('low', { does: !this.screen.home() ? 'back' : this.paused ? 'on' : 'away' })];
     if (this.pages.length > 1) taken.push(this.sign('high', { does: 'next', page: this.state.page, pages: this.pages.length }));
@@ -461,11 +469,19 @@ export class PianoNavigator {
       const note = new SharpImage(scene, 0, 0, this.tagOf(midi, at), new Map(), scale);
       box.add(note);
       if (coloured) box.add(this.bubble(midi, scale));
-      layer.add(box);
+      layer.add(box.setVisible(!this.targets[at]!.idle));
       return { box, at, note, midi, dx: place.x - boxes[i]!.x - boxes[i]!.w / 2, dy: place.y - boxes[i]!.y - boxes[i]!.h / 2 };
     });
     // the keys that do something now, all alike, so the light tells where to play but not which thing a key is
-    this.light([ends.low, ...keys, ...(this.pages.length > 1 ? [ends.high] : [])]);
+    this.light([ends.low, ...keys.filter((_, i) => !this.targets[page[i]!]!.idle), ...(this.pages.length > 1 ? [ends.high] : [])]);
+  }
+
+  /** The page dimmed but for the line chosen on it. */
+  private dimAround(layer: Phaser.GameObjects.Container): void {
+    const { area, line } = this.screen.view();
+    if (!line) return;
+    const top = line.y - 2, foot = line.y + line.h + 2;
+    for (const [y, h] of [[area.y, top - area.y], [foot, area.y + area.h - foot]] as const) layer.add(this.screen.scene.add.rectangle(area.x, y, area.w, h, PALETTE[C.duskDeep], VEIL).setOrigin(0));
   }
 
   /** A young player's note: its bubble in its letter's colour, with the letter while the teacher keeps the letters on (ft_1_61). */
@@ -482,6 +498,7 @@ export class PianoNavigator {
   private follow(): void {
     const { area, scale } = this.screen.view(), tails = this.tails!.clear();
     for (const { box, at, dx, dy } of this.tags) {
+      if (this.targets[at]!.idle) continue;
       const r = this.targets[at]!.rect;
       box.setPosition(
         Math.max(area.x, Math.min(area.x + area.w - NAV_TAG.w * box.scale, r.x + r.width / 2 + dx)),

@@ -6,6 +6,8 @@ import type { Rect } from './rect';
 export interface LineThing extends Rect {
   readonly boxed: boolean;
   readonly bar: boolean;
+  /** Where its words end, when it is wider than they are (a line of a list). */
+  readonly end?: number;
 }
 
 /** Where a small tag's middle stands; `tail`: off its thing, pointing at it. */
@@ -64,7 +66,7 @@ const around = (rects: readonly Rect[]): Rect => {
 };
 
 /** A small tag on a line, right after what stands on it; inside its end where the page ends. */
-const after = (r: Rect, tag: { readonly w: number }, width: number): LineTag => ({ x: Math.min(r.x + r.w + 1 + tag.w / 2, width - 1 - tag.w / 2), y: middle(r), tail: false });
+const after = (r: Rect & { readonly end?: number }, tag: { readonly w: number }, width: number): LineTag => ({ x: Math.min((r.end ?? r.x + r.w) + 1 + tag.w / 2, width - 1 - tag.w / 2), y: middle(r), tail: false });
 
 /**
  * A page with two or more close rows of boxes is a form: a row of several things is one line, chosen first. Elsewhere a line
@@ -88,7 +90,7 @@ export function planLines(things: readonly LineThing[], tag: { readonly w: numbe
     // lines closer than a tag is high: their tags in two columns beside them, by turns
     const stack = single.filter((j) => things[j]!.x < things[i]!.x + things[i]!.w && things[i]!.x < things[j]!.x + things[j]!.w);
     const tight = stack.some((j, n) => n > 0 && middle(things[j]!) - middle(things[stack[n - 1]!]!) < tag.h - 1.5);
-    const beside = after(around((tight ? stack : [i]).map((j) => things[j]!)), tag, width);
+    const beside = after(tight ? around(stack.map((j) => things[j]!)) : things[i]!, tag, width);
     if (before && !tight) tags.set(i, { ...beside, x: Math.max(1 + tag.w / 2, things[i]!.x + 1 - tag.w / 2) });
     else tags.set(i, tight ? { ...beside, x: beside.x + (stack.indexOf(i) % 2) * tag.w, y: middle(things[i]!) } : beside);
   });
@@ -102,10 +104,11 @@ export function planLines(things: readonly LineThing[], tag: { readonly w: numbe
   return { lines, tags };
 }
 
-/** The tags of one line's things (`row`, from left to right), in a row over it, or under it at the head of the page. */
-export function rowTags(row: readonly Rect[], tag: { readonly w: number; readonly h: number }, width: number): LineTag[] {
+/** The tags of one line's things (`row`, from left to right), in a row over it, or under it at the head of the page or with nothing of `others` close under it. */
+export function rowTags(row: readonly Rect[], tag: { readonly w: number; readonly h: number }, width: number, others?: readonly Rect[]): LineTag[] {
   if (row.length === 0) return [];
   const { y, h } = around(row), over = y - 3 - tag.h / 2;
-  const at = over - tag.h / 2 >= 0 ? over : y + h + 3 + tag.h / 2;
+  const free = others !== undefined && !others.some((r) => r.y >= y + h - 2 && r.y < y + h + 3 + tag.h);
+  const at = over - tag.h / 2 >= 0 && !free ? over : y + h + 3 + tag.h / 2;
   return spreadRow(row.map((r) => r.x + r.w / 2), tag.w + 1, tag.w / 2 + 1, width - tag.w / 2 - 1).map((x) => ({ x, y: at, tail: true }));
 }

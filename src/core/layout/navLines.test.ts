@@ -60,4 +60,15 @@ describe('the notes on a page of close lines', () => {
     const { tags } = planLines([box(30, 20, 40), box(30, 46, 40)], TAG, WIDTH, true);
     expect(tags.get(0)).toEqual({ x: 23.5, y: 26, tail: false });
   });
+
+  it('ft_1_90.AC17 a wide line of a list has its tag after its words, not at its far end', () => {
+    const { tags } = planLines([{ ...word(5, 20, 150), end: 60 }, { ...word(5, 33, 150), end: 80 }], TAG, WIDTH);
+    expect([tags.get(0)!.x, tags.get(1)!.x]).toEqual([68.5, 88.5]);
+  });
+
+  it('ft_1_90.AC17 the tags of a line stand under it when nothing is close under it, off the lines over it', () => {
+    const row = [box(100, 60), box(125, 60)];
+    expect(rowTags(row, TAG, WIDTH, [box(100, 47)])[0]!.y).toBeGreaterThan(72);
+    expect(rowTags(row, TAG, WIDTH, [box(100, 47), box(100, 73)])[0]!.y).toBeLessThan(60);
+  });
 });

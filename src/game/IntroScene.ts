@@ -93,7 +93,7 @@ export class IntroScene extends PixelScene {
       e.stopImmediatePropagation();
     });
     // any key of the piano turns the page as a press does, once its words have stood a while (ft_1_90 rule 12)
-    goOnByKey(this, () => (this.steps[this.step] ? { atEnd: true, press: () => this.press() } : null));
+    goOnByKey(this, () => (this.steps[this.step] ? { atEnd: true, standing: `${this.step}/${this.page}`, press: () => this.press() } : null));
     super.create();
     // nothing to show: closed at once, as read
     if (this.steps.length === 0) this.time.delayedCall(0, () => this.close('read'));

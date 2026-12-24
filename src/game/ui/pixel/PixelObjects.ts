@@ -672,6 +672,12 @@ export class PixelButton {
     return this.options.iconOnly || this.options.picture || this.options.ownLabel ? [] : this.label.lineBoxes();
   }
 
+  /** Where the words of a line of a list end, in layout cells; undefined for a button with a box, or whose label is not its own. */
+  get wordsEnd(): number | undefined {
+    const lines = this.boxed || this.options.align !== 'left' ? [] : this.textLines();
+    return lines.length === 0 ? undefined : Math.min(this.box.x + this.box.width, this.label.x + this.label.width * this.labelScale + 2);
+  }
+
   /** The label and sublabel as drawn, with how far their letters reach past the frame (`labelOverflow`); tests read it. */
   labelFit(): { label: string; overflow: number } {
     const reach = (text: SceneText, scale: number) => {

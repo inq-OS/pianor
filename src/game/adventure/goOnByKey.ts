@@ -5,6 +5,8 @@ import { contextOf } from '../context';
 export interface PlayedOver {
   /** Its last line or its count stands and waits for a press. */
   readonly atEnd: boolean;
+  /** Which of several pages shows: each stands its while, however the last one was turned. */
+  readonly standing?: string;
   /** What a press on the screen does. */
   press(): void;
 }
@@ -16,9 +18,12 @@ const QUIET_MS = 500;
 
 /** At the end of what is played over a scene any key of the piano goes on, as a press on the screen does (ft_1_90 rule 12); each page of a long line stands its while. */
 export function goOnByKey(scene: Phaser.Scene, view: () => PlayedOver | null): void {
-  let since: number | null = null, keyAt = -Infinity;
+  let since: number | null = null, keyAt = -Infinity, page: string | undefined;
   const watch = () => {
-    if (!view()?.atEnd) since = null;
+    const now = view();
+    if (now?.standing !== page) since = null;
+    page = now?.standing;
+    if (!now?.atEnd) since = null;
     else since ??= scene.time.now;
   };
   scene.events.on('update', watch);

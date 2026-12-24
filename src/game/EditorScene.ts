@@ -74,7 +74,7 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE } from './ui/pixel/playBars';
 import { spreadRow } from '../core/navigation/pianoNavigation';
 import type { PianoTarget } from './ui/piano/PianoNavigator';
-import { NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
+import { NAV_TAG, NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
 import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
 import { TOOL_ICONS, type ToolIconId } from './ui/pixel/toolArt';
@@ -2433,7 +2433,7 @@ export class EditorScene extends PixelScene {
    */
   protected override pianoTargets(): PianoTarget[] {
     // the title is typed into a field of the page's own, which would lie over a tag beside Save
-    const all = super.pianoTargets().map((target) => (target.name === t('editor.save') ? { ...target, smallTagAt: { x: target.rect.x + target.rect.width / 2, y: target.rect.y + target.rect.height + NAV_TAG_SMALL.h / 2 } } : target));
+    const all = super.pianoTargets().map((target) => (target.name === t('editor.save') || target.twice ? { ...target, smallTagAt: { x: target.rect.x + target.rect.width / 2, y: target.rect.y + target.rect.height + NAV_TAG_SMALL.h / 2 } } : target));
     if (this.menuOpen || this.shortcutsShown) return all;
     if (this.panel !== null || this.meterModal()) {
       // the panel's own buttons, over the staff's foot: the upper line's tags stand over it, the lower one's under it. Its
@@ -2444,23 +2444,39 @@ export class EditorScene extends PixelScene {
         const { rect, name } = target, upper = rect.y + rect.height / 2 < (top + foot) / 2;
         return { ...target, stays: !ticks.includes(name), smallTagAt: { x: rect.x + rect.width / 2, y: upper ? top - off : foot + off, tail: true } };
       });
-      return [...panel.filter(({ stays }) => !stays), ...panel.filter(({ stays }) => stays)];
+      const ends = panel.filter(({ stays }) => !stays), steps = panel.filter(({ stays }) => stays);
+      const over = steps.filter(({ smallTagAt: at }) => at.y < top), under = steps.filter(({ smallTagAt: at }) => at.y > top);
+      // a line's steps down and up stand on one page of notes
+      this.pianoPanelFirst = panel.length > 8 ? ends.length + over.length : Infinity;
+      return [...ends, ...over, ...under];
     }
     if (this.pianoBar !== null) return this.pianoPlaces(this.pianoBar);
     const bars = this.pianoBars();
-    if (this.pickWaits() || this.repeatPick) return bars;
+    if (this.pickWaits() || this.repeatPick) return [...bars, ...this.pianoPages(all)];
     const first = [t('editor.listen'), t('editor.undo'), t(`editor.entry.${this.entry}`), t('band.more'), t('editor.save')];
     const isFirst = ({ name, twice }: PianoTarget) => twice === true || first.includes(name);
     return [...all.filter(isFirst), ...bars, ...this.pianoTime(), ...all.filter((target) => !isFirst(target))];
   }
 
+  /** How many of the open panel's buttons stand on the first page of notes. */
+  private pianoPanelFirst = Infinity;
+
+  /** The pages of the staff while an end is asked for, which may stand on another one; what is asked stays asked. */
+  private pianoPages(all: readonly PianoTarget[]): PianoTarget[] {
+    return ([['<', -1], ['>', 1]] as const).flatMap(([label, by]) => all.filter(({ name, disabled }) => name === label && !disabled)
+      .map((target) => ({ ...target, press: () => this.turnPage(by, false) })));
+  }
+
   protected override pianoFirstPage(): number {
+    if (!this.menuOpen && (this.panel !== null || this.meterModal())) return this.pianoPanelFirst;
     return this.menuOpen || this.pianoAsks() ? Infinity : PIANO_FIRST;
   }
 
   /** Over the open panel and the tags of its upper line. */
   protected override pianoSignFoot(): number {
-    return super.pianoSignFoot() - (this.panel === null || this.menuOpen ? 0 : this.panelHeight() + NAV_TAG_SMALL.h + 3);
+    if (this.menuOpen) return super.pianoSignFoot();
+    // over a full tag on Listen, or over the open panel and its upper tags
+    return super.pianoSignFoot() - (this.panel === null ? NAV_TAG.h + 1 : this.panelHeight() + NAV_TAG_SMALL.h + 3);
   }
 
   /** Something open or half chosen waits: the panel, a bar's notes, the end of a tie or a repeat. */
@@ -2529,7 +2545,8 @@ export class EditorScene extends PixelScene {
       const ref = this.refOf(n.index);
       if (ref?.bar !== bar) return [];
       return [{
-        name: `${ref.hand} ${ref.start} ${ref.step}${ref.octave}`, rect: rect(n), point: (on) => this.drawTarget(on ? targetOf(this.piece, ref, this.length, this.entry) : null),
+        // the tail ends just off the head, on its tag's side, so the note stays in sight
+        name: `${ref.hand} ${ref.start} ${ref.step}${ref.octave}`, rect: rect({ x: n.x, y: n.y + (ref.hand === 'RH' ? -1 : 1) * (side / 2 + 3) * k }), point: (on) => this.drawTarget(on ? targetOf(this.piece, ref, this.length, this.entry) : null),
         press: () => {
           this.pianoBar = null;
           const picks = this.pickWaits();
@@ -2547,6 +2564,8 @@ export class EditorScene extends PixelScene {
         name: `${place.hand} ${place.start}`, rect: rect({ x: at.x - this.staffLeft, y: at.y - this.staffTop }), point: (on) => this.drawTarget(on ? targetOf(this.piece, { ...place, ...pitch }, this.length, this.entry) : null),
         press: () => {
           this.pianoBar = null;
+          // a grace note waiting for its key would take the one played there
+          if (this.graceFor) this.disarm();
           this.setKeyCursor({ ...place, ...pitch });
         },
       }];
@@ -2554,6 +2573,12 @@ export class EditorScene extends PixelScene {
     const system = layout.systems[layout.bars[bar]!.system]!, centre = ({ rect: r }: PianoTarget) => r.x + side / 2, off = NAV_TAG_SMALL.h / 2 + 5;
     const row = (hand: EditorHand, y: number) => {
       const list = [...notes, ...places].filter(({ name }) => name.startsWith(hand)).sort((a, b) => centre(a) - centre(b));
+      // free places the engraving draws close together (a bar half written) are pointed at apart from one another
+      const end = (this.staffLeft + layout.bars[bar]!.x + layout.bars[bar]!.width - this.root.x) / k - side;
+      list.forEach((target, i) => {
+        const last = list[i - 1];
+        if (last && centre(target) - centre(last) < side + 3) list[i] = { ...target, rect: { ...target.rect, x: Math.max(target.rect.x, Math.min(end, centre(last) + side + 3) - side / 2) } };
+      });
       const at = spreadRow(list.map(centre), NAV_TAG_SMALL.w + 1, NAV_TAG_SMALL.w / 2 + 3, this.px.width - NAV_TAG_SMALL.w / 2 - 3);
       return list.map((target, i) => ({ ...target, smallTagAt: { x: at[i]!, y, tail: true } }));
     };
