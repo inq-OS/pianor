@@ -10,7 +10,7 @@ import type { Random } from '../random.ts';
 import { scaleOver, type Phrase, type TunePlace } from '../sound/sceneVoices.ts';
 import type { Cell } from '../solo/cells.ts';
 import { ExactChain, leapGoesOn, type ChainModel } from '../templates/index.ts';
-import { colourOver, jazzLine } from './jazz.ts';
+import { colourOver, JAZZ, jazzLine } from './jazz.ts';
 import type { Manner } from './manner.ts';
 import type { HeardLine, Line, LineNote, Sayings } from './sayings.ts';
 
@@ -109,6 +109,8 @@ export const FIGURE_RULES = {
   fresh: 0.4,
   /** The same of a jazz player, where its tune would have fitted as it is. */
   improvises: 0.75,
+  /** And how many lines it makes up at most before it has one to play: each costs about a millisecond, and the game waits for it. */
+  lines: 24,
   /** How often it answers the phrase another has just played, when it is its turn. */
   answer: 0.5,
   /** How much likelier such an answer's notes go the way the other's went (or all the other way about) than against it. */
@@ -369,20 +371,25 @@ function figureOf({ tune, line }: Line, way: Way, notes: readonly LineNote[], mi
   return { notes: played, melody, tune, line, first: midis[0]!, midi: midis.at(-1)!, way, said, phrase: way === 'answer' ? [] : notes.map(({ at, len }, i) => ({ at, len, midi: midis[i]! })) };
 }
 
-/** A line of a jazz player's own over the chord, in the room there is, or null where nothing it tried sits well there. */
-function improvised(cells: readonly Cell[], line: Line, request: FigureRequest, scale: readonly number[], random: Random): Figure | null {
+/** A line of a jazz player's own over the chord, in the room there is, or null where nothing it tried sits well there; `left`: how many it may still try. */
+function improvised(cells: readonly Cell[], line: Line, request: FigureRequest, scale: readonly number[], left: { lines: number }, random: Random): Figure | null {
   const { manner, moment, chord, seconds } = request;
-  const beat = between(FIGURE_RULES.swung, manner.pace);
   const room = (seconds - FIGURE_RULES.rest) / FIGURE_RULES.stretch;
+  const natural = between(FIGURE_RULES.swung, manner.pace);
+  // a little quicker where the shortest line would not fit its time
+  const beat = Math.max(natural / FIGURE_RULES.fill[1], Math.min(natural, room / (JAZZ.fewest + 0.01)));
   const talk = manner.talk * (1 - FIGURE_RULES.company) + (moment.alone ? FIGURE_RULES.company : 0);
   const middle = middleOf(request), { low, high } = singing(request);
   const range = { low: Math.max(low, Math.round(middle) - FIGURE_RULES.reach), high: Math.min(high, Math.round(middle) + FIGURE_RULES.reach) };
   const over = { root: pitchClass(chord.bass), colour: colourOver(chord.bass, chord.notes, scale) };
   const inScale = new Set(scale);
   let spare: Figure | null = null;
-  for (let i = 0; i < TRIES / 16; i++) {
+  for (let i = 0; i < TRIES / 16 && left.lines > 0; i++) {
+    left.lines--;
     const made = jazzLine(cells, over, room / beat, range, talk, random, request.before);
-    if (!made) continue;
+    // no time for a line, however often it tries
+    if (!made) left.lines = 0;
+    if (!made) break;
     // it comes to rest on the last note that can be held over this chord
     const end = made.map(({ midi, len }, k) => rests(midi, chord) && clear(midi, chord) && (len > 0.5 || k === made.length - 1)).lastIndexOf(true);
     const kept = made.slice(0, end + 1);
@@ -489,7 +496,7 @@ function* tries({ sayings: { lines }, heardFrom = [], begun = [], manner, after 
 function answer(request: FigureRequest, scale: readonly number[], random: Random): Figure | null {
   const { answers, asked = false, after, manner } = request;
   if (!answers || answers.length < FIGURE_RULES.fewest || !(asked || random.chance(FIGURE_RULES.answer))) return null;
-  const line: Line = { tune: after?.tune ?? manner.call, line: after?.line ?? -1, notes: answers.map(({ at, len, midi }) => ({ at, len, half: midi, step: 0 })) };
+  const line: Line = { tune: after?.tune ?? manner.call, line: after?.line ?? -1, notes: answers.map(({ at, len, midi }) => ({ at: at - answers[0]!.at, len, half: midi, step: 0 })) };
   for (let i = 0; i < TRIES / (asked ? 4 : 16); i++) {
     const figure = say(line, 'answer', request, scale, random);
     if (figure) return figure;
@@ -507,14 +514,16 @@ export function makeFigure(request: FigureRequest, random: Random): Figure | nul
     request.seconds - Math.max(...notes.map((n) => n.at + n.length)) <= FIGURE_RULES.breath && (!request.after || Math.abs(first - request.after.midi) <= FIGURE_RULES.near);
   const taken = answer(request, scale, random);
   if (taken && !recent.has(taken.said) && runsOn(taken)) return taken;
+  const left: { lines: number } = { lines: FIGURE_RULES.lines };
   let spare: Figure | null = null;
   for (const line of tries(request, random)) {
     // a line that does not fit as it is may fit in part, or with new notes
     const borrowed = request.heardFrom?.includes(line) === true;
     const develop = unfit.has(line) || (!borrowed && random.chance(between(FIGURE_RULES.develop, request.manner.wander)));
     // somebody else's tune is known again by its beginning, never by its rhythm with other notes
-    const way: Way = !develop ? 'whole' : borrowed ? 'head' : random.chance(request.cells && !unfit.has(line) ? FIGURE_RULES.improvises : FIGURE_RULES.fresh) ? 'new' : random.chance(0.5) ? 'head' : 'twice';
-    const figure = way === 'new' && request.cells ? improvised(request.cells, line, request, scale, random) : say(line, way, request, scale, random);
+    const anew = request.cells && left.lines === 0 ? 0 : request.cells && !unfit.has(line) ? FIGURE_RULES.improvises : FIGURE_RULES.fresh;
+    const way: Way = !develop ? 'whole' : borrowed ? 'head' : random.chance(anew) ? 'new' : random.chance(0.5) ? 'head' : 'twice';
+    const figure = way === 'new' && request.cells ? improvised(request.cells, line, request, scale, left, random) : say(line, way, request, scale, random);
     if (figure && !recent.has(figure.said)) {
       if (runsOn(figure)) return figure;
       spare ??= figure;
