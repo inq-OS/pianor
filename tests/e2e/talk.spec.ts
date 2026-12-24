@@ -187,8 +187,12 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expectNoErrors(errors);
   });
 
-  /** From the menu to the knoll with only the oak spirit there, known already; back once a tune of its own, or of the student's, sounds. `sameThrow`: what the dice of a page made for it then show. */
-  const untilItHums = async (page: Page, learned: readonly string[] = [], sameThrow?: number) => {
+  /** From the menu to the knoll with only the oak spirit there, known already; back once a tune of its own, or of the student's, sounds. There every throw of the dice is the same one, so that a tune soon comes: whatever the chord it is the student's where there is one. */
+  const untilItHums = async (page: Page, learned: readonly string[] = []) => {
+    await page.addInitScript(() => {
+      const dice = Math.random;
+      Math.random = () => (window as { sameThrow?: number }).sameThrow ?? dice();
+    });
     const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
     await page.evaluate(async (pieces) => {
       const { profiles } = window.__game.registry.get('context');
@@ -205,7 +209,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await waitForScene(page, 'keriMap');
     await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
     await waitForScene(page, 'knoll');
-    if (sameThrow !== undefined) await page.evaluate((to) => { (window as { sameThrow?: number }).sameThrow = to; }, sameThrow);
+    await page.evaluate(() => { (window as { sameThrow?: number }).sameThrow = 0.47; });
     // the music begins after a moment, and its first chord is the piano's
     const tune = () => page.evaluate(() => window.__game.registry.get('context').audio.music.tuneOf('puuvaim') as string | null);
     await expect.poll(tune, { timeout: 40_000 }).not.toBeNull();
@@ -232,12 +236,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   });
 
   test('ft_1_82.AC17 a tune the student has learned goes round the knoll, and the character says whose it is', async ({ page }) => {
-    // on the knoll every throw of the dice is the same one, at which the first tune taken up is the student's (`FIGURE_RULES.borrows`)
-    await page.addInitScript(() => {
-      const dice = Math.random;
-      Math.random = () => (window as { sameThrow?: number }).sameThrow ?? dice();
-    });
-    const { errors, tune } = await untilItHums(page, ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f'], 0.52);
+    const { errors, tune } = await untilItHums(page, ['twinkle-twinkle', 'mary-had-a-little-lamb', 'brother-john', 'aunt-rhody', 'ode-to-joy-in-f']);
     expect(tune).toMatch(/^yours:/);
     const told = await pressed(page);
     expect(told).toMatchObject({ line: expect.stringMatching(/^talk\.puuvaim\.recall\.hummedYours/), words: { tune: expect.stringMatching(/^[A-Z]/) } });
