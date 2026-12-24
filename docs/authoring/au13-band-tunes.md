@@ -1,8 +1,8 @@
 ---
-id: "au12"
+id: "au13"
 summary: "Tunes of the student's band (`content/band/<id>/`): four jobs at two levels in one ABC file, cut into eight one-hand pieces"
 ---
-# au12: Tunes of the band
+# au13: Tunes of the band
 
 Part of [piece authoring](AUTHORING.md). What a band is: [ft_1_83](../features/ft_1_83-students-band.md). The example is `content/band/up-she-rises/`.
 
