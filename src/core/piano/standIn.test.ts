@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../../tests/helpers/charts';
 import { TempoMode, WaitMode, type JudgeEvent, type NoteEvent } from '../judge';
 import { Transport } from '../transport';
-import { keyFor, keyPlanOf, noteOfKey, octavesOff, onPianoKeys, PIANO_KEYS, plannedKey } from './standIn';
+import { keyFor, keyPlanOf, noteOfKey, octavesOff, onPianoKeys, PIANO_KEYS, plannedKey, StandInMode } from './standIn';
 
 const SHORT = { low: 48, high: 72 };
 const on = (midi: number, timeMs = 0): NoteEvent => ({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
@@ -67,5 +67,47 @@ describe('ft_1_89.AC9 a note the piano has no key for', () => {
     const events = [on(72, 1000), off(72, 1480), on(62, 1500), off(62, 1990)].flatMap((e) => mode.handle(e)).concat(mode.advance!(1990));
     expect(verdicts(events)).toEqual(['correct 84', 'correct 86']);
     expect(mode.getState().timings?.map((t) => t?.hold).slice(0, 2)).toEqual([100, 100]);
+  });
+
+  /** 84 on the key 72, then notes that keep the piece from moving whole. */
+  const HIGH = { tick: 0, dur: 480, midi: 84 }, LOW = { tick: 960, dur: 480, midi: 48 };
+  const both = (chart: ReturnType<typeof chartWith>) => [
+    onPianoKeys(chart, new WaitMode(chart), keyPlanOf(chart, SHORT)),
+    onPianoKeys(chart, new TempoMode(chart, new Transport(chart), { start: 'firstNote' }), keyPlanOf(chart, SHORT)),
+  ];
+
+  it('ft_1_89.AC9 a stand-in key that bounces is one press, though the next note has another key', () => {
+    for (const mode of both(chartWith([HIGH, { tick: 480, dur: 480, midi: 60 }, LOW]))) {
+      const events = [on(72, 1000), off(72, 1010), on(72, 1025), off(72, 1400)].flatMap((e) => mode.handle(e));
+      expect(verdicts(events)).toEqual(['correct 84']);
+    }
+  });
+
+  it('ft_1_89.AC9 a note tied over is not asked again on its stand-in key', () => {
+    const chart = chartWith([{ ...HIGH, tieNext: true }, { tick: 480, dur: 480, midi: 84 }, { tick: 480, dur: 480, midi: 72, track: 'lh' }, LOW]);
+    for (const mode of both(chart)) {
+      const events = [on(72, 1000), off(72, 1400), on(72, 1500), off(72, 1900)].flatMap((e) => mode.handle(e));
+      expect(verdicts(events)).toEqual(['correct 84', 'correct 72']);
+    }
+    expect(octavesOff(chart, keyPlanOf(chart, SHORT))).toEqual([-1, 0, 0, 0]);
+    expect(octavesOff(chart, keyPlanOf(chart, SHORT), ['rh'])).toEqual([0, 0, 0, 0]);
+  });
+
+  it('ft_1_89.AC9 in Tempo mode a key that comes before the next picture is taken for the step its time is in', () => {
+    const chart = chartWith([{ tick: 0, dur: 480, midi: 60 }, { tick: 480, dur: 480, midi: 62 }, { tick: 960, dur: 480, midi: 84 }, { tick: 1440, dur: 480, midi: 48 }]);
+    const mode = both(chart)[1]!;
+    // the second note is let go by; no `advance` comes between it and the third
+    const events = [on(60, 1000), off(60, 1400), on(72, 2000)].flatMap((e) => mode.handle(e));
+    expect(events.flatMap((e) => (e.type === 'NoteMissed' ? [e.midi] : []))).toEqual([62]);
+    expect(verdicts(events)).toEqual(['correct 60', 'correct 84']);
+    expect(mode).toBeInstanceOf(StandInMode);
+    expect((mode as StandInMode).presses).toEqual([{ midi: 60, timeMs: 1000 }, { midi: 84, timeMs: 2000 }]);
+  });
+
+  it('ft_1_89.AC9 a part of a piece lies where the whole does, and never where its own notes have no key', () => {
+    const part = chartWith([{ tick: 0, dur: 480, midi: 74 }]), whole = chartWith([{ tick: 0, dur: 480, midi: 74 }, LOW]);
+    expect(keyPlanOf(part, SHORT)?.move).toBe(-12);
+    expect(keyPlanOf(part, SHORT, whole)?.move).toBe(0);
+    expect(keyPlanOf(chartWith([LOW]), SHORT, part)?.move).toBe(0);
   });
 });

@@ -25,8 +25,9 @@ export class PracticeController {
   private readonly afterEnd: NoteEvent[] = [];
   private readonly twice = new SentTwice();
 
-  constructor(chart: Chart, keyboard: KeyboardInput, private readonly callbacks: PracticeCallbacks, hints?: Hints, mode?: PlayMode) {
-    this.mode = onPianoKeys(chart, mode ?? new WaitMode(chart, hints ? { hints } : {}));
+  constructor(chart: Chart, keyboard: KeyboardInput, private readonly callbacks: PracticeCallbacks, hints?: Hints, mode?: PlayMode, standIns = true) {
+    const judge = mode ?? new WaitMode(chart, hints ? { hints } : {});
+    this.mode = standIns ? onPianoKeys(chart, judge) : judge;
     this.unsubscribe = keyboard.onNote((event) => this.hear(event));
   }
 

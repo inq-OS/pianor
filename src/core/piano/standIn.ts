@@ -5,7 +5,10 @@
  * it: a key that stands in reaches them as the note it stands for.
  */
 import type { Chart } from '../chart';
+import { DOUBLE_PRESS_MS } from '../judge/sentTwice';
+import { buildSteps, type PlayStep } from '../judge/steps';
 import type { Hints, JudgeEvent, NoteEvent, PlayMode, PlayState } from '../judge/types';
+import { BOUNCE_MS } from '../judge/wait';
 
 export interface PianoKeys {
   readonly low: number;
@@ -40,15 +43,13 @@ export interface KeyPlan {
 /** The nearest octaves first, down before up. */
 const MOVES = [-12, 12, -24, 24];
 
-const played = (chart: Pick<Chart, 'notes' | 'tracks'>) => {
-  const play = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
-  return chart.notes.filter((n) => play.has(n.track));
-};
-
-/** How `chart` is played on these keys, or null when every note to play has its own key. */
-export function keyPlanOf(chart: Pick<Chart, 'notes' | 'tracks'>, keys: PianoKeys | null = PIANO_KEYS.now): KeyPlan | null {
+/**
+ * How `chart` is played on these keys, or null when every note to play has its own key. A part of a piece goes as the
+ * `whole` does, so a section or one hand alone lies where the piece lies.
+ */
+export function keyPlanOf(chart: Chart, keys: PianoKeys | null = PIANO_KEYS.now, whole: Chart = chart): KeyPlan | null {
   if (!keys) return null;
-  const midis = played(chart).map((n) => n.midi);
+  const midis = [...new Set([chart, whole].flatMap((c) => c.notes.filter((n) => c.tracks.some((t) => t.id === n.track && t.role === 'play')).map((n) => n.midi)))];
   if (midis.every((m) => keyFor(m, keys) === m)) return null;
   const fits = (move: number) => midis.every((m) => m + move >= keys.low && m + move <= keys.high);
   return { keys, move: MOVES.find(fits) ?? 0 };
@@ -65,9 +66,14 @@ export function noteOfKey(midi: number, awaited: number, keys: PianoKeys | null 
   return keyFor(awaited, keys) === midi ? awaited : midi;
 }
 
-/** Per chart note, the octaves from it to its key, for the marks on the staff: 1 when it is played an octave higher than written. */
-export function octavesOff(chart: Pick<Chart, 'notes'>, plan: KeyPlan | null): number[] {
-  return plan ? chart.notes.map((n) => (plannedKey(n.midi, plan) - n.midi) / 12) : [];
+/**
+ * Per chart note, the octaves from it to its key, for the marks on the staff: 1 when it is played an octave higher than
+ * written, 0 too for a note not pressed (a tied one, the hand of a track in `resting`).
+ */
+export function octavesOff(chart: Chart, plan: KeyPlan | null, resting: readonly string[] = []): number[] {
+  if (!plan) return [];
+  const pressed = new Set(buildSteps(chart).flatMap((s) => [...s.noteIndices, ...s.unisons.map((u) => u.index)]));
+  return chart.notes.map((n, i) => (pressed.has(i) && !resting.includes(n.track) ? (plannedKey(n.midi, plan) - n.midi) / 12 : 0));
 }
 
 /**
@@ -75,13 +81,15 @@ export function octavesOff(chart: Pick<Chart, 'notes'>, plan: KeyPlan | null): n
  * the mode as those notes, and its release too. One press plays every note of the step that lies on that key, as a unison
  * of two hands does.
  */
-class StandInMode implements PlayMode {
-  /** The notes each key held stands for. */
-  private readonly down = new Map<number, readonly number[]>();
-  private readonly notesAt = new Map<number, number[]>();
+export class StandInMode implements PlayMode {
+  /** What each key last pressed stood for, and when: its release is theirs, and so is the same press sent twice. */
+  private readonly last = new Map<number, { notes: readonly number[]; timeMs: number }>();
+  /** Every press as the note the judge heard. */
+  readonly presses: { midi: number; timeMs: number }[] = [];
+  private readonly steps: PlayStep[];
 
   constructor(private readonly chart: Chart, private readonly mode: PlayMode, private readonly plan: KeyPlan) {
-    for (const n of played(chart)) this.notesAt.set(n.tick, [...(this.notesAt.get(n.tick) ?? []), n.midi]);
+    this.steps = buildSteps(chart);
   }
 
   get id(): string {
@@ -90,26 +98,29 @@ class StandInMode implements PlayMode {
 
   handle(event: NoteEvent): JudgeEvent[] {
     if (event.kind === 'off' || event.velocity === 0) {
-      const notes = this.down.get(event.midi) ?? [event.midi];
-      this.down.delete(event.midi);
-      return notes.flatMap((midi) => this.mode.handle({ ...event, midi }));
+      return (this.last.get(event.midi)?.notes ?? [event.midi]).flatMap((midi) => this.mode.handle({ ...event, midi }));
     }
-    const notes = this.written(event.midi);
-    this.down.set(event.midi, notes);
-    return notes.flatMap((midi) => this.mode.handle({ ...event, midi }));
+    // the clock first: the step awaited when the key came may not be the one of the last picture
+    const events = this.advance(event.timeMs);
+    const notes = this.written(event.midi, event.timeMs);
+    this.last.set(event.midi, { notes, timeMs: event.timeMs });
+    this.presses.push({ midi: notes[0]!, timeMs: event.timeMs });
+    return events.concat(notes.flatMap((midi) => this.mode.handle({ ...event, midi })));
   }
 
   /**
    * The notes of the step awaited that `key` plays, or the note it is by itself: in a piece moved whole, moved back, so a
    * wrong key is shown where the piece is written. A key beyond the piano's ends (its octave button) is what it says.
    */
-  private written(key: number): readonly number[] {
+  private written(key: number, timeMs: number): readonly number[] {
     const { keys, move } = this.plan;
     if (key < keys.low || key > keys.high) return [key];
     if (move !== 0) return [key - move];
-    const awaited = this.mode.getState().awaiting[0];
-    const step = awaited === undefined ? [] : this.notesAt.get(this.chart.notes[awaited]!.tick) ?? [];
-    const notes = [...new Set(step.filter((midi) => plannedKey(midi, this.plan) === key))];
+    const step = this.steps[this.mode.getState().stepIndex]?.noteIndices ?? [];
+    const notes = step.map((i) => this.chart.notes[i]!.midi).filter((midi) => plannedKey(midi, this.plan) === key);
+    const last = this.last.get(key);
+    // one press sent twice is the note it was, though the step has gone on; the judge then drops it
+    if (last && timeMs - last.timeMs < (notes.length > 0 ? BOUNCE_MS : DOUBLE_PRESS_MS)) return last.notes;
     return notes.length > 0 ? notes : [key];
   }
 
