@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
 import type { PianoSetup } from '../../core/piano/pianoSetup';
+import { CLICK_FROM, keyArrivedAt, keysLateMs, midiKeyTime, MIDI_LATENCY, PIANO_DELAY } from '../../core/transport/latency';
 import { EZ220_PROFILE, UNKNOWN_PROFILE } from './keyboardProfiles';
 import { PianoSetupRecord, profileOfSetup, type PlayedKeyboard, type PortName } from './PianoSetups';
 
 const SYNTH: PortName = { name: 'Some Synth', manufacturer: 'Maker' };
-const SETUP: PianoSetup = { low: 21, high: 108, light: { channel: 3, velocity: 30 }, sound: { channel: 0 }, drums: true };
+const SETUP: PianoSetup = { low: 21, high: 108, light: { channel: 3, velocity: 30 }, sound: { channel: 0 }, drums: true, delay: null };
 
 function played(port: PortName | null) {
   const sent: number[][] = [];
@@ -53,7 +54,7 @@ describe('the pianos set up on this computer', () => {
   it('ft_1_89.AC6 an EZ-220 keeps its own profile, voice included, until somebody sets it up', () => {
     const record = new PianoSetupRecord();
     expect(record.profileOf({ name: 'Digital Keyboard', manufacturer: 'Yamaha Corp.' })).toBe(EZ220_PROFILE);
-    const same: PianoSetup = { low: 36, high: 96, light: { channel: 0, velocity: 1 }, sound: { channel: 1 }, drums: true };
+    const same: PianoSetup = { low: 36, high: 96, light: { channel: 0, velocity: 1 }, sound: { channel: 1 }, drums: true, delay: null };
     expect(profileOfSetup(same, EZ220_PROFILE)).toEqual(EZ220_PROFILE);
   });
 
@@ -70,7 +71,7 @@ describe('the pianos set up on this computer', () => {
   });
 
   it('ft_1_89.AC3 the band keeps the voices known by the name, unless one of them would light keys or the piano gave no sound', () => {
-    const own: PianoSetup = { low: 36, high: 96, light: { channel: 0, velocity: 1 }, sound: { channel: 1 }, drums: true };
+    const own: PianoSetup = { low: 36, high: 96, light: { channel: 0, velocity: 1 }, sound: { channel: 1 }, drums: true, delay: null };
     expect(profileOfSetup(own, EZ220_PROFILE).band).toEqual(EZ220_PROFILE.band);
     expect(profileOfSetup({ ...own, light: { channel: 3, velocity: 1 } }, EZ220_PROFILE).band).toBeNull();
     // the band would change the voice of the game's own notes
@@ -98,6 +99,37 @@ describe('the pianos set up on this computer', () => {
     record.onChange(() => { told += 1; });
     record.follow(played(SYNTH).keyboard);
     expect(told).toBe(1);
+  });
+
+  it('ft_1_89.AC8 the delay measured on a piano comes off its keys only, and only while the click sounds where it was measured', async () => {
+    const store = new MemoryStore();
+    let port: PortName | null = SYNTH;
+    let changed = () => undefined as void;
+    const record = new PianoSetupRecord();
+    record.follow({ port: () => port, output: () => null, refresh: () => changed(), onChange: (listener) => { changed = listener; return () => undefined; } });
+    try {
+      MIDI_LATENCY.lateMs = 10;
+      await record.load(store);
+      expect(keysLateMs()).toBe(10);
+      await record.save(record.attached()!.key, { ...SETUP, delay: { click: 'computer', lateMs: 84 } });
+      expect(keysLateMs()).toBe(84);
+      // a second tap test measures the whole delay again, not what is left of it
+      expect(keyArrivedAt(midiKeyTime(1000, false), false)).toBe(1000);
+      expect(keyArrivedAt(midiKeyTime(1000, true), true)).toBe(1000);
+      CLICK_FROM.keyboard = true;
+      expect(keysLateMs()).toBe(0);
+      CLICK_FROM.keyboard = false;
+      port = { name: 'Another', manufacturer: 'Maker' };
+      changed();
+      expect(keysLateMs()).toBe(10);
+      port = SYNTH;
+      changed();
+      expect(keysLateMs()).toBe(84);
+    } finally {
+      MIDI_LATENCY.lateMs = 0;
+      CLICK_FROM.keyboard = false;
+      Object.assign(PIANO_DELAY, { keyboardClick: null, computerClick: null });
+    }
   });
 
   it('ft_1_89.AC5 a save the browser refuses changes nothing', async () => {

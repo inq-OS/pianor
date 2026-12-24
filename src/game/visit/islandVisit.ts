@@ -1,4 +1,5 @@
 import { mayStandIn, type Haunt, type Roamer } from '../../core/island/haunts';
+import type { PlaceKind } from '../../core/world/placeKind';
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
 import { castSceneOf, openScenes, reachableExits, wholePlaces } from '../../core/world/openScenes';
@@ -41,6 +42,8 @@ export interface VisitData {
   band?: { character: string; played?: true; /** The evening it asked the band to begins (ft_1_83, "Events"). */ evening?: true };
   /** Back from a wanderer's ask (ft_1_37.AC7): its scene hears the first whole play of `piece` after `since`. */
   wanderer?: { id: string; piece: string; since: string };
+  /** Back from a tune of the phrase book (ft_1_22.AC18): the book opens again at these pages. */
+  book?: number;
 }
 
 /** The scene of Keri whose characters stand in scene `id` (`castSceneOf`). */
@@ -51,6 +54,11 @@ export function castSceneHere(id: string): string {
 /** The ways out of a scene that show to this player (ft_1_24.AC9): none to a closed scene but for a power user (d113). */
 export function shownExits<E extends { to: string }>(from: Phaser.Scene, exits: readonly E[]): E[] {
   return reachableExits(exits, KERI.scenes ?? [], seesAllOfKeri(from));
+}
+
+/** What kind of place scene `id` is (water, nature, village). */
+export function sceneKinds(id: string): readonly PlaceKind[] {
+  return (KERI.scenes ?? []).find((s) => s.id === id)?.kinds ?? [];
 }
 
 /** The scenes of Keri `who` may be met in, open or not, in the world model's order (d376). */

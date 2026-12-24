@@ -1,6 +1,7 @@
 import type { KeyValueStore } from '../../core/progression';
 import { DRUMS, NO_PIANOS, parsePianoSetups, PIANO_SETUPS_KEY, pianoKey, serializePianoSetups, withPiano, type PianoSetup, type PianoSetups } from '../../core/piano/pianoSetup';
 import type { AttachedPiano, PianoSetupDesk, Unsubscribe } from '../keyboard';
+import { PIANO_DELAY } from '../../core/transport/latency';
 import { Emitter } from '../emitter';
 import { DRUM_CHANNEL } from './bytes';
 import { profileOfPort, type KeyboardProfile } from './keyboardProfiles';
@@ -58,8 +59,17 @@ export class PianoSetupRecord implements PianoSetupDesk {
   /** The keyboard being played, once the inputs exist. */
   follow(keyboard: PlayedKeyboard): void {
     this.keyboard = keyboard;
-    keyboard.onChange(() => this.changes.emit());
+    keyboard.onChange(() => { this.useDelay(); this.changes.emit(); });
+    this.useDelay();
     this.changes.emit();
+  }
+
+  /** The delay measured on the attached piano comes off its keys (core_01); another piano's never does. */
+  private useDelay(): void {
+    const port = this.keyboard?.port();
+    const delay = port ? this.setups.pianos[pianoKey(port)]?.delay : null;
+    PIANO_DELAY.keyboardClick = delay?.click === 'piano' ? delay.lateMs : null;
+    PIANO_DELAY.computerClick = delay?.click === 'computer' ? delay.lateMs : null;
   }
 
   /** Reads the record. One that cannot be read is never written over: nothing is offered or saved until the next start. */
@@ -70,6 +80,7 @@ export class PianoSetupRecord implements PianoSetupDesk {
     } catch {
       return;
     }
+    this.useDelay();
     this.keyboard?.refresh();
   }
 
@@ -78,7 +89,7 @@ export class PianoSetupRecord implements PianoSetupDesk {
     if (!port) return null;
     const key = pianoKey(port);
     return {
-      key, ...port, canSend: this.keyboard!.output() !== null, lightChannel: profileOfPort(port.name).light?.channel ?? null,
+      key, ...port, setup: this.setups.pianos[key] ?? null, canSend: this.keyboard!.output() !== null, lightChannel: profileOfPort(port.name).light?.channel ?? null,
       offer: this.store !== null && !this.profileOf(port).known && !this.later.has(key),
     };
   }
@@ -102,6 +113,7 @@ export class PianoSetupRecord implements PianoSetupDesk {
     const next = withPiano(this.setups, key, setup);
     await this.store.set(PIANO_SETUPS_KEY, serializePianoSetups(next));
     this.setups = next;
+    this.useDelay();
     this.keyboard?.refresh();
   }
 

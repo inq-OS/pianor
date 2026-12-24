@@ -32,17 +32,18 @@ export function asWritten(notes: readonly number[], chords?: readonly number[]):
 const OCTAVES = [0, 1, -1] as const;
 
 /**
- * The chord turned to an inversion that holds `midi` and every key struck so far, all within an octave and none under the
- * shown note; the one that moves the fewest notes, or null when there is none.
+ * The chord struck now turned to an inversion that holds `midi` and every key of it struck so far, all within an octave and none
+ * under the shown note, the item's other chords as they are; the one that moves the fewest notes, or null when there is none.
  */
 function turnedTo(item: LessonItem, played: number, midi: number): LessonItem | null {
-  const low = item.shown[0]!;
+  const low = item.shown[0]!, now = strikesOf(item.answer.length, item.chords).find((strike) => strike.includes(played)) ?? [];
   let ways: (readonly number[])[] = [[]];
-  for (let i = 0; i < item.answer.length; i++) ways = ways.flatMap((way) => (i < played ? [0] : OCTAVES).map((by) => [...way, by]));
+  for (let i = 0; i < item.answer.length; i++) ways = ways.flatMap((way) => (i < played || !now.includes(i) ? [0] : OCTAVES).map((by) => [...way, by]));
   const moves = (way: readonly number[]) => way.filter((by) => by !== 0).length;
   const [best] = ways.filter((way) => {
     const keys = item.answer.map((key, i) => key + 12 * way[i]!);
-    return keys.indexOf(midi) >= played && Math.min(...keys) >= low && Math.max(...keys) - Math.min(...keys) < 12;
+    const struck = now.map((i) => keys[i]!);
+    return struck.some((key, i) => key === midi && now[i]! >= played) && Math.min(...struck) >= low && Math.max(...struck) - Math.min(...struck) < 12;
   }).sort((a, b) => moves(a) - moves(b));
   if (!best) return null;
   const { spelled } = item;
