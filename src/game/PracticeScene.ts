@@ -819,7 +819,6 @@ export class PracticeScene extends PixelScene {
     const looping = !data.section && (data.lap ?? 0) > 0;
     // after a pass Kiur says its numbers (the stats the old score screen showed per play)
     this.readStartMarks(data, looping);
-    this.resetStart = data.reset === true && !data.wrap;
     this.waitForStart = data.waitForStart === true;
     this.initialMissedBars = data.missedBars ?? 0;
     // while it plays the piece Kiur says nothing: the staff and the sound are the message (the clean-screen rule); a lap
@@ -854,8 +853,9 @@ export class PracticeScene extends PixelScene {
     delete this.startData.listen;
   }
 
-  private takeWrap({ wrap, bandPlaying = null }: PracticeData): void {
+  private takeWrap({ wrap, reset, bandPlaying = null }: PracticeData): void {
     this.wrap = wrap ?? null;
+    this.resetStart = reset === true && !wrap;
     this.wrapKeys = [];
     // the band goes on, and gets this lap's notes once the clock runs
     this.band = bandPlaying;
