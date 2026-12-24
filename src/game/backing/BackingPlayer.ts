@@ -50,6 +50,8 @@ export class BackingPlayer {
   private last: (Laid & { readonly untilMs: number; readonly jumps: boolean }) | null = null;
   /** The song time of the first note's bar. */
   private beginsMs = 0;
+  /** The bar of the play nothing begins from any more; it goes round without end when none is given. */
+  private endBar = Infinity;
 
   constructor(private readonly players: Players, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers, private readonly keyboard: () => BandOnKeyboard | null = () => null) {}
 
@@ -57,15 +59,21 @@ export class BackingPlayer {
     return this.handle !== null;
   }
 
-  /** From bar `bar` of the round, at song time `atMs`. */
-  start(round: Round, atMs: number, bar = 0): void {
+  /** From bar `bar` of the round, at song time `atMs`; for `bars` bars, or until it is stopped. */
+  start(round: Round, atMs: number, bar = 0, bars = Infinity): void {
     this.stop();
     this.round = round;
     this.startAtMs = atMs - bar * round.barMs;
     this.firstBar = -bar;
+    this.endBar = bars;
     this.sentUntilMs = this.beginsMs = atMs;
     this.handle = this.timers.setInterval(() => this.tick(), TICK_MS);
     this.tick();
+  }
+
+  /** Nothing begins from bar `bar` of the play on; what was handed over still sounds. */
+  endAt(bar: number): void {
+    this.endBar = bar;
   }
 
   stop(): void {
@@ -123,10 +131,12 @@ export class BackingPlayer {
 
   private tick(): void {
     const now = this.clock.nowMs();
+    // all of it is handed over: nothing waits any more, and the clock runs on past the end
+    if (this.sentUntilMs >= this.endMs) return;
     // the main thread was held up past what was handed over: the music waited, and goes on from there
     const late = now + SEND_MARGIN_MS - this.sentUntilMs;
     if (late > 0) this.shift(late);
-    const until = now + LOOKAHEAD_MS;
+    const until = Math.min(now + LOOKAHEAD_MS, this.endMs);
     while (this.sentUntilMs < until) {
       const end = Math.min(until, this.coming?.atMs ?? Infinity);
       if (end > this.sentUntilMs) this.send(this.round!, this.sentUntilMs, end);
@@ -139,6 +149,16 @@ export class BackingPlayer {
         this.coming = null;
       }
     }
+  }
+
+  /** When bar `endBar` of the play begins, on the song clock. */
+  get endMs(): number {
+    return this.msOf(this.endBar);
+  }
+
+  /** The other way round from `barOf`: when a moment of the round now playing, in bars from the start of the play, is due. */
+  msOf(bar: number): number {
+    return this.round ? this.startAtMs + (bar - this.firstBar) * this.round.barMs : Infinity;
   }
 
   private shift(ms: number): void {
