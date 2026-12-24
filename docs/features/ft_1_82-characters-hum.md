@@ -3,8 +3,8 @@ id: "ft_1_82"
 title: "Characters hum: each makes up its own music in the background"
 scope: "What a character plays into a place's quiet music, phrase after phrase without a gap, is made anew each time from three things kept apart: its style (the lines of its own tunes), its nature (a few dials, from slow to quick and from few words to many) and the moment (alone, in company, later the weather and its mood); so each is known by ear, does not repeat itself, and hums the tunes it will ask the student to play"
 effort: "large"
-status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, tell which tune they hummed when pressed, and night and storm change how each plays; blind readers find most of it natural and tell them apart; left: mood, the border guard, the dashboard, exchanges and trades; nobody has judged them by ear"
-completeness: 33
+status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, tell which tune they hummed when pressed, and night and storm change how each plays; what they ask, teach and tug with is played by the same nature; blind readers find most of it natural and tell them apart; left: mood, the border guard, the dashboard, the bars traded and the band; nobody has judged them by ear"
+completeness: 36
 depends_on: ["ft_1_41", "ft_1_70"]
 ---
 # ft_1_82: Characters hum
