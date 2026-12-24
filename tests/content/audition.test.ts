@@ -39,7 +39,8 @@ describe('hearing a character by the dials being turned (ft_1_82)', () => {
     const own = shippedDials(hummers[0]!.character)!;
     expect(soundsAlike(tune, hummers[0]!, own, { ...own }, hum)).toBe(true);
     expect(soundsAlike(tune, hummers[0]!, own, { ...own, firm: 1 }, hum)).toBe(false);
-  });
+    // every step of every dial of all of them: slow where the run counts what it covers
+  }, 90_000);
 
   it('ft_1_82.AC14 it is heard by the dials given, whatever is saved for it', () => {
     const [voice] = hummers;

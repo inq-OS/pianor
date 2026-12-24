@@ -75,7 +75,7 @@ test.describe('homework from the practised bars (ft_1_55.AC17)', () => {
     expect(await sent(page)).toEqual([]);
     // the password is asked once: the card opens at once now
     for (const count of [1, 2]) {
-      await practise(page, { chartId: 'little-steps', section: { first: count - 1, last: count } });
+      await practise(page, { chartId: 'little-steps', section: { first: 2 * count - 2, last: 2 * count - 1 } });
       await pressInBubble(page, 'practice', 'Homework');
       await expect.poll(() => cardOpen(page)).toBe('ready');
       await page.waitForTimeout(700);
@@ -89,17 +89,12 @@ test.describe('homework from the practised bars (ft_1_55.AC17)', () => {
     await shoot(page, 'homework-same');
     await page.keyboard.press('Escape');
     await expect.poll(() => cardOpen(page)).toBe(false);
-    await practise(page, { chartId: 'little-steps', section: { first: 0, last: 3 } });
-    await pressInBubble(page, 'practice', 'Homework');
-    await expect.poll(() => cardOpen(page)).toBe('full');
-    await shoot(page, 'homework-full');
-    await page.keyboard.press('Escape');
-    await expect.poll(() => cardOpen(page)).toBe(false);
     expect(await bubbleOpen(page, 'practice')).toBe(false);
     // the numbers printed on the staff: a pick-up is bar 0, so the chart's second and third bars are 1 and 2
     await practise(page, { chartId: 'rowing-home', section: { first: 1, last: 2 } });
     await pressInBubble(page, 'practice', 'Homework');
     await expect.poll(() => cardOpen(page)).toBe('full');
+    await shoot(page, 'homework-full');
     expect((await sceneTexts(page, 'homeworkCard')).join(' ')).toContain('bars 1-2');
     expect((await sent(page)).length).toBe(2);
     expectNoErrors(errors);

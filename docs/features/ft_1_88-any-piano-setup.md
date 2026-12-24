@@ -47,6 +47,8 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 | 4 | A piano without MIDI: the setup turns the microphone on (ft_Y_25), asks for one key and says whether it was heard | simple |
 | 5 | Transpose noticed while playing: every note wrong by the same step shows a symbol; Bluetooth pianos: what to do when Chrome does not list one | simple |
 
+## TODO
+
 - TODO(R2): slice 2, the tap test. The runs on the EZ-220 differed by up to 52 ms between sessions (`docs/hardware-notes.md`), so it is asked of a grown-up, may be skipped, and never sets a value nobody saw.
 - TODO(R3): slice 3, pieces and trainers on a keyboard shorter than C2 to C7.
 - TODO(R3): slice 4, the setup of a piano without MIDI.

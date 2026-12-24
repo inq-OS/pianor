@@ -1,7 +1,7 @@
 // Covers core_03.AC7: marked bars count the clean laps in a row on the A mark and offer a slower tempo after missed laps.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, openPiece, playWithVirtualPiano, pressPracticeButton as press, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, openGame, openSettings, openPiece, playWithVirtualPiano, pressPracticeButton as press, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const CLEAN = [67, 65, 65, 64, 62, 60];
 /** The same bars with one wrong key before the right one. */
@@ -152,9 +152,9 @@ test.describe('core_03.AC7 laps in a row of marked bars', () => {
       await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
       await waitForScene(page, 'teacherLearnHelp');
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
-      await page.evaluate(() => { const v = window.__game.scene.getScene('teacherLearnHelp') as unknown as { page: number; redraw(): void }; v.page = 4; v.redraw(); });
-      await shot(page, `4-teacher-${lang}`);
       const words = lang === 'en' ? ['Marked bars', 'Goal: in a row', '3 laps', 'starts again.', 'After missed laps', 'not pressed.'] : ['Märgitud taktid', 'Eesmärk: järjest', '3 ringi', 'kuldne.', 'Vigaseid ringe', 'vaid vajutusest.'];
+      while (!(await sceneTexts(page, 'teacherLearnHelp')).join(' ').includes(words[0]!)) await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', lang === 'en' ? 'Next' : 'Järgmine'));
+      await shot(page, `4-teacher-${lang}`);
       for (const word of words) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(word);
       // the goal one up and the slower offer off, saved for this player only
       const tap = async (label: string, nth = 0) => {
