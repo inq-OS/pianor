@@ -1,4 +1,4 @@
-// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9.
+// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9, ft_1_89.AC10.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, openAdminPage, openGame, openPiece, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -250,6 +250,26 @@ test('ft_1_89.AC9 on a short piano the notes it lacks are marked and played on t
     await expect.poll(async () => (await practice()).at).toBe(i + 1);
   }
   expectNoErrors(errors);
+});
+
+test('ft_1_89.AC10 a piano set up by its cable turns the microphone off, so no key is heard twice', async ({ page }) => {
+  await attachPiano(page, 'Some Synth', { echo: true });
+  await openGame(page, '?', 'en', 'profiles');
+  const keyboard = () => page.evaluate(() => (window.__game.registry.get('context') as { adminSettings: { keyboard: string } }).adminSettings.keyboard);
+  await page.evaluate(() => {
+    const context = window.__game.registry.get('context') as { adminSettings: { keyboard: string } };
+    context.adminSettings = { ...context.adminSettings, keyboard: 'acoustic' };
+  });
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 21);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 108);
+  await answer(page, 'No');
+  await expect.poll(() => step(page)).toBe('review');
+  await answer(page, 'Save');
+  await waitForScene(page, 'profiles');
+  expect(await keyboard()).toBe('ez-220');
 });
 
 test('ft_1_89.AC6 "not now" is remembered', async ({ page }) => {

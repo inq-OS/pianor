@@ -1,15 +1,15 @@
 ---
 id: "ft_1_89"
 title: "Set up any piano"
-scope: "A piano the game does not know is offered a short setup on the main menu: play its two end keys, play the key that is lit, say whether the piano itself plays and clicks; what was found is kept for that piano and the game plays by it, instead of by what it assumes about the EZ-220. A tap test finds how late its keys come. A piece with notes a short piano lacks is played an octave away. Later: a piano without MIDI through the microphone, transpose noticed in play"
+scope: "A piano the game does not know is offered a short setup on the main menu: play its two end keys, play the key that is lit, say whether the piano itself plays and clicks; what was found is kept for that piano and the game plays by it, instead of by what it assumes about the EZ-220. A tap test finds how late its keys come. A piece with notes a short piano lacks is played an octave away. A piano without MIDI is tried through the microphone. Later: transpose noticed in play"
 effort: "medium"
-status: "slices 1 to 3 built: the setup of a MIDI piano (keys, transpose, lights, sound, click, tap test), kept per piano and used by the lights, the game's notes, the click and the judge's times, and pieces played on a piano too short for them; tested with simulated pianos only"
-completeness: 75
+status: "slices 1 to 4 built: the setup of a MIDI piano (keys, transpose, lights, sound, click, tap test), kept per piano and used by the lights, the game's notes, the click and the judge's times, pieces played on a piano too short for them, and a piano without MIDI tried through the microphone; tested with simulated pianos and synthetic sound only"
+completeness: 85
 depends_on: ["ft_0_06", "ft_0_07", "ft_Y_06"]
 ---
 # ft_1_89: Set up any piano
 
-Slices 1 to 3 built. Index: [FEATURES.md](FEATURES.md). The game was made at one keyboard, the EZ-220. Any class-compliant USB-MIDI piano already plays it (ft_0_06.AC5), but its lights, sound and drums stayed unused, because nothing may be assumed of a piano nobody checked. The setup lets its player check them: a piano that is its own speaker and lights its own keys keeps the student's eyes and ears at the instrument (AX-0).
+Slices 1 to 4 built. Index: [FEATURES.md](FEATURES.md). The game was made at one keyboard, the EZ-220. Any class-compliant USB-MIDI piano already plays it (ft_0_06.AC5), but its lights, sound and drums stayed unused, because nothing may be assumed of a piano nobody checked. The setup lets its player check them: a piano that is its own speaker and lights its own keys keeps the student's eyes and ears at the instrument (AX-0).
 
 ## Rules
 
@@ -25,6 +25,7 @@ Slices 1 to 3 built. Index: [FEATURES.md](FEATURES.md). The game was made at one
 5. **What was found is shown before it is saved** (d286), then used at once: the key lights (ft_Y_06), the game's notes and the click (ft_0_07.AC6, AC7). Kept on this computer under the maker and port name (`pianor-admin/pianos`, schema version 1), outside every player's save. The delay comes off the piano's keys before any rule sees them (core_01 slice d), only while the click sounds where it was measured, and goes before the computer's own values on the System config page. It holds the player's habit of tapping early too, which is there in play as well. A piano set up before opens at what was found, where the tap test can be done again alone: runs on the EZ-220 differed by up to 52 ms between sessions (`docs/hardware-notes.md`), so a grown-up may repeat it.
 6. **Not asked, because nothing uses it yet:** the pedal, aftertouch, how hard the keys can be pressed (a player's touch is measured on the System config page, core_23), the piano's own metronome (few let a computer start it; the game's click goes to the piano's drums instead).
 7. **A piano too short for a piece never stops it** (`src/core/piano/standIn.ts`). Of the 157 pieces, 49 keys hold 144 and 25 keys only 72. Where the whole piece fits an octave or two away, it is played there, so its shapes and the distance of the hands stay (151 and 87 pieces). Else each note without a key is played on the same letter in the nearest octave there is, one press for all notes of a chord on that key. The staff stays as written and every note is still asked and read; the octave sign's 8 (15 for two octaves) with an arrow in a small tag says which way the key lies: by the clef of each line of music when the piece is moved, else at each such note. The awaited key's light goes to the key that plays. The judges know nothing of it (one `PlayMode` before another), so XP, stars and the practice record count the written notes; a grace or an ornament outside the keys is simply left out. A key beyond the ends the setup found (a small controller's octave button) is taken as what it says. Only a piano that was set up has known ends. It holds in everything played from a chart (practice, Learn, the exchanges and tugs) and in the note and shape trainers; the quests of a few bars ask their notes as written.
+8. **A piano without MIDI is tried through the microphone** (ft_Y_25): with no piano on the cable, the setup opened from the admin page offers it. The player plays any key; the page marks the key it heard on the picture and names it, and only a Yes makes the microphone this computer's keyboard. No listens again, the arrow lets the microphone go and keeps what was chosen before. A refused or missing microphone is said, with Again. A piano set up by its cable later turns the microphone off, or every key would be heard twice. Not offered on the main menu, where a child without a cable would meet it. What the microphone cannot do yet (Tempo mode, the click and the game's own notes heard as keys) is ft_Y_25's; the page says to play with the metronome off.
 
 `AX-3 provisional:` the setup needs no password from the main menu, since it can only change how this piano is used; the louder light velocity, the wait before the notes, the echo's window, the tap test's numbers (`TAP_TEST_RULES`), the least distance between the end keys.
 
@@ -38,7 +39,7 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 | Roland FP-10, FP-30X | the other usual first choice | the panel's voice sounds only on channel 3 (from 0), General MIDI on the rest; Bluetooth MIDI; a pedal read in steps (half pedal) | sound yes; Bluetooth slice 5; half pedal when the game uses a pedal |
 | Casio CT-S and LK (LK-S250) | Casio leads portable keyboards in one report; the LK lights its keys | lights from the computer on two channels, one a hand, that its menu sets (3 and 2 from 0 by one hobby page); every Casio has the same port name | yes, one light channel; two hands' colours are an idea |
 | Akai MPK mini | called the bestselling small controller | 25 keys with octave buttons; drum pads that may send notes; no sound of its own | size and silence yes; a piece that does not fit is played an octave away; pads on channel 9 are ignored already |
-| Alesis Recital, RockJam 61 | Amazon bestseller marks among cheap beginners' pianos | some RockJam models have no MIDI at all | with MIDI yes; without it slice 4 |
+| Alesis Recital, RockJam 61 | Amazon bestseller marks among cheap beginners' pianos | some RockJam models have no MIDI at all | with MIDI yes; without it through the microphone |
 
 ## Slices
 
@@ -47,16 +48,15 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 | 1 | **Built.** The setup of a MIDI piano, its record, the offer on the main menu, the admin page's button | medium |
 | 2 | **Built.** The tap test: a grown-up plays along with a click; the delay is shown, kept for this piano and taken off its keys; refused when the taps are uneven | simple |
 | 3 | **Built.** A short keyboard: a piece with notes it lacks is played an octave away, whole or note by note, and marked so | medium |
-| 4 | A piano without MIDI: the setup turns the microphone on (ft_Y_25), asks for one key and says whether it was heard | simple |
+| 4 | **Built.** A piano without MIDI: the setup turns the microphone on (ft_Y_25), asks for one key and says whether it was heard | simple |
 | 5 | Transpose noticed while playing: every note wrong by the same step shows a symbol; Bluetooth pianos: what to do when Chrome does not list one | simple |
 
 ## TODO
 
 - TODO(R3): the short piano's keys in what still asks notes as written: the ear, chord and touch trainers, the lessons, the colour row, the quests that hear the keys before the judge does (transposing, endings, the steady beat, mending) (mostly around middle C, so only pianos of 25 to 32 keys meet it), and the 8 with its arrow on the staves of the exchanges and tugs, which take the stand-in keys but do not mark them.
 - IDEA: where a piece does not fit whole, move one hand's bar or phrase that fits, so a tune keeps its shape and its fingers; single notes only as a last resort.
-- TODO(R3): slice 4, the setup of a piano without MIDI.
 - TODO(R3): slice 5, transpose noticed in play, and Bluetooth.
-- NEEDS-HUMAN: the setup on the real EZ-220 from the admin page: it should find lights on channel 0, sound on channel 1 and the drums; two tap tests in a row should agree within about 15 ms; and on any other piano at hand.
+- NEEDS-HUMAN: the setup on the real EZ-220 from the admin page: it should find lights on channel 0, sound on channel 1 and the drums; two tap tests in a row should agree within about 15 ms; and on any other piano at hand, one without MIDI through the microphone too.
 - IDEA: two light channels on a Casio, one a hand.
 
 ## Acceptance criteria
@@ -69,4 +69,5 @@ No maker or shop publishes how many of each model are sold. This is our own pick
 - **ft_1_89.AC6** An EZ-220 plays as before with no setup and no offer; "not now" is remembered until the next start; the admin page opens the setup for any piano.
 - **ft_1_89.AC8** The tap test finds the delay from taps along with the clicks, refuses uneven or too few taps, and can be done again alone; the delay comes off that piano's keys only, and only while the click sounds where it was measured.
 - **ft_1_89.AC9** On a piano that lacks notes of a piece, the piece is played to its end on the keys there are: moved whole where it fits, else note by note, judged right in Wait and Tempo mode, marked on the staff, a wrong key still wrong. A piano not set up and one with all the keys change nothing.
+- **ft_1_89.AC10** With no piano on the cable, the admin page's setup turns the microphone on, shows the one key it heard and keeps the microphone only after a Yes; a refusal is said and can be tried again; a piano set up by its cable turns the microphone off.
 - **ft_1_89.AC7** [human] On a real piano that is not an EZ-220, the setup finds what the piano has, and the game then plays, lights and clicks on it.

@@ -7,10 +7,11 @@ import type { Rect } from '../core/layout/rect';
 import { readEnds, type PianoSetup } from '../core/piano/pianoSetup';
 import { checkKey, EchoEar, lightKeys, likelyChannels, PIANO_SETUP_RULES, setupOf, soundChannels, reviewWalk, startWalk, walkOn, type SetupEvent, type SetupStep, type SetupWalk } from '../core/piano/setupWalk';
 import { readTaps, TAP_EVERY_MS, TAP_TEST_RULES, tapClicks, tapMarks, type TapMark } from '../core/piano/tapTest';
+import type { KeyboardChoice } from '../core/lighting/keyLightPolicy';
 import { keyArrivedAt } from '../core/transport/latency';
 import { KEYBOARD_CLICK } from '../core/sound/keyboardClick';
 import { t, type StringKey } from '../core/text/strings';
-import { MIDI_SOURCE, VIRTUAL_SOURCE, type AttachedPiano } from '../io/keyboard';
+import { MICROPHONE_SOURCE, MIDI_SOURCE, VIRTUAL_SOURCE, type AttachedPiano, type MicrophoneState } from '../io/keyboard';
 import { guardAdmin } from './adminGuard';
 import { contextOf } from './context';
 import { startScene } from './scenes';
@@ -60,6 +61,14 @@ const TAP_QUIET_MS = 1500;
 /** The clicks on the piano's drums are handed over this long before they sound: messages sent cannot be taken back. */
 const CLICK_LEAD_MS = 200;
 
+/** With nothing heard for this long the page says what helps. AX-3 provisional. */
+const MIC_QUIET_MS = 7000;
+/** The question on the microphone's page, by where the microphone stands. */
+const MIC_NOTES: Record<MicrophoneState, StringKey> = {
+  off: 'adminPages.microphoneFailed', starting: 'pianoSetup.micAsking', on: 'pianoSetup.mic',
+  unsupported: 'adminPages.microphoneMissing', denied: 'pianoSetup.micDenied', failed: 'adminPages.microphoneFailed',
+};
+
 interface Answer {
   key: StringKey;
   onClick: () => void;
@@ -96,6 +105,8 @@ export class PianoSetupScene extends PixelScene {
   private quietUntil = 0;
   /** The setup opened at what was found before, so its questions can still be asked for. */
   private openedAtReview = false;
+  /** A piano without a cable is tried through the microphone: the key heard last, and the hint under the question; null: not tried. */
+  private mic: { heard: number | null; hint: 'micHint' | 'micQuiet' | 'micWrong' } | null = null;
   private failed = false;
   private saving = false;
 
@@ -111,6 +122,7 @@ export class PianoSetupScene extends PixelScene {
     this.connected = false;
     this.sounding = false;
     this.backWanted = false;
+    this.mic = null;
     this.failed = false;
     this.saving = false;
   }
@@ -119,8 +131,9 @@ export class PianoSetupScene extends PixelScene {
     this.begin();
     super.create();
     if (this.from === 'admin') guardAdmin(this);
-    const { keyboard, pianos } = contextOf(this);
+    const { keyboard, pianos, microphone } = contextOf(this);
     const offNotes = keyboard.onNote((event) => {
+      if (event.kind === 'on' && event.source === MICROPHONE_SOURCE) return this.micHeard(event.midi);
       if (event.kind !== 'on' || (event.source !== MIDI_SOURCE && event.source !== VIRTUAL_SOURCE)) return;
       if (this.ear.heard(event.midi, performance.now())) {
         if (this.ear.proven) this.tell({ kind: 'echo' });
@@ -133,7 +146,12 @@ export class PianoSetupScene extends PixelScene {
       this.pianoChanged(pianos.attached());
       this.redraw();
     });
-    this.events.once('shutdown', () => { offNotes(); offPiano?.(); this.stopTaps(); this.darken(); });
+    const offMic = microphone?.onState((state) => {
+      if (!this.mic) return;
+      if (state === 'on') this.listenAgain('micHint');
+      this.redraw();
+    });
+    this.events.once('shutdown', () => { offNotes(); offPiano?.(); offMic?.(); this.stopTaps(); this.darken(); this.stopMic(); });
   }
 
   /**
@@ -152,6 +170,7 @@ export class PianoSetupScene extends PixelScene {
 
   /** The walk from its first question, for the piano attached now. */
   private begin(again = false): void {
+    this.stopMic();
     this.stopTaps();
     this.darken();
     this.piano = contextOf(this).pianos?.attached() ?? null;
@@ -170,6 +189,7 @@ export class PianoSetupScene extends PixelScene {
 
   /** One question back, to answer it again; from the first question, out. */
   protected override back(): void {
+    if (this.mic) { this.stopMic(); this.redraw(); return; }
     if (this.connected && this.sounding) { this.backWanted = true; return; }
     const last = this.connected ? this.past.pop() : undefined;
     if (last) return this.show(last);
@@ -185,6 +205,38 @@ export class PianoSetupScene extends PixelScene {
   /** The answers can be given now, for the tests. */
   get asksNow(): boolean {
     return this.connected && !this.sounding;
+  }
+
+  /** The microphone is asked for in the press, as browsers want (ft_Y_25). */
+  private startMic(): void {
+    this.failed = false;
+    this.listenAgain('micHint');
+    contextOf(this).microphone?.setOn(true);
+    this.redraw();
+  }
+
+  /** Not tried any more: the microphone is on or off as this computer's keyboard has it. */
+  private stopMic(): void {
+    if (!this.mic) return;
+    this.mic = null;
+    const { microphone, adminSettings } = contextOf(this);
+    microphone?.setOn(adminSettings.keyboard === 'acoustic');
+  }
+
+  private listenAgain(hint: 'micHint' | 'micWrong'): void {
+    const mic: NonNullable<typeof this.mic> = { heard: null, hint };
+    this.mic = mic;
+    this.time.delayedCall(MIC_QUIET_MS, () => {
+      if (this.mic !== mic || mic.heard !== null) return;
+      mic.hint = 'micQuiet';
+      this.redraw();
+    });
+  }
+
+  private micHeard(midi: number): void {
+    if (!this.mic || this.saving) return;
+    this.mic.heard = midi;
+    this.redraw();
   }
 
   private tell(event: SetupEvent): void {
@@ -329,7 +381,10 @@ export class PianoSetupScene extends PixelScene {
     this.sky();
     this.label(MARGIN, TITLE_Y, t('pianoSetup.title'), C.gold, { big: true });
     if (!this.piano || !this.connected) {
+      if (this.mic) return this.drawMic(this.mic);
       this.label(MARGIN, QUESTION_Y, t('pianoSetup.none'), C.white, { maxWidth: width - 2 * MARGIN });
+      // which keyboard this computer hears is the admin page's to choose
+      if (this.from === 'admin' && contextOf(this).microphone) this.answers([{ key: 'pianoSetup.micStart', onClick: () => this.startMic() }]);
       return;
     }
     const name = this.piano.name || t('pianoSetup.unnamed');
@@ -343,6 +398,19 @@ export class PianoSetupScene extends PixelScene {
     this.drawPiano({ x: MARGIN, y: PICTURE.y, w: width - 2 * MARGIN, h: PICTURE.h });
     if (setup) this.drawReview(setup);
     else this.drawQuestion();
+  }
+
+  /** One key asked for, and the key heard shown on the picture and by its name before the microphone is kept (d286). */
+  private drawMic({ heard, hint }: NonNullable<typeof this.mic>): void {
+    const state = contextOf(this).microphone?.state() ?? 'unsupported';
+    this.drawKeys({ x: MARGIN, y: PICTURE.y, w: this.px.width - 2 * MARGIN, h: PICTURE.h }, 21, 108, heard);
+    if (state === 'starting') return this.question(t(MIC_NOTES[state]), '', []);
+    if (state !== 'on') return this.question(t(MIC_NOTES[state]), state === 'denied' ? t('pianoSetup.micDeniedHint') : '', [{ key: 'pianoSetup.again', onClick: () => this.startMic() }]);
+    if (heard === null) return this.question(t(MIC_NOTES[state]), t(`pianoSetup.${hint}`), []);
+    this.question(t('pianoSetup.micHeard', { key: keyName(heard) }), t(this.failed ? 'admin.failed' : 'pianoSetup.micClick'), [
+      { key: 'pianoSetup.micSave', onClick: () => void this.saveMic() },
+      { key: 'pianoSetup.no', onClick: () => { this.listenAgain('micWrong'); this.redraw(); } },
+    ]);
   }
 
   private drawQuestion(): void {
@@ -429,11 +497,33 @@ export class PianoSetupScene extends PixelScene {
     ]);
   }
 
+  private async saveMic(): Promise<void> {
+    if (this.saving) return;
+    this.saving = true;
+    const kept = await this.chooseKeyboard('acoustic');
+    this.saving = false;
+    if (!this.scene.isActive()) return;
+    if (!kept) { this.failed = true; this.redraw(); return; }
+    startScene(this, 'admin', { status: t('pianoSetup.saved') });
+  }
+
+  /** The keyboard this computer hears, by cable or through the microphone; whether it was kept. */
+  private async chooseKeyboard(keyboard: KeyboardChoice): Promise<boolean> {
+    const context = contextOf(this);
+    if (context.adminSettings.keyboard === keyboard) return true;
+    const kept = await context.admin.setKeyboard(keyboard).then(() => true).catch(() => false);
+    if (!kept) return false;
+    context.adminSettings = { ...context.adminSettings, keyboard };
+    // a piano heard both by its cable and through the microphone would play every key twice
+    if (keyboard !== 'acoustic') context.microphone?.setOn(false);
+    return true;
+  }
+
   private async save(setup: PianoSetup): Promise<void> {
     const { pianos } = contextOf(this);
     if (this.saving || !this.piano || !pianos) return;
     this.saving = true;
-    const kept = await pianos.save(this.piano.key, setup).then(() => true).catch(() => false);
+    const kept = await pianos.save(this.piano.key, setup).then(() => this.chooseKeyboard('ez-220')).catch(() => false);
     this.saving = false;
     if (!this.scene.isActive()) return;
     if (!kept) { this.failed = true; this.redraw(); return; }
@@ -444,13 +534,16 @@ export class PianoSetupScene extends PixelScene {
   /** The piano from its lowest key to its highest, 88 keys until they are known; an arrow over the end key asked for. */
   private drawPiano(box: Rect): void {
     const { walk } = this;
-    const g = this.add.graphics();
-    this.root.add(g);
     const known = walk.low !== null && walk.high !== null;
     const low = known ? walk.low : 21, high = known ? walk.high : 108;
+    this.drawKeys(box, low, high, walk.step === 'low' ? low : walk.step === 'high' ? high : null);
+  }
+
+  private drawKeys(box: Rect, low: number, high: number, asked: number | null): void {
+    const g = this.add.graphics();
+    this.root.add(g);
     const line = PALETTE[C.ink] ?? 0, ivory = PALETTE[C.cream] ?? 0xffffff, mark = PALETTE[C.orangeLight] ?? 0xffaa00;
     const keys = pianoPicture(low, high, box);
-    const asked = walk.step === 'low' ? low : walk.step === 'high' ? high : null;
     for (const key of keys) {
       g.fillStyle(key.midi === asked ? mark : key.white ? ivory : line, 1).fillRect(key.rect.x, key.rect.y, key.rect.w, key.rect.h);
       if (key.white) g.lineStyle(0.4, line, 1).strokeRect(key.rect.x, key.rect.y, key.rect.w, key.rect.h);
