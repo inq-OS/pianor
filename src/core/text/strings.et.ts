@@ -2317,6 +2317,7 @@ export const stringsEt: Record<StringKey, string> = {
   'kiur.headsUp.fisherman': 'Kalur seisab {place}. Kas keegi Pranglilt?',
   'kiur.headsUp.scholar': 'Keegi kirjutab {place} tuult üles ja mängib klarnetit.',
   'kiur.headsUp.accordionist': 'Keegi mängib {place} lõõtsa. Kas läheme tantsima?',
+  'kiur.headsUp.band.plaza': 'Sinu bänd mängib täna külaplatsil. Läheme kuulama?',
   'kiur.headsUp.teacher.boat': "Kaugelt tuleb paat. Vist on see õpetaja.",
   'kiur.headsUp.teacher.landed': "Õpetaja paat jõudis kohale. Ta ootab sind klaveri juures.",
   'kiur.remind.trend': "{piece}: sellise harjutamisega jääb see tähtajaks eesmärgist {gap} punkti võrra alla.",

@@ -2343,6 +2343,7 @@ export const strings = {
   'kiur.headsUp.fisherman': 'A fisherman stands {place}. Someone from Prangli?',
   'kiur.headsUp.scholar': 'Somebody writes the wind down {place}, and plays a clarinet.',
   'kiur.headsUp.accordionist': 'Somebody is playing an accordion {place}. Shall we dance?',
+  'kiur.headsUp.band.plaza': 'Your band is playing on the plaza today. Shall we go and listen?',
   'kiur.headsUp.teacher.boat': "A boat is coming from far away. I think it is the teacher.",
   'kiur.headsUp.teacher.landed': "The teacher's boat has landed. She is waiting for you at the piano.",
   'kiur.remind.trend': "{piece}: at this pace it will be {gap} under the goal by the deadline.",
