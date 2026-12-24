@@ -332,6 +332,55 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_81.AC18 accompany, then swap: the student plays a left hand made from the chords under the tune, then the tune, and a clean turn makes the next one harder', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Jingle Bells');
+    interface Practice {
+      transport: { evenTimeOfTick(tick: number): number | null } | null; band: { laps: { score: { job: string }[]; then: { job: string }[] }[] } | null;
+      startData: { lap?: number; hand?: string; band?: boolean; turns?: { step: number } }; fullChart: { notes: { track: string; bar: number; midi: number }[] }; barRecorder: object | null;
+    }
+    const practice = () => page.evaluate(() => {
+      const { transport, band, startData, fullChart, barRecorder } = window.__game.scene.getScene('practice') as unknown as Practice;
+      const jobs = (score?: { job: string }[]) => [...new Set((score ?? []).map((n) => n.job))].sort().join();
+      return {
+        tempo: transport !== null, hand: startData.hand, lap: startData.lap ?? 0, step: startData.turns?.step, plays: jobs(band?.laps.at(-1)?.score), then: jobs(band?.laps.at(-1)?.then),
+        first: fullChart.notes.filter((n) => n.track === 'partner' && n.bar === 0).map((n) => n.midi), kept: barRecorder !== null,
+      };
+    });
+    await pickChoice(page, 'practice', 'Wait', 'In turns');
+    // level 6: three keys held
+    await expect.poll(practice).toMatchObject({ tempo: true, hand: 'LH', lap: 0, step: 2, first: [48, 52, 55], kept: false });
+    await waitForScene(page, 'practice');
+    await page.keyboard.press('Shift+KeyR');
+    await page.keyboard.type('1');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('2');
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('practice').chart.id as string).split('#')[1])).toBe('bars-1-2');
+    await page.evaluate(() => { window.__virtualDevice!.press(64, 80); window.__virtualDevice!.release(64); });
+    const begins = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as Practice).transport?.evenTimeOfTick(0) ?? null);
+    await expect.poll(begins).not.toBeNull();
+    // the band has the tune now, and the bass after the swap
+    await expect.poll(practice).toMatchObject({ plays: 'chords,tune', then: 'bass,chords' });
+    // both bars' chord on their first beat, held nearly to the bar's end
+    await page.evaluate(() => {
+      const { transport } = window.__game.scene.getScene('practice') as unknown as Practice;
+      const now = (window.__game.registry.get('context').audio as { clock: { nowMs(): number } }).clock.nowMs();
+      const device = window.__virtualDevice!;
+      for (const bar of [0, 1]) for (const midi of [48, 52, 55]) {
+        setTimeout(() => device.press(midi, 80), transport!.evenTimeOfTick(bar * 1920)! - now);
+        setTimeout(() => device.release(midi), transport!.evenTimeOfTick(bar * 1920 + 1800)! - now);
+      }
+    });
+    await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toMatchObject({ hand: 'RH', lap: 1, step: 3, plays: 'bass,chords', kept: true });
+    await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toMatchObject({ hand: 'LH', lap: 2, step: 3, plays: 'chords,tune' });
+    // both hands again: the piece as written, in the student's own way to play, without the band
+    await pickChoice(page, 'practice', 'Tempo', 'Both hands');
+    await expect.poll(practice).toMatchObject({ tempo: false, step: undefined, plays: '', first: [] });
+    expect((await practice()).hand).toBeUndefined();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC17 the teacher switches the backing tracks off, and the practice screen and the stand have none', async ({ page }) => {
     const errors = await openGame(page);
     const start = (from: string, key: string, data: object = {}) => page.evaluate(({ from, key, data }) => {
