@@ -231,7 +231,7 @@ export class BandScene extends PixelScene {
 
   protected override toolbarItems(): ToolbarItem[] {
     if (!this.ready || this.tunes.length === 0) return [];
-    const own = this.ownPart, fromSong = { bandTune: this.tune, seats: this.seats, rests: this.rests };
+    const own = this.ownPart, { host } = this.opened, fromSong = { bandTune: this.tune, seats: this.seats, rests: this.rests, ...(host === undefined ? {} : { host }) };
     const tunes = (): MenuItem[] => this.tunes.map((tune) => ({ label: this.titleOf(tune), ...this.kindOf(tune), keepCase: true, active: tune === this.tune, onPick: () => this.change({ tune }) }));
     return [
       { label: t('band.tunes'), icon: TOOL_ICONS.songs, iconOnly: true, tooltip: t('band.tunes'), menu: { cell: TUNE_CELL, columns: TUNE_COLUMNS, items: tunes }, onClick: () => undefined },

@@ -47,7 +47,7 @@ function nextWish<T>(all: readonly T[], asked: readonly (T | undefined)[], last:
 /**
  * What `host` would like to hear, at most one thing of it out of reach: a musician the student has met and not won yet, with a
  * kind of tune they can play; else one of the band, with a kind they have no part of yet. While the band has one seat it is the
- * kind of tune alone. A host asks for the same kind, or the same musician, twice running only where there is no other.
+ * kind of tune alone. A musician still to be won is asked for until it is won, the one furthest on the way first; beyond that a host asks for the same kind, or the same musician, twice running only where there is no other.
  */
 export function wishOf(world: WorldState, host: CharacterId, day: DayString, book: WishBook): Wish {
   const before = wishesBefore(world), last = world.band?.evenings?.[host]?.wish, won = new Set(bandMembers(world).map((m) => m.character)), others = book.musicians.filter((id) => id !== host);
