@@ -53,6 +53,7 @@ One reason covers them: each repeats what the game has (ABC compiler, staff, pla
 | Audiobox Aesthetics, SongEval, MuQ-Eval | models that mark a recording's quality | looked at | deaf to a wrong note in solo piano, and the weights cannot be loaded in the cloud | one is shown to hear wrong notes in piano |
 | pytheory | scales and chords in Python, MIT | looked at | our theory code does it | not foreseen |
 | musiclaude (kmessaii), Libretto (Xyc-arch), suno-lab, music-generator (galenspikes), midi-mcp (TripleAt), counterpoint (TheSecondComing123), music-composition (SJY051) | names met in a search | not opened | found late; Libretto's paper is in the research library | a next search for a judge: open these first |
+| Somax2 (IRCAM) | plays along by finding its way through a stored recording or MIDI file | looked at | runs inside Max; its licence was not found; our own cells are joined in a few milliseconds without it ([joined-solos.md](joined-solos.md)) | a character should answer the student from the student's own playing |
 
 ## Reading, writing and drawing music
 

@@ -62,14 +62,14 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 2 | (built) Heard in the game: the voices of those present (ft_1_41) play these figures, one phrase running into the next | medium |
 | 2b | (built) The traveler's old ballads, so a third character plays on through its own tunes | simple |
 | 3 | The moment: rain, hour and mood turn the dials; a character takes up the rhythm another has just played | medium |
-| 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos | large |
+| 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos; the notes as tried in [joined-solos.md](../knowledge/joined-solos.md) | large |
 | 5 | "What was that?": the character says which tune it hummed (ft_1_70 slice 6) | simple |
 | 6 | The dials on the character dashboard, each change heard before it is saved (ergonomics review) | medium |
 | 7 | The same nature in what a character asks in an exchange and plays when trading four bars (ft_1_81), and its own part in the student's band (ft_1_83) | medium |
 | 8 | Many at once with a beat: how each musician of the student's band (ft_1_83) plays its part in its own way, on the backing tracks' engine | large |
 
 - NEEDS-HUMAN: listen to the characters alone and together (clips in the project's files, `character-music/`) and say who is who, and whose dials are wrong.
-- IDEA: **skill as a map of phrases** (for slices 4 and 8, where there is a beat). A style's phrases are kept free of key, each with the chord type it fits, its first and last note, rhythm and difficulty; a graph says which can follow which; a solo is a way through it, with short runs written to join two phrases, the phrase varied (another chord, a beat later, thinned, answered) and a plan above it (sparse, one idea that comes back, a peak, home). A character's skill is how many phrases it knows and how freely it joins and varies them; the student's own could grow the same way. In the repository only phrases we write; those cut from protected solos stay in `private/`.
+- IDEA: **skill as a library of phrases** (for slices 4 and 8, where there is a beat). A solo is joined from short cells kept free of key, with an idea that comes back changed; a character's skill is how it takes an idea up again, how smooth its joints are and how many cells it knows, and the student's own could grow the same way. Tried and read blind, with what real solos do, in [joined-solos.md](../knowledge/joined-solos.md). In the repository only phrases we write; those cut from protected solos stay in `private/`.
 
 ## Acceptance criteria
 
