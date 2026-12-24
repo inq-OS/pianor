@@ -239,6 +239,8 @@ export class TeacherNotesScene extends TeacherPage {
     const placesOf = (item: string) => (where.get(itemMidi(item) ?? -1) ?? []).filter((p) => pieces.find(p.piece));
     // the notes' columns leave the page's edge to the arrow of a note whose places open
     const columns = this.kind === 'note' ? left.w - ARROW : left.w;
+    // a note's short name lets the first column stand further left, so the heads keep apart
+    const shares = this.kind === 'note' ? { ...COLUMNS, asked: 0.38 } : COLUMNS;
 
     // the left page: the column heads, then a line a note, worst first, as many as the page holds
     // the heads under the kind switch and the bar under its chosen button
@@ -246,7 +248,7 @@ export class TeacherNotesScene extends TeacherPage {
     const at = (share: number) => left.x + Math.round(columns * share);
     const right_ = (x: number, y: number, value: string, color: number) => this.label(x - this.textWidth(value), y, value, color);
     // the heads smaller than the values, so the four fit over their columns
-    for (const [key, share] of Object.entries(COLUMNS)) {
+    for (const [key, share] of Object.entries(shares)) {
       const value = t(`teacher.notes.${key as keyof typeof COLUMNS}`);
       this.scaled(at(share) - this.textWidth(value) * HEAD_SCALE, head, value, C.umberDark, HEAD_SCALE);
     }
@@ -262,6 +264,7 @@ export class TeacherNotesScene extends TeacherPage {
       const y = head + (i + 1) * REGISTER.row;
       // an unranked note (asked too few times) in a paler ink
       const ink = row.trouble === null ? C.umber : C.ink;
+      const shown = `${held.has(row.item) ? '* ' : ''}${nameOf(row.item)}`;
       const midi = itemMidi(row.item);
       if (midi !== null && placesOf(row.item).length > 0) {
         // the whole line opens the note's places on the right page, and closes them
@@ -271,11 +274,11 @@ export class TeacherNotesScene extends TeacherPage {
           onClick: () => { this.midi = chosen ? null : midi; this.redraw(); },
         }).setActive(chosen);
         this.label(left.x + left.w - this.textWidth('›'), y, '›', ink);
-        if (chosen) this.ringed(left.x, y, this.textWidth(nameOf(row.item)), 8);
+        if (chosen) this.ringed(left.x, y, this.textWidth(shown), 8);
       }
-      this.label(left.x, y, `${held.has(row.item) ? '* ' : ''}${nameOf(row.item)}`, ink);
+      this.label(left.x, y, shown, ink);
       const cells = noteCells(row);
-      for (const key of Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]) right_(at(COLUMNS[key]), y, cells[key], ink);
+      for (const key of Object.keys(COLUMNS) as (keyof typeof COLUMNS)[]) right_(at(shares[key]), y, cells[key], ink);
     });
     if (rows.length > listed && room > 0) this.label(left.x + left.w - this.textWidth(`+${rows.length - listed}`), head + (listed + 1) * REGISTER.row, `+${rows.length - listed}`, C.umber);
 

@@ -29,7 +29,7 @@ export interface AnalyzeData {
   from?: Pick<PracticeData, 'section' | 'hand' | 'percent' | 'ramp' | 'fromSong' | 'lap'>;
   /** Opened by the teacher from This week (ft_1_26.AC12) for this player, who need not be the active one: Back goes there. */
   teacher?: string;
-  /** Opened from a note on the teacher's Notes page (ft_1_26.AC14): the staff opens at this bar, and Back goes to that note. */
+  /** Opened from a note on the teacher's Notes page (ft_1_26.AC14): the staff opens at this bar with its graph, and Back goes to that note. */
   note?: { midi: number; bar: number; window: RecordWindow };
 }
 
@@ -50,6 +50,8 @@ export class AnalyzeScene extends PixelScene {
   private from: AnalyzeData['from'];
   private teacher: string | undefined;
   private noteAt: AnalyzeData['note'];
+  /** The bar the graph shows from the note it was opened from; null once a section is chosen: that one's hottest bar. */
+  private noteBar: number | null = null;
   /** The bar plays of the player looked at; null while another player's are read. */
   private plays: BarPlay[] | null = null;
   /** Why another player's plays are not shown or cannot be added to, said in the title's place. */
@@ -68,6 +70,7 @@ export class AnalyzeScene extends PixelScene {
     this.from = data.from;
     this.teacher = data.teacher;
     this.noteAt = data.note;
+    this.noteBar = data.note?.bar ?? null;
     this.plays = null;
     this.notice = null;
     // the gear opens the active player's settings: not beside another player's name
@@ -137,6 +140,9 @@ export class AnalyzeScene extends PixelScene {
     const plays = this.plays ?? [];
     const heat = pieceHeat(plays, chart.bars.length);
     const sections = weakestSections(heat);
+    // opened from a note: the section that holds its bar is the chosen one, or none
+    const noteBar = this.noteBar;
+    if (noteBar !== null) this.selected = sections.findIndex((s) => s.first <= noteBar && noteBar <= s.last);
 
     // the staff at screen resolution, every bar tinted by its heat
     const options = {
@@ -150,8 +156,7 @@ export class AnalyzeScene extends PixelScene {
     if (!staffLayout.fits) staffLayout = layoutForSettings(chart, options, { lines: 1, barsPerLine: 'auto' });
     const pages = staffLayout.pageCount;
     // it opens on the page of the chosen section, the weakest first (or of the note's bar); choosing another turns to its page
-    const opensAt = this.noteAt?.bar;
-    const page = Math.min(this.page ?? pageOfBar(staffLayout.systems, opensAt ?? sections[this.selected]?.first ?? 0), pages - 1);
+    const page = Math.min(this.page ?? pageOfBar(staffLayout.systems, noteBar ?? sections[this.selected]?.first ?? 0), pages - 1);
     const count = pages > 1 ? `${page + 1}/${pages}` : null;
     // the page buttons stand left of the gear in the corner, never under it
     const nextX = width - 40, previousX = nextX - 18;
@@ -175,7 +180,7 @@ export class AnalyzeScene extends PixelScene {
     this.own(view);
 
     // no plays yet, or no tricky spot: the plain staff says it, with no line of text
-    if (plays.length === 0 || sections.length === 0) return;
+    if (plays.length === 0 || (sections.length === 0 && noteBar === null)) return;
 
     this.selected = Math.min(this.selected, sections.length - 1);
     sections.forEach((section, i) => {
@@ -187,21 +192,21 @@ export class AnalyzeScene extends PixelScene {
       const barsWidth = Math.max(40, measure(drawnText(bars)) + 10);
       const practise = t('analyze.practise', { percent: plan.startPercent });
       const practiseWidth = Math.min(card.w - barsWidth - 4, Math.max(40, measure(drawnText(practise)) + 10));
-      this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.page = pageOfBar(staffLayout.systems, section.first); this.redraw(); } }).setActive(i === this.selected);
+      this.button({ x: card.x + barsWidth / 2, y: card.y + card.h / 2, width: barsWidth, height: card.h, label: bars, onClick: () => { this.selected = i; this.noteBar = null; this.page = pageOfBar(staffLayout.systems, section.first); this.redraw(); } }).setActive(i === this.selected);
       this.button({
         x: card.x + card.w - practiseWidth / 2, y: card.y + card.h / 2, width: practiseWidth, height: card.h, label: practise,
         onClick: () => void this.practise({ chartId: this.chartId, section: { first: plan.first, last: plan.last }, percent: plan.startPercent, ramp: plan.ramp }),
       });
     });
 
-    // the graph of the hottest bar of the chosen section
-    const chosen = sections[this.selected]!;
-    const hottest = hottestBar(heat, chosen.first, chosen.last);
+    // the graph of the hottest bar of the chosen section, or of the bar of the note it was opened from
+    const chosen = sections[this.selected];
+    const hottest = noteBar ?? hottestBar(heat, chosen!.first, chosen!.last);
     this.label(layout.graphTitle.x, layout.graphTitle.y, t('analyze.graph', { n: printedBar(chart, hottest) }), C.gold, { maxWidth: layout.graphTitle.w });
     // Tempo mode with hold grading: how many of that bar's notes were let go too early over its plays, under the cards (core_01 f3)
     const short = notesCutShort(plays.filter((play) => play.bar === hottest));
     if (short) {
-      const below = layout.cards[sections.length - 1]!;
+      const below = layout.cards[Math.max(0, sections.length - 1)]!;
       this.label(below.x, below.y + below.h + 6, t('analyze.cutShort', { n: printedBar(chart, hottest), short }), C.white, { maxWidth: below.w });
     }
     this.drawGraph(layout.plot, hottest, plays);

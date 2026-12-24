@@ -78,6 +78,40 @@ test.describe('where a note is missed, on the teacher\'s Notes page (ft_1_26.AC1
     expectNoErrors(errors);
   });
 
+  test('ft_1_26.AC14 a place in a long piece opens at the page and the graph of its bar, away from the piece\'s weakest bars', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en');
+    await page.evaluate(async () => {
+      const context = window.__game.registry.get('context');
+      await context.teacher.lock.check('pianor');
+      const { profiles, pieces } = context;
+      const last = (pieces.find('echo-giant').chart.bars.length as number) - 1;
+      const bar = (n: number, firstTry: number, ...missed: number[]) => ({
+        at: new Date(Date.now() - 60_000 + n * 1000).toISOString(), pieceId: 'echo-giant', bar: n, notes: 10, firstTry, timing: null, mode: 'wait', tempoPercent: 100, section: null,
+        misses: missed.map((midi) => ({ tick: 0, track: 'melody', midi })),
+      });
+      // the first bar went worst; F4 was missed once in the last, too seldom for a weak section
+      await profiles.recordBarPlays([bar(0, 1, 60), bar(last, 9, 65)]);
+      await profiles.keepAnswers(Array.from({ length: 4 }, () => ({ item: 'note:65', firstTry: false })), false);
+      (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('teacherNotes', { player: profiles.profile.id });
+    });
+    await waitForScene(page, 'teacherNotes');
+    await expect.poll(() => buttons(page)).toContain('Where F4 is missed');
+    await clickButton(page, 'teacherNotes', await sceneButton(page, 'teacherNotes', 'Where F4 is missed'));
+    await clickButton(page, 'teacherNotes', (await buttons(page)).findIndex((label) => label.startsWith('Echo')));
+    await waitForScene(page, 'analyze');
+    const lastBar = await page.evaluate(() => window.__game.registry.get('context').pieces.find('echo-giant').chart.bars.length as number);
+    await expect.poll(() => sceneTexts(page, 'analyze')).toContain(`Bar ${lastBar}: % right first time`);
+    await shoot(page, 'notes-5-long');
+    const pageCount = (await sceneTexts(page, 'analyze')).find((text) => /^\d+\/\d+$/u.test(text))!;
+    expect(Number(pageCount.split('/')[1])).toBeGreaterThan(1);
+    expect(pageCount.split('/')[0]).toBe(pageCount.split('/')[1]);
+    // a section chosen then turns to its own page and graph
+    await clickButton(page, 'analyze', await sceneButton(page, 'analyze', 'Bar 1'));
+    await expect.poll(() => sceneTexts(page, 'analyze')).toContain('Bar 1: % right first time');
+    expect((await sceneTexts(page, 'analyze')).some((text) => text.startsWith('1/'))).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_26.AC14 the places read in Estonian', async ({ page }) => {
     const errors = await openNotes(page, 'et');
     await clickButton(page, 'teacherNotes', await sceneButton(page, 'teacherNotes', 'Kus F4 läheb valesti'));
