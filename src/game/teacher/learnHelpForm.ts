@@ -1,5 +1,5 @@
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_ORDERS, AUTOTRAIN_RULES, type AutotrainAid, type AutotrainNumber, type AutotrainSettings } from '../../core/autotrain/rules';
-import { backingOn, endingOn, joinedOn, learnNoteLoop, learnPulseHelp, modesOn, rhythmCountOn, rhythmOn, steadyOn, suggestOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
+import { backingOn, byEarOn, endingOn, joinedOn, learnNoteLoop, learnPulseHelp, modesOn, rhythmCountOn, rhythmOn, steadyOn, suggestOn, tidyCardOn, transposeOn, type LearnSettings, type Medal } from '../../core/learn/progress';
 import { hearFirstOn } from '../../core/learn/hearFirst';
 import { conceptFormOn } from '../../core/exchange/concept';
 import { COUNTS_FROM } from '../../core/learn/performance';
@@ -17,7 +17,7 @@ import { t } from '../../core/text/strings';
  */
 
 /** The aids, a Yes and No line each: a new piece heard once before it is learned, Notes' loop of a missed note, Pulse's, the book's, the room's next piece, the oak spirit's new questions, the stand's trainers on known tunes, the laps of marked bars, then the Tempo layer's (`AUTOTRAIN_AIDS`). */
-export const LEARN_HELP_LINES = ['hearFirst', 'noteLoop', 'pulseClick', 'tidyCard', 'suggest', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', 'joined', 'rhythm', 'rhythmCount', 'backing', 'lapCount', 'lapSlower', ...AUTOTRAIN_AIDS] as const;
+export const LEARN_HELP_LINES = ['hearFirst', 'noteLoop', 'pulseClick', 'tidyCard', 'suggest', 'conceptExchange', 'transpose', 'ending', 'modes', 'steady', 'joined', 'byEar', 'rhythm', 'rhythmCount', 'backing', 'lapCount', 'lapSlower', ...AUTOTRAIN_AIDS] as const;
 export type LearnHelpLine = (typeof LEARN_HELP_LINES)[number];
 
 /** The Tempo layer's numbers, a stepped line each, in the order of `AUTOTRAIN_RULES`. */
@@ -95,6 +95,8 @@ export function helpOn(settings: LearnSettings, line: LearnHelpLine): boolean {
       return steadyOn(settings);
     case 'joined':
       return joinedOn(settings);
+    case 'byEar':
+      return byEarOn(settings);
     case 'rhythm':
       return rhythmOn(settings);
     case 'rhythmCount':
@@ -135,6 +137,7 @@ export function setLearnHelp(settings: LearnSettings, line: LearnHelpLine, on: b
     case 'modes':
     case 'steady':
     case 'joined':
+    case 'byEar':
     case 'rhythm':
     case 'rhythmCount':
     case 'backing': {
@@ -274,6 +277,8 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
       return t('teacher.learnHelp.note.steady');
     case 'joined':
       return t('teacher.learnHelp.note.joined');
+    case 'byEar':
+      return t('teacher.learnHelp.note.byEar');
     case 'rhythm':
       return t('teacher.learnHelp.note.rhythm');
     case 'rhythmCount':
@@ -304,7 +309,7 @@ export function learnHelpPages(rows: number): { part: LearnHelpPart; entries: Le
     notes: (['hearFirst', 'noteLoop'] as const).map((aid) => ({ aid })),
     learn: [{ aid: 'pulseClick' }, { counts: true }],
     book: (['tidyCard', 'suggest', 'conceptExchange'] as const).map((aid) => ({ aid })),
-    stand: (['transpose', 'ending', 'modes'] as const).map((aid) => ({ aid })),
+    stand: (['transpose', 'ending', 'modes', 'byEar'] as const).map((aid) => ({ aid })),
     playing: (['steady', 'joined'] as const).map((aid) => ({ aid })),
     rhythm: (['rhythm', 'rhythmCount'] as const).map((aid) => ({ aid })),
     band: [{ aid: 'backing' }],

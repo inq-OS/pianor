@@ -435,6 +435,26 @@ export function openEnding(): Bitmap {
 }
 
 /**
+ * Notes by ear (ft_1_92 rule 7): two notes with a dashed empty place between them, and sound coming up out of it. AX-3 provisional:
+ * a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_92).
+ */
+export function notesByEar(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [25, 31, 37]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const [cx, cy] of [[13, 34], [51, 31]] as const) {
+    for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, cy, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = cy - 14; y <= cy; y++) pen(cx + 4, y, C.ink);
+  }
+  for (let i = 0; i < 18; i++) if (i % 5 < 3) for (const x of [25, 26, 38, 39]) pen(x, 23 + i, C.blue);
+  for (let i = 0; i < 15; i++) if (i % 5 < 3) for (const y of [23, 24, 39, 40]) pen(25 + i, y, C.blue);
+  // two arcs over the empty place, opening upward
+  for (const r of [6, 11]) for (let x = 32 - r; x <= 32 + r; x++) for (let y = 9; y <= 21; y++) if (Math.abs(Math.hypot(x - 32, y - 22) - r) < 0.9 && 22 - y > Math.abs(x - 32) * 0.7) pen(x, y, C.blue);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
  * A steady beat (ft_1_77 rule 7): four notes at even distances on one line, each over its dot of the beat lane. AX-3 provisional:
  * a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_77).
  */

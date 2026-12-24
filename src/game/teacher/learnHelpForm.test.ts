@@ -121,6 +121,13 @@ describe('the teacher\'s Learn help page', () => {
     expect(setLearnHelp(off, 'steady', true)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
+  it('ft_1_92.AC6 the notes-by-ear trainer stands among the exercises unless the teacher turns it off for the player', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'byEar', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, byEar: false });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'byEar'), helpOn(off, 'byEar')]).toEqual([true, false]);
+    expect(setLearnHelp(off, 'byEar', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_91.AC6 the joining-notes trainer stands among the exercises unless the teacher turns it off for the player', () => {
     const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'joined', false);
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, joined: false });

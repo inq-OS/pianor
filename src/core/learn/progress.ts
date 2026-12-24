@@ -277,6 +277,8 @@ export const learnSettingsSchema = z.object({
   steady: z.boolean().optional(),
   /** The joining-notes trainer on the stand (ft_1_91 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
   joined: z.boolean().optional(),
+  /** The notes-by-ear trainer on the stand (ft_1_92 rule 7), the teacher's switch per player; absent reads as on. An optional field, no version bump (d069.3). */
+  byEar: z.boolean().optional(),
   /** The rhythm trainer on the stand, and the beats' numbers under its new rhythms (ft_1_78 rules 7 and 11), the teacher's switches per player; absent reads as on. Optional fields, no version bump (d069.3). */
   rhythm: z.boolean().optional(),
   rhythmCount: z.boolean().optional(),
@@ -381,6 +383,11 @@ export function steadyOn(settings: { readonly steady?: boolean | undefined }): b
 /** Whether the joining-notes trainer stands among the stand's pictures (ft_1_91 rule 7): on unless the teacher switched it off. */
 export function joinedOn(settings: { readonly joined?: boolean | undefined }): boolean {
   return settings.joined !== false;
+}
+
+/** Whether the notes-by-ear trainer stands among the stand's pictures (ft_1_92 rule 7): on unless the teacher switched it off. */
+export function byEarOn(settings: { readonly byEar?: boolean | undefined }): boolean {
+  return settings.byEar !== false;
 }
 
 /** Whether the rhythm trainer stands among the stand's pictures (ft_1_78 rule 11): on unless the teacher switched it off. */
