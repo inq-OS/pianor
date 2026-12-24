@@ -61,15 +61,35 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
+      # What this part's tests showed on earlier commits of the pull request (tools/e2e/part.ts); kept per pull request by the cache.
+      - name: What passed before
+        if: ${{ !inputs.full }}
+        uses: actions/cache/restore@v6
+        with:
+          path: build/browser-seen/seen.json
+          key: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-
       - name: End-to-end tests, the affected areas of a pull request
         if: ${{ !inputs.full }}
         env:
           BASE: origin/${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           TELL_PULL: ${{ github.event.pull_request.number }}
           TELL_TOKEN: ${{ github.token }}
           TELL_PART: ${{ matrix.shard }}/10
         # red on main too: it does not count here, unless this pull request changes the test (tools/e2e/redOnMain.ts)
-        run: npm run test:e2e:affected -- "$BASE" --shard=${{ matrix.shard }}/10 --pass-with-no-tests || npx tsx tools/e2e/redOnMain-cli.ts "$BASE"
+        run: npx tsx tools/e2e/part-cli.ts play "$BASE" ${{ matrix.shard }}/10 || npx tsx tools/e2e/redOnMain-cli.ts "$BASE"
+      - name: Write down what passed (also when a push or a failure stopped it)
+        if: ${{ always() && !inputs.full }}
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: npx tsx tools/e2e/part-cli.ts remember
+      - name: Keep what passed
+        if: ${{ always() && !inputs.full }}
+        uses: actions/cache/save@v6
+        with:
+          path: build/browser-seen/seen.json
+          key: browser-seen-${{ github.event.pull_request.number }}-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
       - name: End-to-end tests, every area
         if: inputs.full
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
