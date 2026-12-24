@@ -48,7 +48,7 @@ export const E2E_AREAS: E2eArea[] = [
   },
   {
     name: 'editor',
-    specs: ['editor', 'circle-of-fifths', 'write-by-playing', 'piano-in-maker'],
+    specs: ['editor', 'circle-of-fifths', 'write-by-playing', 'piano-in-maker', 'piano-in-forms'],
     sources: ['src/game/EditorScene.ts', 'src/game/editor/', 'src/core/editor/', 'src/game/CircleOfFifthsScene.ts', 'src/core/layout/circleOfFifths.ts', 'src/core/trainer/scaleChart.ts'],
   },
   {

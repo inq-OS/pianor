@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, pageKeys, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState, spreadRow } from './pianoNavigation';
+import { callKeys, chooseKeys, NAV_CLOSED, navIdle, navKey, navOpened, pageKeys, PIANO_NAV_RULES, tagPages, type NavAsk, type NavScreen, type NavState, samePage, spreadRow } from './pianoNavigation';
 
 const EZ = { low: 36, high: 96 };
 const screen = (over: Partial<NavScreen> = {}): NavScreen => ({ ends: EZ, keys: chooseKeys(EZ), pages: 1, ...over });
@@ -126,5 +126,11 @@ describe('ft_1_90.AC16 a row of tags over things close together', () => {
     expect(spreadRow([5], 16, 10, 100)).toEqual([10]);
     expect(spreadRow([20, 22, 24], 60, 10, 100)).toEqual([10, 55, 100]);
     expect(spreadRow([], 16, 10, 100)).toEqual([]);
+  });
+
+  it('ft_1_90.AC17 a screen with one word turned keeps its page of notes, one with other things does not', () => {
+    expect(samePage(['Off', 'Hours', '-1', '+1'], ['On', 'Hours', '-1', '+1'])).toBe(true);
+    expect(samePage(['a', 'b', 'c'], ['d', 'e', 'c'])).toBe(false);
+    expect(samePage(['a', 'b'], ['a', 'b', 'c'])).toBe(false);
   });
 });

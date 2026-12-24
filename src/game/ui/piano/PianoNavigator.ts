@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { placeTags, tagTail } from '../../../core/layout/navTags';
 import type { Rect } from '../../../core/layout/rect';
-import { callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, pageKeys, PIANO_NAV_RULES, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
+import { callKeys, chooseKeys, navClosed, navIdle, navKey, navOpened, NAV_CLOSED, pageKeys, PIANO_NAV_RULES, samePage, tagPages, type EndKeys, type NavAsk, type NavScreen, type NavState } from '../../../core/navigation/pianoNavigation';
 import { whiteKeyLetter } from '../../../core/young/colours';
 import { youngHelpOn, type YoungPlayer } from '../../../core/young/youngPlayer';
 import { AUTOPLAY_SOURCE, type NoteEvent } from '../../../core/judge/types';
@@ -9,6 +9,7 @@ import { contextOf } from '../../context';
 import { keyLightsOnDevice } from '../../keyLightsOnDevice';
 import { C, PALETTE } from '../pixel/palette';
 import { drawBubble, letterStyle } from '../young/colourDraw';
+import { PIANO_PRESSED } from './pianoPressed';
 import { SharpImage } from '../sharp/SharpImage';
 import type { SharpIcon } from '../sharp/shapes';
 import { END_SIGN, endSign, NAV_SMALL, NAV_TAG, navHead, navTag, type EndSign } from '../sharp/pianoNavShapes';
@@ -61,6 +62,11 @@ export interface PianoScreen {
   firstPage(): number;
   /** The screen everything else is entered from: there is nowhere to go back to, and coming home keeps the notes away, for practising freely. */
   home(): boolean;
+  /**
+   * The screen only asks now, and the piano has nothing else to do: the notes stand without the call, on these end keys. Its
+   * lights are left alone, since how they are lit is not known yet (a piano being set up). Null on any other.
+   */
+  asking?(): EndKeys | null;
   /** Go back one step. */
   back(): void;
   /** Where tags may stand, in layout cells, and the screen's place and scale. */
@@ -105,6 +111,8 @@ export class PianoNavigator {
   private after = false;
   /** A thing chosen on a screen that plays: pressed once the screen runs again, `steps` later looked at for what came of it. */
   private chosen: { readonly target: PianoTarget; steps: number } | null = null;
+  /** Where a thing was just pressed: the page and the things on the screen then. */
+  private pressedOn: { readonly page: number; readonly names: readonly string[] } | null = null;
   /** When the sign of the calling keys shows, once the playing has paused. */
   private hintFrom = -Infinity;
   private young: YoungPlayer | undefined;
@@ -161,7 +169,7 @@ export class PianoNavigator {
   }
 
   private ends(): EndKeys | null {
-    return PIANO_NAV_RULES.on ? contextOf(this.screen.scene).pianoEnds?.() ?? null : null;
+    return PIANO_NAV_RULES.on ? this.screen.asking?.() ?? contextOf(this.screen.scene).pianoEnds?.() ?? null : null;
   }
 
   private usable(): boolean {
@@ -267,6 +275,7 @@ export class PianoNavigator {
         this.chosen = target ? { target, steps: 0 } : null;
         return;
       }
+      this.pressedOn = { page: this.state.page, names: this.targets.map((t) => t.name) };
       this.state = navOpened(this.state, performance.now());
       this.wipe();
       return target?.press();
@@ -297,6 +306,7 @@ export class PianoNavigator {
   }
 
   private carry(): void {
+    this.screen.scene.events.emit(PIANO_PRESSED);
     this.screen.scene.registry.set(CARRY_KEY, performance.now());
   }
 
@@ -330,15 +340,21 @@ export class PianoNavigator {
 
   /** Reads the screen's things; when they are others than the ones shown, their notes are given out anew. */
   private look(ends: EndKeys): void {
+    const before = this.targets.map((t) => t.name);
     this.targets = this.screen.targets();
+    const { pressedOn } = this;
+    this.pressedOn = null;
+    // a step pressed again and again (a number of a form) keeps its note
+    if (pressedOn && samePage(pressedOn.names, this.targets.map((t) => t.name))) this.state = { ...this.state, page: pressedOn.page };
     const { scale, area, signFoot } = this.screen.view();
     const shown = JSON.stringify([this.targets.map((t) => [t.name, t.disabled === true]), scale, area, signFoot]);
     if (shown === this.shown) return;
     if (this.shown !== '') {
       // a note played as the things change could be meant for another one
       this.pointed = null;
-      // the page stays where a band plays on: its screen changes by itself
-      this.state = { ...navOpened(this.state, performance.now()), page: this.stopped && !this.paused ? this.state.page : 0 };
+      // the page stays where a band plays on (its screen changes by itself) and where one word of the screen turned
+      const stays = (this.stopped && !this.paused) || samePage(before, this.targets.map((t) => t.name));
+      this.state = { ...navOpened(this.state, performance.now()), page: stays ? this.state.page : 0 };
     }
     this.wipe();
     this.shown = shown;
@@ -369,9 +385,11 @@ export class PianoNavigator {
       this.after = false;
       if (!this.screen.home()) this.state = navOpened(this.state, now);
     }
+    const asking = this.screen.asking?.() != null;
+    if (asking && !this.state.open) this.state = navOpened(this.state, now);
     if (this.state.open) {
       // a play that waits goes on only when somebody is there
-      if (!this.stopped && navIdle(this.state, now)) return this.close();
+      if (!this.stopped && !asking && navIdle(this.state, now)) return this.close();
       this.look(ends);
       if (!this.layer) this.drawNotes(ends);
       this.follow();
@@ -391,7 +409,7 @@ export class PianoNavigator {
 
   /** Over whatever the screen itself lights (the next key of a paused piece), which shows again once these go. */
   private light(keys: readonly number[]): void {
-    const context = contextOf(this.screen.scene), on = keys.length > 0 && PIANO_NAV_RULES.lights > 0 && keyLightsOnDevice(context);
+    const context = contextOf(this.screen.scene), on = keys.length > 0 && PIANO_NAV_RULES.lights > 0 && this.screen.asking?.() == null && keyLightsOnDevice(context);
     if (!on && !this.lit) return;
     this.lit = on;
     context.lights.showOver?.(on ? keys : null);

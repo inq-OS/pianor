@@ -470,6 +470,11 @@ export class PixelButton {
     return this.options.label;
   }
 
+  /** Whether it is a form's button, in a box of its own: not a word written on a page. */
+  get boxed(): boolean {
+    return this.options.inkBox === true || this.look !== 'ink';
+  }
+
   /** The button's rectangle in art pixels, for placing things on it. */
   get rect(): { x: number; y: number; width: number; height: number } {
     return this.box;

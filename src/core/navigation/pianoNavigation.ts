@@ -163,3 +163,8 @@ export function spreadRow(centres: readonly number[], gap: number, from: number,
   for (let i = last; i >= 0; i--) row[i] = Math.min(row[i]!, i === last ? to : row[i + 1]! - gap);
   return row;
 }
+
+/** Whether a changed screen is still the one the notes were given for (a word turned from Off to On), so its page of notes stays. */
+export function samePage(before: readonly string[], after: readonly string[]): boolean {
+  return before.length === after.length && 2 * after.filter((name, i) => name === before[i]).length > after.length;
+}

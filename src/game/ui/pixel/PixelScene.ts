@@ -4,6 +4,8 @@ import type { PageSlice } from '../../../core/layout/paging';
 import { ART_DETAIL, FRAME_ROWS, VINE_ROWS, frameCorners, frameView, toolbarLayout, type FrameView } from '../../../core/layout/frame';
 import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, settingsBar, settingsColumn, crosshairLines, sausageOutline, bubblePage, bubblePress, bubbleTooltipBox, cellSpan, keyBadgeBox, pinFlow, PIN_DENSE, pinRows, sliderArc, sliderFraction, sliderPoint, sliderStep, twoFingerTap, twoFingersSlid, wheelChoice, type BubbleLayout, type SliderArc } from '../../../core/layout/bubble';
 import type { PixelView } from '../../../core/layout/pixelView';
+import type { EndKeys } from '../../../core/navigation/pianoNavigation';
+import { planLines, rowTags } from '../../../core/layout/navLines';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
 import { t, type StringKey } from '../../../core/text/strings';
@@ -24,6 +26,7 @@ import type { ProgressSummary } from '../../../core/progression/profile';
 import { risenMarks } from './risenMarks';
 import { signOnly } from './itemArt';
 import { PALETTE, C } from './palette';
+import { NAV_TAG_SMALL } from '../sharp/pianoNavShapes';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { MARK } from '../../../core/text/marks';
 import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
@@ -400,6 +403,8 @@ export abstract class PixelScene extends Phaser.Scene {
   protected buttons: PixelButton[] = [];
   /** Menu-like screens set this to let the keyboard move between buttons (arrows), press one (Enter, Space) and go back (Esc). */
   protected keyboardNavigation = false;
+  /** The piano's notes go round this screen although it hears the laptop's keys itself (ft_1_90). */
+  protected pianoNavigation = false;
   /**
    * A screen the student comes back to between plays (the room, the map) sets this: while no piano is connected a small
    * piano in warm light shows left of the gear (`cornerStatus`), whole, never faded, its name bubble (hover, focus and a press)
@@ -1080,6 +1085,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   create(): void {
     this.screenOpenedAt = performance.now();
+    this.pianoLine = null;
     const visit = ++this.visit;
     // the MIDI timing log keeps each screen's keys as a session of its own (ft_Y_27 rule 1)
     const timingLog = (this.registry as Phaser.Data.DataManager | undefined) ? contextOf(this)?.timingLog : undefined;
@@ -1143,12 +1149,12 @@ export abstract class PixelScene extends Phaser.Scene {
     // handled navigation keys stop in `onNavigationKey`, so the arrows do not also shift the computer keyboard's octave
     if (this.keyboardNavigation) this.onWindowKey((e) => this.onNavigationKey(e));
     this.rebuild();
-    if (this.keyboardNavigation || this.pianoPlay) this.navigatePiano();
+    if (this.goesByKeys || this.pianoPlay) this.navigatePiano();
   }
 
   /** Whether the keys move between the buttons here (a scene of the island, a menu). */
   get goesByKeys(): boolean {
-    return this.keyboardNavigation;
+    return this.keyboardNavigation || this.pianoNavigation;
   }
 
   /** What this screen does as it stops for the piano's notes; null on a screen that does not play. */
@@ -1177,7 +1183,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.pianoNavigator = null; });
     this.pianoNavigator = new PianoNavigator({
       scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
-      free: () => this.pianoFree(), targets: () => this.pianoTargets(), firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), back: () => this.pianoBack(),
+      free: () => this.pianoFree(), targets: () => this.pianoTargets(), firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), asking: () => this.pianoAsking(), back: () => this.pianoBack(),
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
         x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(),
@@ -1220,19 +1226,73 @@ export abstract class PixelScene extends Phaser.Scene {
    * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 13).
    */
   protected pianoFree(): boolean {
-    return this.keyboardNavigation || this.pianoPlay !== null;
+    return this.goesByKeys || this.pianoPlay !== null;
+  }
+
+  /** The end keys of a piano that has nothing to do here but answer: the notes then stand without the call (`PianoScreen.asking`). */
+  protected pianoAsking(): EndKeys | null {
+    return null;
   }
 
   /** What the piano's keys can press here: an open option's choices alone, else the buttons the arrow keys reach, unless something else is asked (a talk's choices). */
   protected pianoTargets(buttons: readonly PixelButton[] = this.menu?.outer?.some((b) => !b.disabled) ? this.menu.outer : this.focusables()): PianoTarget[] {
     // the corner's Back is what the lowest key does already
     const back = this.pianoBackIsCorner() ? this.toolbarButtons.back : null;
-    return buttons.filter((button) => button !== back).map((button) => ({
+    const shown = buttons.filter((button) => button !== back);
+    if (this.pianoByLine && !this.menuOpen) return this.pianoLines(shown);
+    return shown.map((button) => this.pianoTargetOf(button));
+  }
+
+  private pianoTargetOf(button: PixelButton): PianoTarget {
+    return {
       name: button.labelText, rect: button.rect, disabled: button.disabled, twice: button === this.toolbarButtons.back,
       press: () => button.press(),
       point: (on) => { if (on) this.focusOn(button); else this.hideFocus(); },
-    }));
+    };
   }
+
+  /** A page of close lines, a form or a list: the tags are small, and a line of several boxes is chosen first (ft_1_90 rule 17). `before`: the names stand after the boxes, so the tags before them. */
+  protected pianoByLine: boolean | 'before' = false;
+  /** The line chosen, by the middle of its row and its left end, whose things have the notes now. */
+  private pianoLine: { readonly x: number; readonly y: number } | null = null;
+
+  private pianoLines(buttons: readonly PixelButton[]): PianoTarget[] {
+    const width = this.px.width;
+    const plan = planLines(buttons.map((b) => ({ x: b.rect.x, y: b.rect.y, w: b.rect.width, h: b.rect.height, boxed: b.boxed, bar: b.rect.y + b.rect.height / 2 < 0 })), NAV_TAG_SMALL, width, this.pianoByLine === 'before');
+    const same = (rect: Rect) => this.pianoLine !== null && Math.abs(rect.x - this.pianoLine.x) < 2 && Math.abs(rect.y - this.pianoLine.y) < 2;
+    const open = plan.lines.find((line) => same(line.rect));
+    if (open) {
+      const row = open.things.map((i) => buttons[i]!), able = row.filter((b) => !b.disabled);
+      const tags = rowTags(able.map(({ rect: r }) => ({ x: r.x, y: r.y, w: r.width, h: r.height })), NAV_TAG_SMALL, width);
+      if (able.length > 0) return able.map((button, i) => ({ ...this.pianoTargetOf(button), smallTagAt: tags[i]! }));
+    }
+    this.pianoLine = null;
+    const onLine = new Set(plan.lines.flatMap((line) => line.things));
+    // down the page, the left page first; what the toolbar has (Save) last on the first page of notes
+    const lines = plan.lines.map(({ things, rect, tag }): PianoTarget => ({
+      name: things.map((i) => buttons[i]!.labelText).join(' | '), rect: { x: rect.x, y: rect.y, width: rect.w, height: rect.h }, smallTagAt: tag,
+      disabled: things.every((i) => buttons[i]!.disabled),
+      press: () => { this.pianoLine = { x: rect.x, y: rect.y }; },
+      point: (on) => this.markPianoLine(on ? rect : null),
+    }));
+    const singles = buttons.flatMap((button, i) => (onLine.has(i) ? [] : [{ ...this.pianoTargetOf(button), ...(plan.tags.has(i) ? { smallTagAt: plan.tags.get(i)! } : {}) }]));
+    const isBar = (t: PianoTarget) => t.rect.y + t.rect.height / 2 < 0;
+    // the lines of a list one after another, as the screen made them
+    if (lines.length === 0) return plan.tags.size > 0 ? singles.map((t, order) => ({ ...t, order })) : singles;
+    const page = [...lines, ...singles.filter((t) => !isBar(t))].sort((a, b) => a.rect.y - b.rect.y || a.rect.x - b.rect.x).map((t) => ({ ...t, order: t.rect.y * 1000 + t.rect.x }));
+    return [...singles.filter(isBar).map((t) => ({ ...t, order: 1e6 + t.rect.x })), ...page];
+  }
+
+  /** The ring round a line while its key is down. */
+  private markPianoLine(rect: Rect | null): void {
+    this.pianoLineMark?.destroy();
+    this.pianoLineMark = null;
+    if (!rect) return;
+    this.pianoLineMark = this.add.graphics().lineStyle(1, PALETTE[C.gold]!).strokeRect(rect.x - 2, rect.y - 1, rect.w + 4, rect.h + 2);
+    this.root.add(this.pianoLineMark);
+  }
+
+  private pianoLineMark: Phaser.GameObjects.Graphics | null = null;
 
   /** How many things stand on the first page of notes: as many as there are notes, unless a full screen keeps it to the most wanted. */
   protected pianoFirstPage(): number {
@@ -1259,6 +1319,7 @@ export abstract class PixelScene extends Phaser.Scene {
     // an open option's choices go back to the options, as Esc does
     if (this.menu?.option) this.menu.option();
     else if (this.menuOpen) this.closeMenu();
+    else if (this.pianoLine) this.pianoLine = null;
     else if (this.back === PixelScene.prototype.back) this.toolbarButtons.back?.press();
     else this.back();
   }

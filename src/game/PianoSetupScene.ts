@@ -1,3 +1,4 @@
+import type { EndKeys } from '../core/navigation/pianoNavigation';
 import type Phaser from 'phaser';
 import type { NoteEvent } from '../core/judge/types';
 import { midiToSpelling } from '../core/chart/pitch';
@@ -69,6 +70,9 @@ const MIC_NOTES: Record<MicrophoneState, StringKey> = {
   unsupported: 'adminPages.microphoneMissing', denied: 'pianoSetup.micDenied', failed: 'adminPages.microphoneFailed',
 };
 
+/** The questions that ask for no key of the piano, once its end keys are known and stand where their notes say. */
+const ANSWERED_BY_NOTE: ReadonlySet<SetupStep> = new Set(['hasLights', 'sound', 'click', 'review']);
+
 interface Answer {
   key: StringKey;
   onClick: () => void;
@@ -83,9 +87,19 @@ export class PianoSetupScene extends PixelScene {
   protected override keepsToolbar = true;
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
-  /** The piano's keys answer the setup's own questions here (ft_1_90 rule 13). */
+  /** The piano's keys answer the setup's own questions; at one that asks for no key they choose the answer (ft_1_90 rule 18). */
   protected override pianoFree(): boolean {
-    return false;
+    return this.pianoAsking() !== null;
+  }
+
+  protected override pianoAsking(): EndKeys | null {
+    const { low, high, step } = this.walk;
+    return this.connected && !this.sounding && !this.saving && low !== null && high !== null && ANSWERED_BY_NOTE.has(step) ? { low, high } : null;
+  }
+
+  /** Over the foot of the piano's picture: the answers stand in the corners. */
+  protected override pianoSignFoot(): number {
+    return PICTURE.y + PICTURE.h;
   }
   protected override sharpText = true;
   private from: PianoSetupData['from'];

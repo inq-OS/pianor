@@ -18,6 +18,7 @@ const BESIDE_BACK = 32;
  */
 export abstract class TeacherPage extends PixelScene {
   protected override sharpText = true;
+  protected override pianoByLine = true;
 
   /** `value` at `scale`, its capitals' middle kept where the full-size ones' would be. */
   protected scaled(x: number, top: number, value: string, color: number, scale: number): SceneText {

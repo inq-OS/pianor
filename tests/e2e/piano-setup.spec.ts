@@ -1,4 +1,4 @@
-// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9, ft_1_89.AC10.
+// Covers ft_1_89.AC1, ft_1_89.AC3, ft_1_89.AC4, ft_1_89.AC5, ft_1_89.AC6, ft_1_89.AC8, ft_1_89.AC9, ft_1_89.AC10, ft_1_90.AC18.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { clickButton, clickToolbar, expectNoErrors, openAdminPage, openGame, openPiece, sceneButton, sceneTexts, waitForScene } from './helpers';
@@ -99,6 +99,45 @@ test('ft_1_89.AC1 ft_1_89.AC5 a new piano is offered on the main menu, set up on
     return { onPiano: context.audio.piano.playsOnKeyboard as boolean, clicks: context.audio.piano.clicksOnKeyboard as boolean, lights: context.connectedLights() as boolean };
   });
   expect(playing).toEqual({ onPiano: true, clicks: true, lights: true });
+  expectNoErrors(errors);
+});
+
+test('ft_1_90.AC18 once its end keys are known, the answers of the setup stand on notes without the call, none of its lights is touched, and its lowest key goes back', async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  const notes = () => page.evaluate(() => (window.__game.scene.getScene('pianoSetup') as unknown as { pianoNavigator: { now: { open: boolean; on: Record<number, string> } } }).pianoNavigator.now);
+  const choose = async (label: string) => {
+    await expect.poll(async () => Object.values((await notes()).on)).toContain(label);
+    await play(page, Number(Object.entries((await notes()).on).find(([, name]) => name === label)![0]));
+  };
+  // the end keys themselves are answers, not choices
+  expect((await notes()).open).toBe(false);
+  await play(page, 28);
+  await expect.poll(() => step(page)).toBe('high');
+  expect((await notes()).open).toBe(false);
+  await play(page, 103);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await expect.poll(async () => (await notes()).open).toBe(true);
+  expect(await lit(page)).toEqual([]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/60-setup.png` });
+  await play(page, 28);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 103);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await choose('No');
+  await expect.poll(() => step(page)).toBe('sound');
+  await choose('Yes');
+  await expect.poll(() => step(page)).toBe('click');
+  await choose('No');
+  await expect.poll(() => step(page)).toBe('tap');
+  // the tap test is played: no key chooses there
+  expect((await notes()).open).toBe(false);
+  await clickButton(page, 'pianoSetup', await sceneButton(page, 'pianoSetup', 'Skip'));
+  await expect.poll(() => step(page)).toBe('review');
+  await choose('Save');
+  await waitForScene(page, 'profiles');
   expectNoErrors(errors);
 });
 

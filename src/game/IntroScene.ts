@@ -1,3 +1,4 @@
+import { goOnByKey } from './adventure/goOnByKey';
 import { spotlightLayout } from '../core/layout/spotlight';
 import type { Rect } from '../core/layout/rect';
 import { fromAscii, flipX, flipY, scale2x, type Bitmap } from './ui/pixel/bitmap';
@@ -91,6 +92,8 @@ export class IntroScene extends PixelScene {
       e.preventDefault();
       e.stopImmediatePropagation();
     });
+    // any key of the piano turns the page as a press does, once its words have stood a while (ft_1_90 rule 12)
+    goOnByKey(this, () => (this.steps[this.step] ? { atEnd: true, press: () => this.press() } : null));
     super.create();
     // nothing to show: closed at once, as read
     if (this.steps.length === 0) this.time.delayedCall(0, () => this.close('read'));
