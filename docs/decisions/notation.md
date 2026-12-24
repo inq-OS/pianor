@@ -95,9 +95,9 @@ Check: `src/core/editor/staff.test.ts` "a shadow note at every place a note can 
 
 ## d101
 
-**Ties are drawn and allowed at every level; dynamic marks are shown, not judged.** Features: core_09, core_01.
+**Ties are drawn and allowed at every level; dynamic marks are shown, not judged, but in the one challenge that asks for soft playing.** Features: core_09, core_01, ft_1_83.
 
-Ties are drawn (curve away from the stem, split at a line break, one per chord head, first note's accidental carried into the next bar) and `ties: true` at every level in `levels.json`, so a beginner piece with ties can play; the piece maker places ties and dynamics. Dynamics are the closed set `pp p mp mf f ff`, each from its note on, read from ABC `!p!` decorations into the note's `dynamic` field and drawn below the note (between the staves on the grand staff), with the Estonian word beside it when note-name hints are on; they are never judged (how hard a key is played is core_23's).
+Ties are drawn (curve away from the stem, split at a line break, one per chord head, first note's accidental carried into the next bar) and `ties: true` at every level in `levels.json`, so a beginner piece with ties can play; the piece maker places ties and dynamics. Dynamics are the closed set `pp p mp mf f ff`, each from its note on, read from ABC `!p!` decorations into the note's `dynamic` field and drawn below the note (between the staves on the grand staff), with the Estonian word beside it when note-name hints are on; they are not judged in any piece or play mode (how hard a key is played is core_23's). The one exception is the lamp technician's lullaby in the student's band (ft_1_83), where playing softly is the whole task: a line played too loud, against the student's own touch, is not counted and is tried again.
 
 Check: `src/core/layout/staff.test.ts` "draws one curve from the head to the tied-to head, across the bar line"; `src/core/layout/staff.test.ts` "splits a tie across a line break into two half curves"; `src/core/layout/staff.test.ts` "draws a dynamic mark under the hint labels of the note it starts at, and no other note"
 

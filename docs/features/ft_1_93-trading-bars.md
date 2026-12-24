@@ -29,8 +29,9 @@ Release R2. Index: [FEATURES.md](FEATURES.md). Musicians who meet trade fours: o
 |---|---|---|
 | 1 | (built) The Tartu student, the screen, the way in | medium |
 | 2 | (built) The accordionist, in three beats; the fisherman, in an old mode | simple |
-| 3 | The border guard's saxophone with its riffs (`riffTrade.ts`), once he is on the island | medium |
-| 4 | The numbers on System config; turns of two bars for a beginner and of eight later | simple |
+| 3 | The birdwatcher, the fiddler and the lamp technician, whose tunes can be traded over already: their words and the way in | simple |
+| 4 | The border guard's saxophone with its riffs (`riffTrade.ts`), once he is on the island | medium |
+| 5 | The numbers on System config; turns of two bars for a beginner and of eight later | simple |
 
 - IDEA: the student begins, and the character answers.
 - IDEA: an answer the student likes is kept in the phrase book.

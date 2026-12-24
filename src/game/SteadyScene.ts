@@ -38,7 +38,7 @@ export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, Chose
   }
 
   protected makeRound(tunes: readonly TransposeTune[], who: RoundFor, step: SteadyStep, seed: string): (ChosenSteady & Partial<HaulRound>) | null {
-    const asked = this.askedBeat;
+    const asked = this.askedBand;
     if (asked) {
       const { pieces } = contextOf(this), bass = pieces.find(partPieceId(asked.tune, 'bass'))?.chart, tune = pieces.find(partPieceId(asked.tune, 'tune'))?.chart;
       const round = bass && tune ? haulRound({ bass, tune }, asked.rounds, step, seed) : null;
