@@ -19,7 +19,7 @@ import { skillOfTopic } from '../progression/skillLevels';
 import { standingMarks, lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
 import { rhythmItems, strikes } from './rhythm';
-import { asWritten, strikeLeft, strikesOf, takeKey } from './strikes';
+import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
 import type { PitfallReason, StaffWriting } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
 
@@ -70,9 +70,9 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
 
 /** A step's staff as an item: its notes played as they are written. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths, fingers, chords } = staff;
+  const { notes, names, fifths, fingers, chords, measure, firstBar } = staff;
   const written = spellingsOf(notes, names);
-  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
+  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
@@ -92,7 +92,7 @@ export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]):
 
 /** Whether the asked item begins with the note it shows (a scale's tonic, not a chord's root) and that is still to be played: the cursor waits on it. */
 export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords'> & { played: number }): boolean {
-  return item.played === 0 && !item.chords && item.answer[0] === item.shown[0];
+  return item.played === 0 && startsShown(item);
 }
 
 export const LESSON_RULES = {
