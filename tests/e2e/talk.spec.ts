@@ -1,7 +1,7 @@
 // Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string; page: number; choices: string[]; lit: number }
 
@@ -184,6 +184,95 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect(await talk(page)).toMatchObject({ showing: 'choices' });
     await page.keyboard.press('Escape');
     expect((await press()).line).toMatch(/^talk\.puuvaim\.(menu|recall\.(again|plain))$/);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC17 a week without his tune, he asks for it; the student plays it from the staff, and he says how many notes were right', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.saveWorld(id, {
+        ...world, flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said'],
+        met: { puuvaim: { firstDay: '1998-11-10', lastDay: '1998-11-10', taught: ['little-steps', 'both-hands'], taughtOn: { 'little-steps': '1998-11-10', 'both-hands': '1998-11-12' }, tugs: { won: 0, lost: 0, bestLevel: 0 } } },
+        helped: { puuvaim: { rounds: 0, wellOn: '1998-11-10' } },
+      });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('knoll');
+    });
+    await waitForScene(page, 'knoll');
+    const press = async (node: string) => {
+      await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
+      await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node });
+    };
+    await press('tune');
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-asked.png` });
+    // asked once a day: left with Esc, the next press opens his menu, on the next visit too
+    await page.keyboard.press('Escape');
+    await press('menu');
+    await page.keyboard.press('Escape');
+    const reopen = async () => {
+      await page.evaluate(() => { window.__game.scene.stop('knoll'); window.__game.scene.start('knoll', {}); });
+      await waitForScene(page, 'knoll');
+    };
+    await reopen();
+    await press('menu');
+    await page.keyboard.press('Escape');
+    // as on another day, he asks again
+    await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { tuneAsked: Set<string> }).tuneAsked.clear());
+    await press('tune');
+    await page.keyboard.press('Space');
+    await expect.poll(() => talk(page)).toMatchObject({ showing: 'choices', choices: ['talk.puuvaim.playTune', 'talk.puuvaim.askOther', 'talk.puuvaim.askLater'] });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-choices.png` });
+    await page.keyboard.press('Enter');
+    // the chosen line and his answer are read, then the piano opens
+    await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return activeScenes(page); }).toContain('practice');
+    await waitForScene(page, 'practice');
+    await letGameRun(page, 5, 200);
+    await playWithVirtualPiano(page, LITTLE_STEPS);
+    await waitForScene(page, 'knoll');
+    await expect.poll(() => talk(page), { timeout: 15000 }).toMatchObject({ node: 'tune-whole', words: { total: LITTLE_STEPS.length } });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tune-heard.png` });
+    await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
+    // played, he asks for nothing more that day, though he misses his other tune too
+    await press('menu');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_22.AC17 his hours over while the student plays, he still stands there and says how it was; by the next visit he has gone', async ({ page }) => {
+    // no `actors=1`: he stands here as the day has him
+    const errors = await openGame(page, '?device=virtual&now=1998-11-20T12:00:00&wind=1');
+    const open = (hours: [number, number], heard: boolean) => page.evaluate(async ([from, to, back]) => {
+      const { profiles, pieces } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: { chance: 1, hours: { 5: [[from, to]] } } } } });
+      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-10', lastDay: '1998-11-10', taught: ['little-steps'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+      const bars = pieces.find('little-steps').chart.bars.length as number;
+      const played = (bar: number, at: Date) => ({ at: at.toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] });
+      // an hour of practice some days ago, and the tune once through just now
+      profiles.profile.practice = { bars: [
+        ...Array.from({ length: 121 }, (_, i) => played(0, new Date(Date.UTC(1998, 10, 17, 9, 0, i * 30)))),
+        ...Array.from({ length: bars }, (_, bar) => played(bar, new Date(new Date(1998, 10, 20, 11, 58).getTime() + bar * 3000))),
+      ] };
+      window.__game.scene.stop('menu');
+      window.__game.scene.stop('knoll');
+      window.__game.scene.start('knoll', back ? { wanderer: { id: 'puuvaim', piece: 'little-steps', since: new Date(1998, 10, 20, 11, 57).toISOString() } } : {});
+    }, [...hours, heard] as const);
+    const stands = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { today: { characters: Record<string, string> } | null }).today?.characters.puuvaim ?? null);
+    const read = () => page.waitForFunction(() => (window.__game.scene.getScene('knoll') as unknown as { today: object | null }).today !== null);
+    // within his hours he is here; they ended at eleven, and it is noon
+    await open([9, 14], false);
+    await waitForScene(page, 'knoll');
+    await read();
+    expect(await stands()).toBe('knoll');
+    await open([9, 11], true);
+    await expect.poll(() => talk(page), { timeout: 15_000 }).toMatchObject({ node: 'tune-whole' });
+    expect(await stands()).toBe('knoll');
+    await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
+    await open([9, 11], false);
+    await letGameRun(page, 5, 200);
+    await read();
+    expect(await stands()).toBeNull();
     expectNoErrors(errors);
   });
 
