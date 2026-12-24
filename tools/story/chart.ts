@@ -1,4 +1,4 @@
-/** The story's puzzle chart (ft_1_84 rule 7): what comes after what, as lines of text and as a picture. Only for a story the check passes. */
+/** The story's puzzle chart (ft_1_84 rule 7): what comes after what, as lines of text and as a picture. */
 import { thingsOf, type Story, type Thing } from '../../src/core/story';
 
 const told = (thing: Thing): string => [thing.scene, ...(thing.kind === 'puzzle' && thing.tool ? [`${thing.tool.id} ${thing.tool.step}`] : [])].join(', ');
@@ -11,19 +11,26 @@ export const storyLines = (story: Story): string[] => story.parts.flatMap((part)
 const BOX = { w: 170, h: 40, right: 60, down: 20, edge: 20 } as const;
 const escaped = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
-/** Left to right: a thing stands one column after the last of those before it. Waits are rounded; what only a power user meets is dashed. */
-export function storySvg(story: Story): string {
-  const things = thingsOf(story), column = new Map<string, number>();
-  while (column.size < things.length) {
-    for (const { id, after } of things) if (after.every((up) => column.has(up))) column.set(id, Math.max(-1, ...after.map((up) => column.get(up)!)) + 1);
+/** Each thing's column, one after the last of those before it; what the check refuses (a circle, a name not there) stands in the first. */
+function columns(things: readonly Thing[]): ReadonlyMap<string, number> {
+  const column = new Map<string, number>();
+  for (let placed = -1; placed < column.size;) {
+    placed = column.size;
+    for (const { id, after } of things) if (!column.has(id) && after.every((up) => column.has(up))) column.set(id, Math.max(-1, ...after.map((up) => column.get(up)!)) + 1);
   }
+  return new Map(things.map(({ id }) => [id, column.get(id) ?? 0]));
+}
+
+/** Left to right. Waits are rounded; what only a power user meets is dashed. */
+export function storySvg(story: Story): string {
+  const things = thingsOf(story), column = columns(things);
   const rows = new Map<number, number>(), at = new Map(things.map(({ id }) => {
     const across = column.get(id)!, row = rows.get(across) ?? 0;
     rows.set(across, row + 1);
     return [id, { x: BOX.edge + across * (BOX.w + BOX.right), y: BOX.edge + row * (BOX.h + BOX.down) }];
   }));
   const open = new Map(story.parts.map((part) => [part.id, part.open]));
-  const lines = things.flatMap((thing) => thing.after.map((up) => {
+  const lines = things.flatMap((thing) => thing.after.filter((up) => at.has(up)).map((up) => {
     const from = at.get(up)!, to = at.get(thing.id)!;
     return `<line x1="${from.x + BOX.w}" y1="${from.y + BOX.h / 2}" x2="${to.x}" y2="${to.y + BOX.h / 2}" stroke="#555" marker-end="url(#to)"/>`;
   }));

@@ -1,6 +1,7 @@
 # A trial of the machinery, not a part of the story: the maintainer writes that. How to write a part: docs/authoring/au12-story.md
 [part trial]
-open = no
+version = 1
+open    = no
 
 [puzzle shed-door]
 at      = plaza 188 214 40 44

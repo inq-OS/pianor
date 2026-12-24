@@ -67,8 +67,13 @@ export interface Wait extends StoryThing {
 
 export type Thing = Puzzle | Wait;
 
+/** The version of the `.story` format, written as `version` in `[part]`; without it a file is of version 1. */
+export const STORY_VERSION = 1;
+
 export interface StoryPart {
   readonly id: string;
+  /** The file and the line it begins at. */
+  readonly from: string;
   /** The maintainer opened it to students; else only a power user meets it. */
   readonly open: boolean;
   readonly things: readonly Thing[];

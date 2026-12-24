@@ -3,8 +3,8 @@
  * mistake is told with its line, all of them at once, so a file is mended in one go. The guide is docs/authoring/au12-story.md. Pure.
  */
 import { idSchema, type Rect } from '../contracts';
-import { parseNoteName } from '../chart';
-import { TOOL_LEVELS, TOOLS, type PlayedNote, type Puzzle, type Story, type StoryPart, type StoryPlay, type StoryText, type Thing, type ToolId, type Wait } from './model.ts';
+import { parseNoteName, PIECE_HIGH, PIECE_LOW, spellingToMidi, type Spelling } from '../chart';
+import { STORY_VERSION, TOOL_LEVELS, TOOLS, type PlayedNote, type Puzzle, type Story, type StoryPart, type StoryPlay, type StoryText, type Thing, type ToolId, type Wait } from './model.ts';
 
 export interface StoryIssue {
   /** File and line, `part-1.story:12`. */
@@ -15,7 +15,7 @@ export interface StoryIssue {
 const KINDS = ['part', 'puzzle', 'wait'] as const;
 type Kind = (typeof KINDS)[number];
 const KEYS: Readonly<Record<Kind, readonly string[]>> = {
-  part: ['open'],
+  part: ['version', 'open'],
   puzzle: ['at', 'after', 'tool', 'meter', 'play', 'clue.et', 'clue.en', 'done.et', 'done.en'],
   wait: ['at', 'after', 'clue.et', 'clue.en', 'done.et', 'done.en'],
 };
@@ -51,6 +51,8 @@ export function parseStoryPart(text: string, file: string): { part: StoryPart | 
   }
   const open = head.values.get('open');
   if (open && open.value !== 'yes' && open.value !== 'no') wrong(open.line, `open is yes or no, not "${open.value}"`);
+  const version = head.values.get('version');
+  if (version && version.value !== String(STORY_VERSION)) wrong(version.line, `the version is ${STORY_VERSION}, not "${version.value}"`);
   const things = rest.flatMap((section): Thing[] => {
     if (section.kind === 'part') {
       wrong(section.line, 'a file holds one part; a second one goes in a file of its own');
@@ -59,14 +61,14 @@ export function parseStoryPart(text: string, file: string): { part: StoryPart | 
     const thing = thingOf(section, head.id, file, wrong);
     return thing ? [thing] : [];
   });
-  return { part: { id: head.id, open: open?.value === 'yes', things }, issues };
+  return { part: { id: head.id, from: `${file}:${head.line}`, open: open?.value === 'yes', things }, issues };
 }
 
 type Wrong = (line: number, message: string) => null;
 
 function sectionsOf(text: string, wrong: Wrong): Section[] {
   const sections: Section[] = [];
-  let at: Section | null = null;
+  let at: Section | null = null, headed = false;
   text.split(/\r?\n/).forEach((raw, i) => {
     // a remark begins at the line's start or after a space, so the sharp of `F#4` is none
     const line = raw.replace(/(^|\s)#.*$/, '').trim(), number = i + 1;
@@ -75,9 +77,17 @@ function sectionsOf(text: string, wrong: Wrong): Section[] {
     if (head) {
       const kind = KINDS.find((k) => k === head[1]);
       at = null;
+      headed = true;
       if (!kind) wrong(number, `[${head[1]} ...] is none of ${KINDS.map((k) => `[${k}]`).join(', ')}`);
       else if (!idSchema.safeParse(head[2]).success) wrong(number, `the name "${head[2]}" is small letters, digits and single dashes only`);
       else sections.push(at = { kind, id: head[2]!, line: number, values: new Map() });
+      return;
+    }
+    if (line.startsWith('[')) {
+      // the lines under a broken heading are its own, not the section's before it
+      at = null;
+      headed = true;
+      wrong(number, `"${line}" is no heading; it is [kind name]`);
       return;
     }
     const pair = /^([^=\s]+)\s*=\s*(.*)$/.exec(line);
@@ -88,7 +98,7 @@ function sectionsOf(text: string, wrong: Wrong): Section[] {
       else if (at.values.has(key)) wrong(number, `"${key}" stands twice in [${at.kind} ${at.id}]`);
       else if (value === '') wrong(number, `"${key}" is empty`);
       else at.values.set(key, { value, line: number });
-    } else if (sections.length === 0) wrong(number, 'the file begins with [part <name>]');
+    } else if (!headed) wrong(number, 'the file begins with [part <name>]');
   });
   return sections;
 }
@@ -141,6 +151,7 @@ function playOf(value: string, beatsPerBar: number, line: number, wrong: Wrong):
     for (const word of bar.trim().split(/\s+/).filter(Boolean)) {
       const note = noteOf(word, kind);
       if (!note) return wrong(line, kind === 'rhythm' ? `"${word}" is no length: ${BEATS.join(', ')}, or r and a length for a rest` : `"${word}" is no note: C4, F#4 or Bb3, then :2 for its length, or r1 for a rest`);
+      if (note.pitch && !onKeys(note.pitch)) return wrong(line, `"${word}" is not on the keyboard, which goes from C2 to C7`);
       notes.push(note);
     }
     const sum = notes.reduce((total, n) => total + n.beats, 0);
@@ -155,9 +166,14 @@ function noteOf(word: string, kind: StoryPlay['kind']): PlayedNote | null {
   const rest = /^r([\d.]+)$/.exec(word);
   if (rest) return lengthOf(rest[1]!, null, true);
   if (kind === 'rhythm') return lengthOf(word, null, false);
-  const note = /^([A-G](?:#|b)?[2-7])(?::([\d.]+))?$/.exec(word);
+  const note = /^([A-G](?:#|b)?\d)(?::([\d.]+))?$/.exec(word);
   return note && lengthOf(note[2] ?? '1', parseNoteName(note[1]!), false);
 }
+
+const onKeys = (pitch: Spelling): boolean => {
+  const midi = spellingToMidi(pitch);
+  return midi >= PIECE_LOW && midi <= PIECE_HIGH;
+};
 
 const lengthOf = (written: string, pitch: PlayedNote['pitch'], rest: boolean): PlayedNote | null => {
   const beats = Number(written);

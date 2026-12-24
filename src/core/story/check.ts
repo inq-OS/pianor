@@ -24,7 +24,7 @@ export interface StoryReport {
 }
 
 export function checkStory(story: Story, scenes: StoryScenes): StoryReport {
-  const written = thingsOf(story), twice = namesTwice(story), errors: StoryIssue[] = [...twice, ...places(written, scenes)];
+  const written = thingsOf(story), twice = [...partsTwice(story), ...namesTwice(written)], errors: StoryIssue[] = [...twice, ...places(written, scenes)];
   const forStudents = partsFor(story, false);
   // with a name on two things, nobody can say what comes after which
   if (twice.length === 0) {
@@ -33,12 +33,16 @@ export function checkStory(story: Story, scenes: StoryScenes): StoryReport {
     errors.push(...(all.length > 0 || forStudents.parts.length === 0 ? all : playable(forStudents, 'with only the open parts, ')));
   }
   for (const thing of thingsOf(forStudents)) if (scenes.all.has(thing.scene) && !scenes.open.has(thing.scene)) errors.push({ at: thing.from, message: `"${thing.id}" is open to students, but the scene ${thing.scene} is not` });
-  return { errors, alone: errors.length === 0 ? standingAlone(written) : [] };
+  return { errors, alone: errors.length === 0 ? [...new Set([written, thingsOf(forStudents)].flatMap(standingAlone))] : [] };
 }
 
-function namesTwice(story: Story): StoryIssue[] {
+function partsTwice(story: Story): StoryIssue[] {
+  return story.parts.filter((part, i) => story.parts.findIndex(({ id }) => id === part.id) < i).map(({ id, from }) => ({ at: from, message: `another file is the part "${id}" already` }));
+}
+
+function namesTwice(things: readonly Thing[]): StoryIssue[] {
   const seen = new Map<string, string>(), issues: StoryIssue[] = [];
-  for (const thing of thingsOf(story)) {
+  for (const thing of things) {
     const first = seen.get(thing.id);
     if (first) issues.push({ at: thing.from, message: `the name "${thing.id}" is taken at ${first}` });
     else seen.set(thing.id, thing.from);
@@ -75,26 +79,36 @@ function playable(story: Story, when: string): StoryIssue[] {
   return issues;
 }
 
-/** Two things on the same spot that can be open at once, as neither comes before the other: only one of them could be pressed. */
+/**
+ * Two things on one spot that can be open at once: only one of them could be pressed. It is safe when one of them needs the other
+ * solved, straight or through waits. Through a puzzle between them it is not: whoever solved that one before this order was
+ * written meets both. A wait with something after it is never open.
+ */
 function crowded(things: readonly Thing[]): StoryIssue[] {
-  const ordered = orderOf(things);
-  return things.flatMap((b, i) => things.slice(0, i).filter((a) => a.scene === b.scene && overlap(a.area, b.area) && !ordered(a.id, b.id)).map((a) => ({ at: b.from, message: `"${b.id}" lies over "${a.id}" in ${b.scene}, and both can be open at once` })));
+  const byId = byName(things), followed = new Set(things.flatMap((thing) => thing.after));
+  const needs = (id: string) => above(id, byId, (up) => up.kind === 'wait');
+  const shown = things.filter((thing) => thing.kind === 'puzzle' || !followed.has(thing.id));
+  return shown.flatMap((b, i) => shown.slice(0, i)
+    .filter((a) => a.scene === b.scene && overlap(a.area, b.area) && !needs(a.id).has(b.id) && !needs(b.id).has(a.id))
+    .map((a) => ({ at: b.from, message: `"${b.id}" lies over "${a.id}" in ${b.scene}, and both can be open at once; move one, or name one in the other's "after"` })));
 }
 const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Whether one of two things comes before the other, however far. */
-function orderOf(things: readonly Thing[]): (a: string, b: string) => boolean {
-  const byId = new Map(things.map((thing) => [thing.id, thing]));
-  const before = (id: string, found = new Set<string>()): Set<string> => {
-    for (const up of byId.get(id)!.after) if (!found.has(up)) before(up, found.add(up));
-    return found;
-  };
-  const above = new Map(things.map((thing) => [thing.id, before(thing.id)]));
-  return (a, b) => above.get(a)!.has(b) || above.get(b)!.has(a);
+const byName = (things: readonly Thing[]): ReadonlyMap<string, Thing> => new Map(things.map((thing) => [thing.id, thing]));
+
+/** What comes before a thing, going on past each that `through` lets by. */
+function above(id: string, byId: ReadonlyMap<string, Thing>, through: (thing: Thing) => boolean, found = new Set<string>()): ReadonlySet<string> {
+  for (const up of byId.get(id)!.after) {
+    if (found.has(up)) continue;
+    found.add(up);
+    if (through(byId.get(up)!)) above(up, byId, through, found);
+  }
+  return found;
 }
 
 /** The puzzles every other one comes before or after. */
 function standingAlone(things: readonly Thing[]): string[] {
-  const ordered = orderOf(things), puzzles = things.filter((thing) => thing.kind === 'puzzle');
-  return puzzles.filter((a) => puzzles.length > 1 && puzzles.every((b) => a === b || ordered(a.id, b.id))).map((thing) => thing.id);
+  const byId = byName(things), puzzles = things.filter((thing) => thing.kind === 'puzzle');
+  const before = new Map(puzzles.map(({ id }) => [id, above(id, byId, () => true)]));
+  return puzzles.filter((a) => puzzles.length > 1 && puzzles.every((b) => a === b || before.get(a.id)!.has(b.id) || before.get(b.id)!.has(a.id))).map((thing) => thing.id);
 }

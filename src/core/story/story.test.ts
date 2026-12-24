@@ -83,6 +83,21 @@ clue.en = Fog`, 'one.story');
     expect(parseStoryPart('at = plaza 1 2 3 4', 'two.story')).toMatchObject({ part: null, issues: [{ at: 'two.story:1' }, { at: 'two.story:1' }] });
   });
 
+  it('ft_1_84.AC2 a key the keyboard does not have is a mistake', () => {
+    const issues = (note: string) => parseStoryPart(`[part a]\n[puzzle p]\nat = plaza 0 0 9 9\nplay = notes ${note}:4\nclue.et = V\nclue.en = C`, 'one.story').issues;
+    for (const note of ['C2', 'C7', 'B#6']) expect(issues(note), note).toEqual([]);
+    for (const note of ['Cb2', 'B1', 'C#7', 'D7']) expect(issues(note), note).toEqual([{ at: 'one.story:4', message: `"${note}:4" is not on the keyboard, which goes from C2 to C7` }]);
+  });
+
+  it('ft_1_84.AC2 lines under a broken heading are not told as the ones of the section before', () => {
+    expect(parseStoryPart('[part a]\nopen = no\n[puzzle my door]\nopen = yes', 'one.story').issues.map((i) => i.at)).toEqual(['one.story:3']);
+  });
+
+  it('ft_1_84.AC2 a file of a later version is refused, one without a version is of the first', () => {
+    expect(parseStoryPart('[part a]\nversion = 1', 'one.story').issues).toEqual([]);
+    expect(parseStoryPart('[part a]\nversion = 2', 'one.story').issues).toEqual([{ at: 'one.story:2', message: 'the version is 1, not "2"' }]);
+  });
+
   it('ft_1_84.AC3 the student meets what comes after what they solved, and what is solved stays so', () => {
     const s = story(`[part a]${puzzle('one', 0)}${puzzle('two', 1)}${puzzle('three', 2, 'one, two')}${wait('fog', 3, 'three')}`);
     expect(met(s)).toEqual(['one', 'two']);
@@ -122,13 +137,32 @@ clue.en = Fog`, 'one.story');
     const over = (after: string) => story(`[part a]${puzzle('one', 0)}${puzzle('two', 0, after)}${wait('fog', 2, 'one two')}`);
     expect(messages(over(''))).toEqual([expect.stringContaining('"two" lies over "one" in plaza')]);
     expect(messages(over('one'))).toEqual([]);
+  });
+
+  it('ft_1_84.AC5 two things on one spot are told when a save from before a new puzzle would have both open', () => {
+    const s = story(`[part a]${puzzle('new', 0)}${puzzle('old', 1, 'new')}${puzzle('last', 0, 'old')}${wait('fog', 2, 'last')}`);
+    expect(met(s, 'old')).toEqual(['new', 'last']);
+    expect(messages(s)).toEqual([expect.stringContaining('"last" lies over "new"')]);
+    // needing it itself, straight or through a wait, is safe
+    expect(messages(story(`[part a]${puzzle('new', 0)}${wait('ice', 1, 'new')}${puzzle('last', 0, 'ice')}${wait('fog', 2, 'last')}`))).toEqual([]);
+  });
+
+  it('ft_1_84.AC5 a wait that is lifted leaves its spot free', () => {
+    expect(messages(story(`[part a]${puzzle('one', 0)}${wait('fog', 1, 'one')}${puzzle('two', 2, 'fog')}${puzzle('side', 1)}${wait('ice', 3, 'two side')}`))).toEqual([]);
+  });
+
+  it('ft_1_84.AC5 a place outside the picture, a scene that is not there and a name taken twice are told', () => {
     expect(messages(story(`[part a]\n[wait fog]\nat = plaza 630 0 20 9\nclue.et = U\nclue.en = F\n[wait ice]\nat = moon 0 0 9 9\nclue.et = J\nclue.en = I`))).toEqual([expect.stringContaining('past the picture'), expect.stringContaining('no such scene')]);
-    expect(messages(story(`[part a]${puzzle('one', 0)}${wait('one', 2)}`))).toContainEqual(expect.stringContaining('the name "one" is taken at part-1.story:2'));
+    expect(messages(story(`[part a]${puzzle('one', 0)}${wait('one', 2)}`))).toEqual([expect.stringContaining('the name "one" is taken at part-1.story:2')]);
+    expect(messages(story('[part a]', `[part a]${wait('fog', 1)}`))).toEqual(['part-2.story:1 another file is the part "a" already']);
   });
 
   it('ft_1_84.AC5 puzzles with nothing else open beside them are told, as a stuck student has nowhere else to go', () => {
     const s = story(`[part a]${puzzle('first', 0)}${puzzle('left', 1, 'first')}${puzzle('right', 2, 'first')}${puzzle('last', 3, 'left right')}${wait('fog', 4, 'last')}`);
     expect(checkStory(s, scenes).alone).toEqual(['first', 'last']);
+    // beside a closed puzzle the students still have nothing else
+    const half = story(`[part a]\nopen = yes${puzzle('one', 0)}${puzzle('two', 1, 'one')}${wait('fog', 2, 'two')}`, `[part b]${puzzle('side', 3)}`);
+    expect(checkStory(half, scenes)).toEqual({ errors: [], alone: ['one', 'two'] });
   });
 
   it('ft_1_84.AC6 a tool grows a step at skill levels 2, 4 and 7', () => {
