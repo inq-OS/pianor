@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "twelve-major-scales",
+  "version": 1,
+  "topic": "E2",
+  "needs": ["E1", "D3"],
+  "encompasses": [{ "from": "E2", "to": "E1", "weight": 0.5 }],
+  "steps": [
+    { "kind": "show", "blocks": [
+      { "type": "staff", "notes": [65, 67, 69, 70, 72, 74, 76, 77], "marks": [{ "from": 2, "to": 3, "kind": "half" }, { "from": 6, "to": 7, "kind": "half" }], "names": "F4 G4 A4 Bb4 C5 D5 E5 F5" }
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      { "type": "say", "text": "lessons.twelveScales.pitfall" },
+      { "type": "staff", "notes": [63, 65, 67, 68, 70, 72, 74, 75], "marks": [{ "from": 2, "to": 3, "kind": "half" }, { "from": 6, "to": 7, "kind": "half" }], "names": "Eb4 F4 G4 Ab4 Bb4 C5 D5 Eb5" },
+      { "type": "task", "reason": "neighbour-key" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "say", "text": "lessons.twelveScales.try" },
+      { "type": "task", "items": { "kind": "majorScale", "keys": "all" } }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      { "type": "staff", "notes": [65, 67, 69, 70, 72, 69, 67, 65], "marks": [{ "from": 2, "to": 3, "kind": "half" }], "names": "F4 G4 A4 Bb4 C5 A4 G4 F4" },
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "say", "text": "lessons.twelveScales.try" },
+      { "type": "task", "items": { "kind": "majorScale", "keys": "all" }, "count": 4 }
+    ] }
+  ]
+}
