@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 2,
+  "id": "harmonic-minor",
+  "version": 1,
+  "topic": "E10",
+  "needs": ["E9"],
+  "encompasses": [{"from": "E10", "to": "E9", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [69, 71, 72, 74, 76, 77, 80, 81], "marks": [{"from": 1, "to": 2, "kind": "half"}, {"from": 4, "to": 5, "kind": "half"}, {"from": 6, "to": 7, "kind": "half"}], "names": "A4 B4 C5 D5 E5 F5 G#5 A5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.harmonicMinor.pitfall"},
+      {"type": "staff", "notes": [62, 64, 65, 67, 69, 70, 73, 74], "marks": [{"from": 1, "to": 2, "kind": "half"}, {"from": 4, "to": 5, "kind": "half"}, {"from": 6, "to": 7, "kind": "half"}], "names": "D4 E4 F4 G4 A4 Bb4 C#5 D5"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "say", "text": "lessons.harmonicMinor.try"},
+      {"type": "task", "items": {"kind": "minorScale", "form": "harmonic"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [69, 72, 76, 74, 72, 71, 68, 69], "marks": [{"from": 6, "to": 7, "kind": "half"}], "names": "A4 C5 E5 D5 C5 B4 G#4 A4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "say", "text": "lessons.harmonicMinor.try"},
+      {"type": "task", "items": {"kind": "minorScale", "form": "harmonic"}, "count": 4}
+    ] }
+  ]
+}

@@ -66,7 +66,24 @@ const DEFAULT_TRIADS: readonly TriadKind[] = ['major', 'minor'];
 /** How many letters on and half steps up an interval told by its half steps goes, by its mark. */
 const INTERVALS = { majorThird: [2, 4], minorThird: [2, 3], perfectFourth: [3, 5], perfectFifth: [4, 7] } as const;
 
-/** Whether a mark says what lies between its notes; a sign stands on one note, and one that the key signature changes; a chord's mark goes from its root to its fifth. */
+/** The root of three notes when they are a triad of this kind, in any order; null when they are not. */
+function chordRoot(written: readonly Spelling[], kind: TriadKind): Spelling | null {
+  const mod = (n: number, by: number) => ((n % by) + by) % by;
+  const holds = (root: Spelling, letters: number, keys: number) => written.some((note) => mod(diatonicIndex(note) - diatonicIndex(root), 7) === letters && mod(spellingToMidi(note) - spellingToMidi(root), 12) === keys);
+  const [third, fifth] = TRIADS[kind];
+  return written.find((root) => holds(root, 2, third) && holds(root, 4, fifth)) ?? null;
+}
+
+/** A chord's symbol from its notes, lowest first, and its root's letter: "Am", or "C/E" when another note than the root is the lowest; null when they are no such chord. */
+export function chordSymbol(written: readonly Spelling[], kind: TriadKind): { root: string; symbol: string } | null {
+  const found = chordRoot(written, kind);
+  if (!found) return null;
+  const name = ({ step, alter }: Spelling) => `${step}${alter > 0 ? '♯' : alter < 0 ? '♭' : ''}`;
+  const root = name(found), lowest = name(written[0]!);
+  return { root, symbol: `${root}${TRIAD_SYMBOL[kind]}${lowest === root ? '' : `/${lowest}`}` };
+}
+
+/** Whether a mark says what lies between its notes; a sign stands on one note, and one that the key signature changes; a chord's mark goes over its three notes. */
 function markRight(mark: LessonMark, notes: readonly number[], written: readonly Spelling[], fifths: number): boolean {
   const from = written[mark.from]!, to = written[mark.to]!;
   const keys = notes[mark.to]! - notes[mark.from]!, letters = diatonicIndex(to) - diatonicIndex(from);
@@ -91,9 +108,10 @@ function markRight(mark: LessonMark, notes: readonly number[], written: readonly
     case 'minor':
     case 'diminished':
     case 'augmented': {
-      const [third, fifth] = TRIADS[mark.kind];
-      return mark.to === mark.from + 2 && keys === fifth && letters === 4 && notes[mark.from + 1] === notes[mark.from]! + third;
+      return mark.to === mark.from + 2 && chordRoot(written.slice(mark.from, mark.to + 1), mark.kind) !== null;
     }
+    case 'same':
+      return keys === 0 && letters !== 0;
     default:
       return Math.abs(letters) === intervalOf(mark.kind)! - 1;
   }
@@ -159,6 +177,10 @@ const STEP_STARTS = { up: { low: 60, high: 72 }, down: { low: 62, high: 74 } } a
 const SCALE_TONICS = [60, 67, 62, 69, 64] as const;
 /** The twelve major keys by their signs, five flats (D flat) to six sharps (F sharp), each tonic from D flat 4 to B4. */
 const ALL_KEYS = [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6] as const;
+/** `AX-3 provisional:` the minor keys asked by their signs, c to a, each tonic from C4 to A4 so the scale ends on A5 at the highest. */
+const MINOR_KEYS = [-3, -2, -1, 0, 1] as const;
+/** `AX-3 provisional:` the major keys whose relative minor is asked: up to three signs. */
+const RELATIVE_KEYS = [-3, -2, -1, 0, 1, 2, 3] as const;
 /** `AX-3 provisional:` the white keys an interval item lies between: middle C to A5, one hand on the treble staff. */
 const INTERVAL_KEYS = Array.from({ length: 81 - 60 + 1 }, (_, i) => 60 + i).filter(isWhiteKey);
 /** F5, the top line of the treble staff: the highest note an interval item asks to be read. */
@@ -189,6 +211,19 @@ function fingerQuestions(hands: readonly ('R' | 'L')[]): LessonItem[] {
   }));
 }
 
+/** The white-key triads of these kinds with their root (0), third (1) or fifth (2) lowest, that note between middle C and A4. */
+function inverted(inversion: 0 | 1 | 2, kinds: readonly TriadKind[]): LessonItem[] {
+  return [...ROOTS, 53, 55, 57].flatMap((midi) => kinds.flatMap((kind): LessonItem[] => {
+    const root = midiToSpelling(midi), [third, fifth] = TRIADS[kind];
+    const close = [root, above(root, 2, third), above(root, 4, fifth)];
+    const written = [...close.slice(inversion), ...close.slice(0, inversion).map((note) => ({ ...note, octave: note.octave + 1 }))];
+    const answer = written.map(spellingToMidi);
+    // no lowest note is a B, so no symbol waits on the B or H setting
+    if (!answer.every(isWhiteKey) || answer[0]! < 60 || answer[0]! > 69) return [];
+    return [{ shown: answer.slice(0, 1), answer, spelled: { shown: written.slice(0, 1), answer: written }, chords: [3], sign: chordSymbol(written, kind)!.symbol }];
+  }));
+}
+
 /** Every question a generator can ask. */
 function questions(items: LessonItems): LessonItem[] {
   switch (items.kind) {
@@ -211,6 +246,18 @@ function questions(items: LessonItems): LessonItem[] {
       }
       return SCALE_TONICS.map((tonic) => ({ shown: [tonic], answer: MAJOR_SCALE.map((s) => tonic + s) }));
     }
+    case 'minorScale':
+      return MINOR_KEYS.map((fifths) => {
+        const written = scaleSpellings(fifths, 'minor').map((note, i) => (items.form === 'harmonic' && i === 6 ? { ...note, alter: (note.alter + 1) } : note));
+        return { shown: [spellingToMidi(written[0]!)], answer: written.map(spellingToMidi), spelled: { shown: written.slice(0, 1), answer: written } };
+      });
+    case 'relativeMinor':
+      return RELATIVE_KEYS.map((fifths) => {
+        const [low] = scaleSpellings(fifths, 'major');
+        const major = spellingToMidi(low!) - 3 < 60 ? { ...low!, octave: low!.octave + 1 } : low!;
+        const minor = above(major, -2, -3);
+        return { shown: [spellingToMidi(major)], answer: [spellingToMidi(minor)], spelled: { shown: [major], answer: [minor] }, fifths, sign: `m${MARK.down}` };
+      });
     case 'read':
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
@@ -242,6 +289,7 @@ function questions(items: LessonItems): LessonItem[] {
         return { shown: [midi], answer: [midi + keys], spelled: { shown: [root], answer: [above(root, letters, keys)] }, sign: `${letters + 1}${MARK.up}` };
       }));
     case 'triad':
+      if (items.inversions) return items.inversions.flatMap((inversion) => inverted(inversion, items.kinds ?? DEFAULT_TRIADS));
       return ROOTS.flatMap((midi) => (items.kinds ?? DEFAULT_TRIADS).flatMap((kind) => {
         const root = midiToSpelling(midi), [third, fifth] = TRIADS[kind];
         const written = [root, above(root, 2, third), above(root, 4, fifth)];
@@ -259,9 +307,10 @@ export function itemsRange(items: LessonItems): { low: number; high: number } {
   return { low: Math.min(...keys), high: Math.max(...keys) };
 }
 
-/** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's kinds, and of the perfect intervals the two that need a black key. */
+/** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, and of the perfect intervals the two that need a black key. */
 function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
+  if (items.kind === 'triad' && items.inversions) return items.inversions.map((inversion) => questions({ ...items, inversions: [inversion] }));
   if (items.kind === 'triad') return (items.kinds ?? DEFAULT_TRIADS).map((kind) => questions({ kind: 'triad', kinds: [kind] }));
   if (items.kind !== 'perfect') return null;
   const all = questions(items), black = all.filter((q) => !isWhiteKey(q.answer[0]!)), white = all.filter((q) => isWhiteKey(q.answer[0]!));

@@ -348,7 +348,7 @@ export class LessonRun {
       const { reason } = classifyWrongNote(event.midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
       // the card shows a step, so it comes back only where steps are what is asked
       const kind = this.itemsKind();
-      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale') && reason === this.pitfallReason };
+      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || kind === 'minorScale') && reason === this.pitfallReason };
     }
     this.items[this.itemIndex] = taken;
     this.played += 1;

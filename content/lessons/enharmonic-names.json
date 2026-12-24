@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "enharmonic-names",
+  "version": 1,
+  "topic": "D5",
+  "needs": ["D4"],
+  "encompasses": [{"from": "D5", "to": "D3", "weight": 0.5}],
+  "letters": "taught",
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [66, 66, 68, 68, 73, 73, 75, 75], "marks": [{"from": 0, "to": 1, "kind": "same"}, {"from": 2, "to": 3, "kind": "same"}, {"from": 4, "to": 5, "kind": "same"}, {"from": 6, "to": 7, "kind": "same"}], "names": "F#4 Gb4 G#4 Ab4 C#5 Db5 D#5 Eb5"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.enharmonic.pitfall"},
+      {"type": "staff", "notes": [64, 64, 65, 65], "marks": [{"from": 0, "to": 1, "kind": "same"}, {"from": 2, "to": 3, "kind": "same"}], "names": "E4 Fb4 F4 E#4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "say", "text": "lessons.enharmonic.try"},
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "F#4 Gb4 G4"}, {"notes": "Ab4 G#4 A4"}, {"notes": "C#5 Db5 C5"}, {"notes": "D#4 Eb4 E4"}, {"notes": "A#4 Bb4 A4"}, {"notes": "Gb4 F#4 F4"}, {"notes": "Db5 C#5 D5"}, {"notes": "Bb4 A#4 A4"}, {"notes": "E4 Fb4 D4"}, {"notes": "F4 E#4 G4"}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 66, 67, 69, 67, 66, 65, 64], "marks": [], "names": "G4 F#4 G4 A4 G4 Gb4 F4 E4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "say", "text": "lessons.enharmonic.try"},
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "F#4 Gb4 G4"}, {"notes": "Ab4 G#4 A4"}, {"notes": "C#5 Db5 C5"}, {"notes": "D#4 Eb4 E4"}, {"notes": "A#4 Bb4 A4"}, {"notes": "Gb4 F#4 F4"}, {"notes": "Db5 C#5 D5"}, {"notes": "Bb4 A#4 A4"}, {"notes": "E4 Fb4 D4"}, {"notes": "F4 E#4 G4"}]}, "count": 8}
+    ] }
+  ]
+}

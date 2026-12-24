@@ -1,13 +1,15 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
-  "version": 6,
+  "version": 7,
   "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
     { "id": "stage-2", "kind": "group" },
     { "id": "stage-3", "kind": "group" },
     { "id": "stage-4", "kind": "group" },
+    { "id": "stage-5", "kind": "group" },
+    { "id": "stage-6", "kind": "group" },
     { "id": "black-keys", "kind": "lesson", "ref": "black-keys", "group": "stage-1" },
     { "id": "white-keys", "kind": "lesson", "ref": "white-keys", "group": "stage-1" },
     { "id": "steps-and-skips", "kind": "lesson", "ref": "steps-and-skips", "group": "stage-1" },
@@ -36,7 +38,13 @@
     { "id": "thirds", "kind": "lesson", "ref": "thirds", "group": "stage-4" },
     { "id": "perfect-intervals", "kind": "lesson", "ref": "perfect-intervals", "group": "stage-4" },
     { "id": "triads", "kind": "lesson", "ref": "triads", "group": "stage-4" },
-    { "id": "diminished-augmented", "kind": "lesson", "ref": "diminished-augmented", "group": "stage-4" }
+    { "id": "diminished-augmented", "kind": "lesson", "ref": "diminished-augmented", "group": "stage-4" },
+    { "id": "inversions", "kind": "lesson", "ref": "inversions", "group": "stage-5" },
+    { "id": "enharmonic-names", "kind": "lesson", "ref": "enharmonic-names", "group": "stage-5" },
+    { "id": "chromatic-scale", "kind": "lesson", "ref": "chromatic-scale", "group": "stage-5" },
+    { "id": "relative-minor", "kind": "lesson", "ref": "relative-minor", "group": "stage-6" },
+    { "id": "natural-minor", "kind": "lesson", "ref": "natural-minor", "group": "stage-6" },
+    { "id": "harmonic-minor", "kind": "lesson", "ref": "harmonic-minor", "group": "stage-6" }
   ],
   "links": [
     { "from": "black-keys", "to": "white-keys", "kind": "needs" },
@@ -87,6 +95,15 @@
     { "from": "interval-numbers", "to": "perfect-intervals", "kind": "needs" },
     { "from": "thirds", "to": "perfect-intervals", "kind": "needs" },
     { "from": "triads", "to": "diminished-augmented", "kind": "needs" },
-    { "from": "sign-in-the-bar", "to": "diminished-augmented", "kind": "needs" }
+    { "from": "sign-in-the-bar", "to": "diminished-augmented", "kind": "needs" },
+    { "from": "triads", "to": "inversions", "kind": "needs" },
+    { "from": "sign-in-the-bar", "to": "enharmonic-names", "kind": "needs" },
+    { "from": "enharmonic-names", "to": "chromatic-scale", "kind": "needs" },
+    { "from": "half-step", "to": "chromatic-scale", "kind": "needs" },
+    { "from": "sharp-signatures", "to": "relative-minor", "kind": "needs" },
+    { "from": "flat-signatures", "to": "relative-minor", "kind": "needs" },
+    { "from": "thirds", "to": "relative-minor", "kind": "needs" },
+    { "from": "relative-minor", "to": "natural-minor", "kind": "needs" },
+    { "from": "natural-minor", "to": "harmonic-minor", "kind": "needs" }
   ]
 }
