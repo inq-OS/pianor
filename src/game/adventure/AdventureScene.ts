@@ -1769,7 +1769,7 @@ export class AdventureScene extends PixelScene {
       return false;
     }
     if (ask === 'room') {
-      startScene(this, 'band', {});
+      startScene(this, 'band', { host: id });
       return true;
     }
     if (ask === 'evening') {

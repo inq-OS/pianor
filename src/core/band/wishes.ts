@@ -37,22 +37,17 @@ const kindsLearned = ({ tunes, learned }: WishBook): ReadonlySet<TuneKind> => ne
 
 const wishesBefore = (world: WorldState): Wish[] => Object.values(world.band?.evenings ?? {}).flatMap(({ wish }) => (wish ? [wish] : []));
 
-/** `all` in turn, beginning after `last`. */
-function inTurn<T>(all: readonly T[], last: T | undefined): T[] {
-  const from = last === undefined ? 0 : all.indexOf(last) + 1;
-  return [...all.slice(from), ...all.slice(0, from)];
-}
-
-/** The one of `all` the hosts wished for least often in their last wishes, the first of them where several are. */
-function leastAsked<T>(all: readonly T[], asked: readonly (T | undefined)[]): T | undefined {
-  const times = all.map((one) => asked.filter((a) => a === one).length);
-  return all[times.indexOf(Math.min(...times))];
+/** What a host asks for next of `all`: never again what it asked for `last` while there is anything else, of the rest what the hosts' last wishes `asked` for least, in turn after `last` where several are. */
+function nextWish<T>(all: readonly T[], asked: readonly (T | undefined)[], last: T | undefined, within: (one: T) => boolean): T | undefined {
+  const from = last === undefined ? 0 : all.indexOf(last) + 1, inTurn = [...all.slice(from), ...all.slice(0, from)].filter(within), others = inTurn.filter((one) => one !== last);
+  const left = others.length > 0 ? others : inTurn, times = left.map((one) => asked.filter((a) => a === one).length);
+  return left[times.indexOf(Math.min(...times))];
 }
 
 /**
  * What `host` would like to hear, at most one thing of it out of reach: a musician the student has met and not won yet, with a
  * kind of tune they can play; else one of the band, with a kind they have no part of yet. While the band has one seat it is the
- * kind of tune alone. A host goes round the kinds and the musicians, so it asks for the same again only where nothing else is left.
+ * kind of tune alone. A host asks for the same kind, or the same musician, twice running only where there is no other.
  */
 export function wishOf(world: WorldState, host: CharacterId, day: DayString, book: WishBook): Wish {
   const before = wishesBefore(world), last = world.band?.evenings?.[host]?.wish, won = new Set(bandMembers(world).map((m) => m.character)), others = book.musicians.filter((id) => id !== host);
@@ -61,10 +56,9 @@ export function wishOf(world: WorldState, host: CharacterId, day: DayString, boo
   const near = seatsWon(world, day) < 2 ? [] : others.filter((id) => !won.has(id) && (world.met[id]?.taught.length ?? 0) > 0);
   // the one furthest on the way into the band
   const next = near.reduce<CharacterId | undefined>((best, id) => (best === undefined || askedRounds(world, id) > askedRounds(world, best) ? id : best), undefined);
-  // the whole order goes round, then only the kinds asked for count
-  const pick = (within: (kind: TuneKind) => boolean): TuneKind => leastAsked(inTurn(kinds, last?.kind).filter(within), asked) ?? TUNE_KINDS[0];
+  const pick = (within: (kind: TuneKind) => boolean): TuneKind => nextWish(kinds, asked, last?.kind, within) ?? TUNE_KINDS[0];
   if (next !== undefined) return { kind: pick((kind) => !can || learned.has(kind)), with: next };
-  const here = seatsWon(world, day) < 2 ? undefined : leastAsked(inTurn(others, last?.with).filter((id) => won.has(id)), before.map((w) => w.with));
+  const here = seatsWon(world, day) < 2 ? undefined : nextWish(others, before.map((w) => w.with), last?.with, (id) => won.has(id));
   return { kind: pick((kind) => !far || !learned.has(kind)), ...(here === undefined ? {} : { with: here }) };
 }
 
@@ -94,10 +88,10 @@ export function agreeWish(world: WorldState, host: CharacterId, day: DayString, 
   return withEvening(world, host, { on: shiftDay(day, isFar(world, wish, book) ? WISH_RULES.daysFar : EVENING_RULES.days), wish, ...(heardOn === undefined ? {} : { heardOn }) });
 }
 
-/** The evening with wishes that is agreed and yet to be played, the last agreed where an older one still waits, and who hosts it; null when there is none. */
-export function wishAhead(world: WorldState): { readonly host: CharacterId; readonly on: DayString; readonly wish: Wish } | null {
-  return Object.entries(world.band?.evenings ?? {}).flatMap(([host, { on, wish, playedOn }]) => (wish && playedOn === undefined ? [{ host, on, wish }] : []))
-    .reduce<{ host: CharacterId; on: DayString; wish: Wish } | null>((last, one) => (last === null || one.on > last.on ? one : last), null);
+/** The evening with wishes that is agreed and yet to be played, that of `host` where it has one, else the last agreed, and who hosts it; null when there is none. */
+export function wishAhead(world: WorldState, host?: CharacterId): { readonly host: CharacterId; readonly on: DayString; readonly wish: Wish } | null {
+  const agreed = Object.entries(world.band?.evenings ?? {}).flatMap(([id, { on, wish, playedOn }]) => (wish && playedOn === undefined ? [{ host: id, on, wish }] : []));
+  return agreed.find((one) => one.host === host) ?? agreed.sort((a, b) => (a.on < b.on ? 1 : -1))[0] ?? null;
 }
 
 /** Who comes to the evening of `host` of the band as it is set in the room: where more have a job than there are `seats` beside the student, the one wished for first, then the host, then from the tune down. */

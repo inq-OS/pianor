@@ -30,6 +30,8 @@ import { chairShape, eveningPlate, kindShape, type EveningAhead } from './ui/sha
 export interface BandData {
   /** The tune to open on; absent: the one the student left. */
   tune?: string;
+  /** Whose evening the band is set up for: the host who sent the student here. */
+  host?: string;
 }
 
 /** Time before the first sound, so the audio clock, the instruments and the screen are ready. */
@@ -216,7 +218,7 @@ export class BandScene extends PixelScene {
 
   /** Back from the settings the page is on the tune it was left on. */
   protected override settingsReturnData(): BandData {
-    return { tune: this.tune };
+    return { ...this.opened, tune: this.tune };
   }
 
   protected override back(): void {
@@ -248,7 +250,7 @@ export class BandScene extends PixelScene {
     this.parchmentCard(layout.card);
     this.inkWriting = true;
     const { left, right } = this.cornerStrip;
-    const today = dayString(new Date(contextOf(this).flags.sky.now ?? Date.now())), ahead = this.world && eveningAhead(this, this.world, today), plate = ahead ? this.drawAhead(ahead, right) : 0;
+    const today = dayString(new Date(contextOf(this).flags.sky.now ?? Date.now())), ahead = this.world && eveningAhead(this, this.world, today, this.opened.host), plate = ahead ? this.drawAhead(ahead, right) : 0;
     this.topBarTitle(this.titleOf(this.tune), right - left - 4 - plate).x = left + 2;
     this.lines = layout.lines;
     const ink = this.add.graphics();

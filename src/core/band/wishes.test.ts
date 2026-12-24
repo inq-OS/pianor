@@ -64,11 +64,17 @@ describe('an evening a host has wishes for', () => {
     expect(others).toEqual(['accordionist', 'fiddler', 'accordionist', 'fiddler', 'accordionist', 'fiddler']);
   });
 
+  it('ft_1_83.AC4 a host asks for another kind than the last time, whatever the other hosts asked for', () => {
+    const others = { fisherman: { ...heard, wish: { kind: 'sea' as const, with: 'birdwatcher' } }, fiddler: { ...heard, wish: { kind: 'sea' as const, with: 'birdwatcher' } } };
+    const now = world(['fisherman', 'accordionist', 'fiddler'], ['birdwatcher'], { ...others, accordionist: { ...heard, wish: { kind: 'dance', with: 'birdwatcher' } } });
+    expect(wishOf(now, 'accordionist', DAY, book('haul-tune', 'jig-tune'))).toEqual({ kind: 'sea', with: 'birdwatcher' });
+  });
+
   it('ft_1_83.AC4 a host the student cannot meet holds the others back for some days only, and its evening still stands', () => {
     const waiting = { fiddler: { on: '2000-02-10', wish: { kind: 'sea' as const } } }, now = world(['fisherman', 'fiddler'], [], { ...waiting, fisherman: heard });
     expect(['2000-02-16', '2000-02-17'].map((day) => wishStage(now, 'fisherman', day))).toEqual([null, 'wishes']);
     const both = agreeWish(now, 'fisherman', DAY, { kind: 'dance' }, book('haul-tune'));
-    expect(wishAhead(both)).toMatchObject({ host: 'fisherman' });
+    expect([undefined, 'fiddler', 'accordionist'].map((host) => wishAhead(both, host)?.host)).toEqual(['fisherman', 'fiddler', 'fisherman']);
     expect(wishStage(both, 'fiddler', DAY)).toBe('wishReady');
   });
 
