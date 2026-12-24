@@ -3,8 +3,8 @@ id: "ft_1_83"
 title: "The student's band: musicians won one by one, conducted by the student"
 scope: "The student gathers a band from the characters of the island over the whole game: a musician joins once the student can play that musician's part on the piano, the student decides who and which job each has, so every game ends with another band (a guitar trio, a whole village band); step by step the student leads it, from choosing who plays to setting the beat and the chords"
 effort: "large"
-status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2) and in the rounds the student sets (slice 3), with three musicians to win so far: the fisherman, after his evening the accordionist, for the chords kept going under their dance, and the Tartu student, for new pages read at sight (slice 4 begun)"
-completeness: 39
+status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2) and in the rounds the student sets (slice 3), with six musicians to win so far: the fisherman, after his evening the accordionist, for the chords kept going under their dance, the Tartu student, for new pages read at sight, the birdwatcher, for calls found by ear, the fiddler, for a second voice held against their tune, and the lamp technician, for a lullaby played softly (slice 4 begun); each of the six then asks for evenings with a kind of tune and an instrument, played by the band as the student set it up"
+completeness: 50
 depends_on: ["ft_1_22", "ft_1_41", "ft_1_81", "ft_1_82"]
 ---
 # ft_1_83: The student's band
@@ -19,7 +19,7 @@ This is the role play of the game, and its result is real: the party is the band
 
 Everything here is a proposal, `AX-3 provisional:`.
 
-1. **A musician has to be persuaded** (d380), and is persuaded by music. Each asks for it in its own way `AX-3 provisional:` the fisherman wants a beat steady enough to haul a net to, the oak spirit an old tune played from memory, the traveler an answer to a phrase, the border guard bars traded in fours, the accordionist the chords kept going under a dance, the Tartu student a page never seen before. Last comes the same for all, **their part:** the musician shows their part of a tune on the staff; the student learns it on the piano, and once it is played clean on a later day (the rule of the phrase book, ft_1_22.AC5) the musician joins and plays it. So each new voice in the band is a part the student has read and knows from inside.
+1. **A musician has to be persuaded** (d380), and is persuaded by music. Each asks for it in its own way `AX-3 provisional:` the fisherman wants a beat steady enough to haul a net to, the oak spirit an old tune played from memory, the traveler an answer to a phrase, the border guard bars traded in fours, the accordionist the chords kept going under a dance, the Tartu student a page never seen before, the birdwatcher a call played back, the fiddler a second voice held against their tune, the lamp technician a lullaby played softly. Last comes the same for all, **their part:** the musician shows their part of a tune on the staff; the student learns it on the piano, and once it is played clean on a later day (the rule of the phrase book, ft_1_22.AC5) the musician joins and plays it. So each new voice in the band is a part the student has read and knows from inside.
 2. **Four jobs:** the tune, a second voice, the chords, the bass. A band sounds good because its jobs are shared out, not because of its instruments: three guitars work as tune, chords and bass, three tunes at once do not. An instrument can do the jobs its range allows, most can do two or three, and the student picks which. A tune of the band is written in all four, each plain and full, and each such part is a piece for one hand: how, and what the linter holds it to, is [au13](../authoring/au13-band-tunes.md)'s.
 3. **Every band sounds right.** One musician alone is music, two are a duet, and a job nobody has is left out, never filled by the game. More musicians of one job take turns or share it. No choice is wrong and none is locked by a level.
 4. **What makes a band the student's own:** whom they went to and in which order, which job each got, which tunes they learned together. The game suggests, it never picks.
@@ -68,11 +68,40 @@ The Tartu student with the clarinet, `AX-3 provisional:` in every number. What i
 4. **A page is a first sight like any other:** its record, its pay and the frame that follows are the trainer's (d092).
 5. **Their part** of "Ode to Joy" is the second voice, which a clarinet does best, or the tune.
 
+### The fourth musician, as built
+
+The birdwatcher with the flute, `AX-3 provisional:` in every number. What is theirs alone:
+
+1. **They come with practice,** later than the Tartu student (90 minutes against 60). They teach "Cuckoo, Cuckoo", then speak of the band.
+2. **They ask for three calls played back by ear** (`asks: "call"`, `BirdCallScene`): the opening of a tune about a bird sounds on their flute, its first note stands on the staff, and every other note is an empty place the student fills by finding its key. A wrong key says up or down, near or far; the note given may be played to start from and is no answer. No rhythm is judged: the lengths are the empty places' own.
+3. **A call counts** when six of ten of its notes were found at the first key (`pageNeeds`), the measure of an evening; one that does not shows no tick, and another of the same round comes. The calls found are kept when the student leaves between them.
+4. **The calls** are nine, three a round (`content/band/bird-calls.json`, rules `src/core/band/birdCall.ts`), all from the birdwatcher's own book. Every call of a round has more notes that move to another key than any of the round before (3 at most, then 4, then 7), and stops on a note of the home chord; `tests/content/birdCalls.test.ts` holds them to it.
+5. **Their part** of "Aura Lee" is the tune, which a flute does best, or the second voice.
+
+### The fifth musician, as built
+
+The fiddler, `AX-3 provisional:` in every number. What is theirs alone:
+
+1. **They come with practice,** later than the birdwatcher (120 minutes). They teach the line "Vårvindar friska" begins and ends with, then speak of the band.
+2. **They ask for a second voice held against their tune** (`asks: "duet"`, `src/core/band/duetRound.ts`): the student reads the lower voice of "Washerwomen's Branle" from the staff over the scene while the fiddle plays the tune in time, twice through: its first eight bars, its last eight, then all sixteen. The voice is easy to read, two long notes a bar, for what is new is not to be drawn off it.
+3. **A round** is played, counted, paid and offered again as under the accordionist's dance; `UNDER_TUNE` in `persuade.ts` names the askings played so.
+4. **Their part** is that second voice, or the tune, which a fiddle does best.
+
+### The sixth musician, as built
+
+The lamp technician, `AX-3 provisional:` in every number. What is theirs alone:
+
+1. **They come with practice,** last of the villagers (150 minutes). They teach "Sleep, Baby, Sleep", then speak of the band.
+2. **They ask for a lullaby played softly** (`asks: "soft"`, `SoftScene`): the student reads a line of the "Coventry Carol" and plays it as they always do, *mf*, and then the same line softly, *p*, at their own pace. The second round asks another line so, the third the whole tune, soft from its second line to its end. The muted trumpet plays it first, soft where it says so (core_09.AC85).
+3. **Soft is told against the student's own touch** (`src/core/band/softRound.ts`, `SOFT_RULES`): a key no louder than three quarters of the middle loudness of their own line, so it needs no measuring and holds for a child and on any keyboard (core_23). A keyboard whose touch is switched off sends one loudness for every press; it is not held to softness. Over each note a bar shows how loud it was, over the soft lines a dashed line how loud it may be; the bars are drawn against that own touch, red over the line, hollow for a soft key that came after a wrong one. At the end the count says how many came, and where that was too few how many it needed; so does a bird call's. Keys that have no touch (the computer's, the screen's) are never held to it.
+4. **A round counts** when six in ten of its soft notes came at the first key and softly.
+5. **Their part** is the second voice, or the tune.
+
 ## Seats, and who sits in them
 
 Decided (d380): friends are many, seats are few, and the student chooses who sits in them. Seats are won by skill shown to others. The band is never finished: it leans toward the characters and instruments the student is drawn to.
 
-- **Seats** `AX-3 provisional:` the student and one musician at first, then two, three, five.
+- **Seats** `AX-3 provisional:` the student and one musician at first, then two, then three (all four jobs taken).
 - **A name is made by playing for others,** so it is no number: it is the hosts who heard the band and would ask it again, each with what was played for them. It never falls. A new seat comes with enough different hosts, so one easy event played again and again wins none (AX-1).
 - **Seats lock nothing** (the rule that levels never lock): they only say how many play at an event. Every piece, part, musician and place is open as before, and in the student's own room a band of any size may be tried, from the musicians already persuaded. They are heard there, not seen: the room stays private (d354).
 - **The band drifts by itself inside the choice:** a musician's part grows with its level, which is the student's own level on what that character teaches ([ft_1_52](ft_1_52-concept-character.md)), so those the student plays with most have the richest parts.
@@ -101,11 +130,25 @@ The fisherman's evening by the fire on the knoll, `AX-3 provisional:` in every n
 1. **He asks at the first talk after he has joined:** in three days, the tune the student won him with, the two of them. The student agrees or puts it off; nothing else follows from an answer.
 2. **Until then** he offers to try the tune with the student wherever he stands. A try is played as the evening is and decides nothing.
 3. **On the day** he is ready, and on any later one too: he kept the wood dry. Agreed to, the evening opens on the knoll at night, whatever the hour is.
-4. **Playing together:** a bar is counted in, then the student reads their part from the staff at the foot of the picture and the harmonica plays the job it was won for, above or under it. The tune goes round twice without a gap, at the tempo the student learned the part at (half the tune's at least). No click sounds after the count-in and nobody waits: a missed note is not there, and is marked on the staff as in any play in time. In the last bar of the first round ↻ stands over the first note, where the eye goes next. The musician begins with the tune, not in the count-in. At the end the notes that came in time are counted until a press or a key. Esc or the door leaves with nothing said; the evening then still stands.
+4. **Playing together:** a bar is counted in, then the student reads their part from the staff at the foot of the picture and the harmonica plays the job it was won for, above or under it. The tune goes round twice without a gap, at the tempo the student learned the part at (half the tune's at least). No click sounds after the count-in and nobody waits: a missed note is not there, and is marked on the staff as in any play in time. In the last bar of the first round ↻ stands over the first note, where the eye goes next. The musician begins with the tune, not in the count-in. At the end the notes that came in time are counted until a press or a key: with ✓ where they held the tune together, else with ≥ and how many would have. Esc or the door leaves with nothing said; the evening then still stands.
 5. **Did they stay together?** Yes with six of ten notes of both rounds in time: he would ask the student's band again, which makes him a host won. If not, he says they lost each other and offers it once more, as often as the student likes.
 6. **It pays as two plays of the part in time** and is kept in the practice log as such.
 
-What the must and the wishes of an ask are for (point 1 above) begins with a second musician: this evening has one must and no wish.
+This evening has one must and no wish. Wishes begin with the evenings that follow it.
+
+### Evenings with wishes, as built
+
+Every musician of the band can be a host, `AX-3 provisional:` in every number. Rules: `src/core/band/wishes.ts`; the place and the hour of each host: `evening` in `content/band/musicians.json`; the kind of a tune: `kind` in its `tune.meta.json` (sea, dance, quiet, feast).
+
+1. **Who asks:** the musician the student talks to, once it is of the band; the fisherman only after the evening of his own tune. One evening at a time: while one is agreed nobody else asks, until a week past its day (its host may be one the student does not meet); it still stands then. A host asks again four days after its last evening. Whatever it asks, it still plays (the fisherman trades bars instead, ft_1_93) its own tune with the student when asked to.
+2. **What is wished for** is shown in pictures on a card beside the line that speaks of it: a kind of tune, and, once the band has two seats, a musician by the instrument. At most one of the two is out of reach (AC4): a musician met but not won yet comes with a kind the student can play; else one of the band comes with a kind the student has no part of yet. A musician still to be won is asked for until it is won, the one furthest on the way first. Beyond that a host asks for the same kind, or the same musician, twice running only where there is no other, and of the rest for what the hosts' last wishes had least.
+3. **The day** is in three days, or in six where something of it is yet to be won or learned. Until then the host shows the card with the days left, and offers the way to the band's page. From that day on it is ready whenever the student is.
+4. **The band's page** shows the evening at its top (of two agreed, that of the host the student comes from, else the last agreed): the days left, the wishes, each with a box that is ticked once the band as it is set brings it (a musician who rests in every round does not count), and a chair for each musician who may come, in the colors of those who do. On the lines each musician has its chair, crossed out for one who has no seat that evening. The list of tunes shows the kind of each.
+5. **The band comes as it is set in the room:** its tune, its jobs, its rounds, the student's fuller part. Where more musicians have a job than there are seats, the one wished for comes first, then the host, then from the tune down.
+6. **Seats:** one musician beside the student at first, two once one host has heard the band, three once three have. The room still takes any number.
+7. **The evening** is played as the fisherman's first is, in the host's place at its hour, three rounds instead of two, with all who come in the picture. Six of ten notes hold it together; then it is played, with all that was wished or without. A wish missed costs nothing; the host says that not all of it was there. Fallen apart, it is offered once more; left, it still stands.
+
+Not built: a must beside the wishes (every evening is only to come and play), and a keepsake.
 
 ## The band in the room, as built
 
@@ -136,26 +179,29 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 | 1b | Built but for its keepsake. The first event: the fisherman asks for an evening at the knoll's fire in three days, with his harmonica and a sea song; one seat beside the student | medium |
 | 2 | Built. The band plays: the tune with a beat, each musician on the job the student gave, the student on one part (step 1) | large |
 | 3 | Built. Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
-| 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist and the Tartu student can be won, three more stand and play in the scenes and cannot yet | large |
+| 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist, the Tartu student, the birdwatcher, the fiddler and the lamp technician can be won | large |
+| 4b | Built but for keepsakes. Evenings with wishes: every musician of the band asks for an instrument and a kind of tune, and the band comes as it is set in the room | large |
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts; the whole band on the plaza on Saturdays is built ([ft_1_82](ft_1_82-characters-hum.md) rule 19), the student's own part there is not | large |
 
+- TODO(R4): a look at the staff before the count-in of a round under a musician's tune (the chords of a dance, a second voice); now it begins at once.
 - TODO(R4): show on the practice screen who of the band plays in this round, by the musicians' small signs beside ↻2/3.
 - TODO(R4): have the tunes heard by a person, so far only their notes were read.
 - TODO(R4): the tune over the beat of his rounds sounds on the piano; let it be his harmonica (`audio.musicians`).
 - TODO(painter, R2): a keepsake of the evening by the fire for the room (point 6 of the events).
 - TODO(painter, R4): the band's picture on the stand (`bandPage` in `standArt.ts`) is a first sketch from shapes.
-- TODO(painter, R4): the pearl button (`pearl-button` in `prizeArt.ts`), the accordionist's prize, and the pencil (`pencil-stub`), the Tartu student's, are plain first pictures.
+- TODO(painter, R4): the pearl button (`pearl-button` in `prizeArt.ts`), the accordionist's prize, the pencil (`pencil-stub`), the Tartu student's, the eggshell (`blue-eggshell`), the birdwatcher's, the rosin (`rosin`), the fiddler's, and the lamp's prism (`lamp-prism`), the technician's, are plain first pictures.
+- TODO(painter, R4): the pictures of the wishes (`wishShapes.ts`: six instruments, four kinds of tune, the calendar's leaf) are first sketches from shapes; the adventure's own are to be pixel art.
 - TODO(painter, R2): the net in the water over his rounds (`net` in `ailmentArt.ts`) is a plain first picture, in its steps from sunk to hauled.
-- NEEDS-HUMAN: read the Estonian of what he says about the band (`talk.fisherman.band.*`), and all of the accordionist's (`talk.accordionist.*`) and the Tartu student's (`talk.scholar.*`).
+- NEEDS-HUMAN: read the Estonian of what he says about the band (`talk.fisherman.band.*`), and all of the accordionist's (`talk.accordionist.*`), the Tartu student's (`talk.scholar.*`), the birdwatcher's (`talk.birdwatcher.*`), the fiddler's (`talk.fiddler.*`) and the technician's (`talk.technician.*`), with what they say about their evenings (`talk.*.wish.*`, `talk.wish.*`).
 - IDEA: "Kungla rahvas" (K. A. Hermann, died 1909, words F. Kuhlbars, died 1924, both free) as the band's Estonian tune, once a printed score old enough to be free gives its notes; no open score file of it was found.
 - IDEA: the band the student has heard as the music of the main menu.
 
 ## Acceptance criteria
 
-- **ft_1_83.AC1** A game begins with no band; a musician joins only after the student has played its part clean on a later day than it was first shown, and never leaves the student's band. Built for the fisherman, the accordionist and the Tartu student.
+- **ft_1_83.AC1** A game begins with no band; a musician joins only after the student has played its part clean on a later day than it was first shown, and never leaves the student's band. Built for the fisherman, the accordionist, the Tartu student, the birdwatcher, the fiddler and the lamp technician.
 - **ft_1_83.AC2** Any set of musicians won, each on any job its instrument can do, plays the tune with no two parts clashing (a test over every combination).
 - **ft_1_83.AC3** Two games in which other musicians were won, or got other jobs, play the same tune differently.
-- **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing. Built for the fisherman's evening.
-- **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded. Built for the room.
+- **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing. Built for the evenings of all six musicians.
+- **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded. Built for the room and for evenings with wishes.
 - **ft_1_83.AC6** The student sets in which rounds of a tune each musician plays; the band is heard and played with in just those rounds, one leading into the next, and begins anew after the last. Built for the room.

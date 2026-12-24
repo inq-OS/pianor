@@ -1,6 +1,6 @@
 import { playbackLengthMs, playbackNotes, soundingAt, type Chart, type PlaybackNote, type PlaybackOptions } from '../../core/chart';
-import type { PianoSound, SongClock } from '../../io/audio';
-import { ChartPlayer, type PlayerTimers } from '../preview/ChartPlayer';
+import type { SongClock } from '../../io/audio';
+import { ChartPlayer, type PlayerTimers, type TuneSound } from '../preview/ChartPlayer';
 
 /**
  * Kuula (listen) on the piano screen: the game plays the piece (or the section) at the player's tempo percent, and tells
@@ -14,7 +14,7 @@ export class ListenAlong {
   /** The notes lit at the last `changed`, as a key; null forces the next call to report. */
   private lit: string | null = null;
 
-  constructor(piano: PianoSound, clock: SongClock, timers?: PlayerTimers) {
+  constructor(piano: TuneSound, clock: SongClock, timers?: PlayerTimers) {
     this.player = new ChartPlayer(piano, clock, timers);
   }
 

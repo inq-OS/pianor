@@ -97,6 +97,50 @@
           "leave": true
         }
       ],
+      "next": "wish-full"
+    },
+    "wish-full": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.full",
+      "when": {
+        "band": "wishFull"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-played"
+    },
+    "wish-played": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.played",
+      "when": {
+        "band": "wishPlayed"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-apart"
+    },
+    "wish-apart": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.apart",
+      "when": {
+        "band": "wishApart"
+      },
+      "choices": [
+        {
+          "text": "talk.wish.again",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-apart"
     },
     "band-apart": {
@@ -375,6 +419,93 @@
         {
           "text": "talk.accordionist.askLater",
           "next": "bye"
+        }
+      ],
+      "next": "wishes"
+    },
+    "wishes": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.asks",
+      "when": {
+        "all": [
+          {
+            "band": "wishes"
+          },
+          {
+            "flag": "met-accordionist"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.yes",
+          "next": "wish-agreed"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-nears"
+    },
+    "wish-nears": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.nears",
+      "when": {
+        "all": [
+          {
+            "band": "wishNears"
+          },
+          {
+            "flag": "met-accordionist"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-ready"
+    },
+    "wish-ready": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.ready",
+      "when": {
+        "all": [
+          {
+            "band": "wishReady"
+          },
+          {
+            "flag": "met-accordionist"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.play",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "wish-else"
         }
       ],
       "next": "hello"
@@ -694,6 +825,51 @@
       "effects": [
         {
           "playTune": true
+        }
+      ]
+    },
+    "wish-agreed": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.agreed",
+      "effects": [
+        {
+          "band": "agree"
+        }
+      ]
+    },
+    "wish-room": {
+      "speaker": "character",
+      "line": "talk.accordionist.wish.agreed",
+      "effects": [
+        {
+          "band": "room"
+        }
+      ]
+    },
+    "wish-plays": {
+      "speaker": "character",
+      "line": "talk.wish.plays",
+      "effects": [
+        {
+          "band": "evening"
+        }
+      ]
+    },
+    "wish-else": {
+      "speaker": "character",
+      "line": "talk.accordionist.band.member",
+      "choices": [
+        {
+          "text": "talk.accordionist.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
         }
       ]
     }

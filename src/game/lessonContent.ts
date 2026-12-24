@@ -19,7 +19,9 @@ import chordSymbols from '../../content/lessons/chord-symbols.json';
 import chromaticScale from '../../content/lessons/chromatic-scale.json';
 import circleOfFifths from '../../content/lessons/circle-of-fifths.json';
 import commonProgressions from '../../content/lessons/common-progressions.json';
+import compoundIntervals from '../../content/lessons/compound-intervals.json';
 import compoundMeter from '../../content/lessons/compound-meter.json';
+import consonanceAndDissonance from '../../content/lessons/consonance-and-dissonance.json';
 import cutTime from '../../content/lessons/cut-time.json';
 import diminishedAugmented from '../../content/lessons/diminished-augmented.json';
 import diminishedSeventh from '../../content/lessons/diminished-seventh.json';
@@ -30,6 +32,7 @@ import eighthNotes from '../../content/lessons/eighth-notes.json';
 import enharmonicNames from '../../content/lessons/enharmonic-names.json';
 import fingerNumbers from '../../content/lessons/finger-numbers.json';
 import fiveCs from '../../content/lessons/five-cs.json';
+import fiveFingerPatterns from '../../content/lessons/five-finger-patterns.json';
 import flatSignatures from '../../content/lessons/flat-signatures.json';
 import grandStaff from '../../content/lessons/grand-staff.json';
 import halfDiminishedSeventh from '../../content/lessons/half-diminished-seventh.json';
@@ -38,6 +41,7 @@ import handPositions from '../../content/lessons/hand-positions.json';
 import harmonicMinor from '../../content/lessons/harmonic-minor.json';
 import intervalNumbers from '../../content/lessons/interval-numbers.json';
 import inversions from '../../content/lessons/inversions.json';
+import keyChanges from '../../content/lessons/key-changes.json';
 import landmarks from '../../content/lessons/landmarks.json';
 import ledgerLines from '../../content/lessons/ledger-lines.json';
 import linesAndSpaces from '../../content/lessons/lines-and-spaces.json';
@@ -58,16 +62,19 @@ import pulse from '../../content/lessons/pulse.json';
 import relativeMinor from '../../content/lessons/relative-minor.json';
 import rests from '../../content/lessons/rests.json';
 import scaleDegrees from '../../content/lessons/scale-degrees.json';
+import secondaryDominants from '../../content/lessons/secondary-dominants.json';
 import seventhGoes from '../../content/lessons/seventh-goes.json';
 import sharpsAndFlats from '../../content/lessons/sharps-and-flats.json';
 import sharpSignatures from '../../content/lessons/sharp-signatures.json';
 import signInTheBar from '../../content/lessons/sign-in-the-bar.json';
 import sixthAdd9Chords from '../../content/lessons/sixth-add9-chords.json';
 import slashChords from '../../content/lessons/slash-chords.json';
+import slurOrTie from '../../content/lessons/slur-or-tie.json';
 import stepsAndSkips from '../../content/lessons/steps-and-skips.json';
 import suspendedChords from '../../content/lessons/suspended-chords.json';
 import syncopation from '../../content/lessons/syncopation.json';
 import thirds from '../../content/lessons/thirds.json';
+import thumbUnder from '../../content/lessons/thumb-under.json';
 import ties from '../../content/lessons/ties.json';
 import timeSignatures from '../../content/lessons/time-signatures.json';
 import trebleStaff from '../../content/lessons/treble-staff.json';
@@ -77,8 +84,11 @@ import tritone from '../../content/lessons/tritone.json';
 import turnOver from '../../content/lessons/turn-over.json';
 import twelveBarBlues from '../../content/lessons/twelve-bar-blues.json';
 import twelveMajorScales from '../../content/lessons/twelve-major-scales.json';
+import voiceLeading from '../../content/lessons/voice-leading.json';
+import voicingAChord from '../../content/lessons/voicing-a-chord.json';
 import whiteKeys from '../../content/lessons/white-keys.json';
 import wholeStep from '../../content/lessons/whole-step.json';
+import wholeToneScale from '../../content/lessons/whole-tone-scale.json';
 import { loadCatalog } from '../core/lessons/catalog';
 import { lessonTopicGraph, loadLessons, type LessonItem } from '../core/lessons/lesson';
 import { staffsItem } from '../core/lessons/run';
@@ -104,11 +114,11 @@ export const LESSON_CATALOG = loadCatalog(catalogJson);
 const WRITTEN = [
   blackKeys, whiteKeys, stepsAndSkips, linesAndSpaces, trebleStaff, pulse, noteValues, octaves,
   bassStaff, landmarks, grandStaff, fingerNumbers, handPositions, timeSignatures, eighthNotes, rests, halfStep, sharpsAndFlats, wholeStep,
-  majorScale, dottedNotes, pickUpBars, ties, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, twelveMajorScales, sharpSignatures,
+  majorScale, thumbUnder, dottedNotes, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, twelveMajorScales, sharpSignatures,
   flatSignatures, cutTime, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
-  inversions, chordsOnTheStaff, brokenChords, slashChords, accompanimentPatterns, suspendedChords, enharmonicNames, chromaticScale, triplets, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
-  scaleDegrees, circleOfFifths, chordsOneFourFive, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, dominantSeventh, seventhGoes, majorSeventh, minorSeventh, chordSymbols, halfDiminishedSeventh, diminishedSeventh, tritone,
-  nonChordTones, sixthAdd9Chords, pentatonicScales, bluesScale, modes, doubleSharpsAndFlats,
+  inversions, voicingAChord, chordsOnTheStaff, brokenChords, slashChords, accompanimentPatterns, suspendedChords, enharmonicNames, chromaticScale, triplets, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
+  scaleDegrees, fiveFingerPatterns, circleOfFifths, keyChanges, chordsOneFourFive, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, dominantSeventh, seventhGoes, secondaryDominants, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance,
+  nonChordTones, sixthAdd9Chords, pentatonicScales, bluesScale, modes, wholeToneScale, doubleSharpsAndFlats,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);
 /** The shipped lessons' sources in format 2 (core_17), by id. */

@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "musicians": [
-    { "character": "fisherman", "instrument": "harmonica", "jobs": ["tune", "second"], "tune": "up-she-rises", "asks": "beat", "evening": "knoll" },
-    { "character": "accordionist", "instrument": "accordion", "jobs": ["tune", "chords", "second"], "tune": "dear-augustin", "asks": "dance" },
-    { "character": "scholar", "instrument": "clarinet", "jobs": ["second", "tune"], "tune": "ode-to-joy", "asks": "sight" }
+    { "character": "fisherman", "instrument": "harmonica", "jobs": ["tune", "second"], "tune": "up-she-rises", "asks": "beat", "evening": { "at": "knoll", "hour": "night", "own": true } },
+    { "character": "accordionist", "instrument": "accordion", "jobs": ["tune", "chords", "second"], "tune": "dear-augustin", "asks": "dance", "evening": { "at": "crossroads", "hour": "dusk" } },
+    { "character": "scholar", "instrument": "clarinet", "jobs": ["second", "tune"], "tune": "ode-to-joy", "asks": "sight", "evening": { "at": "knoll", "hour": "dusk" } },
+    { "character": "birdwatcher", "instrument": "flute", "jobs": ["tune", "second"], "tune": "aura-lee", "asks": "call", "evening": { "at": "knoll", "hour": "dawn" } },
+    { "character": "fiddler", "instrument": "fiddle", "jobs": ["tune", "second"], "tune": "washerwomens-branle", "asks": "duet", "evening": { "at": "crossroads", "hour": "dusk" } },
+    { "character": "technician", "instrument": "trumpet", "jobs": ["second", "tune"], "tune": "coventry-carol", "asks": "soft", "evening": { "at": "crossroads", "hour": "night" } }
   ]
 }

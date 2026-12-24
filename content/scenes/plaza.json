@@ -31,7 +31,10 @@
       "y": 268,
       "facing": "left",
       "scale": 0.36
-    }
+    },
+    { "id": "on-the-cobbles", "x": 390, "y": 250, "facing": "left", "scale": 0.35 },
+    { "id": "behind-the-bed", "x": 300, "y": 262, "facing": "right", "scale": 0.36 },
+    { "id": "before-the-tower", "x": 444, "y": 250, "facing": "left", "scale": 0.35 }
   ],
   "ground": {
     "ways": [

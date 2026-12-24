@@ -164,7 +164,7 @@ export class TestScene extends PixelScene {
     this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
-    if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong, now.item.chords);
+    if (now.item.read) return drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
     const given = now.item.shown.length;
     drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
     this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }));

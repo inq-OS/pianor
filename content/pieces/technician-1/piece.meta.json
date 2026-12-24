@@ -1,0 +1,41 @@
+{
+  "id": "technician-1",
+  "title": "Sleep, Baby, Sleep",
+  "titles": {
+    "et": "Maga, lapsuke, maga"
+  },
+  "level": 5,
+  "status": "approved",
+  "difficulty": 1,
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "technician"
+  ],
+  "source": "Johann Friedrich Reichardt (died 1814), after a German folk tune, published 1781, public domain; its opening line, a phrase of its middle and its close, the low note at the end of a line left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
