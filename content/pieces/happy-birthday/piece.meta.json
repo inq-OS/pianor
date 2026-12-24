@@ -1,0 +1,61 @@
+{
+  "id": "happy-birthday",
+  "title": "Happy Birthday",
+  "titles": {
+    "et": "Palju õnne sünnipäevaks"
+  },
+  "composer": "Mildred J. Hill",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The left hand sings",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Dear friend",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The right hand sings",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Dear friend again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "pick-up",
+    "eighths",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Mildred J. Hill (1859-1916) and Patty S. Hill (1868-1946), the tune of Good Morning to All (1893), public domain; the setting for two hands ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

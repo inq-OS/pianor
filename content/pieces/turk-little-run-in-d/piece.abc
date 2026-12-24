@@ -1,0 +1,13 @@
+X:267
+T:Little Run in D
+M:3/8
+L:1/8
+Q:3/8=54
+K:D
+% The right hand runs up a whole scale and down again; the left hand only closes the doors.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!!4!d | !1!A !2!B !3!c | !1!d !2!e !3!f | !1!g !2!a !3!b | !2!a z !1!A | !p!!5!d !4!c !3!B | !2!A !1!G !4!F | !3!E !2!D !1!C | !2!D2 |]
+V:LH
+z | z3 | z3 | !1!B,2 !2!G, | !3!F, z z | z3 | z3 | !2!G,2 !1!A, | !5!D,2 |]
