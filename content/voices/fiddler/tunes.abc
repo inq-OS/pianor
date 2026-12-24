@@ -1,0 +1,292 @@
+X:1
+T:Till Österland vill jag fara
+R:till-osterland
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmYzCW2Ro9aaNcK2HWCTxKYXnwQxKyrPL3kBkEGgpr8aXg)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=92
+K:Am
+V:RH clef=treble
+V:RH
+E2 | A3 B c2 B3/2 A/2 | B4 E2 E2 | e2 d3/2 d/2 c2 c3/2 A/2 | B4 z2 B3/2 B/2 |
+c2 c2 d2 d2 | e3 d c2 c3/2 B/2 | A2 A3/2 c/2 B2 E3/2 ^G/2 | A6 |]
+
+X:2
+T:Ack Värmeland, du sköna
+R:ack-varmeland
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmX3rbBKJ9AoGKrGYpYePXtk7vbR2Yqf7dfgCjQ7NEPPvP)
+Z:public-domain
+M:2/4
+L:1/8
+Q:1/4=63
+K:Em
+V:RH clef=treble
+V:RH
+B, | E3/2 F/2 G A | B2 ^d f | f e e d | B2 z B | A2 c B | G G B A | F3/2 G/2 E2- | E2 z F |
+G2 G B | B3/2 A/2 A F | G3/2 F/2 G E | F2 z B, | E3/2 F/2 G A | B2 ^d f | f e e d | B2 z B |
+A2 c B | G G B A | F3/2 G/2 E2- | E2 z |]
+
+X:3
+T:Vårvindar friska
+R:varvindar-friska
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmUKXbu4BRy4ebMYyy95mz666VJWRmEJptpqH7jfJkvzcx)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=112
+K:Gm
+V:RH clef=treble
+V:RH
+G2 G3/2 A/2 G3/2 A/2 | B2 B3/2 c/2 B3/2 c/2 | d2 d3/2 c/2 A3/2 B/2 | G2 G3/2 ^F/2 D2 |
+G2 G3/2 A/2 G3/2 A/2 | B2 B3/2 c/2 B3/2 c/2 | d2 d3/2 c/2 A3/2 B/2 | G2 G4 |
+d2 d3/2 e/2 f3/2 d/2 | c2 c3/2 B/2 A2 | B2 B3/2 c/2 d3/2 B/2 | A2 A3/2 ^F/2 D2 |
+G2 G3/2 A/2 G3/2 A/2 | B2 B3/2 c/2 B3/2 c/2 | d2 d3/2 c/2 A3/2 B/2 | G2 G4 |]
+
+X:4
+T:Om sommaren sköna
+R:om-sommaren-skona
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmPXf6QVVKhbtYLsrgkyRFr5Qp4VLvsUXogBEYsae7aMYS)
+Z:public-domain
+M:6/8
+L:1/8
+Q:3/8=66
+K:Cm
+V:RH clef=treble
+V:RH
+G | c3/2 c/2 c c d e | e d c d2 f | g3/2 a/2 g g f e | e3 d2 g |
+e3/2 f/2 e e f g | g f e f2 g | e3/2 f/2 e e f g | g f e f2 g | e3/2 d/2 c d c =B | c3 c2 |]
+
+X:5
+T:Allt under himmelens fäste
+R:allt-under-himmelens-faste
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (Qmc13UZ2BrSzLSyZMbZCcAp4WMDxgKHvSWHEYFFpWrKszn)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=84
+K:Dm
+V:RH clef=treble
+V:RH
+A F | D3 E F G A B | G4 F G A B | c3 A B2 d c | A4 z G F E |
+D3 E F G A B | G4 F G A B | c3 A B2 d c | A4 z2 A ^c |
+d3 A c B A B | G4 F2 D E | F2 A F F E E ^C | D6 |]
+
+X:6
+T:Jag unnar dig ändå allt gott
+R:jag-unnar-dig
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmcSd1fMfcUhCswbXbvYfR29wuXpfx4iDMKzWyoSBqiW1B)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=88
+K:Gm
+V:RH clef=treble
+V:RH
+D2 | G2 G A B2 B A | G2 G F D2 B, C | D2 D2 ^F2 F2 | G4 z2 D2 |
+G2 B c d2 c2 | B2 B2 A2 z F | G2 G A c2 B2 | G2 G2 F2 D C | D2 D2 ^F2 F2 | G6 |]
+
+X:7
+T:Vi ska ställa till en roliger dans
+R:roliger-dans
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmPx6QKHfJ3DujC94Lj8bKgtmPA3fiU1WnUh5bhZoXHbxt)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=126
+K:D
+V:RH clef=treble
+V:RH
+D3/2 F/2 F3/2 F/2 F3/2 F/2 | F E G3/2 F/2 D D | D3/2 A/2 A3/2 A/2 A3/2 A/2 | A G B3/2 A/2 F3/2 G/2 | E2 D2 z2 |
+A2 d3 B | B A A G F2 | A2 d3 B | B A A G F3/2 G/2 | E2 D2 z2 |]
+
+X:8
+T:Flickorna de små uti dansen de gå
+R:flickorna-de-sma
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmcMYqnxm4LLXxHHvWnK9BrK5hRAdmcEZGVhdpiE93AX4h)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=116
+K:C
+V:RH clef=treble
+V:RH
+G G G G A2 A A | G2 E G C3 E | E3/2 D/2 D F B,3 A | A3/2 G/2 G E C2 z E |
+G2 G E A A A E | G2 E G C3 E | E2 D D B2 A B | c3/2 c/2 c c c2 z2 |]
+
+X:9
+T:Och flickan hon går i dansen
+R:flickan-i-dansen
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (Qmd4kdQM4YAQxput5JC8o9iCfxmC2zutuNXeGqQNx7aKTq)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=126
+K:G
+V:RH clef=treble
+V:RH
+D2 | G2 B A G F | E2 F2 G2 | D2 E2 F2 | G4 B2 |
+c2 c2 A2 | B2 B2 G2 | A2 A2 F2 | d4 B2 | c2 c2 A2 | B2 B2 G2 | A2 A2 F2 | G4 |]
+
+X:10
+T:Och hör du, unga Dora
+R:unga-dora
+S:traditional, arranged by Isidor Dannström (died 1897) and Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmNQuEmfeHU1jjwXPft9VymwjMwBXbbwKYiLJiTr2jaBuX)
+Z:CC0-1.0
+M:2/4
+L:1/8
+Q:1/4=76
+K:A
+V:RH clef=treble
+V:RH
+E | c c d3/2 c/2 | c B z ^A/2 B/2 | e e f3/2 e/2 | c2 z E | c c d3/2 c/2 | c B z ^A/2 B/2 | e e f3/2 e/2 | c2 z e |
+f2 d d | e c c c | c2 B c | d2 F G | B2- B2 | A2 z e | f2 d d | e c c c | c2 f e | d2 F G | B2- B2 | A2 z |]
+
+X:11
+T:Skära havre
+R:skara-havre
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1920; an open score file from the PDMX dataset (QmfAy2oWVW9xibrCgxuoneWv8qB3AEK5iVNuD1Jw7qU2Qx)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=120
+K:G
+V:RH clef=treble
+V:RH
+d d d d e2 e2 | d e d c B2 G2 | B c d B e d c B | A G A B G2 G2 |
+B B B B c2 c2 | A A d c B A G2 | B c d B e d c B | A G A B G2 G2 |]
+
+X:12
+T:Neckens polska
+R:neckens-polska
+S:traditional, arranged by Gustaf Hägg (died 1925); published 1909; an open score file from the PDMX dataset (QmYFo6YnvZXvw9MUaGYjtjw2KRHRBQyJyLYtiUDdjVLquS), its running notes thinned to eighths
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=88
+K:Dm
+V:RH clef=treble
+V:RH
+D3/2 F/2 A2 ^c3/2 d/2 | e3/2 f/2 d3/2 e/2 ^c3/2 d/2 | e f d =B c2 | A G F G A F | F G E ^C E A, |
+D3/2 F/2 A2 ^c3/2 d/2 | e3/2 f/2 d3/2 e/2 ^c3/2 d/2 | e f d =B c2 | A G F G A F | E ^C D4 |
+F3/2 A/2 A c c3/2 A/2 | A G A F A F | F G A B c A | A G G F A2 |
+F E D D d3/2 A/2 | ^c d e c d A | A G F G A F | E ^C D4 |]
+
+X:13
+T:Polska efter Afzelius
+R:polska-afzelius
+S:traditional, collected by Arvid August Afzelius (died 1871), arranged by Olof Åhlström (died 1835); published 1814; an open score file from the PDMX dataset (QmbgPcrLX8iSCpgtbjstsja83y386v8Cp65JJ1ENSDP6je)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=112
+K:Am
+V:RH clef=treble
+V:RH
+e | a2 e f d e | c2 A B c d | e a e f d e | c2 A3 e | a2 e f d e | c2 A B c d | e a e f d e | c2 A3 c |
+c B G2 B d | d c A2 A c | c B G2 B d | c2 A3 c | c B G2 B d | d c A2 A c | c B G2 B d | c2 A3 |]
+
+X:14
+T:Visa från Utanmyra
+R:visa-fran-utanmyra
+S:traditional, from the singer Reser Anna Larsson, collected by Nils Andersson (died 1921); published about 1924; an open score file from the PDMX dataset (QmcsXmeAWmwNV49buJhZprM3TXUTNW5vHmjcHDa3vBn2nm), one stray sharp taken off
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=72
+K:Em
+V:RH clef=treble
+V:RH
+B3/2 A/2 | G2 E2 ^D2 D3/2 B,/2 | E6 F3/2 A/2 | B2 B2 B2 A3/2 F/2 | G4 F2 B3/2 A/2 |
+G2 E2 ^D2 D3/2 B,/2 | E6 F3/2 A/2 | B2 B2 B2 A3/2 F/2 | G4 F3 F |
+G2 E2 F2 G3/2 A/2 | B6 B2 | d2 B2 B2 G2 | A6 B3/2 A/2 |
+G2 F3/2 E/2 ^D2 D2 | E4 d3 B | G2 B3/2 A/2 F2 D2 | E6 |]
+
+X:15
+T:Jag vet en dejlig rosa
+R:dejlig-rosa
+S:traditional, arranged by Alice Tegnér (died 1943); published 1907; an open score file from the PDMX dataset (QmWTPcEdfL1LCZeuiCP9KLV7HujzTQyht9CpmbBpjjxNuM)
+Z:public-domain
+M:2/4
+L:1/8
+Q:1/4=66
+K:Em
+V:RH clef=treble
+V:RH
+F | G B F A | G3/2 F/2 E F | G E F ^D | E2 z B |
+B ^G A B | c3/2 B/2 A A | D F G A | B3/2 A/2 G F | E G ^D F | E3 |]
+
+X:16
+T:Taivas on sininen ja valkoinen
+R:taivas-on-sininen
+S:traditional, collected by Wilhelm Poppius on his travels of 1854, arranged by Rudolf Lagi (died 1868); published 1855; an open score file from the PDMX dataset (QmWK7mufAwZgP8X1KLzYrZFR379ZrNAp69y3whyJNJnNVs)
+Z:public-domain
+M:2/4
+L:1/8
+Q:1/4=76
+K:Am
+V:RH clef=treble
+V:RH
+A2 A c | e e e d | c B A ^G | A2 c d | e2 e2 | f2 e d | e4 | e4 |
+e2 e2 | b3 a | g f e d | e2 A B | c d e d | c2 B2 | A4 | A4 |]
+
+X:17
+T:Song of a Finlandish peasant girl
+R:finlandish-peasant-girl
+S:traditional, collected by Giuseppe Acerbi (died 1846); published 1802; an open score file from the PDMX dataset (QmbtMJEdVeMpaguguprHWRYdyU1zhLpH2gm92eAczwezcY)
+Z:public-domain
+M:2/2
+L:1/8
+Q:1/2=56
+K:Bb
+V:RH clef=treble
+V:RH
+d e d c c B A G | B2 A2 B2 z2 | A B c d d c B A | G2 G2 G2 z2 |
+B2 B c d2 c B | c2 d e f2 z2 | f e d c c B A G | B2 A2 B2 z2 |]
+
+X:18
+T:Den blomstertid nu kommer
+R:den-blomstertid
+S:traditional, with the words of Israel Kolmodin (died 1709); published 1697; an open score file from the PDMX dataset (QmPYBXiohiL1QFjuxKzZSdsNTTiVhS8myiQUajuhv7VQju)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=92
+K:C
+V:RH clef=treble
+V:RH
+e2 | e2 d2 c2 B2 | c4 c2 e2 | g2 g2 f2 f2 | e6 g2 |
+a2 g2 f2 e2 | d4 d2 e2 | f2 f2 e2 e2 | d6 d2 |
+e2 d2 c2 B2 | A4 A2 G2 | A2 c2 c2 B2 | c6 |]
+
+X:19
+T:Suomis sång
+R:suomis-sang
+S:Fredrik Pacius (died 1891); published 1854; an open score file from the PDMX dataset (QmbtZXmVBXCRUSx5n7K9moTnYpxthVeTWkungcVDBYTpDw)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=84
+K:Em
+V:RH clef=treble
+V:RH
+E3/2 F/2 G3/2 A/2 B3/2 c/2 | B3/2 G/2 E2 G G | G3 G A ^A | B3/2 A/2 F2 B B |
+e4 c2 | B4 B ^c | d4 d2 | d4 z2 |
+B3/2 ^A/2 B3/2 A/2 B3/2 e/2 | e2 ^d2 z2 | B3/2 ^A/2 B3/2 A/2 B3/2 e/2 | e2 ^d2 B B |
+g4 f2 | e4 e f | B4 ^d2 | e4 z2 |]
+
+X:20
+T:Björneborgarnas marsch
+R:bjorneborgarnas-marsch
+S:traditional, arranged by Fredrik Pacius (died 1891); published 1860; an open score file from the PDMX dataset (QmanR9nvQ859yW1n66NroNvRJ16wwEErfyzHaLmWGMRnRL), its first two parts
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=104
+K:G
+V:RH clef=treble
+V:RH
+G4 A4 | B3/2 A/2 B3/2 c/2 d3 d | d3/2 c/2 c3/2 c/2 c3/2 B/2 B3/2 B/2 | B3/2 A/2 A3/2 A/2 A D E F |
+G4 A4 | B3/2 A/2 B3/2 c/2 d3 d | d3/2 c/2 c3/2 c/2 c3/2 F/2 F3/2 F/2 | G2 G3/2 G/2 G2 z2 |
+B2 B3/2 B/2 B3 ^D | E2 F2 G3/2 F/2 E3/2 D/2 | ^C2 B3/2 B/2 A3 C | D2 E2 F D E F |
+G4 A4 | B3/2 A/2 B3/2 c/2 d3 d | d3/2 c/2 c3/2 c/2 c3/2 F/2 F3/2 F/2 | G2 G3/2 G/2 G2 z2 |]

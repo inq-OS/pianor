@@ -71,7 +71,7 @@ The maintainer's idea: a character asks the student to play at its event some da
 | 1b | The first event: the fisherman asks for an evening at the knoll's fire in three days, with his harmonica and a sea song; one seat beside the student | medium |
 | 2 | The band plays: the tune with a beat, each musician on the job the student gave, the student on one part (step 1) | large |
 | 3 | Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
-| 4 | The first villagers with their instruments, each with its character | large |
+| 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); four of them stand and play in the scenes, none can join a band yet | large |
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
 | 6 | More tunes, fuller parts, the fair on the plaza as the day the whole band plays | large |
 

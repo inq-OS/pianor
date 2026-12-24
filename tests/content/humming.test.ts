@@ -5,12 +5,16 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Random } from '../../src/core/random';
 import { tunesFileSchema } from '../../src/core/sound/music';
+import { ringsOn, voicesFileSchema } from '../../src/core/sound/sceneVoices';
 import { makeFigure, movesIn, sceneScale } from '../../src/core/voices';
 import { buildSayings } from '../../tools/voices/build';
-import { loadHumming, voiceIds, voiceTunes } from '../../tools/voices/files';
+import { askingIds, loadHumming, voiceIds, voiceTunes } from '../../tools/voices/files';
 
 const read = (path: string): unknown => JSON.parse(readFileSync(join(import.meta.dirname, '../..', path), 'utf8'));
 const tunes = tunesFileSchema.parse(read('content/music/tunes.json')).tunes;
+const { voices } = voicesFileSchema.parse(read('content/music/voices.json'));
+/** The voices a character asks in: their tunes are pieces, checked as pieces are. */
+const ASKS = new Set(askingIds());
 /** As wide as a harmonica or a small harp. */
 const range = { low: 60, high: 86 };
 
@@ -26,11 +30,11 @@ function notFree(source: string, year: number): string[] {
 }
 
 describe('the characters\' humming (ft_1_82)', () => {
-  it('ft_1_82.AC10 every ballad of the traveler is free in the US and in the EU, its writers and its year named', () => {
+  it('ft_1_82.AC10 every tune a character only plays is free in the US and in the EU, its writers and its year named', () => {
     expect(notFree('A. Composer (died 1937), arranged by B. Player (died 1960); published 1909', 2026)).toHaveLength(1);
     expect(notFree('traditional; published 1950', 2026)).toHaveLength(2);
     expect(notFree('A. Composer (death not known), collected by B. Player (died 1937); published 1909', 2026)).toHaveLength(1);
-    for (const { id, source } of voiceTunes('traveller')) expect(notFree(source, new Date().getFullYear()), id).toEqual([]);
+    for (const voice of voiceIds().filter((id) => !ASKS.has(id))) for (const { id, source } of voiceTunes(voice)) expect(notFree(source, new Date().getFullYear()), `${voice}: ${id}`).toEqual([]);
   });
 
   it('ft_1_82.AC1 every voice\'s lines are what its tunes give (npm run voices:build), its call among them', () => {
@@ -47,7 +51,7 @@ describe('the characters\' humming (ft_1_82)', () => {
 
   it('ft_1_82.AC2 every character finds figures over every chord, most of them different; alone it says more (ft_1_82.AC5)', () => {
     for (const id of voiceIds()) {
-      const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: id !== 'fisherman', seconds: 7 };
+      const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: ringsOn(voices.find((v) => v.tunes === id)!.instrument), seconds: 7 };
       const notes = [true, false].map((alone) => {
         const heard: string[] = [];
         const sizes = tunes.flatMap((tune) => tune.chords.map((chord, i) => {

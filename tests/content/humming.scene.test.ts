@@ -29,9 +29,9 @@ const shape = (t: VoiceTurn) => t.notes.map((n) => `${n.midi}@${(n.at - t.notes[
 const COMPANIES = [ALL, HUMMERS, ...HUMMERS.map((one) => [one])];
 
 describe('the characters humming in a scene (ft_1_82)', () => {
-  it('ft_1_82.AC8 a character hums out of the voice it asks in, the traveler, who asks nothing, out of its ballads', () => {
-    for (const v of voices) expect(v.tunes, v.character).toBe(v.character === 'traveller' ? 'traveller' : CHARACTERS.get(v.character)?.voice);
-    expect(HUMMERS).toEqual(['fisherman', 'puuvaim', 'traveller']);
+  it('ft_1_82.AC8 a character hums out of the voice it asks in, a wanderer, who asks nothing, out of its own tunes', () => {
+    for (const v of voices) expect(v.tunes, v.character).toBe(CHARACTERS.get(v.character)?.voice ?? v.character);
+    expect(HUMMERS).toEqual(['fisherman', 'puuvaim', 'traveller', 'accordionist', 'scholar', 'birdwatcher', 'fiddler']);
   });
 
   it('ft_1_82.AC8 alone it plays over every chord but the piano\'s, and hardly ever the same', () => {

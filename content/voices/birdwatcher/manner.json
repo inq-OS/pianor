@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "call": "cuckoo-cuckoo",
+  "pace": 0.45,
+  "talk": 0.35,
+  "firm": 0.2,
+  "high": 0.65,
+  "wander": 0.25,
+  "feels": {
+    "dawn": { "pace": 0.15, "talk": 0.3, "firm": 0.1, "high": 0.15 },
+    "dusk": { "talk": 0.1 },
+    "night": { "pace": -0.15, "talk": -0.2, "high": -0.25 },
+    "storm": { "talk": -0.25, "firm": -0.1, "high": -0.15 }
+  }
+}

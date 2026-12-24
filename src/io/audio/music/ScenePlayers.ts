@@ -12,7 +12,7 @@ import { hallOf } from './hall';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
-const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, accordion: 0.6, harp: 0.64, guitar: 1 };
+const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, accordion: 0.6, clarinet: 0.6, flute: 0.6, fiddle: 0.55, harp: 0.64, guitar: 1 };
 const HALL = { decay: 1.3, wet: 0.5 } as const;
 /** What a player does on an instrument that holds its notes, by ear like the levels. */
 interface Held {
@@ -30,6 +30,10 @@ const HELD: Record<HeldInstrument, Held> = {
   harmonica: { scoop: 22, slide: 90, vibrato: 9, bright: 0.75, speaks: 0.09 },
   // each button has its own reeds: nothing between two pitches, and the bellows only swell
   accordion: { scoop: 0, slide: 0, vibrato: 0, bright: 0.9, speaks: 0.05 },
+  clarinet: { scoop: 12, slide: 60, vibrato: 0, bright: 0.9, speaks: 0.06 },
+  // these two were recorded with their vibrato
+  flute: { scoop: 8, slide: 40, vibrato: 0, bright: 1.1, speaks: 0.08 },
+  fiddle: { scoop: 15, slide: 90, vibrato: 0, bright: 0.9, speaks: 0.07 },
 };
 /** Seconds: a slur's overlap, and where in the recording a slurred note begins, past its attack. */
 const OVERLAP_S = 0.02;

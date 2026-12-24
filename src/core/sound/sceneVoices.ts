@@ -11,7 +11,7 @@ import type { Wind } from '../sky/wind';
 import type { Rng, Tune } from './music';
 
 /** The recorded notes of each instrument (`public/audio/<instrument>/`), by MIDI number. */
-export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], accordion: [54, 57, 60, 64, 67, 71, 74, 76, 79], harp: [56, 60, 64, 68, 72, 76, 80], guitar: [48, 51, 54, 57, 60, 63, 66, 69, 72] } as const;
+export const VOICE_SAMPLES = { harmonica: [67, 72, 76, 79, 84, 88], accordion: [54, 57, 60, 64, 67, 71, 74, 76, 79], clarinet: [50, 53, 58, 62, 65, 70, 74, 77, 82, 86], flute: [60, 64, 69, 72, 76, 81, 84, 88], fiddle: [55, 57, 60, 64, 67, 69, 72, 76, 79, 81, 84, 88, 91], harp: [56, 60, 64, 68, 72, 76, 80], guitar: [48, 51, 54, 57, 60, 63, 66, 69, 72] } as const;
 export type VoiceInstrument = keyof typeof VOICE_SAMPLES;
 /** The instruments whose notes ring on once struck; the others hold a note only as long as they are blown or bowed. */
 const RINGING = ['harp', 'guitar'] as const satisfies readonly VoiceInstrument[];

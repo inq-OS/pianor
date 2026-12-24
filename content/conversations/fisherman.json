@@ -352,6 +352,18 @@
     ],
     "traveller": [
       "talk.fisherman.sees.traveller"
+    ],
+    "accordionist": [
+      "talk.fisherman.sees.accordionist"
+    ],
+    "scholar": [
+      "talk.fisherman.sees.scholar"
+    ],
+    "birdwatcher": [
+      "talk.fisherman.sees.birdwatcher"
+    ],
+    "fiddler": [
+      "talk.fisherman.sees.fiddler"
     ]
   }
 }
