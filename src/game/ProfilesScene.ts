@@ -33,6 +33,8 @@ import { glowAt } from './ui/pixel/flicker';
 
 /** Room round the line that says progress cannot be saved, in the sky right of the scroll. */
 const NO_SAVE_GAP = 4;
+/** The offer to set up a new piano: its buttons' height, the drop from its line to them, their side room and gap, and how far it goes down under the no-save line. */
+const OFFER = { h: 15, drop: 11, side: 8, gap: 5, underNotice: 32 } as const;
 /** How far the scroll's curl reaches past the sheet's right, in cells. */
 const SCROLL_REACH = 30;
 
@@ -98,6 +100,9 @@ export class ProfilesScene extends PixelScene {
   override create(): void {
     this.look = null;
     super.create();
+    // a piano plugged in or out changes what is offered (ft_1_88)
+    const off = contextOf(this).pianos?.onChange(() => { if (this.sys.isActive()) this.redraw(); });
+    if (off) this.events.once('shutdown', off);
   }
 
   protected draw(): void {
@@ -172,9 +177,26 @@ export class ProfilesScene extends PixelScene {
         ...(fullAccess(this) ? [{ label: t('menu.errands'), onPick: () => startScene(this, powerUserEntry(this), { back: 'profiles' }) }] : []),
       ], { cell: GEAR_ITEM, columns: 1, paper: (w, h) => parchment(w, h) }),
     );
+    this.pianoOffer(rectRight(layout.sheet) + SCROLL_REACH + NO_SAVE_GAP, layout.picture.y + (notice ? OFFER.underNotice : NO_SAVE_GAP));
     // the door in the top left corner leaves the game (the server stops, the window closes); if the window would not close,
     // a goodbye picture says so. AX-3 provisional: no "are you sure" (nothing is lost, the game starts again with a double-click).
     this.button({ ...rectCentre(layout.door), label: t('menu.leaveGame'), icon: ICONS.quit, iconOnly: true, onClick: () => void contextOf(this).leave().then(() => startScene(this, 'goodbye')) });
+  }
+
+  /** A piano the game does not know is attached (ft_1_88): set it up, or not now. The game plays with it either way. */
+  private pianoOffer(x: number, y: number): void {
+    const { pianos } = contextOf(this);
+    const piano = pianos?.attached();
+    if (!pianos || !piano?.offer) return;
+    this.label(x, y, clipToWidth(t('pianoSetup.offer', { name: piano.name || t('pianoSetup.unnamed') }), this.px.width - x - NO_SAVE_GAP, sharpMeasure), C.gold, { sharp: true });
+    let left = x;
+    const answer = (label: string, onClick: () => void) => {
+      const w = sharpMeasure(label) + 2 * OFFER.side;
+      this.button({ x: left + w / 2, y: y + OFFER.drop + OFFER.h / 2, width: w, height: OFFER.h, label, sharp: true, onClick });
+      left += w + OFFER.gap;
+    };
+    answer(t('pianoSetup.start'), () => startScene(this, 'pianoSetup'));
+    answer(t('pianoSetup.later'), () => void pianos.later(piano.key).catch(() => undefined).then(() => { if (this.sys.isActive()) this.redraw(); }));
   }
 
   /**

@@ -26,6 +26,8 @@ export interface KeyLightNotes {
 export interface KeyboardProfile {
   /** The model; its softest and hardest press are in `KEYBOARD_VELOCITY` (core_23). */
   readonly id: KeyboardModel;
+  /** True when the game knows this piano, by its name or because a player set it up (ft_1_88); false: everything here is a safe guess. */
+  readonly known: boolean;
   /** True when a note the computer sends on the light channel may light a key, which would give the answer away (AX-0). */
   readonly lightsKeys: boolean;
   /** How the game lights a key on this keyboard, or null where it never does. */
@@ -47,7 +49,7 @@ export interface KeyboardProfile {
  * plays drums (verified).
  */
 export const EZ220_PROFILE: KeyboardProfile = {
-  id: 'ez-220', lightsKeys: true, light: { channel: 0, velocity: 1 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 }, drumChannel: 9, autoSound: true,
+  id: 'ez-220', known: true, lightsKeys: true, light: { channel: 0, velocity: 1 }, soundChannel: 1, voice: { msb: 0, lsb: 112, program: 0 }, drumChannel: 9, autoSound: true,
 };
 
 /**
@@ -55,10 +57,10 @@ export const EZ220_PROFILE: KeyboardProfile = {
  * Yamaha's other digital pianos ("Digital Piano") or carries the model; channel 0 plays the panel's voice. No voice is sent,
  * because its bank numbers are not checked against its MIDI reference: whatever voice is set on the panel plays.
  */
-export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', lightsKeys: false, light: null, soundChannel: 0, voice: null, drumChannel: null, autoSound: false };
+export const YDP166_PROFILE: KeyboardProfile = { id: 'ydp-166', known: true, lightsKeys: false, light: null, soundChannel: 0, voice: null, drumChannel: null, autoSound: false };
 
 /** Any other keyboard: lights are never assumed (ft_Y_06 rule 8), so none; its notes go on channel 1 (0-based) all the same, and no voice is sent, since its bank numbers are unknown. */
-export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', lightsKeys: false, light: null, soundChannel: 1, voice: null, drumChannel: null, autoSound: false };
+export const UNKNOWN_PROFILE: KeyboardProfile = { id: 'unknown', known: false, lightsKeys: false, light: null, soundChannel: 1, voice: null, drumChannel: null, autoSound: false };
 
 const BY_NAME: readonly [RegExp, KeyboardProfile][] = [
   [/EZ-?220|^Digital Keyboard/i, EZ220_PROFILE],

@@ -1,0 +1,118 @@
+// Covers ft_1_88.AC1, ft_1_88.AC4, ft_1_88.AC5, ft_1_88.AC6.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { clickButton, expectNoErrors, openAdminPage, openGame, sceneButton, sceneTexts, waitForScene } from './helpers';
+
+/** A simulated piano behind the browser's own Web MIDI: what it is sent, keys to press on it, and whether it sends notes back. */
+interface FakePiano {
+  sent: number[][];
+  press(midi: number): void;
+}
+
+async function attachPiano(page: Page, name: string, options: { echo?: boolean } = {}): Promise<void> {
+  await page.addInitScript(({ portName, echo }) => {
+    const port = (type: string) => ({ id: type, type, name: portName, manufacturer: 'Maker', state: 'connected' });
+    const input = { ...port('input'), onmidimessage: null as ((e: unknown) => void) | null };
+    const sent: number[][] = [];
+    const deliver = (data: number[]) => input.onmidimessage?.({ data: new Uint8Array(data), timeStamp: performance.now() });
+    const output = {
+      ...port('output'),
+      send(data: number[], at?: number) {
+        sent.push([...data]);
+        if (echo) setTimeout(() => deliver(data), Math.max(0, (at ?? 0) - performance.now()) + 2);
+      },
+    };
+    const access = { inputs: new Map([['input', input]]), outputs: new Map([['output', output]]), onstatechange: null };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { value: () => Promise.resolve(access) });
+    const piano: FakePiano = { sent, press: (midi) => { deliver([0x90, midi, 70]); deliver([0x90, midi, 0]); } };
+    Object.assign(window, { __piano: piano });
+  }, { portName: name, echo: options.echo ?? false });
+}
+
+const sent = (page: Page) => page.evaluate(() => (window as unknown as { __piano: FakePiano }).__piano.sent);
+/** A person's press: later than a piano would send our own note back (`ECHO_RULES`). */
+const play = (page: Page, midi: number) => page.waitForTimeout(250).then(() => page.evaluate((m) => (window as unknown as { __piano: FakePiano }).__piano.press(m), midi));
+const step = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('pianoSetup') as unknown as { shownStep: string }).shownStep);
+const answer = async (page: Page, label: string, scene = 'pianoSetup') => {
+  await expect.poll(() => sceneButton(page, scene, label)).toBeGreaterThanOrEqual(0);
+  await clickButton(page, scene, await sceneButton(page, scene, label));
+};
+/** The keys lit by the last messages: note-ons not yet released, with their channels. */
+const lit = async (page: Page) => {
+  const on = new Map<string, { midi: number; channel: number }>();
+  for (const [status, midi] of await sent(page)) {
+    const channel = status! & 0x0f;
+    if ((status! & 0xf0) === 0x90) on.set(`${channel}/${midi}`, { midi: midi!, channel });
+    if ((status! & 0xf0) === 0x80) on.delete(`${channel}/${midi}`);
+  }
+  return [...on.values()];
+};
+
+test('ft_1_88.AC1 ft_1_88.AC5 a new piano is offered on the main menu, set up on its own keys, and played by what was found', async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 36);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await answer(page, 'Yes');
+  // a piano that lights the notes of channel 3
+  const lightOf = async () => (await lit(page)).find((k) => k.channel === 3)!.midi;
+  await expect.poll(async () => (await lit(page)).length).toBe(15);
+  await play(page, await lightOf());
+  await expect.poll(() => step(page)).toBe('lightsCheck');
+  await play(page, await lightOf());
+  await expect.poll(() => step(page)).toBe('sound');
+  expect(await lit(page)).toEqual([]);
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('click');
+  expect((await sent(page)).filter((d) => d[0] === 0x99)).toHaveLength(4);
+  await answer(page, 'Yes');
+  await expect.poll(async () => (await sceneTexts(page, 'pianoSetup')).join(' ')).toContain('61 (C2 to C7)');
+  await answer(page, 'Save');
+  await waitForScene(page, 'profiles');
+  expect(await sceneButton(page, 'profiles', 'Set it up')).toBe(-1);
+  const playing = await page.evaluate(() => {
+    const context = window.__game.registry.get('context');
+    return { onPiano: context.audio.piano.playsOnKeyboard as boolean, clicks: context.audio.piano.clicksOnKeyboard as boolean, lights: context.connectedLights() as boolean };
+  });
+  expect(playing).toEqual({ onPiano: true, clicks: true, lights: true });
+  expectNoErrors(errors);
+});
+
+test('ft_1_88.AC4 a piano that sends our notes back is found out, and gets nothing', async ({ page }) => {
+  await attachPiano(page, 'Echo Piano', { echo: true });
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 21);
+  await expect.poll(() => step(page)).toBe('high');
+  await play(page, 108);
+  await answer(page, 'No');
+  await expect.poll(() => step(page)).toBe('review');
+  await answer(page, 'Save');
+  await waitForScene(page, 'profiles');
+  expect(await page.evaluate(() => window.__game.registry.get('context').audio.piano.playsOnKeyboard as boolean)).toBe(false);
+  expectNoErrors(errors);
+});
+
+test('ft_1_88.AC6 an EZ-220 is never asked about; its setup stands on the admin page', async ({ page }) => {
+  await attachPiano(page, 'Digital Keyboard');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  expect(await sceneButton(page, 'profiles', 'Set it up')).toBe(-1);
+  await openAdminPage(page);
+  await answer(page, 'Set up the piano', 'admin');
+  await waitForScene(page, 'pianoSetup');
+  expect((await sceneTexts(page, 'pianoSetup')).join(' ')).toContain('Play the lowest key');
+  expectNoErrors(errors);
+});
+
+test('ft_1_88.AC6 "not now" is remembered', async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Not now', 'profiles');
+  await expect.poll(() => sceneButton(page, 'profiles', 'Set it up')).toBe(-1);
+  expectNoErrors(errors);
+});

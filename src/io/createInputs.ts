@@ -4,6 +4,7 @@ import { Emitter } from './emitter';
 import type { KeyboardInput, KeyLightOutput, MicrophoneInput, Unsubscribe } from './keyboard';
 import { bothKeyLights, MidiKeyLights } from './midi/MidiKeyLights';
 import { KNOWN_KEYBOARD_NAME, UNKNOWN_PROFILE, type KeyboardProfile } from './midi/keyboardProfiles';
+import type { PianoSetupRecord } from './midi/PianoSetups';
 import { MidiUnavailableError, WebMidiKeyboard } from './midi/WebMidiKeyboard';
 import { AutoPlay } from './autoplay/AutoPlay';
 import type { AwaitedStep } from '../core/autoplay';
@@ -62,6 +63,8 @@ export interface CreateInputsOptions {
   onRawMidi?: (data: Uint8Array, stampMs: number) => void;
   /** How hard a MIDI press was, 0 to 1 (core_23): the game's map onto the player's or the keyboard's range. */
   loudness?: (velocity: number, model: KeyboardModel) => number;
+  /** The pianos set up on this computer (ft_1_88): each one's profile, and told which keyboard is played. */
+  pianos?: PianoSetupRecord;
   /** How to open a microphone, and its sample rate, for an acoustic piano (ft_Y_25); none without it. */
   microphone?: { open: OpenCapture; sampleRate: number };
 }
@@ -114,6 +117,7 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     preferName: KNOWN_KEYBOARD_NAME,
     ...(options.onRawMidi ? { onRaw: options.onRawMidi } : {}),
     ...(options.loudness ? { loudness: options.loudness } : {}),
+    ...(options.pianos ? { profileOf: (port) => options.pianos!.profileOf(port) } : {}),
   }).then((midi) => {
     inputs.midi = midi;
     inputs.keyboardOutput = () => midi.output();
@@ -124,6 +128,7 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
       deviceLights.attach(midi.output(), midi.profile());
       keyboardChanges.emit();
     };
+    options.pianos?.follow({ port: () => midi.port(), output: () => midi.output(), refresh: follow, onChange: (listener) => keyboardChanges.on(listener) });
     follow();
     midi.onStatus(follow);
     // a keyboard switched on again announces its output after its keys, with the status already connected

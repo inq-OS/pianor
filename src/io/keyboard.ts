@@ -5,6 +5,7 @@
  */
 import type { AbilityGrade, Tunable } from '../core/autoplay';
 import type { NoteEvent } from '../core/judge/types';
+import type { PianoSetup } from '../core/piano/pianoSetup';
 
 export type Unsubscribe = () => void;
 
@@ -65,6 +66,33 @@ export interface AutoPlayControl {
   /** Set some of the playing player's numbers by hand; nothing while off. */
   tune(changes: Partial<Record<Tunable, number>>): void;
   onChange(listener: (grade: AbilityGrade | null) => void): Unsubscribe;
+}
+
+/** The MIDI piano attached now, as the setup screen sees it (ft_1_88). */
+export interface AttachedPiano {
+  /** What it is remembered by. */
+  readonly key: string;
+  readonly name: string;
+  readonly manufacturer: string;
+  /** False when the computer cannot send to it: no lights, no sound. */
+  readonly canSend: boolean;
+  /** A player set it up on this computer. */
+  readonly setUp: boolean;
+  /** The game does not know it and nobody answered "not now": the main menu offers the setup. */
+  readonly offer: boolean;
+}
+
+/** Sets the attached piano up (ft_1_88): raw messages to it while its player answers, and what was found kept per piano. */
+export interface PianoSetupDesk {
+  attached(): AttachedPiano | null;
+  /** Sends a raw MIDI message, at a DOM time (`performance.now()`) or at once. */
+  send(data: number[], atMs?: number): void;
+  /** Keeps what was found and plays by it at once. */
+  save(key: string, setup: PianoSetup): Promise<void>;
+  /** Not now: the main menu stops offering this piano. */
+  later(key: string): Promise<void>;
+  /** The attached piano came, went or changed. */
+  onChange(listener: () => void): Unsubscribe;
 }
 
 /** The `source` of the events the microphone listener hears from an acoustic piano (ft_Y_25); the monitor never sounds them. */
