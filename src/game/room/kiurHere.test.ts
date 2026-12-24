@@ -32,6 +32,17 @@ describe('the one Kiur of the room and of the map over it (ft_1_66)', () => {
     expect(stops()).toBe(0);
   });
 
+  it('ft_1_66.AC9 seen again in the middle of a song he is heard from there on', async () => {
+    const whole = await kiur();
+    let time = 0;
+    while (whole.at(time).doing !== 'sing') time += 50;
+    const notes = whole.songs.at(-1)!;
+    const again = await kiur();
+    for (let t = 0; t < time - 50; t += 50) again.at(t);
+    again.at(time + 1500);
+    expect(again.songs.at(-1)).toBeLessThan(notes);
+  });
+
   it('ft_1_66.AC9 breaks the song off as he is spoken to', async () => {
     const { at, stops } = await kiur();
     let time = 0;

@@ -105,6 +105,8 @@ function across(samples: Float32Array, sampleRate: number, cutoffHz: number): Fl
 
 /** Samples a second his song is made at: twice his highest octave, and half the work of a full rate, so the picture never waits for it. */
 export const BIRD_RATE = 24_000;
+/** How many samples of his song share one reckoning of pitch and loudness. */
+const CONTROL = 16;
 
 /**
  * Kiur's song (ft_1_66 rule 9) from its notes (`core/sound/kiurSong.ts`): each a nearly pure whistle that slides through its three
@@ -118,13 +120,20 @@ export function birdSong(notes: readonly BirdNote[], sampleRate: number, rng: Rn
     let phase = 0;
     const first = Math.floor(at * sampleRate), count = Math.floor(lasts * sampleRate);
     const flutter = 24 + rng() * 14;
-    for (let i = 0; i < count; i++) {
-      const x = i / count;
+    let loudness = 0;
+    // pitch and loudness are worked out every few samples and the loudness slid between, which the ear cannot tell and costs a third
+    for (let i = 0; i < count; i += CONTROL) {
+      const x = i / count, next = Math.min(1, (i + CONTROL) / count);
       const slide = x < 0.33 ? from + (over - from) * Math.sin((x / 0.33) * (Math.PI / 2)) : over + (to - over) * ((x - 0.33) / 0.67) ** 1.2;
-      phase += (2 * Math.PI * slide) / sampleRate;
-      const envelope = Math.sin(Math.PI * Math.min(1, x / 0.36) * 0.5) ** 2 * Math.cos(Math.PI * 0.5 * Math.max(0, (x - 0.36) / 0.64)) ** 1.4;
-      const v = Math.sin(phase) + 0.07 * Math.sin(2 * phase);
-      dry[first + i] = dry[first + i]! + v * envelope * loud * (1 - 0.14 * Math.sin((2 * Math.PI * flutter * i) / sampleRate));
+      const step = (2 * Math.PI * slide) / sampleRate;
+      const envelope = Math.sin(Math.PI * Math.min(1, next / 0.36) * 0.5) ** 2 * Math.max(0, Math.cos(Math.PI * 0.5 * Math.max(0, (next - 0.36) / 0.64))) ** 1.4;
+      const target = envelope * loud * (1 - 0.14 * Math.sin((2 * Math.PI * flutter * i) / sampleRate));
+      const rise = (target - loudness) / CONTROL;
+      for (let k = first + i, end = Math.min(first + i + CONTROL, first + count); k < end; k++) {
+        phase += step;
+        loudness += rise;
+        dry[k] = dry[k]! + (Math.sin(phase) + 0.07 * Math.sin(2 * phase)) * loudness;
+      }
     }
   }
   const out = dry.slice();

@@ -545,19 +545,22 @@ export class PixelButton {
   }
 
   /**
-   * Lay a clear press area (a `picture` button) on `area`: it goes with somebody who walks (ft_1_24.AC10). Whoever moves it
-   * waits while the pointer or the focus is on it (`onHover`), so its name and its ring stay on it.
+   * Lay a clear press area (a `picture` button) on `area`: it goes with somebody who walks (ft_1_24.AC10) or flies
+   * (ft_1_66), its ring and its name along with it. Held down it stays where it was pressed until the release, so a press that began on
+   * it always counts; and once it has gone from under a resting pointer it is as if the pointer had left it.
    */
   setArea({ x, y, w, h }: { x: number; y: number; w: number; h: number }): void {
-    const { width, height } = this.box;
+    const pointer = this.panel.scene.input.activePointer;
+    if (this.pressedAt !== null && this.pressedAt === pointer.downTime && pointer.primaryDown) return;
+    const { width, height } = this.box, dx = x - this.panel.x, dy = y - this.panel.y;
     Object.assign(this.box, { x, y, width: w, height: h });
     if (w !== width || h !== height) {
       this.options.picture = createBitmap(w, h);
       this.panel.setBitmap(this.face());
     }
-    // the focus ring goes along
-    this.ring?.setPosition(this.ring.x + x - this.panel.x, this.ring.y + y - this.panel.y);
+    for (const o of [...(this.ring ? [this.ring] : []), ...this.tip]) o.setPosition(o.x + dx, o.y + dy);
     this.panel.setPosition(x, y);
+    if (this.pointerIn && !this.panel.getBounds().contains(pointer.worldX, pointer.worldY)) this.leave();
   }
 
   /** Put a clear press area just over `layer` in the drawing order: of two that overlap, the one put there first takes the press. The button was made after `layer`. */

@@ -5,7 +5,7 @@ export interface RoomPoint {
   readonly z: number;
 }
 
-export type PerchId = 'bed' | 'sill' | 'post' | 'chair' | 'piano' | 'stool' | 'easel' | 'chandelier' | 'pile' | 'rug';
+export type PerchId = 'bed' | 'sill' | 'post' | 'chair' | 'piano' | 'easel' | 'chandelier' | 'pile' | 'rug';
 
 /** A place Kiur sits or stands in the living room (ft_1_66 rule 8): the point under his feet, and how he likes to sit there. */
 export interface Perch extends RoomPoint {
@@ -29,7 +29,6 @@ export const PERCHES: Readonly<Record<PerchId, Perch>> = {
   post: { x: -1.59, y: 0.79, z: 3.59, faces: [40, 70, -50], weight: 1 },
   chair: { x: -1.51, y: 0.93, z: 1.05, faces: [30, -40, 75], weight: 1 },
   piano: { x: 0.21, y: 1.21, z: 0.56, faces: [20, -30, -60], weight: 0.9 },
-  stool: { x: 0.02, y: 0.55, z: 1.33, faces: [-150, 30, -30], weight: 0.9 },
   easel: { x: 1.34, y: 1.19, z: 0.69, faces: [-35, -70, 30], weight: 1.2, high: true },
   chandelier: { x: 0.78, y: 1.86, z: 3.03, faces: [-60, 40, 0], weight: 1.1, high: true },
   pile: { x: 1.63, y: 0.46, z: 3.76, faces: [-50, -20, -80], weight: 0.9 },

@@ -632,8 +632,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     }
     // the shield opens the player's card; under the band alone the player's name is written into it (ft_1_20.AC13)
     const shield = { x: at.x + Math.floor(plan.shield.x / ART_DETAIL), y: at.y + Math.floor(plan.shield.y / ART_DETAIL), w: Math.ceil(plan.shield.w / ART_DETAIL), h: Math.ceil(plan.shield.h / ART_DETAIL) };
-    this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
-    this.kiur(room.kiur);
+    const last = this.button({ ...rectCentre(shield), label: t('room.shield'), tooltip: t('room.shield'), picture: createBitmap(shield.w, shield.h), onHover: (over) => room.contour.setVisible(over), onClick: () => this.showCard(true) });
+    this.kiur(room.kiur, last);
     // the desk is the student's board from the first list on (ft_Y_17 step 6); before that it is only a desk (AC7);
     // made before the telephone, which stands in front of it, so a press on the telephone is the telephone's
     this.deskButton(at, plan.desk);
@@ -1135,14 +1135,22 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /**
    * Kiur is pressed to teach or to train, wherever he sits or flies (ft_1_32 rule 14, ft_1_21.AC14, ft_1_66): he asks whether to learn a
    * song bar by bar or to tug one (`kiurAsks`); the piece book opens for that, and a piece picked to tug comes back here for his tug. A
-   * clear box that goes with him; under the pointer he looks up and stays (`wake`), and wakes if he slept.
+   * clear box that goes with him; under the pointer he looks up and stays (`wake`), and wakes if he slept. Sitting he takes the press
+   * before the thing he sits on (`last`, the button made before his); in flight the room's things take theirs first, so none meant for
+   * the piano is lost to a bird passing.
    */
-  private kiur({ box, head, wake, follow }: LivingKiur): void {
+  private kiur({ box, head, wake, follow, picture }: LivingKiur, last: PixelButton): void {
     // while someone speaks he can still be pressed (the line closes, `pressThrough`)
     if (this.tug || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.leaveOpen || this.introStage) return;
     const r = box();
     const button = this.button({ ...rectCentre(r), label: t('room.kiur'), picture: createBitmap(r.w, r.h), onHover: wake, onClick: () => { wake(false); this.showKiur(true); } });
-    follow((to) => button.setArea(to));
+    let passing = false;
+    follow((to, flying) => {
+      button.setArea(to);
+      if (flying === passing) return;
+      passing = flying;
+      button.layOver(flying ? picture : last.objects[0]!);
+    });
     // back from the piece book with a piece: his tug opens once the room is drawn
     const piece = this.kiurPiece;
     if (piece === null) return;

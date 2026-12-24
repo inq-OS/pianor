@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
+import { buttonPoint, clickButton, expectNoErrors, openGame, sceneButton, waitForScene } from './helpers';
 
 /** Where Kiur is drawn awake in scene `key`: his picture's corner in layout cells, null while he sleeps. */
 const kiur = (page: Page, key = 'profile') => page.evaluate((scene) => {
@@ -62,5 +62,29 @@ test('ft_1_66.AC11 Kiur goes on where he is as the piece\'s map opens over the r
     // the fastest he flies, in cells a second, and a little for the pixel grid
     expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.scene} to ${b.scene}`).toBeLessThan(4 + 0.33 * (b.time - a.time + 40));
   }
+  expectNoErrors(errors);
+});
+
+test('ft_1_66.AC8 a press begun on Kiur counts though he moves on before its release, and gone from under a resting pointer he is let go', async ({ page }) => {
+  const errors = await toRoom(page, '?device=virtual&sky=day');
+  const index = await sceneButton(page, 'profile', 'Kiur');
+  /** Lays his button `by` cells further right, as his flight does, and tells where it is then and whether it thinks the pointer is on it. */
+  const flyOn = (by: number) => page.evaluate(({ index: i, by: dx }) => {
+    type Moving = { box: { x: number; y: number; width: number; height: number }; pointerIn: boolean; setArea(r: { x: number; y: number; w: number; h: number }): void };
+    const button = (window.__game.scene.getScene('profile').buttons as unknown as Moving[])[i]!;
+    const { x, y, width: w, height: h } = button.box;
+    button.setArea({ x: x + dx, y, w, h });
+    return { moved: button.box.x - x, pointerIn: button.pointerIn };
+  }, { index, by });
+  const point = await buttonPoint(page, 'profile', index);
+  await page.mouse.move(point.x, point.y);
+  await expect.poll(() => flyOn(0)).toEqual({ moved: 0, pointerIn: true });
+  expect(await flyOn(60)).toEqual({ moved: 60, pointerIn: false });
+  await page.waitForTimeout(300);
+  await page.mouse.move(point.x + 2, point.y);
+  await page.mouse.down();
+  expect((await flyOn(60)).moved).toBe(0);
+  await page.mouse.up();
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { kiurOpen: boolean }).kiurOpen)).toBe(true);
   expectNoErrors(errors);
 });

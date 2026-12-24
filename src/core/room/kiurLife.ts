@@ -48,7 +48,7 @@ export interface KiurWish {
   readonly window: boolean;
   /** He stays where he is (or lands) and turns to the student. */
   readonly hold: boolean;
-  /** He keeps to his bed, whatever the hour: the first-run intro shows him there. */
+  /** He is in his bed at once and sleeps on, whatever the hour and whoever holds him: the first-run intro shows him there. */
   readonly abed?: boolean;
   /** No song now: a note was just played, or the student turned the sounds of the place off. */
   readonly hush: boolean;
@@ -110,7 +110,7 @@ export class KiurLife {
   /** What he does at `time` (ms, only ever forward), given what the room asks of him now. */
   at(time: number, wish: KiurWish): KiurAct {
     let act = this.act;
-    if (act === null || time - act.until > KIUR_PACE.gap || time < act.from - KIUR_PACE.gap || (wish.window !== this.seen.window && time - this.seen.at < KIUR_PACE.settling)) act = this.found(time, wish);
+    if (act === null || time - act.until > KIUR_PACE.gap || time < act.from - KIUR_PACE.gap || (wish.window !== this.seen.window && time - this.seen.at < KIUR_PACE.settling) || (wish.abed && act.doing !== 'asleep')) act = this.found(time, wish);
     if (wish.window && !this.open) this.called = act.perch !== 'sill';
     this.open = wish.window;
     act = this.cut(act, time, wish);
@@ -139,6 +139,7 @@ export class KiurLife {
     const perch = this.abed(wish) ? 'bed' : wish.window ? 'sill' : this.elsewhere('bed', wish);
     const { x, y, z, faces } = PERCHES[perch];
     this.left = Math.round(this.between(KIUR_PACE.first));
+    this.called = false;
     this.seen = { at: time, window: wish.window };
     return this.sits(this.abed(wish) ? 'asleep' : 'look', time, { x, y, z }, perch, faces[0]!, faces[0]!);
   }
@@ -146,6 +147,7 @@ export class KiurLife {
   /** The act cut short where the room asks for something else at once; a flight and a walk are always finished. */
   private cut(act: KiurAct, time: number, wish: KiurWish): KiurAct {
     if (act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'walk' || time >= act.until) return act;
+    if (wish.abed) return act;
     const called = wish.hold && act.doing !== 'attend' && act.doing !== 'wake';
     const hushed = wish.hush && act.doing === 'sing';
     const bedtime = this.abed(wish) && act.doing !== 'asleep' && !wish.hold;
@@ -166,7 +168,7 @@ export class KiurLife {
   private next(last: KiurAct, from: number, wish: KiurWish): KiurAct {
     const { perch, end, toYaw } = last;
     const same = (doing: KiurDoing, yaw = toYaw): KiurAct => this.sits(doing, from, end, perch, toYaw, yaw);
-    if (wish.hold) return same(last.doing === 'asleep' ? 'wake' : 'attend');
+    if (wish.hold && !wish.abed) return same(last.doing === 'asleep' ? 'wake' : 'attend');
     if (this.abed(wish)) return perch === 'bed' ? same('asleep', PERCHES.bed.faces[0]) : this.flies(last, from, 'bed', wish);
     if (last.doing === 'asleep') {
       this.settle(perch, wish);

@@ -51,8 +51,10 @@ export interface LivingKiur {
   readonly head: () => { x: number; y: number };
   /** The pointer came onto him or left him: he looks up and stays. */
   readonly wake: (over: boolean) => void;
-  /** Told his new place whenever he is drawn anew. */
-  readonly follow: (moved: (box: Rect) => void) => void;
+  /** Told his new place, and whether he is in the air, whenever he is drawn anew. */
+  readonly follow: (moved: (box: Rect, flying: boolean) => void) => void;
+  /** His picture, which lies under every button of the room. */
+  readonly picture: LiveImage;
 }
 
 /** The room as laid on the screen, and what a scene with its objects as buttons needs of it. */
@@ -263,7 +265,7 @@ export abstract class RoomPictureScene extends PixelScene {
     const pixels = new Uint8Array(KIUR_BOX.w * KIUR_BOX.h);
 
     let drawn = -1;
-    let moved: (box: Rect) => void = () => undefined;
+    let moved: (box: Rect, flying: boolean) => void = () => undefined;
     const box = (): Rect => {
       const feet = roomPlace(camera, act.doing === 'asleep' ? act.end : kiurLook(act, drawn).at);
       return { x: at.x + Math.round(feet.x / ART_DETAIL) - Math.floor(KIUR_PRESS.w / 2), y: at.y + Math.round(feet.y / ART_DETAIL) + 1 - KIUR_PRESS.h, w: KIUR_PRESS.w, h: KIUR_PRESS.h };
@@ -275,7 +277,7 @@ export abstract class RoomPictureScene extends PixelScene {
       letters.setVisible(sleeps && !over);
       awake.setAlpha(sleeps && over ? 1 : 0);
       bird.setVisible(!sleeps);
-      const flies = act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'walk', step = flies ? FLYING_STEP_MS : SITTING_STEP_MS;
+      const flies = act.doing === 'fly' || act.doing === 'songflight', step = flies || act.doing === 'walk' ? FLYING_STEP_MS : SITTING_STEP_MS;
       const tick = Math.floor(time / step) * step;
       if (tick === drawn) return;
       drawn = tick;
@@ -284,7 +286,7 @@ export abstract class RoomPictureScene extends PixelScene {
         const corner = drawKiur(act, tick, camera, picture, pixels);
         bird.setPosition(at.x + corner.x / ART_DETAIL, at.y + corner.y / ART_DETAIL).show(pixels);
       }
-      moved(box());
+      moved(box(), flies);
     };
     place(this.game.loop.time);
     if (!still) this.animators.push(place);
@@ -299,6 +301,7 @@ export abstract class RoomPictureScene extends PixelScene {
         place(this.game.loop.time);
       },
       follow: (press) => { moved = press; },
+      picture: bird,
     };
   }
 

@@ -127,6 +127,29 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
     for (const act of acts(1, { ...DAY, window: true, abed: true }, 3)) expect([act.doing, act.perch]).toEqual(['asleep', 'bed']);
   });
 
+  it('put to bed for the intro he is there at once, in the middle of a flight too, and sleeps on while he is held', () => {
+    for (const seed of SEEDS) {
+      const life = new KiurLife(seed);
+      let time = 0;
+      while (life.at(time, DAY).doing !== 'fly') time += 100;
+      for (const end = time + 20_000; time < end; time += 100) expect(life.at(time + 100, { ...DAY, abed: true, hold: true })).toMatchObject({ doing: 'asleep', perch: 'bed' });
+      time += 100;
+      expect(life.at(time, DAY).doing).toBe('wake');
+    }
+  });
+
+  it('ft_1_66.AC4 a visit left before he reached the opened window does not send him from the sill to the sill on the next', () => {
+    for (const seed of SEEDS) {
+      const life = new KiurLife(seed);
+      for (let time = 0; time < 5000; time += 100) life.at(time, DAY);
+      life.at(5000, { ...DAY, window: true });
+      for (let time = 100_000; time < 200_000; time += 100) {
+        const act = life.at(time, { ...DAY, window: true });
+        if (act.doing === 'fly') expect(act.start).not.toEqual(act.end);
+      }
+    }
+  });
+
   it('after a long time unseen he is simply found somewhere, with none of the time between worked through', () => {
     const life = new KiurLife(1);
     life.at(0, DAY);

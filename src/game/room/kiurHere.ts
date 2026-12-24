@@ -15,7 +15,9 @@ export function kiurAt(time: number, wish: KiurWish, sounds?: Pick<PlaceSounds, 
   const now = life.at(time, wish);
   if (now.seed !== act?.seed) {
     if (act && time < act.until) sounds?.kiurStops();
-    const notes = actSong(now);
+    // an act already under way as he is seen again is heard from where it is, in step with his bill
+    const late = (time - now.from) / 1000;
+    const notes = actSong(now).filter((note) => note.at >= late).map((note) => ({ ...note, at: note.at - late }));
     if (notes.length > 0) sounds?.kiurSings(notes, pan(now));
   }
   act = now;
