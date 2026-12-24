@@ -358,7 +358,7 @@ test.describe('theory lessons (ft_1_39)', () => {
         else await playItem(page);
       }
     };
-    for (const [id, shown, sign] of [['lines-and-spaces', 'Line 1', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', 'C position', /^[ACDFG] position: finger [1-5]$/], ['chord-symbols', undefined, /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
+    for (const [id, shown, sign] of [['lines-and-spaces', 'Line 1', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', 'C position', /^[ACDFG] position: finger [1-5]$/], ['consonance-and-dissonance', 'Consonant', /^(Consonant|Dissonant)\?$/], ['thumb-under', 'Under: 3→1', /^[134]→[134]→[1-5][▲▼]$/], ['chord-symbols', undefined, /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
       await toCheck(id, shown);
       await expect.poll(async () => (await texts()).some((text) => sign.test(text))).toBe(true);
       expect(await texts()).toContain('(1/8)');

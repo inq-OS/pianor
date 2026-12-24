@@ -15,7 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
-import { CADENCE_KINDS, CADENCES, compoundSum, wrongArcs, type StaffWriting, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, type FigureKind, isFigure, isPattern, isPlace, isScale, itemsSchema, NUMERALS, type NumeralKind, type PatternKind, PATTERNS, PLACES, type ScaleKind, SCALES, type SYMBOL_KINDS, TONE_KINDS, type ToneKind, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
+import { CADENCE_KINDS, CADENCES, compoundSum, type Harmony, HARMONIES, HARMONY_NUMBERS, isSecondary, SECONDARY, type SecondaryKind, wrongArcs, wrongChange, type StaffWriting, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, type FigureKind, isFigure, isPattern, isPlace, isScale, itemsSchema, NUMERALS, type NumeralKind, type PatternKind, PATTERNS, PLACES, type ScaleKind, SCALES, type SYMBOL_KINDS, TONE_KINDS, type ToneKind, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
 export { itemsSchema, lessonSchema };
@@ -47,6 +47,8 @@ export interface LessonItem {
   /** The notes tied into a second one, struck once, and the first and last note under each slur (`StaffWriting`). */
   ties?: readonly number[];
   slurs?: readonly (readonly [number, number])[];
+  /** The note a new key signature stands before, and that signature (`StaffWriting`). */
+  change?: readonly [number, number];
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
   /** A bar asked in time, whole: its lengths and its meter, and whether any key taps it or its notes are played (`rhythm.ts`). */
@@ -58,7 +60,7 @@ export interface LessonItem {
   /** The scale it asks, by name: the words are the screen's, the sign its first note's letter, small for a minor one. */
   scale?: ScaleKind;
   /** What it asks by name, for the screen's words: a figure, a tone that is not in the chord, a bar of the blues; the sign is then the chord's symbol or the key. */
-  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space';
+  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony;
   /** The number of what it asks by name: a bar of the blues, a finger, a line or a space of the staff. */
   number?: number;
   /** The sign while the lesson still helps, with what is asked filled in ("4→3"). */
@@ -188,6 +190,16 @@ function isTurned([low, high, below, top, ...more]: readonly Spelling[]): boolea
   return diatonicIndex(high) > diatonicIndex(low) && again(high, below, 0) && again(low, top, 1);
 }
 
+/** Whether a note is held over from the chord before and falls a step into the next. */
+const isHeldOver = (held: Spelling, before: Spelling | undefined, after: Spelling | undefined): boolean => before !== undefined && after !== undefined && noteName(before) === noteName(held) && diatonicIndex(after) === diatonicIndex(held) - 1;
+/** Whether an interval of this number is one the lessons call so. */
+const isHarmony = (kind: Harmony, number: number): boolean => (HARMONY_NUMBERS[kind] as readonly number[]).includes(number);
+/** Whether a hand goes past its end between two fingers: the thumb under the third or the fourth, or one of them over the thumb. */
+const isCrossing = (kind: 'thumbUnder' | 'crossOver', from: number | undefined, to: number | undefined): boolean => {
+  const [thumb, other] = kind === 'thumbUnder' ? [to, from] : [from, to];
+  return thumb === 1 && (other === 3 || other === 4);
+};
+
 /** The line or the space of the staff a note stands on, counted from the bottom, `among` the notes of its staff (the bass one when all are under middle C); null when it is off its five lines. */
 export function staffPlaceOf(note: Spelling, among: readonly Spelling[]): { kind: 'line' | 'space'; number: number } | null {
   const at = staffPosition(note, among.every((other) => spellingToMidi(other) < 60) ? 'bass' : 'treble');
@@ -198,16 +210,28 @@ export function staffPlaceOf(note: Spelling, among: readonly Spelling[]): { kind
  * Whether the notes under a mark are the figure, the slash chord or the tone out of the chord it names. A tone's mark is on
  * that tone alone: a passing or a neighbour one is told by the notes beside it, a held one by the triads before and after it.
  */
-function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readonly Spelling[], { ties = [], slurs = [] }: Pick<StaffWriting, 'ties' | 'slurs'>): boolean {
+function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readonly Spelling[], { ties = [], slurs = [], fingers = [], fifths = 0 }: Pick<StaffWriting, 'ties' | 'slurs' | 'fingers' | 'fifths'>): boolean {
+  if (isSecondary(kind)) return isSecondaryOf(kind, written.slice(from, to + 1), fifths);
   if (kind === 'tie') return from === to && ties.includes(from);
   if (kind === 'slur') return slurs.some((slur) => slur[0] === from && slur[1] === to);
+  const apart = Math.abs(diatonicIndex(written[to]!) - diatonicIndex(written[from]!));
+  if (kind === 'consonant' || kind === 'dissonant') return to === from + 1 && isHarmony(kind, apart + 1);
+  if (kind === 'thumbUnder' || kind === 'crossOver') return to === from + 1 && apart === 1 && isCrossing(kind, fingers[from], fingers[to]);
   if (kind === 'line' || kind === 'space') return from === to && staffPlaceOf(written[from]!, written)?.kind === kind;
   if (kind === 'position') return to === from + 4 && written.slice(from, to + 1).every((note, i) => diatonicIndex(note) === diatonicIndex(written[from]!) + i);
   if (kind === 'slash') return slashSymbol(written.slice(from, to + 1)) !== null;
   if (isPattern(kind)) return patternChord(written.slice(from, to + 1), kind) !== null;
-  const [held, before, after] = [written[from]!, written[from - 3], written[from + 3]];
-  if (kind === 'suspension') return from === to && before !== undefined && after !== undefined && noteName(before) === noteName(held) && diatonicIndex(after) === diatonicIndex(held) - 1;
+  if (kind === 'suspension') return from === to && isHeldOver(written[from]!, written[from - 3], written[from + 3]);
   return from > 0 && from === to && isBetween(kind, written.slice(from - 1, from + 2));
+}
+
+/** The key signature a note of a staff stands under. */
+const fifthsAt = ({ fifths = 0, change }: StaffWriting, at: number): number => (change && at >= change[0] ? change[1] : fifths);
+
+/** Whether these notes are the major chord a fifth over the chord of the key that a secondary dominant's name says. */
+function isSecondaryOf(kind: SecondaryKind, notes: readonly Spelling[], fifths: number): boolean {
+  const root = chordRoot(notes, 'major');
+  return root !== null && sameName(root, secondaryChord(scaleSpellings(fifths, 'major')[0]!, kind)[0]!);
 }
 
 /** Whether the key signature writes this note's sharp or flat. */
@@ -215,13 +239,13 @@ const isSignedBy = (note: Spelling, alter: 1 | -1, fifths: number): boolean => n
 
 /** Whether a mark says what lies between its notes; a sign stands on one note, and one that the key signature changes; a chord's mark goes over all its notes. */
 function markRight(mark: LessonMark, notes: readonly number[], written: readonly Spelling[], staff: StaffWriting): boolean {
-  const fifths = staff.fifths ?? 0;
+  const fifths = fifthsAt(staff, mark.from);
   const from = written[mark.from]!, to = written[mark.to]!;
   const keys = notes[mark.to]! - notes[mark.from]!, letters = diatonicIndex(to) - diatonicIndex(from);
   if (isChord(mark.kind)) return chordRoot(written.slice(mark.from, mark.to + 1), mark.kind) !== null;
   if (isPlace(mark.kind) || isNumeral(mark.kind)) return inKey(mark, mark.kind, written, fifths);
   if (isCadence(mark.kind)) return mark.to === mark.from + 5 && CADENCES[mark.kind].every((numeral, i) => inKey({ ...mark, from: mark.from + 3 * i, to: mark.from + 3 * i + 2 }, numeral, written, fifths));
-  if (isFigure(mark.kind)) return figureRight(mark.kind, mark, written, staff);
+  if (isFigure(mark.kind)) return figureRight(mark.kind, mark, written, { ...staff, fifths });
   if (isScale(mark.kind)) return isWhole(written.slice(mark.from, mark.to + 1), mark.kind);
   switch (mark.kind) {
     case 'flatFifth': {
@@ -291,6 +315,8 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       if (step.rhythm !== undefined && !strikes(step.rhythm, step.notes)) throw new Error(`lesson ${lesson.id}: the rhythm ${step.rhythm} does not strike its ${step.notes.length} notes`);
       const arcs = wrongArcs(step.notes.length, step);
       if (arcs) throw new Error(`lesson ${lesson.id}: ${arcs}`);
+      const moved = wrongChange(step.notes.length, step);
+      if (moved) throw new Error(`lesson ${lesson.id}: ${moved}`);
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);
@@ -462,7 +488,7 @@ function majorScales(keys: Extract<LessonItems, { kind: 'majorScale' }>['keys'])
 }
 
 /** The kinds asked by a name or a symbol of their own: figures, slash chords, the blues, tones out of the chord, places on the staff and of the hand, chord symbols of every kind. */
-const NAMED_KINDS = ['pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol'] as const;
+const NAMED_KINDS = ['pattern', 'slash', 'blues', 'tone', 'staffPlace', 'position', 'symbol', 'harmony', 'secondary', 'nearest', 'crossing'] as const;
 type NamedItems = Extract<LessonItems, { kind: (typeof NAMED_KINDS)[number] }>;
 const isNamed = (items: LessonItems): items is NamedItems => (NAMED_KINDS as readonly string[]).includes(items.kind);
 
@@ -502,6 +528,74 @@ function symbolQuestions(kind: (typeof SYMBOL_KINDS)[number]): LessonItem[] {
   return asked.map((q) => ({ ...q, helped: `${q.sign} = ${SYMBOL_TELLS[kind]}` }));
 }
 
+/** `AX-3 provisional:` the keys three intervals stand on, C4 to G4, white ones all. */
+const HARMONY_LOWS = [60, 62, 64, 65, 67] as const;
+/** Three intervals of white keys over one note, one of them of this kind and two of the other: in every place of the three, and which of the three it is turns with the question. */
+function harmonyQuestions(asked: Harmony): LessonItem[] {
+  const others = HARMONY_NUMBERS[asked === 'consonant' ? 'dissonant' : 'consonant'];
+  return HARMONY_LOWS.flatMap((low, k) => HARMONY_NUMBERS[asked].flatMap((number, i): LessonItem[] => {
+    const root = midiToSpelling(low), over = (n: number): Spelling => midiToSpelling(whiteOver(low, n)), at = (k + i) % 3;
+    const picked = [others[(k + i) % others.length]!, others[(k + i + 1) % others.length]!], pairs = [...picked.slice(0, at), number, ...picked.slice(at)].map((n) => [root, over(n)]);
+    const shown = pairs.flat(), answer = pairs[at]!;
+    // a tritone is dissonant whatever its number says
+    if (shown.some((note) => Math.abs(spellingToMidi(note) - low) === 6)) return [];
+    return [{ shown: shown.map(spellingToMidi), given: [2, 2, 2], answer: answer.map(spellingToMidi), chords: [2], spelled: { shown, answer }, named: asked, sign: '', helped: `(${HARMONY_NUMBERS[asked].join(' ')})` }];
+  }));
+}
+/** The white key `number` letters over a white one, both counted. */
+const whiteOver = (low: number, number: number): number => Array.from({ length: 13 }, (_, i) => low + i).filter(isWhiteKey)[number - 1]!;
+
+/** The three notes of a secondary dominant from its root: the major chord a fifth over the chord of the key it leads to, its root within the octave over the key's first note. */
+function secondaryChord(tonic: Spelling, kind: SecondaryKind): Spelling[] {
+  const [letters, keys] = NUMERAL_CHORDS[SECONDARY[kind].of], fifth = above(tonic, letters + 4, keys + 7), root = spellingToMidi(fifth) - spellingToMidi(tonic) >= 12 ? { ...fifth, octave: fifth.octave - 1 } : fifth;
+  return [root, ...CHORDS.major.map((up, i) => above(root, 2 * (i + 1), up))];
+}
+/** A secondary dominant by its name in each major key where none of its notes is a sharp or a flat on a white key. */
+const secondaryQuestions = (kind: SecondaryKind): LessonItem[] => KEYS_NAMED.flatMap((fifths): LessonItem[] => {
+  const tonic = scaleSpellings(fifths, 'major')[0]!, written = secondaryChord(tonic, kind), { sign, tells } = SECONDARY[kind];
+  if (written.some((note) => signOnWhite(note) || spellingToMidi(note) > HIGHEST_READ)) return [];
+  return [{ shown: [spellingToMidi(tonic)], answer: written.map(spellingToMidi), spelled: { shown: [tonic], answer: written }, chords: [3], turns: true, fifths, sign: `${letterOf(tonic)}: ${sign}${MARK.up}`, helped: `${letterOf(tonic)}: ${sign} = ${tells}` }];
+});
+
+/** `AX-3 provisional:` the chords that follow each other in the keys of C, F and G, white keys all, by their roots' letters. */
+const NEAR_CHORDS = [['C', 'Am'], ['C', 'F'], ['C', 'G'], ['Am', 'F'], ['Am', 'Dm'], ['Dm', 'G'], ['G', 'C'], ['G', 'Em'], ['F', 'C'], ['F', 'Dm'], ['Em', 'C'], ['Em', 'Am']] as const;
+/** Where the chord to come lies nearest is asked between these keys, B3 and A5. */
+const NEAR_RANGE = { low: 59, high: 81 } as const;
+/** The three ways a white-key triad lies close together, in every octave of the range. */
+function layings(symbol: string): Spelling[][] {
+  const root = { ...parseNoteName(`${symbol[0]!}3`) }, tones = [root, ...CHORDS[symbol.endsWith('m') ? 'minor' : 'major'].map((keys, i) => above(root, 2 * (i + 1), keys))];
+  const up = (note: Spelling, octaves: number): Spelling => ({ ...note, octave: note.octave + octaves });
+  return [0, 1, 2].flatMap((octave) => [0, 1, 2].map((turn) => [...tones.slice(turn), ...tones.slice(0, turn).map((note) => up(note, 1))].map((note) => up(note, octave))))
+    .filter((notes) => spellingToMidi(notes[0]!) >= NEAR_RANGE.low && spellingToMidi(notes[2]!) <= NEAR_RANGE.high);
+}
+/** The second chord from every laying of the first, where one laying of it is nearer than all the others; `helped`, what each note does, from the lowest up. */
+function nearestQuestions([from, to]: (typeof NEAR_CHORDS)[number]): LessonItem[] {
+  return layings(from).flatMap((shown): LessonItem[] => {
+    const moves = (notes: readonly Spelling[]) => notes.map((note, i) => spellingToMidi(note) - spellingToMidi(shown[i]!));
+    const far = (notes: readonly Spelling[]) => moves(notes).reduce((sum, n) => sum + Math.abs(n), 0);
+    const [best, next] = layings(to).sort((a, b) => far(a) - far(b));
+    if (!best || (next && far(next) === far(best))) return [];
+    const sign = `${from}${MARK.to}${to}`;
+    return [{ shown: shown.map(spellingToMidi), given: [3], answer: best.map(spellingToMidi), chords: [3], spelled: { shown, answer: best }, sign, helped: `${sign}: ${moves(best).map((n) => (n === 0 ? '=' : n > 0 ? MARK.up : MARK.down)).join(' ')}` }];
+  });
+}
+
+/** How a hand goes past its end, up or down the keys: the thumb under finger 3 or 4, or one of them over the thumb. */
+const CROSSINGS = { R: [{ up: true, under: true }, { up: false, under: false }], L: [{ up: true, under: false }, { up: false, under: true }] } as const;
+/** `AX-3 provisional:` the keys a crossing is asked between, white ones all: middle C to A5, and F2 to A3 for the left hand, each hand on its own staff. */
+const CROSSING_RANGE = { R: { low: 60, high: 81 }, L: { low: 41, high: 57 } } as const;
+/** A crossing and one more finger, from each white key where all three keys are in the hand's range. */
+function crossingQuestions(hand: 'R' | 'L', { up, under }: (typeof CROSSINGS)['R' | 'L'][number]): LessonItem[] {
+  const { low, high } = CROSSING_RANGE[hand], white = Array.from({ length: high - low + 1 }, (_, i) => low + i).filter(isWhiteKey), way = up ? 1 : -1;
+  return ([3, 4] as const).flatMap((other) => (under ? [2, 3, 4, 5] : [other - 1, 1].filter((finger, i, all) => all.indexOf(finger) === i)).flatMap((last) => white.flatMap((midi, at): LessonItem[] => {
+    // the new place: the fingers after the thumb once it is under, or those before the one that crossed over
+    const next = white[at + way], then = white[at + way * (1 + (under ? last - 1 : other - last))];
+    if (next === undefined || then === undefined) return [];
+    const fingers = under ? [other, 1, last] : [1, other, last];
+    return [{ shown: [midi], answer: [next, then], fingers: { shown: fingers.slice(0, 1), answer: fingers.slice(1) }, hand, sign: `${fingers.join(MARK.to)}${up ? MARK.up : MARK.down}` }];
+  })));
+}
+
 /** The questions of a kind asked by a name or a symbol. */
 function namedQuestions(items: NamedItems): LessonItem[] {
   switch (items.kind) {
@@ -529,6 +623,14 @@ function namedQuestions(items: NamedItems): LessonItem[] {
       return items.hands.flatMap(positionQuestions);
     case 'symbol':
       return items.kinds.flatMap(symbolQuestions);
+    case 'harmony':
+      return HARMONIES.flatMap(harmonyQuestions);
+    case 'secondary':
+      return items.of.flatMap(secondaryQuestions);
+    case 'nearest':
+      return NEAR_CHORDS.flatMap(nearestQuestions);
+    case 'crossing':
+      return items.hands.flatMap((hand) => CROSSINGS[hand].flatMap((way) => crossingQuestions(hand, way)));
   }
 }
 
@@ -634,7 +736,7 @@ function questions(items: LessonItems): LessonItem[] {
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
         const notes = written.map(spellingToMidi);
-        return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, read: true, ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, read: true, ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {
@@ -695,6 +797,10 @@ function namedGroups(items: NamedItems): LessonItem[][] {
   if (items.kind === 'tone') return TONE_KINDS.map(toneQuestions);
   if (items.kind === 'staffPlace') return [staffPlaces('line'), staffPlaces('space')];
   if (items.kind === 'position') return items.hands.map(positionQuestions);
+  if (items.kind === 'harmony') return HARMONIES.map(harmonyQuestions);
+  if (items.kind === 'secondary') return items.of.map(secondaryQuestions);
+  if (items.kind === 'nearest') return NEAR_CHORDS.map(nearestQuestions);
+  if (items.kind === 'crossing') return items.hands.flatMap((hand) => CROSSINGS[hand].map((way) => crossingQuestions(hand, way)));
   return items.kinds.map(symbolQuestions);
 }
 
@@ -705,8 +811,8 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
-  // phrases with ties go round in turn, so a short check has no phrase twice
-  if (items.kind === 'read') return items.of.some((phrase) => phrase.ties) ? questions(items).map((item) => [item]) : null;
+  // phrases with ties or a new key go round in turn, so a short check has no phrase twice
+  if (items.kind === 'read') return items.of.some((phrase) => phrase.ties ?? phrase.change) ? questions(items).map((item) => [item]) : null;
   if (items.kind === 'interval' && items.numbers.some((number) => number > 8)) return items.numbers.map((number) => questions({ ...items, numbers: [number] }));
   if (items.kind === 'scale') return items.scales.map((scale) => questions({ kind: 'scale', scales: [scale] }));
   if (items.kind === 'progression') return items.of.map((numerals) => questions({ kind: 'progression', of: [numerals] }));

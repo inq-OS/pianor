@@ -715,3 +715,61 @@ describe('five-finger patterns, wide intervals, the whole-tone scale, voicings, 
     expect(itemsSchema.safeParse({ kind: 'read', of: [{ notes: 'G4 A4', ties: [2] }, { notes: 'A4 G4' }] }).success).toBe(false);
   });
 });
+
+describe('consonance, a new key, secondary dominants, the nearest chord and the thumb under (ft_1_39.AC12)', () => {
+  const answers = (items: LessonItems) => lessonItems(items, 'seed', 900).map((q) => ({ ...q, to: q.spelled?.answer.map(noteName).join(' ') ?? '' }));
+  const load = (names: string, marks: object[], more: object = {}) => () => loadLessons([{ ...halfStep, show: { notes: names.split(' ').map((n) => spellingToMidi(parseNoteName(n))), names, marks, ...more } }], catalog, known);
+
+  it('shows three intervals over one note, one alone of the kind asked for, in every place of the three', () => {
+    const items = answers({ kind: 'harmony' }), kinds = { consonant: [3, 4, 7, 8, 9, 12], dissonant: [1, 2, 10, 11] };
+    for (const q of items) {
+      const wide = [1, 3, 5].map((i) => q.shown[i]! - q.shown[0]!), right = kinds[q.named as 'consonant' | 'dissonant'];
+      expect(wide.filter((n) => right.includes(n))).toEqual([q.answer[1]! - q.answer[0]!]);
+      expect(wide.every((n) => [...kinds.consonant, ...kinds.dissonant].includes(n))).toBe(true);
+    }
+    for (const named of ['consonant', 'dissonant']) expect(new Set(items.filter((q) => q.named === named).map((q) => [1, 3, 5].findIndex((i) => q.shown[i] === q.answer[1])))).toEqual(new Set([0, 1, 2]));
+    expect(load('C4 E4', [{ from: 0, to: 1, kind: 'consonant' }], { chords: [2] })).not.toThrow();
+    expect(load('C4 D4', [{ from: 0, to: 1, kind: 'consonant' }], { chords: [2] })).toThrow(/consonant mark/);
+  });
+
+  it('writes a new key signature at the bar it starts, and marks its signs by it', () => {
+    const chart = lessonChart({ ...lessonItems({ kind: 'read', of: [{ notes: 'G4 F#4 A4 G4 F4 A4 Bb4 F4', fifths: 1, change: [4, -1] }, { notes: 'C4 D4' }] }, 's', 4).find((q) => q.change)!, played: 0 }, true);
+    expect(chart.keyMap).toEqual([{ tick: 0, fifths: 1, mode: 'major' }, { tick: 1920, fifths: -1, mode: 'major' }]);
+    const keys = (more: object, marks: object[] = []) => load('G4 F#4 A4 G4 F4 A4 Bb4 F4', marks, { fifths: 1, ...more });
+    expect(keys({ change: [4, -1] }, [{ from: 1, to: 1, kind: 'sharp' }, { from: 6, to: 6, kind: 'flat' }])).not.toThrow();
+    expect(keys({}, [{ from: 6, to: 6, kind: 'flat' }])).toThrow(/flat mark/);
+    for (const change of [[3, -1], [8, -1], [4, 1]]) expect(keys({ change })).toThrow(/new key/);
+    expect(keys({ change: [4, -1], ties: [0] })).toThrow(/new key/);
+  });
+
+  it('asks the major chord a fifth over ii, V and vi of a key, in any inversion from the first note up', () => {
+    const items = answers({ kind: 'secondary', of: ['fiveOfTwo', 'fiveOfFive', 'fiveOfSix'] }), of = new Map(items.map((q) => [q.sign!, q]));
+    expect([of.get('C: V/V▲')!.to, of.get('C: V/ii▲')!.to, of.get('C: V/vi▲')!.to, of.get('G: V/V▲')!.to]).toEqual(['D4 F#4 A4', 'A4 C#5 E5', 'E4 G#4 B4', 'A4 C#5 E5']);
+    expect(of.get('F: V/ii▲')!.helped).toBe('F: V/ii = 6 1▲½ 3');
+    expect(takeKey(of.get('C: V/ii▲')!, 0, 61)).not.toBeNull();
+    expect(load('D4 F#4 A4', [{ from: 0, to: 2, kind: 'fiveOfFive' }], { chords: [3] })).not.toThrow();
+    expect(load('D4 F4 A4', [{ from: 0, to: 2, kind: 'fiveOfFive' }], { chords: [3] })).toThrow(/fiveOfFive mark/);
+    expect(load('D4 F#4 A4', [{ from: 0, to: 2, kind: 'fiveOfTwo' }], { chords: [3] })).toThrow(/fiveOfTwo mark/);
+  });
+
+  it('asks the next chord where it lies nearest, every note held that both chords have', () => {
+    const items = answers({ kind: 'nearest' });
+    expect(new Set(items.map((q) => q.sign)).size).toBe(12);
+    for (const q of items) {
+      const names = (notes: readonly Spelling[]) => notes.map((note) => note.step), [from, to] = [q.spelled!.shown, q.spelled!.answer];
+      for (const note of from.filter((n) => names(to).includes(n.step))) expect(q.answer).toContain(spellingToMidi(note));
+      // no note goes further than a major third, and few that far
+      expect(Math.max(...q.answer.map((midi, i) => Math.abs(midi - q.shown[i]!)))).toBeLessThanOrEqual(4);
+    }
+    const first = items.find((q) => q.sign === 'C→Am' && q.shown[0] === 60)!;
+    expect([first.to, first.helped]).toEqual(['C4 E4 A4', 'C→Am: = = ▲']);
+  });
+
+  it('goes past the hand\'s end with the thumb under or a finger over it, and one finger more in the new place', () => {
+    const of = new Map(answers({ kind: 'crossing', hands: ['R', 'L'] }).map((q) => [`${q.hand} ${q.sign} ${noteName(midiToSpelling(q.shown[0]!))}`, q.answer.map((midi) => noteName(midiToSpelling(midi))).join(' ')]));
+    expect([of.get('R 3→1→4▲ E4'), of.get('R 1→3→1▼ F4'), of.get('L 1→3→1▲ E3'), of.get('L 3→1→4▼ F3')]).toEqual(['F4 B4', 'E4 C4', 'F3 A3', 'E3 B2']);
+    expect(load('E4 F4', [{ from: 0, to: 1, kind: 'thumbUnder' }], { fingers: [3, 1] })).not.toThrow();
+    expect(load('E4 F4', [{ from: 0, to: 1, kind: 'thumbUnder' }], { fingers: [1, 2] })).toThrow(/thumbUnder mark/);
+    expect(load('F4 E4', [{ from: 0, to: 1, kind: 'crossOver' }], { fingers: [1, 3] })).not.toThrow();
+  });
+});

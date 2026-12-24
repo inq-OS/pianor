@@ -1,6 +1,6 @@
 import { knownMarks, packedNumerals, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
-import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCompound, isCadence, isChord, isNumeral, type FigureKind, isFigure, isPlace, isScale, isTone, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
+import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCompound, isCadence, isChord, isNumeral, type FigureKind, isFigure, isPlace, isScale, isSecondary, isTone, SECONDARY, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
@@ -637,6 +637,9 @@ export class LessonScene extends PixelScene {
       // line 1 and space 1 are two places: a number alone does not say which
       return t(`lessons.named.${kind}`, { number });
     }
+    if (kind === 'consonant' || kind === 'dissonant') return t(`lessons.mark.${kind}`);
+    if (kind === 'thumbUnder' || kind === 'crossOver') return t(`lessons.mark.${kind}`, { fingers: (this.run.playing()?.staff?.fingers ?? []).slice(from, to + 1).join(MARK.to) });
+    if (isSecondary(kind)) return `${SECONDARY[kind].sign} = ${chordSymbol(written, 'major', naming)?.symbol ?? ''}`;
     if (kind === 'tie') return t('lessons.mark.tie');
     if (kind === 'slur') return t('lessons.mark.slur', { number: to - from + 1 });
     if (kind === 'position') return t('lessons.mark.position', { key: letterOf(written[0]!, naming) });

@@ -20,7 +20,7 @@ import { standingMarks, lessonItems, spellingsOf, type LessonItem, type LessonIt
 import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
 import { rhythmItems, strikes } from './rhythm';
 import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
-import { type PitfallReason, type StaffWriting, wrongArcs } from './parts';
+import { type PitfallReason, type StaffWriting, wrongArcs, wrongChange } from './parts';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -51,10 +51,11 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
     if (own) {
-      const { rhythm, ties, slurs, ...writing } = writingOf(own);
-      // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties and slurs that are not over them
+      const { rhythm, ties, slurs, change, ...writing } = writingOf(own);
+      // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs and a new key that are not over them
       const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
-      staff = { notes: [...own.notes], marks: standingMarks(own), ...writing, ...arcs, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+      const moved = change && wrongChange(own.notes.length, own) === null ? { change } : {};
+      staff = { notes: [...own.notes], marks: standingMarks(own), ...writing, ...arcs, ...moved, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
     }
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
@@ -71,9 +72,9 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
 
 /** A step's staff as an item: its notes played as they are written. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs } = staff;
+  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change } = staff;
   const written = spellingsOf(notes, names);
-  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
+  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */

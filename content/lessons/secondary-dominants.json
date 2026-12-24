@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "secondary-dominants",
+  "version": 1,
+  "topic": "H8",
+  "needs": ["H1", "H4"],
+  "encompasses": [{"from": "H8", "to": "H1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [62, 66, 69, 67, 71, 74, 69, 73, 76, 62, 65, 69], "marks": [{"from": 0, "to": 2, "kind": "fiveOfFive"}, {"from": 3, "to": 5, "kind": "five"}, {"from": 6, "to": 8, "kind": "fiveOfTwo"}, {"from": 9, "to": 11, "kind": "two"}], "names": "D4 F#4 A4 G4 B4 D5 A4 C#5 E5 D4 F4 A4", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.secondary.pitfall"},
+      {"type": "staff", "notes": [62, 65, 69, 62, 66, 69], "marks": [{"from": 0, "to": 2, "kind": "two"}, {"from": 3, "to": 5, "kind": "fiveOfFive"}], "names": "D4 F4 A4 D4 F#4 A4", "chords": [3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "six", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.secondary.six"},
+      {"type": "staff", "notes": [64, 67, 71, 64, 68, 71, 69, 72, 76], "marks": [{"from": 0, "to": 2, "kind": "three"}, {"from": 3, "to": 5, "kind": "fiveOfSix"}, {"from": 6, "to": 8, "kind": "six"}], "names": "E4 G4 B4 E4 G#4 B4 A4 C5 E5", "chords": [3, 3, 3]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "secondary", "of": ["fiveOfFive", "fiveOfTwo", "fiveOfSix"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 61, 64, 69, 62, 65, 69, 62, 66, 69, 62, 67, 71, 60, 64, 67], "marks": [], "names": "C4 E4 G4 C#4 E4 A4 D4 F4 A4 D4 F#4 A4 D4 G4 B4 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "secondary", "of": ["fiveOfFive", "fiveOfTwo", "fiveOfSix"]}, "count": 6}
+    ] }
+  ]
+}

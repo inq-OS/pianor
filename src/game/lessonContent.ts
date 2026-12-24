@@ -21,6 +21,7 @@ import circleOfFifths from '../../content/lessons/circle-of-fifths.json';
 import commonProgressions from '../../content/lessons/common-progressions.json';
 import compoundIntervals from '../../content/lessons/compound-intervals.json';
 import compoundMeter from '../../content/lessons/compound-meter.json';
+import consonanceAndDissonance from '../../content/lessons/consonance-and-dissonance.json';
 import cutTime from '../../content/lessons/cut-time.json';
 import diminishedAugmented from '../../content/lessons/diminished-augmented.json';
 import diminishedSeventh from '../../content/lessons/diminished-seventh.json';
@@ -40,6 +41,7 @@ import handPositions from '../../content/lessons/hand-positions.json';
 import harmonicMinor from '../../content/lessons/harmonic-minor.json';
 import intervalNumbers from '../../content/lessons/interval-numbers.json';
 import inversions from '../../content/lessons/inversions.json';
+import keyChanges from '../../content/lessons/key-changes.json';
 import landmarks from '../../content/lessons/landmarks.json';
 import ledgerLines from '../../content/lessons/ledger-lines.json';
 import linesAndSpaces from '../../content/lessons/lines-and-spaces.json';
@@ -60,6 +62,7 @@ import pulse from '../../content/lessons/pulse.json';
 import relativeMinor from '../../content/lessons/relative-minor.json';
 import rests from '../../content/lessons/rests.json';
 import scaleDegrees from '../../content/lessons/scale-degrees.json';
+import secondaryDominants from '../../content/lessons/secondary-dominants.json';
 import seventhGoes from '../../content/lessons/seventh-goes.json';
 import sharpsAndFlats from '../../content/lessons/sharps-and-flats.json';
 import sharpSignatures from '../../content/lessons/sharp-signatures.json';
@@ -71,6 +74,7 @@ import stepsAndSkips from '../../content/lessons/steps-and-skips.json';
 import suspendedChords from '../../content/lessons/suspended-chords.json';
 import syncopation from '../../content/lessons/syncopation.json';
 import thirds from '../../content/lessons/thirds.json';
+import thumbUnder from '../../content/lessons/thumb-under.json';
 import ties from '../../content/lessons/ties.json';
 import timeSignatures from '../../content/lessons/time-signatures.json';
 import trebleStaff from '../../content/lessons/treble-staff.json';
@@ -80,6 +84,7 @@ import tritone from '../../content/lessons/tritone.json';
 import turnOver from '../../content/lessons/turn-over.json';
 import twelveBarBlues from '../../content/lessons/twelve-bar-blues.json';
 import twelveMajorScales from '../../content/lessons/twelve-major-scales.json';
+import voiceLeading from '../../content/lessons/voice-leading.json';
 import voicingAChord from '../../content/lessons/voicing-a-chord.json';
 import whiteKeys from '../../content/lessons/white-keys.json';
 import wholeStep from '../../content/lessons/whole-step.json';
@@ -109,10 +114,10 @@ export const LESSON_CATALOG = loadCatalog(catalogJson);
 const WRITTEN = [
   blackKeys, whiteKeys, stepsAndSkips, linesAndSpaces, trebleStaff, pulse, noteValues, octaves,
   bassStaff, landmarks, grandStaff, fingerNumbers, handPositions, timeSignatures, eighthNotes, rests, halfStep, sharpsAndFlats, wholeStep,
-  majorScale, dottedNotes, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, twelveMajorScales, sharpSignatures,
+  majorScale, thumbUnder, dottedNotes, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, twelveMajorScales, sharpSignatures,
   flatSignatures, cutTime, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
   inversions, voicingAChord, chordsOnTheStaff, brokenChords, slashChords, accompanimentPatterns, suspendedChords, enharmonicNames, chromaticScale, triplets, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
-  scaleDegrees, fiveFingerPatterns, circleOfFifths, chordsOneFourFive, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, dominantSeventh, seventhGoes, majorSeventh, minorSeventh, chordSymbols, halfDiminishedSeventh, diminishedSeventh, tritone,
+  scaleDegrees, fiveFingerPatterns, circleOfFifths, keyChanges, chordsOneFourFive, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, dominantSeventh, seventhGoes, secondaryDominants, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance,
   nonChordTones, sixthAdd9Chords, pentatonicScales, bluesScale, modes, wholeToneScale, doubleSharpsAndFlats,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);

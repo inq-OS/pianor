@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "key-changes",
+  "version": 1,
+  "topic": "E16",
+  "needs": ["E3", "E4", "E5"],
+  "encompasses": [{"from": "E16", "to": "E3", "weight": 0.5}, {"from": "E16", "to": "E4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 66, 67, 69, 65, 70, 69, 65], "marks": [{"from": 0, "to": 0, "kind": "signature"}, {"from": 1, "to": 1, "kind": "sharp"}, {"from": 4, "to": 4, "kind": "signature"}, {"from": 5, "to": 5, "kind": "flat"}], "names": "G4 F#4 G4 A4 F4 Bb4 A4 F4", "change": [4, -1], "fifths": 1}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.newKey.gone"},
+      {"type": "staff", "notes": [62, 66, 73, 74, 72, 65, 67, 60], "marks": [{"from": 1, "to": 1, "kind": "sharp"}, {"from": 2, "to": 2, "kind": "sharp"}, {"from": 4, "to": 4, "kind": "signature"}], "names": "D4 F#4 C#5 D5 C5 F4 G4 C4", "change": [4, 0], "fifths": 2},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "G4 F#4 A4 G4 F4 A4 Bb4 F4", "change": [4, -1], "fifths": 1}, {"notes": "C5 F4 G4 C5 D5 C#5 F#4 D4", "change": [4, 2]}, {"notes": "D4 F#4 C#5 D5 C5 F4 E4 C4", "change": [4, 0], "fifths": 2}, {"notes": "F4 Bb4 A4 F4 G4 B4 F#4 G4", "change": [4, 1], "fifths": -1}, {"notes": "C4 E4 F4 G4 G4 F#4 A4 G4", "change": [4, 1]}, {"notes": "G4 F#4 E4 D4 F4 E4 D4 C4", "change": [4, 0], "fifths": 1}, {"notes": "G4 B4 C5 G4 F4 Bb4 A4 F4", "change": [4, -1]}, {"notes": "F4 A4 Bb4 C5 B4 C5 G4 C5", "change": [4, 0], "fifths": -1}, {"notes": "B4 C5 F#4 G4 A4 C#5 D5 A4", "change": [4, 2], "fifths": 1}, {"notes": "D5 C#5 A4 F#4 G4 C5 B4 G4", "change": [4, 1], "fifths": 2}, {"notes": "A4 E4 F4 C5 D5 Eb5 Bb4 D5", "change": [4, -2], "fifths": -1}, {"notes": "A4 C#5 D5 A4 C5 Bb4 F4 A4", "change": [4, -1], "fifths": 2}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 71, 69, 66, 67, 62, 64, 66, 65, 69, 72, 70, 69, 67, 64, 65], "marks": [], "names": "G4 B4 A4 F#4 G4 D4 E4 F#4 F4 A4 C5 Bb4 A4 G4 E4 F4", "change": [8, -1], "fifths": 1},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "G4 F#4 A4 G4 F4 A4 Bb4 F4", "change": [4, -1], "fifths": 1}, {"notes": "C5 F4 G4 C5 D5 C#5 F#4 D4", "change": [4, 2]}, {"notes": "D4 F#4 C#5 D5 C5 F4 E4 C4", "change": [4, 0], "fifths": 2}, {"notes": "F4 Bb4 A4 F4 G4 B4 F#4 G4", "change": [4, 1], "fifths": -1}, {"notes": "C4 E4 F4 G4 G4 F#4 A4 G4", "change": [4, 1]}, {"notes": "G4 F#4 E4 D4 F4 E4 D4 C4", "change": [4, 0], "fifths": 1}, {"notes": "G4 B4 C5 G4 F4 Bb4 A4 F4", "change": [4, -1]}, {"notes": "F4 A4 Bb4 C5 B4 C5 G4 C5", "change": [4, 0], "fifths": -1}, {"notes": "B4 C5 F#4 G4 A4 C#5 D5 A4", "change": [4, 2], "fifths": 1}, {"notes": "D5 C#5 A4 F#4 G4 C5 B4 G4", "change": [4, 1], "fifths": 2}, {"notes": "A4 E4 F4 C5 D5 Eb5 Bb4 D5", "change": [4, -2], "fifths": -1}, {"notes": "A4 C#5 D5 A4 C5 Bb4 F4 A4", "change": [4, -1], "fifths": 2}]}, "count": 6}
+    ] }
+  ]
+}

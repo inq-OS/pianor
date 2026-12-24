@@ -67,7 +67,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     ppq: PPQ,
     tempoMap: [{ tick: 0, bpm: 80 }],
     meterMap: [{ tick: 0, num: BEATS, den: 4 }],
-    keyMap: [{ tick: 0, fifths: now.fifths ?? 0, mode: 'major' }],
+    keyMap: [{ tick: 0, fifths: now.fifths ?? 0, mode: 'major' }, ...(now.change && from + now.change[0] < heads.length ? [{ tick: heads[from + now.change[0]]!.tick, fifths: now.change[1], mode: 'major' as const }] : [])],
     tracks,
     notes,
     rests: [],
