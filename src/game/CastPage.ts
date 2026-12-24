@@ -29,7 +29,7 @@ export interface CastMember {
 export type PieceBox = (i: number, label: string, onClick: () => void, w?: number, disabled?: boolean) => void;
 
 /** A name at the head of the left page, a step or day button, and the room between two (an inked box each, d130). */
-const NAME = { h: 15, gap: 8 } as const;
+const NAME = { h: 15, ring: 9, gap: 8 } as const;
 export const STEP = { w: 26, gap: 3 } as const;
 const DAY = { w: 16, gap: 2 } as const;
 /** The week's grid: a weekday a row this high, its hours in 24 cells across both pages after the weekday's button. */
@@ -187,7 +187,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const { x, line } = flow[i]!;
       const left = page.x + x, y = top + line * NAME.h;
       const chosen = m.id === this.chosen;
-      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.h - 2);
+      if (chosen) this.ringed(left - 2, y - 0.5, widths[i]! + 4, NAME.ring);
       this.button({
         x: left + widths[i]! / 2, y: y + 4, width: widths[i]! + 4, height: REGISTER.row + 2, look: 'ink', label: m.name, labelWidth: widths[i]! + 2,
         onClick: () => { this.chosen = m.id; this.redraw(); },
