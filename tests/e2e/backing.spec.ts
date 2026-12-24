@@ -291,11 +291,12 @@ test.describe('backing tracks (ft_1_81)', () => {
     await expect.poll(async () => (await practice()).begins).not.toBeNull();
     const { begins } = await practice();
     await expect.poll(async () => (await practice()).lap, { timeout: 20_000 }).toBe(2);
+    // the third lap's first note is handed over a moment after the lap is counted
+    await expect.poll(async () => (await heard()).length).toBeGreaterThan(8);
     const times = await heard();
     expect(times[0]).toBeCloseTo(begins!, 0);
     // the same step from note to note, over the ends of the laps too
     const steps = times.slice(1).map((at, i) => at - times[i]!);
-    expect(times.length).toBeGreaterThan(8);
     for (const step of steps) expect(step).toBeCloseTo(steps[0]!, 0);
     // the student's own way to play was never changed, and is there again without the band
     const mode = () => page.evaluate(() => window.__game.registry.get('context').profiles.playSettings.mode as string);
