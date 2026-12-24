@@ -1,6 +1,7 @@
 import { mulberry32 } from '../random.ts';
 import { roomCamera } from '../layout/room.ts';
 import type { SkyPhase } from '../sky/skyPhase.ts';
+import { flightWay, OUTSIDE } from './kiurFlight.ts';
 import { PERCHES, PERCH_IDS, type PerchId, type RoomPoint } from './kiurPerches.ts';
 
 /**
@@ -23,7 +24,12 @@ export type KiurDoing =
   | 'look' | 'wag' | 'preen' | 'stretch' | 'shake' | 'peck' | 'walk' | 'sing'
   | 'fly'
   /** The song flight: up from his perch, then down on spread wings, singing. */
-  | 'songflight';
+  | 'songflight'
+  /** Outside, past the open window, where nobody sees him; heard at times. */
+  | 'away';
+
+/** Where he is as an act ends: a perch of the room, or outside. */
+export type KiurSpot = PerchId | 'out';
 
 export interface KiurAct {
   readonly doing: KiurDoing;
@@ -33,7 +39,7 @@ export interface KiurAct {
   readonly start: RoomPoint;
   readonly end: RoomPoint;
   /** The perch he is at as the act ends. */
-  readonly perch: PerchId;
+  readonly perch: KiurSpot;
   /** The way his body faces as the act begins and what he turns to at once (degrees). */
   readonly yaw: number;
   readonly toYaw: number;
@@ -54,17 +60,20 @@ export interface KiurWish {
   readonly hush: boolean;
   /** Perches that are not there now (the chair, pushed aside while the desk is at work). */
   readonly without?: readonly PerchId[];
+  /** The student pressed the open window: he goes out at once, is back in a moment and waits on its sill (rule 13). */
+  readonly fetch?: boolean;
 }
 
 /**
- * His pace. AX-3 provisional: how long he stays on a perch (`stay`, in acts; `first` where he is found, so a short visit sees him fly), how fast he flies (metres a second, with `leap` ms
- * for the start and the landing), how often a stay ends with the song flight, how long a gap in the watching may be (ms)
+ * His pace. AX-3 provisional: how long he stays on a perch (`stay`, in acts; `first` where he is found, so a short visit sees him fly), how often he only touches a perch
+ * and is off again (`dart`), how often a stay ends with the song flight, how often he leaves the open window's sill to go out (`outing`), how long
+ * he is away then and when he is sent (`out`, `sent`, ms), how long a gap in the watching may be (ms)
  * before he is simply found somewhere, as on a new visit, and how long after that the room may still learn that its window is open.
  */
-export const KIUR_PACE = { first: [2, 4], stay: [4, 9], homeStay: [6, 11], speed: 2.3, leap: 520, shortest: 900, songflight: 0.12, gap: 20_000, settling: 1500, turnBack: 0.75 } as const;
+export const KIUR_PACE = { first: [2, 4], stay: [4, 9], homeStay: [6, 11], dart: 0.28, songflight: 0.12, outing: 0.22, out: [6000, 16_000], sent: 300, gap: 20_000, settling: 1500, turnBack: 0.75 } as const;
 
 /** How long each act takes, in ms: the shortest and the longest. */
-const LASTS: Readonly<Record<Exclude<KiurDoing, 'fly' | 'songflight' | 'walk'>, readonly [number, number]>> = {
+const LASTS: Readonly<Record<Exclude<KiurDoing, 'fly' | 'songflight' | 'walk' | 'away'>, readonly [number, number]>> = {
   asleep: [2000, 2000], doze: [7000, 14000], wake: [2600, 2600], attend: [500, 500], look: [2200, 5200], wag: [900, 1500], land: [900, 1500], preen: [2600, 5200],
   stretch: [1900, 2300], shake: [900, 1100], peck: [1100, 2200], sing: [3200, 5600],
 };
@@ -74,6 +83,10 @@ const PICKS: readonly (readonly [KiurDoing, number])[] = [['look', 5], ['wag', 1
 const SINGS: Readonly<Record<SkyPhase, number>> = { dawn: 3, day: 1.1, dusk: 1.6, night: 0 };
 /** How high the song flight climbs over its start, and the highest his feet go under the ceiling, in metres. */
 const CLIMB = 0.6, CEILING = 1.98;
+/** He crouches this long before his legs throw him off, in ms. */
+export const LEAP = 90;
+/** How long he touches a perch he is off from again at once, in ms. */
+const TOUCH = [260, 520] as const;
 
 const distance = (a: RoomPoint, b: RoomPoint): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
@@ -98,6 +111,10 @@ export class KiurLife {
   private open = false;
   /** The window has opened and he has not been to its sill since: he goes there next. */
   private called = false;
+  /** He is off again as soon as he has landed. */
+  private darts = false;
+  /** Sent out by the student and on his way out, or back in since. */
+  private sent: 'no' | 'out' | 'back' = 'no';
   /** When he was last found, and whether the window was open then. */
   private seen = { at: 0, window: false };
   /** The perch before this one. */
@@ -110,7 +127,8 @@ export class KiurLife {
   /** What he does at `time` (ms, only ever forward), given what the room asks of him now. */
   at(time: number, wish: KiurWish): KiurAct {
     let act = this.act;
-    if (act === null || time - act.until > KIUR_PACE.gap || time < act.from - KIUR_PACE.gap || (wish.window !== this.seen.window && time - this.seen.at < KIUR_PACE.settling) || (wish.abed && act.doing !== 'asleep')) act = this.found(time, wish);
+    if (act === null || time - act.until > KIUR_PACE.gap || time < act.from - KIUR_PACE.gap || (wish.window !== this.seen.window && time - this.seen.at < KIUR_PACE.settling) || (wish.abed && act.doing !== 'asleep') || (act.perch === 'out' && !wish.window)) act = this.found(time, wish);
+    if (!wish.fetch) this.sent = 'no';
     if (wish.window && !this.open) this.called = act.perch !== 'sill';
     this.open = wish.window;
     act = this.cut(act, time, wish);
@@ -139,7 +157,8 @@ export class KiurLife {
     const perch = this.abed(wish) ? 'bed' : wish.window ? 'sill' : this.elsewhere('bed', wish);
     const { x, y, z, faces } = PERCHES[perch];
     this.left = Math.round(this.between(KIUR_PACE.first));
-    this.called = false;
+    this.called = this.darts = false;
+    this.sent = 'no';
     this.seen = { at: time, window: wish.window };
     return this.sits(this.abed(wish) ? 'asleep' : 'look', time, { x, y, z }, perch, faces[0]!, faces[0]!);
   }
@@ -148,6 +167,9 @@ export class KiurLife {
   private cut(act: KiurAct, time: number, wish: KiurWish): KiurAct {
     if (act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'walk' || time >= act.until) return act;
     if (wish.abed) return act;
+    // sent, or wanted in the room while he is outside
+    if (act.doing === 'away' ? (wish.hold || wish.fetch) && this.sent === 'no' : wish.fetch && wish.window && this.sent === 'no') return { ...act, until: time };
+    if (act.doing === 'away') return act;
     const called = wish.hold && act.doing !== 'attend' && act.doing !== 'wake';
     const hushed = wish.hush && act.doing === 'sing';
     const bedtime = this.abed(wish) && act.doing !== 'asleep' && !wish.hold;
@@ -162,11 +184,18 @@ export class KiurLife {
 
   /** He has come to `perch`: how long he will stay. */
   private settle(perch: PerchId, wish: KiurWish): void {
+    this.darts = !wish.hold && !(wish.window && perch === 'sill') && this.rng() < KIUR_PACE.dart;
     this.left = Math.round(this.between(wish.window && perch === 'sill' ? KIUR_PACE.homeStay : KIUR_PACE.stay));
   }
 
   private next(last: KiurAct, from: number, wish: KiurWish): KiurAct {
     const { perch, end, toYaw } = last;
+    if (perch === 'out' && wish.fetch) this.sent = 'out';
+    if (perch === 'out') return last.doing === 'away' ? this.flies(last, from, 'sill', wish) : this.away(last, from, wish);
+    if (wish.fetch && wish.window && !wish.abed && this.sent === 'no') {
+      this.sent = 'out';
+      return this.flies(last, from, 'out', wish);
+    }
     const same = (doing: KiurDoing, yaw = toYaw): KiurAct => this.sits(doing, from, end, perch, toYaw, yaw);
     if (wish.hold && !wish.abed) return same(last.doing === 'asleep' ? 'wake' : 'attend');
     if (this.abed(wish)) return perch === 'bed' ? same('asleep', PERCHES.bed.faces[0]) : this.flies(last, from, 'bed', wish);
@@ -174,7 +203,12 @@ export class KiurLife {
       this.settle(perch, wish);
       return same('wake');
     }
-    if (last.doing === 'fly' || last.doing === 'songflight') return same('land');
+    if (last.doing === 'fly' || last.doing === 'songflight') {
+      if (!this.darts) return same('land');
+      this.left = 0;
+      return { ...same('land'), until: from + this.between(TOUCH) };
+    }
+    this.darts = false;
     const gone = wish.without?.includes(perch) ?? false;
     if (gone || this.called && wish.window || this.left-- <= 0) return this.leaves(last, from, wish);
     const { faces, high, ground } = PERCHES[perch];
@@ -190,12 +224,13 @@ export class KiurLife {
 
   /** Off to another perch: back to the open window's sill most times, else wherever he likes. */
   private leaves(last: KiurAct, from: number, wish: KiurWish): KiurAct {
-    const { perch } = last;
+    const perch = last.perch as PerchId;
     if (wish.window && this.called) {
       this.called = false;
       return this.flies(last, from, 'sill', wish);
     }
     if (PERCHES[perch].high && !wish.hush && wish.phase !== 'night' && this.rng() < KIUR_PACE.songflight * SINGS[wish.phase]) return this.flies(last, from, 'rug', wish, 'songflight');
+    if (wish.window && perch === 'sill' && wish.phase !== 'night' && this.rng() < KIUR_PACE.outing) return this.flies(last, from, 'out', wish);
     const home = wish.window && perch !== 'sill' && this.rng() < KIUR_PACE.turnBack;
     return this.flies(last, from, home ? 'sill' : this.elsewhere(perch, wish), wish);
   }
@@ -206,20 +241,28 @@ export class KiurLife {
     return this.pick(free.map((id) => [id, PERCHES[id].weight * (id === this.before ? 0.2 : 1)] as const));
   }
 
-  private flies(last: KiurAct, from: number, to: PerchId, wish: KiurWish, doing: 'fly' | 'songflight' = 'fly'): KiurAct {
-    const { x, y, z, faces, ground } = PERCHES[to];
+  /** Outside for a while; a moment only when he was sent. */
+  private away(last: KiurAct, from: number, wish: KiurWish): KiurAct {
+    const lasts = this.sent === 'out' ? KIUR_PACE.sent : this.between(KIUR_PACE.out);
+    this.called = false;
+    return { ...last, doing: 'away', from, until: from + (wish.hold && this.sent !== 'out' ? 0 : lasts), start: last.end, yaw: last.toYaw, seed: Math.floor(this.rng() * 1e9) };
+  }
+
+  private flies(last: KiurAct, from: number, to: KiurSpot, wish: KiurWish, doing: 'fly' | 'songflight' = 'fly'): KiurAct {
+    const { x, y, z, faces, ground } = to === 'out' ? { ...OUTSIDE, faces: [60], ground: undefined } : PERCHES[to];
     const spread = (reach: number): number => (this.rng() * 2 - 1) * reach;
     const end = ground ? { x: x + spread(ground.x), y, z: z + spread(ground.z) } : { x, y, z };
-    this.before = last.perch;
-    this.settle(to, wish);
-    const way = distance(last.end, end);
-    const lasts = doing === 'songflight' ? 4600 + 900 * this.rng() : Math.max(KIUR_PACE.shortest, KIUR_PACE.leap + (way / KIUR_PACE.speed) * 1000);
-    return { doing, from, until: from + lasts, start: last.end, end, perch: to, yaw: last.toYaw, toYaw: faces[Math.floor(this.rng() * faces.length)]!, seed: Math.floor(this.rng() * 1e9) };
+    if (last.perch !== 'out') this.before = last.perch;
+    if (this.sent === 'out' && to !== 'out') this.sent = 'back';
+    if (to !== 'out') this.settle(to, wish);
+    const seed = Math.floor(this.rng() * 1e9);
+    const lasts = doing === 'songflight' ? 4600 + 900 * this.rng() : LEAP + flightWay(last.end, end, seed).ms;
+    return { doing, from, until: from + lasts, start: last.end, end, perch: to, yaw: last.toYaw, toYaw: faces[Math.floor(this.rng() * faces.length)]!, seed };
   }
 
   /** A few steps along the ground, the way he then faces. */
   private walks(last: KiurAct, from: number, ground: { x: number; z: number }): KiurAct {
-    const { x, y, z } = PERCHES[last.perch];
+    const { x, y, z } = PERCHES[last.perch as PerchId];
     const end = { x: x + (this.rng() * 2 - 1) * ground.x, y, z: z + (this.rng() * 2 - 1) * ground.z };
     const way = distance(last.end, end);
     return { doing: 'walk', from, until: from + 200 + (way / 0.42) * 1000, start: last.end, end, perch: last.perch, yaw: last.toYaw, toYaw: wayTo(last.end, end), seed: Math.floor(this.rng() * 1e9) };

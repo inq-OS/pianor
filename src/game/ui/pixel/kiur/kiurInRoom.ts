@@ -38,7 +38,8 @@ export function drawKiur(act: KiurAct, time: number, camera: RoomCamera, room: P
   const { w, h, feetX, feetY } = KIUR_BOX, x = Math.round(p.x) - feetX, y = Math.round(p.y) - feetY;
   const bird = paintKiur({ ...pose, zoom, w, h, ox: feetX, oy: feetY - TALL[pose.legs === 'sit' ? 'sit' : 'stand'] * zoom, bare: true });
   const depth = room.depth.frames[0]!, tones = room.kiurTones.frames[0]!, rows = tones.height / KIUR_LIGHT.cols;
-  const away = (Math.hypot(at.x - camera.x, at.z - camera.z) - BEFORE) / ROOM_DEPTH.step;
+  // the open air past the windows is `far`: whatever is out there is before it
+  const away = Math.min(ROOM_DEPTH.far, (Math.hypot(at.x - camera.x, at.z - camera.z) - BEFORE) / ROOM_DEPTH.step);
   // one light for the whole bird, of the part of the room his body is in
   const cell = (v: number, most: number): number => Math.max(0, Math.min(most - 1, Math.floor(v / KIUR_LIGHT.cell)));
   const light = (cell(p.y - 14, rows) * KIUR_LIGHT.cols + cell(p.x, KIUR_LIGHT.cols)) * tones.width;

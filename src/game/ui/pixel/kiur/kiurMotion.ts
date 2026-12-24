@@ -1,6 +1,9 @@
 import { projectPoint, type RoomCamera } from '../../../../core/layout/room.ts';
-import { songflightTop, wayTo, type KiurAct } from '../../../../core/room/kiurLife.ts';
+import { beyondWindow, flightWay, type FlightWay } from '../../../../core/room/kiurFlight.ts';
+import { LEAP, songflightTop, wayTo, type KiurAct } from '../../../../core/room/kiurLife.ts';
 import type { RoomPoint } from '../../../../core/room/kiurPerches.ts';
+import motifsJson from '../../../../../content/world/kiur-motifs.json' with { type: 'json' };
+import { parseMotifs } from '../../../../core/sound/kiurMotifs.ts';
 import { kiurCall, kiurSong, singsAt, type BirdNote } from '../../../../core/sound/kiurSong.ts';
 import { hash2 } from '../paint/noise.ts';
 import type { KiurPose } from './kiurModel.ts';
@@ -24,9 +27,13 @@ const turn = (from: number, to: number, part: number): number => from + ((((to -
 const held = (t: number, lasts: number, ms: number): number => smooth(t / ms) * smooth((lasts - t) / ms);
 
 /** How long a hop to a new way of facing takes, in ms, and how high it goes, in metres. */
-const HOP = { ms: 190, high: 0.05 } as const;
-/** His wings' beats a second as he flies, and the milliseconds he beats them and then shuts them, as small birds bound. */
-const BEAT = { hz: 6.6, flap: 430, shut: 190 } as const;
+const HOP = { ms: 130, high: 0.05 } as const;
+/** His wings' beats a second as he flies, about what a pipit's are, and the milliseconds he beats them and then shuts them, as small birds bound. */
+const BEAT = { hz: 14, flap: 250, shut: 110 } as const;
+/** He brakes over the last of a flight and turns to the way he will sit, in ms. */
+const BRAKE = 190, SETTLE = 130;
+/** How far over he leans in a turn at most, in degrees. */
+const LEAN = 42;
 
 /** Where his head is turned at `t` ms: quick looks here and there, each held still a while, one in three at the student. */
 function gaze(act: KiurAct, t: number, lasts: number): number {
@@ -51,6 +58,9 @@ function eyes(t: number, seed: number): 'open' | 'shut' {
   return into >= 0 && into < 110 ? 'shut' : 'open';
 }
 
+/** What he has heard and whistles (rule 9). */
+const MOTIFS = parseMotifs(motifsJson);
+
 /** The songs already worked out, by seed: his bill asks for the same one at every frame. */
 let sung: { act: KiurAct; notes: BirdNote[] } | null = null;
 function songOf(act: KiurAct): BirdNote[] {
@@ -64,7 +74,7 @@ const TOP_PART = 0.27;
 /** What he sings in an act, timed from the act's start (seconds); empty when it is not a singing one. */
 export function actSong(act: KiurAct): BirdNote[] {
   const seconds = (act.until - act.from) / 1000;
-  if (act.doing === 'sing') return kiurSong(act.seed, seconds - 0.3);
+  if (act.doing === 'sing') return kiurSong(act.seed, seconds - 0.3, MOTIFS);
   if (act.doing === 'land') return act.seed % 10 < 3 ? kiurCall(act.seed).map((note) => ({ ...note, at: note.at + 0.35 })) : [];
   if (act.doing !== 'songflight') return [];
   const from = seconds * TOP_PART * 0.7;
@@ -140,9 +150,8 @@ function walking(act: KiurAct, t: number): KiurLook {
 
 /** Where his feet are at `t` ms of a flight, before the legs reach for the perch. */
 function flightPath(act: KiurAct, t: number): RoomPoint {
-  const lasts = act.until - act.from, { start, end, seed } = act;
-  const u = clamp((t - 150) / (lasts - 150));
-  const bow = ((seed % 100) / 100 - 0.5) * 0.7;
+  const lasts = act.until - act.from, { start, end } = act;
+  const u = clamp((t - LEAP) / (lasts - LEAP));
   if (act.doing === 'songflight') {
     const top = songflightTop(start), up = clamp(u / TOP_PART), down = clamp((u - TOP_PART) / (1 - TOP_PART));
     const along = 0.18 * smooth(up) + 0.82 * down;
@@ -150,41 +159,53 @@ function flightPath(act: KiurAct, t: number): RoomPoint {
     const sway = Math.sin(down * TAU * 1.5) * 0.16 * (1 - down);
     return { x: mix(start.x, end.x, along) + sway, y, z: mix(start.z, end.z, along) };
   }
-  // quick to start, slow to arrive, over a low arch and a little to one side
-  const s = clamp(u - (0.55 * Math.sin(TAU * u)) / TAU);
-  const dx = end.x - start.x, dz = end.z - start.z, way = Math.hypot(dx, dz), arch = 4 * s * (1 - s);
-  const high = Math.min(arch * (0.16 + 0.07 * way), Math.max(0, 2.08 - mix(start.y, end.y, s)));
-  return { x: start.x + dx * s - dz * bow * arch * 0.35, y: mix(start.y, end.y, s) + high, z: start.z + dz * s + dx * bow * arch * 0.35 };
+  return wayOf(act).at(t - LEAP);
+}
+
+/** The way of the flight he is on: asked for several times at every frame, worked out once. */
+let flown: { act: KiurAct; way: FlightWay } | null = null;
+function wayOf(act: KiurAct): FlightWay {
+  if (flown?.act.seed !== act.seed || flown.act.start !== act.start) flown = { act, way: flightWay(act.start, act.end, act.seed) };
+  return flown.way;
+}
+
+/** How far over he leans as he turns: into the bend, the more the sharper it is. */
+function leaning(act: KiurAct, t: number): number {
+  const a = flightPath(act, t - 40), b = flightPath(act, t), c = flightPath(act, t + 40);
+  const before = { x: b.x - a.x, z: b.z - a.z }, after = { x: c.x - b.x, z: c.z - b.z };
+  if (Math.hypot(before.x, before.z) < 0.01 || Math.hypot(after.x, after.z) < 0.01) return 0;
+  const bend = Math.atan2(before.z * after.x - before.x * after.z, before.x * after.x + before.z * after.z);
+  return clamp(bend * -90, -LEAN, LEAN);
 }
 
 function flying(act: KiurAct, t: number): KiurLook {
   const lasts = act.until - act.from, songflight = act.doing === 'songflight';
   const at = flightPath(act, t);
-  if (t < 150) return { at, pose: { yaw: act.yaw, crouch: 5.5 * smooth(t / 130), pitch: 14 * smooth(t / 130), tail: 6 } };
-  const a = flightPath(act, t - 25), b = flightPath(act, t + 25), level = Math.hypot(b.x - a.x, b.z - a.z), rise = b.y - a.y;
-  const left = lasts - t, off = smooth((t - 150) / 170), braking = 1 - smooth((left - 60) / 330);
-  const floats = songflight && t > 150 + (lasts - 150) * TOP_PART * 0.92;
+  if (t < LEAP) return { at, pose: { yaw: act.yaw, crouch: 5.5 * smooth(t / LEAP), pitch: 20 * smooth(t / LEAP), tail: 8 } };
+  const a = flightPath(act, t - 20), b = flightPath(act, t + 20), level = Math.hypot(b.x - a.x, b.z - a.z), rise = b.y - a.y;
+  const left = lasts - t, off = smooth((t - LEAP) / 90), braking = 1 - smooth((left - 40) / (songflight ? 330 : BRAKE));
+  const floats = songflight && t > LEAP + (lasts - LEAP) * TOP_PART * 0.92;
   const heading = level < 0.001 ? act.yaw : wayTo(at, { x: at.x + b.x - a.x, z: at.z + b.z - a.z });
   const beat = (t / 1000) * TAU * BEAT.hz;
   if (floats) {
     // down on stiff wings, the tail raised, his legs hanging, singing
-    const spread = smooth((t - 150 - (lasts - 150) * TOP_PART * 0.92) / 200);
+    const spread = smooth((t - LEAP - (lasts - LEAP) * TOP_PART * 0.92) / 200);
     const show = 35 * (Math.sin(heading * (Math.PI / 180)) >= 0 ? 1 : -1);
     return { at, pose: { yaw: turn(heading, left < 300 ? act.toYaw : show, left < 300 ? 1 - left / 300 : spread), pitch: 20, slim: 0.45, legs: 'stand', flap: { angle: 30 + 4 * Math.sin(beat * 1.7) + 14 * braking * Math.sin(beat), reach: 1, back: 2, bank: 5 * Math.sin((t / 1000) * TAU * 0.5) }, fan: 1 + 1.7 * spread, tail: 32 * spread * (1 - braking * 0.6), bill: singsAt(songOf(act), t / 1000) ? 'sing' : 'shut', headPitch: -12, eyes: 'open' } };
   }
   const slim = off * (1 - 0.8 * braking);
-  const into = (t - 150) % (BEAT.flap + BEAT.shut);
-  const shut = !songflight && t > 150 + BEAT.flap && left > 420 && into > BEAT.flap;
+  const into = (t - LEAP) % (BEAT.flap + BEAT.shut);
+  const shut = !songflight && t > LEAP + BEAT.flap && left > BRAKE + 60 && into > BEAT.flap;
   // down whole, up half folded; wide and flat as he brakes
   const swing = Math.cos(beat), goingUp = Math.sin(beat) < 0;
-  const flap = { angle: 10 + 54 * swing, reach: goingUp ? mix(0.66, 0.9, braking) : 1, back: mix(4, 1, braking), bank: clamp((wayTo(at, act.end) - heading) / 4, -14, 14) };
-  const climb = clamp((Math.atan2(rise, Math.max(level, 0.004)) * 180) / Math.PI, -32, 38) * slim + 24 * braking * smooth(left / 160);
+  const flap = { angle: 10 + 54 * swing, reach: goingUp ? mix(0.66, 0.9, braking) : 1, back: mix(4, 1, braking), bank: leaning(act, t) * (1 - 0.7 * braking) };
+  const climb = clamp((Math.atan2(rise, Math.max(level, 0.004)) * 180) / Math.PI, -40, 48) * slim + 34 * braking * smooth(left / 110);
   return {
     at: shut ? { ...at, y: at.y - 0.03 * Math.sin((Math.PI * (into - BEAT.flap)) / BEAT.shut) } : at,
     pose: {
-      yaw: left < 260 ? turn(heading, act.toYaw, 1 - left / 260) : turn(act.yaw, heading, off), pitch: 14 + 48 * slim, slim, climb,
+      yaw: left < SETTLE ? turn(heading, act.toYaw, 1 - left / SETTLE) : turn(act.yaw, heading, off), pitch: 14 + 48 * slim, slim, climb,
       legs: slim > 0.62 ? 'tucked' : 'stand', headDrop: [0, slim, -slim], ...(shut ? {} : { flap }),
-      fan: 1 + 1.6 * braking, tail: -14 * braking, bill: singsAt(songOf(act), t / 1000) ? 'sing' : 'shut', crouch: 4 * smooth((120 - left) / 120), eyes: 'open',
+      fan: 1 + 1.9 * braking, tail: -18 * braking, bill: singsAt(songOf(act), t / 1000) ? 'sing' : 'shut', crouch: 4 * smooth((70 - left) / 70), eyes: 'open',
     },
   };
 }
@@ -193,6 +214,7 @@ function flying(act: KiurAct, t: number): KiurLook {
 export function kiurLook(act: KiurAct, time: number): KiurLook {
   const t = clamp(time - act.from, 0, act.until - act.from);
   if (act.doing === 'fly' || act.doing === 'songflight') return flying(act, t);
+  if (act.doing === 'away') return { at: act.end, pose: { yaw: act.toYaw } };
   return act.doing === 'walk' ? walking(act, t) : perched(act, t);
 }
 
@@ -201,8 +223,9 @@ const OWN_SCALE = 104;
 
 /**
  * How large he is drawn at `at`: smaller farther off, but by half as much as the room is, since he is a small bird the student
- * should always find and read. AX-3 provisional.
+ * should always find and read. Outside the window he dwindles as he goes. AX-3 provisional.
  */
 export function kiurZoom(camera: RoomCamera, at: RoomPoint): number {
-  return clamp(Math.sqrt(projectPoint(camera, at.x, at.y, at.z).scale / OWN_SCALE), 0.8, 1.16);
+  const inside = clamp(Math.sqrt(projectPoint(camera, at.x, at.y, at.z).scale / OWN_SCALE), 0.8, 1.16);
+  return inside * clamp(1 - 0.24 * Math.max(0, beyondWindow(at) - 0.3), 0.5, 1);
 }

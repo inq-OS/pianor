@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "note": "Openings of classical pieces Kiur whistles in his song (ft_1_66 rule 9), a few notes each and never a whole piece. Notes: name, octave and length in beats, in the key they were written in; he sings them three octaves up, `shift` semitones from there where his voice would not reach. `beat`: seconds a beat. Everything here is in the public domain by age (the last of the composers died in 1907); the notes are typed by us from the works themselves.",
+  "motifs": [
+    { "id": "fur-elise", "work": "Für Elise, WoO 59: the opening", "composer": "Ludwig van Beethoven (1770-1827)", "license": "Public Domain", "beat": 0.42, "notes": "E5:0.5 D#5:0.5 E5:0.5 D#5:0.5 E5:0.5 B4:0.5 D5:0.5 C5:0.5 A4:1.5" },
+    { "id": "ode-to-joy", "work": "Symphony No. 9, Op. 125, fourth movement: the first bars of the Ode to Joy", "composer": "Ludwig van Beethoven (1770-1827)", "license": "Public Domain", "beat": 0.27, "notes": "F#4:1 F#4:1 G4:1 A4:1 A4:1 G4:1 F#4:1 E4:1" },
+    { "id": "fifth-symphony", "work": "Symphony No. 5, Op. 67: the opening", "composer": "Ludwig van Beethoven (1770-1827)", "license": "Public Domain", "beat": 0.34, "notes": "G4:0.5 G4:0.5 G4:0.5 Eb4:2.5 F4:0.5 F4:0.5 F4:0.5 D4:2.5" },
+    { "id": "pastoral-cuckoo", "work": "Symphony No. 6, Op. 68, second movement: the cuckoo by the brook", "composer": "Ludwig van Beethoven (1770-1827)", "license": "Public Domain", "beat": 0.4, "notes": "D5:0.5 Bb4:1.5 D5:0.5 Bb4:1.5" },
+    { "id": "nachtmusik", "work": "Eine kleine Nachtmusik, K. 525: the opening", "composer": "Wolfgang Amadeus Mozart (1756-1791)", "license": "Public Domain", "beat": 0.36, "notes": "G4:1.5 D4:0.5 G4:1.5 D4:0.5 G4:0.5 D4:0.5 G4:0.5 B4:0.5 D5:1.5" },
+    { "id": "papageno", "work": "The Magic Flute, K. 620: the bird catcher's pipes", "composer": "Wolfgang Amadeus Mozart (1756-1791)", "license": "Public Domain", "beat": 0.4, "notes": "G4:0.25 A4:0.25 B4:0.25 C5:0.25 D5:1.5 G4:0.25 A4:0.25 B4:0.25 C5:0.25 D5:1.5" },
+    { "id": "mozarts-starling", "work": "Piano Concerto No. 17, K. 453, third movement: the tune Mozart's starling sang", "composer": "Wolfgang Amadeus Mozart (1756-1791)", "license": "Public Domain", "beat": 0.26, "shift": -3, "notes": "B4:0.5 C5:0.5 D5:1 D5:1 D5:1 G5:1 F#5:1 F#5:1" },
+    { "id": "rondo-alla-turca", "work": "Piano Sonata No. 11, K. 331, third movement: the opening", "composer": "Wolfgang Amadeus Mozart (1756-1791)", "license": "Public Domain", "beat": 0.46, "notes": "B4:0.25 A4:0.25 G#4:0.25 A4:0.25 C5:1 D5:0.25 C5:0.25 B4:0.25 C5:0.25 E5:1.5" },
+    { "id": "spring", "work": "The Four Seasons, Op. 8 No. 1 (Spring): the opening", "composer": "Antonio Vivaldi (1678-1741)", "license": "Public Domain", "beat": 0.5, "notes": "E4:0.5 G#4:0.5 G#4:0.5 G#4:0.5 F#4:0.25 E4:0.25 B4:1.5" },
+    { "id": "minuet-in-g", "work": "Minuet in G, BWV Anh. 114: the first bars", "composer": "Christian Petzold (1677-1733)", "license": "Public Domain", "beat": 0.36, "notes": "D5:1 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5:1 G4:1 G4:1" },
+    { "id": "morning-mood", "work": "Peer Gynt Suite No. 1, Op. 46 (Morning Mood): the opening", "composer": "Edvard Grieg (1843-1907)", "license": "Public Domain", "beat": 0.4, "notes": "B4:0.5 G#4:0.5 F#4:0.5 E4:0.5 F#4:0.5 G#4:0.5 B4:1.5" },
+    { "id": "lullaby", "work": "Wiegenlied, Op. 49 No. 4: the first bars", "composer": "Johannes Brahms (1833-1897)", "license": "Public Domain", "beat": 0.42, "notes": "G4:0.5 G4:0.5 Bb4:1.5 G4:0.5 G4:1 Bb4:1.5" }
+  ]
+}

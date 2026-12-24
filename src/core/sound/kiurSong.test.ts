@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import motifsJson from '../../../content/world/kiur-motifs.json';
+import { parseMotifs } from './kiurMotifs';
 import { VOICE, kiurCall, kiurSong, singsAt } from './kiurSong';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919);
@@ -36,5 +38,41 @@ describe('Kiur\'s song (ft_1_66)', () => {
     for (const note of notes) expect(singsAt(notes, note.at + note.lasts / 2)).toBe(true);
     expect(singsAt(notes, 0)).toBe(false);
     expect(kiurCall(3).length).toBeLessThanOrEqual(2);
+  });
+
+  describe('with motifs of classical pieces', () => {
+    const MOTIFS = parseMotifs(motifsJson);
+    /** The motif a song begins with, by its notes' pitches. */
+    const quoted = (seed: number, seconds: number) => {
+      const song = kiurSong(seed, seconds, MOTIFS);
+      return MOTIFS.find(({ notes }) => notes.length <= song.length && notes.every((note, i) => song[i]!.hz[1] === note.hz));
+    };
+
+    it('ft_1_66.AC15 every motif is a few notes in his voice, short enough for a song of his, and none is a whole piece', () => {
+      expect(new Set(MOTIFS.map((m) => m.id)).size).toBe(MOTIFS.length);
+      for (const { id, notes, seconds } of MOTIFS) {
+        expect(notes.length, id).toBeLessThanOrEqual(10);
+        expect(seconds, id).toBeLessThan(3.6);
+        for (const { hz } of notes) { expect(hz, id).toBeGreaterThan(VOICE.low * 0.9); expect(hz, id).toBeLessThan(VOICE.high * 1.02); }
+      }
+    });
+
+    it('ft_1_66.AC15 some of his songs begin with one, each of them in turn, and still end as the pipit ends', () => {
+      const all = SEEDS.concat(SEEDS.map((seed) => seed + 1)).map((seed) => quoted(seed, 5.2));
+      const share = all.filter(Boolean).length / all.length;
+      expect(share).toBeGreaterThan(0.3);
+      expect(share).toBeLessThan(0.6);
+      expect(new Set(all.filter(Boolean).map((m) => m!.id)).size).toBe(MOTIFS.length);
+      for (const seed of SEEDS) {
+        const song = kiurSong(seed, 5.2, MOTIFS), end = song.at(-1)!;
+        expect(end.at + end.lasts).toBeLessThan(5.2);
+        if (quoted(seed, 5.2)) expect(end.hz[2], `${seed}`).toBeLessThan(end.hz[1] * 0.7);
+        song.forEach((note, i) => { if (i > 0) expect(note.at).toBeGreaterThanOrEqual(song[i - 1]!.at + song[i - 1]!.lasts * 0.99); });
+      }
+    });
+
+    it('ft_1_66.AC15 a song too short for a motif goes without one', () => {
+      for (const seed of SEEDS) expect(quoted(seed, 2)).toBeUndefined();
+    });
   });
 });
