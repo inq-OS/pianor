@@ -44,6 +44,11 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - The segno and the coda stand over the bar line that starts their bar; *Fine*, *To Coda*, D.C. and D.S. end at the bar line that ends theirs. All stand over the top staff.
 - After a D.C. (from the start) or D.S. (from the segno) repeats are not played again, and of two endings the second is taken.
 
+### Bar repeat signs and rests of many bars (core_09.AC93, AC94)
+
+- A slash with two dots in the middle of a bar means: play the bar before once more, that hand alone. It is not used where the reader may come from somewhere else (the start of a repeat or an ending, a segno, a coda).
+- Bars in which every hand rests may be written as one thick rest with their number over it.
+
 ## 4. Accidentals
 
 - Spelling is stored as a step (`C` to `B`) plus an alteration: `-2` double flat, `-1` flat, `0` natural, `+1` sharp, `+2` double sharp (`pitch.ts`). The same pitch can be spelled two ways (C# or Db); the spelling is part of the data.

@@ -1,5 +1,6 @@
 import { clefsIn, withClefs } from './clefs.ts';
 import { directionsIn, type Direction } from './directions.ts';
+import { withoutBarSigns } from './barSigns.ts';
 import { playedRanges } from './roadMap.ts';
 import type { Chart, ChartGrace } from './schema.ts';
 
@@ -140,7 +141,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
   }
   const slurs = joinSlurParts(chart, slurParts, segments);
   const play: Chart = {
-    ...chart,
+    // the bar signs are for the page: the written chart keeps them
+    ...withoutBarSigns(chart),
     repeats: undefined,
     ...(chart.roadMap ? { roadMap: undefined } : {}),
     // the meta's pairs (core_18 rule 5) name written bars: a played-through chart has none, so they are never misread

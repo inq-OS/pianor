@@ -19,6 +19,7 @@ import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '
 import { isDynamic, isSudden } from '../chart/dynamics.ts';
 import { withClefs, type ClefChange } from '../chart/clefs.ts';
 import type { Direction, Hairpin } from '../chart/directions.ts';
+import { barRepeatProblem, restRunProblem } from '../chart/barSigns.ts';
 import { atBarStart, inRoadOrder, roadProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
@@ -358,6 +359,12 @@ class ScoreReader {
   readonly dynamics: { track: string; measure: number; at: number; value: string }[] = [];
   /** The words the game knows (core_09.AC88), as printed. */
   readonly words: { track: string; measure: number; at: number; text: string }[] = [];
+  /** The measures a staff prints as a bar repeat sign (core_09.AC93), and how many measures back the notes they repeat stand. */
+  readonly similes: { track: string; measure: number; back: number }[] = [];
+  /** The signs still open in the part being read, by staff. */
+  readonly openSimiles = new Map<string, number>();
+  /** The rests of many bars of the lead part (core_09.AC94). */
+  readonly restRuns: { startBar: number; endBar: number }[] = [];
   /** Slurs as the indexes of their first and last note. */
   readonly slurs: { start: number; end: number }[] = [];
   /** Slurs started and not yet stopped, by part and slur number (MusicXML pairs them so, across voices and staves). */
@@ -431,6 +438,7 @@ class ScoreReader {
 
   readPart(part: XmlElement, index: number, offset = 0): void {
     this.part = index;
+    this.openSimiles.clear();
     this.divisions = 1;
     // Audiveris writes <divisions>0</divisions> when a quarter is half a division (whole and half notes only: Czerny
     // Op. 599 Nos 1 to 4); the note types still say the lengths, so the unit is taken from them (ft_Y_04.AC47)
@@ -506,6 +514,7 @@ class ScoreReader {
       else if (el.name === 'note') this.readNote(el);
     }
     this.contentLength[m] = Math.max(this.contentLength[m]!, this.reach);
+    for (const [track, back] of this.openSimiles) this.similes.push({ track, measure: m, back });
     if (this.part === this.lead) {
       this.system ??= { first: m, margins: this.margins, widths: [] };
       const width = Number(measure.attrs.width);
@@ -514,6 +523,18 @@ class ScoreReader {
     }
     for (const left of this.pending.values()) if (left.length > 0) this.warn.add('grace notes before a rest or at the end of a measure left out');
     this.pending.clear();
+  }
+
+  /** `<measure-repeat>`, from the measure it starts in to the one before its stop, and `<multiple-rest>`. */
+  private readMeasureStyle(el: XmlElement): void {
+    const repeat = child(el, 'measure-repeat'), rests = num(child(el, 'multiple-rest'));
+    if (rests !== undefined && rests >= 2 && this.part === this.lead) this.restRuns.push({ startBar: this.measure, endBar: this.measure + rests - 1 });
+    if (!repeat) return;
+    const staves = el.attrs.number === undefined ? Array.from({ length: this.staves.get(this.part) ?? 1 }, (_, i) => String(i + 1)) : [el.attrs.number];
+    for (const staff of staves) {
+      if (repeat.attrs.type === 'start') this.openSimiles.set(`${this.part}:${staff}`, Math.max(1, num(repeat) ?? 1));
+      else this.openSimiles.delete(`${this.part}:${staff}`);
+    }
   }
 
   private readAttributes(el: XmlElement): void {
@@ -527,6 +548,7 @@ class ScoreReader {
     const staves = num(child(el, 'staves'));
     if (staves !== undefined) this.staves.set(this.part, Math.max(this.staves.get(this.part) ?? 1, staves));
     for (const clef of childrenOf(el, 'clef')) this.readClef(clef);
+    for (const style of childrenOf(el, 'measure-style')) this.readMeasureStyle(style);
     if (this.part !== this.lead) return; // keys and meters come from the lead part
     const keys = childrenOf(el, 'key');
     // a key for one staff (`number`) while the print gives both the same: a hand's notes took the wrong accidentals
@@ -1350,6 +1372,8 @@ function emptyRepeatSeams(r: ScoreReader): void {
   const toEnd = (m: number) => (dropped.includes(m) ? to(m) - 1 : to(m));
   for (const list of [r.notes, r.rests, r.meters, r.keys, r.tempos, r.dynamics, r.tuplets, r.words, r.clefChanges]) for (const x of list) x.measure = to(x.measure);
   for (const x of r.road) x.measure = (atBarStart(x.sign) ? to : toEnd)(x.measure);
+  for (const x of r.similes) x.measure = to(x.measure);
+  for (const x of r.restRuns) Object.assign(x, { startBar: to(x.startBar), endBar: toEnd(x.endBar) });
   for (const x of r.rehearsals) x.bar = to(x.bar);
   // a rehearsal mark moved onto a bar that has one gives way to it
   const kept = r.rehearsals.filter((x, i) => r.rehearsals.findIndex((y) => y.bar === x.bar) === i);
@@ -1463,7 +1487,7 @@ function latePart(r: ScoreReader, offsets: readonly number[]): void {
     const staff = r.clefs.get(`${p}:1`) === 'bass' ? 2 : 1;
     const into = `${pianoPart}:${staff}`;
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(x.track === into && x.whole && measures.has(x.measure))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words]) for (const x of list) if (partOf(x.track) === p) x.track = into;
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.similes]) for (const x of list) if (partOf(x.track) === p) x.track = into;
     moveClefs(r, `${p}:1`, into, [Math.min(...measures), Math.max(...measures)]);
     r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
     r.lateParts.add(from);
@@ -1502,7 +1526,7 @@ function joinSplitSystems(r: ScoreReader): void {
     };
     // the piano part's fillers go; the two parts' notes and rests take its staves
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(partOf(x.track) === pianoPart && inside(x.measure, sys))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words]) list.forEach(move);
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.similes]) list.forEach(move);
     for (const [p, staff] of staffOf) moveClefs(r, `${p}:1`, `${pianoPart}:${staff}`, sys);
     joined++;
   }
@@ -1554,6 +1578,35 @@ function changeMap<T extends object>(marks: { tick: number; value: T }[], first:
 /** A *Fine* inside its bar, with as much after it as the piece's pick-up holds: the next part's own pick-up, which the last time through is not played. */
 const beforePickup = (r: ScoreReader, { measure, at }: { measure: number; at: number }): boolean =>
   at > 0 && measure > 0 && r.contentLength[0]! < r.contentLength[measure]! && r.contentLength[measure]! - at === r.contentLength[0]!;
+
+/** Measures printed as a repeat sign and written with no notes get the notes, rests, slurs, graces and tuplets they repeat. */
+function fillSimiles(r: ScoreReader): void {
+  for (const { track, measure, back } of [...r.similes].sort((a, b) => a.measure - b.measure)) {
+    const from = measure - back, here = (x: { track: string; measure: number }) => x.track === track && x.measure === measure;
+    if (from < 0 || r.notes.some(here)) continue;
+    const copyOf = new Map<number, number>();
+    r.notes.forEach((n, i) => { if (n.track === track && n.measure === from) copyOf.set(i, r.notes.length + copyOf.size); });
+    if (copyOf.size === 0) continue;
+    const there = <T extends { track: string; measure: number }>(list: readonly T[]): T[] => list.filter((x) => x.track === track && x.measure === from).map((x) => ({ ...x, measure }));
+    r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !here(x)), ...there(r.rests));
+    // a beam group of its own, so the two bars are never read as one group
+    const group = 1 + r.notes.reduce((most, n) => Math.max(most, n.beam ?? 0), 0);
+    r.notes.push(...there(r.notes).map((n) => (n.beam === undefined ? n : { ...n, beam: n.beam + group })));
+    r.tuplets.push(...there(r.tuplets));
+    r.graces.push(...r.graces.filter((g) => copyOf.has(g.main)).map((g) => ({ ...g, main: copyOf.get(g.main)! })));
+    r.slurs.push(...r.slurs.filter((s) => copyOf.has(s.start) && copyOf.has(s.end)).map((s) => ({ start: copyOf.get(s.start)!, end: copyOf.get(s.end)! })));
+    r.contentLength[measure] = Math.max(r.contentLength[measure]!, r.contentLength[from]!);
+  }
+}
+
+/** The chart with the bar signs of the score (core_09.AC93, AC94); a bar that cannot be one is written out, with a warning. */
+function withBarSigns(r: ScoreReader, chart: Chart, ids: ReadonlyMap<string, string>): Chart {
+  const asked = r.similes.filter((s) => ids.has(s.track)).map((s) => ({ track: ids.get(s.track)!, bar: s.measure, back: s.back })).sort((a, b) => a.bar - b.bar);
+  const barRepeats = asked.filter((s) => s.back === 1 && barRepeatProblem(chart, s) === undefined).map(({ track, bar }) => ({ track, bar }));
+  if (barRepeats.length < asked.length) r.warn.add(`bars printed as a repeat sign written out (${asked.length - barRepeats.length})`);
+  const restRuns = r.restRuns.filter((s) => restRunProblem(chart, s) === undefined);
+  return { ...chart, ...(barRepeats.length > 0 ? { barRepeats } : {}), ...(restRuns.length > 0 ? { restRuns } : {}) };
+}
 
 /**
  * The signs of the road (core_09.AC91), each once, at the bar they start or end; left out with a warning when they do not
@@ -1795,6 +1848,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   r.trackOrder.sort((a, b) => Number(a.split(':')[0]) - Number(b.split(':')[0]));
   if (r.notes.length === 0) return { ok: false, reason: 'the score has no notes to play' };
 
+  fillSimiles(r);
   latePart(r, offsets);
   joinSplitSystems(r);
   chordMarks(r);
@@ -1905,7 +1959,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     const name = names.get(parts[Number(key.split(':')[0])]?.attrs.id ?? '');
     if (name) partNames[id] = name;
   }
-  return { ok: true, chart: parsed.data, warnings: r.warn.list(), marks, partNames };
+  return { ok: true, chart: withBarSigns(r, parsed.data, ids), warnings: r.warn.list(), marks, partNames };
 }
 
 /** The score inside a compressed `.mxl`: the one `META-INF/container.xml` names, else the first `.xml` outside META-INF. */

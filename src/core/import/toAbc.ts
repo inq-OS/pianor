@@ -21,6 +21,7 @@ import { tupletOf } from '../chart/tuplets';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
 import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations';
+import { drawnRestRuns, repeatedBars, type BarRepeat, type RestRun } from '../chart/barSigns';
 import { abcRoadSign, atBarStart, type RoadMark } from '../chart/roadMap';
 import { abcBarLine } from '../editor/repeats';
 import { abcKey } from '../editor/key';
@@ -127,6 +128,9 @@ interface Frame {
   repeats: { startBar: number; endBar: number }[];
   /** The signs of the road (core_09.AC91), written in the first hand. */
   roadMap: readonly RoadMark[];
+  /** The bars printed as a bar repeat sign and the rests of many bars (core_09.AC93, AC94). */
+  barRepeats: readonly BarRepeat[];
+  restRuns: readonly RestRun[];
   /** The key each bar changes to, as the `K:` line that starts it. */
   keyChanges: Map<number, string>;
   /** The meter each bar changes to, as the `M:` line that starts it (core_09.AC78). */
@@ -240,7 +244,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
     if (bar > 0) meterChanges.set(bar, meterName(m));
   }
   if (chart.repeats?.some((r) => r.endings)) warnings.push('first and second endings are written as bars of the repeat');
-  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], roadMap: chart.roadMap ?? [], keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
+  return { meter, fullOf, ...bars, tracks, repeats: chart.repeats ?? [], roadMap: chart.roadMap ?? [], barRepeats: repeatedBars(chart), restRuns: drawnRestRuns(chart), keyChanges, meterChanges, ...(options.gaps ? { gaps: [] } : {}), tuplets: chart.tuplets ?? [], rests: chart.rests };
 }
 
 /** The written position of a tick in its bar (rests put in front of a pick-up count). */
@@ -927,7 +931,14 @@ function withRoadSigns(roadMap: Frame['roadMap'], b: number, text: string): stri
   return [...signs(true), text, ...signs(false)].join(' ');
 }
 
-function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[], tempoLines: ReadonlyMap<number, string>, roadMap: Frame['roadMap']): string {
+/** The rests of many bars a hand writes as one `Z4`, by their first bar: whole rests alone, with no tempo or sign of the road among them. */
+function restRunsOf(frame: Frame, bars: readonly string[], tempoLines: ReadonlyMap<number, string>): Map<number, number> {
+  const alone = ({ startBar, endBar }: RestRun) => bars.slice(startBar, endBar + 1).every((text, i) => text === 'Z' && (i === 0 || !tempoLines.has(startBar + i)))
+    && !frame.roadMap.some((s) => s.bar >= startBar && s.bar <= endBar);
+  return new Map(frame.restRuns.filter(alone).map((r) => [r.startBar, r.endBar - r.startBar + 1]));
+}
+
+function voiceText(frame: Frame, hand: EditorHand, lines: HandLines, keyMap: readonly KeyEntry[], tempoLines: ReadonlyMap<number, string>, roadMap: Frame['roadMap']): string {
   const counter = (onsets: readonly Onset[]) => {
     const accidentals = accidentalsOf(onsets, keyMap);
     let next = 0;
@@ -943,8 +954,15 @@ function voiceText(frame: Frame, lines: HandLines, keyMap: readonly KeyEntry[], 
   });
   const n = bars.length;
   const parts: string[] = [];
+  const runs = restRunsOf(frame, bars, tempoLines);
+  // a bar left to fill in is no longer like the one before
+  const similes = new Set((frame.gaps ?? []).length > 0 ? [] : frame.barRepeats.filter((r) => r.track === frame.tracks.get(hand)!.id).map((r) => r.bar));
+  let within = 0;
   bars.forEach((notes, b) => {
-    const text = withRoadSigns(roadMap, b, notes);
+    if (b < within) return;
+    const run = runs.get(b);
+    if (run !== undefined) within = b + run;
+    const text = withRoadSigns(roadMap, b, run === undefined ? `${similes.has(b) ? '!simile! ' : ''}${notes}` : `Z${run}`);
     const line = abcBarLine(frame.repeats, b, n);
     const key = frame.keyChanges.get(b);
     const meter = frame.meterChanges.get(b);
@@ -990,6 +1008,6 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
     `Q:${tempoLines.get(0)!}`, ...(chart.swing ? ['R:swing'] : []), `K:${abcKey(key.fifths, key.mode)}`,
   ];
   for (const hand of hands) lines.push(`V:${hand} clef=${frame.tracks.get(hand)!.clef}`);
-  for (const hand of hands) lines.push(`V:${hand}`, voiceText(frame, written.get(hand)!, chart.keyMap, tempoLines, hand === hands[0] ? frame.roadMap : []));
+  for (const hand of hands) lines.push(`V:${hand}`, voiceText(frame, hand, written.get(hand)!, chart.keyMap, tempoLines, hand === hands[0] ? frame.roadMap : []));
   return { ok: true, abc: `${lines.join('\n')}\n`, hands, warnings, gaps };
 }

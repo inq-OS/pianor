@@ -19,6 +19,7 @@ import type { Chart, ChartGrace, ChartNote, ChartRest, ChartTrack, ChartTuplet }
 import { tupletOf, writtenDurOf } from '../chart/tuplets.ts';
 import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksPerBar, type Meter } from '../chart/time.ts';
 import { isJump } from '../chart/roadMap.ts';
+import { layoutBarRepeats, layoutRestRuns, lineCells, restRunOf } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
@@ -554,6 +555,8 @@ interface Plan {
 
 interface Request {
   barCount: number;
+  /** The bars as a line counts them: a rest of many bars takes the place of one (core_09.AC94). */
+  cells: number;
   barTicks: number;
   shortestTicks: number;
   /** Height of one system in staff spaces (all staves with their rooms). */
@@ -593,11 +596,11 @@ function planAt(staffSpace: number, r: Request, vp: { width: number; height: num
   let barsPerSystem: number;
   let systemCount: number;
   if (r.barsPerLine === undefined) {
-    systemCount = Math.ceil(r.barCount / Math.max(1, maxBars));
-    barsPerSystem = Math.ceil(r.barCount / systemCount);
+    systemCount = Math.ceil(r.cells / Math.max(1, maxBars));
+    barsPerSystem = Math.ceil(r.cells / systemCount);
   } else {
-    barsPerSystem = r.keepBarWidth ? r.barsPerLine : Math.min(r.barsPerLine, r.barCount);
-    systemCount = Math.ceil(r.barCount / barsPerSystem);
+    barsPerSystem = r.keepBarWidth ? r.barsPerLine : Math.min(r.barsPerLine, r.cells);
+    systemCount = Math.ceil(r.cells / barsPerSystem);
   }
   const perPage = Math.min(r.linesPerPage ?? systemCount, systemCount);
   const height = blockUnits(perPage, r.systemUnits, r.lineGap) * staffSpace;
@@ -718,6 +721,8 @@ interface Frame {
   keyRoomOf: Map<number, number>;
   /** The bars a *Fine*, a D.C. or a D.S. ends (core_09.AC91): a double bar line closes them. */
   roadEnds: ReadonlySet<number>;
+  /** The rest of many bars each bar is in (core_09.AC94). */
+  runOf: ReturnType<typeof restRunOf>;
 }
 
 /** The meter changes the staff draws (core_09.AC78): per bar where the meter changes, the new meter. */
@@ -894,6 +899,8 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const barTicks = Math.max(...chart.meterMap.map((m) => ticksPerBar(m, chart.ppq)));
   const fullOf = (index: number) => ticksPerBar(meterAt(chart.meterMap, chart.bars[index]?.startTick ?? 0), chart.ppq);
   const reserve = options.reserve;
+  // lines that hold the same bars, and bars as wide as their columns, write every bar out
+  const runOf = options.aligned || options.spacing ? new Map() as ReturnType<typeof restRunOf> : restRunOf(chart);
   const durations = staves.flatMap((s) => [
     ...s.notes.map((e) => e.note.dur),
     ...s.rests.filter((e) => e.rest.dur !== fullOf(e.rest.bar)).map((e) => e.rest.dur),
@@ -975,7 +982,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const maxS = options.maxStaffSpace ?? MAX_STAFF_SPACE;
   const minS = options.minStaffSpace ?? MIN_STAFF_SPACE;
   const request: Request = {
-    barCount, barTicks, shortestTicks: shortest, systemUnits,
+    barCount, cells: lineCells(barCount, runOf).length, barTicks, shortestTicks: shortest, systemUnits,
     // a line may start in any key of the piece, so every line keeps room for the widest
     preamble: Math.max(...keys.all.map(timeSignatureX)) + TIME_TO_BARS,
     accidentalRoom: Math.max(0, ...Array.from({ length: barCount }, (_, i) => roomWithKey(i))),
@@ -1003,7 +1010,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       }
     }
   }
-  return { plan, request, above, ...rows.feet, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf, roadEnds: new Set((chart.roadMap ?? []).filter((s) => s.sign === 'fine' || isJump(s.sign)).map((s) => s.bar)) };
+  return { plan, request, above, ...rows.feet, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf, runOf, roadEnds: new Set((chart.roadMap ?? []).filter((s) => s.sign === 'fine' || isJump(s.sign)).map((s) => s.bar)) };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
@@ -1028,7 +1035,7 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
     out.clefs.push(clef === 'treble'
       ? { system: s, staff: i, clef: 'treble', x: staffLeft + GLYPH.clefX * S, y: topLineY - GLYPH.trebleClef.above * S, w: GLYPH.trebleClef.width * S, h: GLYPH.trebleClef.height * S }
       : { system: s, staff: i, clef: 'bass', x: staffLeft + GLYPH.clefX * S, y: topLineY, w: GLYPH.bassClef.width * S, h: GLYPH.bassClef.height * S });
-    // The key signature follows the clef on every staff and system (docs/notation.md section 5), a Fine and a D.C. or D.S. (core_09.AC91).
+    // The key signature follows the clef on every staff and system (docs/notation.md section 5).
     keySignaturePositions(fifths, clef).forEach(({ alter, position }, k) => out.keySignature.push({
       system: s, staff: i, alter, x: staffLeft + (KEY_START + KEY_HALF + k * KEY_STEP) * S, y: bottomLineY - (position * S) / 2,
     }));
@@ -1048,6 +1055,22 @@ function rowPlaces(frame: Frame, firstBar: number, count: number, topLineY: numb
   };
 }
 
+/** Line `s`: its first bar, how many bars it holds, and as how many it counts them (`cellStarts`, a rest of many bars as one). */
+function lineAt({ spaced, barsPerSystem }: Plan, cellStarts: readonly number[], barCount: number, s: number): { firstBar: number; count: number; cells: number } {
+  const from = s * barsPerSystem, starts = spaced?.lineStarts;
+  const firstBar = starts ? starts[s]! : cellStarts[from]!;
+  const count = (starts ? starts[s + 1] : cellStarts[from + barsPerSystem]) ?? barCount;
+  return { firstBar, count: count - firstBar, cells: starts ? count - firstBar : Math.min(barsPerSystem, cellStarts.length - from) };
+}
+
+/** The kind of the bar line that ends bar `index`, or null inside a rest of many bars. */
+function barlineKind(frame: Frame, index: number): StaffLayout['barlines'][number]['kind'] | null {
+  if ((frame.runOf.get(index)?.endBar ?? index) > index) return null;
+  if (index === frame.request.barCount - 1) return 'final';
+  // a double bar line closes the bar before a key change (docs/notation.md section 5), a Fine and a D.C. or D.S. (core_09.AC91)
+  return frame.keys.changes.has(index + 1) || frame.roadEnds.has(index) ? 'double' : 'single';
+}
+
 /** Systems (lines) and pages: where each staff, bar and bar line goes. */
 function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayoutOptions['viewport']): Systems {
   const { plan, request, systemUnits, accidentalPlan } = frame;
@@ -1061,17 +1084,18 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
   const staffLeft = MARGIN_X * S;
   const staffRight = vp.width - MARGIN_X * S;
   // A bar's share of a line: 1 for a whole bar, less for a pick-up and the short last bar after it (d120, core_09.AC24).
-  const shareOf = (index: number) => Math.min(1, (frame.chartBars[index]!.endTick - frame.chartBars[index]!.startTick) / frame.barTicks);
+  // The bars of a rest of many bars share the room of one (core_09.AC94).
+  const shareOf = (index: number) => (1 / (frame.runOf.get(index)?.count ?? 1)) * Math.min(1, (frame.chartBars[index]!.endTick - frame.chartBars[index]!.startTick) / frame.barTicks);
   // A bar's width: the same for every whole bar, or (with `spacing`) its own. A short bar is as wide as its share of a whole
   // one, and the whole bars of its line take what it leaves, so the line keeps its length and every bar of it the same
   // pixels per tick: the playhead crosses a pick-up at the piece's speed, and a pick-up of one beat is a quarter bar wide.
   const widthOf = (index: number, unit: number) => (plan.spaced ? plan.spaced.barUnits[index]! * S : unit * shareOf(index));
   const last = staves.length - 1;
+  const lineStarts = lineCells(barCount, frame.runOf);
 
   const out: Systems = { systems: [], bars: [], staffLines: [], barlines: [], braces: [], clefs: [], keySignature: [], timeSignatures: [], staffLeft };
   for (let s = 0; s < plan.systemCount; s++) {
-    const firstBar = plan.spaced ? plan.spaced.lineStarts[s]! : s * plan.barsPerSystem;
-    const count = plan.spaced ? (plan.spaced.lineStarts[s + 1] ?? barCount) - firstBar : Math.min(plan.barsPerSystem, barCount - firstBar);
+    const { firstBar, count, cells } = lineAt(plan, lineStarts, barCount, s);
     // on a strip every line goes on downwards from the first page's places (ft_0_16 rule 10)
     const page = request.scroll ? 0 : Math.floor(s / plan.perPage);
     const top = offsetY + (request.scroll ? s : s % plan.perPage) * pitch;
@@ -1082,7 +1106,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
     const barWidth = (staffRight - contentLeft) / plan.barsPerSystem;
     let shares = 0;
     for (let k = 0; k < count; k++) shares += shareOf(firstBar + k);
-    const unit = (barWidth * count) / shares;
+    const unit = (barWidth * cells) / shares;
     let right = contentLeft;
     for (let k = 0; k < count; k++) right += widthOf(firstBar + k, unit);
 
@@ -1119,9 +1143,8 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
         for (const st of infos) out.timeSignatures.push(timeSignatureAt(s, st, meter, at, S));
       }
       x += width;
-      const isLast = index === barCount - 1;
-      // a double bar line closes the bar before a key change (docs/notation.md section 5)
-      out.barlines.push({ system: s, x, y1: topLineY, y2: bottomLineY, kind: isLast ? 'final' : frame.keys.changes.has(index + 1) || frame.roadEnds.has(index) ? 'double' : 'single' });
+      const kind = barlineKind(frame, index);
+      if (kind) out.barlines.push({ system: s, x, y1: topLineY, y2: bottomLineY, kind });
     }
   }
   if (request.scroll) {
@@ -1869,7 +1892,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const placer = makePlacer(chart, staves, frame, placed, options.noteNaming ?? 'B', options.chordNames, options.reserve, options.oneLine === true || options.fullNotesAtStart === true);
   const clefChanges = layoutClefChanges(placer, staves);
   const perStaff = staves.map((staffSpec, staffIndex) => {
-    const rests = layoutStaffRests(placer, staffSpec, staffIndex);
+    const rests = layoutStaffRests(placer, staffSpec, staffIndex).filter((r) => !frame.runOf.has(r.bar));
     const notesAndBeams = layoutStaffNotes(placer, staffSpec, staffIndex, rests);
     const { graces } = notesAndBeams;
     return {
@@ -1911,6 +1934,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     return staff >= 0 && isHairpin(d.kind) ? [{ index, staff, kind: d.kind, startTick: d.startTick, endTick: d.endTick }] : [];
   });
   const hairpins = layoutHairpins({ notes: noteGlyphs, beams, bars: placed.bars, systems: placed.systems, staffSpace: S }, spans, (n) => chart.notes[n.index]!.tick, DYNAMIC_DROP);
+  const barRepeats = layoutBarRepeats(chart, noteGlyphs, placed.bars, placed.systems), restRuns = layoutRestRuns(frame.runOf, placed.bars, placed.systems, S);
   const drop = (n: NoteGlyph) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S;
   const words = layoutWords(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, hairpins, staffSpace: S }, staves.map((s) => s.track.id), drop);
   const road = layoutRoad(chart, { systems: placed.systems, bars: placed.bars, staffSpace: S });
@@ -1929,6 +1953,8 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(hairpins.length > 0 ? { hairpins } : {}),
     ...(words.length > 0 ? { words } : {}),
     ...(road.length > 0 ? { road } : {}),
+    ...(barRepeats.length > 0 ? { barRepeats } : {}),
+    ...(restRuns.length > 0 ? { restRuns } : {}),
     ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: Math.max(systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S, SWING_MARK_HEIGHT * S) } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,

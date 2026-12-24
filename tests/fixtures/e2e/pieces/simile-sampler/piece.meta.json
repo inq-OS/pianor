@@ -1,0 +1,41 @@
+{
+  "id": "simile-sampler",
+  "title": "Simile Sampler",
+  "titles": {
+    "et": "Kordusproov"
+  },
+  "level": 7,
+  "status": "draft",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Quick",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Calm",
+      "bars": [
+        5,
+        9
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "c-position",
+    "steps"
+  ],
+  "source": "original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "manual"
+  }
+}

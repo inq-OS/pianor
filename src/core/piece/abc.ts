@@ -103,6 +103,10 @@ export interface AbcVoice {
   directions: Omit<Direction, 'track'>[];
   /** The signs of the road, `!D.C.alfine!`, `!fine!` (core_09.AC91). */
   roadMap: RoadMark[];
+  /** The bars marked `!simile!`, printed as a bar repeat sign (core_09.AC93). */
+  barRepeats: { bar: number; line: number }[];
+  /** The rests of two bars or more, `Z4` (core_09.AC94). */
+  restRuns: BarSpan[];
   /** The clefs written inside the music, `[K:clef=bass]` or a K: line, from where they stand on (core_09.AC90). */
   clefChanges: { tick: number; clef: Clef }[];
   /** Where the V: line was written. */
@@ -557,14 +561,23 @@ class MusicLine {
     if (mark) this.addMark(mark, this.i + 1);
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
     else if (span) this.readSpan(span, this.i + 1);
+    else if (name === 'simile') this.readSimile(this.i + 1);
     else if (road) this.readRoadSign(road, this.i + 1, close + 1);
     else if ((isDynamic(name) || isSudden(name)) && this.dynamic && (isSudden(name) || isSudden(this.dynamic.value))) this.error(this.i + 1, `a note takes one loudness mark, not ${this.dynamic.value} and ${name}`);
     else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
     this.i = close + 1;
     return true;
+  }
+
+  /** `!simile!` right after a bar line (core_09.AC93): the bar, written out, is printed as a bar repeat sign. */
+  private readSimile(column: number): void {
+    const v = this.voice;
+    if (v.tick !== v.barStart || v.layer === 2) this.error(column, '!simile! stands right after the bar line that starts its bar');
+    else if (v.bars === 0) this.error(column, '!simile!: a bar repeat sign needs a bar before it');
+    else v.barRepeats.push({ bar: v.bars, line: this.line });
   }
 
   /** A sign of the road (core_09.AC91): the segno and the coda right after a bar line, the others right before the one that ends their bar. */
@@ -743,6 +756,7 @@ class MusicLine {
       this.error(voice.openTuplet.column, 'a tuplet cannot hold a whole-bar rest (Z)');
       voice.openTuplet = null;
     }
+    if (bars > 1) voice.restRuns.push({ startBar: voice.bars, endBar: voice.bars + bars - 1 });
     for (let b = 0; b < bars; b++) {
       const whole = this.host.barTicks(voice);
       voice.items.push({ kind: 'rest', tick: voice.tick, dur: whole, line, column, ...(voice.layer === 2 ? { voice: 2 as const } : {}) });
@@ -955,7 +969,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], clefChanges: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1374,7 +1388,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const meterChanges = checkMeterChanges([...voices.values()], error);
   const tempoChanges = checkTempoChanges([...voices.values()], error);
 
-  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
+  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, roadMap, barRepeats, restRuns, clefChanges, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;

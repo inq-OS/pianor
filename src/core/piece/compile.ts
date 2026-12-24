@@ -1,5 +1,5 @@
 import { tempoMapWith } from '../chart/words.ts';
-import { PPQ, barIndexAtTick, chartSchema, crossingParts, inRoadOrder, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
+import { PPQ, barIndexAtTick, barRepeatProblem, chartSchema, crossingParts, inRoadOrder, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
 import { writtenBars } from '../backing/chordNames.ts';
 import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
@@ -41,6 +41,29 @@ const chartFault = ({ path, message }: { path: readonly PropertyKey[]; message: 
 function roadOf(voices: readonly AbcVoice[]): Pick<Chart, 'roadMap'> {
   const signs = inRoadOrder(voices.flatMap((v) => v.roadMap)).filter((s, i, all) => all.findIndex((o) => o.sign === s.sign && o.bar === s.bar) === i);
   return signs.length > 0 ? { roadMap: signs } : {};
+}
+
+/** The bar signs (core_09.AC93, AC94): each bar marked `!simile!`, and the rests of many bars every hand writes alike. */
+function barSignsOf(voices: readonly { voice: AbcVoice; track: { id: string } }[]): Pick<Chart, 'barRepeats' | 'restRuns'> {
+  const barRepeats = voices.flatMap(({ voice, track }) => voice.barRepeats.map(({ bar }) => ({ track: track.id, bar }))).sort((a, b) => a.bar - b.bar);
+  const restRuns = (voices[0]?.voice.restRuns ?? []).filter((r) => voices.every(({ voice }) => voice.restRuns.some((o) => o.startBar === r.startBar && o.endBar === r.endBar)));
+  return { ...(barRepeats.length > 0 ? { barRepeats } : {}), ...(restRuns.length > 0 ? { restRuns } : {}) };
+}
+
+/** The compiled chart once it holds to the chart's rules and its bars marked `!simile!` can be one, or null with each fault told. */
+function checkedChart(chart: unknown, voices: Parameters<typeof similesLost>[1], fault: (message: string, line?: number) => void): Chart | null {
+  const checked = chartSchema.safeParse(chart);
+  const faults = checked.success ? similesLost(checked.data, voices) : checked.error.issues.map((issue) => ({ message: chartFault(issue), line: undefined }));
+  for (const { message, line } of faults) fault(message, line);
+  return checked.success && faults.length === 0 ? checked.data : null;
+}
+
+/** The bars marked `!simile!` that cannot be a bar repeat sign, each with its line in the file. */
+function similesLost(chart: Chart, voices: readonly { voice: AbcVoice; track: { id: string } }[]): { message: string; line: number }[] {
+  return voices.flatMap(({ voice, track }) => voice.barRepeats.flatMap(({ bar, line }) => {
+    const message = barRepeatProblem(chart, { track: track.id, bar });
+    return message === undefined ? [] : [{ message: `!simile!: ${message}`, line }];
+  }));
 }
 
 /**
@@ -188,6 +211,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...chordsField(meta.chords),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...road,
+    ...barSignsOf(voices),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...marks,
     ...(tuplets.length > 0 ? { tuplets } : {}),
@@ -195,12 +219,8 @@ export function compilePiece(input: CompileInput): CompileResult {
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
 
-  const checked = chartSchema.safeParse(chart);
-  if (!checked.success) {
-    for (const issue of checked.error.issues) error(abcFile, chartFault(issue));
-    return failedMeta;
-  }
-  return { chart: checked.data, meta, diagnostics, sources: { notes: noted.map((e) => e.where), rests: restful.map((e) => e.where) } };
+  const checked = checkedChart(chart, voices, (message, line) => error(abcFile, message, line));
+  return checked === null ? failedMeta : { chart: checked, meta, diagnostics, sources: { notes: noted.map((e) => e.where), rests: restful.map((e) => e.where) } };
 }
 
 /**

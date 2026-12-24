@@ -151,6 +151,13 @@ export const chartSchema = z
     })).optional(),
     /** The signs that send the player around the piece (core_09.AC91, `roadMap.ts`): D.C. and D.S., *Fine* and *To Coda* at the end of `bar`, the segno and the coda at its start. Absent means none; no schema version change. */
     roadMap: z.array(z.object({ sign: z.enum(ROAD_SIGNS), bar: z.int().nonnegative() })).optional(),
+    /**
+     * Bars of a hand printed as a bar repeat sign (core_09.AC93, `barSigns.ts`): `bar` holds the same notes as the one before,
+     * and they stay in `notes`, to be played and judged. A bar that is not like the one before is drawn written out. Absent means none; no schema version change.
+     */
+    barRepeats: z.array(z.object({ track: z.string(), bar: z.int().positive() })).optional(),
+    /** Bars in which every hand rests, printed as one rest with their number over it (core_09.AC94); their rests stay in `rests`. Absent means none; no schema version change. */
+    restRuns: z.array(barSpanSchema).optional(),
     /** In a section, the dynamic marks written before it that are still in force, one a staff, the last written at the end (core_09.AC85): heard, not drawn. Absent means none; no schema version change. */
     dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
@@ -225,6 +232,12 @@ export const chartSchema = z
     });
     const lost = roadProblem(chart.roadMap ?? [], chart.repeats, chart.bars.length);
     if (lost !== undefined) issue(lost, ['roadMap']);
+    (chart.barRepeats ?? []).forEach((r, i) => {
+      if (!trackIds.has(r.track) || r.bar >= chart.bars.length) issue('a bar repeat sign stands outside the piece', ['barRepeats', i]);
+    });
+    (chart.restRuns ?? []).forEach((r, i) => {
+      if (r.endBar <= r.startBar || r.endBar >= chart.bars.length) issue('a rest of many bars stands outside the piece', ['restRuns', i]);
+    });
     const slurs = chart.slurs ?? [];
     slurs.forEach((s, i) => {
       const noteAt = (t: number) => chart.notes.some((n) => n.track === s.track && n.voice === s.voice && n.tick === t);

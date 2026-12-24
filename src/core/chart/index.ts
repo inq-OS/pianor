@@ -8,6 +8,7 @@ export * from './section.ts';
 export * from './parts.ts';
 export * from './ties.ts';
 export * from './repeats.ts';
+export * from './barSigns.ts';
 export * from './roadMap.ts';
 export * from './tuplets.ts';
 export * from './ornaments.ts';

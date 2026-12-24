@@ -83,6 +83,19 @@ test.describe('signs on the staff (core_09)', () => {
     expectNoErrors(errors);
   });
 
+  test('(core_09.AC93, core_09.AC94) bar repeat signs and a rest of four bars are drawn, and their bars are played', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Simile Sampler');
+    const shown = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.barSignsShown as { repeats: number[]; rests: number[] });
+    expect(shown).toEqual({ repeats: [1, 1, 2], rests: [4] });
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    expect(at).toHaveLength(26);
+    for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
   test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Clef Sampler');

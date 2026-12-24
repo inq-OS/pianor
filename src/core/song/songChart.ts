@@ -1,3 +1,4 @@
+import { barSignsIn, joinBarSigns } from '../chart/barSigns.ts';
 import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
 import { directionsIn } from '../chart/directions.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
@@ -124,6 +125,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     phrases: [] as ChartPhrase[], repeats: [] as NonNullable<Chart['repeats']>, slurs: [] as NonNullable<Chart['slurs']>,
     graces: [] as NonNullable<Chart['graces']>, ornaments: [] as NonNullable<Chart['ornaments']>, tuplets: [] as NonNullable<Chart['tuplets']>,
     directions: [] as NonNullable<Chart['directions']>, clefs: [] as ClefChange[],
+    barSigns: [] as ReturnType<typeof barSignsIn>[],
   };
   // the parts' written chords (ft_1_81 rule 7), a bar for every whole bar; null once a part has none to give
   let chords: string[] | null = [];
@@ -165,6 +167,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     }
     // a D.C. goes back to the start of its own part: only a song of one part keeps it (core_09.AC92)
     road = b0 === 0 ? chart.roadMap : undefined;
+    out.barSigns.push(barSignsIn(chart, 0, chart.bars.length - 1, b0));
     for (const s of chart.slurs ?? []) out.slurs.push({ ...s, startTick: s.startTick + t0, endTick: s.endTick + t0 });
     for (const g of chart.graces ?? []) out.graces.push({ ...g, tick: g.tick + t0 });
     for (const o of chart.ornaments ?? []) out.ornaments.push({ ...o, tick: o.tick + t0 });
@@ -240,7 +243,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   if (!played) return null;
   parts.sort((a, b) => a.startBar - b.startBar || b.endBar - a.endBar);
 
-  const { repeats, slurs, graces, ornaments, tuplets, directions, clefs, ...rest } = out;
+  const { repeats, slurs, graces, ornaments, tuplets, directions, clefs, barSigns, ...rest } = out;
   const { tracks, clefChanges } = withClefs(rest.tracks, clefs);
   const chart: Chart = {
     schemaVersion: CHART_SCHEMA_VERSION,
@@ -255,6 +258,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     ...(clefChanges ? { clefChanges } : {}),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...(road ? { roadMap: road } : {}),
+    ...joinBarSigns(barSigns),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(graces.length > 0 ? { graces } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),

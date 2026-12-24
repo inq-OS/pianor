@@ -128,7 +128,7 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
     stavesAt.set(key, (stavesAt.get(key) ?? new Set()).add(n.staff));
   }
   const stavesOf = (bar: number, tick: number) => [...(stavesAt.get(`${bar}:${tick}`) ?? [])].sort();
-  const dots: LaneDot[] = [];
+  const dots: LaneDot[] = [], runs = layout.restRuns ?? [];
   for (const bar of layout.bars) {
     const span = chart.bars[bar.index];
     if (!span) continue;
@@ -144,6 +144,8 @@ export function laneDots(layout: StaffLayout, chart: Chart, place: LanePlace, of
       if (tick < span.startTick) continue;
       const beat = (tick - origin) % pulse === 0;
       const kind: LaneDotKind = !beat ? 'ghost' : tick === span.startTick && !pickUp ? 'downbeat' : 'beat';
+      // a rest of many bars has no room for more than its beats
+      if (!beat && runs.some((r) => bar.index >= r.firstBar && bar.index < r.firstBar + r.count)) continue;
       const x = reach(tick);
       const column = columns.get(`${bar.index}:${tick}`);
       if (column !== undefined && Math.abs(column - x) < MERGE * S) {

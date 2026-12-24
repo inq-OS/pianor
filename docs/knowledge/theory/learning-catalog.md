@@ -213,7 +213,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | M2 | First and second endings | drawn | |
 | M3 | D.C. al Fine | drawn | |
 | M4 | D.S. al Coda and the coda | drawn | |
-| M5 | Bar repeat and multi-bar rests | needs drawing | |
+| M5 | Bar repeat and multi-bar rests | drawn | |
 | M6 | Simile | drawn | |
 
 ## N. Melody and form

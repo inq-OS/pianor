@@ -498,6 +498,29 @@ export interface TimeSignatureLayout {
   digitHeight: number;
 }
 
+export interface BarRepeatGlyph {
+  system: number;
+  staff: number;
+  bar: number;
+  x: number;
+  y: number;
+  notes: number[];
+}
+
+export interface RestRunGlyph {
+  system: number;
+  staff: number;
+  /** Its first bar, and how many it holds. */
+  firstBar: number;
+  count: number;
+  x1: number;
+  x2: number;
+  /** The middle line of the staff. */
+  y: number;
+  /** The number of bars, over the top staff only: its middle and its height. */
+  number?: { x: number; y: number; height: number };
+}
+
 export interface StaffLayout {
   staffSpace: number;
   /** Tie curves, in chart order of the note they leave (none for a piece without ties). */
@@ -557,6 +580,10 @@ export interface StaffLayout {
   words?: WordGlyph[];
   /** The signs that send the player around (core_09.AC91), in the order they stand; absent when there are none. */
   road?: RoadGlyph[];
+  /** The bar repeat signs (core_09.AC93), each in the middle of its bar and staff, with the notes it stands for (chart indexes, still in `notes`); absent when there are none. */
+  barRepeats?: BarRepeatGlyph[];
+  /** The rests of many bars (core_09.AC94), one on each staff; the bars stay in `bars`, their rests are left out of `rests`. Absent when there are none. */
+  restRuns?: RestRunGlyph[];
   /** The hairpins (core_09.AC86); absent when the piece has none. */
   hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */

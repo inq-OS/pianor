@@ -159,7 +159,7 @@
       { "id": "M2", "status": "drawn" },
       { "id": "M3", "status": "drawn" },
       { "id": "M4", "status": "drawn" },
-      { "id": "M5", "status": "needs drawing" },
+      { "id": "M5", "status": "drawn" },
       { "id": "M6", "status": "drawn" }
     ] },
     { "id": "N", "topics": [

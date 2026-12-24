@@ -90,7 +90,9 @@ export function layoutOnOnePage(chart: Chart, options: StaffLayoutOptions, setti
  */
 export function layoutSection(section: Chart, whole: StaffLayout, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
   const lines = settings.lines === 'all' ? {} : { linesPerPage: settings.lines };
-  return layoutStaff(section, { ...options, ...lines, barsPerLine: whole.systems[0]!.barCount, staffSpace: whole.staffSpace, keepBarWidth: true });
+  // a rest of many bars takes the place of one (core_09.AC94)
+  const inRests = (whole.restRuns ?? []).filter((r) => r.system === 0 && r.staff === 0).reduce((sum, r) => sum + r.count - 1, 0);
+  return layoutStaff(section, { ...options, ...lines, barsPerLine: whole.systems[0]!.barCount - inRests, staffSpace: whole.staffSpace, keepBarWidth: true });
 }
 
 /** A staff that is all on its paper: music too long for it is laid out in pages of two lines, or one, that turn with the cursor. */
