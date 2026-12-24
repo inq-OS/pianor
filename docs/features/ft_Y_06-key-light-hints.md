@@ -78,6 +78,7 @@ Three questions are asked in this order, and a "no" ends it: does the chosen dev
 
 ## TODO
 
+- TODO(R2): on the teacher's key-light page the characters' boxes share one line, so with four or more their names are cut short ("Accord…", "Fish…"): give them a second line or their faces.
 - TODO(painter, R2): the key-light switch's picture on the settings bar (`TOOL_ICONS.keyLight`, `keyLightOn`: two piano keys and a lightbulb, dark while off and gold while on, the maintainer's choice of motif) is a plain first version: give it the painter's finish.
 
 - AX-3 provisional: "level limit" means the player's level, not the character's tug level; the sanctuary counts wrong presses, not misses of a bar's timing; both are the teacher's to adjust, and the maintainer says if either reads wrong.
