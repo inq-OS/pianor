@@ -31,7 +31,7 @@ export interface FigureOptions {
   readonly body?: Body;
   /** Seen from the front (coming nearer) or from behind (going into the distance); without it, from the side, facing right. */
   readonly facing?: Facing;
-  /** Seated, seen from the side: on a log, or on a ledge with the legs over it (the anchor is then the ledge). */
+  /** Seated, seen from the side: on a log (the anchor is the ground) or on a ledge (the anchor is the ledge). */
   readonly seat?: Seat;
   /** On a ledge with a fishing rod: how far below the ledge the water lies, in fine pixels; the line reaches it. */
   readonly water?: number;
@@ -63,7 +63,7 @@ export function figureFrames(person: Look | Readonly<Record<string, string>>, st
   else if (options.facing === undefined && options.seat !== undefined) poses = seated(poses, options.seat, look, body, options.water);
   if (options.pose !== undefined) poses = [poses[options.pose % poses.length]!];
   return poses.map((pose) => {
-    const coarse = options.facing === undefined ? castFigure(body, look, pose, grid) : castFacing(body, look, options.facing, pose, grid);
+    const coarse = options.facing !== undefined ? castFacing(body, look, options.facing, pose, grid) : castFigure(body, look, pose, grid);
     const frame = doubled(coarse, grid);
     return options.hour && options.hour !== 'day' && !look.ghost ? atHour(frame, options.hour) : frame;
   });

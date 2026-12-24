@@ -12,6 +12,10 @@ export type RhythmLength = RhythmCell['lengths'][number];
 /** A bar of rhythm: its name (the cell's), its lengths, the level it needs, and how likely it is drawn beside the others. */
 export interface RhythmBar {
   readonly id: string;
+  /** The beats of one measure, each a quarter; four when left out, as every bar the trainer draws. */
+  readonly beats?: number;
+  /** Of several measures asked as one, how many still have their click; every one when left out. */
+  readonly clicked?: number;
   readonly lengths: readonly RhythmLength[];
   readonly level: number;
   readonly weight: number;

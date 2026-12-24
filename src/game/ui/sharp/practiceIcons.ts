@@ -51,6 +51,11 @@ const repeatLoop = (): Parts => [
   polygon([pt(8, 3.7), pt(13, 3.7), pt(10.5, 6.8)], W),
 ];
 
+/** Rising bars, `level` of the five at their height and the rest a stub. */
+const volume = (level: number): Parts => [0, 1, 2, 3, 4].map((i) => { const h = i < level ? 2 + 2 * i : 1; return rect(2.55 * i, 10 - h, 1.8, h, W, 0.3); });
+/** The same bars with a minus or a plus in the corner they leave free. */
+const step = (level: number, plus: boolean): Parts => [...volume(level), rect(0, 2, 5, 1.2, W, 0.3), ...(plus ? [rect(1.9, 0.1, 1.2, 5, W, 0.3)] : [])];
+
 /** The hourglass of Wait and of the deadline, its glass between two plates. */
 const hourglass = (width: number, height: number, sand: number): Parts => {
   const mid = height / 2, right = width - 0.9;
@@ -218,6 +223,21 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the same guitar, sounding: the song's band
   'tool.band': () => icon(14, 10, [...GUITAR, arc(8.4, 5.5, 2, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W), arc(8.4, 5.5, 4.4, -0.3 * Math.PI, 0.3 * Math.PI, THIN, W)]),
   'tool.pianoKeys': () => icon(11, 9, [loop([pt(0.5, 0.5), pt(10.5, 0.5), pt(10.5, 8.5), pt(0.5, 8.5)], 1, W), column(3.4, 4.5, 7.5, 0.8), column(6.6, 4.5, 7.5, 0.8), rect(2.8, 0.5, 2.1, 4.6, W, 0.3), rect(6.1, 0.5, 2.1, 4.6, W, 0.3)]),
+  'tool.volume1': () => icon(12, 10, volume(1)),
+  'tool.volume2': () => icon(12, 10, volume(2)),
+  'tool.volume3': () => icon(12, 10, volume(3)),
+  'tool.volume4': () => icon(12, 10, volume(4)),
+  'tool.volume5': () => icon(12, 10, volume(5)),
+  'tool.softer1': () => icon(12, 10, step(1, false)),
+  'tool.softer2': () => icon(12, 10, step(2, false)),
+  'tool.softer3': () => icon(12, 10, step(3, false)),
+  'tool.softer4': () => icon(12, 10, step(4, false)),
+  'tool.softer5': () => icon(12, 10, step(5, false)),
+  'tool.louder1': () => icon(12, 10, step(1, true)),
+  'tool.louder2': () => icon(12, 10, step(2, true)),
+  'tool.louder3': () => icon(12, 10, step(3, true)),
+  'tool.louder4': () => icon(12, 10, step(4, true)),
+  'tool.louder5': () => icon(12, 10, step(5, true)),
   'tool.chordLine': () => icon(11, 10, [letter('C7', 5.5, 0, 6), ...lines(11, [7, 9])]),
   'tool.halves': () => icon(13, 8, [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 7.5), pt(0.5, 7.5)], 1, W), column(6.5, 1, 7, 1)]),
   // two beamed eighths over their lengths: long, short
@@ -229,6 +249,12 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
   'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
   'tool.trade': () => icon(12, 10, [line([pt(0.4, 2.3), pt(9, 2.3)], 1.4, G, 'butt'), polygon([pt(8, 0), pt(12, 2.3), pt(8, 4.6)], G), line([pt(3, 7.7), pt(11.6, 7.7)], 1.4, W, 'butt'), polygon([pt(4, 5.4), pt(0, 7.7), pt(4, 10)], W)]),
+  // a saxophone: mouthpiece and neck, the body growing wider, the bell turned up, two keys
+  'tool.saxophone': () => icon(10, 10, [
+    line(smoothPath([pt(0.7, 1.8), pt(1.8, 0.8), pt(3.4, 0.9), pt(4, 2.2)], 4), 1.1, W),
+    polygon([pt(3.4, 2), pt(4.6, 2), pt(5.6, 6.2), pt(6.4, 7.2), pt(7.2, 6.4), pt(7.2, 4.4), pt(6.6, 3.4), pt(9.8, 3.4), pt(9.2, 4.4), pt(9.2, 7), pt(7.8, 9.4), pt(5.4, 9.6), pt(3.8, 8)], W),
+    ellipse(2.4, 4.4, 0.7, 0.7, { fill: G }), ellipse(2.6, 6.6, 0.7, 0.7, { fill: G }),
+  ]),
   'tool.slower': () => icon(10, 2, [rect(0, 0, 10, 2, W, 0.4)]),
   'tool.faster': () => icon(10, 10, [rect(4, 0, 2, 10, W, 0.4), rect(0, 4, 10, 2, W, 0.4)]),
   'tool.pageDown': () => icon(9, 8, pageDown()),

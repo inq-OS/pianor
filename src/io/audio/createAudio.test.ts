@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FakeContext, FakeNode } from '../../../tests/helpers/fakeAudio';
+import { FakeContext, FakeNode, fakeFetch } from '../../../tests/helpers/fakeAudio';
 import { createAudio } from './createAudio';
 
 /** The fake context plus what `createAudio` needs on top: a compressor, resume(), latencies and a sample rate. */
@@ -73,5 +73,20 @@ describe('createAudio', () => {
     expect(count()).toBe(0);
     tap();
     expect(context.resumes).toBe(3); // nothing listens any more
+  });
+
+  it('ft_1_81.AC21 the musicians of the student\'s own band are heard only through the band\'s loudness', async () => {
+    vi.stubGlobal('AudioContext', UnlockableContext);
+    vi.stubGlobal('fetch', fakeFetch());
+    const audio = createAudio({ baseUrl: '/samples/' });
+    const context = UnlockableContext.last!;
+    await audio.musicians.load('nylon');
+    audio.musicians.play('nylon', [{ midi: 60, at: 0, length: 1, level: 0.5, slur: false, slide: 0 }], 0);
+    expect(context.sources.length).toBeGreaterThan(0);
+    /** Whether what `node` plays reaches the speakers, on a way that does not pass `closed`. */
+    const heard = (node: FakeNode, closed: unknown): boolean => node === context.destination
+      || node.connections.some((next) => next !== closed && next instanceof FakeNode && heard(next, closed));
+    expect(context.sources.some((source) => heard(source, null))).toBe(true);
+    expect(context.sources.some((source) => heard(source, audio.band.all))).toBe(false);
   });
 });

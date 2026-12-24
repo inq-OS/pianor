@@ -8,7 +8,7 @@ import { paintFairy, PAN } from './hutFairy.ts';
 import { litPlaces, type HutFire, type LitPlace } from './hutFire.ts';
 import { hutLayers, hutRecorder, type HutLayers } from './hutLayers.ts';
 import { BOAT, cloudsOf, HORIZON, legShades, of, paintBoat, paintMooring, paintSea, paintShallows, paintSkerries, paintSky, paintVillage, seaOf, SHARED, skerryStands, type Lens } from './hutScene.ts';
-import { buildHut, DEG, EAVES, FLOOR, lut, MADE, polar, torn } from './hutTimber.ts';
+import { buildHut, DEG, EAVES, FLOOR, inOutcrop, lut, MADE, polar, torn } from './hutTimber.ts';
 import { brushOn } from './kit/kit.ts';
 import { lampLit } from './kit/lights.ts';
 import type { SeaGround, SeaStand } from './kit/water.ts';
@@ -106,6 +106,7 @@ const HOLLOW: Hollow = { stalk: STALK, hangs: (r) => 2.58 + 0.05 * (r > 1 ? r - 
 
 /** Whether a place is inside the boulder; a picture that looks up under it tells the `hollow` its own way. */
 export function inRock(x: number, height: number, z: number, hollow = HOLLOW): boolean {
+  if (inOutcrop(x, height, z)) return true;
   const y = rockY(height);
   if (y > 3.6 || y < -0.6) return false;
   const r = Math.hypot(x, z);
@@ -228,6 +229,9 @@ const RUST_RUN = F.rust;
 const MOSS = [...F.bush.slice(1, 5), ...F.far];
 const WOODS = [R.ink, ...F.wood], STRAW = F.thatch;
 
+/** The row down to which somebody in the hut is seen through its timber: past the boots of the one on the outcrop. */
+const SEEN_THROUGH = 212;
+
 /** The hut from the sea, in the parts the game moves, and what its fire lights (`hutFire.ts`). */
 export interface HutPicture extends HutLayers { fire: HutFire }
 
@@ -287,7 +291,7 @@ export function paintHut(phase: SkyPhase = 'day'): HutPicture {
   grained.forEach((c, i) => { if (c !== out[i]) covered[i] = 1; });
   const sky = new Uint8Array(w * h);
   paintSky((x, y, c) => { sky[y * w + x] = c; }, w, HORIZON, phase);
-  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase), fire: { places: litPlaces(lit), water: glints } };
+  return { ...hutLayers({ w, h }, out, sky, cloudsOf(), live, covered, phase, SEEN_THROUGH), fire: { places: litPlaces(lit), water: glints } };
 }
 
 /** Finds what stands near the fire: the rock, the path under it and the straw's hanging ends, each place as the fire sees it. */

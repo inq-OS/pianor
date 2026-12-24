@@ -3,7 +3,17 @@
   "id": "docks-hut",
   "picture": "docks-hut",
   "hotspots": [],
-  "places": [],
+  "places": [
+    {
+      "id": "in-the-hut",
+      "x": 370,
+      "y": 193,
+      "facing": "left",
+      "scale": 0.6,
+      "seat": "ledge",
+      "beyond": true
+    }
+  ],
   "exits": [
     {
       "id": "to-inside",
