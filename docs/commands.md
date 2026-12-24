@@ -16,6 +16,7 @@ Every `npm run` script, what it does and when to use it. `npm run docs:check` fa
 - `npm run test:e2e`: Playwright end-to-end and screenshot tests (a bundle of the game built in mode development before the run, served on port 5180; `PW_DEV_SERVER=1` uses the dev server instead; on a new machine `npx playwright install chromium`; cloud sessions use the pre-installed Chromium or `PW_CHROMIUM_PATH`, and screenshot tests without a baseline skip). `-- --project=<area>` runs one area
 - Play logs: while `npm run dev` or `start:local` runs, every saved MIDI timing session is written as `logs/playlogs/<day>/<n>-<piece>-<profile>-<mode>-<time>.csv` in the repo folder (ft_Y_27 rule 9); open the newest after a bad play.
 - `npm run test:e2e:affected`: the areas the branch touches (against `origin/main`, uncommitted files included) plus `@smoke`; use it while working and before a commit that touches the game. Areas and the run log in `test-logs/`: `docs/testing.md` section 10
+- `npm run test:e2e:changed`: the browser tests the branch wrote or changed, three times each without a second try; before the pull request opens
 - `npm run test:e2e:smoke`: the seven `@smoke` tests (about two minutes)
 - `npm run typecheck` (the native TypeScript 7 compiler, about 4 seconds; ESLint and knip keep using TypeScript 6's library), `npm run lint`
 - `npm run analyze`: type-aware lint (`npm run analyze:types`), unused files and exports (`npm run analyze:unused`, knip), duplicated code (`npm run analyze:dupes`, jscpd); in CI. Reading findings: `docs/architecture/static-analysis.md`

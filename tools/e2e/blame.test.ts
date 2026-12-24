@@ -71,15 +71,16 @@ describe('the state of main after a full run', () => {
 describe('the issue of a red main', () => {
   const state = (tests: RedTest[]): MainState => ({ schemaVersion: 1, checked: 'abcdef123456', checkedAt: NOW.toISOString(), red: tests });
 
-  it('names each red test with the merge that turned it, and no other merge when there is no suspect', () => {
+  it('names each red test with the merge that turned it, and no other', () => {
     const body = issueBody(state([red('a', { since: merges(1)[0]! })]), 'https://run');
     expect(body).toContain('1 browser test is red');
     expect(body).toContain('since Work (#0) (sha00000)');
-    expect(body).not.toContain('A merge not found');
+    expect(body).not.toContain('one of:');
   });
 
-  it('lists the suspects when a test\'s own merge was not found', () => {
-    const body = issueBody(state([red('a', { kind: 'sometimes', among: merges(3) }), red('b', { among: merges(3) })]), 'https://run');
-    expect(body.match(/- Work \(#2\)/g)).toHaveLength(1);
+  it('lists under each test the merges it may be when its own was not found', () => {
+    const body = issueBody(state([red('a', { kind: 'sometimes', among: merges(3) }), red('b', { among: merges(2) })]), 'https://run');
+    expect(body).toContain('one of: Work (#0); Work (#1); Work (#2)\n');
+    expect(body).toContain('one of: Work (#0); Work (#1)\n');
   });
 });

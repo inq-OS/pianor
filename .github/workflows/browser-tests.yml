@@ -1,5 +1,5 @@
 # The browser jobs, called by CI (a push to a labelled pull request, the nightly and manual runs), by the runs on
-# main through the day (main-browser.yml) and by "PR labels and
+# main started by hand (main-browser.yml) and by "PR labels and
 # edits" (adding a ci: label). One file, so both run the same jobs (d090).
 name: browser tests
 
