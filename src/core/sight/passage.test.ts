@@ -17,7 +17,8 @@ import { parseStyleList } from '../properties/styles';
 import { melodiesOf, referenceWindows, sharesWindow } from '../generate/similarity';
 import { keyAlters } from '../chart/key';
 import { parseTemplates, type MakingRepository, type PoolContext } from '../templates';
-import { composePassage, passageLevel, pieceTraits, focusId, type SightFocus } from './passage';
+import { focusId } from './focus';
+import { composePassage, passageLevel, pieceTraits, type SightFocus } from './passage';
 import type { Frame } from './staircase';
 
 const { levels } = levelsFileSchema.parse(levelsJson);

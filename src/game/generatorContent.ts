@@ -13,8 +13,9 @@ import formsJson from '../../content/templates/forms.json';
 import cadencesJson from '../../content/templates/cadences.json';
 import foundJson from '../../content/bank/found-loads.json';
 import tonalJson from '../../content/bank/tonal-model.json';
-import { levelsFileSchema } from '../core/chart';
+import { levelsFileSchema, type Chart } from '../core/chart';
 import type { Ladder } from '../core/concepts';
+import { referenceWindows } from '../core/generate/similarity';
 import type { GateContent } from '../core/variation';
 import { parseStyleList } from '../core/properties/styles';
 import { parseFoundLoads, parseTemplates, parseTonalModel, type MakingRepository, type PoolContext } from '../core/templates';
@@ -45,4 +46,11 @@ export function generatorContext(avoid?: ReadonlySet<string>): PoolContext {
     ...gateContent(), repo,
     ...(avoid ? { avoid } : {}), ...(found.ok ? { found: found.found } : {}), ...(tonal.ok ? { tonal: tonal.model } : {}),
   };
+}
+
+/** A First sight passage's content (ft_1_49 rule 1): the generator's with the runs of eight notes of the hand-written pieces to avoid, read once a page load. */
+let passages: { charts: readonly Chart[]; context: PoolContext } | null = null;
+export function passageContext(charts: readonly Chart[]): PoolContext {
+  if (passages?.charts.length !== charts.length || passages.charts.some((c, i) => c !== charts[i])) passages = { charts, context: generatorContext(referenceWindows(charts)) };
+  return passages.context;
 }

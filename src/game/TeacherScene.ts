@@ -295,6 +295,8 @@ export class TeacherScene extends TeacherPage {
       // a young player: the key light after a wait, colour notes (ft_1_61)
       { key: 'young', to: 'teacherYoung', disabled: !ready },
       { key: 'learnHelp', to: 'teacherLearnHelp', disabled: false },
+      // First sight: a focus and passages a day, and the passages read (ft_1_49 rule 13)
+      { key: 'sight', to: 'teacherSight', disabled: !ready },
       // Kiur's placing round: when it comes, what it found, its levels taken back (ft_1_74)
       { key: 'startLevels', to: 'teacherStartLevels', disabled: false },
     ] as const;

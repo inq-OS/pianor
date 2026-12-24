@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { median } from '../median';
+import { pieceSightSchema, type PieceSight } from './firstPlay';
 import type { SightMeasures } from './measures';
 import type { SightRules } from './rules';
 import type { Frame } from './staircase';
@@ -43,6 +44,12 @@ export const sightRecordSchema = z.object({
   ms: count.optional(),
   /** Part of a baseline set (the reading baseline of ft_1_49). */
   baseline: z.boolean().optional(),
+  /** Read while no piece was being learned: any music then stands for passages like the piece (rule 13); absent otherwise. */
+  noPiece: z.boolean().optional(),
+  /** A mark of the passage's notes (`passagePrint`): the teacher is shown it again only when its seed still gives them; absent in older saves. */
+  print: count.optional(),
+  /** The notes right on time in each bar that has notes, for the teacher's look at it; absent in older saves. */
+  barsRight: z.array(count).optional(),
 });
 
 export const baselineSchema = z.object({
@@ -61,6 +68,10 @@ export const sightLogSchema = z.object({
   /** The frame the next passage is written to, when the staircase or the student moved it from the start. */
   frame: frameSchema.optional(),
   baselines: z.array(baselineSchema).optional(),
+  /** The pieces of the book by their first play (rule 9), oldest first, each once; apart from the passages, which the staircase, the XP and the plans count. */
+  pieces: z.array(pieceSightSchema).optional(),
+  /** The pieces played to the student (Listen, the teacher at the piano) before they played them: no first sight (rule 9). */
+  heard: z.array(z.string().min(1)).optional(),
 });
 
 export type SightRecord = z.infer<typeof sightRecordSchema>;
@@ -73,18 +84,25 @@ export const rightShare = (r: Pick<SightRecord, 'notes' | 'rightOnTime'>) => (r.
 export const pulseShare = (r: Pick<SightRecord, 'beats' | 'beatsKept'>) => (r.beats === 0 ? 1 : r.beatsKept / r.beats);
 
 /** The record of a counted passage. */
-export function sightRecord(input: { at: Date; day: string; seed: string; frame: Frame; focus: string; level: number; cover: SightRecord['cover']; measures: SightMeasures; xp: number; ms?: number; baseline?: boolean }): SightRecord {
+export function sightRecord(input: { at: Date; day: string; seed: string; frame: Frame; focus: string; level: number; cover: SightRecord['cover']; measures: SightMeasures; xp: number; ms?: number; baseline?: boolean; noPiece?: boolean; print?: number }): SightRecord {
   const { measures: m } = input;
   return {
     at: input.at.toISOString(), day: input.day, seed: input.seed, frame: input.frame, focus: input.focus, level: input.level, cover: input.cover,
     notes: m.notes, rightOnTime: m.rightOnTime, beats: m.beats, beatsKept: m.beatsKept, slips: m.slips, recovered: m.recovered,
-    xp: Math.max(0, Math.round(input.xp)), ...(input.ms === undefined ? {} : { ms: Math.max(0, Math.round(input.ms)) }), ...(input.baseline ? { baseline: true } : {}),
+    xp: Math.max(0, Math.round(input.xp)), ...(input.ms === undefined ? {} : { ms: Math.max(0, Math.round(input.ms)) }), ...(input.baseline ? { baseline: true } : {}), ...(input.noPiece ? { noPiece: true } : {}),
+    ...(input.print === undefined ? {} : { print: input.print }), barsRight: m.bars.map((b) => b.rightOnTime),
   };
 }
 
 /** The log with a counted passage added (the oldest falling out past the limit) and the frame the next passage gets. */
 export function addSightRecord(log: SightLog, record: SightRecord, next: Frame): SightLog {
   return { ...log, passages: [...log.passages, record].slice(-SIGHT_LOG_LIMIT), frame: next };
+}
+
+/** The log with a piece's first play added; the same log when it holds one of that piece already. */
+export function addPieceSight(log: SightLog, record: PieceSight): SightLog {
+  const pieces = log.pieces ?? [];
+  return pieces.some((p) => p.piece === record.piece) ? log : { ...log, pieces: [...pieces, record].slice(-SIGHT_LOG_LIMIT) };
 }
 
 /**
