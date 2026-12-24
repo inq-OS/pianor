@@ -35,7 +35,7 @@ function joined(id: string, parts: readonly { readonly chart: Chart; readonly dy
   });
   const notes = moved.flatMap((m) => m.notes), midis = notes.map((n) => n.midi);
   return chartSchema.parse({
-    ...first, id, chords: undefined, slurs: undefined, phrases: [], notes,
+    ...first, id, chords: undefined, dynamicsBefore: undefined, slurs: undefined, phrases: [], notes,
     rests: moved.flatMap((m) => m.rests), bars: moved.flatMap((m) => m.bars), range: { low: Math.min(...midis), high: Math.max(...midis) },
   });
 }
@@ -72,7 +72,10 @@ export interface Softness {
 
 /** The round as played so far, `struck` by the note's index. */
 export function softness({ tune, softFrom }: Pick<SoftRound, 'tune' | 'softFrom'>, struck: ReadonlyMap<number, Struck>): Softness {
-  const usual = median([...struck].flatMap(([i, { loudness }]) => (i < softFrom && loudness !== null ? [loudness] : [])));
+  // a keyboard whose touch is switched off sends the same for every press: that says nothing of how it was struck
+  const heard = [...struck.values()].flatMap(({ loudness }) => (loudness === null ? [] : [loudness]));
+  const touch = heard.length < 2 || new Set(heard).size > 1;
+  const usual = !touch ? null : median([...struck].flatMap(([i, { loudness }]) => (i < softFrom && loudness !== null ? [loudness] : [])));
   const limit = usual === null ? null : Math.max(SOFT_RULES.always, usual * SOFT_RULES.share);
   const soft = new Set<number>(), late = new Set<number>(), loud = new Set<number>();
   for (const [i, { loudness, first }] of struck) {

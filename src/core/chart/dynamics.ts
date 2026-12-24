@@ -14,9 +14,32 @@ interface Marked {
   readonly dynamic?: Dynamic | undefined;
 }
 
-/** The mark in force for each note: the last one written at or before it on its own staff, or, on a staff that has none, on any. */
-export function dynamicsInForce(notes: readonly Marked[]): (Dynamic | null)[] {
-  const marks = notes.filter((n) => n.dynamic !== undefined).sort((a, b) => a.tick - b.tick), own = new Set(marks.map((m) => m.track));
-  if (marks.length === 0) return notes.map(() => null);
-  return notes.map((note) => marks.filter((m) => m.tick <= note.tick && (!own.has(note.track) || m.track === note.track)).at(-1)?.dynamic ?? null);
+/** A mark written before a section begins, still in force there: which staff it stands on. */
+export interface DynamicBefore {
+  readonly track: string;
+  readonly dynamic: Dynamic;
+}
+
+/** The mark in force for each note: the last one written at or before it on its own staff or, until that staff has one, on any. `before` are those of the bars before a section, in the order they were written. */
+export function dynamicsInForce(notes: readonly Marked[], before: readonly DynamicBefore[] = []): (Dynamic | null)[] {
+  const marks = notes.flatMap(({ tick, track, dynamic }) => (dynamic === undefined ? [] : [{ tick, track, dynamic }])).sort((a, b) => a.tick - b.tick);
+  const own = new Map<string, Dynamic>(), force: (Dynamic | null)[] = notes.map(() => null);
+  let any: Dynamic | null = null, next = 0;
+  const write = ({ track, dynamic }: DynamicBefore) => { own.set(track, dynamic); any = dynamic; };
+  before.forEach(write);
+  for (const index of [...notes.keys()].sort((a, b) => notes[a]!.tick - notes[b]!.tick)) {
+    const note = notes[index]!;
+    while (next < marks.length && marks[next]!.tick <= note.tick) write(marks[next++]!);
+    force[index] = own.get(note.track) ?? any;
+  }
+  return force;
+}
+
+/** The marks still in force where a section begins at `tick`: the last one of each staff, in the order they were written. */
+export function dynamicsBefore(notes: readonly Marked[], tick: number, before: readonly DynamicBefore[] = []): DynamicBefore[] {
+  const last = new Map<string, Dynamic>();
+  const write = ({ track, dynamic }: DynamicBefore) => { last.delete(track); last.set(track, dynamic); };
+  before.forEach(write);
+  notes.filter((n) => n.tick < tick).sort((a, b) => a.tick - b.tick).forEach(({ track, dynamic }) => { if (dynamic) write({ track, dynamic }); });
+  return [...last].map(([track, dynamic]) => ({ track, dynamic }));
 }

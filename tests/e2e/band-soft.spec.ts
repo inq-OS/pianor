@@ -48,7 +48,7 @@ async function playThrough(page: Page, soft: number, name?: string): Promise<voi
     const { phase, asked, midi, softFrom } = await lullaby(page);
     if (phase === 'over') break;
     if (name && asked === softFrom + 4 && shots++ === 0) await shot(page, name);
-    await page.evaluate(([key, velocity]) => { window.__virtualDevice!.press(key, velocity); window.__virtualDevice!.release(key); }, [midi!, asked! < softFrom ? 60 : soft] as const);
+    await page.evaluate(([key, velocity]) => { window.__virtualDevice!.press(key, velocity); window.__virtualDevice!.release(key); }, [midi!, (asked! < softFrom ? 60 : soft) + (asked! % 2)] as const);
     await expect.poll(() => lullaby(page).then((c) => c.phase === 'over' || c.asked !== asked)).toBe(true);
   }
 }

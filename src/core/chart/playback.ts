@@ -62,7 +62,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   const links = tieLinks(chart, heard);
   const candidates = chart.notes.flatMap((note, index) => (heard.has(note.track) ? [{ note, index }] : []));
   const holds = slurHolds(chart);
-  const portato = portatoNotes(chart), marked = dynamicsInForce(chart.notes);
+  const portato = portatoNotes(chart), marked = dynamicsInForce(chart.notes, chart.dynamicsBefore);
   const loudAs = (index: number) => { const mark = marked[index] ?? null; return mark === null ? velocity : Math.max(1, Math.min(LOUDEST, Math.round(velocity * DYNAMIC_LOUDNESS[mark]))); };
   const ornamentOf = new Map((chart.ornaments ?? []).map((o) => [`${o.track}/${o.voice}/${o.tick}`, o]));
 

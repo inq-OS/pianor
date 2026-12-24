@@ -142,6 +142,8 @@ export const chartSchema = z
       endBar: z.int().nonnegative(),
       endings: z.object({ first: barSpanSchema, second: barSpanSchema }).optional(),
     })).optional(),
+    /** In a section, the dynamic marks written before it that are still in force, one a staff, the last written at the end (core_09.AC84): heard, not drawn. Absent means none; no schema version change. */
+    dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
     slurs: z.array(slurSchema).optional(),
     /** Grace notes (core_09.AC31, d121). Absent means none; no schema version change. */

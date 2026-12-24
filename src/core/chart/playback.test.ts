@@ -1,7 +1,9 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
-import { chartSchema } from './schema';
+import type { Dynamic } from './dynamics';
+import { chartSchema, type Chart } from './schema';
+import { sliceChart } from './section';
 import { lastSoundMs, playbackLengthMs, playbackNotes, soundingAt } from './playback';
 
 /** Two bars of 4/4 at 120 bpm: a quarter is 500 ms. */
@@ -71,6 +73,33 @@ describe('playbackNotes', () => {
     const loud = new Map(playbackNotes(chart).map((n) => [n.midi, n.velocity]));
     expect(loud).toEqual(new Map([[60, 80], [62, 48], [64, 48], [65, 96], [48, 48]]));
     expect(Math.max(...playbackNotes(chart, { velocity: 120 }).map((n) => n.velocity))).toBe(127);
+  });
+
+  /** A right hand of four quarters and a left hand of two halves in each bar, with `marks` by track and tick. */
+  const twoHands = (bars: number, marks: Readonly<Record<string, Dynamic>>) => {
+    const notes = Array.from({ length: bars }, (_, bar) => [
+      ...[0, 1, 2, 3].map((q) => ({ tick: bar * 1920 + q * 480, dur: 480, midi: 60 + bar, track: 'rh' })),
+      ...[0, 1].map((h) => ({ tick: bar * 1920 + h * 960, dur: 960, midi: 40 + bar, track: 'lh' })),
+    ]).flat();
+    const plain = chartWith(notes, { tracks: [{ id: 'rh', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'lh', role: 'play', hand: 'LH', clef: 'bass' }] });
+    return chartSchema.parse({ ...plain, notes: plain.notes.map((n) => { const dynamic = marks[`${n.track} ${n.tick}`]; return dynamic ? { ...n, dynamic } : n; }) });
+  };
+  const loudness = (chart: Chart, track: string) => playbackNotes(chart).filter((n) => chart.notes[n.noteIndexes[0]!]!.track === track).map((n) => n.velocity);
+
+  it('core_09.AC84 a hand follows the other hand\'s marks until its own first one', () => {
+    const chart = twoHands(3, { 'rh 0': 'p', 'lh 3840': 'f' });
+    expect(loudness(chart, 'lh')).toEqual([48, 48, 48, 48, 96, 96]);
+    expect(new Set(loudness(chart, 'rh'))).toEqual(new Set([48]));
+  });
+
+  it('core_09.AC84 a section sounds as loud as it does in the whole piece, though the mark stands before it, and a section of a section too', () => {
+    const chart = twoHands(4, { 'rh 0': 'p', 'rh 5760': 'f' });
+    const section = sliceChart(chart, 1, 3);
+    for (const track of ['rh', 'lh']) expect(loudness(section, track)).toEqual(loudness(chart, track).slice(track === 'rh' ? 4 : 2));
+    expect(new Set(loudness(sliceChart(section, 1, 1), 'rh'))).toEqual(new Set([48]));
+    // the staff draws only the marks written in the section
+    expect(section.notes.filter((n) => n.dynamic).map((n) => n.dynamic)).toEqual(['f']);
+    expect(sliceChart(twoHands(2, {}), 1, 1).dynamicsBefore).toBeUndefined();
   });
 
   it('measures the whole piece, including a final rest, to the end of the last bar', () => {

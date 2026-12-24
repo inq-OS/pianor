@@ -54,4 +54,11 @@ describe('a lullaby played softly', () => {
   it('ft_1_83.AC1 keys that have no touch are never held to it', () => {
     expect(told(0, null, null)).toMatchObject({ limit: null, right: 4, counts: true });
   });
+
+  it('ft_1_83.AC1 a keyboard whose touch is switched off sends one loudness for every press, so it is not held to softness either', () => {
+    expect(told(0, 0.51, 0.51)).toMatchObject({ limit: null, right: 4, counts: true });
+    const { round, struck } = played(0, 0.51, 0.51);
+    // one press that differs shows that the keys do have touch
+    expect(softness(round, new Map([...struck, [1, { loudness: 0.53, first: true }]]))).toMatchObject({ right: 0, counts: false });
+  });
 });
