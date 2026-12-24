@@ -28,7 +28,7 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
     const out = new FakeOut();
     piano.setVolume(0.5);
     piano.attach(out);
-    expect(out.sent.map((m) => m.data)).toEqual([[0xb1, 0, 0], [0xb1, 32, 112], [0xc1, 0], [0xb1, 7, 64]]);
+    expect(out.sent.map((m) => m.data)).toEqual([[0xb1, 123, 0], [0xb1, 0, 0], [0xb1, 32, 112], [0xc1, 0], [0xb1, 7, 64]]);
   });
 
   it('ft_0_07.AC4 plays notes on channel 1 (0-based), never on channel 0 that lights the keys', () => {
@@ -172,7 +172,7 @@ describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', 
     piano.attach(out, YDP166_PROFILE);
     piano.noteOn(21, 80);
     piano.noteOff(108);
-    expect(out.sent.map((m) => m.data)).toEqual([[0xb0, 7, 127], [0x90, 21, 80], [0x80, 108, 0]]);
+    expect(out.sent.map((m) => m.data)).toEqual([[0xb0, 123, 0], [0xb0, 7, 127], [0x90, 21, 80], [0x80, 108, 0]]);
   });
 
   it('ft_0_06.AC5 plays on channel 1 (0-based) of an unknown keyboard and sends it no voice', () => {
@@ -180,7 +180,7 @@ describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', 
     const out = new FakeOut();
     piano.attach(out, UNKNOWN_PROFILE);
     piano.noteOn(60, 80);
-    expect(out.sent.map((m) => m.data)).toEqual([[0xb1, 7, 127], [0x91, 60, 80]]);
+    expect(out.sent.map((m) => m.data)).toEqual([[0xb1, 123, 0], [0xb1, 7, 127], [0x91, 60, 80]]);
   });
 
   it('ft_0_06.AC5 moves to the new channel when the same output changes profile, releasing notes on the old one', () => {
@@ -190,6 +190,6 @@ describe('the game\'s notes on a keyboard other than the EZ-220 (ft_0_06.AC5)', 
     piano.noteOn(60, 80);
     out.sent.length = 0;
     piano.attach(out, YDP166_PROFILE);
-    expect(out.sent.map((m) => m.data)).toEqual([[0x81, 60, 0], [0xb1, 123, 0], [0xb0, 7, 127]]);
+    expect(out.sent.map((m) => m.data)).toEqual([[0x81, 60, 0], [0xb1, 123, 0], [0xb0, 123, 0], [0xb0, 7, 127]]);
   });
 });

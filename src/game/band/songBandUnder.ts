@@ -4,7 +4,7 @@ import { guitarOf, type BackingTrack } from '../../core/backing/track';
 import type { Chart, PlayChart } from '../../core/chart';
 import type { Hand } from '../../core/learn/plan';
 import type { Transport } from '../../core/transport';
-import type { BandInstrument, GameAudio } from '../../io/audio';
+import type { BandInstrument, BandOnKeyboard, GameAudio } from '../../io/audio';
 import { BandPlayer, byJob } from './BandPlayer';
 import type { Instrument } from './handNote';
 
@@ -39,6 +39,13 @@ const orPiano = (guitar: BandInstrument, piano: Instrument): Instrument => ({
   allNotesOff: () => [guitar, piano].forEach((player) => player.allNotesOff()),
 });
 
+/** The keyboard's own voice while the band plays there (ft_1_81 rule 22), else the computer's. */
+const onKeyboardOr = (band: GameAudio['band'], voice: keyof BandOnKeyboard, computer: Instrument): Instrument => ({
+  noteOn: (...note) => (band.onKeyboard?.[voice] ?? computer).noteOn(...note),
+  noteOff: (...note) => (band.onKeyboard?.[voice] ?? computer).noteOff(...note),
+  allNotesOff: () => [band.onKeyboard?.[voice], computer].forEach((player) => player?.allNotesOff()),
+});
+
 /** The band of a song under the student's play on `transport` (ft_1_81 rule 16), going on from the lap `before`; null for a piece that has none. */
 export function playUnder({ piece, kept, play, firstBar, hand, percent, loops, swaps }: Under, transport: Transport, audio: Pick<GameAudio, 'band' | 'clock'>, before: BandPlayer | null): BandPlayer | null {
   if (last?.piece !== piece || last.kept !== kept) last = { piece, kept, band: songBand(piece, kept) };
@@ -50,8 +57,10 @@ export function playUnder({ piece, kept, play, firstBar, hand, percent, loops, s
   loadBand(kept, audio);
   const { piano, bass } = audio.band;
   const guitar = orPiano(audio.band.guitars[guitarOf(band.track)], piano);
-  const [chords, tune] = band.track.sound === 'piano' ? [piano, guitar] : [guitar, piano];
-  const player = before ?? new BandPlayer(byJob({ tune, chords, bass }), audio.clock);
+  const players = band.track.sound === 'piano'
+    ? { chords: onKeyboardOr(audio.band, 'piano', piano), tune: onKeyboardOr(audio.band, 'lead', guitar), bass: onKeyboardOr(audio.band, 'bass', bass) }
+    : { chords: guitar, tune: piano, bass };
+  const player = before ?? new BandPlayer(byJob(players), audio.clock);
   player.play(score, transport, loops, swaps ? scoreFor(hand !== 'LH') : score);
   return player;
 }

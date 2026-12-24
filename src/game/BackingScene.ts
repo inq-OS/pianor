@@ -1,6 +1,6 @@
 import progressionsJson from '../../content/backing/progressions.json';
 import soloCellsJson from '../../content/solo/jazz-cells.json';
-import { trackAt, withTrack, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
+import { trackAt, withTrack, bandGain, levelOf, BAND_LEVELS, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
 import { chordText } from '../core/backing/chordNames';
 import { chordChoices, numeralOf, type DegreeChord } from '../core/backing/degree';
 import { addBar, addTurn, barsOf, beatsOf, fillSection, removeChord, removeTurn, setChord, setFeel, setTempo, splitChord, toKey, trackFrom } from '../core/backing/edit';
@@ -28,6 +28,7 @@ import { t } from '../core/text/strings';
 import { answerLineLayout, chordStaffLayout } from '../core/trainer/staffFrame';
 import { BackingPlayer } from './backing/BackingPlayer';
 import { phraseContent } from './backing/phraseContent';
+import type { BandOnKeyboard } from '../io/audio';
 import { contextOf } from './context';
 import type { PracticeData } from './PracticeScene';
 import { CANCELLED, openOverlay, startScene } from './scenes';
@@ -53,6 +54,8 @@ const LEAD_IN_MS = 200;
 const NOTE_FAINT = 0x9c8660;
 const RING = 0x2f6fd6;
 const NOW = 0xffd24a;
+/** The chord whose menu is open. */
+const CHANGED = 0x8c1c34;
 const FEEL_ICONS = { held: 'feelHeld', turns: 'feelTurns', broken: 'feelBroken', pompe: 'feelPompe', walk: 'feelWalk' } as const satisfies Record<Feel, keyof typeof TOOL_ICONS>;
 /** Over the staff, which draws at depth 8 to 10. */
 const STAFF_OVER = 11;
@@ -60,9 +63,15 @@ const STAFF_OVER = 11;
 const UNDO_STEPS = 50;
 /** A chord with less room than this has its `?` close by, so that it stays on one line. */
 const DOUBT_ROOM = 30;
+/** In a lower bar than this (three rows of them on a small screen) the degree under the chord's name would run into the next row: it is in the tooltip. */
+const DEGREE_ROOM = 20;
 /** One look at the chord wheel of choices: seven chords a row. */
 const FEEL_CELL = { w: 96, h: 15 };
 const CHORD_CELL = { w: 32, h: 15 };
+/** On a small screen lower, so that the menu fits under the last of three rows of bars and the chord it changes stays in sight. */
+const CHORD_CELL_LEAST = 11;
+/** The first rows of chords stand on the key's own steps; those after them are from outside it (`chordChoices`). */
+const OWN_ROWS = 3;
 const PROGRESSION_CELL = { w: 150, h: 14 };
 /** What plays the chords of a track. */
 const soundNow = (track: BackingTrack): Guitar | 'piano' => (track.sound === 'piano' ? 'piano' : guitarOf(track));
@@ -132,6 +141,7 @@ export class BackingScene extends PixelScene {
   private past: { book: BackingBook; place: BackingPlace; track: BackingTrack; turn: number; looked: number; moved: boolean; read: SongBacking | null }[] = [];
   private boxes: readonly { bar: number; box: Rect }[] = [];
   private nowBox: Phaser.GameObjects.Graphics | null = null;
+  private changedBox: Phaser.GameObjects.Graphics | null = null;
   private rings: Phaser.GameObjects.Graphics | null = null;
   /** The bar and chord lit now. */
   private lit: string | null = null;
@@ -178,8 +188,9 @@ export class BackingScene extends PixelScene {
     this.song = song?.own ?? null;
     this.place = piece && song ? { song: piece.chartId } : { own: book.last };
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
-    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass, sax: audio.band.sax }, audio.clock);
+    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass, sax: audio.band.sax }, audio.clock, undefined, () => this.onKeyboard);
     this.compose();
+    audio.band.setVolume(bandGain(profiles.backings));
     void audio.band.load(guitarOf(this.track));
     const unsubscribe = keyboard.onNote((event) => {
       const at = this.player.barOf(event.timeMs);
@@ -230,6 +241,11 @@ export class BackingScene extends PixelScene {
   /** Whether the saxophone is heard: switched on, over a track that swings in four. */
   private get blows(): boolean {
     return this.saxOn && canSolo(this.track);
+  }
+
+  /** The keyboard's own voices, for a band that has no recording among it (rule 22): the saxophone is one, and keeps the rest beside it on the computer. */
+  private get onKeyboard(): BandOnKeyboard | null {
+    return this.blows ? null : contextOf(this).audio.band.onKeyboard;
   }
 
   toggleSax(): void {
@@ -285,8 +301,9 @@ export class BackingScene extends PixelScene {
     const { clock, metronome } = contextOf(this).audio;
     const beats = beatsOf(this.track);
     const at = clock.nowMs() + LEAD_IN_MS;
-    // from the computer, where the band plays, not from the student's keyboard: the two would sound apart
-    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer: true });
+    // from where the band plays, the computer or the student's keyboard: the two would sound apart
+    const onComputer = this.track.sound !== 'piano' || this.onKeyboard === null;
+    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer });
     this.bar = 0;
     this.sax = null;
     this.looked = 0;
@@ -344,7 +361,8 @@ export class BackingScene extends PixelScene {
     this.place = before.place;
     this.read = before.read;
     this.show(before.track, this.playing && !jump ? this.turn : before.turn, jump, before.looked);
-    void this.keep(before.book);
+    // how loud the band is belongs to no change
+    void this.keep({ ...before.book, level: levelOf(contextOf(this).profiles.backings) });
   }
 
   /** A long key or a quick tempo narrows the strip's cells, so that no way of playing falls off the settings bar. */
@@ -364,6 +382,7 @@ export class BackingScene extends PixelScene {
     this.rings?.destroy();
     this.rings = null;
     this.nowBox = null;
+    this.changedBox = null;
     this.shownChord = null;
     for (const line of this.lines) {
       line.view?.destroy();
@@ -401,7 +420,7 @@ export class BackingScene extends PixelScene {
     return [
       { label: t('backing.feel', { feel: t(`backing.feel.${track.feel}`) }), icon: TOOL_ICONS[FEEL_ICONS[track.feel]], ref: (button) => { feel = button; }, onClick: () => { if (feel) this.openFeels(feel); } },
       { label: t('backing.swingOn'), icon: TOOL_ICONS.swing, active: track.swing && swings, disabled: !swings, onClick: () => this.change({ ...this.track, swing: !this.track.swing }) },
-      { label: t('backing.sound', { sound: t(`backing.sound.${soundNow(track)}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.guitar : TOOL_ICONS.pianoKeys, ref: (button) => { sound = button; }, onClick: () => { if (sound) this.openSounds(sound); } },
+      { label: t('backing.sound', { sound: t(`backing.sound.${soundNow(track)}`) }), icon: track.sound === 'guitar' ? TOOL_ICONS.band : TOOL_ICONS.pianoKeys, ref: (button) => { sound = button; }, onClick: () => { if (sound) this.openSounds(sound); } },
       ...(this.tune ? [{ label: t('backing.tune'), icon: TOOL_ICONS.songs, active: this.tuneOn, onClick: () => this.toggleTune() }] : []),
       { label: t(!canSolo(track) ? 'backing.saxNeeds' : this.trade ? 'backing.saxTrade' : 'backing.sax'), icon: TOOL_ICONS.saxophone, active: this.blows, disabled: !canSolo(track), onClick: () => this.toggleSax() },
       { label: t('backing.trade'), icon: TOOL_ICONS.trade, active: this.trade !== null, disabled: !this.trades, onClick: () => this.toggleTrade() },
@@ -413,13 +432,28 @@ export class BackingScene extends PixelScene {
     this.openMenu(anchor, FEELS.map((feel) => ({ label: t(`backing.feel.${feel}`), active: feel === this.track.feel, onPick: () => this.change(setFeel(this.track, feel)) })), { cell: FEEL_CELL, columns: 1, open: 'above' });
   }
 
-  /** What plays the chords, by name: the guitars, and the piano. */
-  private openSounds(anchor: MenuAnchor): void {
+  /** What plays the chords, by name: the guitars, and the piano; under them how loud the band is, in five steps. */
+  private openSounds(anchor: MenuAnchor, focus?: number): void {
     const now = soundNow(this.track);
-    this.openMenu(anchor, [...GUITARS, 'piano' as const].map((sound) => ({
+    const { audio, profiles } = contextOf(this);
+    const sounds = [...GUITARS, 'piano' as const].map((sound): MenuItem => ({
       label: t(`backing.sound.${sound}`), active: sound === now,
       onPick: () => this.change(sound === 'piano' ? { ...this.track, sound } : { ...this.track, sound: 'guitar', guitar: sound }),
-    })), { cell: FEEL_CELL, columns: 1, open: 'above' });
+    }));
+    const levels = BAND_LEVELS.map((level): MenuItem => {
+      const set = level === levelOf(profiles.backings);
+      const label = t('practice.bandVolume', { level, most: BAND_LEVELS.length });
+      return {
+        label, icon: set ? recolor(TOOL_ICONS[`volume${level}`], { [C.white]: C.ink }) : TOOL_ICONS[`volume${level}`], tooltip: label, active: set,
+        onPick: () => {
+          const book = { ...profiles.backings, level };
+          audio.band.setVolume(bandGain(book));
+          // the menu stays, for the ear to try another
+          void this.keep(book).then(() => { if (this.sys.isActive() && !this.menuOpen) this.openSounds(anchor, sounds.length + level - 1); });
+        },
+      };
+    });
+    this.openMenu(anchor, [...sounds, ...levels], { cell: FEEL_CELL, columns: 1, open: 'above', groups: [sounds.length], foot: levels.length, ...(focus === undefined ? {} : { focus }) });
   }
 
   /** The player's own tracks: one opens, a new one begins, the open one goes. */
@@ -508,7 +542,8 @@ export class BackingScene extends PixelScene {
     undo.setDisabled(this.past.length === 0);
 
     this.nowBox = this.add.graphics();
-    this.root.add(this.nowBox);
+    this.changedBox = this.add.graphics();
+    this.root.add([this.nowBox, this.changedBox]);
     this.drawBars(layout.bars, bars, name);
 
     const onScreen = (room: Rect): Rect => ({ x: this.root.x + room.x * scale, y: this.root.y + room.y * scale, w: room.w * scale, h: room.h * scale });
@@ -544,14 +579,16 @@ export class BackingScene extends PixelScene {
       let x = box.x;
       bars[bar]!.forEach(({ chord, beats: own }, place) => {
         const w = (box.w * own) / beats;
+        const share = { x, y: box.y, w, h: box.h };
         const read = readBars?.[bar]?.[place];
         const guessed = read && numeralOf(read.chord) === numeralOf(chord) && this.read!.sure[name]![bar]![place]! < SURE_FROM;
         const label = this.chordLabel(chord);
         // a trade is played from the names alone, not looked into: no doubt and no degree beside them
+        const named = this.trade !== null || box.h < DEGREE_ROOM;
         const doubt = !guessed || this.trade ? '' : w < DOUBT_ROOM ? '?' : ' ?';
         const button = this.button({
-          x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: `${label}${doubt}`, ...(this.trade ? { tooltip: numeralOf(chord) } : { sublabel: numeralOf(chord) }), keepCase: true, look: 'ink',
-          big: w > 60 && box.h > 26, onClick: () => this.openChords(button, name, bar, place, chord),
+          x: x + w / 2, y: box.y + box.h / 2, width: Math.floor(w) - 2, height: box.h - 2, label: `${label}${doubt}`, ...(named ? { tooltip: numeralOf(chord) } : { sublabel: numeralOf(chord) }), keepCase: true, look: 'ink',
+          big: w > 60 && box.h > 26, onClick: () => this.openChords(button, share, name, bar, place, chord),
         });
         x += w;
       });
@@ -587,9 +624,11 @@ export class BackingScene extends PixelScene {
     }))], { cell: PROGRESSION_CELL, columns: 1, open: 'below' });
   }
 
-  private openChords(anchor: MenuAnchor, name: string, bar: number, place: number, now: DegreeChord): void {
+  private openChords(anchor: MenuAnchor, share: Rect, name: string, bar: number, place: number, now: DegreeChord): void {
     const { track } = this;
-    const chords = chordChoices(track.mode).flat().map((chord): MenuItem => ({
+    const choices = chordChoices(track.mode);
+    const columns = choices[0]!.length;
+    const chords = choices.flat().map((chord): MenuItem => ({
       label: this.chordLabel(chord), keepCase: true, tooltip: numeralOf(chord),
       active: numeralOf(chord) === numeralOf(now), onPick: () => this.changeBar(setChord(this.track, name, bar, place, chord), name, bar),
     }));
@@ -600,8 +639,18 @@ export class BackingScene extends PixelScene {
       ...chords,
       does(t('backing.splitChord'), TOOL_ICONS.halves, splitChord(track, name, bar, place)),
       does(t('backing.addBar'), TOOL_ICONS.add, addBar(track, name, bar), bar + 1),
+      // at the far end, clear of the other two: it takes away
+      ...Array.from({ length: columns - 3 }, () => null),
       does(t(alone ? 'backing.removeBar' : 'backing.removeChord'), TOOL_ICONS.trash, removeChord(track, name, bar, place)),
-    ], { cell: CHORD_CELL, columns: 7 });
+    ], { cell: CHORD_CELL, least: CHORD_CELL_LEAST, columns, groups: [OWN_ROWS, choices.length], shows: (open) => this.markChanged(open ? share : null) });
+  }
+
+  /** A frame round the chord whose menu is open: the pointer has left it for the menu, and still it is seen which one changes. */
+  private markChanged(share: Rect | null): void {
+    const g = this.changedBox?.clear();
+    if (!g || !share) return;
+    g.fillStyle(CHANGED, 0.18).fillRect(share.x, share.y, share.w, share.h);
+    g.lineStyle(1.5, CHANGED, 1).strokeRect(share.x + 1, share.y + 1, share.w - 2, share.h - 2);
   }
 
   /** A bar of the section changed: it stays in sight, with the notes that fit it. */

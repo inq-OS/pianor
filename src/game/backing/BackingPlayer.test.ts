@@ -232,4 +232,29 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     expect(player.barOf(3250)).toBeCloseTo(2.5);
     expect(player.where()!.ms).toBeCloseTo(250);
   });
+
+  it('ft_1_81.AC22 a piano\'s round is played whole by the keyboard while one can, a guitar\'s never, and by the computer once the keyboard is gone', () => {
+    const timers = new FakeTimers();
+    const computer = { nylon: new Recorder(), jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
+    const keys = { piano: new Recorder(), bass: new Recorder(), lead: new Recorder() };
+    let there = true;
+    const player = new BackingPlayer({ ...computer, sax: new Horn() }, { nowMs: () => timers.now }, timers, () => (there ? keys : null));
+    const lead: Round = { ...round(1, 'piano'), lead: { notesAt: () => [{ midi: 72, velocity: 70, startMs: 0, endMs: 400 }] } };
+    player.start(lead, 1000);
+    timers.advance(1300);
+    expect([keys.piano, keys.bass, keys.lead].map((voice) => voice.ons.map((n) => n.midi))).toEqual([[60], [0], [72]]);
+    expect(Object.values(computer).flatMap((voice) => voice.ons)).toEqual([]);
+    there = false;
+    timers.advance(2000);
+    expect([computer.piano, computer.bass, computer.nylon].map((voice) => voice.ons.length > 0)).toEqual([true, true, true]);
+    player.stop();
+
+    there = true;
+    const heard = keys.piano.ons.length + keys.bass.ons.length;
+    player.start(round(1, 'guitar'), timers.now + 100);
+    timers.advance(2000);
+    expect(keys.piano.ons.length + keys.bass.ons.length).toBe(heard);
+    player.stop();
+    expect(keys.piano.silenced).toBeGreaterThan(0);
+  });
 });
