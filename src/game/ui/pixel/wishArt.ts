@@ -2,7 +2,7 @@ import type { TuneKind } from '../../../core/band/tune';
 import { ART_DETAIL } from '../../../core/layout/frame';
 import type { VoiceInstrument } from '../../../core/sound/sceneVoices';
 import type { SharpIcon } from '../sharp/shapes';
-import { instrumentShape, kindShape, WISH_BOX, wishTick } from '../sharp/wishShapes';
+import { instrumentShape, kindShape, WISH_BOX, wishBox } from '../sharp/wishShapes';
 import { blit, createBitmap, type Bitmap } from './bitmap';
 import { renderMarks } from './font';
 import { panelBitmap } from './frames';
@@ -37,15 +37,14 @@ function leaf(days: number): Bitmap {
   return page;
 }
 
-/** One of the pictures, a ✓ in its corner once the band as it is set brings it. */
-function pictured(shape: SharpIcon, met: boolean): Bitmap {
-  return pixelShape(met ? { ...shape, parts: [...shape.parts, ...wishTick(shape.width - 7.6, shape.height - 7)] } : shape, ART_DETAIL);
-}
+/** One of the pictures; once the evening is agreed with a box in its corner, ticked when the band as it is set brings it. */
+const pictured = (shape: SharpIcon, met: boolean | null): Bitmap =>
+  pixelShape(met === null ? shape : { ...shape, parts: [...shape.parts, ...wishBox(shape.width - 7, shape.height - 7, met)] }, ART_DETAIL);
 
 /** The host's wishes on a card (ft_1_83, "Events"), in fine pixels: in how many days, the instrument, and the kind of tune. */
 export function wishCard({ days, kind, instrument, met }: WishTold): Bitmap {
   const played = instrument === null ? null : instrumentShape(instrument);
-  const pictures = [...(days === null ? [] : [leaf(days)]), ...(played ? [pictured(played, met?.with === true)] : []), pictured(kindShape(kind), met?.kind === true)];
+  const pictures = [...(days === null ? [] : [leaf(days)]), ...(played ? [pictured(played, met && met.with === true)] : []), pictured(kindShape(kind), met && met.kind)];
   const width = pictures.reduce((sum, p) => sum + p.width + GAP, 2 * PAD - GAP), card = createBitmap(width, PICTURE.h + 2 * PAD);
   blit(card, panelBitmap(card.width, card.height, 'bubble'), 0, 0);
   let x = PAD;

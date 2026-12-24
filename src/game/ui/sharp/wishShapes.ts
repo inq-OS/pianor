@@ -114,14 +114,28 @@ export interface EveningAhead {
 const PLATE = { h: 18, pad: 3, gap: 4 } as const;
 const PICTURE = 0.8;
 const LEAF = { w: 13, h: 14, head: 3.6, cap: 6 } as const;
-const SEAT = { r: 2.7, step: 7.4 } as const;
-/** The tick of a wish the band brings, on whatever is under it. */
-export const wishTick = (x: number, y: number): SharpPart[] => {
-  const points = [pt(x, y + 3), pt(x + 2.2, y + 5.4), pt(x + 6.4, y)];
-  return [line(points, 3.4, C.white), line(points, 1.7, C.leafDark)];
+const SEAT = { w: 7, h: 11, gap: 2.5, line: 0.9 } as const;
+/** Between the wishes and the seats, with a thin line in its middle: the seats are no wish. */
+const PART = 7;
+/** The box in the corner of a wish, empty until the band as it is set brings it, then ticked; (x, y) is its top-left. */
+export const wishBox = (x: number, y: number, met: boolean): SharpPart[] => {
+  const points = [pt(x + 1, y + 3), pt(x + 3, y + 5.2), pt(x + 7, y - 0.8)];
+  return [rect(x, y, 7, 7, C.ink), rect(x + RIM, y + RIM, 7 - 2 * RIM, 7 - 2 * RIM, C.white), ...(met ? [line(points, 3, C.white), line(points, 1.8, C.leafDark)] : [])];
 };
 
-/** The evening ahead on a plate of paper (ft_1_83, "Events"): in how many days, the instrument and the kind of tune wished for, each with a tick once the band as it is set brings it, then the seats. */
+/** A chair of the evening: in the color of the musician who has it, empty (null), or, for one who has no seat, crossed out. */
+export function chairShape(who: number | null, out = false): SharpIcon {
+  const { w, h, line: thin } = SEAT, wood = out ? C.dim : (who ?? C.cream), at = (points: readonly (readonly [number, number])[]) => shape(points, wood);
+  return {
+    width: w, height: h, parts: [
+      line([pt(1.1, 6.6), pt(1.1, h - 0.4)], 1.1, C.ink), line([pt(w - 1.1, 6.6), pt(w - 1.1, h - 0.4)], 1.1, C.ink),
+      ...at([[0.6, 0.6], [2.4, 0.6], [2.4, 5.6], [w - 0.6, 5.6], [w - 0.6, 7.6], [0.6, 7.6]]),
+      ...(out ? [line([pt(0.4, h - 1), pt(w - 0.4, 0.8)], thin + 1.6, C.white), line([pt(0.4, h - 1), pt(w - 0.4, 0.8)], thin + 0.5, C.red)] : []),
+    ],
+  };
+}
+
+/** The evening ahead on a plate of paper (ft_1_83, "Events"): in how many days, the instrument and the kind of tune wished for, each with a box that is ticked once the band as it is set brings it, then the chairs. */
 export function eveningPlate({ days, kind, instrument, met, seats }: EveningAhead): SharpIcon {
   const parts: SharpPart[] = [];
   let x: number = PLATE.pad;
@@ -133,13 +147,19 @@ export function eveningPlate({ days, kind, instrument, met, seats }: EveningAhea
   const picture = (icon: SharpIcon, done: boolean) => {
     parts.push(...icon.parts.map((part) => placed(part, x, (PLATE.h - icon.height * PICTURE) / 2, PICTURE)));
     x += icon.width * PICTURE;
-    if (done) parts.push(...wishTick(x - 5, PLATE.h - 8));
+    parts.push(...wishBox(x - 4, PLATE.h - 8.6, done));
     x += PLATE.gap;
   };
   const played = instrument === null ? null : instrumentShape(instrument);
   if (played) picture(played, met.with === true);
   picture(kindShape(kind), met.kind);
-  for (const [i, colour] of seats.entries()) parts.push(ellipse(x + SEAT.r + i * SEAT.step, PLATE.h / 2, SEAT.r, SEAT.r, { ...(colour === null ? {} : { fill: colour }), stroke: C.ink, width: 0.8 }));
-  const width = x + seats.length * SEAT.step - (SEAT.step - 2 * SEAT.r) + PLATE.pad;
+  x += PART / 2 - 1;
+  parts.push(rect(x, 3, 0.6, PLATE.h - 6, C.dim));
+  x += PART / 2;
+  for (const who of seats) {
+    parts.push(...chairShape(who).parts.map((part) => placed(part, x, (PLATE.h - SEAT.h) / 2, 1)));
+    x += SEAT.w + SEAT.gap;
+  }
+  const width = x - SEAT.gap + PLATE.pad + 1;
   return { width, height: PLATE.h, parts: [rect(0, 0, width, PLATE.h, C.ink, 2), rect(0.8, 0.8, width - 1.6, PLATE.h - 1.6, C.cream, 1.4), ...parts] };
 }

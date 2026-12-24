@@ -96,8 +96,11 @@ test.describe('an evening a musician of the band has wishes for (ft_1_83)', () =
     await choose(page, 'knoll', 1);
     await waitForScene(page, 'band');
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { root: { getByName(name: string): object | null } }).root.getByName('eveningAhead') !== null)).toBe(true);
+    // two seats: he and the one wished for have them, and the fiddler's chair is crossed out
+    expect(await page.evaluate(() => { const { root } = window.__game.scene.getScene('band') as unknown as { root: { getByName(name: string): object | null } }; return ['comes:fisherman', 'comes:accordionist', 'stays:fiddler'].filter((name) => root.getByName(name) !== null).length; })).toBe(3);
     await shot(page, 'wish-3-room');
     await clickButton(page, 'band', await sceneButton(page, 'band', "The band's tunes"));
+    await shot(page, 'wish-3b-tunes');
     await clickButton(page, 'band', await lastButton(page, 'band', 'O Dear Augustin'));
     await expect.poll(async () => (await roomOf(page)).tune).toBe('dear-augustin');
     await shot(page, 'wish-4-room-set');

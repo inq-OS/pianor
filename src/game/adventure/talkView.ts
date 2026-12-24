@@ -4,6 +4,7 @@ import type { StringKey } from '../../core/contracts';
 import type { Conversation, Effect } from '../../core/dialogue/conversation';
 import type { Outcome, TalkFacts, TalkStep } from '../../core/dialogue/talk';
 import { chooseInTalk, openTalk, pressInTalk, type TalkFlow } from '../../core/dialogue/talkFlow';
+import type { Rect } from '../../core/layout/rect';
 import { choiceLayout, lineSpot, studentHead, TALK, type LineArea, type Point } from '../../core/layout/talk';
 import { choiceNote, choiceRows, choiceWords, spokenLine, spokenPages, talkBoard, talkColour } from '../ui/pixel/talkArt';
 import { PixelImage } from '../ui/pixel/PixelObjects';
@@ -214,7 +215,6 @@ export class TalkView {
     const catcher = this.add(this.scene.add.zone(0, -area.h, area.w, area.h * 3).setOrigin(0).setInteractive());
     // while choosing, a click beside the choices does nothing: only a click on one picks it (no stray pick by a student's tap)
     catcher.on('pointerup', () => { if (this.flow?.showing !== 'choices') this.press(); });
-    this.drawCard();
     const characterSpeaks = f.showing === 'line' && f.step.speaker === 'character';
     this.handlers.speaking(characterSpeaks);
     if (f.showing === 'choices') return this.drawChoices(f);
@@ -229,14 +229,18 @@ export class TalkView {
     const spot = lineSpot({ head, size: { w: words.width, h: words.height }, area });
     this.add(new PixelImage(this.scene, spot.x, spot.y, words).setName('talkLine'));
     this.places = [{ x: spot.x, y: spot.y, width: words.width, height: words.height }];
+    if (!student) this.drawCard({ ...spot, w: words.width, h: words.height });
   }
 
-  /** The card stands over the board, on the side the character does not stand on. */
-  private drawCard(): void {
+  /** The card stands beside the line that speaks of it, on the side with more room; without a line, or with no room there, over the choices, on the side the character does not stand on. */
+  private drawCard(line?: Rect): void {
     const { area, head, card } = this.place;
     if (!card) return;
-    const w = card.width / ART_DETAIL, h = card.height / ART_DETAIL, x = head.x > area.w / 2 ? CARD_GAP : area.w - w - CARD_GAP;
-    this.add(new PixelImage(this.scene, x, area.h - BOARD_ROWS - h - CARD_GAP, card).setScale(1 / ART_DETAIL).setName('talkCard'));
+    const w = card.width / ART_DETAIL, h = card.height / ART_DETAIL, after = line ? area.w - line.x - line.w : 0;
+    const beside = line && Math.max(line.x, after) >= w + 2 * CARD_GAP
+      ? { x: line.x > after ? line.x - w - CARD_GAP : line.x + line.w + CARD_GAP, y: Math.max((area.corners?.rows ?? 0) + 1, Math.round(line.y + (line.h - h) / 2)) } : null;
+    const { x, y } = beside ?? { x: head.x > area.w / 2 ? CARD_GAP : area.w - w - CARD_GAP, y: area.h - BOARD_ROWS - h - CARD_GAP };
+    this.add(new PixelImage(this.scene, x, y, card).setScale(1 / ART_DETAIL).setName('talkCard'));
   }
 
   private drawChoices(f: TalkFlow): void {
@@ -244,6 +248,7 @@ export class TalkView {
     const top = area.h - BOARD_ROWS;
     const width = area.w;
     this.add(new PixelImage(this.scene, 0, top, talkBoard(width)).setName('talkBoard'));
+    this.drawCard();
     const texts = f.step.choices.map((c) => lineText(c.text));
     const { textWidth } = choiceLayout({ rows: texts.map(() => 1), lineHeight: LINE_HEIGHT, width });
     const { choices } = choiceLayout({ rows: texts.map((s) => choiceRows(s, textWidth)), lineHeight: LINE_HEIGHT, width });

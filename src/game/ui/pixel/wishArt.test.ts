@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { TUNE_KINDS } from '../../../core/band/tune';
 import { ellipse, line, polygon, pt, rect, type SharpIcon } from '../sharp/shapes';
-import { eveningPlate, instrumentShape, kindShape } from '../sharp/wishShapes';
+import { chairShape, eveningPlate, instrumentShape, kindShape } from '../sharp/wishShapes';
 import { C } from './palette';
 import { pixelShape } from './pixelShape';
 import { wishCard } from './wishArt';
@@ -49,11 +49,16 @@ describe('ft_1_83.AC4 the wishes of a host in pictures', () => {
     expect(wishCard({ ...wish, instrument: 'harp' }).width).toBe(wishCard({ ...wish, instrument: null }).width);
   });
 
-  it('ft_1_83.AC5 the plate on the band\'s page shows a seat for each musician who may come, filled where one has it', () => {
-    const discs = (seats: (number | null)[]) => eveningPlate({ days: 3, kind: 'quiet', instrument: null, met: { kind: false, with: null }, seats }).parts.filter((p) => p.kind === 'ellipse').slice(-seats.length);
-    expect(discs([C.teal, null]).map((p) => p.kind === 'ellipse' && p.fill)).toEqual([C.teal, undefined]);
-    const plate = eveningPlate({ days: null, kind: 'sea', instrument: 'fiddle', met: { kind: true, with: true }, seats: [null, null, null] });
-    const last = plate.parts.at(-1)!;
-    expect(last.kind === 'ellipse' && last.cx + last.rx).toBeLessThan(plate.width);
+  it('ft_1_83.AC5 the plate on the band\'s page shows a chair for each musician who may come, in the color of the one who has it', () => {
+    const plate = (seats: (number | null)[]) => eveningPlate({ days: 3, kind: 'quiet', instrument: null, met: { kind: false, with: null }, seats });
+    const taken = (seats: (number | null)[]) => plate(seats).parts.filter((p) => p.kind === 'polygon' && p.fill === C.teal).length;
+    expect([taken([null, null]), taken([C.teal, null]), taken([C.teal, C.teal])]).toEqual([0, 1, 2]);
+    expect(plate([null, null]).width).toBeGreaterThan(plate([null]).width);
+  });
+
+  it('ft_1_83.AC5 a musician without a seat has a chair crossed out', () => {
+    const crossed = (icon: SharpIcon) => icon.parts.some((p) => p.kind === 'line' && p.stroke === C.red);
+    expect(crossed(chairShape(C.teal))).toBe(false);
+    expect(crossed(chairShape(C.teal, true))).toBe(true);
   });
 });

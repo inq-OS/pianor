@@ -83,10 +83,10 @@ export function wishBand(scene: Phaser.Scene, world: WorldState, host: Character
   return { chart, percent, laps };
 }
 
-/** The evening with wishes the band is to play next, for its page: what it brings as it is set, and its seats; null when none is agreed. */
-export function eveningAhead(scene: Phaser.Scene, world: WorldState, day: DayString): EveningAhead | null {
+/** The evening with wishes the band is to play next, for its page: what it brings as it is set, its seats and who comes; null when none is agreed. */
+export function eveningAhead(scene: Phaser.Scene, world: WorldState, day: DayString): (EveningAhead & { readonly come: readonly CharacterId[] }) | null {
   const ahead = wishAhead(world), told = ahead && wishTold(scene, world, ahead.host, day);
   if (!ahead || !told?.met) return null;
   const come = musiciansOf(whoComes(scene, world, ahead.host, day, ahead.wish));
-  return { ...told, met: told.met, seats: Array.from({ length: seatsWon(world, day) }, (_, i) => { const who = come[i]; return who === undefined ? null : talkColour('character', who); }) };
+  return { ...told, met: told.met, come, seats: Array.from({ length: seatsWon(world, day) }, (_, i) => { const who = come[i]; return who === undefined ? null : talkColour('character', who); }) };
 }
