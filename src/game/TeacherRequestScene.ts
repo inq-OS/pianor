@@ -1,5 +1,6 @@
 import { REGISTER, type RegisterLayout } from '../core/layout/register';
-import { ISSUE_KINDS, issueRequestUrl, letterUrl, mailAddress, MAX_REQUEST_TEXT, MAX_REQUEST_TITLE, type RequestKind } from '../core/report/request';
+import { mailAddress } from '../core/report/contact';
+import { ISSUE_KINDS, issueRequestUrl, letterUrl, MAX_REQUEST_TEXT, MAX_REQUEST_TITLE, type RequestKind } from '../core/report/request';
 import { noteLines } from '../core/text/fitText';
 import { language } from '../core/text/language';
 import { t } from '../core/text/strings';
@@ -37,6 +38,8 @@ export class TeacherRequestScene extends TeacherPage {
   private draft: { kind: RequestKind; title: string; text: string } = { kind: KINDS[0]!, title: '', text: '' };
   private address = '';
   private status = '';
+  /** This one was opened to be sent, so a new one may be begun. */
+  private opened = false;
   private leaveField: (() => void) | null = null;
   /** Where each line's box lies, for the field laid over it. */
   private boxes: Partial<Record<Line, { x: number; y: number; w: number; h: number }>> = {};
@@ -112,7 +115,7 @@ export class TeacherRequestScene extends TeacherPage {
       label: t(`teacher.request.${line}`), onClick: () => this.write(line),
     });
     const measure = (v: string) => this.textWidth(v);
-    const broken = (value || t(`teacher.request.${line}.hint`)).split('\n').map((part) => noteLines(part, box.w - 8, measure));
+    const broken = (value || t(line === 'text' ? `teacher.request.text.${this.draft.kind}` : `teacher.request.${line}.hint`)).split('\n').map((part) => noteLines(part, box.w - 8, measure));
     const all = broken.flatMap(({ lines }) => (lines.length === 0 ? [''] : lines));
     const fit = Math.max(1, Math.floor((box.h - 2) / REGISTER.row));
     const shown = all.length > fit ? [...all.slice(0, fit - 1), `${all[fit - 1]!.slice(0, -1)}…`] : all;
@@ -133,12 +136,14 @@ export class TeacherRequestScene extends TeacherPage {
       value: this.written(line), label: t(`teacher.request.${line}`), keepOnLeave: true,
       maxLength: line === 'address' ? 254 : line === 'title' ? MAX_REQUEST_TITLE : MAX_REQUEST_TEXT,
       ...(line === 'text' ? { row: REGISTER.row } : {}),
-      onDone: (value) => {
+      onDone: (value, entered) => {
         this.leaveField = null;
         this.status = '';
         if (line === 'address') this.keepAddress(value);
         else this.draft = { ...this.draft, [line]: value };
         if (this.scene.isActive()) this.redraw();
+        // the title written, on to the words
+        if (entered && line === 'title' && value !== '' && this.draft.text === '') this.write('text');
       },
       onCancel: () => { this.leaveField = null; },
     });
@@ -160,7 +165,13 @@ export class TeacherRequestScene extends TeacherPage {
   }
 
   protected override toolbarItems(): ToolbarItem[] {
-    return [{ label: t(this.draft.kind === 'contact' ? 'teacher.request.openMail' : 'teacher.request.openIssue'), icon: TOOL_ICONS.external, onClick: () => this.send() }];
+    const again: ToolbarItem = { label: t('teacher.request.again'), onClick: () => {
+      this.settle();
+      this.draft = { ...this.draft, title: '', text: '' };
+      this.opened = false;
+      this.redraw();
+    } };
+    return [...(this.opened ? [again] : []), { label: t(this.draft.kind === 'contact' ? 'teacher.request.openMail' : 'teacher.request.openIssue'), icon: TOOL_ICONS.external, onClick: () => this.send() }];
   }
 
   /** Opens the filled-in page or letter; with something missing, the line it belongs to opens instead. */
@@ -170,6 +181,9 @@ export class TeacherRequestScene extends TeacherPage {
     const address = mailAddress(this.address);
     if (kind === 'contact' && address === null) { this.write('address'); return; }
     if (title === '') { this.write('title'); return; }
+    if (text === '') { this.write('text'); return; }
+    this.opened = true;
+    this.redraw();
     if (kind === 'contact') {
       // a link pressed, not a window: the mail program opens and no empty tab stays behind
       const link = document.createElement('a');

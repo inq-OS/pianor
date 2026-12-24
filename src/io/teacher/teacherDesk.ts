@@ -1,7 +1,7 @@
 import type { DayString } from '../../core/contracts';
 import type { KeyValueStore } from '../../core/progression';
 import { DEFAULT_TEACHER_RECORD, TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
-import { CONTACT_KEY, parseContact, serializeContact } from '../../core/report/request';
+import { CONTACT_KEY, parseContact, serializeContact } from '../../core/report/contact';
 import { createPasswordLock, type RenewableLock } from '../admin/passwordLock';
 import { createHomeClient, type Fetch, type HomeClient } from '../home/homeClient';
 import type { LessonSource } from '../../core/lessons/source';

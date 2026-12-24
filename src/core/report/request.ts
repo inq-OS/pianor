@@ -38,33 +38,8 @@ export function issueRequestUrl(kind: IssueKind, request: Request, where: Omit<B
   return `https://github.com/${repository}/issues/new?${params.toString()}`;
 }
 
-/** The address as it is kept, or null when it is not one mail address: nothing in it may add another field to the letter's link. */
-export function mailAddress(typed: string): string | null {
-  const address = typed.trim();
-  return address.length <= 254 && /^[^\s@,;:?&<>"()]+@[^\s@,;:?&<>"()]+\.[^\s@,;:?&<>"()]+$/.test(address) ? address : null;
-}
-
 /** The link that opens the mail program with the letter written to `address`. */
 export function letterUrl(address: string, request: Request): string {
   const to = address.split('@').map(encodeURIComponent).join('@');
   return `mailto:${to}?subject=${encodeURIComponent(request.title.trim())}&body=${encodeURIComponent(request.text.trim().replace(/\r?\n/g, '\r\n'))}`;
-}
-
-/** The key the contact address is kept under on this device: outside `pianor/`, so no player's export carries it (d140). */
-export const CONTACT_KEY = 'pianor-teacher/contact';
-export const CONTACT_SCHEMA_VERSION = 1;
-
-export function serializeContact(address: string): string {
-  return JSON.stringify({ schemaVersion: CONTACT_SCHEMA_VERSION, address });
-}
-
-/** The kept address; a missing, broken or unknown-version record is none. */
-export function parseContact(text: string | null): string | null {
-  if (text === null) return null;
-  try {
-    const value = JSON.parse(text) as { schemaVersion?: unknown; address?: unknown } | null;
-    return value?.schemaVersion === CONTACT_SCHEMA_VERSION && typeof value.address === 'string' ? mailAddress(value.address) : null;
-  } catch {
-    return null;
-  }
 }

@@ -36,7 +36,8 @@ test.describe("the teacher's requests (ft_1_26.AC6)", () => {
     // nothing written yet: the tool opens the title instead
     await press(page, 'Open on GitHub');
     await page.keyboard.type('The click is too quiet');
-    await press(page, 'Your words');
+    // Enter goes on to the words
+    await page.keyboard.press('Enter');
     await page.keyboard.type('At 60 it is hard to hear.');
     await page.keyboard.press('Enter');
     await page.keyboard.type('It should be as loud as the piano.');
@@ -65,6 +66,8 @@ test.describe("the teacher's requests (ft_1_26.AC6)", () => {
     await waitForScene(page, 'teacherRequest');
     await expect.poll(() => sceneTexts(page, 'teacherRequest')).toEqual(expect.arrayContaining(['dev@example.org', 'The click is too quiet']));
     expect(await page.evaluate(() => window.__game.registry.get('context').teacher.contact())).toBe('dev@example.org');
+    await press(page, 'New request');
+    await expect.poll(async () => sceneTexts(page, 'teacherRequest')).not.toContain('The click is too quiet');
     expectNoErrors(errors);
   });
 

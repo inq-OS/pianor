@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ISSUE_KINDS, issueRequestUrl, letterUrl, mailAddress, MAX_REQUEST_TEXT, MAX_REQUEST_TITLE, parseContact, serializeContact } from './request';
+import { mailAddress, parseContact, serializeContact } from './contact';
+import { ISSUE_KINDS, issueRequestUrl, letterUrl, MAX_REQUEST_TEXT, MAX_REQUEST_TITLE } from './request';
 
 const where = { page: 'http://127.0.0.1:4173/', devServer: false, language: 'et', browser: 'Mozilla/5.0 Chrome/141.0.0.0 Safari/537.36', window: { width: 1536, height: 864 } };
 
