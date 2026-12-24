@@ -63,7 +63,7 @@ describe('the state of main after a full run', () => {
   it('keeps the last tested commit and the red tests it did not play when a shard is missing or was cut short', () => {
     for (const joined of [joinRuns([run([record('a', 'passed')])], 2), joinRuns([run([record('a', 'passed')], 'timedout'), run([])], 2)]) {
       expect(joined.whole).toBe(false);
-      expect(nextState(before, joined, [], 'new', NOW)).toMatchObject({ checked: 'old', red: [{ title: 'b' }] });
+      expect(nextState(before, joined, [], 'new', NOW)).toMatchObject({ checked: 'old', checkedAt: before.checkedAt, red: [{ title: 'b' }] });
     }
   });
 });
@@ -71,14 +71,14 @@ describe('the state of main after a full run', () => {
 describe('the issue of a red main', () => {
   const state = (tests: RedTest[]): MainState => ({ schemaVersion: 1, checked: 'abcdef123456', checkedAt: NOW.toISOString(), red: tests });
 
-  it('names each red test with the merge that turned it, and no other merge when all are found', () => {
-    const body = issueBody(state([red('a', { since: merges(1)[0]! })]), merges(3), 'https://run');
+  it('names each red test with the merge that turned it, and no other merge when there is no suspect', () => {
+    const body = issueBody(state([red('a', { since: merges(1)[0]! })]), [], 'https://run');
     expect(body).toContain('1 browser test is red');
     expect(body).toContain('since Work (#0) (sha00000)');
     expect(body).not.toContain('Merged since');
   });
 
-  it('lists every merge since the last run when a test\'s own was not found', () => {
+  it('lists the suspects when a test\'s own merge was not found', () => {
     expect(issueBody(state([red('a', { kind: 'sometimes' })]), merges(3), 'https://run')).toContain('- Work (#2)');
   });
 });

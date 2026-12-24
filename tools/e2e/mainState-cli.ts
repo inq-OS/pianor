@@ -16,8 +16,10 @@ import type { RunRecord, TestRecord } from './runLog.ts';
 /** Ten shards and the screenshot tests (browser-tests.yml). */
 const SHARDS = 11;
 /** More red tests than this have one cause as a rule (the game does not start): a few of them find it. */
-const MOST_TESTS = 12;
+const MOST_TESTS = 8;
 const MOST_PROBES = 7;
+/** No probe starts later than this. The last can take half an hour when every test runs into its time limit twice. */
+const SEARCH_UNTIL = Date.now() + 45 * 60_000;
 
 const [logs, answer, stateFile] = process.argv.slice(2);
 if (!logs || !answer) throw new Error('usage: mainState-cli.ts <run logs> <answer folder>');
@@ -65,6 +67,7 @@ const joined = joinRuns(readRuns(logs), SHARDS);
 const knownRed = new Map((before?.red ?? []).map((t) => [testKey(t), t]));
 const news = joined.failed.filter((t) => !knownRed.has(testKey(t))).slice(0, MOST_TESTS);
 
+const runUrl = `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${process.env.GITHUB_REPOSITORY ?? ''}/actions/runs/${process.env.GITHUB_RUN_ID ?? ''}`;
 const again = news.length > 0 ? play(head, news, ['--repeat-each=3', '--retries=0']) : [];
 const passedOnce = new Set((again ?? []).filter((t) => t.status === 'passed').map(testKey));
 
@@ -74,6 +77,7 @@ if (before && spawnSync('git', ['merge-base', '--is-ancestor', before.checked, h
 }
 const steady = news.filter((t) => !passedOnce.has(testKey(t)));
 const turns = findTurns(merges, steady, (commit, tests) => {
+  if (Date.now() > SEARCH_UNTIL) return null;
   const played = play(commit.sha, tests, []);
   if (played === null) return null;
   const red = new Set(played.filter((t) => t.status === 'failed').map(testKey));
@@ -81,11 +85,10 @@ const turns = findTurns(merges, steady, (commit, tests) => {
 }, MOST_PROBES);
 
 const red = joined.failed.map((t): RedTest => knownRed.get(testKey(t)) ?? {
-  area: t.area, file: t.file, title: t.title, error: t.error ?? '', kind: passedOnce.has(testKey(t)) ? 'sometimes' : 'always', since: turns.get(t),
+  area: t.area, file: t.file, title: t.title, error: t.error ?? '', kind: !news.includes(t) ? 'not asked' : passedOnce.has(testKey(t)) ? 'sometimes' : 'always', since: turns.get(t),
 });
 const state = nextState(before, joined, red, head, new Date());
-const runUrl = `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${process.env.GITHUB_REPOSITORY ?? ''}/actions/runs/${process.env.GITHUB_RUN_ID ?? ''}`;
 mkdirSync(answer, { recursive: true });
 writeFileSync(join(answer, 'state.json'), `${JSON.stringify(state, null, 2)}\n`);
-writeFileSync(join(answer, 'issue.md'), issueBody(state, merges, runUrl));
+writeFileSync(join(answer, 'issue.md'), issueBody(state, news.some((t) => !turns.has(t)) ? merges : [], runUrl));
 if (!joined.whole) console.log('::warning::Not every shard came to its end: the red tests it did not play stay listed, and the next search starts from the same commit.');

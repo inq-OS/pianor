@@ -64,8 +64,7 @@ jobs:
         if: ${{ !inputs.full }}
         env:
           BASE: origin/${{ github.base_ref }}
-        # red on main too: it does not count here, unless this pull request changes the test (tools/e2e/redOnMain.ts)
-        run: npm run test:e2e:affected -- "$BASE" --shard=${{ matrix.shard }}/10 --pass-with-no-tests || npx tsx tools/e2e/redOnMain-cli.ts "$BASE"
+        run: npm run test:e2e:affected -- "$BASE" --shard=${{ matrix.shard }}/10 --pass-with-no-tests
       - name: End-to-end tests, every area
         if: inputs.full
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
@@ -147,8 +146,6 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0 # a failure is held against main's list and what the pull request changes
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -157,9 +154,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       # One test at a time with a long limit, as measured on the 2-core hosted runner.
       - name: Screenshot tests and the label check, the visual area
-        env:
-          BASE: ${{ !inputs.full && format('origin/{0}', github.base_ref) || '' }}
-        run: npx playwright test --project=visual --workers=1 --timeout=240000 || { [ -n "$BASE" ] && npx tsx tools/e2e/redOnMain-cli.ts "$BASE"; }
+        run: npx playwright test --project=visual --workers=1 --timeout=240000
       - name: Keep the run log
         if: always()
         uses: actions/upload-artifact@v7

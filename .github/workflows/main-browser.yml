@@ -3,8 +3,7 @@
 # one at a time and on four machines. That is about a twelfth of the machine time of a busy day; a run after every merge would
 # take half of it.
 # The last job plays each red test again, searches the merges since the last run for the one that turned it red
-# (tools/e2e/mainState-cli.ts), keeps one issue up to date and writes the list to the branch main-browser-tests, which the pull
-# requests' browser runs read: a test that is red on main holds nobody else (tools/e2e/redOnMain-cli.ts).
+# (tools/e2e/mainState-cli.ts), keeps one issue up to date and writes the list to the branch main-browser-tests.
 name: main browser tests
 
 on:
@@ -23,6 +22,7 @@ permissions:
 jobs:
   due:
     name: is a full run due
+    if: github.ref == 'refs/heads/main' # started by hand on another branch it would write that branch's failures down as main's
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -65,7 +65,7 @@ jobs:
     needs: [due, browser]
     if: ${{ !cancelled() && needs.due.outputs.due == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150 # the search stops by itself (SEARCH_UNTIL in mainState-cli.ts)
     permissions:
       contents: write # commits the list to the branch main-browser-tests, never to main
       issues: write
@@ -73,6 +73,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the merges since the last run are played again
+          persist-credentials: false # older commits run here: only the last steps hold a token that can write
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -91,6 +92,8 @@ jobs:
       - name: Play the red tests again and search for the merge
         run: npx tsx tools/e2e/mainState-cli.ts run-logs "$RUNNER_TEMP/answer"
       - name: Write the list to the branch main-browser-tests
+        env:
+          TOKEN: ${{ github.token }}
         run: |
           cat "$RUNNER_TEMP/answer/issue.md" >> "$GITHUB_STEP_SUMMARY"
           git config user.name "github-actions[bot]"
@@ -99,7 +102,7 @@ jobs:
           blob=$(git hash-object -w "$RUNNER_TEMP/answer/state.json")
           tree=$(printf '100644 blob %s\tstate.json\n' "$blob" | git mktree)
           commit=$(git commit-tree "$tree" -m "Browser tests on main at ${GITHUB_SHA::8}")
-          git push --force origin "$commit:refs/heads/main-browser-tests"
+          git push --force "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}" "$commit:refs/heads/main-browser-tests"
       - name: One issue while main is red, closed once it is green
         env:
           GH_TOKEN: ${{ github.token }}

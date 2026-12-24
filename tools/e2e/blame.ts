@@ -51,21 +51,28 @@ export function joinRuns(runs: RunRecord[], shards: number): { whole: boolean; f
   };
 }
 
-/** The new state: a run that is not whole keeps the last commit known to be tested, and the red tests it did not play. */
+/** The new state: a run that is not whole keeps the last commit known to be tested with its time, and the red tests it did not play. */
 export function nextState(before: MainState | null, joined: ReturnType<typeof joinRuns>, red: RedTest[], head: string, now: Date): MainState {
   const kept = joined.whole ? [] : (before?.red ?? []).filter((t) => !joined.played.has(testKey(t)));
-  return { schemaVersion: STATE_VERSION, checked: joined.whole || before === null ? head : before.checked, checkedAt: now.toISOString(), red: [...red, ...kept] };
+  const at = joined.whole || before === null ? { checked: head, checkedAt: now.toISOString() } : { checked: before.checked, checkedAt: before.checkedAt };
+  return { schemaVersion: STATE_VERSION, ...at, red: [...red, ...kept] };
 }
 
-/** The issue's text: one line a red test with what turned it red. */
-export function issueBody(state: MainState, merges: Merge[], runUrl: string): string {
+const WHY: Record<RedTest['kind'], string> = {
+  always: 'the merge was not found',
+  sometimes: 'fails now and then: a race in the test or in the game',
+  'not asked': 'too many were red to search for each: most likely the same cause as the others',
+};
+
+/** The issue's text: one line a red test with what turned it red; `suspects` are the merges among which a new one's was not found. */
+export function issueBody(state: MainState, suspects: Merge[], runUrl: string): string {
   const line = (t: RedTest): string => {
-    const why = t.since ? `since ${t.since.subject} (${t.since.sha.slice(0, 8)})` : t.kind === 'sometimes' ? 'fails now and then: a race in the test or in the game' : 'the merge was not found';
+    const why = t.since ? `since ${t.since.subject} (${t.since.sha.slice(0, 8)})` : WHY[t.kind];
     return `- \`${t.file}\` ${t.title}\n  - ${why}\n  - ${t.error.replaceAll('`', "'") || 'no error text'}`;
   };
-  const suspects = state.red.some((t) => !t.since) && merges.length > 0 ? ['', 'Merged since the last run:', '', ...merges.map((m) => `- ${m.subject} (${m.sha.slice(0, 8)})`)] : [];
+  const list = suspects.length > 0 ? ['', 'Merged since the last run:', '', ...suspects.map((m) => `- ${m.subject} (${m.sha.slice(0, 8)})`)] : [];
   return [
-    `${state.red.length} browser ${state.red.length === 1 ? 'test is' : 'tests are'} red on main at ${state.checked.slice(0, 8)} ([run](${runUrl})). Mend them first, ahead of other work (d090); until then they hold no pull request, unless it changes their spec file. This issue closes by itself after a green run.`,
-    '', ...state.red.map(line), ...suspects, '',
+    `${state.red.length} browser ${state.red.length === 1 ? 'test is' : 'tests are'} red on main at ${state.checked.slice(0, 8)} ([run](${runUrl})). Mend them first, ahead of other work (d090). This issue closes by itself after a green run.`,
+    '', ...state.red.map(line), ...list, '',
   ].join('\n');
 }
