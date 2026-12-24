@@ -551,7 +551,7 @@ export class PixelButton {
    */
   setArea({ x, y, w, h }: { x: number; y: number; w: number; h: number }): void {
     const pointer = this.panel.scene.input.activePointer;
-    if (this.pressedAt !== null && this.pressedAt === pointer.downTime && pointer.primaryDown) return;
+    if (this.pointerIn && this.pressedAt !== null && this.pressedAt === pointer.downTime && pointer.primaryDown) return;
     const { width, height } = this.box, dx = x - this.panel.x, dy = y - this.panel.y;
     Object.assign(this.box, { x, y, width: w, height: h });
     if (w !== width || h !== height) {
