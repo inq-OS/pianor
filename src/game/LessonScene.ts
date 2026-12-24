@@ -610,8 +610,8 @@ export class LessonScene extends PixelScene {
       // a minor key's own name is in small letters, as everywhere in the game (d087)
       return words ? t(`lessons.mark.${kind}`, { chord, key: kind === 'minor' ? root.toLowerCase() : root }) : chord;
     }
-    // beside a chord's own name its thirds say only their half steps: the words would run into each other
-    if (this.run.playing()!.staff!.marks.some((mark) => isTriad(mark.kind))) return signOf(kind);
+    // beside a chord's own name its thirds say only their half steps, packed: longer labels would run into each other
+    if (this.run.playing()!.staff!.marks.some((mark) => isTriad(mark.kind))) return signOf(kind).replaceAll(' ', '');
     return words && kind !== 'sharp' && kind !== 'flat' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
 
@@ -634,7 +634,9 @@ export class LessonScene extends PixelScene {
       const label = this.sceneText(0, 0, text, { color: MARK_LABEL[inkOf(mark.kind)] });
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
-    const sides = markSides(placed);
+    // a chord's two thirds share a note at two heights: their brackets, not only their labels, must stay apart
+    const spans = marks.some((mark) => isTriad(mark.kind)) ? placed.map((p) => ({ ...p, width: Math.max(p.width, p.to - p.from) })) : placed;
+    const sides = markSides(spans);
     placed.forEach((p, i) => {
       const { mark, a, b, label } = p;
       const x1 = p.from, x2 = p.to, labelX = markLabelX(p);
