@@ -432,8 +432,6 @@ async function startGame(): Promise<void> {
 function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void): void {
   const cover = document.createElement('div');
   cover.id = 'screen-guard';
-  // in capitals (make the window bigger, F11): one loud line, the only thing on the screen
-  cover.textContent = displayText(t('screen.tooSmall'), 'upper');
   Object.assign(cover.style, {
     position: 'fixed', inset: '0', zIndex: '10', display: 'none', alignItems: 'center', justifyContent: 'center',
     background: css(C.night), color: css(C.cream), fontWeight: 'bold', fontSize: '48px', fontFamily: STAFF_FONT, textAlign: 'center',
@@ -451,6 +449,8 @@ function guardScreenSize(game: Phaser.Game, holdInput: (held: boolean) => void):
     const size = canvasSize(window.innerWidth, window.innerHeight, window.devicePixelRatio);
     const fits = frameFits(size.width, size.height);
     covered = !fits;
+    // in capitals (make the window bigger, F11): one loud line, the only thing on the screen, in the open player's language
+    cover.textContent = displayText(t('screen.tooSmall'), 'upper');
     cover.style.display = fits ? 'none' : 'flex';
     holdInput(covered);
     if (fits) game.resume();

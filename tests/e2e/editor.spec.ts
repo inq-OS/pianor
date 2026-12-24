@@ -1967,6 +1967,23 @@ test.describe('settings and back', () => {
     await expect.poll(() => notes(page)).toHaveLength(1);
     expectNoErrors(errors);
   });
+
+  test('ft_0_18.AC8 a new piece without a name is still asked for one after its player chose another language in Settings', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await eAndGQuarters(page);
+    await clickToolbar(page, 'settings');
+    await waitForScene(page, 'settings');
+    await page.evaluate(() => (window.__game.registry.get('context').profiles as { updateText(c: object): Promise<boolean> }).updateText({ language: 'et' }));
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'editor');
+    const title = () => page.evaluate(() => {
+      const editor = window.__game.scene.getScene('editor') as unknown as { needsTitle(): boolean; shownTitle(): string };
+      return { asked: editor.needsTitle(), shown: editor.shownTitle() };
+    });
+    await expect.poll(title).toEqual({ asked: true, shown: '' });
+    expectNoErrors(errors);
+  });
 });
 
 test.describe('finger buttons and AUTO (ft_1_02d.AC13)', () => {
