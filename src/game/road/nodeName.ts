@@ -5,6 +5,7 @@ import { pieceTitle } from '../../core/text/pieceTitle';
 import { isStringKey, t } from '../../core/text/strings';
 import type { GameContext } from '../context';
 import { LESSONS } from '../lessonContent';
+import { trainerChoice } from '../room/standChoices';
 
 /** The teacher's own lessons as a node's name reads them: each by its id and topic. */
 export type OwnLessonNames = readonly Pick<LessonSource, 'id' | 'topic'>[];
@@ -27,7 +28,7 @@ export function nodeName(plan: Plan, id: string, pieces: Pick<GameContext['piece
     const piece = pieces.find(node.ref);
     if (piece) return pieceTitle(piece.chart);
   }
-  if (node.kind === 'trainer') return t(node.ref === 'ear' ? 'room.ear' : 'room.sight');
+  if (node.kind === 'trainer') return t(trainerChoice(node.ref).name);
   return t(`road.${node.kind}` as 'road.test');
 }
 

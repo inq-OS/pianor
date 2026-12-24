@@ -33,19 +33,20 @@ async function setup(store: KeyValueStore = new MemoryStore(), today = () => new
 }
 
 describe('ProfileService', () => {
-  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages and the ear trainer\'s sessions, for the player in play and any other', async () => {
+  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages, the ear trainer\'s sessions and the rhythm trainer\'s whole rounds, for the player in play and any other', async () => {
     const { service } = await setup();
     const id = service.profile.id;
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0, rhythm: 0 });
     const passage = { at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', seed: 's', frame: { level: 1, bars: 2, bpm: 60, climb: 0 as const }, focus: 'plain', level: 1, cover: 'none' as const, notes: 4, rightOnTime: 4, beats: 8, beatsKept: 8, slips: 0, recovered: 0, xp: 1 };
     await service.saveSight({ ...service.sightLog, passages: [passage, passage] });
     const session = { at: '1998-10-05T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 };
     await service.addTrainerSession({ trainer: 'ear', ...session });
     await service.addTrainerSession({ trainer: 'note', ...session });
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    await service.saveRhythm({ rounds: 2, clean: {} });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
     expect(await service.createPlayer('ANNA')).toBe('ok');
     expect(service.profile.id).not.toBe(id);
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
   });
 
   it('ft_1_07.AC1: a new install makes no player, and nothing is written until the first name is given', async () => {
