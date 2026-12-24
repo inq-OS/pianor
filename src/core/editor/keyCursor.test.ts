@@ -1,12 +1,20 @@
 // Covers ft_1_02d.AC15 (the keyboard cursor of the piece maker).
 import { describe, expect, it } from 'vitest';
-import { moveBar, moveInTime, moveOnGrowing, movePitch, otherStaff, startKeyCursor, timeStops } from './keyCursor';
+import { freeStops, moveBar, moveInTime, moveOnGrowing, movePitch, otherStaff, startKeyCursor, timeStops } from './keyCursor';
 import { MAX_BARS, emptyPiece, type EditorHand, type EditorNote, type EditorPiece } from './model';
 
 const n = (hand: EditorHand, bar: number, start: number, step: EditorNote['step'], octave = 4, length: EditorNote['length'] = 'quarter'): EditorNote => ({
   hand, bar, start, length, step, octave, alter: 0,
 });
 const piece = (notes: EditorNote[], extra: Partial<EditorPiece> = {}): EditorPiece => ({ ...emptyPiece({ title: 'Keys', hands: 'both', beats: 4, bars: 4 }), notes, ...extra });
+
+describe('the free places of a bar (ft_1_90.AC16)', () => {
+  it('are the stops of both hands with no note on them, earliest first', () => {
+    expect(freeStops(piece([n('RH', 0, 0, 'C'), n('LH', 0, 480, 'C', 3, 'half')]), 0, 'half')).toEqual([
+      { hand: 'LH', bar: 0, start: 0 }, { hand: 'RH', bar: 0, start: 480 }, { hand: 'RH', bar: 0, start: 1440 }, { hand: 'LH', bar: 0, start: 1440 },
+    ]);
+  });
+});
 
 describe('the keyboard cursor (ft_1_02d.AC15)', () => {
   it('ft_1_02d.AC15 starts on the middle line of the first staff, at the start of the piece', () => {
