@@ -57,6 +57,10 @@ describe('a view that disagrees with a spot', () => {
     expect(spotFaults(ledge, put(shore, { x: 379 }))).toEqual([expect.stringMatching(/^docks: hut-outcrop is 11\.8 px off .* put x 391, y 114/)]);
   });
 
+  it('fails 3 pixels over the ledge, where one would hang in the air', () => {
+    expect(spotFaults(ledge, put(inside, { y: 153 })).join()).toContain('px off');
+  });
+
   it('fails on half the size, the other way round, another pose and a place that is not there', () => {
     expect(spotFaults(ledge, put(inside, { scale: 0.75 })).join()).toContain('size');
     expect(spotFaults(ledge, put(inside, { facing: 'right' })).join()).toContain('facing left');

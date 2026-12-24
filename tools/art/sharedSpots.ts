@@ -46,8 +46,8 @@ export const SPOTS: readonly Spot[] = [
 
 /** A person of size 1: metres and fine pixels tall, and how far the cap is over the hip of one who sits on a ledge. */
 const PERSON = { metres: 1.65, pixels: 82, sitting: 0.85 } as const;
-/** How far a view may be off: its place and its size, as shares of the person; and how far a place may be moved on purpose. */
-const OFF = { place: 0.1, size: 0.1, moved: 0.5 } as const;
+/** How far a view may be off: its place in fine pixels, its size as a share; and how far a place may be moved on purpose, as a share of the person. */
+const OFF = { place: 2, size: 0.1, moved: 0.5 } as const;
 
 /** What `scene` tells otherwise than `spot`, each with the numbers to put; empty when they agree or the view hides the spot. */
 export function spotFaults(spot: Spot, scene: SceneData): string[] {
@@ -64,7 +64,7 @@ export function spotFaults(spot: Spot, scene: SceneData): string[] {
   const facing = camera([x + 0.1 * Math.cos(turn), y, z + 0.1 * Math.sin(turn)])[0] < at[0] ? 'left' : 'right';
   const size = place.scale ?? 1, off = Math.hypot(place.x - to.x, place.y - to.y);
   const faults = [
-    off > OFF.place * tall && `is ${off.toFixed(1)} px off (${(OFF.place * tall).toFixed(1)} allowed)`,
+    off > OFF.place && `is ${off.toFixed(1)} px off`,
     Math.abs(size / scale - 1) > OFF.size && `has size ${size}, not ${scale.toFixed(2)}`,
     place.facing !== facing && `looks ${place.facing}`,
     place.seat !== spot.seat && `has the pose ${pose(place)}, not ${pose(spot)}`,
