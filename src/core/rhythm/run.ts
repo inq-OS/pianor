@@ -140,6 +140,16 @@ export class RhythmRun {
     if (nowMs >= this.msAt(BAR)) this.ended = true;
   }
 
+  /** Where the clock stands in the bar, in ticks: below 0 in the count; null before the start. */
+  tickAt(ms: number): number | null {
+    return this.transport.started ? this.tick(ms) : null;
+  }
+
+  /** The bar has one tempo, so its time runs straight, on both sides of it too. */
+  private tick(ms: number): number {
+    return ((ms - this.msAt(0)) / (this.msAt(BAR) - this.msAt(0))) * BAR;
+  }
+
   private msAt(tick: number): number {
     return this.transport.timeOfTick(tick)!;
   }
@@ -158,9 +168,9 @@ export class RhythmRun {
     if (press.sound === null) return 'extra';
     if (press.side !== 'right') return press.side;
     const { from, to } = this.sounds[press.sound]!, slack = RHYTHM_TRAINER.holdSlack * PPQ;
-    const upAt = press.offMs === null ? null : this.transport.tickAt(press.offMs)!;
+    const upAt = press.offMs === null ? null : this.tick(press.offMs);
     if (upAt !== null && to - from > PPQ && upAt < to - slack) return 'short';
-    const silence = this.silenceAfter(to), heldTo = Math.min(BAR, upAt ?? this.transport.tickAt(this.nowMs)!);
+    const silence = this.silenceAfter(to), heldTo = Math.min(BAR, upAt ?? this.tick(this.nowMs));
     return silence > 0 && heldTo - to > Math.min(slack, silence / 2) ? 'long' : 'right';
   }
 
@@ -185,7 +195,12 @@ export class RhythmRun {
 
   /** The presses so far, in ticks of the bar, for the lane. */
   lane(): RhythmPress[] {
-    return this.presses.map((p) => ({ from: this.transport.tickAt(p.onMs)!, to: p.offMs === null ? null : this.transport.tickAt(p.offMs)!, mark: this.markOf(p) }));
+    return this.presses.map((p) => ({ from: this.tick(p.onMs), to: p.offMs === null ? null : this.tick(p.offMs), mark: this.markOf(p) }));
+  }
+
+  /** Whether the game still counts, or plays: the student's bar has not begun. */
+  waiting(ms: number): boolean {
+    return (this.tickAt(ms) ?? -1) < 0;
   }
 
   /** The places the bar asks a sound, for the lane's empty boxes. */
@@ -212,7 +227,7 @@ export class RhythmRun {
   /** What the bar tells of each note value and rest (core_22 rule 14), for the practice record. */
   answers(): ItemAnswer[] {
     if (!this.touched) return [];
-    const marks = this.marks(), stray = this.presses.flatMap((p) => (p.sound === null ? [this.transport.tickAt(p.onMs)!] : []));
+    const marks = this.marks(), stray = this.presses.flatMap((p) => (p.sound === null ? [this.tick(p.onMs)] : []));
     const clean = ({ from, to }: RhythmPlace) => !stray.some((tick) => tick >= from && tick < to);
     const sounds = this.sounds.flatMap((sound, i) => (this.mistaken.has(i) ? [] : sound.items.map((item) => ({ item, firstTry: marks[i] === 'right' && clean(sound) }))));
     // a rest is read by the silence: nothing struck in it, and the sound before it let go

@@ -1,8 +1,8 @@
-import { endingOn, modesOn, steadyOn, transposeOn, type LearnSettings } from '../../core/learn/progress';
+import { endingOn, modesOn, rhythmOn, steadyOn, transposeOn, type LearnSettings } from '../../core/learn/progress';
 import type { StringKey } from '../../core/text/strings';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { eyeOverStaff } from '../ui/pixel/sightArt';
-import { chordBoard, colourDots, evenBeats, guitar, lessonKeys, listeningEar, noteInSight, scaleSteps, movedNote, openEnding, twoColours, touchSlur } from '../ui/pixel/standArt';
+import { chordBoard, colourDots, evenBeats, guitar, heldTaps, lessonKeys, listeningEar, noteInSight, scaleSteps, movedNote, openEnding, twoColours, touchSlur } from '../ui/pixel/standArt';
 
 /**
  * What the stand in the room opens (ft_1_08.AC11; all non-piano trainers and minigames are reached
@@ -13,7 +13,7 @@ import { chordBoard, colourDots, evenBeats, guitar, lessonKeys, listeningEar, no
 export interface StandChoice {
   readonly id: string;
   /** The scene the picture opens. */
-  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourRow' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'backing' | 'lessonBook';
+  readonly scene: 'noteTrainer' | 'earTrainer' | 'shapeTrainer' | 'touchTrainer' | 'colourRow' | 'chordTrainer' | 'firstSight' | 'transpose' | 'ending' | 'modes' | 'steady' | 'rhythm' | 'backing' | 'lessonBook';
   /** The trainer's name, shown in the delayed bubble of its picture and never written under it. */
   readonly name: StringKey;
   /** Its picture on the fine grid, `STAND_ART` in size. */
@@ -43,15 +43,17 @@ const STAND_CHOICES: readonly StandChoice[] = [
   { id: 'modes', scene: 'modes', name: 'room.modes', picture: twoColours },
   // a steady beat (ft_1_77 rule 7): notes at even distances, each over its dot
   { id: 'steady', scene: 'steady', name: 'room.steady', picture: evenBeats },
+  // the rhythm trainer (ft_1_78 rule 11): a half note and two quarters on one line, each over its box
+  { id: 'rhythm', scene: 'rhythm', name: 'room.rhythm', picture: heldTaps },
   // backing tracks (ft_1_81 rule 10): a guitar
   { id: 'backing', scene: 'backing', name: 'room.backing', picture: guitar },
   // the lesson book (ft_1_39): a page with two keys side by side and a bracket over them, a half step
   { id: 'lessons', scene: 'lessonBook', name: 'room.lessons', picture: lessonKeys },
 ];
 
-/** The stand's pictures for a player: all of them, but for those on known tunes (transposing, endings, major and minor, a steady beat) the teacher switched off (ft_1_72 rule 7, ft_1_75 rule 8, ft_1_76 rule 7, ft_1_77 rule 7). */
-export const standChoicesFor = (settings: Pick<LearnSettings, 'transpose' | 'ending' | 'modes' | 'steady'>): readonly StandChoice[] =>
-  STAND_CHOICES.filter((c) => (c.id !== 'transpose' || transposeOn(settings)) && (c.id !== 'ending' || endingOn(settings)) && (c.id !== 'modes' || modesOn(settings)) && (c.id !== 'steady' || steadyOn(settings)));
+/** The stand's pictures for a player: all of them, but for those on known tunes (transposing, endings, major and minor, a steady beat) and the rhythm trainer where the teacher switched them off (ft_1_72 rule 7, ft_1_75 rule 8, ft_1_76 rule 7, ft_1_77 rule 7, ft_1_78 rule 11). */
+export const standChoicesFor = (settings: Pick<LearnSettings, 'transpose' | 'ending' | 'modes' | 'steady' | 'rhythm'>): readonly StandChoice[] =>
+  STAND_CHOICES.filter((c) => (c.id !== 'transpose' || transposeOn(settings)) && (c.id !== 'ending' || endingOn(settings)) && (c.id !== 'modes' || modesOn(settings)) && (c.id !== 'steady' || steadyOn(settings)) && (c.id !== 'rhythm' || rhythmOn(settings)));
 
 /**
  * The screen a skill axis opens (ft_1_47 rule 4, the `opens` of `content/curriculum/skills.json`): a stand choice by its
