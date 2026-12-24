@@ -3,6 +3,7 @@
  * one who walks past is looked at, and one who stops beside another greets it. It says only which way one looks and whether it
  * listens, over where `SceneWalkers` has it stand. Seeded, stepped by the time given; pure. AX-3 provisional: the numbers.
  */
+import { PLAIN_BEARING, type Bearing } from '../character/bearing';
 import type { Facing } from '../contracts';
 import { Random } from '../random';
 import { distance } from '../world/world';
@@ -46,7 +47,8 @@ export class Noticing {
   private readonly passed = new Set<string>();
   private readonly met = new Set<string>();
 
-  constructor(seed: string) {
+  /** `bearing`: how each meets others by its nature (ft_1_24.AC13). */
+  constructor(seed: string, private readonly bearing: (id: string) => Bearing = () => PLAIN_BEARING) {
     this.random = Random.derive(seed, 'notice');
   }
 
@@ -105,29 +107,29 @@ export class Noticing {
 
   /** Those at rest near `one`, the nearest first. */
   private beside(id: string, one: Noticed, people: ReadonlyMap<string, Noticed>): string[] {
-    return [...people].filter(([other, p]) => other !== id && !p.walking && distance(p, one) <= NOTICE.near * p.scale)
+    return [...people].filter(([other, p]) => other !== id && !p.walking && distance(p, one) <= NOTICE.near * this.bearing(other).near * p.scale)
       .sort(([, a], [, b]) => distance(a, one) - distance(b, one)).map(([other]) => other);
   }
 
   private turnTo(id: string, of: string, listen: number, heard = false): void {
-    this.looks.set(id, { of, heard, wait: this.some('react'), listen, left: heard ? null : this.some('greet'), facing: this.facing(id) });
+    this.looks.set(id, { of, heard, wait: this.some('react') * this.bearing(id).react, listen, left: heard ? null : this.some('greet'), facing: this.facing(id) });
   }
 
   /** One at rest or waiting: whom it looks at now, and which way that is. */
   private look(id: string, one: Noticed, ms: number, people: ReadonlyMap<string, Noticed>, heard: string | null): void {
     const before = this.looks.get(id), hears = heard !== null && heard !== id && people.has(heard);
     // whom it greets it looks at to the end
-    if (hears && (!before || (before.heard && before.of !== heard))) this.turnTo(id, heard, this.some('listen'), true);
+    if (hears && (!before || (before.heard && before.of !== heard))) this.turnTo(id, heard, this.some('listen') * this.bearing(id).listen, true);
     const look = this.looks.get(id);
     if (!look) return;
     if (look.heard) {
-      if (hears && look.left !== null) Object.assign(look, { left: null, listen: this.some('listen') });
+      if (hears && look.left !== null) Object.assign(look, { left: null, listen: this.some('listen') * this.bearing(id).listen });
       else if (!hears && look.left === null) Object.assign(look, { left: this.some('linger'), listen: 0 });
     }
     const of = people.get(look.of);
     if (!of || (look.left !== null && look.left <= 0)) {
       // from one who came by straight to the one heard meanwhile, who may be the same
-      if (hears) this.turnTo(id, heard, this.some('listen'), true);
+      if (hears) this.turnTo(id, heard, this.some('listen') * this.bearing(id).listen, true);
       else this.looks.delete(id);
       return;
     }
