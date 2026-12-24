@@ -10,17 +10,28 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1, `subdominant` 4, `dominant` 5, `leading` 7), and on a major chord the place its root has (`one`, `four`, `five`: I, IV, V). */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'tonic', 'subdominant', 'dominant', 'leading', 'one', 'four', 'five'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
 /** The triads a chord's mark and the triad items know. */
 export const TRIAD_KINDS = ['major', 'minor', 'diminished', 'augmented'] as const;
 export type TriadKind = (typeof TRIAD_KINDS)[number];
-export const isTriad = (kind: MarkKind): kind is TriadKind => (TRIAD_KINDS as readonly MarkKind[]).includes(kind);
+/** The seventh chords, four notes: a triad and a third on top. */
+export const SEVENTH_KINDS = ['dominantSeventh', 'majorSeventh', 'minorSeventh'] as const;
+export type SeventhKind = (typeof SEVENTH_KINDS)[number];
+export type ChordKind = TriadKind | SeventhKind;
+export const isChord = (kind: MarkKind): kind is ChordKind => ([...TRIAD_KINDS, ...SEVENTH_KINDS] as readonly MarkKind[]).includes(kind);
+/** The chords of a key named by the place of their root: the key's three major chords. */
+export const NUMERALS = { one: 'I', four: 'IV', five: 'V' } as const;
+export type NumeralKind = keyof typeof NUMERALS;
+export const isNumeral = (kind: MarkKind): kind is NumeralKind => kind in NUMERALS;
+/** The places in a key that a lesson names, each with its number. */
+export const PLACES = { tonic: 1, subdominant: 4, dominant: 5, leading: 7 } as const;
+export const isPlace = (kind: MarkKind): kind is keyof typeof PLACES => kind in PLACES;
 /** What a chord's symbol writes after its root's letter. */
-export const TRIAD_SYMBOL: Readonly<Record<TriadKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+' };
+export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7' };
 
 /** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step and for a sign. */
 export function intervalOf(kind: MarkKind): number | null {
@@ -84,6 +95,12 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   /** A triad on the white key shown, its three notes in any order, major or minor or of the `kinds` named: the item's sign is the chord's symbol. With `inversions` (0, the root lowest, 1 or 2) the note shown is the chord's lowest, and only chords of white keys are asked. */
   z.object({ kind: z.literal('triad'), kinds: z.array(z.enum(TRIAD_KINDS)).min(1).exactOptional(), inversions: z.array(z.union([z.literal(0), z.literal(1), z.literal(2)])).min(1).exactOptional() })
     .refine((items) => !items.inversions || (items.kinds ?? []).every((kind) => kind === 'major' || kind === 'minor'), { message: 'inversions are asked of major and minor chords only' }),
+  /** A seventh chord on the white key shown, its four notes in any order: the item's sign is the chord's symbol. */
+  z.object({ kind: z.literal('seventh'), kinds: z.array(z.enum(SEVENTH_KINDS)).min(1) }),
+  /** The note at a place in a major key (2 to 7) over the key's first note, which is shown after its key signature ("G: 5▲"). */
+  z.object({ kind: z.literal('place'), places: z.array(z.number().int().min(2).max(7)).min(2) }),
+  /** The chord I, IV or V of a major key over the key's first note, shown after its key signature ("G: IV▲"), its three notes in any order. */
+  z.object({ kind: z.literal('numeral') }),
   /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */
   z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),
 ]);

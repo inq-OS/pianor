@@ -1,6 +1,6 @@
 import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling } from '../core/chart/pitch';
-import { intervalOf, isTriad, TRIAD_KINDS, type MarkKind } from '../core/lessons/parts';
+import { intervalOf, isChord, isNumeral, isPlace, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { strikeLeft, strikesOf } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
@@ -79,9 +79,9 @@ const PULSE_MS = 600;
 /** Colours with one meaning in every lesson (rule 4): a half step's mark, a whole step's mark, an interval's number. */
 const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0, interval: 0x4b2a8c, sign: 0x4b2a8c } as const;
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
-const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : ['sharp', 'flat', ...TRIAD_KINDS].includes(kind) ? 'sign' : 'interval');
+const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : kind === 'sharp' || kind === 'flat' || isChord(kind) || isNumeral(kind) || isPlace(kind) ? 'sign' : 'interval');
 /** A mark written alone: ½, 1, or an interval's number. */
-const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'same' ? '=' : kind === 'augmentedSecond' ? '½ ½ ½' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '4: ½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '5: ½ ½ ½ ½ ½ ½ ½' : String(intervalOf(kind)));
+const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'same' ? '=' : isPlace(kind) ? String(PLACES[kind]) : kind === 'augmentedSecond' ? '½ ½ ½' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '4: ½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '5: ½ ½ ½ ½ ½ ½ ½' : String(intervalOf(kind)));
 const WRONG_RUN_FILL = 0xc0392b;
 const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
@@ -604,18 +604,19 @@ export class LessonScene extends PixelScene {
   }
 
   /** What a mark says: the term in `words`, else its sign; a chord's kind ends in the chord's symbol. */
-  private markText({ kind, from }: LessonMark, words: boolean): string {
-    if (isTriad(kind)) {
+  private markText({ kind, from, to }: LessonMark, words: boolean): string {
+    if (isChord(kind) || isNumeral(kind)) {
       const staff = this.run.playing()!.staff!;
-      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, from + 3), kind);
+      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, to + 1), isNumeral(kind) ? 'major' : kind);
       // a teacher may have changed the notes under the mark: then it says nothing
       if (!found) return '';
       const { root, symbol } = found;
+      if (isNumeral(kind)) return words ? t(`lessons.mark.${kind}`, { chord: symbol }) : NUMERALS[kind];
       // a chord on its third or fifth says its symbol alone; a minor key's own name is in small letters, as everywhere in the game (d087)
       return words && !symbol.includes('/') ? t(`lessons.mark.${kind}`, { chord: symbol, key: kind === 'minor' ? root.toLowerCase() : root }) : symbol;
     }
     // beside a chord's own name its thirds say only their half steps, packed: longer labels would run into each other
-    if (this.run.playing()!.staff!.marks.some((mark) => isTriad(mark.kind))) return signOf(kind).replaceAll(' ', '');
+    if (this.run.playing()!.staff!.marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind))) return signOf(kind).replaceAll(' ', '');
     return words && kind !== 'sharp' && kind !== 'flat' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
 
@@ -639,7 +640,7 @@ export class LessonScene extends PixelScene {
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
     // a chord's two thirds share a note at two heights: their brackets, not only their labels, must stay apart
-    const sides = markSides(placed, marks.some((mark) => isTriad(mark.kind)));
+    const sides = markSides(placed, marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind)));
     placed.forEach((p, i) => {
       const { mark, a, b, label } = p;
       const x1 = p.from, x2 = p.to, labelX = markLabelX(p);

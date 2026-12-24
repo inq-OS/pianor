@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "chords-one-four-five",
+  "version": 1,
+  "topic": "H2",
+  "needs": ["G1", "E6"],
+  "encompasses": [{"from": "H2", "to": "G1", "weight": 0.5}, {"from": "H2", "to": "E6", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "four"}, {"from": 6, "to": 8, "kind": "five"}, {"from": 9, "to": 11, "kind": "one"}], "names": "C4 E4 G4 F4 A4 C5 G4 B4 D5 C4 E4 G4", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.numerals.pitfall"},
+      {"type": "staff", "notes": [67, 71, 74, 74, 78, 81], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "five"}], "names": "G4 B4 D5 D5 F#5 A5", "chords": [3, 3], "fifths": 1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "numeral"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 60, 64, 67, 67, 71, 74, 65, 69, 72, 67, 71, 74, 60, 64, 67, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "one"}, {"from": 3, "to": 5, "kind": "four"}, {"from": 6, "to": 8, "kind": "one"}, {"from": 9, "to": 11, "kind": "five"}, {"from": 12, "to": 14, "kind": "four"}, {"from": 15, "to": 17, "kind": "five"}, {"from": 18, "to": 20, "kind": "one"}], "names": "C4 E4 G4 F4 A4 C5 C4 E4 G4 G4 B4 D5 F4 A4 C5 G4 B4 D5 C4 E4 G4 C4 E4 G4", "chords": [3, 3, 3, 3, 3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "numeral"}, "count": 8}
+    ] }
+  ]
+}

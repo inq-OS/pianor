@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
-  "version": 7,
+  "version": 8,
   "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
@@ -44,7 +44,12 @@
     { "id": "chromatic-scale", "kind": "lesson", "ref": "chromatic-scale", "group": "stage-5" },
     { "id": "relative-minor", "kind": "lesson", "ref": "relative-minor", "group": "stage-6" },
     { "id": "natural-minor", "kind": "lesson", "ref": "natural-minor", "group": "stage-6" },
-    { "id": "harmonic-minor", "kind": "lesson", "ref": "harmonic-minor", "group": "stage-6" }
+    { "id": "harmonic-minor", "kind": "lesson", "ref": "harmonic-minor", "group": "stage-6" },
+    { "id": "scale-degrees", "kind": "lesson", "ref": "scale-degrees", "group": "stage-4" },
+    { "id": "chords-one-four-five", "kind": "lesson", "ref": "chords-one-four-five", "group": "stage-5" },
+    { "id": "dominant-seventh", "kind": "lesson", "ref": "dominant-seventh", "group": "stage-6" },
+    { "id": "major-seventh", "kind": "lesson", "ref": "major-seventh", "group": "stage-6" },
+    { "id": "minor-seventh", "kind": "lesson", "ref": "minor-seventh", "group": "stage-6" }
   ],
   "links": [
     { "from": "black-keys", "to": "white-keys", "kind": "needs" },
@@ -104,6 +109,14 @@
     { "from": "flat-signatures", "to": "relative-minor", "kind": "needs" },
     { "from": "triads", "to": "relative-minor", "kind": "needs" },
     { "from": "relative-minor", "to": "natural-minor", "kind": "needs" },
-    { "from": "natural-minor", "to": "harmonic-minor", "kind": "needs" }
+    { "from": "natural-minor", "to": "harmonic-minor", "kind": "needs" },
+    { "from": "sharp-signatures", "to": "scale-degrees", "kind": "needs" },
+    { "from": "flat-signatures", "to": "scale-degrees", "kind": "needs" },
+    { "from": "triads", "to": "chords-one-four-five", "kind": "needs" },
+    { "from": "scale-degrees", "to": "chords-one-four-five", "kind": "needs" },
+    { "from": "triads", "to": "dominant-seventh", "kind": "needs" },
+    { "from": "sign-in-the-bar", "to": "dominant-seventh", "kind": "needs" },
+    { "from": "dominant-seventh", "to": "major-seventh", "kind": "needs" },
+    { "from": "dominant-seventh", "to": "minor-seventh", "kind": "needs" }
   ]
 }

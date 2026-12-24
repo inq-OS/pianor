@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "dominant-seventh",
+  "version": 1,
+  "topic": "G5",
+  "needs": ["G1", "D4"],
+  "encompasses": [{"from": "G5", "to": "G1", "weight": 0.5}, {"from": "G5", "to": "F2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 67, 70, 60, 64, 67, 70], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 4, "kind": "minorThird"}, {"from": 5, "to": 8, "kind": "dominantSeventh"}], "names": "C4 E4 G4 G4 Bb4 C4 E4 G4 Bb4", "chords": [3, 1, 1, 4], "fingers": [1, 3, 5, 3, 5, 1, 2, 3, 5]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.dominantSeventh.pitfall"},
+      {"type": "staff", "notes": [67, 71, 74, 67, 71, 74, 77], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 6, "kind": "dominantSeventh"}], "names": "G4 B4 D5 G4 B4 D5 F5", "chords": [3, 4]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "seventh", "kinds": ["dominantSeventh"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 67, 71, 74, 77, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "major"}, {"from": 6, "to": 9, "kind": "dominantSeventh"}, {"from": 10, "to": 12, "kind": "major"}], "names": "C4 E4 G4 F4 A4 C5 G4 B4 D5 F5 C4 E4 G4", "chords": [3, 3, 4, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "seventh", "kinds": ["dominantSeventh"]}, "count": 8}
+    ] }
+  ]
+}
