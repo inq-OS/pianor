@@ -16,7 +16,7 @@ const { voices } = voicesFileSchema.parse(read('content/music/voices.json'));
 /** The voices a character asks in: their tunes are pieces, checked as pieces are. */
 const ASKS = new Set(askingIds());
 /** The quarters of a dial (1 to 4) that add little in a book of short lines, which has no more to say there; the two halves of the way still move. */
-const SMALL = new Set(['accordionist pace 1', 'scholar talk 4', 'birdwatcher talk 4', 'fiddler talk 1']);
+const SMALL = new Set(['accordionist pace 1', 'scholar talk 4', 'birdwatcher talk 4']);
 /** As wide as a harmonica or a small harp. */
 const range = { low: 60, high: 86 };
 
@@ -24,7 +24,7 @@ const range = { low: 60, high: 86 };
 function notFree(source: string, year: number): string[] {
   const published = /published (?:about )?(\d{4})/.exec(source);
   const deaths = [...source.matchAll(/\(died (\d{4})\)/g)].map((m) => Number(m[1]));
-  const undated = [...source.matchAll(/\bby ([^,;(]+?) *(?=[,;(]|$)(?!\((?:died \d{4}|death not known)\))/g)].map((m) => m[1]!);
+  const undated = [...source.matchAll(/\b(?:by|and) (\p{Lu}[^,;(]+?) *(?=[,;(]| and |$)(?!\((?:died \d{4}|death not known)\))/gu)].map((m) => m[1]!);
   return [
     ...undated.map((name) => `EU: no year of death for ${name}`),
     ...(published && year - Number(published[1]) > 95 ? [] : ['US: not published over 95 years ago, or no year named']),
@@ -38,6 +38,7 @@ describe('the characters\' humming (ft_1_82)', () => {
     expect(notFree('A. Composer (died 1937), arranged by B. Player (died 1960); published 1909', 2026)).toHaveLength(1);
     expect(notFree('traditional; published 1950', 2026)).toHaveLength(2);
     expect(notFree('A. Composer (died 1868), collected by B. Player on his travels; published 1855', 2026)).toHaveLength(1);
+    expect(notFree('traditional, collected by A. One and B. Two (died 1900); published 1855', 2026)).toHaveLength(1);
     expect(notFree('A. Composer (death not known), collected by B. Player (died 1937); published 1909', 2026)).toHaveLength(1);
     for (const voice of voiceIds().filter((id) => !ASKS.has(id))) for (const { id, source } of voiceTunes(voice)) expect(notFree(source, new Date().getFullYear()), `${voice}: ${id}`).toEqual([]);
   });
