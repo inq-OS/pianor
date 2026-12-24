@@ -18,6 +18,7 @@ import { teacherStatuses } from './teacher/teacherStatuses';
 import { guardTeacher, leaveFor } from './adminGuard';
 import { contextOf } from './context';
 import { pieceNames, type PieceNames } from './pieceNames';
+import { dayAndMonth } from './teacher/dayAndMonth';
 import { giving } from './teacher/giving';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
@@ -49,6 +50,8 @@ const DOT = { fine: 11, cells: 8 } as const;
 const MEDAL = { fine: 9, cells: 7 } as const;
 /** The room between two columns of marks, and between a column's words and the rule before it. */
 const COLUMN = { gap: 8, rule: 4 } as const;
+/** The room at the end of a line of marks for the arrow that says it opens. */
+const OPENS = 6;
 /** Bare paper between a piece's name and the rule before its date. */
 const NAME_ROOM = 9;
 /** How far in from its box a line written as an ink button starts (`PixelButton`, left aligned): the box starts that much before the name. */
@@ -344,7 +347,7 @@ export class TeacherScene extends TeacherPage {
     const lines = slice.paged ? fit.paged : fit.single;
     const rules = Array.from({ length: lines + 1 }, (_, i) => first + i * REGISTER.row - 2);
     // the red margin runs between the status dots and the names, clear of both
-    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules, at.end + COLUMN.rule - 1], below, first + lines * REGISTER.row - 2);
+    this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules], below, first + lines * REGISTER.row - 2);
     rows.forEach(({ status, cells }, i) => {
       const y = first + i * REGISTER.row;
       this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));
@@ -358,6 +361,16 @@ export class TeacherScene extends TeacherPage {
       if (status.medal) this.fineImage((at.piece + this.textWidth(name) + 3) * 2, y * 2 + 1, inkDot(MEDAL_COLOUR[status.medal], MEDAL.fine));
       this.label(at.deadline, y, cells.deadline, C.ink);
       for (const key of MARKS) this.label(at[key], y, cells[key], key === 'delta' && cells.delta.startsWith('-') && cells.delta !== '-' ? C.redDark : C.ink);
+      // the marks open what they are made of: the piece's plays, their statistics and the trend (ft_1_26.AC5)
+      if (pieces.find(status.piece)) {
+        const end = book.right.x + book.right.w;
+        this.label(end - this.textWidth('›'), y, '›', C.ink);
+        const from = book.right.x - 2;
+        this.button({
+          x: (from + end) / 2, y: y + 4, width: end - from, height: REGISTER.row, look: 'ink', iconOnly: true, label: `${t('teacher.stats')}: ${name}`, tooltip: t('teacher.stats'),
+          onClick: () => startScene(this, 'teacherStats', { player: this.player, piece: status.piece, page: slice.page }),
+        });
+      }
     });
     this.drawKey(book.right, first + lines * REGISTER.row + 1);
     if (slice.paged) this.pager(slice, (page) => startScene(this, 'teacher', { player: this.player, view: 'homework', page }));
@@ -442,7 +455,7 @@ export class TeacherScene extends TeacherPage {
   private columnsOf(book: RegisterLayout, rows: readonly Record<Column, string>[]): Record<Column, number> & { end: number; rules: number[] } {
     const widest = (key: Exclude<Column, 'piece'>) => Math.max(this.textWidth(t(`teacher.col.${key}` as const)), ...rows.map((r) => this.textWidth(r[key])));
     const widths = MARKS.map((key) => widest(key));
-    const placed = placeColumns(widths, book.right.w - COLUMN.rule, COLUMN.gap);
+    const placed = placeColumns(widths, book.right.w - COLUMN.rule - OPENS, COLUMN.gap);
     const xs = placed.x.map((x) => book.right.x + x);
     const rules = xs.slice(1).map((x, i) => Math.round((xs[i]! + widths[i]! + x) / 2));
     const at = { piece: book.left.x + DOT.cells, deadline: book.left.x + book.left.w - widest('deadline'), end: book.right.x + placed.end, rules } as Record<Column, number> & { end: number; rules: number[] };
@@ -494,9 +507,6 @@ export class TeacherScene extends TeacherPage {
     }
   }
 }
-
-/** A date as the day and the month's name: numbers alone read as day and month to one, month and day to another. */
-const dayAndMonth = (day: string): string => t('stats.date', { day: Number(day.slice(8)), month: t(`month.${Number(day.slice(5, 7))}` as StringKey) });
 
 /** What a piece's row says in each column: a dash where nothing is measured yet. */
 function rowCells(status: PieceStatus, set: CurriculumPiece, title: string): Record<Column, string> {
