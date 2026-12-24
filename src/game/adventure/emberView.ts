@@ -239,7 +239,11 @@ export class EmberView extends SheetGame {
       this.start = { bpm: this.bpm, glow: this.glow, wrong: this.wrong };
       this.phase = this.now.round < EMBER_RULES.rounds ? 'round' : 'together';
       this.goTo(0);
-    } else this.goTo(Math.max(0, Math.floor(turn.transport.tickAt(now)! / EMBER_BAR)));
+    } else {
+      // the tick is rounded, so the last moment may already read as the bar after the end
+      const bar = Math.floor(turn.transport.tickAt(now)! / EMBER_BAR);
+      this.goTo(Math.min(turn.chart.bars.length - 1, Math.max(0, bar)));
+    }
     if (!this.counted && this.now!.transport.tickAt(now)! >= 0) {
       this.counted = true;
       this.showNotes();
