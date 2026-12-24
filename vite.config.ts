@@ -51,8 +51,10 @@ export default defineConfig(({ command, mode }) => ({
   test: {
     // Unit tests read the English text (ft_0_18): the Estonian default is set by the game, not by the tests.
     setupFiles: ['tools/test/englishText.ts'],
-    // The CLI tests start whole programs: on a busy machine five seconds is too tight.
-    testTimeout: 30_000,
+    // The CLI tests start whole programs: on a busy machine five seconds is too tight. On CI the limit only ends a test that
+    // hangs: under coverage a GitHub runner takes a simulated player through every level in 10 to 40 s, and at 30 s eleven of
+    // eighteen red unit jobs of one day were sound tests cut off, each costing its pull request a whole new round of checks.
+    testTimeout: process.env.CI ? 180_000 : 30_000,
     // `npm run test:changed` runs only the tests that import a changed file. Many tests read content/ from disk instead of
     // importing it, so a change there (or to the lock file, Vitest's default) runs them all.
     forceRerunTriggers: [...configDefaults.forceRerunTriggers, '**/package-lock.json', '**/content/**'],
