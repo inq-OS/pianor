@@ -2,12 +2,12 @@ import type { NoteEvent } from '../core/judge';
 import type { LessonItem } from '../core/lessons/lesson';
 import { rhythmQuestion } from '../core/lessons/rhythm';
 import type { BarPlayed } from '../core/lessons/run';
-import { PPQ } from '../core/chart';
+import { msPerBeat, PPQ } from '../core/chart';
 import { RhythmRun } from '../core/rhythm';
 import type { GameContext } from './context';
 import type { RhythmBarView } from './ui/staff/RhythmBarView';
 
-/** `AX-3 provisional:` the tempo a lesson's bars are asked at, a little over the trainer's first (beats a minute). */
+/** `AX-3 provisional:` the tempo a lesson's bars are asked at, a little over the trainer's first (beats a minute, the beat of the bar's own meter: a half note in 2/2, a dotted quarter in 6/8). */
 export const LESSON_BPM = 72;
 /** How a bar went stands this long: longer where there is something to see; a key goes on only after a while, so a late tap wipes nothing (ms). */
 const SHOWN_MS = { right: 1200, missed: 3000 } as const;
@@ -82,7 +82,7 @@ export class LessonBar {
         this.hush();
         this.overAt = performance.now();
         if (this.heard) this.finish();
-        else this.on.judged?.({ counts: run.counts, ms: run.lane().map((press) => (press.from / PPQ) * (60_000 / LESSON_BPM)) });
+        else this.on.judged?.({ counts: run.counts, ms: run.lane().map((press) => (press.from / PPQ) * msPerBeat(run.question.chart.tempoMap[0]!.bpm)) });
       }
     } else if (performance.now() - this.overAt! > SHOWN_MS[run.counts ? 'right' : 'missed']) this.finish();
     if (!this.done) this.view?.paint(now, { running: this.running, asks: this.running && this.waits });

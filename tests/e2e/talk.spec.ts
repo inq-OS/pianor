@@ -1,7 +1,8 @@
 // Covers ft_1_22.AC1, AC10 and AC14: pressing a character opens a conversation over the scene; choices by mouse and keys.
+import { readdirSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, personButton, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
+import { LITTLE_STEPS, activeScenes, clickButton, expectNoErrors, letGameRun, openGame, lastButton, menuButton, pressOf, playWithVirtualPiano, sceneButton, waitForScene, type PageErrors } from './helpers';
 
 interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; line: string; page: number; choices: string[]; lit: number }
 
@@ -41,7 +42,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     const errors = await openKnoll(page);
     // click the tree spirit where he stands: not asked who he is yet, he is "???" (ft_1_22.AC10)
     expect(await sceneButton(page, 'knoll', 'Oak spirit')).toBe(-1);
-    const spirit = await personButton(page, 'knoll', 'puuvaim');
+    const spirit = await pressOf(page, 'knoll', 'puuvaim');
     expect(spirit).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'knoll', spirit);
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello', line: 'talk.puuvaim.hello' });
@@ -77,7 +78,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
   test('ft_1_22.AC10 asked "Who are you?", he says who he is and his name shows from then on, also on the next visit', async ({ page }) => {
     const errors = await openKnoll(page);
     const before = await strangers(page);
-    await clickButton(page, 'knoll', await personButton(page, 'knoll', 'puuvaim'));
+    await clickButton(page, 'knoll', await pressOf(page, 'knoll', 'puuvaim'));
     await expect.poll(() => talk(page)).not.toBeNull();
     await pressToChoices(page);
     await page.keyboard.press('1'); // "Who are you?"
@@ -289,13 +290,15 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
       Math.random = () => (window as { sameThrow?: number }).sameThrow ?? dice();
     });
     const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
-    await page.evaluate(async (pieces) => {
+    // nobody else on the knoll, whoever the island has
+    const away = Object.fromEntries(readdirSync('content/characters').map((f) => f.replace('.json', '')).filter((id) => id !== 'puuvaim').map((id) => [id, { on: false }]));
+    await page.evaluate(async ({ pieces, characters }) => {
       const { profiles } = window.__game.registry.get('context');
       const id = profiles.profile.id, world = (await profiles.worldOf(id))!;
       for (const piece of pieces) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, fisherman: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters } });
       await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
-    }, learned);
+    }, { pieces: learned, characters: away });
     // from the menu: the room, its door, the map, the knoll
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
     await waitForScene(page, 'profile');

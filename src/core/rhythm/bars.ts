@@ -2,7 +2,7 @@
  * The rhythm trainer's bars (ft_1_78 rule 2): the bars of 4/4 the old books write (core_21's rhythm cells), and their halves put
  * together anew, each with the level of the values ladder (core_22) that its hardest value needs. Pure.
  */
-import { PPQ } from '../chart';
+import { PPQ, type Meter } from '../chart';
 import { levelsByThing, passesLevel, type Ladder } from '../concepts';
 import { cellIdOf, statedDemand, statedThings, type HandCell, type RhythmCell } from '../templates';
 import type { PracticeRecord } from '../trainer/noteBook';
@@ -12,8 +12,10 @@ export type RhythmLength = RhythmCell['lengths'][number];
 /** A bar of rhythm: its name (the cell's), its lengths, the level it needs, and how likely it is drawn beside the others. */
 export interface RhythmBar {
   readonly id: string;
-  /** The beats of one measure, each a quarter; four when left out, as every bar the trainer draws. */
-  readonly beats?: number;
+  /** The meter of its measures; 4/4 when left out, as in every bar the trainer draws. */
+  readonly meter?: Meter;
+  /** The ticks of a pick-up before its first whole measure; its last measure is then short by as many. */
+  readonly pickup?: number;
   /** Of several measures asked as one, how many still have their click; every one when left out. */
   readonly clicked?: number;
   readonly lengths: readonly RhythmLength[];
@@ -21,7 +23,8 @@ export interface RhythmBar {
   readonly weight: number;
 }
 
-const METER = { num: 4, den: 4 } as const;
+export const COMMON_TIME: Meter = { num: 4, den: 4 };
+const METER = COMMON_TIME;
 const BAR = 4 * PPQ;
 const HALF = BAR / 2;
 /** `AX-3 provisional:` a bar the books write is drawn this much oftener than one put together from two halves. */

@@ -6,7 +6,7 @@
  */
 import { awaitedStep } from '../autoplay/awaited.ts';
 import type { AwaitedStep } from '../autoplay/player.ts';
-import { PPQ } from '../chart';
+import { fullBarTicks, PPQ } from '../chart';
 import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge';
 import { DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
@@ -62,8 +62,8 @@ export class RhythmRun {
   constructor(readonly question: RhythmQuestion) {
     const { chart, step } = question;
     this.length = chart.bars.at(-1)!.endTick;
-    // counted before the student's own: a measure of clicks, and in `hear` the game's playing
-    this.transport = new Transport(chart, { countInBars: step === 'hear' ? 1 + chart.bars.length : 1 });
+    // counted before the student's own: a measure of clicks, and in `hear` the game's playing, whose pick-up and short last measure make one
+    this.transport = new Transport(chart, { countInBars: step === 'hear' ? 1 + Math.round(this.length / fullBarTicks(chart.meterMap)) : 1 });
     this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
     ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
     this.sounds.forEach((sound, i) => sound.notes.forEach((note) => this.soundOf.set(note, i)));
@@ -92,6 +92,12 @@ export class RhythmRun {
     if (this.question.step !== 'hear' || !this.transport.started) return [];
     const barMs = this.msAt(this.length) - this.msAt(0);
     return this.sounds.map((s) => ({ fromMs: this.msAt(s.from) - barMs, toMs: this.msAt(s.to) - barMs }));
+  }
+
+  /** Whether the game plays its own bar now (`hear`): its count is over and the student's bar has not begun. */
+  playing(ms: number): boolean {
+    const tick = this.tickAt(ms);
+    return this.question.step === 'hear' && tick !== null && tick < 0 && tick >= -this.length;
   }
 
   /** A key, down or up. The first starts the clock and is no tap. */

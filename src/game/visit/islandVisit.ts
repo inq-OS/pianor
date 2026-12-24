@@ -1,4 +1,5 @@
 import { mayStandIn, type Haunt, type Roamer } from '../../core/island/haunts';
+import type { PlaceKind } from '../../core/world/placeKind';
 import type Phaser from 'phaser';
 import keriJson from '../../../content/world/keri.json';
 import { castSceneOf, openScenes, reachableExits, wholePlaces } from '../../core/world/openScenes';
@@ -51,6 +52,11 @@ export function castSceneHere(id: string): string {
 /** The ways out of a scene that show to this player (ft_1_24.AC9): none to a closed scene but for a power user (d113). */
 export function shownExits<E extends { to: string }>(from: Phaser.Scene, exits: readonly E[]): E[] {
   return reachableExits(exits, KERI.scenes ?? [], seesAllOfKeri(from));
+}
+
+/** What kind of place scene `id` is (water, nature, village). */
+export function sceneKinds(id: string): readonly PlaceKind[] {
+  return (KERI.scenes ?? []).find((s) => s.id === id)?.kinds ?? [];
 }
 
 /** The scenes of Keri `who` may be met in, open or not, in the world model's order (d376). */

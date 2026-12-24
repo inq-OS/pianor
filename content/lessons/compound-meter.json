@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "compound-meter",
+  "version": 1,
+  "topic": "C10",
+  "needs": ["C8", "C4", "C20"],
+  "encompasses": [{"from": "C10", "to": "C8", "weight": 0.5}, {"from": "C10", "to": "C4", "weight": 0.5}, {"from": "C10", "to": "C20", "weight": 0.25}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "6/8: 4. 4. + 8 8 8 8 8 8 | 4 8 4 8 | 9/8: 4. 4 8 4. | 12/8: 4. 8 8 8 4. 4."}
+    ] },
+    { "kind": "copy", "blocks": [
+      { "type": "task" }
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "3/4: 8 8 8 8 8 8 | 6/8: 8 8 8 8 8 8"},
+      { "type": "task", "reason": "length" }
+    ] },
+    { "kind": "try", "blocks": [
+      { "type": "task", "items": {"kind": "rhythm", "bars": ["6/8: 8 8 8 4.", "6/8: 4. 8 8 8", "6/8: 4 8 4 8", "6/8: 4 8 4. + 2.", "9/8: 4. 4 8 4.", "12/8: 4. 8 8 8 4. 4."]} }
+    ] },
+    { "kind": "playAlong", "blocks": [
+      { "type": "say", "text": "lessons.line.playAlong" },
+      {"type": "staff", "notes": [64, 65, 67, 65, 64, 62, 64, 62, 64, 65, 67, 62, 60], "marks": [], "rhythm": "6/8: 4 8 8 8 8 + 4 8 4. | 4 8 4 8 + 2."},
+      { "type": "task" }
+    ] },
+    { "kind": "check", "blocks": [
+      { "type": "task", "items": {"kind": "rhythm", "bars": ["6/8: 8 8 8 4.", "6/8: 4. 8 8 8", "6/8: 4 8 4 8", "6/8: 4 8 4. + 2.", "9/8: 4. 4 8 4.", "12/8: 4. 8 8 8 4. 4."]}, "count": 5 }
+    ] }
+  ]
+}
