@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { distance } from '../world/world';
+import { walkedPlaces } from './ground';
 import { NOTICE, Noticing, type Noticed } from './noticing';
+import { sceneDataSchema } from './scene';
+
+const files = import.meta.glob<unknown>('../../../content/scenes/*.json', { eager: true, import: 'default' });
+const grounds = Object.values(files).map((raw) => sceneDataSchema.parse(raw)).filter((s) => s.ground !== undefined);
 
 const FRAME = 40;
 /** Somebody at `x`, at rest and looking right, and one who can turn, unless told otherwise. */
@@ -85,7 +91,32 @@ describe('those in a scene notice each other (ft_1_24.AC12)', () => {
     walks(noticing, 'w', 100, 500, others, () => seen.push(noticing.facing('stands')));
     const ways = seen.filter((f, i) => f !== seen[i - 1]);
     expect(ways.slice(0, 3)).toEqual([null, 'left', 'right']);
-    walks(new Noticing('far'), 'w', 100, 200, { far: at(700) }, () => expect(noticing.facing('far')).toBeNull());
+    const other = new Noticing('far');
+    walks(other, 'w', 100, 200, { far: at(700) }, () => expect(other.facing('far')).toBeNull());
+  });
+
+  it('ft_1_24.AC12 one who left past somebody is looked up at again as it comes back', () => {
+    const noticing = new Noticing('back'), others = { stands: at(300, { facing: 'left' }) };
+    walks(noticing, 'w', 200, 500, others);
+    // out of the scene while it walked
+    run(noticing, 10_000, others);
+    let looked = 0;
+    walks(noticing, 'w', 500, 200, others, () => { if (noticing.facing('stands') === 'right') looked++; });
+    expect(looked).toBeGreaterThan(0);
+  });
+
+  it('ft_1_24.AC12 one who looked up at a passer-by while another is heard turns straight back to the one heard', () => {
+    const noticing = new Noticing('both'), still = { speaker: at(100), b: at(300) }, seen: (string | null)[] = [];
+    run(noticing, 2000, still, 'speaker');
+    for (let x = 600; x > 0; x -= 2) run(noticing, FRAME, { ...still, w: at(x, { walking: true }) }, 'speaker', () => seen.push(noticing.facing('b')));
+    expect(seen).toContain('right');
+    expect(seen).not.toContain(null);
+    expect(seen.at(-1)).toBe('left');
+  });
+
+  it.each(grounds.map((s) => [s.id, s] as const))('ft_1_24.AC12 %s: some of its places are near enough for two to greet', (_id, scene) => {
+    const places = walkedPlaces(scene);
+    expect(places.some((a) => places.some((b) => a !== b && distance(a, b) <= NOTICE.near * (a.scale ?? 1)))).toBe(true);
   });
 
   it('ft_1_24.AC12 one who stops beside another greets it the first time only: both turn, and nod', () => {

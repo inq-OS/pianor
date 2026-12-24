@@ -16,7 +16,7 @@ export const NOTICE = {
   /** How long one looks at who comes by, and how long two nod who meet for the first time on a visit. */
   greet: { from: 2_500, to: 5_000 }, nod: 1_500,
   /** One coming by is noticed this near, and one this little aside is looked at without turning (fine pixels at life size). */
-  near: 90, aside: 10,
+  near: 150, aside: 10,
 } as const;
 
 /** Somebody in the scene as the others see it. */
@@ -53,10 +53,10 @@ export class Noticing {
   /** `ms` go by among `people`, by id; `heard` talks or plays now. */
   tick(ms: number, people: ReadonlyMap<string, Noticed>, heard: string | null): void {
     for (const id of this.looks.keys()) if (!people.has(id)) this.looks.delete(id);
-    for (const id of this.walked) if (!people.has(id)) this.walked.delete(id);
+    for (const id of this.walked) if (!people.has(id)) this.walkOver(id);
     for (const [id, one] of people) {
       if (one.walking) this.comesBy(id, one, people);
-      else if (this.walked.delete(id)) this.stops(id, one, people);
+      else if (this.walked.has(id)) this.stops(id, one, people);
     }
     for (const [id, one] of people) {
       if (one.walking && !one.waits) this.looks.delete(id);
@@ -88,13 +88,19 @@ export class Noticing {
 
   /** One who stops beside another looks at the nearest, and that one at it; the first time they nod. */
   private stops(id: string, one: Noticed, people: ReadonlyMap<string, Noticed>): void {
-    for (const pair of this.passed) if (pair.endsWith(`>${id}`)) this.passed.delete(pair);
+    this.walkOver(id);
     const nearest = this.beside(id, one, people)[0];
     if (nearest === undefined) return;
     const pair = [id, nearest].sort().join('+'), nod = this.met.has(pair) ? 0 : NOTICE.nod;
     this.met.add(pair);
     this.turnTo(id, nearest, nod);
     this.turnTo(nearest, id, nod);
+  }
+
+  /** The walk of `id` has ended, here or out of the scene: its next one is looked at anew. */
+  private walkOver(id: string): void {
+    this.walked.delete(id);
+    for (const pair of this.passed) if (pair.endsWith(`>${id}`)) this.passed.delete(pair);
   }
 
   /** Those at rest near `one`, the nearest first. */
@@ -119,7 +125,12 @@ export class Noticing {
       else if (!hears && look.left === null) Object.assign(look, { left: this.some('linger'), listen: 0 });
     }
     const of = people.get(look.of);
-    if (!of || (look.left !== null && look.left <= 0)) return void this.looks.delete(id);
+    if (!of || (look.left !== null && look.left <= 0)) {
+      // from a passer-by straight to the one heard meanwhile
+      if (hears && look.of !== heard) this.turnTo(id, heard, this.some('listen'), true);
+      else this.looks.delete(id);
+      return;
+    }
     if ((look.wait -= ms) > 0) return;
     look.listen -= ms;
     if (look.left !== null) look.left -= ms;
