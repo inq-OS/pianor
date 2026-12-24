@@ -61,10 +61,18 @@ export function tuckedSwing(table: Table, flat: Rect, tucked: TuckedLayout): { f
   const angle = Math.atan2(small.y - from.y, small.x - from.x) - Math.atan2(big.y - to.y, big.x - to.x);
   return { from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, angle };
 }
+/** One of the sheet's two images (the paper, its shadow) turned about the curled corner: where that corner lies with the map open, and with it tucked. */
+interface SwungImage {
+  readonly image: PixelImage;
+  readonly open: { x: number; y: number };
+  readonly shut: { x: number; y: number };
+}
 /** How far along the top edge the swing's angle is read, in flat cells. */
 const SWING_EDGE = 30;
 /** How long the map takes to swing open from where it lay tucked, in milliseconds. */
 const PULL_MS = 420;
+/** How long it takes to swing shut again on Back: quicker, the student is leaving. */
+const ROLL_MS = 300;
 /** How far round the legend's box its cartouche runs (flat cells: `CARTOUCHE` and a little more), the terrain kept off. */
 const LEGEND_ROOM = { side: 33, foot: 27 } as const;
 
@@ -101,6 +109,10 @@ export class PieceMapScene extends RoomPictureScene {
   private hasRoad = false;
   /** Whether the map has been drawn up from the room's foot this visit: it is drawn up once, then stays open. */
   private pulled = false;
+  /** The map as drawn and how it swings, to roll it up on Back; null until it is drawn. */
+  private swung: { readonly sheet: readonly SwungImage[]; readonly written: readonly Phaser.GameObjects.GameObject[]; readonly angle: number } | null = null;
+  /** The map is swinging shut: the room opens once it lies tucked. */
+  private rolling = false;
   /** The hour the room under the map is painted for: the map's paper takes the room's light. */
   private phase: SkyPhase = 'day';
   private backTo: 'road' | 'profile' = 'profile';
@@ -122,6 +134,8 @@ export class PieceMapScene extends RoomPictureScene {
     this.hasRoad = false;
     this.read = false;
     this.pulled = false;
+    this.swung = null;
+    this.rolling = false;
     this.gatesShown = [];
     this.questsShown = [];
   }
@@ -147,8 +161,15 @@ export class PieceMapScene extends RoomPictureScene {
     });
   }
 
+  /** Rolls the map up into the room (rule 6), then opens it; the road, a screen of its own, opens at once. */
   protected override back(): void {
-    startScene(this, this.backTo);
+    if (this.rolling) return;
+    if (this.backTo !== 'profile' || !this.swung || !motionAllowed()) {
+      startScene(this, this.backTo);
+      return;
+    }
+    this.rolling = true;
+    this.rollUp(this.swung, () => startScene(this, this.backTo));
   }
 
   /** The layout shown, for the tests: the flat plan of the map, before it is laid on the table. */
@@ -162,7 +183,9 @@ export class PieceMapScene extends RoomPictureScene {
     if (!this.paintRoom(roomLeft(contextOf(this).profiles.profile.id))) return;
     this.phase = this.look?.phase ?? 'day';
     const held = this.held;
-    if (!this.read || !held) return;
+    // drawn anew while it swings shut (a changed window): only the room, which opens in a moment
+    this.swung = null;
+    if (!this.read || !held || this.rolling) return;
     const context = contextOf(this);
     const gates = gatesOf(context, held.chart);
     this.gatesShown = gates;
@@ -322,6 +345,14 @@ export class PieceMapScene extends RoomPictureScene {
    * shows once it is there. At once with reduced motion, and only the first time the map is drawn this visit.
    */
   private pullOut(sheet: { paper: PixelImage; shadow: PixelImage }, written: readonly Phaser.GameObjects.GameObject[], table: Table, flat: Rect, tucked: TuckedLayout): void {
+    const { from, to, angle } = tuckedSwing(table, flat, tucked), c = Math.cos(angle), sin = Math.sin(angle);
+    const images = [sheet.paper, sheet.shadow].map((image): SwungImage => {
+      // turn about the corner: the image's origin there; the shadow keeps its place under the paper
+      const dx = image.x - sheet.paper.x, dy = image.y - sheet.paper.y, open = { x: to.x + dx, y: to.y + dy };
+      image.setOrigin((open.x - image.x) / image.displayWidth, (open.y - image.y) / image.displayHeight).setPosition(open.x, open.y);
+      return { image, open, shut: { x: from.x + dx * c - dy * sin, y: from.y + dx * sin + dy * c } };
+    });
+    this.swung = { sheet: images, written, angle };
     if (this.pulled || !motionAllowed()) {
       this.pulled = true;
       return;
@@ -330,16 +361,19 @@ export class PieceMapScene extends RoomPictureScene {
     const shown = written as unknown as Phaser.GameObjects.Components.Alpha[];
     // nearly clear, never clear: a clear object takes no press, and a press on a gate or the swap must work at once
     shown.forEach((o) => o.setAlpha(0.01));
-    const swing = tuckedSwing(table, flat, tucked);
-    for (const image of [sheet.paper, sheet.shadow]) {
-      // turn about the corner: the image's origin there, the image laid at the tucked corner at the tucked map's angle
-      const dx = image.x - sheet.paper.x, dy = image.y - sheet.paper.y;
-      const at = { x: swing.to.x + dx, y: swing.to.y + dy };
-      const c = Math.cos(swing.angle), s = Math.sin(swing.angle);
-      image.setOrigin((at.x - image.x) / image.displayWidth, (at.y - image.y) / image.displayHeight);
-      image.setPosition(swing.from.x + dx * c - dy * s, swing.from.y + dx * s + dy * c).setRotation(swing.angle);
-      this.tweens.add({ targets: image, x: at.x, y: at.y, rotation: 0, duration: PULL_MS, ease: 'Cubic.Out' });
+    for (const { image, open, shut } of images) {
+      image.setPosition(shut.x, shut.y).setRotation(angle);
+      this.tweens.add({ targets: image, ...open, rotation: 0, duration: PULL_MS, ease: 'Cubic.Out' });
     }
     this.tweens.add({ targets: shown, alpha: 1, delay: PULL_MS * 0.7, duration: PULL_MS * 0.6 });
+  }
+
+  /** The map swung shut from where it lies now, open or still opening, the way it came: what is written on it goes first, and takes no press more; `shutNow` once it lies tucked. */
+  private rollUp({ sheet, written, angle }: NonNullable<PieceMapScene['swung']>, shutNow: () => void): void {
+    this.tweens.killAll();
+    // the keyboard reaches nothing on it either
+    this.buttons.length = 0;
+    for (const o of written as unknown as Phaser.GameObjects.Components.Visible[]) o.setVisible(false);
+    sheet.forEach(({ image, shut }, i) => this.tweens.add({ targets: image, ...shut, rotation: angle, duration: ROLL_MS, ease: 'Cubic.InOut', ...(i === 0 ? { onComplete: shutNow } : {}) }));
   }
 }
