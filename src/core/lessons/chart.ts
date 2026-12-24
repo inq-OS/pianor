@@ -4,24 +4,37 @@
  * staff never gives the answer away. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
-import { midiToSpelling } from '../chart/pitch.ts';
+import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
 
 const BEATS = 4;
 const BAR = BEATS * PPQ;
-/** Below this every note goes on the bass staff (a lesson's notes stay in one hand). */
+/** Below this every note goes on the bass staff. */
 const MIDDLE_C = 60;
+/** Notes from here down, with others from middle C up, take the grand staff: B3 to G3 under middle C stay on the treble staff's ledger lines. */
+const GRAND_FROM = 54;
 
-/** The notes of `now` on the staff: quarters in 4/4, sharps for the black keys (lesson notes are bare MIDI). */
+/**
+ * The notes of `now` on the staff: quarters in 4/4, written as the item spells them (else sharps for the black keys) under its
+ * key signature; notes far on both sides of middle C on the grand staff.
+ */
 export function lessonChart(now: LessonItem & { played: number }, asked: boolean): Chart {
+  const write = (midis: readonly number[], spelled: readonly Spelling[] | undefined) => midis.map((midi, i) => ({ midi, spelling: spelled?.[i] ?? midiToSpelling(midi) }));
+  const shown = write(now.shown, now.spelled?.shown);
   // an asked scale starts on its shown tonic, which the answer plays again: that note is drawn once
   const again = now.answer[0] === now.shown[0] ? 1 : 0;
-  const drawn = asked ? [...now.shown, ...now.answer.slice(again, Math.max(again, now.played))] : now.shown;
-  const track = 'play';
-  const notes: ChartNote[] = drawn.map((midi, k) => ({ tick: k * PPQ, dur: PPQ, midi, spelling: midiToSpelling(midi), track, voice: 1, bar: Math.floor((k * PPQ) / BAR) }));
+  const drawn = asked && !now.read ? [...shown, ...write(now.answer, now.spelled?.answer).slice(again, Math.max(again, now.played))] : shown;
   const bars = Math.max(1, Math.ceil(drawn.length / BEATS));
-  const low = Math.min(...drawn), high = Math.max(...drawn);
+  const midis = drawn.map((n) => n.midi);
+  const low = Math.min(...midis), high = Math.max(...midis);
+  const grand = low <= GRAND_FROM && high >= MIDDLE_C;
+  const tracks: Chart['tracks'] = grand
+    ? [{ id: 'play', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'left', role: 'play', hand: 'LH', clef: 'bass' }]
+    : [{ id: 'play', role: 'play', hand: 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
+  const notes: ChartNote[] = drawn.map(({ midi, spelling }, k) => ({
+    tick: k * PPQ, dur: PPQ, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * PPQ) / BAR),
+  }));
   return {
     schemaVersion: 2,
     id: 'lesson',
@@ -31,8 +44,8 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     ppq: PPQ,
     tempoMap: [{ tick: 0, bpm: 80 }],
     meterMap: [{ tick: 0, num: BEATS, den: 4 }],
-    keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
-    tracks: [{ id: track, role: 'play', hand: 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }],
+    keyMap: [{ tick: 0, fifths: now.fifths ?? 0, mode: 'major' }],
+    tracks,
     notes,
     rests: [],
     bars: Array.from({ length: bars }, (_, index) => ({ index, startTick: index * BAR, endTick: (index + 1) * BAR })),

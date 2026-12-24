@@ -14,7 +14,7 @@ import { DEFAULT_EFFECTS_VOLUME, type EffectsVolume } from '../../core/sound/eff
 import { earTrainerSettingsSchema, type EarTrainerSettings } from '../../core/trainer/earSettings';
 import type { PlanTrainer } from '../../core/plans/plan';
 import { earSessionSchema, type EarSession } from '../../core/trainer/earSession';
-import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
+import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, learnProgressSchema, learnSettingsSchema, withGold, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { t } from '../../core/text/strings';
 import type { PlayerLock } from '../../core/progression/repository';
 import type { KeyLightSettings, KeyLightUse, PieceResult } from '../../core/judge';
@@ -678,7 +678,9 @@ export class ProfileService {
     const whole = learnProgressSchema.safeParse(progress);
     const bare = { ...progress };
     delete bare.tests;
-    const checked = whole.success ? whole.data : learnProgressSchema.parse(bare);
+    const parsed = whole.success ? whole.data : learnProgressSchema.parse(bare);
+    // a stage holds its progress while its bars are played: a bar won in gold meanwhile is kept
+    const checked = withGold(parsed, pieceId, [], this.active.learning?.[pieceId]);
     this.active = { ...this.active, learning: { ...this.active.learning, [pieceId]: checked } };
     if (xp > 0) {
       const paid = addTrainerXp(this.active, 'repertoire', xp, this.options.config);
@@ -941,11 +943,19 @@ export class ProfileService {
 
   /**
    * Add bar plays of a play to the active player's practice log and save (core_10). Nothing is written for an empty list.
-   * Section plays are kept here but never change the piece stats (core_04). False when the save failed.
+   * Section plays are kept here but never change the piece stats (core_04). A bar these plays raise to gold is kept with the
+   * piece's learning, since the log drops old plays (ft_1_32.AC4), as is one an older save shows gold only by its log. False when the save failed.
    */
   async recordBarPlays(plays: readonly BarPlay[]): Promise<boolean> {
     if (plays.length === 0) return true;
-    return this.keeper.writePlays({ ...this.active, practice: appendBarPlays(this.active.practice, plays, dayOf) }, plays);
+    const practice = appendBarPlays(this.active.practice, plays, dayOf);
+    let learning = this.active.learning;
+    for (const id of new Set(plays.map((play) => play.pieceId))) {
+      const kept = learning?.[id];
+      const now = kept && withGold(withGold(kept, id, this.active.practice.bars), id, practice.bars);
+      if (now && now !== kept) learning = { ...learning, [id]: now };
+    }
+    return this.keeper.writePlays({ ...this.active, practice, ...(learning ? { learning } : {}) }, plays);
   }
 
   /** Whether the power user's auto-player played in the last `ms` (ft_1_57): `main.ts` tells; never without one. */

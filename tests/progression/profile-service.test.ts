@@ -326,6 +326,40 @@ describe('ProfileService', () => {
     expect(service.learnProgressOf('a')).toEqual(kept);
   });
 
+  it('ft_1_32.AC4 a bar played three times perfectly after the piece was learned is kept gold, also when a stage saves its older progress', async () => {
+    const { service, repository } = await setup();
+    const learned = { step: 3, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: ['bronze' as const, 'bronze' as const, 'bronze' as const], lastDay: '1998-10-04', learnedAt: '1998-10-04T12:00:00.000Z' };
+    expect(await service.saveLearnProgress('a', learned)).toBe(true);
+    const play = (minute: number, firstTry: number) => service.recordBarPlays([{
+      at: `1998-10-05T12:0${minute}:00.000Z`, pieceId: 'a', bar: 2, notes: 2, firstTry, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: firstTry < 2 ? [{ tick: 3840, track: 'rh', midi: 61 }] : [],
+    }]);
+    for (const minute of [0, 1]) expect(await play(minute, 2)).toBe(true);
+    expect(service.learnProgressOf('a').gold).toBeUndefined();
+    expect(await play(2, 2)).toBe(true);
+    expect(service.learnProgressOf('a').gold).toEqual([2]);
+    expect(await play(3, 1)).toBe(true); // a slip takes nothing away
+    expect(await service.saveLearnProgress('a', { ...learned, misses: 1 })).toBe(true);
+    const restarted = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:10:00.000Z') });
+    expect(restarted.learnProgressOf('a')).toEqual({ ...learned, misses: 1, gold: [2] });
+  });
+
+  it('ft_1_32.AC4 a bar an older save shows gold only by its log stays gold when its next play has a slip', async () => {
+    const { service, repository } = await setup();
+    const play = (minute: number, firstTry: number) => ({
+      at: `1998-10-05T12:0${minute}:00.000Z`, pieceId: 'a', bar: 2, notes: 2, firstTry, timing: null, mode: 'wait' as const, tempoPercent: 100, section: null, misses: firstTry < 2 ? [{ tick: 3840, track: 'rh', midi: 61 }] : [],
+    });
+    const learned = { step: 3, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: ['bronze' as const], lastDay: '1998-10-04', learnedAt: '1998-10-04T12:00:00.000Z' };
+    expect(await service.saveLearnProgress('a', learned)).toBe(true);
+    expect(await service.recordBarPlays([0, 1, 2].map((minute) => play(minute, 2)))).toBe(true);
+    const loaded = await repository.load(service.profile.id);
+    if (!loaded.ok) throw new Error('the player should load');
+    await repository.save({ ...loaded.profile, learning: { a: learned } });
+    const updated = await ProfileService.create({ repository, config, catalogue: () => CATALOGUE, now: () => new Date('1998-10-05T12:10:00.000Z') });
+    expect(updated.learnProgressOf('a').gold).toBeUndefined();
+    expect(await updated.recordBarPlays([play(5, 1)])).toBe(true);
+    expect(updated.learnProgressOf('a').gold).toEqual([2]);
+  });
+
   it('ft_1_62.AC4 the piece in hand is kept over a restart, and an older save without it reads as none chosen', async () => {
     const { service, repository } = await setup();
     expect(service.chosenInHand).toBeUndefined();

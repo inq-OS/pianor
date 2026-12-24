@@ -1,0 +1,62 @@
+X:1
+T:Greensleeves
+M:6/8
+L:1/8
+Q:3/8=52
+K:Am
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+A |
+c2 d e3 | d2 B GAB | c2 A A3 | B2 ^G E2 A |
+c2 d e3 | d2 B GAB | cBA ^G3 | A6 |
+g3 g2 e | d2 B GAB | c2 A A3 | B2 ^G E3 |
+g3 g2 e | d2 B GAB | cBA ^G3 | A3 A2 |]
+V:tune-full
+A |
+c2 d e3/2f/2e | d2 B G3/2A/2B | c2 A A3/2^G/2A | B2 ^G E2 A |
+c2 d e3/2f/2e | d2 B G3/2A/2B | c3/2B/2A ^G3/2^F/2^G | A3 Ace |
+g3 g3/2^f/2e | d2 B G3/2A/2B | c2 A A3/2^G/2A | B2 ^G E^GB |
+g3 g3/2^f/2e | d2 B G3/2A/2B | c3/2B/2A ^G3/2^F/2^G | A3 A2 |]
+V:second
+z |
+A3 c3 | G3 D3 | A3 C3 | E3 B,3 |
+A3 c3 | G3 B,3 | E3 E3 | E3 C3 |
+e3 c2 e | B3 D3 | E3 C3 | E3 B,3 |
+e3 c2 e | B3 D3 | E3 E3 | E3 C2 |]
+V:second-full
+z |
+A2 B c3/2d/2c | B2 G D2 G | A2 F F3/2E/2F | ^G2 E E3 |
+A2 B c3/2d/2c | B2 G D2 G | E2 C E3/2D/2E | C2 D E2 A |
+e2 d c2 c | B2 G D2 G | E2 A C2 E | ^G2 E ^G3 |
+ede c3 | B2 G D2 G | E2 C E3/2D/2E | C2 E A2 |]
+V:chords
+z |
+[E,A,C]6 | [D,G,B,]6 | [C,F,A,]6 | [E,^G,B,]3 [E,B,]3 |
+[E,A,C]6 | [D,G,B,]6 | [E,A,C]3 [E,^G,B,]3 | [E,A,C]6 |
+[E,G,C]6 | [D,G,B,]6 | [E,A,C]6 | [E,^G,B,]6 |
+[E,G,C]6 | [D,G,B,]6 | [E,A,C]3 [E,^G,B,]3 | [E,A,C]3 [E,A,C]2 |]
+V:chords-full
+z |
+E,A,C ECA, | D,G,B, DB,G, | C,F,A, CA,F, | E,^G,B, EB,E, |
+E,A,C ECA, | D,G,B, DB,G, | E,A,C E,^G,B, | E,A,C ECA, |
+E,G,C ECG, | D,G,B, DB,G, | E,A,C ECA, | E,^G,B, EB,^G, |
+E,G,C ECG, | D,G,B, DB,G, | E,A,C E,^G,B, | E,A,C [E,A,C]2 |]
+V:bass
+z |
+A,,3 E,3 | G,,6 | F,,6 | E,,6 |
+A,,3 E,3 | G,,6 | A,,3 E,,3 | A,,3 E,3 |
+C,6 | G,,6 | A,,6 | E,,6 |
+C,6 | G,,6 | A,,3 E,,3 | A,,3 A,,2 |]
+V:bass-full
+z |
+A,,2 E, A,,2 E, | G,,2 D, G,,2 G,, | F,,2 C, F,,2 A,, | E,,2 E,, E,,2 B,, |
+A,,2 E, A,,2 E, | G,,2 D, G,,2 B,, | A,,2 A,, E,2 E,, | A,,2 E, A,,2 A,, |
+C,2 C, E,2 C, | G,,2 B,, D,2 B,, | A,,2 C, A,,2 A,, | E,,2 B,, E,,2 B,, |
+C,2 C, E,2 C, | G,,2 B,, D,2 B,, | A,,2 A,, E,2 E,, | A,,2 E, A,,2 |]
