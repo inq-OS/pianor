@@ -6,7 +6,7 @@
  */
 import { heardMs, type Chart } from '../chart';
 import { buildSteps, type PlayStep } from '../judge/steps';
-import type { Hints, JudgeEvent, NoteEvent, PlayMode, PlayState } from '../judge/types';
+import { EXACT_SOURCES, type Hints, type JudgeEvent, type NoteEvent, type PlayMode, type PlayState } from '../judge/types';
 import { doublePressMs } from '../judge/wait';
 
 export interface PianoKeys {
@@ -101,7 +101,7 @@ export class StandInMode implements PlayMode {
     }
     // the clock first: the step awaited when the key came may not be the one of the last picture
     const events = this.advance(event.timeMs);
-    const { notes, tick } = this.written(event.midi, event.timeMs);
+    const { notes, tick } = this.written(event);
     this.last.set(event.midi, { notes, tick, timeMs: event.timeMs });
     this.presses.push({ midi: notes[0]!, timeMs: event.timeMs });
     return events.concat(notes.flatMap((midi) => this.mode.handle({ ...event, midi })));
@@ -112,7 +112,7 @@ export class StandInMode implements PlayMode {
    * moved back, so a wrong key is shown where the piece is written. A key beyond the piano's ends (its octave button) is
    * what it says.
    */
-  private written(key: number, timeMs: number): { notes: readonly number[]; tick: number | null } {
+  private written({ midi: key, timeMs, source }: NoteEvent): { notes: readonly number[]; tick: number | null } {
     const { keys, move } = this.plan;
     if (key < keys.low || key > keys.high) return { notes: [key], tick: null };
     if (move !== 0) return { notes: [key - move], tick: null };
@@ -123,7 +123,7 @@ export class StandInMode implements PlayMode {
     // it. Two notes written close together on this key are two presses sooner, as the judge has it for a repeated note
     const last = this.last.get(key);
     const gapMs = last && last.tick !== null && tick !== null && tick > last.tick ? heardMs(this.chart, tick) - heardMs(this.chart, last.tick) : null;
-    if (last && timeMs - last.timeMs < doublePressMs(gapMs)) return last;
+    if (last && !EXACT_SOURCES.has(source) && timeMs - last.timeMs < doublePressMs(gapMs)) return last;
     return { notes: notes.length > 0 ? notes : [key], tick };
   }
 

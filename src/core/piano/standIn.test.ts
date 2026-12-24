@@ -93,6 +93,15 @@ describe('ft_1_89.AC9 a note the piano has no key for', () => {
     }
   });
 
+  it('ft_1_89.AC9 notes written close together on one key are played as fast as they stand', () => {
+    // 100 ms apart as written: a press 50 ms after the last is the next note, one 30 ms after it a bounce
+    for (const [gap, right] of [[50, ['correct 84', 'correct 72']], [30, ['correct 84']]] as const) {
+      const chart = chartWith([{ ...HIGH, dur: 96 }, { tick: 96, dur: 96, midi: 72 }, LOW], { tempoMap: [{ tick: 0, bpm: 120 }] });
+      const mode = both(chart)[0]!;
+      expect(verdicts([on(72, 1000), off(72, 1010), on(72, 1000 + gap)].flatMap((e) => mode.handle(e)))).toEqual(right);
+    }
+  });
+
   it('ft_1_89.AC9 a note tied over is not asked again on its stand-in key', () => {
     const chart = chartWith([{ ...HIGH, tieNext: true }, { tick: 480, dur: 480, midi: 84 }, { tick: 480, dur: 480, midi: 72, track: 'lh' }, LOW]);
     for (const mode of both(chart)) {
