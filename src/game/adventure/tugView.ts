@@ -19,6 +19,7 @@ import type { MetronomeSound, PianoSound, SongClock } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
 import type { ExerciseLight } from '../young/ExerciseLight';
+import { keyPlanOf, plannedKey, type KeyPlan } from '../../core/piano/standIn';
 import { phraseMark, tellAwaited } from './awaitedKeys';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
@@ -278,9 +279,9 @@ export class TugView {
   }
 
   /** The awaited keys to the auto-player, and to the key light while the student's phrase is asked. */
-  private tellAwaited(step: AwaitedStep | null): void {
+  private tellAwaited(step: AwaitedStep | null, plan: KeyPlan | null = null): void {
     tellAwaited(this.scene, step);
-    this.light?.ask(step);
+    this.light?.ask(step, (midi) => plannedKey(midi, plan));
   }
 
   private play(): void {
@@ -380,6 +381,8 @@ export class TugView {
     const clock = mode instanceof TempoMode ? this.transport : null;
     const timeOfTick = clock ? (tick: number) => clock.timeOfTick(tick) : undefined;
     const mark = phraseMark('tug');
+    // on a short piano the judge takes the keys that stand in, and those light
+    const plan = keyPlanOf(phrase);
     this.live = { right: 0, wrong: 0, notes: phrase.notes.length };
     this.litNotes = 0;
     this.judged = null;
@@ -387,7 +390,7 @@ export class TugView {
     this.judgedTurn = mode instanceof TempoMode && this.playingNow === 'character' ? this.state.turn + 1 : this.state.turn;
     this.controller = new PracticeController(phrase, this.devices.keyboard, {
       onChange: (state) => {
-        this.tellAwaited(awaitedStep(phrase, state, mark, timeOfTick));
+        this.tellAwaited(awaitedStep(phrase, state, mark, timeOfTick), plan);
         this.judged = state;
         this.showJudged();
       },
@@ -414,7 +417,7 @@ export class TugView {
         notesRead(events, this.light?.given === true);
       },
     }, undefined, mode);
-    this.tellAwaited(awaitedStep(phrase, this.controller.getState(), mark, timeOfTick));
+    this.tellAwaited(awaitedStep(phrase, this.controller.getState(), mark, timeOfTick), plan);
     // Wait mode waits for the student for ever: after a while with no note, the student's token pulses (no line, d312)
     if (mode instanceof WaitMode && !this.nudged) {
       this.nudge = this.scene.time.delayedCall(NUDGE_MS, () => {

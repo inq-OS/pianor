@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { keyFor } from '../../core/piano/standIn';
 import type { LightWait } from '../../core/young/lightWait';
 import { ExerciseLight } from './ExerciseLight';
 
@@ -90,5 +91,12 @@ describe('the key light of an exercise (ft_1_61 rule 20)', () => {
     auto.light.noteRead(true);
     auto.light.stop();
     expect([...chord.kept, ...auto.kept]).toEqual([]);
+  });
+
+  it('ft_1_61.AC25 lights the key that plays a note on a piano too short for it, once for two notes on one key', async () => {
+    const { light, frames, lit } = await exercise();
+    light.ask({ id: 1, keys: [36, 48, 64] }, (midi) => keyFor(midi, { low: 48, high: 72 }));
+    frames(WAIT_S + 1);
+    expect(lit()).toEqual([48, 64]);
   });
 });

@@ -1,4 +1,4 @@
-import { keyPlanOf, octavesOff } from '../core/piano/standIn';
+import { keyPlanOf, octavesOff, plannedKey } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -163,7 +163,8 @@ export class ShapeTrainerScene extends PixelScene {
     const chart = this.round.chart;
     const asked = state.outcome !== 'playing' || play.done ? null : { keys: play.awaiting.map((i) => chart.notes[i]!.midi), id: `${this.roundCount}:${play.stepIndex}` };
     contextOf(this).awaited?.(asked);
-    this.light.ask(asked);
+    const plan = keyPlanOf(chart);
+    this.light.ask(asked, (midi) => plannedKey(midi, plan));
     // after the round, its result in one line: the notes played right of the round's, and the XP (won or lost)
     if (state.outcome !== 'playing') this.label(0, WORDS_Y, roundResultLine({ unit: 'notes', right: state.right, total: this.round.chart.notes.length, xp: state.xp }), C.white).centerAt(width / 2);
     else if (this.switcher) {
@@ -179,7 +180,6 @@ export class ShapeTrainerScene extends PixelScene {
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(this.round.chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.wrong !== null, fingers: false }, { x: 0, y: top }, []);
-    const plan = keyPlanOf(this.round.chart);
     this.staff.setStandIns(octavesOff(this.round.chart, plan), plan?.move !== 0);
     this.staff.applyProgress(play.noteProgress, play.awaiting);
     // the wrong key as practice shows it: its ghost beside the awaited note with its name and sharp or flat, an 8 for an octave off

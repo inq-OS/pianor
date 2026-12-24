@@ -15,6 +15,8 @@ export interface ExerciseLightOptions {
   readonly teaching?: { readonly character: CharacterId; readonly piece: PieceId };
 }
 
+const asWritten = (midi: number): number => midi;
+
 /**
  * A young player's key light outside the practice screen (ft_1_61 rule 20): the note trainer, scales and chords, and a tug's
  * reading turns tell it what they ask, and it lights those keys once they have waited, on the screen's own frames. For every
@@ -31,6 +33,7 @@ export class ExerciseLight {
   private offered = false;
   private shown = '';
   private stopped = false;
+  private keyOf: (midi: number) => number = asWritten;
   private readonly frame = (): void => this.tick();
   private readonly dark = (): void => this.show([]);
 
@@ -49,9 +52,13 @@ export class ExerciseLight {
     scene.events.on('pause', this.dark);
   }
 
-  /** What is asked now, or nothing; the same question told again keeps its wait. */
-  ask(asked: AskedKeys | null): void {
+  /**
+   * What is asked now, or nothing; the same question told again keeps its wait. `keyOf`: the key a note is played on, another
+   * than its own on a piano too short for it (ft_1_89 rule 7).
+   */
+  ask(asked: AskedKeys | null, keyOf: (midi: number) => number = asWritten): void {
     this.light.ask(asked);
+    this.keyOf = keyOf;
     // the answered question's light goes with it, not a frame later
     this.show(this.light.litKeys);
   }
@@ -116,7 +123,8 @@ export class ExerciseLight {
   }
 
   /** Only a change is sent: the lights are the whole game's. */
-  private show(keys: readonly number[]): void {
+  private show(notes: readonly number[]): void {
+    const keys = [...new Set(notes.map((midi) => this.keyOf(midi)))];
     const shown = keys.join();
     if (shown === this.shown) return;
     this.shown = shown;
