@@ -232,6 +232,7 @@ const worldStateSchema = z.object({
   // ft_1_83: added without a version step (d069.3)
   band: z.object({
     musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
+    evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
   }).exactOptional(),
 });
 

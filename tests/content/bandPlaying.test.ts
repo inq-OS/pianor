@@ -1,0 +1,35 @@
+// Covers ft_1_83.AC2: a musician plays its part in time, where its instrument sounds like itself, with a player's breaths and slurs.
+import { describe, expect, it } from 'vitest';
+import { octaveFor, playedPart } from '../../src/core/band/playing';
+import { playbackLengthMs, playbackNotes } from '../../src/core/chart';
+import { BAND_DIR, checkBandTune, listBandTunes } from '../../tools/piece/band';
+import { loadLevelsFile } from '../../tools/piece/levels';
+
+const { levels } = loadLevelsFile('content/curriculum/levels.json');
+const tunes = listBandTunes(BAND_DIR).map((tune) => [tune, new Map(checkBandTune(BAND_DIR, tune, levels).pieces.map((p) => [p.meta.id, p.chart]))] as const);
+
+describe('a musician playing its part', () => {
+  it.each(tunes)('ft_1_83.AC2 %s on the harmonica keeps every note on its beat, never runs into the next and ends with the tune', (tune, charts) => {
+    for (const job of ['tune', 'second']) {
+      const chart = charts.get(`${tune}-${job}`)!, heard = playbackNotes(chart, { tempoScale: 0.5 }), part = playedPart(chart, 'harmonica', 50);
+      expect(part).toHaveLength(heard.length);
+      part.forEach((n, i) => expect(n.at * 1000).toBeCloseTo(heard[i]!.startMs, 3));
+      const move = octaveFor('harmonica', heard.map((n) => n.midi));
+      expect(part.map((n) => n.midi - move)).toEqual(heard.map((n) => n.midi));
+      part.forEach((note, i) => {
+        expect(note.length).toBeGreaterThan(0);
+        expect(note.at + note.length).toBeLessThanOrEqual((part[i + 1]?.at ?? playbackLengthMs(chart, { tempoScale: 0.5 }) / 1000) + 0.001);
+        // joined notes touch, all others leave air between them
+        if (part[i + 1]?.slur) expect(note.at + note.length).toBeCloseTo(part[i + 1]!.at, 3);
+        expect(note.midi).toBeGreaterThanOrEqual(60);
+        expect(note.midi).toBeLessThanOrEqual(93);
+      });
+    }
+  });
+
+  it('ft_1_83.AC2 a part under an instrument is played an octave higher, one in its reach where it is written', () => {
+    expect(octaveFor('harmonica', [60, 62, 64])).toBe(12);
+    expect(octaveFor('harmonica', [67, 72, 76])).toBe(0);
+    expect(octaveFor('nylon', [60, 62, 74])).toBe(0);
+  });
+});
