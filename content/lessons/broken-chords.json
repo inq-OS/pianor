@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "broken-chords",
+  "version": 1,
+  "topic": "G14",
+  "needs": ["G1", "A3"],
+  "encompasses": [{"from": "G14", "to": "G1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 72, 72, 67, 64, 60], "marks": [{"from": 0, "to": 3, "kind": "arpeggioUp"}, {"from": 4, "to": 7, "kind": "arpeggioDown"}], "names": "C4 E4 G4 C5 C5 G4 E4 C4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.broken.minor"},
+      {"type": "staff", "notes": [62, 66, 69, 74, 62, 65, 69, 74], "marks": [{"from": 0, "to": 3, "kind": "arpeggioUp"}, {"from": 4, "to": 7, "kind": "arpeggioUp"}], "names": "D4 F#4 A4 D5 D4 F4 A4 D5"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "down", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.broken.down"},
+      {"type": "staff", "notes": [77, 72, 68, 65], "marks": [{"from": 0, "to": 3, "kind": "arpeggioDown"}], "names": "F5 C5 Ab4 F4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "pattern", "patterns": ["arpeggioUp", "arpeggioDown"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 72, 65, 69, 72, 77, 67, 71, 74, 79, 72, 67, 64, 60], "marks": [{"from": 0, "to": 3, "kind": "arpeggioUp"}, {"from": 4, "to": 7, "kind": "arpeggioUp"}, {"from": 8, "to": 11, "kind": "arpeggioUp"}, {"from": 12, "to": 15, "kind": "arpeggioDown"}], "names": "C4 E4 G4 C5 F4 A4 C5 F5 G4 B4 D5 G5 C5 G4 E4 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "pattern", "patterns": ["arpeggioUp", "arpeggioDown"]}, "count": 8}
+    ] }
+  ]
+}

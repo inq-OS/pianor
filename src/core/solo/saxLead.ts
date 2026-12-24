@@ -4,7 +4,6 @@
  * slurred onto it, as swing is spoken. Pure: the player of the backing asks for it bar by bar.
  */
 import { pitchClass } from '../chart/pitch.ts';
-import { swungTick } from '../chart/swing.ts';
 import { PPQ, msPerBeat } from '../chart/time.ts';
 import { Random } from '../random.ts';
 import { chordInKey, type KeyedChord } from '../backing/degree.ts';
@@ -12,7 +11,7 @@ import { canSwing } from '../backing/feel.ts';
 import { tuneShift, type BackingTune, type Lead, type LeadNote, type Round } from '../backing/round.ts';
 import { chordsShape, playedBars, type BackingTrack } from '../backing/track.ts';
 import { colourOf, type Cell } from './cells.ts';
-import { makeSolo, rhythmOf, type SoloChord, type SoloNote } from './solo.ts';
+import { heardIn, makeSolo, rhythmOf, type SoloChord, type SoloNote } from './solo.ts';
 
 /** The keys a tenor saxophone plays here, as they sound: what it makes up lies from `low` to `high`, a written line reaches `top`. `AX-3 provisional:` */
 export const SAX_RANGE = { low: 48, high: 76, top: 80 } as const;
@@ -92,8 +91,7 @@ export function speak(notes: readonly SoloNote[], random: Random): Spoken[] {
   const midis = notes.map((n) => n.midi);
   const low = Math.min(...midis);
   const width = Math.max(1, Math.max(...midis) - low);
-  const even = new Set(notes.filter((n) => n.dur % EIGHTH !== 0).map((n) => Math.floor(n.tick / PPQ)));
-  const heard = (tick: number) => (even.has(Math.floor(tick / PPQ)) ? tick : swungTick(tick));
+  const heard = heardIn(notes);
   const touches = (a: SoloNote | undefined, b: SoloNote | undefined) => a !== undefined && b !== undefined && a.tick + a.dur >= b.tick && a.midi !== b.midi;
   const joined = notes.map((n, i) => {
     const before = notes[i - 1];

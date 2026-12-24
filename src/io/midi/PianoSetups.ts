@@ -97,6 +97,14 @@ export class PianoSetupRecord implements PianoSetupDesk {
     };
   }
 
+  keys(): { readonly low: number; readonly high: number } | null {
+    const port = this.keyboard?.port();
+    if (!port) return null;
+    const setup = this.setups.pianos[pianoKey(port)];
+    if (setup) return { low: setup.low, high: setup.high };
+    return profileOfPort(port.name).id === 'ez-220' ? { low: 36, high: 96 } : null;
+  }
+
   send(data: number[], atMs?: number): void {
     try {
       const output = this.keyboard?.output();
