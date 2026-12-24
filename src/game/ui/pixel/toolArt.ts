@@ -244,7 +244,7 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   halves: art(['wwwwwwwwwwwww', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'w.....w.....w', 'wwwwwwwwwwwww']),
   /** The song's chord names over the staff (ft_1_81 rule 19): a C7 over staff lines. */
   chordLine: art(['.wwww.wwwww', 'w.........w', 'w........w.', 'w........w.', 'w.......w..', '.wwww...w..', '...........', 'wwwwwwwwwww', '...........', 'wwwwwwwwwww']),
-  /** How loud the band is (ft_1_81 rule 21): rising bars, one more with each step, a stub for each step above. */
+  /** How loud the band is (ft_1_81 rule 21): rising bars on a line, one more with each step. */
   volume1: art(['............', '............', '............', '............', '............', '............', '............', '............', 'w...........', 'wwwwwwwwwwww']),
   volume2: art(['............', '............', '............', '............', '............', '............', '...w........', '...w........', 'w..w........', 'wwwwwwwwwwww']),
   volume3: art(['............', '............', '............', '............', '.....w......', '.....w......', '...w.w......', '...w.w......', 'w..w.w......', 'wwwwwwwwwwww']),
