@@ -711,7 +711,7 @@ export class StaffView {
     const base = this.layout.systems[system]!.topLineY - 1.95 * S;
     const rings = span === undefined ? [] : this.markers.filter((m) => m.system === system && m.x + MARKER_RING.radius * S > span.left && m.x - MARKER_RING.radius * S < span.right);
     const dots = this.lanes.flatMap((lane) => lane.dots).filter((d) => d.system === system);
-    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.chords?.foot ?? 0) / S });
+    return this.origin.y + S * markHeight({ base: base / S, dots: dots.map((d) => d.y / S), rings: rings.map((m) => m.y / S), ceiling: (this.layout.systems[system]!.rowFoot ?? 0) / S });
   }
 
   /** Each section letter at its height, clear of the lane's dots and of the mistake rings beside it; its gold count (`of`) on one line with it. */

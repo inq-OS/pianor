@@ -164,7 +164,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(meta.titles ? { titles: meta.titles } : {}),
     level: meta.level,
     ppq: PPQ,
-    tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars),
+    tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars, repeats),
     meterMap,
     keyMap: [{ tick: 0, fifths: parsed.key.fifths, mode: parsed.key.mode }, ...(parsed.keyChanges ?? [])],
     tracks: voices.map((v) => v.track),

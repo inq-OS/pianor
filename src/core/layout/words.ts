@@ -1,6 +1,6 @@
 import { wordKind } from '../chart/words.ts';
 import type { Chart } from '../chart/schema.ts';
-import type { HairpinGlyph, NoteGlyph, SystemLayout, WordGlyph } from './staffTypes.ts';
+import type { BarLayout, HairpinGlyph, NoteGlyph, SystemLayout, WordGlyph } from './staffTypes.ts';
 
 /** The size of the words, the width of one letter at that size and the clear space between two of them, in staff spaces. */
 export const WORD_SIZE = 1.2;
@@ -28,39 +28,55 @@ export const wordsOn = (chart: Pick<Chart, 'directions'>, tracks: readonly strin
 /** Staff spaces two lines stand further apart where words under the one would lie right on the row of words over the next. */
 export const wordGap = (chart: Pick<Chart, 'directions'>, tracks: readonly string[]): number => (wordsOn(chart, tracks, 'under') && wordsOn(chart, tracks, 'over') ? 1.5 : 0);
 
+/** Moves the words of one row clear of each other, left to right, then back from the row's right end; narrowed when all of them are wider than the row. */
+function clearRow(row: { x: number; width: number }[], left: number, right: number, gap: number): void {
+  const free = right - left - gap * (row.length - 1), all = row.reduce((sum, w) => sum + w.width, 0);
+  if (all > free) for (const w of row) w.width *= Math.max(0, free) / all;
+  row.forEach((w, i) => {
+    const before = row[i - 1];
+    if (before) w.x = Math.max(w.x, before.x + before.width + gap);
+  });
+  for (let i = row.length - 1, end = right; i >= 0; end = row[i]!.x - gap, i--) row[i]!.x = Math.min(row[i]!.x, end - row[i]!.width);
+}
+
 /**
- * The words of the staves (core_09.AC88), each from the column of its tick, moved right where the word before it needs the
- * room: over the top staff in a row of their own, or under the bottom staff's notes beside a dynamic mark and under a hairpin.
- * A word both hands write at one place is drawn once.
+ * The words of the staves (core_09.AC88), each from the column of its tick, moved where its neighbours or the line's end need
+ * the room: over the top staff in a row of their own, or under the bottom staff's notes beside a dynamic mark and under a
+ * hairpin. A word both hands write at one place is drawn once.
  */
 export function layoutWords(
-  chart: Chart, layout: { notes: readonly NoteGlyph[]; systems: readonly SystemLayout[]; hairpins: readonly HairpinGlyph[]; staffSpace: number }, tracks: readonly string[], drop: (n: NoteGlyph) => number,
+  chart: Chart, layout: { notes: readonly NoteGlyph[]; systems: readonly SystemLayout[]; bars: readonly BarLayout[]; hairpins: readonly HairpinGlyph[]; staffSpace: number }, tracks: readonly string[], drop: (n: NoteGlyph) => number,
 ): WordGlyph[] {
-  const S = layout.staffSpace, out: WordGlyph[] = [], ends = new Map<string, number>(), seen = new Set<string>();
+  const S = layout.staffSpace, seen = new Set<string>(), rows = new Map<string, WordGlyph[]>();
   const order = (chart.directions ?? []).map((d, index) => ({ ...d, index })).sort((a, b) => a.startTick - b.startTick);
   for (const { index, startTick, text = '' } of order) {
     const side = wordSide(chart, index, tracks), once = `${side ?? ''} ${startTick} ${text}`;
     if (!side || seen.has(once)) continue;
     seen.add(once);
     const staff = side === 'over' ? 0 : tracks.length - 1;
-    const bar = chart.bars.findIndex((b) => startTick < b.endTick);
-    const system = layout.systems.find((s) => bar >= s.firstBar && bar < s.firstBar + s.barCount);
-    // the column of its tick on any staff, else of the next one struck on its line
-    const at = layout.notes.filter((n) => n.system === system?.index && chart.notes[n.index]!.tick >= startTick).reduce<NoteGlyph | null>((a, b) => (a && a.column <= b.column ? a : b), null);
-    if (!system || !at) continue;
-    const width = text.length * LETTER * S, row = `${side} ${system.index}`;
-    const mark = layout.notes.find((n) => n.staff === staff && n.dynamic && n.column === at.column)?.dynamic;
-    const from = side === 'under' && mark ? mark.x + ((mark.text.length * LETTER) / 2 + BETWEEN) * S : at.column - 0.6 * S;
-    // a long word near the line's end goes left to stay on the sheet
-    const x = Math.max(ends.get(row) ?? -Infinity, Math.min(from, system.right - width));
-    ends.set(row, x + width + BETWEEN * S);
-    let y = system.words ?? system.topLineY;
-    if (side === 'under') {
-      const over = layout.notes.filter((n) => n.system === system.index && n.staff === staff && n.column > x - S && n.column < x + width + S);
-      y = Math.max(...over.map(drop), ...(over.length === 0 ? [system.bottomLineY + 2 * S] : []), ...(mark ? [mark.y] : []));
-      for (const pin of layout.hairpins) if (pin.system === system.index && pin.staff === staff && pin.x1 < x + width && pin.x2 > x) y = Math.max(y, pin.y + UNDER_HAIRPIN * S);
-    }
-    out.push({ index, system: system.index, staff, text, x, y, width, strong: wordKind(text) === 'tempo' });
+    const span = chart.bars.find((b) => startTick < b.endTick), bar = layout.bars.find((b) => b.index === span?.index), system = layout.systems[bar?.system ?? -1];
+    if (!span || !bar || !system) continue;
+    // the column of its tick on any staff; over a rest, its share of the bar
+    const struck = layout.notes.filter((n) => n.system === system.index && chart.notes[n.index]!.tick === startTick);
+    const column = struck.length > 0 ? Math.min(...struck.map((n) => n.column)) : bar.x + S + ((bar.width - S) * (startTick - span.startTick)) / (span.endTick - span.startTick);
+    const mark = struck.find((n) => n.staff === staff && n.dynamic)?.dynamic;
+    const x = side === 'under' && mark ? mark.x + ((mark.text.length * LETTER) / 2 + BETWEEN) * S : column - 0.6 * S;
+    const row = `${side} ${system.index}`;
+    rows.set(row, [...(rows.get(row) ?? []), { index, system: system.index, staff, text, x, y: system.words ?? system.topLineY, width: text.length * LETTER * S, strong: wordKind(text) === 'tempo' }]);
   }
-  return out;
+  for (const [key, row] of rows) {
+    const system = layout.systems[row[0]!.system]!;
+    clearRow(row, system.left, system.right, BETWEEN * S);
+    if (key.startsWith('under')) for (const w of row) w.y = underY(w, layout, system, drop);
+  }
+  return [...rows.values()].flat().sort((a, b) => a.index - b.index);
+}
+
+/** The middle of a word under the bottom staff: clear of its notes, level with a dynamic mark beside it, under a hairpin. */
+function underY(w: WordGlyph, layout: Parameters<typeof layoutWords>[1], system: SystemLayout, drop: (n: NoteGlyph) => number): number {
+  const S = layout.staffSpace, near = (x: number) => x > w.x - S && x < w.x + w.width + S;
+  const over = layout.notes.filter((n) => n.system === w.system && n.staff === w.staff);
+  let y = Math.max(system.bottomLineY + 2 * S, ...over.filter((n) => near(n.column)).map(drop), ...over.flatMap((n) => (n.dynamic && near(n.dynamic.x) ? [n.dynamic.y] : [])));
+  for (const pin of layout.hairpins) if (pin.system === w.system && pin.staff === w.staff && pin.x1 < w.x + w.width && pin.x2 > w.x) y = Math.max(y, pin.y + UNDER_HAIRPIN * S);
+  return y;
 }

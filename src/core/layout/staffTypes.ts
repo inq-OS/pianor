@@ -439,6 +439,8 @@ export interface SystemLayout {
   chords?: { y: number; foot: number };
   /** The middle of the row of words over the top staff (core_09.AC88), in a piece that has some there. */
   words?: number;
+  /** The foot of the lowest row over the top staff, of chord names or words: no other mark goes above it. */
+  rowFoot?: number;
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;

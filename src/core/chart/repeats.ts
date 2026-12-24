@@ -43,22 +43,11 @@ function barRanges(chart: Chart): [number, number][] {
   return out.filter(([a, b]) => a <= b);
 }
 
-const inForce = <T extends { tick: number }>(map: readonly T[], tick: number): T => map.filter((e) => e.tick <= tick).at(-1) ?? map[0]!;
-
-/**
- * The tempo a segment starts in: a second ending goes on in the tempo the bar before it was played in, so a *rit.* inside the
- * first ending (core_09.AC89) is not in force there, unless the second ending writes its own.
- */
-const tempoAtStart = (map: Chart['tempoMap'], segments: readonly PlaySegment[]) => (s: PlaySegment) => {
-  const before = segments[segments.indexOf(s) - 1];
-  return before && before.writtenEnd < s.writtenStart && !map.some((e) => e.tick === s.writtenStart) ? inForce(map, before.writtenEnd - 1) : inForce(map, s.writtenStart);
-};
-
-/** A tick map (tempo, meter, key) for the play chart: per segment the entry in effect at its start (`entry`), then the ones inside. */
-function unrollMap<T extends { tick: number }>(map: readonly T[], segments: readonly PlaySegment[], entry = (s: PlaySegment) => inForce(map, s.writtenStart)): T[] {
+/** A tick map (tempo, meter, key) for the play chart: per segment the entry in effect at its start, then the ones inside. */
+function unrollMap<T extends { tick: number }>(map: readonly T[], segments: readonly PlaySegment[]): T[] {
   const out: T[] = [];
   for (const s of segments) {
-    const atStart = entry(s);
+    const atStart = map.filter((e) => e.tick <= s.writtenStart).at(-1) ?? map[0]!;
     const entries = [atStart, ...map.filter((e) => e.tick > s.writtenStart && e.tick < s.writtenEnd)];
     for (const e of entries) {
       const tick = Math.max(e.tick, s.writtenStart) - s.writtenStart + s.playStart;
@@ -177,7 +166,7 @@ export function unrollRepeats(chart: Chart): PlayChart {
     // so do its written chords (ft_1_81 rule 7), a bar of them for every written bar
     chords: undefined,
     slurs: slurs.length > 0 ? slurs : undefined,
-    tempoMap: unrollMap(chart.tempoMap, segments, tempoAtStart(chart.tempoMap, segments)),
+    tempoMap: unrollMap(chart.tempoMap, segments),
     meterMap: unrollMap(chart.meterMap, segments),
     keyMap: unrollMap(chart.keyMap, segments),
     bars,

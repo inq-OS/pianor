@@ -168,9 +168,12 @@ export function mixedChart(written: Chart, parts: readonly Span[], lies: readonl
     ...(written.tuplets ? { tuplets: spans(written.tuplets) } : {}),
     ...(written.graces ? { graces: at(written.graces) } : {}), ...(written.ornaments ? { ornaments: at(written.ornaments) } : {}),
     // a hairpin from one part into another would point the way too; its end is moved with its last tick
-    ...(written.directions ? { directions: written.directions.filter((d) => partAt(parts, d.startTick) === partAt(parts, d.endTick - 1)).map((d) => ({ ...d, startTick: moved(d.startTick), endTick: moved(d.endTick - 1) + 1 })) } : {}),
+    ...(written.directions ? { directions: written.directions.filter((d) => partAt(parts, d.startTick) === partAt(parts, lastTick(d))).map((d) => ({ ...d, startTick: moved(d.startTick), endTick: moved(lastTick(d)) + d.endTick - lastTick(d) })) } : {}),
   };
 }
+
+/** The last tick a direction is over: a word's own. */
+const lastTick = (d: { startTick: number; endTick: number }) => Math.max(d.startTick, d.endTick - 1);
 
 const partAt = (parts: readonly Span[], tick: number) => parts.findIndex((p) => tick >= p.from && tick < p.to);
 

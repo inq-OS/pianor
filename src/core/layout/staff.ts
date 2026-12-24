@@ -951,12 +951,13 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
 }
 
 /** Where the rows of chord names and of words stand on a line. */
-function rowPlaces(frame: Frame, firstBar: number, count: number, topLineY: number): Pick<SystemLayout, 'chords' | 'words'> {
+function rowPlaces(frame: Frame, firstBar: number, count: number, topLineY: number): Pick<SystemLayout, 'chords' | 'words' | 'rowFoot'> {
   const S = frame.plan.staffSpace, to = firstBar + count;
-  const foot = frame.chordFoot?.(firstBar, to), words = frame.wordRow?.(firstBar, to);
+  const foot = frame.chordFoot?.(firstBar, to), words = frame.wordRow?.(firstBar, to), lowest = foot ?? frame.rowFoot?.(firstBar, to);
   return {
     ...(foot === undefined ? {} : { chords: { y: topLineY - (foot + CHORD_MIDDLE) * S, foot: topLineY - foot * S } }),
     ...(words === undefined ? {} : { words: topLineY - (words + WORD_MIDDLE) * S }),
+    ...(lowest === undefined ? {} : { rowFoot: topLineY - lowest * S }),
   };
 }
 
@@ -1823,7 +1824,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   });
   const hairpins = layoutHairpins({ notes: noteGlyphs, beams, bars: placed.bars, systems: placed.systems, staffSpace: S }, spans, (n) => chart.notes[n.index]!.tick, DYNAMIC_DROP);
   const drop = (n: NoteGlyph) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S;
-  const words = layoutWords(chart, { notes: noteGlyphs, systems: placed.systems, hairpins, staffSpace: S }, staves.map((s) => s.track.id), drop);
+  const words = layoutWords(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, hairpins, staffSpace: S }, staves.map((s) => s.track.id), drop);
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
 

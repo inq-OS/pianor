@@ -1,4 +1,5 @@
 import type { Direction } from './directions.ts';
+import type { Chart } from './schema.ts';
 import { PPQ, type BarSpan, type TempoChange } from './time.ts';
 
 /**
@@ -91,47 +92,85 @@ export const TEMPO_CHANGE = { slower: 0.7, faster: 1.3, held: 0.8, bars: 2 } as 
 
 const rounded = (bpm: number) => Math.round(bpm * 100) / 100;
 
+/** A tempo a score writes; `passing` for a step of a change it writes out itself, which *a tempo* does not go back to. */
+export type WrittenTempo = TempoChange & { passing?: true };
+type WordEvent = { tick: number; track: string; kind: 'slower' | 'faster' | 'held' | 'back' | 'first' };
+/** What happens to the tempo at one tick: a written tempo or a way back first, then at most one change from there. */
+interface TempoEvent {
+  tick: number;
+  written?: WrittenTempo;
+  back?: 'back' | 'first';
+  change?: 'slower' | 'faster' | 'held';
+  /** An ending begins: `keep` the tempo before the first one, `restore` it at the second. */
+  ending?: 'keep' | 'restore';
+}
+
+/** The words that change the tempo: a *rit.* the other hand writes too, while the first still runs, is the same one. */
+function wordEvents(directions: readonly Pick<Direction, 'kind' | 'track' | 'startTick' | 'text'>[], endOf: (tick: number) => number): WordEvent[] {
+  const out: WordEvent[] = [];
+  for (const d of [...directions].sort((a, b) => a.startTick - b.startTick)) {
+    const kind = d.kind === 'words' ? wordKind(d.text ?? '') : undefined;
+    if (!changesTempo(kind)) continue;
+    const last = out.at(-1);
+    if (last && last.kind === kind && last.track !== d.track && d.startTick < (kind === 'held' ? last.tick + 1 : endOf(last.tick))) continue;
+    out.push({ tick: d.startTick, track: d.track, kind });
+  }
+  return out;
+}
+
+/** All that moves the tempo, by tick. */
+function tempoEvents(written: readonly WrittenTempo[], words: readonly WordEvent[], bars: readonly BarSpan[], repeats: Chart['repeats']): TempoEvent[] {
+  const events = new Map<number, TempoEvent>();
+  const at = (tick: number) => events.get(tick) ?? events.set(tick, { tick }).get(tick)!;
+  for (const { endings } of repeats ?? []) if (endings) {
+    at(bars[endings.first.startBar]!.startTick).ending = 'keep';
+    at(bars[endings.second.startBar]!.startTick).ending = 'restore';
+  }
+  for (const w of written) at(w.tick).written = w;
+  for (const { tick, kind } of words) {
+    if (kind === 'back' || kind === 'first') at(tick).back ??= kind;
+    else at(tick).change ??= kind;
+  }
+  return [...events.values()].sort((a, b) => a.tick - b.tick);
+}
+
 /**
  * The tempo map of a piece from the tempos it writes with a number or a tempo word (`written`, the first at tick 0) and the
- * words that change it (core_09.AC89): slower and faster by steps, *a tempo* back to the last written tempo, *Tempo I* to the first.
+ * words that change it (core_09.AC89): slower and faster by steps, *a tempo* back to the last written tempo, *Tempo I* to the
+ * first. A second ending starts in the tempo the first one started in, for it is played instead of it.
  */
-export function tempoMapWith(written: readonly TempoChange[], directions: readonly Pick<Direction, 'kind' | 'startTick' | 'text'>[], bars: readonly BarSpan[]): TempoChange[] {
-  type Event = { tick: number; bpm: number } | { tick: number; kind: 'slower' | 'faster' | 'held' | 'back' | 'first' };
-  const words = directions.flatMap((d): Event[] => {
-    const kind = d.kind === 'words' ? wordKind(d.text ?? '') : undefined;
-    return changesTempo(kind) ? [{ tick: d.startTick, kind }] : [];
-  });
-  // each hand may write the same word: once is enough; a written tempo wins over a way back to one at its place, while a *rit.* there slows from it
-  const events = [...written, ...words].sort((a, b) => a.tick - b.tick || Number('kind' in a) - Number('kind' in b)).filter((e, i, all) => {
-    const before = all[i - 1];
-    return before?.tick !== e.tick || (!('kind' in before) && 'kind' in e && e.kind !== 'back' && e.kind !== 'first');
-  });
+export function tempoMapWith(written: readonly WrittenTempo[], directions: readonly Pick<Direction, 'kind' | 'track' | 'startTick' | 'text'>[], bars: readonly BarSpan[], repeats?: Chart['repeats']): TempoChange[] {
   const end = bars.at(-1)!.endTick, first = written[0]!.bpm;
+  const reachOf = (tick: number) => bars[Math.min(bars.length - 1, bars.findIndex((b) => tick < b.endTick) + TEMPO_CHANGE.bars - 1)]!.endTick;
+  const events = tempoEvents(written, wordEvents(directions, reachOf), bars, repeats);
   const out: TempoChange[] = [];
   const push = (tick: number, bpm: number) => {
     if (out.at(-1)?.tick === tick) out.pop();
     if (out.at(-1)?.bpm !== rounded(bpm)) out.push({ tick, bpm: rounded(bpm) });
   };
-  let steady = first, now = first;
-  events.forEach((event, i) => {
-    if ('bpm' in event) steady = now = event.bpm;
-    else if (event.kind === 'back' || event.kind === 'first') now = steady = event.kind === 'first' ? first : steady;
-    else if (event.kind === 'held') now *= TEMPO_CHANGE.held;
-    else {
-      const from = now, goal = now * TEMPO_CHANGE[event.kind];
-      const bar = bars.findIndex((b) => event.tick < b.endTick);
-      const reach = Math.min(end, events[i + 1]?.tick ?? end, bars[Math.min(bars.length - 1, bar + TEMPO_CHANGE.bars - 1)]!.endTick);
-      const steps = Math.max(1, Math.ceil((reach - event.tick) / PPQ));
-      // the first note of the piece keeps the tempo it is written in, which is the piece's own
-      const share = (step: number) => (event.tick === 0 ? (step - 1) / Math.max(1, steps - 1) : step / steps);
-      for (let step = 1; step <= steps; step++) push(event.tick + (step - 1) * PPQ, from + (goal - from) * share(step));
-      now = goal;
-      return;
-    }
-    push(event.tick, now);
+  let steady = first, now = first, kept = { steady, now };
+  events.forEach(({ tick, ending, written: own, back, change }, i) => {
+    if (ending === 'keep') kept = { steady, now };
+    if (ending === 'restore') ({ steady, now } = kept);
+    if (own) {
+      now = own.bpm;
+      if (!own.passing) steady = now;
+    } else if (back) now = steady = back === 'first' ? first : steady;
+    if (change === 'held') now *= TEMPO_CHANGE.held;
+    push(tick, now);
+    if (change !== 'slower' && change !== 'faster') return;
+    const from = now, goal = now * TEMPO_CHANGE[change];
+    const steps = Math.max(1, Math.ceil((Math.min(end, events[i + 1]?.tick ?? end, reachOf(tick)) - tick) / PPQ));
+    // the first note of the piece keeps the tempo it is written in, which is the piece's own
+    const share = (step: number) => (tick === 0 ? (step - 1) / Math.max(1, steps - 1) : step / steps);
+    for (let step = 1; step <= steps; step++) push(tick + (step - 1) * PPQ, from + (goal - from) * share(step));
+    now = goal;
   });
   return out;
 }
+
+/** The tempo in force at a tick. */
+export const bpmAt = (map: readonly TempoChange[], tick: number): number => (map.filter((t) => t.tick <= tick).at(-1) ?? map[0]!).bpm;
 
 /** How many times the tempo of a chart changes for the player: the steps of one *rit.* or *accel.* are one change. */
 export function tempoChanges(tempoMap: readonly TempoChange[]): number {
