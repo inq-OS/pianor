@@ -1,6 +1,7 @@
 import { clamp01 } from '../paint/ease.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
-import { along, bend, blockAt, hand, idx, inside, LIGHT, limb as limbPx, off, plait as plaitPx, plane, set, type Block, type Bone, type Point } from './carving.ts';
+import { along, bend, blockAt, hand, idx, inside, limb as limbPx, off, plait as plaitPx, plane, set, type Block, type Bone, type Point } from './carving.ts';
+import { band, buckle } from './pierBelt.ts';
 import type { FacePlane } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
 import { cragAt, cragInk } from './pierCrag.ts';
@@ -193,22 +194,6 @@ function robe(b: Block): number {
   return part;
 }
 
-/** The ship's rope round her waist, laid of three strands, its knot and a loose second turn. */
-function rope(b: Block): void {
-  const lay = (bones: readonly Bone[], from: number): void => {
-    const line = bones.map(inPixels), part = ++b.parts; let far = from, [ox, oy] = along(line, 0) as [number, number, number];
-    for (let t = 0; t <= 1; t += 0.002) {
-      const [x, y, r] = along(line, t) as [number, number, number]; far += Math.hypot(x - ox, y - oy); [ox, oy] = [x, y];
-      const [qx, qy] = along(line, Math.min(1, t + 0.02)) as [number, number, number], len = Math.hypot(qx - x, qy - y) || 1, nx = -(qy - y) / len, ny = (qx - x) / len;
-      for (let v = -1; v <= 1; v += 0.12) { const twist = (((far + v * r * 1.1) / 3.2) % 1 + 1) % 1, up = v * (nx * LIGHT[0] + ny * LIGHT[1]); set(b, Math.floor(x + nx * v * r), Math.floor(y + ny * v * r), part, twist < 0.3 ? 0.16 : clamp01(0.62 + 0.36 * up + (twist > 0.6 ? 0.14 : 0) - (x > 318.5 ? 0.16 : 0))); }
-    }
-  };
-  // twice round her, the second turn loose on her near hip; no end hangs down
-  lay([[283, 165, 2.4], [289, 176, 2.6], [299, 182, 2.7], [309, 179.5, 2.7], [317, 170, 2.6]], 1);
-  lay([[284, 162, 3], [294, 166.5, 3.2], [308, 169, 3.3], [321, 168, 3.1], [330, 164, 2.8]], 0);
-  limb(b, [[315, 167.5, 4], [320.6, 169, 3.8]], 0.1);
-}
-
 /** The raw boulder, slab by slab: its corners, how light it lies, and which way the brush ran on it. */
 const SLABS: readonly { at: readonly Point[]; tone: number; run: Point }[] = [
   // what lies under them all, so that no gap shows the sea
@@ -369,7 +354,7 @@ function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> }
   const cloth = ++b.parts;
   for (const one of SLEEVES) sleeve(b, one, cloth);
   bodice(b, throat, cloth);
-  rope(b);
+  band(b, ([[284, 162.5, 4.4], [294, 166.5, 4.8], [308, 168.6, 4.9], [321, 167.6, 4.7], [330, 164, 4.3]] as const).map(inPixels), pxOf(318), 0.6);
   // both plaits lie on her: the near one broke off above the rope, the far one runs on down over rope and robe
   plait(b, [[287, 104, 4.6], [288, 113, 4.9], [290, 126, 5], [291, 136, 4.9], [291.6, 145, 4.7]], 0.02, true);
   plait(b, [[319, 104, 4.4], [321, 114, 4.7], [322.6, 128, 4.9], [321.6, 144, 4.8], [321.6, 160, 4.7], [324, 176, 4.3], [326, 190, 3.2], [326.6, 196, 1.8]], -0.08);
@@ -377,6 +362,7 @@ function carve(): { b: Block; stone: number; inks: ReadonlyMap<number, number> }
   wreath(b);
   bare(face);
   chiselled(b, { skin, cloth: new Set([cloth, skirt]), face: { part: face, planes: FACE_PLANES } }, 0.5);
+  buckle(b, Math.round(pxOf(309)), Math.round(pyOf(169)), 6.5);
   // no pinholes: a lone pixel of sky between two parts is a cut in the stone
   for (let i = W; i < b.part.length - W; i++) if (!b.part[i] && b.part[i - 1] && b.part[i + 1] && b.part[i - W] && b.part[i + W]) { b.part[i] = b.part[i - 1]!; b.tone[i] = 0.16; b.iron[i] = b.iron[i - 1]!; }
   const base = blockAt(X0, Y0, W, H, b.parts);

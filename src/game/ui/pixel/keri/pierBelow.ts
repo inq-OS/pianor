@@ -4,11 +4,12 @@ import { clamp01 } from '../paint/ease.ts';
 import { grain } from '../paint/grain.ts';
 import { fbm, hash2, noise2 } from '../paint/noise.ts';
 import { Build, dot, norm, Stage, type V3 } from '../paint/stage.ts';
-import { along, blockAt, bend, cut, inside, limb, off, plait, plane, set, type Block, type Bone, type Point } from './carving.ts';
+import { along, blockAt, bend, inside, off, plait, plane, set, type Block, type Point } from './carving.ts';
 import { tintedCloud, type CurlSpec } from './curlCloud.ts';
 import { brushOn } from './kit/kit.ts';
 import { armBelow, BOWL, bowlAt, headBelow, wreathBelow } from './pierBelowHer.ts';
 import { chiselled } from './pierChisel.ts';
+import { band, buckle } from './pierBelt.ts';
 import { cragAt, cragInk } from './pierCrag.ts';
 import { F, of, R, SHARED } from './pierInks.ts';
 import { buildPier, openArch, statueShape } from './pierShape.ts';
@@ -103,26 +104,6 @@ function clothes(b: Block): Set<number> {
   return new Set([sleeves, part, robe]);
 }
 
-/** A ship's rope, laid of three strands: seen from below it rises over her front. */
-function rope(b: Block): void {
-  const lay = (line: readonly Bone[]): void => {
-    const part = ++b.parts; let far = 0, [ox, oy] = along(line, 0) as [number, number, number];
-    for (let t = 0; t <= 1; t += 0.0012) {
-      const [x, y, r] = along(line, t) as [number, number, number], [qx, qy] = along(line, Math.min(1, t + 0.02)) as [number, number, number], len = Math.hypot(qx - x, qy - y) || 1, nx = -(qy - y) / len, ny = (qx - x) / len;
-      far += Math.hypot(x - ox, y - oy); [ox, oy] = [x, y];
-      for (let v = -1; v <= 1; v += 0.07) {
-        const twist = (((far + v * r * 0.9) / 8.5) % 1 + 1) % 1, up = v * (nx * -0.6 + ny * -0.7);
-        set(b, Math.floor(x + nx * v * r), Math.floor(y + ny * v * r), part, twist < 0.16 ? 0.14 : plane(0.42 + 0.62 * up + 0.5 * Math.sin((twist - 0.16) * 3.7) - 0.24 - (x > 362 ? 0.2 : 0)));
-      }
-    }
-  };
-  // it goes round her twice, the second turn hanging loose on her near hip; no end hangs down
-  lay([[278.5, 524, 4.8], [286, 539, 5.8], [302, 550, 6.2], [322, 549, 6.2], [339, 534, 6], [350, 512, 5.6]]);
-  lay([[279, 517, 6], [294, 510, 6.8], [316, 505, 7.2], [340, 503, 7.4], [364, 505, 7], [381, 510, 6.4], [393, 518, 5.6]]);
-  limb(b, [[343, 501, 7.5], [350, 508, 8.6], [358, 504, 7]], 0.12);
-  cut(b, [[343, 508], [350, 502], [357, 499]], 0.16); cut(b, [[347, 516], [353, 509], [361, 506]], 0.16);
-}
-
 /** The raw boulder from its foot, slab by slab, back to front: its corners, how light it lies, which way it is split. */
 const SLABS: readonly { at: readonly Point[]; tone: number }[] = [
   { at: [[112, 884], [100, 800], [108, 740], [122, 690], [118, 650], [142, 640], [176, 620], [207, 612], [222, 597], [247, 592], [262, 600], [300, 640], [372, 640], [402, 608], [421, 604], [446, 609], [462, 626], [486, 664], [506, 712], [520, 760], [532, 830], [538, 886], [420, 900], [330, 906], [200, 902]], tone: 0.4 },
@@ -165,13 +146,14 @@ function carved(): { b: Block; stone: number; inks: ReadonlyMap<number, number> 
   const skin = new Set([armBelow(b, 1, 0), armBelow(b, -1, 0.24)]);
   headBelow(b);
   const cloth = clothes(b);
-  rope(b);
+  band(b, [[281, 517, 9], [294, 511, 9.8], [316, 506, 10.4], [340, 504, 10.6], [364, 506, 10.2], [381, 511, 9.4], [393, 519, 8.6]], 362);
   plait(b, [[362, 352, 10], [370, 384, 11], [375, 424, 11.4], [374, 466, 11], [372, 504, 10.6], [377, 548, 9.6], [383, 584, 7], [385, 604, 4]], -0.1, 21);
   plait(b, [[289, 350, 10.6], [290, 382, 11.6], [295, 414, 11.8], [298, 444, 11.4], [299, 470, 11]], 0.02, 21, true);
   const again = blockAt(0, 0, W, H, b.parts), { throat, face, planes } = headBelow(again); b.parts = again.parts; skin.add(throat).add(face); for (const p of again.low) b.low.add(p);
   again.part.forEach((p, i) => { if (p > again.parts - 2) { b.part[i] = p; b.tone[i] = again.tone[i]!; b.iron[i] = 0; } });
   wreathBelow(b);
   chiselled(b, { skin, cloth, face: { part: face, planes } });
+  buckle(b, 336, 506, 24);
   // the pan keeps the sun from the crown of her head
   for (let y = 270; y < 306; y++) for (let x = 284; x < 372; x++) { const i = y * W + x, p = b.part[i]!; if (p && !b.iron[i] && !skin.has(p) && y < 299 - ((x - 322) / 40) ** 2 * 9 + 3 * noise2(x / 5, y / 5, 345)) b.tone[i] = Math.max(0.08, b.tone[i]! * 0.72 - 0.06); }
   const raw = blockAt(0, 0, W, H, b.parts);
