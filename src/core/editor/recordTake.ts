@@ -5,15 +5,15 @@
  *
  * `AX-3 provisional:` a start and an end snap to the nearest grid step; a note is at least one step long; keys of a hand that
  * snap to one start are a chord as long as its longest key; a note of a hand ends where that hand's next note starts (a
- * legato overlap is cut, never written as two voices); the sustain pedal is not read; a run is split into the longest lengths
- * that fit, longest first (TODO(R2) in ft_1_02f: split by the beats).
+ * legato overlap is cut, never written as two voices); the sustain pedal is not read; a run is split
+ * by the beats of the meter (`runLengths`).
  */
 import type { Alter } from '../chart/key';
 import type { Spelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
 import {
-  barLength, barStartTick, GRID, LENGTH_TICKS, MAX_BARS, placedRests, placeNote,
-  type EditorHand, type EditorLength, type EditorPiece,
+  barLength, barOffset, barStartTick, barTicks, GRID, LENGTH_TICKS, MAX_BARS, placedRests, placeNote,
+  type EditorHand, type EditorLength, type EditorMeter, type EditorPiece,
 } from './model';
 import { ensureBars, spellKey, staffFor, type StaffMode } from './playEntry';
 
@@ -73,17 +73,44 @@ export function silenceLeft(keys: readonly TakeKey[], now: number, beatTicks: nu
 
 const SIZES: readonly EditorLength[] = ['whole', 'dottedHalf', 'half', 'dottedQuarter', 'quarter', 'dottedEighth', 'eighth', 'sixteenth'];
 
-/** A run of ticks (whole sixteenths) as the lengths the piece maker has, longest first. */
-export function runLengths(ticks: number): EditorLength[] {
+/** `ticks` as the lengths the piece maker has, longest first; with `whole`, only lengths of whole beats. */
+function longestFirst(ticks: number, whole = 1): EditorLength[] {
   const out: EditorLength[] = [];
   let left = ticks;
-  for (const length of SIZES) {
+  for (const length of SIZES.filter((l) => LENGTH_TICKS[l] % whole === 0)) {
     while (left >= LENGTH_TICKS[length]) {
       out.push(length);
       left -= LENGTH_TICKS[length];
     }
   }
   return out;
+}
+
+/** The beat a meter is counted in, in ticks: a dotted quarter where the eighths go in threes, else the meter's own note. */
+export function pulseTicks(piece: EditorMeter): number {
+  const unit = barTicks(piece) / piece.beats;
+  return piece.unit === 8 && piece.beats % 3 === 0 ? 3 * unit : unit;
+}
+
+/**
+ * A run of ticks (whole sixteenths) from `from` in a whole bar as tied lengths that let the beats be seen (ft_1_02f rule 3):
+ * a start off the beat is first filled up to the next one, then come the whole beats, then what is left. One length that
+ * says it all from a beat stays one (a dotted quarter), as does a beat between two half beats (eighth, quarter, eighth), but
+ * not over the middle of a bar of four.
+ */
+export function runLengths(from: number, ticks: number, at: { pulse: number; bar: number }): EditorLength[] {
+  const { pulse, bar } = at;
+  const inThrees = pulse === LENGTH_TICKS.dottedQuarter;
+  const into = from % pulse;
+  if (into > 0) {
+    const middle = bar === 4 * pulse && from < bar / 2 && from + ticks > bar / 2;
+    if (!inThrees && into === pulse / 2 && ticks === pulse && !middle) return longestFirst(ticks);
+    const fill = Math.min(ticks, pulse - into);
+    return [...longestFirst(fill), ...(ticks > fill ? runLengths(from + fill, ticks - fill, at) : [])];
+  }
+  if (!inThrees && SIZES.some((l) => LENGTH_TICKS[l] === ticks)) return longestFirst(ticks);
+  const rest = ticks % pulse;
+  return [...longestFirst(ticks - rest, pulse), ...longestFirst(rest)];
 }
 
 /** The bar and the tick in it of `tick` counted from the start of `startBar`; null past the last bar. */
@@ -151,7 +178,7 @@ export function writeTake(base: EditorPiece, startBar: number, keys: readonly Ta
       }
       const room = Math.min(c.to - tick, barLength(piece, place.bar) - place.start);
       let start = place.start;
-      for (const length of runLengths(room - (room % GRID))) {
+      for (const length of runLengths(barOffset(piece, place.bar) + place.start, room - (room % GRID), { pulse: pulseTicks(piece), bar: barTicks(piece) })) {
         parts.push({ bar: place.bar, start, length });
         start += LENGTH_TICKS[length];
       }

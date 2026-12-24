@@ -56,7 +56,7 @@ async function tryIt(page: Page, notes: number[]): Promise<Teach> {
 }
 
 test.describe('Puuvaim teaches his phrase in the knoll (ft_1_22.AC3)', () => {
-  test('ft_1_22.AC3 he plays it with the staff shown, by his nature (ft_1_82.AC14); a missed try, then one that passes: the phrase is heard and kept with him', async ({ page }) => {
+  test('ft_1_22.AC3 he plays it with the staff shown, by his nature (ft_1_82.AC15); a missed try, then one that passes: the phrase is heard and kept with him', async ({ page }) => {
     const errors = await openTeach(page);
     expect(await teach(page)).toMatchObject({ who: 'character', piece: 'both-hands', level: 1, tries: [], staff: true });
     expect(await loudnessesOf(page, knoll, 'teach')).toBeGreaterThan(1);

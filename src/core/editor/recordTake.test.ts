@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { emptyPiece, MAX_BARS, placeNote, setPickup, type EditorPiece } from './model';
+import { emptyPiece, LENGTH_TICKS, MAX_BARS, placeNote, setMeter, setPickup, type EditorPiece } from './model';
 import { runLengths, silenceLeft, takeStartBar, takeTick, writeTake, type TakeKey, type TakeOptions } from './recordTake';
 
 const Q = 480;
@@ -25,16 +25,60 @@ describe('takeStartBar', () => {
   });
 });
 
-describe('runLengths', () => {
-  it('splits a run into the longest lengths first', () => {
-    expect(runLengths(Q * 4)).toEqual(['whole']);
-    expect(runLengths(Q * 3.5)).toEqual(['dottedHalf', 'eighth']);
-    expect(runLengths(Q * 1.75)).toEqual(['dottedQuarter', 'sixteenth']);
-    expect(runLengths(Q * 2.25)).toEqual(['half', 'sixteenth']);
+describe('runLengths (ft_1_02f.AC10)', () => {
+  const four = { pulse: Q, bar: 4 * Q };
+  it('writes a run that starts on a beat as one length, or its whole beats and then the rest', () => {
+    expect(runLengths(0, Q * 4, four)).toEqual(['whole']);
+    expect(runLengths(0, Q * 1.5, four)).toEqual(['dottedQuarter']);
+    expect(runLengths(Q, Q * 2, four)).toEqual(['half']);
+    expect(runLengths(0, Q * 3.5, four)).toEqual(['dottedHalf', 'eighth']);
+    expect(runLengths(0, Q * 1.75, four)).toEqual(['quarter', 'dottedEighth']);
+    expect(runLengths(0, Q * 2.25, four)).toEqual(['half', 'sixteenth']);
+  });
+
+  it('fills an off-beat start up to the next beat first, so the beat can be seen', () => {
+    expect(runLengths(Q / 2, Q * 1.5, four)).toEqual(['eighth', 'quarter']);
+    expect(runLengths(Q / 4, Q, four)).toEqual(['dottedEighth', 'sixteenth']);
+    expect(runLengths(Q * 1.5, Q * 2.5, four)).toEqual(['eighth', 'half']);
+    expect(runLengths(Q / 2, Q / 2, four)).toEqual(['eighth']);
+  });
+
+  it('keeps a quarter between two eighths whole, but not over the middle of a bar of four', () => {
+    expect(runLengths(Q / 2, Q, four)).toEqual(['quarter']);
+    expect(runLengths(Q * 1.5, Q, four)).toEqual(['eighth', 'eighth']);
+    expect(runLengths(Q * 1.5, Q, { pulse: Q, bar: 3 * Q })).toEqual(['quarter']);
+  });
+
+  it('counts dotted quarters in 6/8 and halves in 2/2', () => {
+    const six = { pulse: 1.5 * Q, bar: 3 * Q };
+    expect(runLengths(0, Q * 2, six)).toEqual(['dottedQuarter', 'eighth']);
+    expect(runLengths(0, Q * 3, six)).toEqual(['dottedHalf']);
+    expect(runLengths(Q / 2, Q * 1.5, six)).toEqual(['quarter', 'eighth']);
+    expect(runLengths(Q, Q * 2, { pulse: 2 * Q, bar: 4 * Q })).toEqual(['half']);
+  });
+
+  it('always adds up to the run', () => {
+    for (const at of [four, { pulse: Q, bar: 3 * Q }, { pulse: 1.5 * Q, bar: 3 * Q }, { pulse: 2 * Q, bar: 4 * Q }]) {
+      for (let from = 0; from < at.bar; from += Q / 4) {
+        for (let run = Q / 4; from + run <= at.bar; run += Q / 4) {
+          expect(runLengths(from, run, at).reduce((sum, l) => sum + LENGTH_TICKS[l], 0), `${from} ${run} of ${at.bar}`).toBe(run);
+        }
+      }
+    }
   });
 });
 
 describe('writeTake (ft_1_02f.AC3)', () => {
+  it('ft_1_02f.AC10 writes an off-beat start by the beats, in a pick-up bar too', () => {
+    expect(shape(writeTake(piece(), 0, [key(60, 0, Q / 2), key(62, Q / 2, 2 * Q)], opts()).piece)).toEqual(['RH 0:0 C4 eighth', 'RH 0:240 D4 eighth ~', 'RH 0:480 D4 quarter']);
+    // a pick-up of one eighth and a quarter in 6/8 stands at the end of its beat
+    const made = setMeter(piece(), { beats: 6, unit: 8 });
+    if (!made.ok) throw new Error('no 6/8');
+    const up = setPickup(made.piece, 4);
+    if (!up.ok) throw new Error('no pick-up');
+    expect(shape(writeTake(up.piece, 0, [key(60, 0, 2 * Q)], opts()).piece)).toEqual(['RH 0:0 C4 eighth ~', 'RH 0:240 C4 dottedQuarter']);
+  });
+
   it('writes a played tune on the grid, a slightly early or late key snapped to the nearest step', () => {
     const keys = [key(60, -30, 470), key(62, 500, 950), key(64, 940, 1900)];
     expect(shape(writeTake(piece(), 0, keys, opts()).piece)).toEqual(['RH 0:0 C4 quarter', 'RH 0:480 D4 quarter', 'RH 0:960 E4 half']);

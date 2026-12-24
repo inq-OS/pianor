@@ -40,6 +40,11 @@ describe('the skill axes (core_14 rule 5)', () => {
     expect(values([rec('lesson', ['O1'], 200, 200)]).ear).toBe(0); // a lesson does not feed the ear
   });
 
+  it('core_14.AC5 a test on the road counts for the reading and the ear axis as the trainers\' answers do', () => {
+    expect(values([rec('test', ['B1'], 100, 90)]).reading).toBe(45);
+    expect(values([rec('trainer', ['O1'], 100, 80), rec('test', ['O2'], 100, 100)]).ear).toBe(90);
+  });
+
   it('core_14.AC5 an axis is the weighted mean of the feeds that have evidence', () => {
     // reading: the answers feed alone while no piece has written evidence
     expect(values([rec('trainer', ['A2', 'B1', 'B2'], 200, 180)]).reading).toBe(90);
