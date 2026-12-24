@@ -953,7 +953,7 @@ type RowView = {
   tune: { id: string; dots: { letter: string; midi: number; beats: number; under?: { letter: string; midi: number } }[] } | null;
   shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[]; half: string | null };
   wrongShown: boolean;
-  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null; points: number[] } | null;
+  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null; points: number[]; wing: string | null } | null;
   rowView: { layout: { dots: { x: number; y: number; end?: number; under?: number }[] }; look: { arrow: boolean } } | null;
   turn: { phase: string; phrase: number; beads: string[] } | null;
 };
