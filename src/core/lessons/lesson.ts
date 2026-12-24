@@ -7,14 +7,13 @@
  */
 import type { z } from 'zod';
 import { diatonicIndex, isWhiteKey, midiToSpelling, naturalAtPosition, noteName, spellingToMidi, staffPosition, type Spelling } from '../chart/pitch';
-import type { RhythmLength } from '../rhythm';
 import { Random } from '../random';
 import { MARK } from '../text/marks';
 import { scaleSpellings, signatureAlter } from '../trainer/scaleChart';
 import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
-import { rhythmItems, strikes } from './rhythm';
+import { rhythmItems, strikes, type WrittenBar } from './rhythm';
 import { type ChordKind, CHORD_SYMBOL, intervalOf, isChord, isNumeral, isPlace, itemsSchema, NUMERALS, type NumeralKind, PLACES, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { lessonFromSource, lessonSourceSchema } from './source';
 
@@ -40,8 +39,8 @@ export interface LessonItem {
   turns?: true;
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
-  /** A bar asked in time, whole: its lengths, and whether any key taps it or its notes are played (`rhythm.ts`). */
-  rhythm?: { lengths: readonly RhythmLength[]; tapped: boolean };
+  /** A bar asked in time, whole: its lengths and its meter, and whether any key taps it or its notes are played (`rhythm.ts`). */
+  rhythm?: WrittenBar & { readonly tapped: boolean };
   /** The hand that plays it, when the item asks one. */
   hand?: 'R' | 'L';
   /** What this item asks, when its generator asks several things ("5▲"); otherwise the step's line says it. */
