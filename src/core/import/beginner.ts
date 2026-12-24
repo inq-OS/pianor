@@ -154,7 +154,7 @@ function gridTune(chart: Chart, tune: readonly Sounding[], grid: number): GridNo
 }
 
 /** The bars that take chords: all but a pick-up. */
-const wholeBars = (chart: Chart): Chart['bars'] =>
+export const wholeBars = (chart: Chart): Chart['bars'] =>
   chart.bars.length > 1 && chart.bars[0]!.endTick - chart.bars[0]!.startTick < chart.bars[1]!.endTick - chart.bars[1]!.startTick ? chart.bars.slice(1) : chart.bars;
 
 /** How long each of a bar's `count` chords but the last holds: an even share on the eighth grid; the last takes the rest. */
@@ -163,9 +163,10 @@ const chordShare = (barTicks: number, count: number): number => Math.floor(barTi
 /**
  * The chords an arrangement was given (`BeginnerOptions.chords`), as its meta file keeps them for the backing track (ft_1_81
  * rule 7): the bars `first` to `last` of `chart` (0-based, its pick-up without chords), each chord as long as its bass note.
- * Or why they cannot be kept.
+ * `written` is how many whole bars the piece was written in: one more when the pick-up became a whole bar with rests before
+ * it, which takes the first chord. Or why the chords cannot be kept.
  */
-export function chordsToKeep(chart: Chart, symbols: string, first = 0, last = chart.bars.length - 1): { chords: string } | { reason: string } {
+export function chordsToKeep(chart: Chart, symbols: string, { first = 0, last = chart.bars.length - 1, written }: { first?: number | undefined; last?: number | undefined; written?: number } = {}): { chords: string } | { reason: string } {
   if (chart.meterMap.length > 1) return { reason: 'the meter changes' };
   const beats = pulsesPerBar(chart.meterMap[0]!);
   const given = symbols.split('|').map((bar) => bar.trim().split(/\s+/).filter(Boolean));
@@ -185,7 +186,10 @@ export function chordsToKeep(chart: Chart, symbols: string, first = 0, last = ch
     if (!writtenBars({ fifths: 0, mode: 'major' }, text, beats)) return { reason: `the band cannot play bar ${at + 1} (${names.join(' ')})` };
     kept.push(text);
   }
-  return kept.length > 0 ? { chords: kept.join(' | ') } : { reason: 'there is no whole bar' };
+  if (kept.length === 0) return { reason: 'there is no whole bar' };
+  if (written === kept.length + 1 && first === 0 && wholeBars(chart).length < chart.bars.length) kept.unshift(kept[0]!.split(' ')[0]!.split(':')[0]!);
+  if (written !== undefined && written !== kept.length) return { reason: `${kept.length} bars of chords for ${written} whole bars of music` };
+  return { chords: kept.join(' | ') };
 }
 
 /** One bar in the text of written chords: a chord repeated is one, held on; its beats are named where they are not an even share. */

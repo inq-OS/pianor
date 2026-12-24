@@ -111,10 +111,13 @@ describe('the chords an arrangement keeps for its backing track (ft_1_81 rule 7)
   });
 
   it('ft_1_81.AC12 keeps those of the bars asked for, and none for a pick-up', () => {
-    expect(chordsToKeep(four, 'C | F | % | G', 2, 3)).toEqual({ chords: 'F | G' });
+    expect(chordsToKeep(four, 'C | F | % | G', { first: 2, last: 3 })).toEqual({ chords: 'F | G' });
     const pickup = chartFromAbc('G | c4 | c3 |', { length: '1/4' });
     expect(chordsToKeep(pickup, 'C | G')).toEqual({ chords: 'C | G' });
-    expect(chordsToKeep(pickup, 'C | G', 2, 2)).toEqual({ chords: 'G' });
+    expect(chordsToKeep(pickup, 'C | G', { first: 2 })).toEqual({ chords: 'G' });
+    // written as a whole bar with rests before it, the pick-up takes the first chord
+    expect(chordsToKeep(pickup, 'C G | G', { written: 3 })).toEqual({ chords: 'C | C G | G' });
+    expect(chordsToKeep(four, 'C | F | G | C', { written: 5 })).toEqual({ reason: '4 bars of chords for 5 whole bars of music' });
   });
 
   it('ft_1_81.AC12 leaves two chords in a bar of three beats to the band\'s share', () => {

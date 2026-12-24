@@ -167,6 +167,10 @@ describe('what piece:import refuses (ft_Y_04.AC13)', () => {
     };
     expect(kept({ chords: 'C | G7 C | % | G' }).chords).toBe('C | G7 C | C | G');
     expect(kept({ chords: 'C | G7 C | % | G', bars: '2-3' }).chords).toBe('G7 C | C');
+    // a pick-up before a whole last bar is written as a whole bar, and takes the first chord
+    expect(kept({ file: 'near-pickup.musicxml', chords: 'C G | F | C' }).chords).toBe('C | C G | F | C');
+    expect(kept({ file: 'near-pickup.musicxml', chords: 'C G | F | C', bars: '1-3' }).chords).toBe('C | C G | F');
+    expect(kept({ file: 'near-pickup.musicxml', chords: 'C G | F | C', bars: '2-4' }).chords).toBe('C G | F | C');
     expect(kept({}).chords).toBeUndefined();
     const odd = kept({ chords: 'C | G7sus4 | C | G' });
     expect(odd.chords).toBeUndefined();
