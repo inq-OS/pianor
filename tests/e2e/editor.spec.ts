@@ -1231,8 +1231,12 @@ test.describe('piece maker: a photo of a sheet (ft_Y_04 slices 4 and 5)', () => 
     expect(size).toEqual([380, 200]);
     await expect(page.locator('.photo-tool-hand-RH')).toContainText('Right hand: lowest');
     await page.locator('#photo-tool-key').selectOption('1');
+    // the piece opens also when its save is done before the game's next frame: no frame runs till it is saved
+    await page.evaluate(() => window.__game.loop.sleep());
     await page.locator('#photo-tool-open').click();
     await expect(page.locator('#photo-tool')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').ownPieces.list().length)).toBe(2);
+    await page.evaluate(() => window.__game.loop.wake());
     await expect.poll(() => status(page)).toContain('Fill bars 2 by hand');
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { fifths: number }).fifths)).toBe(1);
     // the new piece is open, with the photo over the canvas, clicks passing through, ink in the bars

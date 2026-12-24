@@ -516,6 +516,23 @@ export async function sceneWords(page: Page, key: string): Promise<string[]> {
  * Click a button of a scene (`buttons[index]`) with the real mouse, at its on-screen position. Phaser handles the click on
  * its next frame, so this waits two frames: whatever the test reads next already shows the click's effect.
  */
+/**
+ * Waits until a frame has drawn the button: a press finds only what was drawn last, so before its first frame it goes to what
+ * lies beneath (a bubble's choice pressed at once hits the staff). Two frames at most, for a button that is never drawn.
+ */
+async function buttonDrawn(page: Page, sceneKey: string, index: number): Promise<void> {
+  await page.evaluate(({ key, i }) => new Promise<void>((done) => {
+    const game = window.__game, first = game.loop.frame;
+    const look = () => {
+      const scene = game.scene.getScene(key) as unknown as { buttons: { panel: object }[]; cameras: { main?: { renderList: object[] } } };
+      const button = scene.buttons[i];
+      if (!button || scene.cameras.main?.renderList.includes(button.panel) || game.loop.frame > first + 1) return done();
+      game.events.once('postrender', look);
+    };
+    look();
+  }), { key: sceneKey, i: index });
+}
+
 /** The middle of a scene's button on the page, for the real mouse: the canvas starts below the toolbar. */
 export function buttonPoint(page: Page, sceneKey: string, index: number): Promise<{ x: number; y: number }> {
   return page.evaluate(
@@ -555,6 +572,7 @@ export async function bookTool(page: Page, label: string): Promise<number> {
 }
 
 export async function clickButton(page: Page, sceneKey: string, index: number): Promise<void> {
+  await buttonDrawn(page, sceneKey, index);
   const point = await buttonPoint(page, sceneKey, index);
   const frame = await page.evaluate(() => window.__game.loop.frame);
   await page.mouse.click(point.x, point.y);
