@@ -27,6 +27,11 @@ export interface TeacherCalendarData {
   day?: DayString;
 }
 
+interface Taken {
+  readonly at: number;
+  readonly entry: CalendarEntry;
+}
+
 /** The row of the weekdays' names over the days, and a mark's room before its words (cells). */
 const HEADS = 9;
 const MARK_ROOM = 7;
@@ -46,10 +51,12 @@ export class TeacherCalendarScene extends TeacherPage {
   private day: DayString = '';
   private curriculum: Curriculum | null = null;
   private log: PracticeLog | null = null;
-  /** The curriculum as last kept: what is shown again when a save fails. */
-  private kept: Curriculum | null = null;
   /** The entry taken off last and its place, for Undo. */
-  private taken: { at: number; entry: CalendarEntry } | null = null;
+  private taken: Taken | null = null;
+  /** The curriculum as last kept, with its Undo: what is shown again when a save fails. */
+  private kept: { curriculum: Curriculum | null; taken: Taken | null } = { curriculum: null, taken: null };
+  /** A press to leave was held back once, since the last save failed. */
+  private held = false;
   private status = '';
   /** The saves under way, one after another. */
   private saving: Promise<void> = Promise.resolve();
@@ -67,8 +74,9 @@ export class TeacherCalendarScene extends TeacherPage {
     this.day = data.day ?? dayString(new Date());
     this.curriculum = null;
     this.log = null;
-    this.kept = null;
     this.taken = null;
+    this.kept = { curriculum: null, taken: null };
+    this.held = false;
     this.status = '';
     this.saving = Promise.resolve();
     this.leaveField = null;
@@ -82,16 +90,15 @@ export class TeacherCalendarScene extends TeacherPage {
     void Promise.all([profiles.curriculumOf(player), profiles.practiceLogOf(player).catch(() => null)]).then(([curriculum, log]) => {
       if (!this.scene.isActive() || this.player !== player) return;
       if (curriculum === null) this.status = t('admin.failed');
-      this.curriculum = this.kept = curriculum;
+      this.curriculum = curriculum;
+      this.kept = { curriculum, taken: null };
       this.log = log;
       this.redraw();
     });
   }
 
   protected override back(): void {
-    // the next page reads the save, so her last words are kept before it opens
-    this.settle();
-    void this.saving.then(() => { if (this.scene.isActive()) startScene(this, 'teacher', { player: this.player }); });
+    this.leave(() => startScene(this, 'teacher', { player: this.player }));
   }
 
   /** The day shown and the curriculum as saved, for the tests. */
@@ -112,6 +119,16 @@ export class TeacherCalendarScene extends TeacherPage {
     this.drawMonth(book, curriculum, today);
     this.drawDay(book, curriculum, today);
     this.drawKey(book);
+  }
+
+  /** To another page once her last words are kept, since that page reads the save. When they could not be, the page stays once with the message. */
+  private leave(go: () => void): void {
+    this.settle();
+    void this.saving.then(() => {
+      if (!this.scene.isActive()) return;
+      if (this.curriculum !== null && this.status !== '' && !this.held) this.held = true;
+      else go();
+    });
   }
 
   /** A press anywhere else keeps the words in the open field first. */
@@ -208,18 +225,14 @@ export class TeacherCalendarScene extends TeacherPage {
     for (const piece of on.due) {
       const due = t('teacher.calendar.due', { title: names.fit(piece, words.w - this.textWidth(t('teacher.calendar.due', { title: '' })), (v) => this.textWidth(v)) });
       const set = curriculum.pieces.some((p) => p.piece === piece);
-      line('due', due, set ? () => {
-        this.settle();
-        void this.saving.then(() => startScene(this, 'teacherPiece', { player: this.player, piece }));
-      } : undefined);
+      line('due', due, set ? () => this.leave(() => startScene(this, 'teacherPiece', { player: this.player, piece })) : undefined);
     }
     for (const test of on.tests) {
       const said = test.piece !== undefined ? t('teacher.calendar.testOf', { title: names.whole(test.piece) }) : test.time === undefined ? t('teacher.calendar.testDay') : t('teacher.calendar.test');
       line('test', test.time === undefined ? said : `${said} ${test.time}`);
     }
     if (this.status) {
-      this.label(right.x, y, this.status, C.redDark, { maxWidth: right.w });
-      y += REGISTER.row;
+      y += this.note(right, y, this.status, C.redDark) * REGISTER.row;
     }
     const cross = 12, room = words.w - cross - 4;
     const said = on.own.map((entry) => noteLines(entry.text || t(`teacher.calendar.${entry.kind}`), room, (v) => this.textWidth(v)));
@@ -253,8 +266,7 @@ export class TeacherCalendarScene extends TeacherPage {
         this.settle();
         const now = this.curriculum, off = now === null ? -1 : place(now);
         if (now === null || off < 0) return;
-        this.taken = { at: off, entry: now.calendar[off]! };
-        void this.save(removeEntry(now, off));
+        void this.save(removeEntry(now, off), { at: off, entry: now.calendar[off]! });
       },
     });
   }
@@ -300,23 +312,25 @@ export class TeacherCalendarScene extends TeacherPage {
     if (taken === null) return [];
     return [{ label: t('teacher.calendar.undo'), onClick: () => {
       this.settle();
-      this.taken = null;
-      if (this.curriculum !== null) void this.save(restoreEntry(this.curriculum, taken.at, taken.entry));
+      if (this.curriculum !== null) void this.save(restoreEntry(this.curriculum, taken.at, taken.entry), null);
     } }];
   }
 
   /** Saves the curriculum as shown at once, so a press while a save is under way builds on it; a failed save says so and shows what is kept. */
-  private save(next: Curriculum): Promise<void> {
+  private save(next: Curriculum, taken: Taken | null = this.taken): Promise<void> {
     const { player } = this;
     const here = () => this.scene.isActive() && this.player === player;
     this.curriculum = next;
+    this.taken = taken;
     if (here()) this.redraw();
     const { profiles } = contextOf(this);
     this.saving = this.saving.then(async () => {
       const ok = await profiles.saveCurriculum(player, next);
       if (!here()) return;
-      if (ok) this.kept = next;
-      else if (this.curriculum === next) this.curriculum = this.kept;
+      if (ok) {
+        this.kept = { curriculum: next, taken };
+        this.held = false;
+      } else if (this.curriculum === next) ({ curriculum: this.curriculum, taken: this.taken } = this.kept);
       this.status = ok ? '' : t('admin.failed');
       this.redraw();
     });

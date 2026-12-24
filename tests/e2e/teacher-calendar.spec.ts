@@ -126,4 +126,31 @@ test.describe("the teacher's calendar (ft_1_26.AC4)", () => {
     await shoot(page, 'calendar-4-et');
     expectNoErrors(errors);
   });
+
+  test('ft_1_26.AC4 when nothing can be saved, a cross and Undo leave the entry standing once, and Back stays once with the message', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await week(page);
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Calendar'));
+    await waitForScene(page, 'teacherCalendar');
+    await expect.poll(async () => (await shown(page)).curriculum).not.toBeNull();
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '+ Note'));
+    await page.keyboard.type('Only one');
+    await page.keyboard.press('Enter');
+    await expect.poll(async () => (await saved(page)).length).toBe(1);
+    await page.evaluate(() => { window.__game.registry.get('context').profiles.saveCurriculum = () => Promise.resolve(false); });
+    const texts = async () => (await shown(page)).curriculum!.calendar.map((e) => e.text);
+    const undo = () => page.evaluate(() => (window.__game.scene.getScene('teacherCalendar').buttons as { options: { label: string } }[]).some((b) => b.options.label === 'Undo'));
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '×'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherCalendar')).join(' ')).toContain('Something went wrong');
+    expect(await texts()).toEqual(['Only one']);
+    expect(await undo()).toBe(false);
+    await shoot(page, 'calendar-5-failed');
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', '+ Lesson'));
+    await page.keyboard.type('Not kept');
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', 'Back'));
+    await expect.poll(texts).toEqual(['Only one']);
+    await clickButton(page, 'teacherCalendar', await sceneButton(page, 'teacherCalendar', 'Back'));
+    await waitForScene(page, 'teacher');
+    expectNoErrors(errors);
+  });
 });
