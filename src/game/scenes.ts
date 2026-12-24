@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import type { ChordTrainerData } from './ChordTrainerScene';
+import type { ColourRowData } from './ColourRowScene';
+import type { ColourShelfData } from './ColourShelfScene';
 import type { FirstSightData } from './FirstSightScene';
 import type { BackingData } from './BackingScene';
 import type { ShapeTrainerData } from './ShapeTrainerScene';
@@ -73,7 +75,8 @@ export interface SceneData {
   'earTrainer': undefined;
   'shapeTrainer': ShapeTrainerData | undefined;
   'touchTrainer': undefined;
-  'colourRow': undefined;
+  'colourRow': ColourRowData | undefined;
+  'colourShelf': ColourShelfData | undefined;
   'chordTrainer': ChordTrainerData | undefined;
   'firstSight': FirstSightData | undefined;
   'spotTheSlip': QuestSceneData;

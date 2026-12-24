@@ -51,17 +51,15 @@ All AX-3 provisional until tried.
 - **ft_1_55.AC14** A press on a helper's step of the road opens the practice on its bars while it has plays left and its day has not passed; a done or gone-home one opens nothing (end-to-end).
 - **ft_1_55.AC15** The phone page's Lessons lists the player's helpers (bars, ticks, open, arriving later, or gone home); one gone home has Send again, which the room applies as on the laptop (unit tests, end-to-end).
 - **ft_1_55.AC16** The ask on a helper's note shows the bars to play on a small staff (the helper's hand only when one is named), under the found line, with the hand letter and the ticks to earn below; no bar numbers are written (end-to-end).
-- **ft_1_55.AC13** On the phone page's Lessons, a Helper button picks a piece, two taps mark 2 to 4 bars, the hand, plays and days are set, the note is shown before Send, and the room sends it as a helper for the player; a full house refuses it with the reason (end-to-end, unit tests).
+- **ft_1_55.AC13** On the phone page's Lessons, a Helper button picks a piece, two taps mark 2 to 4 bars, the hand, plays and days are set, the note is shown before Send, and the room sends it as a helper for the player; a full house, or bars an open helper already asks for with the same hand, refuses it with the reason (end-to-end, unit tests).
 - **ft_1_55.AC17** While a section is practised, Homework in the bubble opens past the teacher's password a card with the student's name, the bars, the hand, the plays and the due day; Send sends the helper and the practice goes on at its bars, Change opens the Helper page with the numbers, and with these bars sent already or two helpers open the card says so and has no Send (unit tests, end-to-end).
-- **ft_1_55.AC7** The ask shows pictures and numbers only (no sentence) while it asks.
+- **ft_1_55.AC7** The ask shows pictures and numbers only (no sentence) while it asks; its bars are numbered as the staff prints them (a pick-up is 0), here, on the teacher's pages and on the phone (`printedSpan`).
 - **ft_1_55.AC8** Helper on a row of the teacher's screen and of the phone page opens a filled-in card and Send writes the helper after a preview.
 - **ft_1_55.AC9** The last clean play gives a seal on the road step, glowing only if every play was right at the first try, and no coins and no XP beyond the notes.
 - **ft_1_55.AC10** [human] The maintainer tries a helper with a student and says whether the asks feel small and kind.
 
 ## Parts
 
-- TODO(R2): the phone's Helper can send bars an open helper already has; it takes no account of the helpers sent.
-- TODO(R2): the Helper page, its marks (`helperMark`) and the road count a piece's bars from 1 also when it has a pick-up, where the staff prints 0 (`printedBar`); the homework card has it right.
 - TODO(R2): slice 4, the duet. AX-3 provisional: the teacher's Helper page is opened from her toolbar, then a proposal or a piece, not from a button on each piece's row, so the piece page stays as it is. The picture ask, the card and the seal are controls and pictures: a sketch for the maintainer and an ergonomics review (d293) come before any is coded. The ask shows the bars on a small staff with the hand letter and ticks (AC16); TODO(painter, R3): the note's picture and the plate's look are plain. The road's symbol for a helper (`roadShapes.ts`) is a placeholder figure; a press on its step opens the practice on its bars while plays are left (AC14).
 - TODO(painter, R3): the helper's figure on the template (the teacher's scarf and folder) and the seal.
 - NEEDS-HUMAN: AC10, with a student.

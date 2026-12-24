@@ -8,7 +8,10 @@ import { whiteKeyLetter, type Letter } from './colours';
 import { bubbleFill, holdLengthMs, holdVerdict, HOLD_RULES, type HoldRules, type HoldVerdict } from './hold';
 import type { RowTune } from './rowTunes';
 
-export type RowVerdict = 'right' | 'wrong' | 'ignored';
+/** `splash`: a palm on the keys, several wrong ones at once, which counts as no try at all. */
+export type RowVerdict = 'right' | 'wrong' | 'splash' | 'ignored';
+/** `AX-3 provisional:` this many wrong keys, each this soon after the one before, are a palm (even one that rolls), not tries. */
+export const SPLASH = { keys: 3, withinMs: 150 } as const;
 
 export interface RowPress {
   readonly verdict: RowVerdict;
@@ -38,6 +41,8 @@ export class RowPlay {
   private awaitedAtMs: number;
   private readonly firstTry: boolean[];
   private readonly held: (Held | null)[];
+  /** The wrong keys of the awaited dot, and whether it was still at its first try before each. */
+  private wrongs: { readonly atMs: number; readonly first: boolean }[] = [];
   /** The wrong key since the last right one (its letter, null for a black key), shown under the awaited dot; null when none. */
   wrong: { letter: Letter | null } | null = null;
 
@@ -62,13 +67,16 @@ export class RowPlay {
     const want = this.tune.dots[dot];
     if (want === undefined) return { verdict: 'ignored', dot, reachMs: null };
     if (whiteKeyLetter(midi) !== want.letter) {
-      this.firstTry[dot] = false;
+      this.wrongs = [...(atMs - (this.wrongs.at(-1)?.atMs ?? 0) <= SPLASH.withinMs ? this.wrongs : []), { atMs, first: this.firstTry[dot]! }];
+      const splash = this.wrongs.length >= SPLASH.keys;
+      this.firstTry[dot] = splash && this.wrongs[0]!.first;
       this.wrong = { letter: whiteKeyLetter(midi) };
-      return { verdict: 'wrong', dot, reachMs: null };
+      return { verdict: splash ? 'splash' : 'wrong', dot, reachMs: null };
     }
     const reachMs = this.firstTry[dot] ? Math.max(0, atMs - this.awaitedAtMs) : null;
     this.held[dot] = { midi, pressMs: atMs, releaseMs: null, beats: want.beats };
     this.wrong = null;
+    this.wrongs = [];
     this.at += 1;
     this.awaitedAtMs = atMs;
     return { verdict: 'right', dot, reachMs };
