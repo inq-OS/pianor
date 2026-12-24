@@ -1,0 +1,224 @@
+/**
+ * One bar of the rhythm trainer as it is tapped or played (ft_1_78 rules 3 to 5 and 8). Tempo mode's strict clock and windows
+ * judge when each press comes (core_01 rule 3): there is no second judge of time. What is this trainer's own is that any key is a
+ * tap, that a press where nothing stands is told, and how long a sound is held: a long note let go a half beat or more too soon
+ * was no long note, and a key held on over a rest left the rest out. Pure.
+ */
+import { awaitedStep } from '../autoplay/awaited.ts';
+import type { AwaitedStep } from '../autoplay/player.ts';
+import { PPQ } from '../chart';
+import { SentTwice, TempoMode, type NoteEvent } from '../judge';
+import { VIRTUAL_SOURCE } from '../judge/types';
+import type { ItemAnswer } from '../trainer/noteBook';
+import { Transport } from '../transport';
+import { RHYTHM_TRAINER } from './progress.ts';
+import { placesOf, TAP_MIDI, type RhythmPlace, type RhythmQuestion } from './question.ts';
+
+/** Bars counted before the student's: the clicks, and in `hear` the game's own. */
+const COUNTED = { hear: 2, read: 1, play: 1 } as const;
+const BAR = 4 * PPQ;
+
+/**
+ * How a sound was met, or one press: `open`, not asked yet; `right`; `early` or `late`, outside the on-time band; `short`, let go
+ * too soon; `long`, held on over a rest; `missed`; `extra`, a press where nothing stands, or on a wrong key.
+ */
+export type RhythmMark = 'open' | 'right' | 'early' | 'late' | 'short' | 'long' | 'missed' | 'extra';
+
+/** A press as the lane shows it, in ticks of the bar; `to` null while the key is down. */
+export interface RhythmPress {
+  readonly from: number;
+  readonly to: number | null;
+  readonly mark: RhythmMark;
+}
+
+interface Press {
+  onMs: number;
+  offMs: number | null;
+  /** The keys of the press still down. */
+  keys: Set<number>;
+  /** The sound it met, by its place in the bar; null: none. */
+  sound: number | null;
+  side: 'right' | 'early' | 'late';
+}
+
+const isDown = (event: NoteEvent): boolean => event.kind === 'on' && event.velocity > 0;
+
+export class RhythmRun {
+  readonly transport: Transport;
+  private readonly mode: TempoMode;
+  private readonly sounds: RhythmPlace[];
+  private readonly rests: RhythmPlace[];
+  /** The sound each written note belongs to. */
+  private readonly soundOf = new Map<number, number>();
+  private readonly presses: Press[] = [];
+  private readonly missed = new Set<number>();
+  /** Sounds met by a wrong key: they say nothing of the rhythm. */
+  private readonly mistaken = new Set<number>();
+  private readonly twice = new SentTwice();
+  private nowMs = -Infinity;
+  private ended = false;
+
+  constructor(readonly question: RhythmQuestion) {
+    const { chart, step } = question;
+    this.transport = new Transport(chart, { countInBars: COUNTED[step] });
+    this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
+    ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
+    this.sounds.forEach((sound, i) => sound.notes.forEach((note) => this.soundOf.set(note, i)));
+  }
+
+  /** The bar is over: its last beat has passed. */
+  get over(): boolean {
+    return this.ended;
+  }
+
+  /** Where the game's own playing of the bar stands on the clock (`hear`), each sound; none before the start, nor in another step. */
+  heardAt(): { fromMs: number; toMs: number }[] {
+    if (this.question.step !== 'hear' || !this.transport.started) return [];
+    const barMs = this.msAt(BAR) - this.msAt(0);
+    return this.sounds.map((s) => ({ fromMs: this.msAt(s.from) - barMs, toMs: this.msAt(s.to) - barMs }));
+  }
+
+  /** A key, down or up. The first starts the clock and is no tap. */
+  key(event: NoteEvent): void {
+    if (this.ended) return;
+    if (!isDown(event)) {
+      this.advance(event.timeMs);
+      const press = this.presses.find((p) => p.offMs === null && p.keys.has(event.midi));
+      if (press && (press.keys.delete(event.midi), press.keys.size === 0)) press.offMs = event.timeMs;
+      return;
+    }
+    if (this.twice.again(event)) return;
+    if (!this.transport.started) {
+      this.mode.handle(event);
+      return;
+    }
+    this.advance(event.timeMs);
+    if (this.over || !this.inBar(event.timeMs)) return;
+    this.press(event);
+  }
+
+  private press(event: NoteEvent): void {
+    const tapped = this.question.step !== 'play', before = this.presses.at(-1);
+    if (tapped && before) {
+      if (event.timeMs - before.onMs <= RHYTHM_TRAINER.oneTapMs) {
+        before.keys.add(event.midi);
+        before.offMs = null;
+        return;
+      }
+      // the next tap ends the one before, whatever finger still lies on its key
+      before.offMs ??= event.timeMs;
+    }
+    const press: Press = { onMs: event.timeMs, offMs: null, keys: new Set([event.midi]), sound: null, side: 'right' };
+    const awaited = this.mode.getState().awaiting[0];
+    // a key sent twice was told above, so the judge takes every press as meant
+    for (const judged of this.mode.handle({ ...event, midi: tapped ? TAP_MIDI : event.midi, source: VIRTUAL_SOURCE })) {
+      if (judged.type !== 'NoteJudged') continue;
+      if (judged.verdict === 'correct') {
+        press.sound = this.soundOf.get(judged.noteIndex)!;
+        press.side = judged.timing!.verdict === 'on-time' ? 'right' : judged.timing!.verdict;
+      } else if (awaited !== undefined) this.mistaken.add(this.soundOf.get(awaited)!);
+    }
+    this.presses.push(press);
+  }
+
+  /** Let time pass, every key before `nowMs` having come (`SongClock.keysUntilMs`). */
+  advance(nowMs: number): void {
+    if (!this.transport.started || this.ended) return;
+    this.nowMs = Math.max(this.nowMs, nowMs);
+    for (const event of this.mode.advance(nowMs)) if (event.type === 'NoteMissed') this.missed.add(this.soundOf.get(event.noteIndex)!);
+    if (nowMs >= this.msAt(BAR)) this.ended = true;
+  }
+
+  private msAt(tick: number): number {
+    return this.transport.timeOfTick(tick)!;
+  }
+
+  /** Whether a press counts for the bar: from half a beat before it, so one along with the count is free, to half a beat before its end. */
+  private inBar(timeMs: number): boolean {
+    const half = this.msAt(PPQ / 2) - this.msAt(0), last = this.sounds.at(-1)!.from;
+    return timeMs >= this.msAt(0) - half && timeMs < Math.max(this.msAt(BAR) - half, this.msAt(last) + half / 2);
+  }
+
+  private markOf(press: Press): RhythmMark {
+    if (press.sound === null) return 'extra';
+    if (press.side !== 'right') return press.side;
+    const { from, to } = this.sounds[press.sound]!, slack = RHYTHM_TRAINER.holdSlack * PPQ;
+    const upAt = press.offMs === null ? null : this.transport.tickAt(press.offMs)!;
+    if (upAt !== null && to - from > PPQ && upAt < to - slack) return 'short';
+    const silence = this.silenceAfter(to), heldTo = Math.min(BAR, upAt ?? this.transport.tickAt(this.nowMs)!);
+    return silence > 0 && heldTo - to > Math.min(slack, silence / 2) ? 'long' : 'right';
+  }
+
+  /** The rests from `tick` to the next sound or the bar's end, in ticks. */
+  private silenceAfter(tick: number): number {
+    return (this.sounds.find((s) => s.from >= tick)?.from ?? BAR) - tick;
+  }
+
+  /** Each sound of the bar as it was met so far. */
+  marks(): RhythmMark[] {
+    return this.sounds.map((_, i) => {
+      const press = this.presses.find((p) => p.sound === i);
+      return press ? this.markOf(press) : this.missed.has(i) ? 'missed' : 'open';
+    });
+  }
+
+  /** What each written note shows: its sound's mark. */
+  noteMarks(): RhythmMark[] {
+    const marks = this.marks();
+    return this.question.chart.notes.map((_, i) => marks[this.soundOf.get(i)!]!);
+  }
+
+  /** The presses so far, in ticks of the bar, for the lane. */
+  lane(): RhythmPress[] {
+    return this.presses.map((p) => ({ from: this.transport.tickAt(p.onMs)!, to: p.offMs === null ? null : this.transport.tickAt(p.offMs)!, mark: this.markOf(p) }));
+  }
+
+  /** The places the bar asks a sound, for the lane's empty boxes. */
+  asked(): { from: number; to: number }[] {
+    return this.sounds.map(({ from, to }) => ({ from, to }));
+  }
+
+  /** Whether the bar counts (rule 8): played to its end, every sound in its window and held, nothing struck where nothing stands. */
+  get counts(): boolean {
+    return this.ended && this.marks().every((m) => m === 'right') && this.presses.every((p) => p.sound !== null);
+  }
+
+  /** Whether any key was struck in the bar: one left alone says nothing of the student. */
+  get touched(): boolean {
+    return this.presses.length > 0;
+  }
+
+  /** Sounds asked, and those met right. */
+  tally(): { of: number; right: number; wrong: number } {
+    const marks = this.marks();
+    return { of: marks.length, right: marks.filter((m) => m === 'right').length, wrong: this.presses.filter((p) => p.sound === null).length };
+  }
+
+  /** What the bar tells of each note value and rest (core_22 rule 14), for the practice record. */
+  answers(): ItemAnswer[] {
+    if (!this.touched) return [];
+    const marks = this.marks(), stray = this.presses.flatMap((p) => (p.sound === null ? [this.transport.tickAt(p.onMs)!] : []));
+    const clean = ({ from, to }: RhythmPlace) => !stray.some((tick) => tick >= from && tick < to);
+    const sounds = this.sounds.flatMap((sound, i) => (this.mistaken.has(i) ? [] : sound.items.map((item) => ({ item, firstTry: marks[i] === 'right' && clean(sound) }))));
+    // a rest is read by the silence: nothing struck in it, and the sound before it let go
+    const rests = this.rests.flatMap((rest) => {
+      const held = this.sounds.some((s, i) => marks[i] === 'long' && s.to <= rest.from && !this.sounds.some((o) => o.from >= s.to && o.from <= rest.from));
+      return rest.items.map((item) => ({ item, firstTry: clean(rest) && !held }));
+    });
+    return [...sounds, ...rests];
+  }
+
+  /** The bar for the round log: its step, its name, and each press as its time from the bar's start and how long it was held (ms). */
+  told(): string {
+    const start = this.transport.started ? this.msAt(0) : 0;
+    const presses = this.presses.map((p) => `${Math.round(p.onMs - start)}/${p.offMs === null ? '' : Math.round(p.offMs - p.onMs)}`);
+    return [this.question.step, this.question.bar.id, ...presses].join(' ');
+  }
+
+  /** What the auto-player hears awaited (ft_1_57), under an id of its own for each bar (`mark`); null once the bar is over. */
+  awaited(mark: string): AwaitedStep | null {
+    if (this.ended) return null;
+    const { transport } = this;
+    return awaitedStep(this.question.chart, this.mode.getState(), mark, transport.started ? (tick) => transport.timeOfTick(tick) : undefined);
+  }
+}

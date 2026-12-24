@@ -25,6 +25,7 @@ import { earLevelsSchema } from '../../src/core/trainer/earLevels.ts';
 import { characterDefSchema } from '../../src/core/character/character.ts';
 import { conversationSchema } from '../../src/core/dialogue/conversation.ts';
 import { actorDefSchema } from '../../src/core/scene/actor.ts';
+import { STORY_VERSION } from '../../src/core/story/model.ts';
 import { sceneDataSchema } from '../../src/core/scene/scene.ts';
 import { scriptSchema } from '../../src/core/scene/script.ts';
 import { OWN_PIECE_FORMAT } from '../../src/game/editor/OwnPieces.ts';
@@ -145,6 +146,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Piece styles', where: '`content/pieces/styles.json`', file: 'content/pieces/styles.json', ...fromSchema('styleListSchema', styleListSchema), source: 'src/core/properties/styles.ts' },
   { format: 'World model of Keri', where: '`content/world/keri.json`', file: 'content/world/keri.json', ...fromSchema('worldSchema', worldSchema), source: 'src/core/world/world.ts' },
   { format: 'Scene', where: '`content/scenes/*.json`', ...fromSchema('sceneDataSchema', sceneDataSchema), source: 'src/core/scene/scene.ts' },
+  { format: 'Part of the story', where: '`content/story/*.story`', holder: 'STORY_VERSION', version: STORY_VERSION, source: 'src/core/story/model.ts' },
   { format: 'Actor', where: '`content/actors/*.json`', ...fromSchema('actorDefSchema', actorDefSchema), source: 'src/core/scene/actor.ts' },
   { format: 'Script', where: '`content/scripts/*.json`', ...fromSchema('scriptSchema', scriptSchema), source: 'src/core/scene/script.ts' },
   { format: 'Character', where: '`content/characters/*.json`', ...fromSchema('characterDefSchema', characterDefSchema), source: 'src/core/character/character.ts' },
