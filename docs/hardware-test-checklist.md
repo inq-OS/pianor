@@ -96,6 +96,16 @@ With the EZ-220 on and Admin's piano on "automatic":
 4. Switch the keyboard off in the middle of a clicking piece, then on: the click moves to the laptop and back, and no note hangs.
 5. Play a piece you know well in Tempo mode, in time with the click, three times, then download the CSV on the timing lab page: how late the keys read is the number that used to be 76 to 91 ms.
 
+## 13. The band on the keyboard (ft_1_81.AC22; needs human)
+
+With the EZ-220 on and Admin's piano on "automatic", open a song's "Chords and backing track", pick Piano with the guitar button and press play:
+
+1. Everything comes from the keyboard, the count-in too, and no key lights up.
+2. The low part sounds as a double bass, not a piano or an organ. With "trading" on, the game's four bars sound as a guitar over the piano.
+3. Is the bass too loud or too soft against the chords? Is the middle of the five loudness steps right beside your own playing, and are the softest and the loudest far enough from it?
+4. Play along: no key you hold is cut off by the band.
+5. Switch the keyboard off in the middle: the laptop goes on with the band. On again: it moves back, and no note hangs.
+
 ## Go or no-go (proposal: the maintainer decides)
 
 - **Go** when Chrome or Edge on the laptop sees the keyboard, gets every key press and release with its velocity, recovers from unplugging (without a reload, or with one, noted), and the tap test is steady (spread under about 20 ms) with a median under about 100 ms. Wait mode does not need tight timing; Tempo mode later wants the delay measured and taken off.

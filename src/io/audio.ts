@@ -115,11 +115,26 @@ export interface BandInstrument extends PianoSound {
   readonly playable: boolean;
 }
 
+/** The band's players on the keyboard: `piano` for the chords and a song's tune, `lead` for the voice over them. */
+export interface BandOnKeyboard {
+  readonly piano: BandPlayerSound;
+  readonly bass: BandPlayerSound;
+  readonly lead: BandPlayerSound;
+}
+
+/** What a player of the band is asked to do. */
+export type BandPlayerSound = Pick<PianoSound, 'noteOn' | 'noteOff' | 'allNotesOff'>;
+
 /**
  * The instruments of a backing track (ft_1_81): one of its guitars or a piano for its chords, a double bass, and that piano for a song's
  * tune. They are not the student's own piano, so a note the band lets go never cuts one the student holds.
  */
 export interface BandSound {
+  /**
+   * The band as the attached keyboard's own voices (ft_1_81 rule 22), for a track whose chords are the piano's; null while the
+   * game's notes sound from the computer, or the keyboard is not known to play several voices. Ask at every note: it comes and goes.
+   */
+  readonly onKeyboard: BandOnKeyboard | null;
   readonly guitars: Readonly<Record<Guitar, BandInstrument>>;
   readonly piano: PianoSound;
   readonly bass: PianoSound;

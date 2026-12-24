@@ -1,6 +1,6 @@
 import type { BackingPart, LeadNote, Round, Sounding } from '../../core/backing/round';
 import type { Guitar } from '../../core/backing/track';
-import type { BandInstrument, SongClock } from '../../io/audio';
+import type { BandInstrument, BandOnKeyboard, SongClock } from '../../io/audio';
 import { LOOKAHEAD_MS, SAME_MS, TICK_MS, handNote, type Instrument } from '../band/handNote';
 import { realTimers, type PlayerTimers } from '../preview/ChartPlayer';
 
@@ -48,7 +48,7 @@ export class BackingPlayer {
   /** The song time of the first note's bar. */
   private beginsMs = 0;
 
-  constructor(private readonly players: Players, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers) {}
+  constructor(private readonly players: Players, private readonly clock: Pick<SongClock, 'nowMs'>, private readonly timers: PlayerTimers = realTimers, private readonly keyboard: () => BandOnKeyboard | null = () => null) {}
 
   get isPlaying(): boolean {
     return this.handle !== null;
@@ -73,7 +73,7 @@ export class BackingPlayer {
     this.coming = null;
     this.last = null;
     this.lead = null;
-    for (const player of Object.values(this.players)) player.allNotesOff();
+    for (const player of [...Object.values(this.players), ...Object.values(this.keyboard() ?? {})]) player.allNotesOff();
   }
 
   /** The changed round takes over at the next bar, on the same bar of the form (a shorter one begins again) or on bar `to`. */
@@ -146,7 +146,7 @@ export class BackingPlayer {
       const base = this.startAtMs + lap * length;
       for (const note of round.notes) {
         const at = base + note.startMs;
-        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(instrumentOf(note.part, round), note, base);
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(note.part, round, note, base);
       }
     }
     if (round.lead) this.sendLead(round, from, to);
@@ -161,7 +161,7 @@ export class BackingPlayer {
       const base = this.startAtMs + own * barMs;
       for (const note of this.lead.notes) {
         const at = base + note.startMs;
-        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand(leaderOf(round), note, base);
+        if (at >= from - SAME_MS && at < to - SAME_MS) this.hand('lead', round, note, base);
       }
     }
   }
@@ -173,7 +173,10 @@ export class BackingPlayer {
     return this.guitar ?? 'piano';
   }
 
-  private hand(instrument: keyof Players, note: LeadNote, base: number): void {
-    handNote(this.players[this.playing(instrument)], note, base + note.startMs, base + note.endMs);
+  /** A round whose chords are the piano's is played whole by the keyboard's own voices while it can (rule 22), so all of it comes from one place. */
+  private hand(part: BackingPart | 'lead', round: Round, note: LeadNote, base: number): void {
+    const keys = round.sound === 'piano' ? this.keyboard() : null;
+    const player = keys ? keys[part === 'bass' || part === 'lead' ? part : 'piano'] : this.players[this.playing(part === 'lead' ? leaderOf(round) : instrumentOf(part, round))];
+    handNote(player, note, base + note.startMs, base + note.endMs);
   }
 }

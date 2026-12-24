@@ -178,7 +178,7 @@ export class BackingScene extends PixelScene {
     this.song = song?.own ?? null;
     this.place = piece && song ? { song: piece.chartId } : { own: book.last };
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
-    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass }, audio.clock);
+    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass }, audio.clock, undefined, () => audio.band.onKeyboard);
     this.compose();
     audio.band.setVolume(bandGain(profiles.backings));
     void audio.band.load(guitarOf(this.track));
@@ -258,11 +258,12 @@ export class BackingScene extends PixelScene {
 
   /** A bar of clicks, then the form from the open section. */
   private start(): void {
-    const { clock, metronome } = contextOf(this).audio;
+    const { band, clock, metronome } = contextOf(this).audio;
     const beats = beatsOf(this.track);
     const at = clock.nowMs() + LEAD_IN_MS;
-    // from the computer, where the band plays, not from the student's keyboard: the two would sound apart
-    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer: true });
+    // from where the band plays, the computer or the student's keyboard: the two would sound apart
+    const onComputer = this.track.sound !== 'piano' || band.onKeyboard === null;
+    metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer });
     this.bar = 0;
     this.looked = 0;
     this.newTrade();

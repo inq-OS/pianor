@@ -1,5 +1,6 @@
 import type { Guitar } from '../../core/backing/track';
-import type { BandSound } from '../audio';
+import type { BandOnKeyboard, BandSound } from '../audio';
+import type { KeyboardBand } from '../midi/KeyboardBand';
 import { mulberry32 } from '../../core/random';
 import { MS_PER_SECOND } from '../../core/chart';
 import { SamplerPiano, type Recordings, type SamplerOptions } from './SamplerPiano';
@@ -77,6 +78,8 @@ export class Band implements BandSound {
   readonly guitars: Readonly<Record<Guitar, SamplerPiano>>;
   readonly piano: SamplerPiano;
   readonly bass: SamplerPiano;
+  /** The same band on the attached keyboard, once there is one to ask (`compose.ts`). */
+  keyboard: KeyboardBand | null = null;
   /** All of them pass here: how loud the student set the band. */
   private readonly all: GainNode;
   private readonly context: AudioContext;
@@ -121,7 +124,12 @@ export class Band implements BandSound {
     this.piano = player({ baseUrl: options.pianoUrl, sound: 'light' }, VOLUME.piano);
   }
 
+  get onKeyboard(): BandOnKeyboard | null {
+    return this.keyboard?.players ?? null;
+  }
+
   setVolume(volume: number): void {
+    this.keyboard?.setVolume(volume);
     this.all.gain.setTargetAtTime(volume, this.context.currentTime, VOLUME_GLIDE_S);
   }
 
