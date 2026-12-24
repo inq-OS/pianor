@@ -8,6 +8,7 @@ import trainerTopicsJson from '../../content/curriculum/trainer-topics.json';
 import pieceTopicsJson from '../../content/curriculum/piece-topics.json';
 import bassStaff from '../../content/lessons/bass-staff.json';
 import blackKeys from '../../content/lessons/black-keys.json';
+import fingerNumbers from '../../content/lessons/finger-numbers.json';
 import flatSignatures from '../../content/lessons/flat-signatures.json';
 import halfStep from '../../content/lessons/half-step.json';
 import intervalNumbers from '../../content/lessons/interval-numbers.json';
@@ -18,12 +19,15 @@ import sharpSignatures from '../../content/lessons/sharp-signatures.json';
 import sharpsAndFlats from '../../content/lessons/sharps-and-flats.json';
 import signInTheBar from '../../content/lessons/sign-in-the-bar.json';
 import stepsAndSkips from '../../content/lessons/steps-and-skips.json';
+import thirds from '../../content/lessons/thirds.json';
 import trebleStaff from '../../content/lessons/treble-staff.json';
+import triads from '../../content/lessons/triads.json';
 import twelveMajorScales from '../../content/lessons/twelve-major-scales.json';
 import whiteKeys from '../../content/lessons/white-keys.json';
 import wholeStep from '../../content/lessons/whole-step.json';
 import { loadCatalog } from '../core/lessons/catalog';
-import { lessonTopicGraph, loadLessons } from '../core/lessons/lesson';
+import { lessonTopicGraph, loadLessons, type LessonItem } from '../core/lessons/lesson';
+import { staffsItem } from '../core/lessons/run';
 import { lessonSourceSchema } from '../core/lessons/source';
 import { resolveLesson, shortForm } from '../core/lessons/variant';
 import { isTeacherCard } from '../core/recall/teacherCards';
@@ -45,9 +49,9 @@ export const LESSON_CATALOG = loadCatalog(catalogJson);
 /** In the order a new student meets them (`lesson-book.json`): the first is the easiest. */
 const WRITTEN = [
   blackKeys, whiteKeys, stepsAndSkips, trebleStaff, octaves,
-  bassStaff, landmarks, halfStep, sharpsAndFlats, wholeStep,
+  bassStaff, landmarks, fingerNumbers, halfStep, sharpsAndFlats, wholeStep,
   majorScale, signInTheBar, intervalNumbers, twelveMajorScales, sharpSignatures,
-  flatSignatures,
+  flatSignatures, thirds, triads,
 ];
 export const LESSONS = loadLessons(WRITTEN, LESSON_CATALOG, isStringKey);
 /** The shipped lessons' sources in format 2 (core_17), by id. */
@@ -57,16 +61,18 @@ export const LESSON_SOURCES = new Map(WRITTEN.map((json) => {
 }));
 
 /**
- * The notes of the short form of a card's lesson (core_17 rule 6), as a student sees it: what Kiur plays after a missed
+ * The short form of a card's lesson (core_17 rule 6), as a student sees it: what Kiur plays after a missed
  * card (ft_1_46 rule 3). A lesson card is named `<lesson>#...`; a teacher's card has no lesson, so none (its words would be
  * the teacher's, never Kiur's, d326).
  */
-export function shortFormNotes(card: RecallCard): readonly number[] | null {
+export function shortFormItem(card: RecallCard): LessonItem | null {
   if (isTeacherCard(card)) return null;
   const source = LESSON_SOURCES.get(card.id.split('#')[0] ?? '');
   if (!source) return null;
-  const notes = shortForm(resolveLesson(source, [], { role: 'student' })).flatMap((b) => (b.type === 'staff' ? b.notes : []));
-  return notes.length > 0 ? notes : null;
+  const staffs = shortForm(resolveLesson(source, [], { role: 'student' })).flatMap((b) => (b.type === 'staff' ? [b] : []));
+  // all of it is Kiur's to play and the student's to copy: no note is given before it
+  const item = staffs.length > 0 ? staffsItem(staffs) : null;
+  return item && { ...item, shown: [], ...(item.spelled ? { spelled: { shown: [], answer: item.spelled.answer } } : {}), ...(item.fingers ? { fingers: { shown: [], answer: item.fingers.answer } } : {}) };
 }
 
 /** The topic graph of the catalog and the lessons (core_14 rule 1), checked for loops and unknown ids as the lessons load. */

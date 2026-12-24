@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "lesson-book",
-  "version": 3,
+  "version": 4,
   "fit": { "ages": [6, 99], "levels": [1, 5], "weeks": 4, "goal": "theory" },
   "nodes": [
     { "id": "stage-1", "kind": "group" },
@@ -15,6 +15,7 @@
     { "id": "octaves", "kind": "lesson", "ref": "octaves", "group": "stage-1" },
     { "id": "bass-staff", "kind": "lesson", "ref": "bass-staff", "group": "stage-2" },
     { "id": "landmarks", "kind": "lesson", "ref": "landmarks", "group": "stage-2" },
+    { "id": "finger-numbers", "kind": "lesson", "ref": "finger-numbers", "group": "stage-2" },
     { "id": "half-step", "kind": "lesson", "ref": "half-step", "group": "stage-2" },
     { "id": "sharps-and-flats", "kind": "lesson", "ref": "sharps-and-flats", "group": "stage-2" },
     { "id": "whole-step", "kind": "lesson", "ref": "whole-step", "group": "stage-2" },
@@ -23,10 +24,15 @@
     { "id": "interval-numbers", "kind": "lesson", "ref": "interval-numbers", "group": "stage-3" },
     { "id": "twelve-major-scales", "kind": "lesson", "ref": "twelve-major-scales", "group": "stage-4" },
     { "id": "sharp-signatures", "kind": "lesson", "ref": "sharp-signatures", "group": "stage-4" },
-    { "id": "flat-signatures", "kind": "lesson", "ref": "flat-signatures", "group": "stage-4" }
+    { "id": "flat-signatures", "kind": "lesson", "ref": "flat-signatures", "group": "stage-4" },
+    { "id": "thirds", "kind": "lesson", "ref": "thirds", "group": "stage-4" },
+    { "id": "triads", "kind": "lesson", "ref": "triads", "group": "stage-4" }
   ],
   "links": [
     { "from": "black-keys", "to": "white-keys", "kind": "needs" },
+    { "from": "white-keys", "to": "finger-numbers", "kind": "needs" },
+    { "from": "treble-staff", "to": "finger-numbers", "kind": "needs" },
+    { "from": "bass-staff", "to": "finger-numbers", "kind": "needs" },
     { "from": "white-keys", "to": "steps-and-skips", "kind": "needs" },
     { "from": "white-keys", "to": "treble-staff", "kind": "needs" },
     { "from": "steps-and-skips", "to": "treble-staff", "kind": "needs" },
@@ -50,6 +56,11 @@
     { "from": "twelve-major-scales", "to": "sharp-signatures", "kind": "needs" },
     { "from": "sign-in-the-bar", "to": "sharp-signatures", "kind": "needs" },
     { "from": "twelve-major-scales", "to": "flat-signatures", "kind": "needs" },
-    { "from": "sign-in-the-bar", "to": "flat-signatures", "kind": "needs" }
+    { "from": "sign-in-the-bar", "to": "flat-signatures", "kind": "needs" },
+    { "from": "interval-numbers", "to": "thirds", "kind": "needs" },
+    { "from": "sharps-and-flats", "to": "thirds", "kind": "needs" },
+    { "from": "thirds", "to": "triads", "kind": "needs" },
+    { "from": "major-scale", "to": "triads", "kind": "needs" },
+    { "from": "finger-numbers", "to": "triads", "kind": "needs" }
   ]
 }
