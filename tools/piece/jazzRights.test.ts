@@ -50,14 +50,14 @@ describe('the rights of the jazz pieces', () => {
   });
 
   // each study's idiom as keys going by in its right hand (the ones on the left hand as keys of the left), in half steps
-  const IDIOMS: Record<string, { hand: 'RH' | 'LH'; moves: number[] }> = {
-    'rain-on-the-roof': { hand: 'LH', moves: [7, 5, -12, 7, 4, -11, 7, 3, -10, 7, 2] },
-    'round-the-corner': { hand: 'RH', moves: [-2, 1] },
-    'attic-waltz': { hand: 'RH', moves: [4, 3, 2] },
-    'six-lanterns': { hand: 'RH', moves: [3, 4, 2] },
-    'loose-shutter': { hand: 'RH', moves: [3, 3, 3] },
-    'sparks': { hand: 'RH', moves: [5, 3, 4] },
-    'corner-cafe': { hand: 'RH', moves: [3, 4, 2] },
+  const IDIOMS: Record<string, { hand: 'rh' | 'lh'; moves: number[] }> = {
+    'rain-on-the-roof': { hand: 'lh', moves: [7, 5, -12, 7, 4, -11, 7, 3, -10, 7, 2] },
+    'round-the-corner': { hand: 'rh', moves: [-2, 1] },
+    'attic-waltz': { hand: 'rh', moves: [4, 3, 2] },
+    'six-lanterns': { hand: 'rh', moves: [3, 4, 2] },
+    'loose-shutter': { hand: 'rh', moves: [3, 3, 3] },
+    'sparks': { hand: 'rh', moves: [5, 3, 4] },
+    'corner-cafe': { hand: 'rh', moves: [3, 4, 2] },
   };
 
   it('ft_1_58.AC12 each manouche study is our own, keeps its chords, and holds its idiom', () => {
