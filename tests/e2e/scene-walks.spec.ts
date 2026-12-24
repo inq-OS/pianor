@@ -196,8 +196,10 @@ test('ft_1_24.AC12 while the student talks with one the others turn to it and li
   type Company = Scene & { today: { wanderers: object }; redraw(): void; poseOf(id: string): string; };
   // the day's cast is read, or it would take the traveler out again
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
-  // the traveler stands to the right of the fisherman, looking away from him
+  // the traveler stands to the right of the fisherman, looking away from him; nobody plays, or it would listen on after the talk
   await page.evaluate(() => {
+    const sounds = (window.__game.registry.get('context') as unknown as { placeSounds: object | null }).placeSounds;
+    if (sounds) Object.defineProperty(sounds, 'playingNow', { get: () => null });
     const scene = window.__game.scene.getScene('plaza') as unknown as Company & { today: object; walkers: { walkers: Map<string, { place: object; walk: null }> } };
     scene.today = { ...scene.today, wanderers: { traveller: { scene: 'plaza', piece: 'little-steps' } } };
     scene.redraw();

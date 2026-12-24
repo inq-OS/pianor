@@ -370,7 +370,12 @@ test.describe('practice tools (core_02 and core_03)', () => {
   test('the wheel over the mode cell leaves the way to play alone, and over -, the percent and + it steps the tempo (ft_1_20.AC16)', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');
-    const cell = async (label: string) => buttonPoint(page, 'practice', await page.evaluate((l) => (window.__game.scene.getScene('practice').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label === l), label));
+    const cell = async (label: string) => {
+      const index = () => page.evaluate((l) => (window.__game.scene.getScene('practice').buttons as { options: { label: string } }[]).findIndex((b) => b.options.label === l), label);
+      // the strip is drawn again a moment after the tempo has changed
+      await expect.poll(index).toBeGreaterThanOrEqual(0);
+      return buttonPoint(page, 'practice', await index());
+    };
     const mode = () => page.evaluate(() => window.__game.registry.get('context').profiles.playSettings.mode as string);
     expect(await mode()).toBe('wait');
     const wait = await cell('Wait');
