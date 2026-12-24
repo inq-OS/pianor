@@ -4,7 +4,7 @@
 // play is counted (+XP, one record), the same passage again is not. The cover hides the notes being played.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { LITTLE_STEPS, bandAction, clickButton, expectNoErrors, openDetails, openFromStand, openGame, openPiece, playOnTheClock, playWithKeys, playWithVirtualPiano, profileButton, reachButton, sceneTexts, toScoreScreen, totalXp, waitForScene } from './helpers';
+import { LITTLE_STEPS, bandAction, clickButton, clickToolbar, expectNoErrors, openDetails, openFromStand, openGame, openPiece, openSettings, playOnTheClock, playWithKeys, playWithVirtualPiano, profileButton, reachButton, sceneButton, sceneTexts, toScoreScreen, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'firstSight';
 type View = {
@@ -24,6 +24,14 @@ const snap = (page: Page) => page.evaluate((key) => {
 }, SCENE);
 const logSize = (page: Page) => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { passages: unknown[] } } }).profiles.sightLog.passages.length);
 
+/** The records of sight-reading in the player's knowledge document. */
+const sightEvidence = (page: Page) => page.evaluate(async () => {
+  const { profiles } = window.__game.registry.get('context') as { profiles: { profile: { id: string }; knowledgeOf(id: string): Promise<{ evidence: { topics: string[]; items: number; firstTry: number }[] }> } };
+  return (await profiles.knowledgeOf(profiles.profile.id)).evidence.filter((e) => e.topics.includes('Q3')).map(({ items, firstTry }) => ({ items, firstTry }));
+});
+/** The pieces kept as first sights. */
+const keptPieces = (page: Page) => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { pieces?: { piece: string; right: number; notes: number }[] } } }).profiles.sightLog.pieces ?? []);
+
 const openSight = async (page: Page) => {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
@@ -38,7 +46,7 @@ const openSight = async (page: Page) => {
 };
 
 test.describe('First sight (ft_1_49)', () => {
-  test('ft_1_49.AC2 ft_1_49.AC5 ft_1_49.AC8 a passage never waits and ends at its last bar; only its first play counts', async ({ page }) => {
+  test('ft_1_49.AC2 ft_1_49.AC5 ft_1_49.AC8 ft_1_49.AC9 a passage never waits and ends at its last bar; only its first play counts and writes evidence', async ({ page }) => {
     const errors = await openSight(page);
     const { bars, notes, seed } = await snap(page);
     expect(bars).toBe(4);
@@ -49,6 +57,7 @@ test.describe('First sight (ft_1_49)', () => {
     expect((await snap(page)).measures).toMatchObject({ notes, rightOnTime: 0 });
     expect(await logSize(page)).toBe(1);
     await expect.poll(() => totalXp(page)).toBe(before + 1);
+    await expect.poll(() => sightEvidence(page)).toEqual([{ items: notes, firstTry: 0 }]);
     // numbers only by the staff: the count, the pulse's percent and the XP (d312)
     const texts = await sceneTexts(page, SCENE);
     expect(texts).toContain(`0/${notes}`);
@@ -62,6 +71,7 @@ test.describe('First sight (ft_1_49)', () => {
     await expect.poll(() => snap(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
     expect((await snap(page)).counted).toBeNull();
     expect(await logSize(page)).toBe(1);
+    expect(await sightEvidence(page)).toHaveLength(1);
     expect(await sceneTexts(page, SCENE)).not.toContain('+1 XP');
     // a key after the result brings a new passage
     await page.waitForTimeout(2100);
@@ -85,19 +95,18 @@ test.describe('First sight (ft_1_49)', () => {
 
   test('ft_1_49.AC10 the first play of a piece from the book is its first sight, shown on the score screen and in its details; the next play is not', async ({ page }) => {
     const errors = await openGame(page);
-    const kept = () => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { pieces?: { piece: string; right: number; notes: number }[] } } }).profiles.sightLog.pieces ?? []);
     await openPiece(page, 'Little Steps');
     await playWithKeys(page, [LITTLE_STEPS[0]!, 71, ...LITTLE_STEPS.slice(1)]);
     await toScoreScreen(page);
     const [right, notes] = [LITTLE_STEPS.length - 1, LITTLE_STEPS.length];
-    expect(await kept()).toMatchObject([{ piece: 'little-steps', right, notes }]);
+    expect(await keptPieces(page)).toMatchObject([{ piece: 'little-steps', right, notes }]);
     expect(await sceneTexts(page, 'results')).toContain(`${right}/${notes}`);
     if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-score.png` });
     await clickButton(page, 'results', await bandAction(page, 'results', 0)); // Play again
     await waitForScene(page, 'practice');
     await playWithKeys(page, LITTLE_STEPS);
     await toScoreScreen(page);
-    expect(await kept()).toHaveLength(1);
+    expect(await keptPieces(page)).toHaveLength(1);
     expect(await sceneTexts(page, 'results')).not.toContain(`${right}/${notes}`);
     await clickButton(page, 'results', await bandAction(page, 'results', 1)); // More pieces
     await waitForScene(page, 'menu');
@@ -120,6 +129,42 @@ test.describe('First sight (ft_1_49)', () => {
     expect(sight!.kept!.beats).toBeGreaterThan(0);
     expect((await sceneTexts(page, 'results')).some((text) => /^\d+%$/.test(text))).toBe(true);
     if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-strict.png` });
+    expectNoErrors(errors);
+  });
+
+  for (const [how, button] of [['Listen', 'Listen'], ['the teacher at the piano', 'Teacher plays']] as const) {
+    test(`ft_1_49.AC10 a piece heard by ${how} is no first sight, in a later visit either`, async ({ page }) => {
+      const errors = await openGame(page);
+      await openPiece(page, 'Little Steps');
+      await clickButton(page, 'practice', await sceneButton(page, 'practice', button));
+      const heard = () => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { heard?: string[] } } }).profiles.sightLog.heard ?? []);
+      await expect.poll(heard).toEqual(['little-steps']);
+      await clickToolbar(page, 'back');
+      await waitForScene(page, 'menu');
+      await openPiece(page, 'Little Steps');
+      await playWithKeys(page, LITTLE_STEPS);
+      await toScoreScreen(page);
+      expect(await keptPieces(page)).toEqual([]);
+      expectNoErrors(errors);
+    });
+  }
+
+  test('ft_1_49.AC10 a first play that went by the settings after its first bar is still the first sight', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    const step = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { controller: { getState(): { stepIndex: number } } } }).playSession.controller.getState().stepIndex);
+    for (const midi of LITTLE_STEPS.slice(0, 6)) {
+      await playWithVirtualPiano(page, [midi]);
+      await page.waitForTimeout(150); // far enough apart that no key reads as one sent twice when the pass is picked up
+    }
+    await expect.poll(step).toBe(6);
+    await openSettings(page);
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'practice');
+    await expect.poll(step).toBe(6);
+    await playWithVirtualPiano(page, LITTLE_STEPS.slice(6));
+    await toScoreScreen(page);
+    expect(await keptPieces(page)).toMatchObject([{ piece: 'little-steps', right: LITTLE_STEPS.length, notes: LITTLE_STEPS.length }]);
     expectNoErrors(errors);
   });
 });

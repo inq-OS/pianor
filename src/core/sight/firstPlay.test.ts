@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { compilePiece } from '../piece/compile';
 import { TempoMode, type JudgeEvent, type NoteEvent } from '../judge';
 import { Transport } from '../transport';
-import { pieceSight, unseenPiece, type PlayedBefore } from './firstPlay';
+import { endsFirstSight, pieceSight, startsFirstSight, unseenPiece, type PlayedBefore } from './firstPlay';
 import { addPieceSight, EMPTY_SIGHT_LOG, sightLogSchema } from './log';
 
 const abc = 'X:1\nT:t\nM:4/4\nL:1/4\nQ:1/4=60\nK:C\nC D E F | G F E D |]\n';
@@ -40,6 +40,7 @@ describe('an unseen piece', () => {
       { ...fresh, practice: { bars: [], wholePlays: [tune] } },
       { ...fresh, learning: { tune: { lastDay: '2000-01-01' } } },
       { ...fresh, heardFirst: ['tune'] },
+      { ...fresh, sight: { heard: ['tune'] } },
       { ...fresh, sight: { pieces: [{ piece: 'tune', at: at.toISOString(), day: '2000-01-05', tempoPercent: 100, notes: 8, right: 8 }] } },
     ];
     for (const save of met) expect(unseenPiece('tune', save)).toBe(false);
@@ -47,6 +48,24 @@ describe('an unseen piece', () => {
 
   it('ft_1_49.AC10 stays unseen when only its learning was opened and nothing played', () => {
     expect(unseenPiece('tune', { ...fresh, learning: { tune: { lastDay: null } } })).toBe(true);
+  });
+});
+
+describe('a play that is a first sight', () => {
+  const start = { unseen: true, inBook: true, asGiven: false, section: false, hand: undefined };
+  const end = { whole: true, autoPlayed: false, young: false, noteNames: 0, keyLight: false };
+
+  it('ft_1_49.AC10 starts as the whole of an unseen piece of the book', () => {
+    expect(startsFirstSight(start)).toBe(true);
+  });
+  it.each([['a piece met before', { unseen: false }], ['a draft', { inBook: false }], ['learning or the intro', { asGiven: true }], ['a section', { section: true }], ['one hand', { hand: 'RH' }]])('ft_1_49.AC10 is not %s', (_, change) => {
+    expect(startsFirstSight({ ...start, ...change })).toBe(false);
+  });
+  it('ft_1_49.AC10 counts when it reached the end with no help', () => {
+    expect(endsFirstSight(end)).toBe(true);
+  });
+  it.each([['left before its end', { whole: false }], ['by the auto-player', { autoPlayed: true }], ['on a young player\'s staff', { young: true }], ['with a note named', { noteNames: 1 }], ['with a key lit', { keyLight: true }]])('ft_1_49.AC10 does not count %s', (_, change) => {
+    expect(endsFirstSight({ ...end, ...change })).toBe(false);
   });
 });
 

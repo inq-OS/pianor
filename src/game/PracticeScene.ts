@@ -53,7 +53,7 @@ import { STATS_PANE_COUNT_HEIGHT, statsPane, type StatsPane } from '../core/layo
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import type { CompletionOutcome } from './profile/ProfileService';
 import { mergeOutcomes } from './profile/sessionOutcome';
-import { pieceSight, type PieceSight } from '../core/sight/firstPlay';
+import { endsFirstSight, pieceSight, startsFirstSight, type PieceSight } from '../core/sight/firstPlay';
 import { localDay } from '../core/sight/log';
 import { teacherMay } from './adminGuard';
 import { contextOf, MIDI_CHANGED } from './context';
@@ -362,9 +362,9 @@ export interface PracticeData {
   lap?: number;
   /**
    * Back from the settings (Wait mode): the keys of the pass left there and the notes it was played on (`chartNotes`), so
-   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. `wrong`: something in it was wrong. Tempo mode keeps no keys, so it starts the pass again.
+   * the pass goes on at the note it stood on; a piece whose notes changed starts it again and Kiur says so. `wrong`: something in it was wrong; `firstSight`: it may be the piece's first sight (ft_1_49). Tempo mode keeps no keys, so it starts the pass again.
    */
-  resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean };
+  resume?: { keys: readonly NoteEvent[]; notes: string; wrong?: boolean; firstSight?: boolean };
   /**
    * A section's next lap wraps on without a pause: at clock time `atMs` its first bar begins (Tempo mode: no count-in),
    * and the click or the band that was running keeps running.
@@ -427,8 +427,6 @@ export interface PracticeData {
   homework?: true;
   /** The piece was played to the student first in this visit, or that was ended by a key (ft_1_32 rule 25): the restarts after it go on with the learning. */
   heardNow?: true;
-  /** The game played the piece in this visit (Kuula): what follows is no first sight of it (ft_1_49 rule 9). Set by the scene itself. */
-  heard?: true;
   /**
    * The space bar started the play over (ft_1_12.AC8): from the first bar, with nothing said; in Tempo mode the count-in
    * starts at once instead of waiting for the first key.
@@ -446,11 +444,6 @@ export interface PracticeData {
 /** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
 const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
 const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
-
-/** The visit's data, marked once the game plays the piece to the student (ft_1_49 rule 9). */
-function heardWith(data: PracticeData): PracticeData {
-  return data.listen ? { ...data, heard: true } : data;
-}
 
 /**
  * Practice: the staff, a judge (Wait mode, or Tempo mode when the player chose it: the first key starts a one-bar count-in and
@@ -721,7 +714,7 @@ export class PracticeScene extends PixelScene {
   private resume: PracticeData['resume'] | null = null;
 
   init(data: PracticeData): void {
-    this.startData = data = heardWith(data);
+    this.startData = data;
     this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
     this.clefFlight = null;
@@ -942,7 +935,7 @@ export class PracticeScene extends PixelScene {
     const grind = this.learn instanceof GrindSession ? { grind: this.learn.next } : {};
     return { ...this.startData, ...this.carry(), ...grind, 
       // picked up, the lap goes on with what was wrong in it; only a lap that cannot be is started over (`takeLapUp`)
-      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong }, lapStreak: this.lapStreak } : {}) };
+      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong, firstSight: this.sightEvents !== null }, lapStreak: this.lapStreak } : {}) };
   }
 
   /** The check-up, the intro and learning play the piece as given: Wait mode, no mode, tempo or section buttons. */
@@ -1514,6 +1507,7 @@ export class PracticeScene extends PixelScene {
   private startListening(): void {
     const context = contextOf(this);
     this.playSession.stop();
+    this.heardPiece();
     this.listenAlong = new ListenAlong(context.audio.piano, context.audio.clock);
     // with one touch asked over the piece, Listen plays every note with it (ft_1_60.AC13); the piece's own marks otherwise
     const touch = this.playSession.touch;
@@ -1589,6 +1583,7 @@ export class PracticeScene extends PixelScene {
 
   private takeTeacherPlays(): void {
     this.teacherPlays = true;
+    this.heardPiece();
     this.teacherSince = contextOf(this).audio.clock.nowMs();
     this.guarded.setMuted(true);
     this.stopMetronome();
@@ -2080,26 +2075,32 @@ export class PracticeScene extends PixelScene {
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
   }
 
-  /**
-   * Keeps the judge's events where a whole play from here is the student's first sight of the piece (ft_1_49 rule 9): both hands of a piece on the
-   * shelf, never played or heard before. Learning, a section, a draft and the intro are none.
-   */
+  /** Keeps the judge's events where a play from here may be the student's first sight of the piece (`startsFirstSight`, ft_1_49 rule 9). */
   private watchFirstSight(): void {
     const { profiles, pieces } = contextOf(this);
     const id = this.fullChart.id;
-    const may = !this.preview && !this.learn && !this.intro && !this.startData.heard && !isSection(this.chart) && this.handNow === undefined
-      && pieces.find(id) !== undefined && profiles.isUnseen(id);
+    const may = startsFirstSight({
+      // a pass picked up after the settings goes on as what it was: its own bars are in the save by now
+      unseen: this.playSession.resumed ? this.resume?.firstSight === true : profiles.isUnseen(id),
+      inBook: pieces.find(id) !== undefined && !this.preview,
+      asGiven: this.learn !== null || this.intro !== null,
+      section: isSection(this.chart),
+      hand: this.handNow,
+    });
     this.sightEvents = may ? [] : null;
   }
 
-  /**
-   * A play that was the first sight of the piece, kept in the log (ft_1_49 rule 9); null for any other play. `AX-3 provisional:`
-   * one with note names or a lit key shown or on a young player's colour staff is none, and neither is the auto-player's.
-   */
+  /** The piece was played to the student (Listen, the teacher's hat): from now on no first sight of it (ft_1_49 rule 9). */
+  private heardPiece(): void {
+    this.sightEvents = null;
+    void contextOf(this).profiles.markHeard(this.fullChart.id).catch((error: unknown) => console.error('markHeard failed', error));
+  }
+
+  /** A play that was the first sight of the piece, kept in the log (ft_1_49 rule 9); null for any other play. */
   private keepFirstSight(result: PieceResult): PieceSight | null {
     const events = this.sightEvents;
     this.sightEvents = null;
-    if (!events || this.autoPlayed || this.young || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.playSession.keyLightUse !== 'none') return null;
+    if (!events || !endsFirstSight({ whole: playedToTheEnd(result), autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames: result.hints.noteNames, keyLight: this.playSession.keyLightUse !== 'none' })) return null;
     const strict = this.transport !== null && !followsPlayer(this.playSettings()) && this.missedBars === null;
     const at = new Date();
     const record = pieceSight({ at, day: localDay(at), tempoPercent: this.percent, chart: this.playSession.chart, result, strict: strict ? events : null });

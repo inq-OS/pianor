@@ -64,6 +64,8 @@ export const sightLogSchema = z.object({
   baselines: z.array(baselineSchema).optional(),
   /** The pieces of the book by their first play (rule 9), oldest first, each once; apart from the passages, which the staircase, the XP and the plans count. */
   pieces: z.array(pieceSightSchema).optional(),
+  /** The pieces played to the student (Listen, the teacher at the piano) before they played them: no first sight (rule 9). */
+  heard: z.array(z.string().min(1)).optional(),
 });
 
 export type SightRecord = z.infer<typeof sightRecordSchema>;

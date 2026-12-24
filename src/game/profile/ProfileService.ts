@@ -379,6 +379,14 @@ export class ProfileService {
     return unseenPiece(pieceId, this.active);
   }
 
+  /** The game or the teacher played the piece to the active player: an unseen piece is one no more (ft_1_49 rule 9). False when the save failed. */
+  async markHeard(pieceId: string): Promise<boolean> {
+    if (!this.isUnseen(pieceId)) return true;
+    const log = this.sightLog;
+    this.active = { ...this.active, sight: { ...log, heard: [...(log.heard ?? []), pieceId] } };
+    return this.persist();
+  }
+
   /** A piece's first sight by the active player, or null. */
   pieceSight(pieceId: string): PieceSight | null {
     return this.active.sight?.pieces?.find((p) => p.piece === pieceId) ?? null;
