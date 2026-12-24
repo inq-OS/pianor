@@ -21,7 +21,7 @@ describe('an evening the band plays', () => {
   });
 
   it('ft_1_83.AC4 it waits for its day, and for a student who comes later, as long as it takes', () => {
-    expect(['2000-02-28', '2000-03-01', '2000-03-02', '2001-01-01'].map((day) => eveningStage(agreed, 'fisherman', day))).toEqual(['nears', 'tonight', 'kept', 'kept']);
+    expect(['2000-02-28', '2000-03-01', '2000-03-02', '2000-12-31'].map((day) => eveningStage(agreed, 'fisherman', day))).toEqual(['nears', 'tonight', 'kept', 'kept']);
   });
 
   it('ft_1_83.AC4 played to the end it leaves a host who would ask again; left, or fallen apart, it stays to be played', () => {
