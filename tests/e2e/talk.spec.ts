@@ -240,6 +240,42 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_22.AC17 his hours over while the student plays, he still stands there and says how it was; by the next visit he has gone', async ({ page }) => {
+    // no `actors=1`: he stands here as the day has him
+    const errors = await openGame(page, '?device=virtual&now=1998-11-20T12:00:00&wind=1');
+    const open = (hours: [number, number], heard: boolean) => page.evaluate(async ([from, to, back]) => {
+      const { profiles, pieces } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: { chance: 1, hours: { 5: [[from, to]] } } } } });
+      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-10', lastDay: '1998-11-10', taught: ['little-steps'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+      const bars = pieces.find('little-steps').chart.bars.length as number;
+      const played = (bar: number, at: Date) => ({ at: at.toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] });
+      // an hour of practice some days ago, and the tune once through just now
+      profiles.profile.practice = { bars: [
+        ...Array.from({ length: 121 }, (_, i) => played(0, new Date(Date.UTC(1998, 10, 17, 9, 0, i * 30)))),
+        ...Array.from({ length: bars }, (_, bar) => played(bar, new Date(new Date(1998, 10, 20, 11, 58).getTime() + bar * 3000))),
+      ] };
+      window.__game.scene.stop('menu');
+      window.__game.scene.stop('knoll');
+      window.__game.scene.start('knoll', back ? { wanderer: { id: 'puuvaim', piece: 'little-steps', since: new Date(1998, 10, 20, 11, 57).toISOString() } } : {});
+    }, [...hours, heard] as const);
+    const stands = () => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { today: { characters: Record<string, string> } | null }).today?.characters.puuvaim ?? null);
+    const read = () => page.waitForFunction(() => (window.__game.scene.getScene('knoll') as unknown as { today: object | null }).today !== null);
+    // within his hours he is here; they ended at eleven, and it is noon
+    await open([9, 14], false);
+    await waitForScene(page, 'knoll');
+    await read();
+    expect(await stands()).toBe('knoll');
+    await open([9, 11], true);
+    await expect.poll(() => talk(page), { timeout: 15_000 }).toMatchObject({ node: 'tune-whole' });
+    expect(await stands()).toBe('knoll');
+    await expect.poll(async () => { if (await talk(page)) await page.keyboard.press('Space'); return talk(page); }).toBeNull();
+    await open([9, 11], false);
+    await letGameRun(page, 5, 200);
+    await read();
+    expect(await stands()).toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_82.AC13 pressed while it hums, a character tells which tune that is, once a visit', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
     await page.evaluate(async () => {
