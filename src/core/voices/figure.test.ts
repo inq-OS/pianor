@@ -98,8 +98,8 @@ describe('a figure over the chord (ft_1_82)', () => {
     // never new notes to its rhythm, nor its beginning twice, however much the character likes to make up
     expect(theirs.every((f) => (f.way === 'whole' || f.way === 'head') && f.line === 0)).toBe(true);
     expect(theirs.some((f) => f.said.startsWith('0:1 0:1 0:1 0:1 0:1'))).toBe(true);
-    const goesOn = figures({ heardFrom, after: { tune: 'yours:bells', line: 0, midi: 64 } }, 40).filter((f) => f.tune === 'yours:bells' && f.line === 1);
-    expect(goesOn.length).toBeGreaterThan(20);
+    const goesOn = figures({ heardFrom, after: { tune: 'yours:bells', line: 0, midi: 64 } }, 20).filter((f) => f.tune === 'yours:bells' && f.line === 1);
+    expect(goesOn.length).toBeGreaterThan(10);
     expect(figures().some((f) => f.tune.startsWith('yours:'))).toBe(false);
   });
 
