@@ -38,6 +38,8 @@ export const SIGHT_ICONS = nameIcons('sight', {
   level: art(['.......www', '.......www', '....wwwwww', '....wwwwww', '.wwwwwwwww', '.wwwwwwwww']),
   /** Bars: a bar line, a space, a bar line. */
   bars: art(['w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w', 'w...w...w']),
+  /** An eye: the first sight of a piece, and the skill chart's axis. */
+  eye: art(['...wwwww..', '.ww.....ww', 'w...www..w', 'w..wwwww.w', 'w...www..w', '.ww.....ww', '...wwwww..']),
 } as const);
 
 /**

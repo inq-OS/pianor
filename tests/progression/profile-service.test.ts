@@ -48,6 +48,24 @@ describe('ProfileService', () => {
     expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
   });
 
+  it('ft_1_49.AC10 a piece\'s first sight is kept once with its evidence for sight-reading, pays nothing and is no passage', async () => {
+    const { service } = await setup();
+    const sight = { piece: 'a', at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', tempoPercent: 100, notes: 10, right: 7 };
+    expect(service.isUnseen('a')).toBe(true);
+    expect(await service.keepPieceSight(sight)).toBe(true);
+    expect(await service.keepPieceSight({ ...sight, right: 10 })).toBe(true);
+    expect(service.isUnseen('a')).toBe(false);
+    expect(service.pieceSight('a')).toEqual(sight);
+    expect(service.sightLog.passages).toEqual([]);
+    expect(service.progress.totalXp).toBe(0);
+    const { evidence } = await service.knowledge();
+    expect(evidence).toEqual([{ at: sight.at, topics: ['Q3'], source: 'piece', ref: 'a#sight', items: 10, firstTry: 7 }]);
+    const axis = (await service.skillChartOf(service.profile.id))!.axes.find((a) => a.axis === 'sight')!;
+    expect(axis).toMatchObject({ estimated: false, opens: 'sight' });
+    await service.completePiece(result('b'));
+    expect(service.isUnseen('b')).toBe(false);
+  });
+
   it('ft_1_07.AC1: a new install makes no player, and nothing is written until the first name is given', async () => {
     const store = new MemoryStore();
     const repository = new ProfileRepository(store, config, { idFactory: (() => { let n = 0; return () => `id-${++n}`; })() });

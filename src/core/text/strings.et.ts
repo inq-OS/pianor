@@ -517,6 +517,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.notes.days': '{n} päeva',
   'teacher.notes.all': 'Kõik',
   'skill.reading': 'Noodilugemine',
+  'skill.sight': 'Lehelt lugemine',
   'skill.rhythm': 'Rütm',
   'skill.technique': 'Tehnika',
   'skill.ear': 'Kuulmine',

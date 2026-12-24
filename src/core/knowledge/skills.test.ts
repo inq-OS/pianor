@@ -19,8 +19,8 @@ const rec = (source: Evidence['source'], topics: string[], items: number, firstT
 const values = (records: Evidence[], k: Knowledge = emptyKnowledge()) => skillValues(addEvidence(k, records), rules);
 
 describe('the skill axes (core_14 rule 5)', () => {
-  it('core_14.AC5 the content table holds the six AX-3 provisional axes', () => {
-    expect(table.axes.map((a) => a.id)).toEqual(['reading', 'rhythm', 'technique', 'ear', 'theory', 'repertoire']);
+  it('core_14.AC5 the content table ft_1_49.AC9 holds the AX-3 provisional axes, sight-reading among them', () => {
+    expect(table.axes.map((a) => a.id)).toEqual(['reading', 'sight', 'rhythm', 'technique', 'ear', 'theory', 'repertoire']);
   });
 
   it('core_14.AC5 refuses a table with an unknown topic, an unknown area or a repeated axis, naming it', () => {
@@ -31,13 +31,18 @@ describe('the skill axes (core_14 rule 5)', () => {
   });
 
   it('core_14.AC5 every axis is 0 with no evidence', () => {
-    expect(skillValues(emptyKnowledge(), rules)).toEqual({ reading: 0, rhythm: 0, technique: 0, ear: 0, theory: 0, repertoire: 0 });
+    expect(skillValues(emptyKnowledge(), rules)).toEqual({ reading: 0, sight: 0, rhythm: 0, technique: 0, ear: 0, theory: 0, repertoire: 0 });
   });
 
   it('core_14.AC5 a share axis is the first-try share, grown by the items answered up to its full count', () => {
     expect(values([rec('trainer', ['O1'], 50, 40)]).ear).toBe(20); // 80 percent of a quarter of 200 items
     expect(values([rec('trainer', ['O1'], 200, 150), rec('recall', ['O2'], 100, 90)]).ear).toBe(80); // 240 of 300
     expect(values([rec('lesson', ['O1'], 200, 200)]).ear).toBe(0); // a lesson does not feed the ear
+  });
+
+  it('ft_1_49.AC9 First sight\'s passages and the first plays of pieces feed the sight-reading axis alone', () => {
+    const v = values([rec('trainer', ['Q3'], 200, 180), rec('piece', ['Q3'], 100, 60)]);
+    expect(v).toEqual({ reading: 0, sight: 80, rhythm: 0, technique: 0, ear: 0, theory: 0, repertoire: 0 });
   });
 
   it('core_14.AC5 an axis is the weighted mean of the feeds that have evidence', () => {

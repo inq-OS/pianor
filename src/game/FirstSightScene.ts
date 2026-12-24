@@ -19,7 +19,9 @@ import { heldFrame, type Frame } from '../core/sight/staircase';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import type { PoolContext } from '../core/templates';
+import { trainerRound } from '../core/knowledge/trainerTopics';
 import { contextOf } from './context';
+import { TRAINER_TOPICS } from './lessonContent';
 import { GENERATOR_LADDERS, generatorContext } from './generatorContent';
 import { PlaySession } from './practice/PlaySession';
 import { watchKeyBash } from './practice/bashDoor';
@@ -297,6 +299,9 @@ export class FirstSightScene extends PixelScene {
       cover: this.playCover, measures, ms: performance.now() - this.shownMs, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
     }, RULES, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
+    // its evidence (rule 11): the notes right on time, for sight-reading and the focus's topics
+    const round = counted && trainerRound(TRAINER_TOPICS, { kind: 'sight', focus: set ? { kind: 'any' } : this.passageFocus() });
+    if (round) void profiles.addEvidence([{ at: counted.record.at, topics: round.topics, source: 'trainer', ref: round.ref, items: measures.notes, firstTry: measures.rightOnTime }]);
     this.overAtMs = performance.now();
     this.again = true; // played once: from now on the same passage is practice
     if (counted) {

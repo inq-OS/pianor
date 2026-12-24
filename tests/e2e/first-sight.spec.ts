@@ -1,10 +1,10 @@
-// Covers ft_1_49.AC2, ft_1_49.AC3, ft_1_49.AC5, ft_1_49.AC8.
+// Covers ft_1_49.AC2, ft_1_49.AC3, ft_1_49.AC5, ft_1_49.AC8, ft_1_49.AC10.
 // The stand's eye opens First sight (ft_1_49 slice 2): a new passage on the staff, played in Tempo mode on the strict clock.
 // Nothing played: every note is missed and the passage still ends at its last bar; numbers stand by the staff and the first
 // play is counted (+XP, one record), the same passage again is not. The cover hides the notes being played.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openFromStand, openGame, playWithVirtualPiano, profileButton, reachButton, sceneTexts, totalXp, waitForScene } from './helpers';
+import { LITTLE_STEPS, bandAction, clickButton, expectNoErrors, openDetails, openFromStand, openGame, openPiece, playOnTheClock, playWithKeys, playWithVirtualPiano, profileButton, reachButton, sceneTexts, toScoreScreen, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'firstSight';
 type View = {
@@ -80,6 +80,46 @@ test.describe('First sight (ft_1_49)', () => {
     await expect.poll(() => snap(page).then((x) => x.covers), { timeout: 15_000 }).toBeGreaterThan(0);
     await expect.poll(() => snap(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
     expect((await snap(page)).covers).toBe(0);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_49.AC10 the first play of a piece from the book is its first sight, shown on the score screen and in its details; the next play is not', async ({ page }) => {
+    const errors = await openGame(page);
+    const kept = () => page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { pieces?: { piece: string; right: number; notes: number }[] } } }).profiles.sightLog.pieces ?? []);
+    await openPiece(page, 'Little Steps');
+    await playWithKeys(page, [LITTLE_STEPS[0]!, 71, ...LITTLE_STEPS.slice(1)]);
+    await toScoreScreen(page);
+    const [right, notes] = [LITTLE_STEPS.length - 1, LITTLE_STEPS.length];
+    expect(await kept()).toMatchObject([{ piece: 'little-steps', right, notes }]);
+    expect(await sceneTexts(page, 'results')).toContain(`${right}/${notes}`);
+    if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-score.png` });
+    await clickButton(page, 'results', await bandAction(page, 'results', 0)); // Play again
+    await waitForScene(page, 'practice');
+    await playWithKeys(page, LITTLE_STEPS);
+    await toScoreScreen(page);
+    expect(await kept()).toHaveLength(1);
+    expect(await sceneTexts(page, 'results')).not.toContain(`${right}/${notes}`);
+    await clickButton(page, 'results', await bandAction(page, 'results', 1)); // More pieces
+    await waitForScene(page, 'menu');
+    await openDetails(page, 'little-steps', 'stats');
+    expect(await sceneTexts(page, 'results')).toContain(`${right}/${notes}`);
+    if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-details.png` });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_49.AC10 on the strict clock a first sight has the pulse kept too', async ({ page }) => {
+    const errors = await openGame(page);
+    await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { updatePlaySettings(s: object): Promise<boolean> } }).profiles.updatePlaySettings({ mode: 'tempo', tempoClock: 'strict', tempoStart: 'anyKey' }));
+    await openPiece(page, 'Little Steps');
+    const notes = await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { chart: { notes: { midi: number; tick: number }[] } } }).playSession.chart.notes.map(({ midi, tick }) => ({ midi, tick })));
+    await page.evaluate(() => { window.__virtualDevice!.press(60); window.__virtualDevice!.release(60); }); // starts the count-in
+    await playOnTheClock(page, 'practice', notes);
+    await toScoreScreen(page);
+    const sight = await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { pieceSight(id: string): { notes: number; kept?: { beats: number; beatsKept: number } } | null } }).profiles.pieceSight('little-steps'));
+    expect(sight).toMatchObject({ notes: LITTLE_STEPS.length });
+    expect(sight!.kept!.beats).toBeGreaterThan(0);
+    expect((await sceneTexts(page, 'results')).some((text) => /^\d+%$/.test(text))).toBe(true);
+    if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-strict.png` });
     expectNoErrors(errors);
   });
 });

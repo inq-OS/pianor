@@ -533,6 +533,7 @@ export const strings = {
   'teacher.notes.days': '{n} days',
   'teacher.notes.all': 'All',
   'skill.reading': 'Reading',
+  'skill.sight': 'First sight',
   'skill.rhythm': 'Rhythm',
   'skill.technique': 'Technique',
   'skill.ear': 'Ear',

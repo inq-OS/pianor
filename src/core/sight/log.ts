@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { median } from '../median';
+import { pieceSightSchema, type PieceSight } from './firstPlay';
 import type { SightMeasures } from './measures';
 import type { SightRules } from './rules';
 import type { Frame } from './staircase';
@@ -61,6 +62,8 @@ export const sightLogSchema = z.object({
   /** The frame the next passage is written to, when the staircase or the student moved it from the start. */
   frame: frameSchema.optional(),
   baselines: z.array(baselineSchema).optional(),
+  /** The pieces of the book by their first play (rule 9), oldest first, each once; apart from the passages, which the staircase, the XP and the plans count. */
+  pieces: z.array(pieceSightSchema).optional(),
 });
 
 export type SightRecord = z.infer<typeof sightRecordSchema>;
@@ -85,6 +88,12 @@ export function sightRecord(input: { at: Date; day: string; seed: string; frame:
 /** The log with a counted passage added (the oldest falling out past the limit) and the frame the next passage gets. */
 export function addSightRecord(log: SightLog, record: SightRecord, next: Frame): SightLog {
   return { ...log, passages: [...log.passages, record].slice(-SIGHT_LOG_LIMIT), frame: next };
+}
+
+/** The log with a piece's first play added; the same log when it holds one of that piece already. */
+export function addPieceSight(log: SightLog, record: PieceSight): SightLog {
+  const pieces = log.pieces ?? [];
+  return pieces.some((p) => p.piece === record.piece) ? log : { ...log, pieces: [...pieces, record].slice(-SIGHT_LOG_LIMIT) };
 }
 
 /**

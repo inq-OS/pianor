@@ -635,9 +635,10 @@ export async function playOnTheClock(page: Page, key: string, notes: readonly { 
   await page.evaluate(({ scene, due }) => new Promise<void>((done) => {
     const left = [...due].sort((a, b) => a.tick - b.tick);
     const step = () => {
-      const { session } = window.__game.scene.getScene(scene) as unknown as { session: { transport: { timeOfTick(tick: number): number | null } | null } | null };
+      const { session, playSession } = window.__game.scene.getScene(scene) as unknown as Record<'session' | 'playSession', { transport?: { timeOfTick(tick: number): number | null } | null } | null | undefined>;
+      const transport = session?.transport ?? playSession?.transport; // the practice screen's own `session` is its score so far
       const now = window.__game.registry.get('context').audio.clock.nowMs();
-      while (left.length > 0 && (session?.transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
+      while (left.length > 0 && (transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
         const { midi } = left.shift()!;
         window.__virtualDevice!.press(midi, 80);
         window.__virtualDevice!.release(midi);
