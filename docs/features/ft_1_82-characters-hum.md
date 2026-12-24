@@ -4,7 +4,7 @@ title: "Characters hum: each makes up its own music in the background"
 scope: "What a character plays into a place's quiet music, phrase after phrase without a gap, is made anew each time from three things kept apart: its style (the lines of its own tunes), its nature (a few dials, from slow to quick and from few words to many) and the moment (alone, in company, later the weather and its mood); so each is known by ear, does not repeat itself, and hums the tunes it will ask the student to play"
 effort: "large"
 status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, join each other with a second voice, hum the tunes the student has learned, tell which tune they hummed when pressed, and night and storm change how each plays; what they ask, teach and tug with is played by the same nature; blind readers find most of it natural and tell them apart; the admin turns a character's dials by ear; left: mood, the border guard, the bars traded and the band; nobody has judged them by ear yet"
-completeness: 46
+completeness: 48
 depends_on: ["ft_1_41", "ft_1_70"]
 ---
 # ft_1_82: Characters hum
@@ -29,6 +29,7 @@ A place's music tells who is there. AX-0: what a character hums is a line of a t
 11. **It plays written music by the same nature** (`playing.ts`; the dials the admin turned, and rule 4's hour and storm, too): the questions of an exchange, a phrase it teaches, its turns in a tug. Every note and every mark is as the staff shows it; the character's are the tempo, from a quarter slower to a fifth quicker, a last bar that grows slower, the loudness, and its shape: a soft character lets the phrase swell and fall, a firm one leans on the first beat of the bar. So the student hears a phrase shaped before playing it, and the same question is not the same from two characters. Where the student plays on in the same beat (a tug, later the bars traded and the band) the time stays the piece's. Kiur, who shows and trains, plays plainly. The student's own notes are judged as before.
 12. **They play together:** the one whose turn is next often plays along with the last phrase before it, softly, and then takes the tune over, so a change of player is a meeting and no cut (`second.ts`, asked by `planVoices`). Its second voice keeps under the tune, a third or a sixth from it where it can, moves slower than the tune and by step, also while the tune holds a note, and rests on the chord; it is made anew for each phrase as the smoothest way through the notes that fit. It moves as often as its player's `pace` and is as loud as its `firm`. Above the tune it would draw the ear to itself, so under a tune too low for its instrument nobody joins: the harmonica seldom goes along with the guitar. The second voice of the student's band is written (ft_1_83); this one is for the quiet music, where every phrase is new.
 13. **They pick up the student's tunes:** the five tunes the student learned last go round the island. About one new tune in four that a character takes up is one of them, on its own instrument, at its own pace and over the chord of the moment, line after line like its own; no notes of its own are put into it, and a note that comes back many times, as in "Jingle Bells", is the tune and no stammer. Pressed, it says it has the tune from the student (`hummedYours`). So what was practised is heard again in other keys and colours, and a student may know it by ear before being told. Only tunes: no studies, none that is turned off, none a character knows anyway, none whose name is too long to tell. Where a grown-up tries a character's dials it plays its own only.
+14. **It lasts through a long stay:** a tune a character has taken up rests until six others have had their turn, its call until four, half of its tunes where it has fewer. The call is still what it plays most. Under it the quiet tunes have two parts (ft_1_41.AC1), so the harmony goes somewhere and comes back.
 
 `AX-3 provisional:` every number of `PLAYING_RULES` and `SECOND_RULES`, that three in five such phrases are played by two, the 20 seconds and once a visit, that five of the student's tunes go round; every number in `FIGURE_RULES`, the characters' dials and calls ("My Bonnie" for the fisherman, "Greensleeves" for the oak spirit, "The Water Is Wide" for the traveler); how far a step turns a dial and what the dashboard lets hear.
 
@@ -67,6 +68,8 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 
 **The student's tunes** were read as single phrases with the chord under them, two readers to each: 18 of the student's, 6 of the character's own and 6 of the student's with every note but the lowest moved a step. 32 of 36 readings of the student's were fine, none refused; of the characters' own 10 of 12, of the moved ones 2 of 12. The weak ones were a scale going down and up, and "Drunken Sailor" with its one long repeated note. Asked which tune it was, without knowing whether any was, both readers named the right one in 12 of the 15 phrases from well-known tunes, also in minor or cut short, and no wrong one. Of the 76 pieces of the book that have a tune, 67 are taken up over the island's music; the rest leap too wide or change their chord within the line.
 
+**An hour in one place** was made for every mix of the three and counted: 420 to 460 phrases, music for 72 to 80 of a hundred seconds. Before rule 14 the fisherman alone played "My Bonnie" in 40 of a hundred phrases and began it 33 times, the oak spirit "Greensleeves" in 31; the piano went round twelve chords by day. Now it is 17 and 15 of a hundred, and in company of two or three no tune is over 10. Seven phrases in ten of an hour alone are said once or for the first time, in company more than eight. The second parts of the twelve piano tunes were read by two readers among four spoiled ones: all fine to both, the spoiled ones refused in seven of eight readings and weak in the other.
+
 ## Slices
 
 | Slice | What | Effort |
@@ -75,13 +78,14 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 2 | (built) Heard in the game: the voices of those present (ft_1_41) play these figures, one phrase running into the next | medium |
 | 2b | (built) The traveler's old ballads, so a third character plays on through its own tunes | simple |
 | 3 | (built, but for rain and mood, which wait for ft_Y_14 and ft_1_73 slice 4) The moment: hour and storm turn the dials; a character answers the phrase another has just played | medium |
-| 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos; the notes as tried in [joined-solos.md](../knowledge/joined-solos.md) | large |
+| 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos; the notes as his saxophone already makes them over a backing track (ft_1_81 rule 20, [joined-solos.md](../knowledge/joined-solos.md)) | large |
 | 5 | (built) "What was that?": the character says which tune it hummed | simple |
 | 6 | (built) The dials on the character dashboard, each change heard before it is saved | medium |
 | 7 | (built) The same nature in what a character asks in an exchange, teaches and plays in a tug | simple |
 | 7b | The same in the bars a character trades (ft_1_81) and in its part of the student's band (ft_1_83): `playsAs` with `keepsTime`, once a character with a nature plays there | simple |
 | 7c | (built) Two together: a second voice under the last phrase before a change of player | medium |
 | 7d | (built) The student's tunes among the characters' | simple |
+| 7e | (built) An hour in one place: a tune rests before it comes again, and the piano's tunes have a second part | simple |
 | 8 | Many at once with a beat: how each musician of the student's band (ft_1_83) plays its part in its own way, on the backing tracks' engine | large |
 
 - NEEDS-HUMAN: listen to the characters alone and together (clips in the project's files, `character-music/`) and say who is who, and whose dials are wrong.
@@ -105,4 +109,5 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 - **ft_1_82.AC15** A character plays a written phrase by its pace and firmness, as the admin turned them, at this hour and in this wind: no note, order or mark of it changes, only the last bar slows, and in a tug the time stays the piece's; one without a nature plays as written.
 - **ft_1_82.AC16** In company the one whose turn is next often plays along with the phrase before it: below the tune, slower and softer, no half step rubbing against anything that sounds, its last note the chord's; and it goes on with the next phrase. Where nothing fits the tune is played alone.
 - **ft_1_82.AC17** The five tunes the student learned last are among what every character plays, in one to four phrases of ten, their notes the tune's own; pressed after one, it names the tune and says it has it from the student. An end-to-end test reaches it from the menu.
+- **ft_1_82.AC18** In an hour alone every character plays more than ten tunes, none of them a quarter of its phrases, and none is taken up again before four others.
 - **ft_1_82.AC7** [human] A listener tells the characters apart by ear.

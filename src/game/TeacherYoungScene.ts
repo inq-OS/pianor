@@ -1,4 +1,3 @@
-import type { Hand } from '../core/contracts';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
 import { stickerSheet } from '../core/layout/stickerSheet';
@@ -14,7 +13,7 @@ import { contextOf } from './context';
 import { keyLightsOnDevice } from './keyLightsOnDevice';
 import { startScene } from './scenes';
 import { noteName } from './TeacherNotesScene';
-import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songHand, songsOnStaff } from '../core/young/youngPlayer';
+import { COLOUR_SWITCHES, rowColoursOf, youngHelpOn, youngStage, YOUNG_STAGES, YOUNG_SWITCHES, type YoungSwitch, STAFF_TINTS, staffTintOf, songHand, songWay, type SongWay } from '../core/young/youngPlayer';
 import { COLOUR_SETS } from '../core/young/colours';
 import { becomesYoung, canStepLightAfter, canStepRowColours, setColours, setHand, setHelp, setStage, setYoung, stepLightAfter, stepRowColours, youngChanged, youngPages, type YoungLine, setTint } from './teacher/youngForm';
 import { C } from './ui/pixel/palette';
@@ -38,6 +37,12 @@ const TIME_W = 60;
 
 /** A step button (an inked box, d130). */
 const STEP = { w: 26, gap: 3 } as const;
+
+/** The name of the songs' line for each way to play them: on the row, on the big staff. */
+const SONG_LINES = {
+  single: { right: ['teacher.young.line.songs', 'teacher.young.line.staffSongs'], left: ['teacher.young.line.leftSongs', 'teacher.young.line.leftStaffSongs'] },
+  pairs: { right: ['teacher.young.line.pairSongs', 'teacher.young.line.pairStaffSongs'], left: ['teacher.young.line.leftPairSongs', 'teacher.young.line.leftPairStaffSongs'] },
+} as const;
 
 /**
  * The teacher marks a player young (ft_1_61 slice 1): yes or no, and the seconds before the awaited key lights (only where
@@ -144,9 +149,9 @@ export class TeacherYoungScene extends TeacherPage {
     return '';
   }
 
-  /** How many songs of the shelf the student has played, on the big staff or on the row, with the hand they are for now. */
-  private songsOf(onStaff: boolean, hand: Hand): string {
-    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, onStaff, hand);
+  /** How many songs of the shelf the student has played, the way they are asked for now. */
+  private songsOf(way: SongWay): string {
+    const { played, clean, of } = songCounts(YOUNG_SONGS.map((s) => s.id), this.progress?.songs ?? {}, way);
     return played === 0 ? t('teacher.young.progress.none', { of }) : t('teacher.young.progress', { played, clean, of });
   }
 
@@ -156,11 +161,12 @@ export class TeacherYoungScene extends TeacherPage {
     return read === 0 ? '' : t('teacher.young.fades.now', { n: read });
   }
 
-  /** A line's name; the songs' says which songs are counted: the stage's, and the left hand's (rule 18). */
+  /** A line's name; the songs' says which songs are counted: the stage's, the hand's (rule 18), with two notes at once (rule 19). */
   private lineName(line: YoungLine, young: Curriculum['young']): string {
     if (line !== 'songs') return t(`teacher.young.line.${line}`);
-    if (songHand(young) === 'left') return t(songsOnStaff(young) ? 'teacher.young.line.leftStaffSongs' : 'teacher.young.line.leftSongs');
-    return t(songsOnStaff(young) ? 'teacher.young.line.staffSongs' : 'teacher.young.line.songs');
+    const { onStaff, hand, pairs } = songWay(young);
+    const [row, staff] = SONG_LINES[pairs ? 'pairs' : 'single'][hand];
+    return t(onStaff ? staff : row);
   }
 
   /** The student's wait now where it has grown from the teacher's start (rule 4), else nothing. */
@@ -218,7 +224,7 @@ export class TeacherYoungScene extends TeacherPage {
         box('+', () => this.change(stepLightAfter(draft, 1)), !canStepLightAfter(draft, 1));
         if (young) this.label(x + STEP.gap, y, this.waitNow(young), C.umberDark);
       }
-      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songsOnStaff(young), songHand(young)), right.w, (v) => this.textWidth(v)), C.ink);
+      if (line === 'songs' && young) this.label(x, y, clipToWidth(this.songsOf(songWay(young)), right.w, (v) => this.textWidth(v)), C.ink);
       if (line === 'stickers' && young) this.choiceBoxes(right, x, y, [{ label: t('teacher.young.stickers.print'), chosen: false, onClick: () => this.printStickers(young) }]);
     });
     const notes = first + lines.length * REGISTER.row;

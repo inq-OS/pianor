@@ -1,18 +1,17 @@
 import type Phaser from 'phaser';
-import { PPQ } from '../../../core/chart';
 import { staffSpaceLimits } from '../../../core/layout/canvasSize';
 import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmX } from '../../../core/layout/rhythmLane';
 import { layoutStaff, type StaffLayout } from '../../../core/layout/staff';
 import type { RhythmMark, RhythmRun } from '../../../core/rhythm';
 import type { NoteNaming } from '../../../core/text/noteName';
 import { motionAllowed } from '../../motion';
-import { laneSign } from '../sharp/rhythmShapes';
+import { clickSign, laneSign } from '../sharp/rhythmShapes';
 import { SharpImage } from '../sharp/SharpImage';
 import { STAFF_FONT } from './staffFont';
 import { DEFAULT_THEME, StaffView } from './StaffView';
 
 /** The staff's share of the sheet, then where the numbers, the game's lane and the student's stand in it, by their middles. */
-const SHARES = { staff: 0.56, numbers: 0.62, game: 0.74, student: 0.87 } as const;
+const SHARES = { staff: 0.56, clicks: 0.5, numbers: 0.62, game: 0.74, student: 0.87 } as const;
 /** A lane's height, in staff spaces of its own. */
 const LANE = 1.5;
 const COLOURS = {
@@ -20,8 +19,6 @@ const COLOURS = {
 } as const;
 const colourOf = (mark: RhythmMark): number | null =>
   mark === 'open' ? null : mark === 'right' ? COLOURS.right : mark === 'missed' || mark === 'extra' ? COLOURS.wrong : COLOURS.off;
-
-const BAR = 4 * PPQ;
 
 export interface RhythmBarPlace {
   /** The sheet on the screen, in its pixels. */
@@ -52,6 +49,8 @@ export class RhythmBarView {
   /** The middles of the game's lane and the student's, and their height, in pixels of the sheet. */
   private readonly lane: { readonly game: number; readonly student: number; readonly height: number };
   private readonly signs: { readonly game: SharpImage | null; readonly student: SharpImage };
+  /** The click over each measure, where it falls silent in some. */
+  private readonly clicks: readonly (SharpImage | Phaser.GameObjects.Graphics)[];
   private readonly numbers: Phaser.GameObjects.Text[] = [];
   /** Where the hand's picture stands beside the student's lane, in the layer's art pixels. */
   readonly handAt: { readonly x: number; readonly y: number };
@@ -75,30 +74,39 @@ export class RhythmBarView {
     const k = this.lane.height * 1.6 / (12 * scale);
     const sign = (who: 'game' | 'student', y: number) => {
       const image = new SharpImage(scene, 0, 0, laneSign(who, false), new Map(), scale, k);
-      image.setPosition((rhythmX(layout, 0) / scale) - 12 * k * 2.4, place.layerTop + y / scale - 6 * k).setName(`lane:${who}`);
+      image.setPosition((rhythmX(layout, chart, 0) / scale) - 12 * k * 2.4, place.layerTop + y / scale - 6 * k).setName(`lane:${who}`);
       place.layer.add(image);
       return image;
     };
+    this.clicks = run.question.bar.clicked === undefined ? [] : chart.bars.flatMap(({ startTick, endTick }, i) => {
+      const image = new SharpImage(scene, 0, 0, clickSign(!run.silentAt(startTick)), new Map(), scale, k);
+      image.setPosition(rhythmX(layout, chart, startTick) / scale - 6 * k, place.layerTop + (height * SHARES.clicks) / scale - 6 * k).setName(`click:${i}`);
+      place.layer.add(image);
+      // the line after it: the sign is the whole measure's
+      const y = height * SHARES.clicks, to = rhythmX(layout, chart, endTick, true) - S;
+      const line = scene.add.graphics().setPosition(0, top).lineStyle(Math.max(1, S * 0.08), COLOURS.faint, 0.8).lineBetween(rhythmX(layout, chart, startTick) + 9 * k * scale, y, to, y);
+      return [image, line];
+    });
     this.signs = { game: step === 'hear' ? sign('game', this.lane.game) : null, student: sign('student', this.lane.student) };
     this.handAt = { x: this.signs.student.x - 14, y: this.signs.student.y + 6 * k - 5 };
   }
 
   destroy(): void {
     this.staff.destroy();
-    for (const drawn of [this.lanes, ...this.numbers, this.signs.game, this.signs.student]) drawn?.destroy();
+    for (const drawn of [this.lanes, ...this.numbers, ...this.clicks, this.signs.game, this.signs.student]) drawn?.destroy();
   }
 
   /** What moves: the marks of the notes, the count, the lanes and the line of now; `running` while the bar is asked, `asks` where a key is waited for to go on. */
   paint(now: number, { running, asks }: { readonly running: boolean; readonly asks: boolean }): void {
     const { run, layout, staff, lanes: g } = this;
-    const S = layout.staffSpace, { game, student, height } = this.lane, { step } = run.question;
-    const tick = running ? run.tickAt(now) : BAR, waiting = run.waiting(now) && running;
+    const S = layout.staffSpace, { game, student, height } = this.lane, { step, chart } = run.question;
+    const tick = running ? run.tickAt(now) : run.length, waiting = run.waiting(now) && running;
     const marks = run.noteMarks().map(colourOf), key = marks.join();
     if (key !== this.shownMarks) {
       this.shownMarks = key;
       staff.setPaceColours(new Map(marks.flatMap((colour, i) => (colour === null ? [] : [[i, colour] as const]))));
     }
-    const beat = running ? run.transport.countIn(now) : null, plays = step === 'hear' && beat !== null && beat.beat >= 4;
+    const beat = running ? run.transport.countIn(now) : null, plays = step === 'hear' && beat !== null && beat.beat !== beat.inBar;
     const count = beat === null || plays ? null : beat.inBar + 1;
     if (count !== this.shownCount) {
       this.shownCount = count;
@@ -107,8 +115,9 @@ export class RhythmBarView {
     g.clear();
     this.lightSigns(now, asks ? 'start' : !running ? '' : plays || (step === 'hear' && waiting) ? 'game' : 'student');
     this.paintLanes(tick, this.place.boxes !== false || !running);
-    if (running && tick !== null && (plays || !waiting)) {
-      const x = rhythmX(layout, plays ? tick + BAR : tick), staffTop = layout.systems[0]!.topLineY - 1.2 * S;
+    // the line keeps the beat as the click does, so it goes with it
+    if (running && tick !== null && (plays || !waiting) && !run.silentAt(plays ? tick + run.length : tick)) {
+      const x = rhythmX(layout, chart, plays ? tick + run.length : tick), staffTop = layout.systems[0]!.topLineY - 1.2 * S;
       g.lineStyle(Math.max(2, S * 0.16), COLOURS.line, 1).lineBetween(x, staffTop, x, (plays ? game : student) + height * 0.8);
     }
   }
@@ -129,8 +138,8 @@ export class RhythmBarView {
 
   /** The lanes at `tick` of the bar: the game's in `hear`, filling as its notes sound, and the student's with each press. */
   private paintLanes(tick: number | null, boxes: boolean): void {
-    const { run, layout, lanes: g } = this, S = layout.staffSpace, { game, student, height } = this.lane;
-    const asked = askedBoxes(layout, run.asked()), ends = beatMarks(layout);
+    const { run, layout, lanes: g } = this, S = layout.staffSpace, { game, student, height } = this.lane, { chart } = run.question;
+    const asked = askedBoxes(layout, chart, run.asked()), ends = beatMarks(layout, chart);
     const lane = (y: number) => {
       g.lineStyle(Math.max(1, S * 0.05), COLOURS.faint, 0.6);
       for (const x of ends) g.lineBetween(x, y - height * 0.72, x, y + height * 0.72);
@@ -139,14 +148,14 @@ export class RhythmBarView {
     if (run.question.step === 'hear') {
       lane(game);
       // the game's boxes fill as they sound
-      const until = tick === null ? -Infinity : rhythmX(layout, tick + BAR);
+      const until = tick === null ? -Infinity : rhythmX(layout, chart, tick + run.length);
       g.fillStyle(COLOURS.game, 1);
       for (const box of asked) if (until > box.x) g.fillRoundedRect(box.x, game - height / 2, Math.min(box.w, until - box.x), height, Math.min(height, box.w) * 0.15);
     }
     lane(student);
     // a sound that never came: a cross in its box, so it does not hang on the colour alone
     run.marks().forEach((mark, i) => { if (mark === 'missed') this.cross(asked[i]!.x + asked[i]!.w / 2, student, height * 0.24, COLOURS.wrong, S); });
-    for (const press of pressBoxes(layout, run.lane(), tick ?? 0)) {
+    for (const press of pressBoxes(layout, chart, run.lane(), tick ?? 0)) {
       const colour = colourOf(press.mark)!;
       g.fillStyle(colour, 1).fillRoundedRect(press.x, student - height / 2, press.w, height, Math.min(height, press.w) * 0.15);
       // let go too soon: strokes over what is missing of the sound

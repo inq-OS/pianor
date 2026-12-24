@@ -1,0 +1,63 @@
+{
+  "id": "cellar-steps",
+  "title": "Cellar Steps",
+  "titles": {
+    "et": "Keldritrepp"
+  },
+  "level": 5,
+  "status": "approved",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Up one flight",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "And down",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "A call",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Up again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "left-hand",
+    "eighths",
+    "slurs",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "stairs down to a cellar",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

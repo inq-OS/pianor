@@ -1,3 +1,4 @@
+import type { Seat } from '../../../../core/scene/scene';
 import type { Body, Look, Pose } from './figureModel';
 
 /**
@@ -5,15 +6,14 @@ import type { Body, Look, Pose } from './figureModel';
  * anchor is the ground under the hip, as for a standing person. `ledge`: the edge of a floor with the legs hanging over
  * (the hut's opening toward the lighthouse); the anchor is on the ledge, and the legs reach below it.
  */
-export type Seat = 'log' | 'ledge';
+export type { Seat };
 
 /** How far a jacket's hem and the seat of the trousers lie under the hip's middle, in fine pixels at size 1. */
 const UNDER = 4.5;
+/** A rod on a ledge: how much lower the frame's top is than a standing person's, as what is said stands over it and the rod ends just over the cap; and how far under the ledge in the picture the float lies on the water. */
+const LOW = 9, FLOAT = 8;
 /** A log's top over the ground at size 1: knee high for a child, low for a grown-up. */
 export const LOG_TOP = 14;
-
-/** How much lower the head of a grown-up on a log is than when it stands, in fine pixels at size 1. */
-export const LOG_DROP = 36 - LOG_TOP - UNDER;
 
 /**
  * A state's poses, seated: the state keeps the head, the mouth and the eyes, the seat takes the legs and the back. Hands
@@ -36,7 +36,9 @@ export function seated(poses: readonly Pose[], seat: Seat, look: Look, body: Bod
       ...feet,
       lean: (rest.lean ?? 0.6) + 3.6 * size,
       headFwd: (rest.headFwd ?? 0.6) + 0.8 * size,
-      room: { right: Math.round((busy ? 26 : 0) * size), below: seat === 'ledge' ? Math.max(24 * legs, look.held === 'rod' ? (water ?? 0) + 4 : 0) : 0 },
+      // over the water the rod is held up in both hands
+      ...(seat === 'ledge' && look.held === 'rod' && water === undefined ? { grip: [1.2, 6] as const, float: -FLOAT * size } : {}),
+      room: { less: seat === 'ledge' && look.held === 'rod' ? LOW * size : 0, right: Math.round((busy ? 26 : 0) * size), below: seat === 'ledge' ? Math.max(24 * legs, look.held === 'rod' ? (water ?? 0) + 4 : 0) : 0 },
       ...(water !== undefined && look.held === 'rod' ? { line: water } : {}),
     };
   });
