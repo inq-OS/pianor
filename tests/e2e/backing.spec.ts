@@ -382,6 +382,30 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_81.AC18 in marked bars where the right hand rests nothing swaps, and the made left hand is kept in no record', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Echo Giant');
+    interface Practice {
+      transport: { evenTimeOfTick(tick: number): number | null } | null; band: { laps: { score: object[]; then: object[] }[] } | null; barRecorder: object | null;
+      startData: { lap?: number; hand?: string }; playSession: { staffView: { sectionMarksShown: string[] } | null }; scene: { restart(data: object): void };
+    }
+    // bars 5 and 6: the giant's, the right hand rests
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as Practice;
+      scene.scene.restart({ ...scene.startData, section: { first: 4, last: 5 }, percent: 150, band: true, hand: 'LH', turns: { step: 0, missed: 0, alone: true } });
+    });
+    const practice = () => page.evaluate(() => {
+      const { band, barRecorder, startData, playSession } = window.__game.scene.getScene('practice') as unknown as Practice;
+      const lap = band?.laps.at(-1);
+      return { hand: startData.hand, lap: startData.lap ?? 0, kept: barRecorder !== null, swap: playSession.staffView?.sectionMarksShown.includes('⇄'), same: lap ? lap.score === lap.then && lap.score.length > 0 : null };
+    });
+    await expect.poll(practice).toMatchObject({ hand: 'LH', lap: 0, kept: false, swap: false });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { window.__virtualDevice!.press(48, 80); window.__virtualDevice!.release(48); });
+    await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toEqual({ hand: 'LH', lap: 1, kept: false, swap: false, same: true });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC17 the teacher switches the backing tracks off, and the practice screen and the stand have none', async ({ page }) => {
     const errors = await openGame(page);
     const start = (from: string, key: string, data: object = {}) => page.evaluate(({ from, key, data }) => {
@@ -405,11 +429,16 @@ test.describe('backing tracks (ft_1_81)', () => {
     await clickButton(page, 'teacherLearnHelp', await lastButton(page, 'teacherLearnHelp', 'No'));
     await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', 'Save'));
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').profiles.learnSettings.backing as boolean | undefined)).toBe(false);
-    await start('teacherLearnHelp', 'practice', { chartId: 'jingle-bells' });
+    // left in turns with the band, the piece comes back as written
+    await start('teacherLearnHelp', 'practice', { chartId: 'jingle-bells', band: true, hand: 'LH', turns: { step: 2, missed: 0, alone: true } });
     await waitForScene(page, 'practice');
     await expect.poll(() => sceneButton(page, 'practice', 'Beat')).toBeGreaterThanOrEqual(0);
     expect(await sceneButton(page, 'practice', 'Chords and backing track')).toBe(-1);
     expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { bandOffered: boolean }).bandOffered)).toBe(false);
+    expect(await page.evaluate(() => {
+      const { startData, fullChart } = window.__game.scene.getScene('practice') as unknown as { startData: object; fullChart: { tracks: { id: string }[] } };
+      return { kept: Object.keys(startData).filter((k) => ['turns', 'hand', 'band'].includes(k)), made: fullChart.tracks.some((t) => t.id === 'partner') };
+    })).toEqual({ kept: [], made: false });
     expectNoErrors(errors);
   });
 });

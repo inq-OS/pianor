@@ -445,6 +445,15 @@ export interface PracticeData {
   missedBars?: number;
 }
 
+/** The piece as it was practised before student and band took turns: both hands, and the band only where it played already. */
+function withoutTurns(data: PracticeData): PracticeData {
+  const { turns, ...rest } = data;
+  if (!turns) return data;
+  delete rest.hand;
+  if (turns.alone) delete rest.band;
+  return rest;
+}
+
 /** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
 const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
 const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
@@ -715,7 +724,8 @@ export class PracticeScene extends PixelScene {
   /** The pass left for the settings, to be picked up in `create` (`PracticeData.resume`); null on any other start. */
   private resume: PracticeData['resume'] | null = null;
 
-  init(data: PracticeData): void {
+  init(start: PracticeData): void {
+    let data = start;
     this.startData = data;
     this.autoPlayed = this.autoSinceLogged = false;
     this.learnedGoOn = null;
@@ -733,7 +743,7 @@ export class PracticeScene extends PixelScene {
       this.fullChart = piece.chart;
     }
     this.takeLearning(data);
-    this.takeTurns(data);
+    data = this.takeTurns(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
     this.chart = this.learn ? this.learn.chart
       : data.snippet ? snippetChart(this.fullChart, data.snippet.snippet)
@@ -833,7 +843,7 @@ export class PracticeScene extends PixelScene {
 
   /** The mistake markers over the bars shown (ft_1_32.AC5); none in a draft preview, which has no practice log. */
   private markersShown(section: { first: number } | undefined): ReadonlyMap<number, number> {
-    return this.preview ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
+    return this.preview || this.playsPartner ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
   }
 
   /** The piece a start names; a superuser also plays a draft from the book's Drafts bookmark before approving it (ft_0_11 rule 5). */
@@ -949,10 +959,27 @@ export class PracticeScene extends PixelScene {
   /** The song as written while its left hand is another, written from its chords (ft_1_81 rule 18): what the band plays by. */
   private song!: Chart;
 
-  /** The left hand written from the song's chords in place of its own, while student and band take turns. */
-  private takeTurns(data: PracticeData): void {
+  /**
+   * The left hand written from the song's chords in place of its own, while student and band take turns; the start without
+   * them where the band is not offered any more (a microphone switched on, the teacher's switch).
+   */
+  private takeTurns(data: PracticeData): PracticeData {
     this.song = this.fullChart;
-    if (data.turns && this.turnsOffered) this.fullChart = partnerChart(this.song, this.keptBacking, data.turns.step) ?? this.song;
+    if (!data.turns) return data;
+    const made = this.turnsOffered ? partnerChart(this.song, this.keptBacking, data.turns.step) : null;
+    if (!made) return withoutTurns(data);
+    this.fullChart = made;
+    return data;
+  }
+
+  /** The student plays the left hand made from the chords, which is not the piece's own: nothing of it is kept as the piece's. */
+  private get playsPartner(): boolean {
+    return this.startData.turns !== undefined && handsOf(this.chart).includes('LH');
+  }
+
+  /** The parts swap as the lap ends: not in bars that hold notes for one hand only. */
+  private get swapsParts(): boolean {
+    return this.startData.turns !== undefined && this.handNow !== undefined;
   }
 
   private get turnsOffered(): boolean {
@@ -964,21 +991,19 @@ export class PracticeScene extends PixelScene {
     if (this.leaving) return;
     this.stopMetronome();
     this.loopTimer?.remove();
-    const { turns, ...now } = this.startData;
-    const data: PracticeData = { ...now, ...this.carry(), clickOffset: 0, lap: 0, lapStreak: NO_LAPS };
+    const { turns } = this.startData;
+    const data: PracticeData = { ...withoutTurns(this.startData), ...this.carry(), clickOffset: 0, lap: 0, lapStreak: NO_LAPS };
     delete data.click;
-    if (turns) {
-      delete data.hand;
-      if (turns.alone) delete data.band;
-    } else Object.assign(data, { band: true, hand: 'LH', turns: { step: firstPartnerStep(this.song.level), missed: 0, alone: !this.bandOn } } satisfies PracticeData);
+    if (!turns) Object.assign(data, { band: true, hand: 'LH', turns: { step: firstPartnerStep(this.song.level), missed: 0, alone: !this.bandOn } } satisfies PracticeData);
     restartScene(this, data);
   }
 
-  /** The next lap's part: the band's and the student's swapped, the left hand harder or easier by how it went. */
+  /** The next lap's part: the band's and the student's swapped where both have one, the left hand harder or easier by how it went. */
   private swapped(clean: boolean): Pick<PracticeData, 'hand' | 'turns' | 'lapStreak'> {
     const { turns, hand } = this.startData;
     if (!turns) return {};
-    return { hand: hand === 'LH' ? 'RH' : 'LH', turns: hand === 'LH' ? { ...turns, ...nextPartnerTurn(turns, clean) } : turns, lapStreak: NO_LAPS };
+    const next = this.playsPartner ? { ...turns, ...nextPartnerTurn(turns, clean) } : turns;
+    return { ...(this.swapsParts ? { hand: hand === 'LH' ? 'RH' : 'LH' } : {}), turns: next, lapStreak: NO_LAPS };
   }
 
   /** The other hand's tracks while one hand plays (ft_0_15 rule 6); none with both hands. */
@@ -999,12 +1024,10 @@ export class PracticeScene extends PixelScene {
 
   /** Play from now on with `hand` alone, or both hands (undefined): the pass starts again from its first bar. */
   private setHand(hand: Hand | undefined): void {
-    const { turns, ...now } = this.startData;
-    if (!this.handOffered || (!turns && now.hand === hand)) return;
+    if (!this.handOffered || (!this.startData.turns && this.startData.hand === hand)) return;
     this.stopMetronome();
     this.loopTimer?.remove();
-    const data: PracticeData = { ...now, ...this.carry(), lap: 0, lapStreak: NO_LAPS };
-    if (turns?.alone) delete data.band;
+    const data: PracticeData = { ...withoutTurns(this.startData), ...this.carry(), lap: 0, lapStreak: NO_LAPS };
     if (hand) data.hand = hand;
     else delete data.hand;
     restartScene(this, data);
@@ -1200,7 +1223,7 @@ export class PracticeScene extends PixelScene {
     this.wasAway = false;
     this.autoSinceLogged = false;
     // a left hand written from the chords is not the piece's own: its bars say nothing about the piece
-    this.barRecorder = this.preview || (this.startData.turns && this.handNow === 'LH') ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
+    this.barRecorder = this.preview || this.playsPartner ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
     // note, and the auto reset, wait for the start instead (core_01.AC10, AC11)
     if (this.resetStart && !this.waitForStart && !this.listening && play.tempoStart !== 'firstNote') this.transport?.start(context.audio.clock.nowMs());
@@ -1989,8 +2012,8 @@ export class PracticeScene extends PixelScene {
 
   private bandUnder(transport: Transport): void {
     this.band = playUnder({
-      piece: this.song, kept: this.keptBacking, swaps: this.startData.turns !== undefined, play: this.playSession.play, firstBar: this.startData.section?.first ?? 0,
-      hand: this.handNow, percent: this.percent, loops: this.startData.section !== undefined || this.handNow !== undefined,
+      piece: this.song, kept: this.keptBacking, swaps: this.swapsParts, play: this.playSession.play, firstBar: this.startData.section?.first ?? 0,
+      hand: this.playsPartner ? 'LH' : this.handNow, percent: this.percent, loops: this.startData.section !== undefined || this.handNow !== undefined,
     }, transport, contextOf(this).audio, this.band);
     this.bandLaid = true;
   }
@@ -2116,7 +2139,7 @@ export class PracticeScene extends PixelScene {
    */
   private keepPlayEvidence(result: PieceResult): void {
     // one hand alone read half of each bar: no evidence (ft_0_15 rule 6)
-    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined) return;
+    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined || this.playsPartner) return;
     const bars = this.playBars;
     this.playBars = [];
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
@@ -2463,8 +2486,9 @@ export class PracticeScene extends PixelScene {
     const chart = contextOf(this).pieces.find(this.fullChart.id)?.chart;
     if (!section || snippet || helper || this.preview || this.locked || !chart || chart.bars.length < HELPER_RULES.barsMin) return null;
     const hands = handChoices(chart.tracks.filter((x) => x.role === 'play').map((x) => x.hand ?? ''));
-    const hand = this.handNow === undefined ? undefined : this.handNow === 'LH' ? 'left' : 'right';
-    const alone = this.handNow;
+    // in turns with the band both parts are played, and the left one is not the piece's own
+    const alone = this.startData.turns ? undefined : this.handNow;
+    const hand = alone === undefined ? undefined : alone === 'LH' ? 'left' : 'right';
     const plays = (first: number, last: number) => (alone === undefined ? sectionHasNotes(chart, first, last) : handsIn(chart, first, last).includes(alone));
     const draft = draftFromPractice(chart.id, chart.bars.length, section, hand, hands, plays);
     return { draft, cut: draft.bars?.first !== section.first || draft.bars.last !== section.last };
@@ -3936,7 +3960,7 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
-    const { section, hand, ramp, fromSong } = this.startData;
+    const { section, hand, ramp, fromSong } = withoutTurns(this.startData);
     startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
   }
 
@@ -4019,9 +4043,8 @@ export class PracticeScene extends PixelScene {
     if (playChoiceOf(this.modeShown) === choice) return;
     // a mode that waits has no band, and nobody to take turns with (ft_1_81 rules 16, 18)
     if (choice === 'wait' || choice === 'follow') {
+      this.startData = withoutTurns(this.startData);
       delete this.startData.band;
-      if (this.startData.turns) delete this.startData.hand;
-      delete this.startData.turns;
     }
     this.stopMetronome();
     this.loopTimer?.remove();
@@ -4110,8 +4133,8 @@ export class PracticeScene extends PixelScene {
     const { turns } = this.startData;
     if (!turns || this.picking !== null) return marks;
     // the steps the left hand has climbed, and over the last bar the swap that comes as it ends (ft_1_81 rule 18)
-    const climbed = this.handNow === 'LH' ? [{ bar: 0, text: helperTicks(turns.step, PARTNER_STEPS.length - 1) }] : [];
-    return { tint: [], ...marks, letters: [...(marks?.letters ?? []), ...climbed, { bar: this.chart.bars.length - 1, text: MARK.swap }] };
+    const climbed = this.playsPartner ? [{ bar: 0, text: helperTicks(turns.step, PARTNER_STEPS.length - 1) }] : [];
+    return { tint: [], ...marks, letters: [...(marks?.letters ?? []), ...climbed, ...(this.swapsParts ? [{ bar: this.chart.bars.length - 1, text: MARK.swap }] : [])] };
   }
 
   private ownSectionMarks(): SectionMarks | null {
@@ -4365,9 +4388,11 @@ export class PracticeScene extends PixelScene {
   private watchMissedBars(events: readonly JudgeEvent[]): void {
     if (!this.missedBars?.push(events) || this.leaving || this.listening || this.atDoor) return;
     this.leaving = true; // the same batch may finish the piece: that pass is not scored
+    // a left hand made for the student that they could not keep up with counts as a turn not clean (ft_1_81 rule 18)
+    const { turns } = this.startData;
     this.stopMetronome();
     this.loopTimer?.remove();
-    restartScene(this, { ...this.startData, ...this.carry(), reset: true, waitForStart: true, lapStreak: lapsAfterBreak(this.lapStreak, true) });
+    restartScene(this, { ...this.startData, ...this.carry(), reset: true, waitForStart: true, lapStreak: lapsAfterBreak(this.lapStreak, true), ...(this.playsPartner && turns ? { turns: { ...turns, ...nextPartnerTurn(turns, false) } } : {}) });
   }
 
   /** The Tempo-mode switch "start over after 2 missed bars", saved for the player (core_01.AC11); no restart needed. */
