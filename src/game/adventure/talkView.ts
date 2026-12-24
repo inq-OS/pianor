@@ -4,7 +4,7 @@ import type { StringKey } from '../../core/contracts';
 import type { Conversation, Effect } from '../../core/dialogue/conversation';
 import type { Outcome, TalkFacts, TalkStep } from '../../core/dialogue/talk';
 import { chooseInTalk, openTalk, pressInTalk, type TalkFlow } from '../../core/dialogue/talkFlow';
-import { choiceLayout, lineSpot, studentHead, type Point } from '../../core/layout/talk';
+import { choiceLayout, lineSpot, studentHead, type LineArea, type Point } from '../../core/layout/talk';
 import { choiceNote, choiceRows, choiceWords, spokenLine, spokenPages, talkBoard, talkColour } from '../ui/pixel/talkArt';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { lineText } from './sceneScript';
@@ -13,7 +13,7 @@ import { BOARD_ROWS } from '../../core/layout/frame';
 
 /** Where the conversation is drawn: the main area's size (the choices' board along its foot) and the speaker's head. */
 export interface TalkPlace {
-  readonly area: { readonly w: number; readonly h: number };
+  readonly area: LineArea;
   /** The character's head, in art pixels of the main area. */
   readonly head: Point;
 }

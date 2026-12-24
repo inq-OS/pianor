@@ -11,7 +11,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
 import { Random } from '../random';
 import { DEFAULT_NEEDINESS, neededShare } from './cast';
-import { habitSchema, onOuting, PLAIN_OUTING, type Outing } from './habits';
+import { habitSchema, onOuting, PLAIN_OUTING, tunesAwaited, type Outing } from './habits';
 import { likesSchema, sceneAt, type Haunt } from './haunts';
 import type { WorldState } from './worldState';
 
@@ -25,6 +25,8 @@ const wandererSchema = z.strictObject({
   likes: likesSchema.optional(),
   /** What draws it elsewhere at an hour, in a wind or once the student has played enough (ft_1_25.AC8, AC9). */
   habits: z.array(habitSchema).min(1).optional(),
+  /** What it says of the habit that waits for the student, with the pieces still to learn in `{left}` (ft_1_25.AC10). */
+  waits: stringKeySchema.optional(),
   /** The share of days it comes by itself with one of the ailments it may have (ft_1_73), and for each its own words: asking for help, and once it is well. */
   unwell: z.strictObject({
     chance: z.number().min(0).max(1),
@@ -58,6 +60,7 @@ export const DEFAULT_WANDERER_RULES: WandererRules = {
     {
       id: 'traveller', name: 'wanderer.traveller.name', actor: 'traveller', likes: { village: 4 },
       habits: [{ after: { learned: 3 }, likes: { nature: 2 } }, { when: { phases: ['dusk', 'night'] }, likes: { fire: 6 } }, { when: { winds: [3] }, likes: { fire: 1, village: 10 } }],
+      waits: 'wanderer.traveller.waits',
       unwell: {
         chance: 0.25,
         ailments: [
@@ -149,6 +152,16 @@ export function wandererPiece(curriculum: Curriculum, wanderer: string, day: Day
   if (named !== undefined) return named;
   if (learned.length === 0) return undefined;
   return Random.derive('wanderer-piece', wanderer, dayNumber(day)).pick([...new Set(learned)].sort());
+}
+
+/**
+ * What the wanderer `id` says when it has nothing to ask: first, unless it `said` so on this visit, how many more pieces it
+ * waits for (ft_1_25.AC10; `learned` null, not known), then that it gave its keepsake today (`kept`) or is passing by.
+ */
+export function wandererIdle(rules: Pick<WandererRules, 'wanderers'>, id: string, { kept, learned, said }: { readonly kept: boolean; readonly learned: number | null; readonly said: boolean }): { readonly key: string; readonly left?: number } {
+  const who = rules.wanderers.find((w) => w.id === id);
+  const left = who?.waits === undefined || learned === null || said ? null : tunesAwaited(who, learned);
+  return left === null ? { key: kept ? 'wanderer.thanks' : 'wanderer.passing' } : { key: who!.waits!, left };
 }
 
 /** A play's verdict (ft_1_37.AC7, AC8): the share its neediness needs, and whether `share` reached it. */

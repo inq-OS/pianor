@@ -12,6 +12,9 @@ import { contextOf } from '../context';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
+import type { Bitmap } from '../ui/pixel/bitmap';
+import { ICONS } from '../ui/pixel/iconArt';
+import { NOTE_ICONS } from '../ui/pixel/lengthArt';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { phraseMark, tellAwaited } from './awaitedKeys';
@@ -24,14 +27,18 @@ import type { TugDevices } from './tugView';
 const FOLLOW_MS = 40;
 /** From the student's last note to the character's next line, and to the whole song. */
 const NEXT_MS = 700;
-/** With no key for so long the last word sounds again, this often. */
-const REMIND = { afterMs: 8000, times: 2 } as const;
+/** With no key for so long the last word sounds again, then after twice as long, up to so many doublings. */
+const REMIND = { afterMs: 8000, doublings: 3 } as const;
 /** After a wrong key the last word sounds again. */
 const AGAIN_MS = 700;
 const END_MS = 3000;
 /** The character's box, the table, a card's paper and edge, a card that no longer fits, one crossed out, a ring's coin. AX-3 provisional. */
 const VISITOR_BOX = 0xe8def5;
-const LOOK = { table: 0x4a3320, edge: 0x2c1d10, back: 0x4a3320, backAlpha: 0.62, cross: 0xc0392b, coin: 0xf2b630, coinEdge: 0x9a5b13, sung: 0.9 } as const;
+const LOOK = { table: 0x4a3320, edge: 0x2c1d10, back: 0x4a3320, backAlpha: 0.62, cross: 0xc0392b, coin: 0xf2b630, coinEdge: 0x9a5b13, sung: 0.9, paper: 0xf6e7bd } as const;
+/** The three notes fly from the character's line to the beginning of every card. */
+const FLY = { ms: 700, alpha: 0.75 } as const;
+/** The notes that rise over the character while it sings. */
+const HUM = { notes: 3, ms: 2100, rise: 26 } as const;
 
 export interface LastWordHandlers {
   /** The character sings (true) or listens (false): its figure shows its state. */
@@ -47,9 +54,10 @@ interface Input {
   readonly seed: string;
   /** Where it may draw: the scene under its top bar, in screen pixels. */
   readonly area: Rect;
-  readonly place: Pick<TalkPlace, 'area'>;
+  readonly place: TalkPlace;
   readonly devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'> & { readonly naming?: NoteNaming };
-  readonly staff: (chart: Chart, rect: Rect) => ExchangeStaff;
+  /** One-line staves in their rectangles, their top lines at one height. */
+  readonly staves: (charts: readonly Chart[], rects: readonly Rect[]) => ExchangeStaff[];
   readonly door?: Rect;
 }
 
@@ -251,6 +259,7 @@ export class LastWordView {
     this.find = find;
     this.reminded = 0;
     this.draw();
+    this.flyWord();
     const mark = phraseMark('lastWord');
     const tell = () => {
       const chart = this.studentPhrase;
@@ -285,8 +294,7 @@ export class LastWordView {
   }
 
   private remind(): void {
-    if (this.reminded >= REMIND.times) return;
-    this.after(REMIND.afterMs, () => {
+    this.after(REMIND.afterMs * 2 ** Math.min(this.reminded, REMIND.doublings), () => {
       this.reminded += 1;
       this.singWord();
     });
@@ -390,9 +398,8 @@ export class LastWordView {
     this.sheet.view.setPlayed(mark, mark ? noteLabel(mark.spelling, this.input.devices.naming ?? 'B') : '');
   }
 
-  /** A wrong key of the word, beside the note it missed; only where the character's line is still read. */
+  /** A wrong key of the word, where the note it missed stands, or stood. */
   private showWrong(before: Find, midi: number): void {
-    if (this.input.step.line !== 'stays') return;
     const line = this.lineChart(this.at - 1);
     this.mark(line, [line.notes.length - WORD + before.played], midi);
   }
@@ -414,16 +421,21 @@ export class LastWordView {
     this.under.fillStyle(LOOK.table, 1).fillRect(table.x, table.y, table.w, table.h);
     // on the sheet stands the character's line until the student's is found
     const shown = this.phase === 'find' ? this.at - 1 : this.at;
-    this.sheet = this.input.staff(this.lineChart(Math.min(shown, this.input.song.lines.length - 1)), staff);
+    this.sheet = this.input.staves([this.lineChart(Math.min(shown, this.input.song.lines.length - 1))], [staff])[0]!;
     this.under.fillStyle(LOOK.edge, 1).fillRect(sheet.x, sheet.y + sheet.h, sheet.w, 3);
-    this.cards = papers.map((chart, i) => this.input.staff(chart, cards[i]!));
+    this.cards = this.input.staves(papers, cards);
+    // the frames on the cards are the word's, in the ink of the line it is from
+    this.cards.forEach((card) => card.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK }));
     const mine = shown % 2 === 1;
     const all = this.lineChart(Math.min(shown, this.input.song.lines.length - 1)).notes.map((_, i) => i);
     this.sheet.view.setInks(new Map(all.map((i) => [i, mine ? STUDENT_INK : VISITOR_INK])));
     if (!mine) this.sheet.view.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
     const { line } = this.input.step;
-    if (this.phase !== 'whole' && this.phase !== 'over' && !mine && (line === 'heard' || (line === 'goes' && this.phase === 'find'))) this.sheet.view.setHidden(all);
+    const unseen = this.phase !== 'whole' && this.phase !== 'over' && !mine && (line === 'heard' || (line === 'goes' && this.phase === 'find'));
+    if (unseen) this.sheet.view.setHidden(all);
     this.drawRings();
+    this.drawEar(unseen);
+    if (this.phase === 'sing') this.drawHum();
     this.showFind();
     this.showPlayed();
     if (this.fact === null) return;
@@ -446,10 +458,48 @@ export class LastWordView {
       const caught = mine && this.finds[(i - 1) / 2] !== undefined && atFirstTry(this.finds[(i - 1) / 2]!);
       if (caught) g.fillStyle(LOOK.coin, 1).fillCircle(x, y, r).lineStyle(2, LOOK.coinEdge, 1).strokeCircle(x, y, r);
       else if (i < sungTo) g.fillStyle(ink, LOOK.sung).fillCircle(x, y, r);
-      else g.lineStyle(2, ink, 1).strokeCircle(x, y, r);
+      else g.fillStyle(LOOK.paper, 1).fillCircle(x, y, r).lineStyle(4, ink, 1).strokeCircle(x, y, r - 2);
       // the line now
-      if (i === this.at && this.phase !== 'over') g.lineStyle(3, ink, 1).strokeCircle(x, y, r + 5);
+      if (i === this.at && this.phase !== 'over') g.lineStyle(4, LOOK.paper, 1).strokeCircle(x, y, r + 5);
     });
+  }
+
+  /** A bitmap in the layer's own pixels with its middle at a point of the screen. */
+  private picture(bitmap: Bitmap, x: number, y: number, name: string): PixelImage {
+    const scale = this.layer.scaleX || 1;
+    return this.add(new PixelImage(this.scene, Math.round((x - this.layer.x) / scale - bitmap.width / 2), Math.round((y - this.layer.y) / scale - bitmap.height / 2), bitmap).setName(name));
+  }
+
+  /** The ear: listen. On the empty staff where the line is not read, else beside the rings while a press sounds the word again. */
+  private drawEar(unseen: boolean): void {
+    if (this.phase !== 'find' && !unseen) return;
+    const { staff, rings, sheet } = this.plan, large = this.phase === 'sing' ? this.plan.alone.staff : staff;
+    if (unseen) this.picture(ICONS.ear, large.x + large.w / 2, large.y + large.h / 2, 'lastWordEar');
+    else this.picture(ICONS.ear, sheet.x + sheet.w - 2 * (rings[1]!.x - rings[0]!.x), rings[0]!.y, 'lastWordEar');
+  }
+
+  /** Notes rise from the character while it sings, so it is seen who does. */
+  private drawHum(): void {
+    const { head } = this.input.place;
+    for (let i = 0; i < HUM.notes; i++) {
+      const note = this.add(new PixelImage(this.scene, head.x + 6 + 5 * (i % 2), head.y, NOTE_ICONS.eighth)).setAlpha(0).setName('lastWordHum');
+      this.scene.tweens.add({ targets: note, y: head.y - HUM.rise, alpha: { from: 1, to: 0 }, duration: HUM.ms, delay: (i * HUM.ms) / HUM.notes, repeat: -1 });
+    }
+  }
+
+  /** The heads of the word leave the character's line for the beginning of every card: play these to find yours. */
+  private flyWord(): void {
+    if (!this.sheet || this.input.step.line === 'heard') return;
+    const from = this.sheet, heads = from.layout.notes.slice(-WORD);
+    this.cards.forEach((card) => heads.forEach((head, i) => {
+      const to = card.layout.notes[i]!, g = this.sharp('lastWordFly').fillStyle(VISITOR_INK, FLY.alpha).fillEllipse(0, 0, 2 * head.headRx, 2 * head.headRy);
+      const scale = this.layer.scaleX || 1, at = (x: number, y: number) => ({ x: (x - this.layer.x) / scale, y: (y - this.layer.y) / scale });
+      const start = at(from.view.origin.x + head.x, from.view.origin.y + head.y);
+      // to the frame, not to a pitch: where each card's own note stands is for the student to read
+      const end = at(card.view.origin.x + to.x, card.area.y + card.area.h * 0.12);
+      g.setPosition(start.x, start.y);
+      this.scene.tweens.add({ targets: g, ...end, duration: FLY.ms, ease: 'Sine.easeInOut', onComplete: () => g.destroy() });
+    }));
   }
 
   /** The cards as the word goes on: its notes played are green on every card that still fits, the others stand back, a crossed one is out. */
@@ -461,6 +511,7 @@ export class LastWordView {
     this.cards.forEach((card, i) => {
       const notes = find.deal.cards[i]!.length;
       card.view.applyProgress(Array.from({ length: notes }, (_, k) => (open.includes(i) && k < find.played ? 'correct' : 'pending')), null);
+      card.view.setCursor(open.includes(i) ? Array.from({ length: WORD - find.played }, (_, k) => find.played + k) : null);
       const { x, y, w, h } = this.plan.cards[i]!;
       if (!open.includes(i)) this.over!.fillStyle(LOOK.back, LOOK.backAlpha).fillRect(x, y, w, h);
       if (find.out.includes(i)) this.over!.lineStyle(8, LOOK.cross, 1).lineBetween(x + w * 0.42, y + h * 0.35, x + w * 0.58, y + h * 0.65).lineBetween(x + w * 0.58, y + h * 0.35, x + w * 0.42, y + h * 0.65);
