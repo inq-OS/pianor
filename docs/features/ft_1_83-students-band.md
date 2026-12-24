@@ -3,8 +3,8 @@ id: "ft_1_83"
 title: "The student's band: musicians won one by one, conducted by the student"
 scope: "The student gathers a band from the characters of the island over the whole game: a musician joins once the student can play that musician's part on the piano, the student decides who and which job each has, so every game ends with another band (a guitar trio, a whole village band); step by step the student leads it, from choosing who plays to setting the beat and the chords"
 effort: "large"
-status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2), with three musicians to win so far: the fisherman, after his evening the accordionist, for the chords kept going under their dance, and the Tartu student, for new pages read at sight (slice 4 begun)"
-completeness: 35
+status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2) and in the rounds the student sets (slice 3), with three musicians to win so far: the fisherman, after his evening the accordionist, for the chords kept going under their dance, and the Tartu student, for new pages read at sight (slice 4 begun)"
+completeness: 39
 depends_on: ["ft_1_22", "ft_1_41", "ft_1_81", "ft_1_82"]
 ---
 # ft_1_83: The student's band
@@ -119,6 +119,15 @@ A page of the application's own look, `AX-3 provisional:` in its layout, opened 
 6. **A musician plays the plain part,** and the fuller one of its job once the student has learned that (rule 6).
 7. The musicians are named and heard, never seen (d354).
 
+### Who plays when, as built
+
+Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. The rules are `src/core/band/rounds.ts`.
+
+1. **A tune has three rounds:** a beginning, a middle and an end. At the end of each musician's line stand three cells, ↻1 to ↻3, filled where the musician plays; a press sends it to rest or calls it back. So the student decides who begins, who joins and who ends. The rests belong to the job, whoever does it, and stay for every tune.
+2. **The student plays in every round** (AX-0: more notes read), so theirs are only shown, pale and without a frame. A round nobody else plays in is the student's own: no click steps in for the band, so the beat is theirs to keep, and the click's button is there for who wants it.
+3. **Heard:** the rounds follow one another without a gap, the one sounding framed, the notes of who rests in it faint. Where nobody rests the tune is heard once, for the others would be the same.
+4. **Played:** on the practice screen each pass of the whole tune is the next round, ↻2/3 over its first bar, and it begins anew after the last. Between two passes stands the pass's score as always. Where only some bars are practiced everybody plays.
+
 ## Slices
 
 | Slice | What | Effort |
@@ -126,11 +135,12 @@ A page of the application's own look, `AX-3 provisional:` in its layout, opened 
 | 1 | One tune written in four parts, a part for each job at two levels; a musician of today (fisherman, oak spirit, traveler) joins by its part being learned; the band kept in the save | large |
 | 1b | Built but for its keepsake. The first event: the fisherman asks for an evening at the knoll's fire in three days, with his harmonica and a sea song; one seat beside the student | medium |
 | 2 | Built. The band plays: the tune with a beat, each musician on the job the student gave, the student on one part (step 1) | large |
-| 3 | Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
+| 3 | Built. Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
 | 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist and the Tartu student can be won, three more stand and play in the scenes and cannot yet | large |
 | 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts, the fair on the plaza as the day the whole band plays | large |
 
+- TODO(R4): show on the practice screen who of the band plays in this round, by the musicians' small signs beside ↻2/3.
 - TODO(R4): have the tunes heard by a person, so far only their notes were read.
 - TODO(R4): the tune over the beat of his rounds sounds on the piano; let it be his harmonica (`audio.musicians`).
 - TODO(painter, R2): a keepsake of the evening by the fire for the room (point 6 of the events).
@@ -148,3 +158,4 @@ A page of the application's own look, `AX-3 provisional:` in its layout, opened 
 - **ft_1_83.AC3** Two games in which other musicians were won, or got other jobs, play the same tune differently.
 - **ft_1_83.AC4** An event asks for something the student can do and at most one thing within reach; played, it leaves its host among those who would ask again; not played by its day, it moves to a later one and takes nothing. Built for the fisherman's evening.
 - **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded. Built for the room.
+- **ft_1_83.AC6** The student sets in which rounds of a tune each musician plays; the band is heard and played with in just those rounds, one leading into the next, and begins anew after the last. Built for the room.

@@ -32,6 +32,7 @@ import { takesInHand } from '../core/learn/pieceMap';
 import { onlySuggested } from '../core/suggest';
 import { baselinePercent } from '../core/learn/tempo';
 import type { BandPlayer } from './band/BandPlayer';
+import { roundsOf, seatsInRound } from '../core/band/rounds';
 import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
 import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_INK } from './adventure/exchangeView';
@@ -751,6 +752,13 @@ export class PracticeScene extends PixelScene {
   /** The pass left for the settings, to be picked up in `create` (`PracticeData.resume`); null on any other start. */
   private resume: PracticeData['resume'] | null = null;
 
+  /** The whole piece this start is about: the chart it brings, or the piece it names. */
+  private chartToPlay({ chart, chartId = '' }: PracticeData): Chart {
+    const found = chart ?? this.pieceToPlay(chartId)?.chart;
+    if (!found) throw new Error(`Unknown piece: ${chartId}`);
+    return found;
+  }
+
   init(start: PracticeData): void {
     let data = start;
     this.startData = data;
@@ -765,13 +773,7 @@ export class PracticeScene extends PixelScene {
     this.preview = data.preview === true;
     this.returnTo = data.returnTo ?? 'preview';
     this.readLesson(data);
-    if (data.chart) {
-      this.fullChart = data.chart;
-    } else {
-      const piece = this.pieceToPlay(data.chartId ?? '');
-      if (!piece) throw new Error(`Unknown piece: ${data.chartId}`);
-      this.fullChart = piece.chart;
-    }
+    this.fullChart = this.chartToPlay(data);
     this.takeLearning(data);
     data = this.takeTurns(data);
     // a snippet mission plays its bars, with only the teacher's hand when one was picked (ft_Y_21 rule 1)
@@ -818,7 +820,6 @@ export class PracticeScene extends PixelScene {
     const looping = !data.section && (data.lap ?? 0) > 0;
     // after a pass Kiur says its numbers (the stats the old score screen showed per play)
     this.readStartMarks(data, looping);
-    this.resetStart = data.reset === true && !data.wrap;
     this.waitForStart = data.waitForStart === true;
     this.initialMissedBars = data.missedBars ?? 0;
     // while it plays the piece Kiur says nothing: the staff and the sound are the message (the clean-screen rule); a lap
@@ -853,8 +854,9 @@ export class PracticeScene extends PixelScene {
     delete this.startData.listen;
   }
 
-  private takeWrap({ wrap, bandPlaying = null }: PracticeData): void {
+  private takeWrap({ wrap, reset, bandPlaying = null }: PracticeData): void {
     this.wrap = wrap ?? null;
+    this.resetStart = reset === true && !wrap;
     this.wrapKeys = [];
     // the band goes on, and gets this lap's notes once the clock runs
     this.band = bandPlaying;
@@ -2106,6 +2108,19 @@ export class PracticeScene extends PixelScene {
     return parts.length > 0 ? parts : null;
   }
 
+  /** Those of them who play in this round of the tune (ft_1_83 rule 7, step 2); all of them where only some bars are practiced. */
+  private get musiciansNow(): readonly PartTaken[] {
+    const band = bandOf(this.startData.fromSong);
+    if (!band?.rests || this.startData.section) return this.musicians ?? [];
+    return partsTaken(this, band.bandTune, seatsInRound(band.seats, band.rests, this.startData.lap ?? 0));
+  }
+
+  /** The round played, of how many ("↻2/3"), while the student's band plays the whole tune and somebody rests in a round; null else. */
+  private get roundMark(): string | null {
+    const band = this.bandOn && !this.startData.section ? bandOf(this.startData.fromSong) : null, rounds = band ? roundsOf(band.seats, band.rests ?? {}) : 1;
+    return rounds > 1 ? `${MARK.lap}${countMark((this.startData.lap ?? 0) % rounds + 1, rounds)}` : null;
+  }
+
   private get keptBacking(): BackingTrack | null {
     return trackAt(contextOf(this).profiles.backings, { song: this.fullChart.id });
   }
@@ -2119,7 +2134,7 @@ export class PracticeScene extends PixelScene {
 
   private bandUnder(transport: Transport): void {
     const { musicians, percent } = this, { audio } = contextOf(this), { section } = this.startData, loops = section !== undefined || this.handNow !== undefined;
-    this.band = musicians ? playTogether({ parts: musicians, section, percent, loops }, transport, audio, this.band) : playUnder({
+    this.band = musicians ? playTogether({ parts: this.musiciansNow, section, percent, loops }, transport, audio, this.band) : playUnder({
       piece: this.song, kept: this.keptBacking, swaps: this.swapsParts, play: this.playSession.play, firstBar: section?.first ?? 0,
       hand: this.playsPartner ? 'LH' : this.handNow, percent, loops,
     }, transport, audio, this.band);
@@ -4127,8 +4142,8 @@ export class PracticeScene extends PixelScene {
     this.stopMetronome();
     this.loopTimer?.remove();
     // Back opens the piece again as it was being practised: its section, hand and tempo (core_10.AC8)
-    const { section, hand, ramp, fromSong } = withoutTurns(this.startData);
-    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}) } });
+    const { section, hand, ramp, fromSong, lap } = withoutTurns(this.startData);
+    startScene(this, 'analyze', { chartId: this.fullChart.id, from: { percent: this.percent, ...(section ? { section } : {}), ...(hand ? { hand } : {}), ...(ramp ? { ramp } : {}), ...(fromSong ? { fromSong } : {}), ...(bandOf(fromSong) && lap !== undefined ? { lap } : {}) } });
   }
 
   /** The piece's chords and backing track (ft_1_81 rule 10); Back opens the piece again as it was being practised. */
@@ -4328,6 +4343,8 @@ export class PracticeScene extends PixelScene {
       const gold = mission !== undefined ? goalReached(mission.snippet, mission.progress) : laps?.reached === true;
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
       return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };
+    } else if (this.roundMark !== null) {
+      return { tint: [], letters: [{ bar: 0, text: this.roundMark }] };
     } else if (this.startedOver) {
       // the play starts again from bar 1: ↻ over it a while (d312)
       return { tint: [], letters: [{ bar: 0, text: MARK.lap }] };

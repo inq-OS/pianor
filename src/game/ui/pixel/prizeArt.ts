@@ -107,7 +107,7 @@ function leaf(ink: LeafInk): Bitmap {
 }
 
 /** Paints an ellipse-like blob: `fill(u, v)` picks the ink at a point inside (u, v from -1 to 1), its edge in `line`. */
-function blob(out: Bitmap, centre: { x: number; y: number }, r: { x: number; y: number }, line: number, fill: (u: number, v: number) => number, keep = false): void {
+export function blob(out: Bitmap, centre: { x: number; y: number }, r: { x: number; y: number }, line: number, fill: (u: number, v: number) => number, keep = false): void {
   const inside = (x: number, y: number) => ((x + 0.5 - centre.x) / r.x) ** 2 + ((y + 0.5 - centre.y) / r.y) ** 2 <= 1;
   for (let y = Math.floor(centre.y - r.y); y <= Math.ceil(centre.y + r.y); y++) {
     for (let x = Math.floor(centre.x - r.x); x <= Math.ceil(centre.x + r.x); x++) {
@@ -201,7 +201,7 @@ export function seedOfLife(): Bitmap {
  * at `u` (0 at the base, 1 at the tip; `side` -1 toward the upper left, 1 toward the lower right), in fine pixels; `fill`
  * picks the ink inside, or 0 to leave a hole. Its edge, and the rim of a hole, are drawn in `line`.
  */
-function aslant(
+export function aslant(
   out: Bitmap, base: { x: number; y: number }, tip: { x: number; y: number }, line: number,
   reach: (u: number, side: -1 | 1) => number, fill: (u: number, v: number, out01: number) => number,
 ): void {

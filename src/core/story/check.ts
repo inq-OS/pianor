@@ -2,7 +2,7 @@
  * Whether the story can be played to its end (ft_1_84 rule 6): a student may only ever stand still at a bottleneck. Checked for
  * what students meet and for all that is written, since a closed part may hold what an open one needs. Pure.
  */
-import type { Rect } from '../contracts';
+import { overlap } from '../layout/rect';
 import type { Story, Thing } from './model.ts';
 import type { StoryIssue } from './parse.ts';
 import { partsFor, standings, thingsOf } from './progress.ts';
@@ -92,7 +92,6 @@ function crowded(things: readonly Thing[]): StoryIssue[] {
     .filter((a) => a.scene === b.scene && overlap(a.area, b.area) && !needs(a.id).has(b.id) && !needs(b.id).has(a.id))
     .map((a) => ({ at: b.from, message: `"${b.id}" lies over "${a.id}" in ${b.scene}, and both can be open at once; move one, or name one in the other's "after"` })));
 }
-const overlap = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 const byName = (things: readonly Thing[]): ReadonlyMap<string, Thing> => new Map(things.map((thing) => [thing.id, thing]));
 
