@@ -67,6 +67,8 @@ export class RhythmRun {
   private readonly missed = new Set<number>();
   /** Sounds met by a wrong key: they say nothing of the rhythm. */
   private readonly mistaken = new Set<number>();
+  /** Those met by a key that was neither theirs nor another sound's out of its time: their note was misread. */
+  private readonly misread = new Set<number>();
   private readonly twice = new SentTwice();
   private nowMs = -Infinity;
   private ended = false;
@@ -168,9 +170,23 @@ export class RhythmRun {
       if (judged.verdict === 'correct') {
         press.sound = this.soundOf.get(judged.noteIndex)!;
         press.side = judged.timing!.verdict === 'on-time' ? 'right' : judged.timing!.verdict;
-      } else if (awaited !== undefined) this.mistaken.add(this.soundOf.get(awaited)!);
+      } else if (awaited !== undefined) {
+        const sound = this.soundOf.get(awaited)!;
+        this.mistaken.add(sound);
+        if (!this.outOfTime(sound, event)) this.misread.add(sound);
+      }
     }
     this.presses.push(press);
+  }
+
+  /** Whether a wrong key in the place of `sound` is the right one of a sound before it not struck in time, come late, or of the next, come early: the rhythm went wrong and not the reading. */
+  private outOfTime(sound: number, { midi, timeMs }: NoteEvent): boolean {
+    const is = (i: number) => this.sounds[i] !== undefined && this.midiOf(i) === midi, off = (i: number) => Math.abs(this.msAt(this.sounds[i]!.from) - timeMs);
+    return this.sounds.slice(0, sound).some((_, i) => is(i) && !this.presses.some((p) => p.sound === i)) || (is(sound + 1) && off(sound + 1) < off(sound));
+  }
+
+  private midiOf(sound: number): number {
+    return this.question.chart.notes[this.sounds[sound]!.notes[0]!]!.midi;
   }
 
   /** Let time pass, every key before `nowMs` having come (`SongClock.keysUntilMs`). */
@@ -284,14 +300,14 @@ export class RhythmRun {
 
   /**
    * What `play` tells of reading its notes, each once a bar: missed where a wrong key was struck for it; one struck early or late was
-   * read, and one not struck at all may have been lost to the rhythm, so it tells nothing.
+   * read, even in a neighbour's place, and one not struck at all may have been lost to the rhythm, so it tells nothing.
    */
   notesRead(): NoteAnswer[] {
     if (this.question.step !== 'play') return [];
     const read = new Map<number, boolean>();
-    this.sounds.forEach((sound, i) => {
-      const { midi } = this.question.chart.notes[sound.notes[0]!]!;
-      if (this.mistaken.has(i)) read.set(midi, false);
+    this.sounds.forEach((_, i) => {
+      const midi = this.midiOf(i);
+      if (this.misread.has(i)) read.set(midi, false);
       else if (this.presses.some((p) => p.sound === i)) read.set(midi, read.get(midi) ?? true);
     });
     return [...read].map(([midi, firstTry]) => ({ midi, firstTry }));
