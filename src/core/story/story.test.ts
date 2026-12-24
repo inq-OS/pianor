@@ -165,6 +165,19 @@ clue.en = Fog`, 'one.story');
     expect(checkStory(half, scenes)).toEqual({ errors: [], alone: ['one', 'two'] });
   });
 
+  it('ft_1_84.AC14 the mallet helps with a rhythm and the shell with notes: the other way round is told', () => {
+    const told = (tool: string, play: string) => parseStory([['a.story', `[part a]
+[puzzle door]
+at = plaza 0 0 40 40
+play = ${play}
+tool = ${tool}
+clue.et = V
+clue.en = C`]]).issues.map(({ at, message }) => [at, message]);
+    expect(told('mallet 1', 'notes C4 D4 E4:2')).toEqual([['a.story:5', 'the mallet helps with a rhythm, not with notes']]);
+    expect(told('shell 1', 'rhythm 1 1 2')).toEqual([['a.story:5', 'the shell helps with notes, not with a rhythm']]);
+    expect([told('mallet 1', 'rhythm 1 1 2'), told('shell 1', 'notes C4 D4 E4:2'), told('lamp 1', 'notes C4 D4 E4:2')]).toEqual([[], [], []]);
+  });
+
   it('ft_1_84.AC6 a tool grows a step at skill levels 2, 4 and 7', () => {
     expect([1, 2, 3, 4, 6, 7, 30].map(toolStep)).toEqual([0, 1, 1, 2, 2, 3, 3]);
   });
