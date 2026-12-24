@@ -4,7 +4,7 @@
  */
 import type { Nature } from '../character/nature.ts';
 import { Random } from '../random.ts';
-import { VOICE_SAMPLES, type Hum, type SceneVoice } from '../sound/sceneVoices.ts';
+import { ringsOn, VOICE_SAMPLES, type Hum, type SceneVoice } from '../sound/sceneVoices.ts';
 import { makeFigure, type FigureRequest } from './figure.ts';
 import { mannerNow } from './manner.ts';
 import { movesIn, type Line } from './sayings.ts';
@@ -19,7 +19,7 @@ const STRETCH = 3;
 /** The notes a voice's instrument can play, and whether they ring on. */
 function playing({ instrument }: SceneVoice): Pick<FigureRequest, 'range' | 'rings'> {
   const recorded = VOICE_SAMPLES[instrument];
-  return { range: { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH }, rings: instrument !== 'harmonica' };
+  return { range: { low: Math.min(...recorded) - STRETCH, high: Math.max(...recorded) + STRETCH }, rings: ringsOn(instrument) };
 }
 
 /**

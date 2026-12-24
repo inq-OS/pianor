@@ -34,19 +34,20 @@ async function setup(store: KeyValueStore = new MemoryStore(), today = () => new
 }
 
 describe('ProfileService', () => {
-  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages and the ear trainer\'s sessions, for the player in play and any other', async () => {
+  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages, the ear trainer\'s sessions and the rhythm trainer\'s whole rounds, for the player in play and any other', async () => {
     const { service } = await setup();
     const id = service.profile.id;
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0, rhythm: 0 });
     const passage = { at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', seed: 's', frame: { level: 1, bars: 2, bpm: 60, climb: 0 as const }, focus: 'plain', level: 1, cover: 'none' as const, notes: 4, rightOnTime: 4, beats: 8, beatsKept: 8, slips: 0, recovered: 0, xp: 1 };
     await service.saveSight({ ...service.sightLog, passages: [passage, passage] });
     const session = { at: '1998-10-05T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 };
     await service.addTrainerSession({ trainer: 'ear', ...session });
     await service.addTrainerSession({ trainer: 'note', ...session });
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    await service.saveRhythm({ rounds: 2, clean: {} });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
     expect(await service.createPlayer('ANNA')).toBe('ok');
     expect(service.profile.id).not.toBe(id);
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
   });
 
   it('ft_1_49.AC10 a piece\'s first sight is kept once with its evidence for sight-reading, pays nothing and is no passage', async () => {
@@ -1356,6 +1357,14 @@ describe('the reading level and the gap rule in the service (core_22.AC14, ft_0_
     await keepOnTwoDays(service, [...kept('value:quarter', 20), ...kept('step:0', 20)]);
     expect(service.ladderLevel('values')).toBe(1);
     expect(service.ladderLevel('intervals')).toBe(1);
+  });
+
+  it('core_22.AC25 what the hands did in played pieces raises the hands level, a row of its own on the card', async () => {
+    const { service } = await setup();
+    await service.createPlayer();
+    expect(service.conceptRows.find((row) => row.id === 'hands')).toMatchObject({ reached: 0, top: 11 });
+    await keepOnTwoDays(service, ['right-hand', 'left-hand', 'by-turns', 'parallel'].flatMap((thing) => Array.from({ length: 20 }, () => ({ item: `hands:${thing}`, firstTry: true }))));
+    expect(service.conceptRows.find((row) => row.id === 'hands')).toMatchObject({ reached: 4, earned: 4 });
   });
 
   it('ft_0_10.AC12 a practice pass above the student\'s note values level pays the bonus, but only once the student has a level there', async () => {

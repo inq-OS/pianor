@@ -12,6 +12,7 @@ import {
   keyLightsSymbol, learnHandsSymbol, learnStepSymbol, linesSymbol, liveTempoSymbol, markersFromSymbol, markersSymbol, musicSymbol, namingSymbol, paceClickSymbol,
   resumeSymbol, scoreSymbol, staffGapSymbol,
 } from '../pixel/settingArt';
+import { RHYTHM_ICONS } from '../pixel/rhythmArt';
 import { SIGHT_ICONS } from '../pixel/sightArt';
 import { TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixel/toolArt';
 import { STAFF_FONT } from '../staff/staffFont';
@@ -33,7 +34,7 @@ const PRACTICE_TOOLS: readonly ToolIconId[] = [
   'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'handsPair', 'triad', 'scale', 'play', 'stop', 'staff',
   'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'keyLightOn', 'analyse', 'speed', 'wobble', 'spread', 'trash',
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph', 'drill',
-  'guitar', 'band', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk', 'trade', 'halves',
+  'guitar', 'band', 'pianoKeys', 'swing', 'feelHeld', 'feelTurns', 'feelBroken', 'feelPompe', 'feelWalk', 'trade', 'halves', 'chordLine',
 ];
 /** The practice bubble's settings that show their value under their picture (`valueIcon`). */
 const VALUED: readonly ToolIconId[] = ['handsPair', 'staff', 'barNumbers', 'scoreNumber', 'follow', 'steps', 'markers', 'speed', 'click'];
@@ -70,7 +71,7 @@ const SWITCHED: readonly Bitmap[] = [
   ...VOLUMES.flatMap((v) => [effectsSymbol(v), musicSymbol(v), ambienceSymbol(v)]),
   ...PRACTICE_TOOLS.map((id) => TOOL_ICONS[id]),
   ...VALUED.flatMap((id) => VALUE_GLYPH_IDS.map((value) => valueIcon(TOOL_ICONS[id], value))),
-  ...Object.values(SIGHT_ICONS), ...Object.values(LANE_ICONS), ...Object.values(NOTE_ICONS), ...Object.values(REST_ICONS),
+  ...Object.values(SIGHT_ICONS), ...Object.values(RHYTHM_ICONS), ...Object.values(LANE_ICONS), ...Object.values(NOTE_ICONS), ...Object.values(REST_ICONS),
   resumeSymbol('continue'), resumeSymbol('over'),
 ];
 
