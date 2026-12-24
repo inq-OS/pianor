@@ -1673,6 +1673,8 @@ export const strings = {
   'band.itemsDown': 'More items',
   'ui.hint.names': 'Note names',
   'ui.hint.fingers': 'Fingers',
+  'ui.hint.chords': 'Chords',
+  'ui.hint.chordsTip': 'The song\'s chords over the staff; ? = a guess',
   'staff.dyn.pp': 'very soft',
   'staff.dyn.p': 'soft',
   'staff.dyn.mp': 'a bit soft',

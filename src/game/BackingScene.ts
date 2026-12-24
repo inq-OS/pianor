@@ -1,6 +1,7 @@
 import progressionsJson from '../../content/backing/progressions.json';
 import { trackAt, withTrack, OWN_TRACKS, type BackingBook, type BackingPlace } from '../core/backing/book';
-import { chordChoices, chordInKey, numeralOf, type DegreeChord } from '../core/backing/degree';
+import { chordText } from '../core/backing/chordNames';
+import { chordChoices, numeralOf, type DegreeChord } from '../core/backing/degree';
 import { addBar, addTurn, barsOf, beatsOf, fillSection, removeChord, removeTurn, setChord, setFeel, setTempo, splitChord, toKey, trackFrom } from '../core/backing/edit';
 import { canSwing } from '../core/backing/feel';
 import { fittingNotes } from '../core/backing/fittingNotes';
@@ -19,7 +20,6 @@ import { CIRCLE_SCALE_BARS } from '../core/layout/circleOfFifths';
 import { rectCentre, type Rect } from '../core/layout/rect';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { tempoNote } from '../core/text/marks';
-import { noteLabel } from '../core/text/noteName';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { answerLineLayout, chordStaffLayout } from '../core/trainer/staffFrame';
@@ -712,10 +712,8 @@ export class BackingScene extends PixelScene {
     this.root.add(this.chordName);
   }
 
-  /** The chord as a song book writes it; a diminished one with its ring, as in its degree, for `C♯dim7` is too long for a cell. */
   private chordLabel(chord: DegreeChord): string {
-    const { root, suffix } = chordInKey(this.track, chord);
-    return noteLabel({ ...root, octave: 4 }, contextOf(this).profiles.noteNaming).replace('b', '♭') + suffix.replace('b', '♭').replace('dim', '°');
+    return chordText(this.track, chord, contextOf(this).profiles.noteNaming);
   }
 
   /** A ring on the note of every key held, whatever its octave: what is played, not whether it is right. */

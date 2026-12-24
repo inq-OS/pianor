@@ -408,6 +408,13 @@ interface Rooms {
 /** A chord (or reserved note) the rooms must hold: its lowest and highest positions, its size, and its stem direction when known. */
 /** Staff spaces an ending's bracket and its number take above the staff (core_09.AC47). */
 const ENDING_ROOM = 1.6;
+/**
+ * Staff spaces the row of the song's chord names takes at the top of a line, the names' middle over its foot (the rest keeps
+ * them off the line before, whose names they are not), and the least there is between the row and the staff.
+ */
+const CHORD_ROOM = 2.3;
+const CHORD_MIDDLE = 0.8;
+const CHORD_CLEAR = 2.6;
 
 type RoomGroup = { low: number; high: number; size: number; up?: boolean; beamed?: true; tuplet?: TupletSide; lines?: number; sign?: true };
 
@@ -606,6 +613,8 @@ interface Frame {
   plan: Plan;
   request: Request;
   above: number[];
+  /** How much of the room above the top staff is the row of chord names; 0 without one. */
+  chordRoom: number;
   below: number[];
   systemUnits: number;
   /** The widest whole bar of the piece (core_09.AC78): every bar's share of a line is its length over this. */
@@ -827,6 +836,9 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
   // the bracket and the 1. of an ending stand over the top staff (core_09.AC47): room for both over what it already keeps
   if (chart.repeats?.some((r) => r.endings)) above[0] = Math.max(above[0]! + ENDING_ROOM, 2 + ENDING_ROOM);
+  // the names of the chords stand over all of that, for they are read along the whole line
+  const chordRoom = options.chordRoom === true ? CHORD_ROOM : 0;
+  if (chordRoom > 0) above[0] = Math.max(above[0]!, CHORD_CLEAR) + chordRoom;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
@@ -868,7 +880,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       }
     }
   }
-  return { plan, request, above, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
+  return { plan, request, above, chordRoom, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
@@ -883,7 +895,7 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
     const topLineY = cursorY + above[i]! * S;
     const bottomLineY = topLineY + 4 * S;
     const arrow: StaffInfo['arrow'] = grand && i === 0
-      ? { tipY: topLineY - (above[i]! - GLYPH.arrowInset) * S, direction: 'down' }
+      ? { tipY: topLineY - (above[i]! - frame.chordRoom - GLYPH.arrowInset) * S, direction: 'down' }
       : { tipY: bottomLineY + (below[i]! - GLYPH.arrowInset) * S, direction: 'up' };
     infos.push({ index: i, trackId: staff.track.id, clef: staff.track.clef, topLineY, bottomLineY, arrow, ...(staff.track.role === 'play' ? {} : { resting: true }) });
     cursorY = bottomLineY + below[i]! * S;
@@ -940,7 +952,7 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
     const infos = layoutSystemStaves(staves, frame, lineKey, { system: s, top, left: staffLeft, right }, out);
     const topLineY = infos[0]!.topLineY;
     const bottomLineY = infos[last]!.bottomLineY;
-    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
+    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, ...(frame.chordRoom > 0 ? { chordLineY: top + (frame.chordRoom - CHORD_MIDDLE) * S } : {}), cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
 
     out.barlines.push({ system: s, x: staffLeft, y1: topLineY, y2: bottomLineY, kind: 'start' });
     if (staves.length > 1) out.braces.push({ system: s, x: staffLeft - GLYPH.braceX * S, y1: topLineY, y2: bottomLineY });
@@ -1765,7 +1777,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(endings.length > 0 ? { endings } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
-    ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: bars[0].x, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
+    ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
@@ -1792,10 +1804,12 @@ function ornamentsOf(chart: Chart, notes: readonly NoteGlyph[], beams: readonly 
 }
 
 /**
- * A swing piece's mark (core_09.AC80): two eighths = a triplet quarter and eighth, over the first bar's start, its notes'
- * heads this far (staff spaces) above the top line. AX-3 provisional: TODO(R2) in ft_1_58: kept clear of high notes there.
+ * A swing piece's mark (core_09.AC80): two eighths = a triplet quarter and eighth, over the clef and the time signature, where
+ * no note, chord name or cursor arrow can meet it: its notes' heads this far (staff spaces) above the top line, and it begins
+ * this far in from the staff's left end.
  */
 const SWING_MARK_RISE = 3;
+const SWING_MARK_IN = 0.5;
 
 /** A staccato dot or an accent stands this far (staff spaces) from its head, and a fermata this far above the staff or the note. */
 const ARTICULATION_GAP = 0.4;

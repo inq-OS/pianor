@@ -1650,6 +1650,8 @@ export const stringsEt: Record<StringKey, string> = {
   'band.itemsDown': 'Järgmised asjad',
   'ui.hint.names': 'Noodinimed',
   'ui.hint.fingers': 'Sõrmed',
+  'ui.hint.chords': 'Akordid',
+  'ui.hint.chordsTip': 'Loo akordid noodirea kohal; ? = oletus',
   'staff.dyn.pp': 'VÄGA VAIKSELT',
   'staff.dyn.p': 'VAIKSELT',
   'staff.dyn.mp': 'VEIDI VAIKSELT',

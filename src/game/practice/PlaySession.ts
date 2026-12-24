@@ -21,6 +21,7 @@ import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, keyLightAfterEvent, keyLight
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
+import { placeChords, type NamedChord } from '../../core/layout/chordLine';
 import { loopSpans } from '../../core/layout/loopSpan';
 import { PRIZE, prizeColumn, type PrizeColumn, type PrizeGlyph } from '../../core/layout/learnPrizes';
 import { CLEF_FLIGHT, grownBox, growWithin, SIGN_ARRIVAL } from '../../core/layout/clefFlight';
@@ -131,6 +132,8 @@ export interface PlaySessionOptions {
   askedTouches?: readonly (Touch | null)[];
   /** A song's part names and folds over the staff (ft_1_36 rule 7), by the bars of `chart`. */
   partMarks?: PartMarks;
+  /** The song's chord names over the staff while the student has them on (ft_1_81 rule 19), by the ticks of `chart`; asked each time the staff is drawn. */
+  chordLine?: () => readonly NamedChord[];
   /** Staff spaces left free right of the staff (the column of the prizes of learning, ft_1_32.AC19). */
   roomRight?: number;
   /** A wrong key on the staff from the start, as the run before ended on it (ft_1_32.AC6); gone at the first right key. */
@@ -660,9 +663,10 @@ export class PlaySession {
    */
   drawStaff(area: { top: number; width: number; height: number }, prefs: StaffPrefs): StaffView {
     const settings = prefs.staffSettings;
+    const chords = this.options.chordLine?.() ?? [];
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    const options = { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom: chords.length > 0, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
     this.naming = prefs.noteNaming;
     const section = this.options.section;
     const drawn = this.drawn;
@@ -690,6 +694,7 @@ export class PlaySession {
     // the sheet drawn again stands where it stood (ft_0_16 rule 10); the play's line then decides from there
     if (this.scrollKept !== null) this.view.scrollTo(this.scrollKept);
     if (this.options.partMarks) this.view.setPartMarks(this.options.partMarks);
+    if (chords.length > 0) this.view.setChordLine(placeChords(layout, drawn, chords));
     if (this.transport) this.view.followPlayhead(true);
     this.applyState(this.controllerNow.getState());
     if (this.lastWrong) this.showWrongKey(this.lastWrong);

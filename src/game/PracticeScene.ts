@@ -4,8 +4,11 @@ import type { Piece } from './pieceList';
 import { SHIMMER, shimmerDue, shinesOnStaff, youngFeedbackOf } from '../core/young/shine';
 import { PARTNER_STEPS, firstPartnerStep, hasPartner, nextPartnerTurn, partnerChart, type PartnerTurn } from '../core/backing/accompany';
 import { trackAt } from '../core/backing/book';
+import { chordText } from '../core/backing/chordNames';
+import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
 import type { BackingTrack } from '../core/backing/track';
+import type { NamedChord } from '../core/layout/chordLine';
 import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
@@ -1183,6 +1186,7 @@ export class PracticeScene extends PixelScene {
       chart: this.chart,
       ...(section ? { section: { whole: this.fullChart, first: section.first } } : {}),
       ...this.songMarks(section),
+      chordLine: () => this.chordLine(section?.first ?? 0),
       keyboard: this.guarded,
       hints: this.hints,
       chordFingers: contextOf(this).profiles.chordFingers,
@@ -1997,6 +2001,24 @@ export class PracticeScene extends PixelScene {
   private get backingOffered(): boolean {
     return hasBacking(this.fullChart) && backingOn(contextOf(this).profiles.learnSettings);
   }
+
+  /** Whether the song's chord names can stand over the staff (rule 19): free practice of a piece with a backing. */
+  private get chordLineOffered(): boolean {
+    return !this.locked && !this.preview && !this.startData.snippet && this.backingOffered;
+  }
+
+  /** The chord names of the song by the ticks of what is on the staff, which begins with bar `first`; a guess with its "?" as on the backing's screen. */
+  private chordLine(first: number): NamedChord[] {
+    const { profiles } = contextOf(this);
+    if (profiles.staffSettings.chords !== true || !this.chordLineOffered) return [];
+    const { song, keptBacking: kept } = this;
+    if (this.songChords?.song !== song || this.songChords.kept !== kept) this.songChords = { song, kept, read: songChords(song, kept) };
+    const { read } = this.songChords;
+    const from = song.bars[first]!.startTick;
+    return read?.chords.map(({ tick, chord, sure }) => ({ tick: tick - from, name: `${chordText(read.key, chord, profiles.noteNaming)}${sure ? '' : '?'}` })) ?? [];
+  }
+  /** The song's chords as last read, for every staff drawn again. */
+  private songChords: { song: Chart; kept: BackingTrack | null; read: ReturnType<typeof songChords> } | null = null;
 
   private get bandOn(): boolean {
     return this.startData.band === true && this.bandOffered;
@@ -3076,13 +3098,16 @@ export class PracticeScene extends PixelScene {
 
   /** The hints on the staff a student switches while playing (ft_1_20.AC31): note names and fingers; the group is lit while one is on. */
   private hintsGroup(): ToolbarItem {
+    const { profiles } = contextOf(this);
+    const chords = profiles.staffSettings.chords === true;
     const fingered = this.fullChart.notes.some((n) => n.finger !== undefined);
     const items: MenuItem[] = [
       { label: t('ui.hint.names'), icon: TOOL_ICONS[this.hints.noteNames ? 'noteNamesOn' : 'noteNames'], active: this.hints.noteNames, stay: true, shortcut: HOTKEYS.noteNames.letter, tooltip: hotkeyLabel(t('ui.hint.names'), 'noteNames'), onPick: () => this.toggle('noteNames') },
       // a piece whose notes carry no finger numbers has nothing to show: dim, never a switch that does nothing
       { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers && fingered, disabled: !fingered, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
+      ...(this.chordLineOffered ? [{ label: t('ui.hint.chords'), icon: TOOL_ICONS.chordLine, active: chords, stay: true, tooltip: t('ui.hint.chordsTip'), onPick: () => { void profiles.updateStaffSettings({ chords: !chords }).then(() => this.redraw()); } }] : []),
     ];
-    const on = this.hints.noteNames || (this.hints.fingers && fingered);
+    const on = this.hints.noteNames || (this.hints.fingers && fingered) || (chords && this.chordLineOffered);
     return { ...this.groupItem(t('practice.hintsGroup'), TOOL_ICONS.noteNames, items), ...(on ? { active: true } : {}) };
   }
 

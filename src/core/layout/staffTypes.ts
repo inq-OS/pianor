@@ -34,6 +34,11 @@ export interface StaffLayoutOptions {
    * one bar per note of its biggest chord. Only while a touch is asked, so other pieces keep their size.
    */
   touchRoom?: boolean;
+  /**
+   * Reserve a row at the top of every line for the names of the song's chords (`layout/chordLine`, ft_1_81 rule 19), over
+   * everything else that stands above the staff. Only while they are shown, so other staves keep their size.
+   */
+  chordRoom?: boolean;
   maxStaffSpace?: number;
   minStaffSpace?: number;
   /** Bars on every line (system); the last line may hold fewer. By default as many as fit, spread evenly over the lines. */
@@ -387,6 +392,8 @@ export interface SystemLayout {
   topLineY: number;
   /** Bottom line of the last staff. */
   bottomLineY: number;
+  /** Middle of the row of chord names, with `StaffLayoutOptions.chordRoom`. */
+  chordLineY?: number;
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;
