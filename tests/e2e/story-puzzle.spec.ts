@@ -11,10 +11,10 @@ const shot = async (page: Page, name: string) => {
   await letGameRun(page, 5, 100);
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
-type View = { phase: string; again: boolean; lit: number[]; chart: { notes: { midi: number; tick: number }[] }; session: { controller: unknown } | null };
+type View = { phase: string; again: boolean; marks: ReadonlyMap<number, unknown>; lit: number[]; chart: { notes: { midi: number; tick: number }[] }; session: { controller: unknown } | null };
 const snap = (page: Page) => page.evaluate(() => {
-  const { phase, again, lit, chart } = window.__game.scene.getScene('storyPuzzle') as unknown as View;
-  return { phase, again, lit, notes: chart.notes.map(({ midi, tick }) => ({ midi, tick })) };
+  const { phase, again, marks, lit, chart } = window.__game.scene.getScene('storyPuzzle') as unknown as View;
+  return { phase, again, met: marks.size, lit, notes: chart.notes.map(({ midi, tick }) => ({ midi, tick })) };
 });
 const plaza = async (page: Page) => {
   await page.evaluate(() => { for (const s of window.__game.scene.getScenes(true)) window.__game.scene.stop(s.scene.key); window.__game.scene.start('plaza'); });
@@ -72,6 +72,12 @@ test.describe('a puzzle of the adventure (ft_1_84)', () => {
     await expect.poll(() => snap(page).then((s) => s.again)).toBe(true);
     expect(await snap(page)).toMatchObject({ phase: 'play', lit: [0] });
     await shot(page, '3-again');
+    // left and opened again, it starts without the marks of the last visit
+    await press(page, 'storyPuzzle', 'Back');
+    await waitForScene(page, 'plaza');
+    await press(page, 'plaza', MARKS);
+    await waitForScene(page, 'storyPuzzle');
+    expect(await snap(page)).toMatchObject({ phase: 'play', again: false, met: 0 });
     await playAtPace(page, taps.slice(0, 2), 400);
     await shot(page, '4-playing');
     await press(page, 'storyPuzzle', 'From the first note again');

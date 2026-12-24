@@ -64,6 +64,7 @@ export class StoryPuzzleScene extends PixelScene {
   private again = false;
   private marks: ReadonlyMap<number, LaneMark> = new Map();
   private quarterMs: number | null = null;
+  private shutEnds: Phaser.Time.TimerEvent | null = null;
   private keeping: Promise<unknown> = Promise.resolve();
 
   constructor() {
@@ -85,6 +86,8 @@ export class StoryPuzzleScene extends PixelScene {
     this.chart = playChart(puzzle.id, puzzle.play);
     this.lampStep = toolStep(profiles.progress.skills.reading.level);
     this.phase = 'play';
+    this.again = false;
+    this.marks = new Map();
     this.keeping = Promise.resolve();
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
     watchKeyBash(this, keyboard, () => this.leave());
@@ -153,11 +156,12 @@ export class StoryPuzzleScene extends PixelScene {
       return;
     }
     this.phase = 'shut';
-    this.time.delayedCall(SHUT_MS, () => { if (this.phase === 'shut') this.startOver(); });
+    this.shutEnds = this.time.delayedCall(SHUT_MS, () => this.startOver());
     this.redraw();
   }
 
   private startOver(): void {
+    this.shutEnds?.remove();
     this.phase = 'play';
     this.again = true;
     this.session?.clearWrongKey();
