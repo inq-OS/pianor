@@ -216,6 +216,11 @@ export class BandView {
     return ['Escape', ' ', 'Enter', 'Tab'].includes(e.key);
   }
 
+  /** The count of notes stands: any key goes on. */
+  get atEnd(): boolean {
+    return this.countSince !== null;
+  }
+
   leave(): void {
     this.finish();
   }
