@@ -8,7 +8,7 @@ import { clipToWidth } from '../core/text/clip';
 import { fitScale, SMALLEST_BUTTON_SCALE, SMALLEST_SCALE } from '../core/text/fitText';
 import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum';
 import { language } from '../core/text/language';
-import { t, type StringKey } from '../core/text/strings';
+import { t } from '../core/text/strings';
 import { markStudioOpen } from '../studio/gate';
 import { formatBarList } from '../core/piece/barList';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
