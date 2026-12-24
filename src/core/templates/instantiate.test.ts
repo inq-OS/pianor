@@ -249,7 +249,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
       return bars.filter((b) => b.cell === quarters!.id).length / bars.length;
     };
     expect(pairs.length).toBe(60);
-    expect(share(false)).toBeGreaterThan(0.68); // by the pieces alone: 0.56
+    expect(share(false)).toBeGreaterThan(0.65); // by the pieces alone: 0.62
     expect(share(true)).toBeLessThan(0.38); // weighed by its notes too: 0.49
   });
 

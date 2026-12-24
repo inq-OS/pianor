@@ -22,6 +22,7 @@ import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
 import { bandFor, type FoundLoads } from './bands.ts';
+import { IdeaComposer, type IdeaNotes, type IdeaRequest } from './ideas.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
 import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
 
@@ -424,7 +425,7 @@ function raiseTo(levels: Record<string, number>, to: Readonly<Record<string, num
   for (const [id, level] of Object.entries(to)) levels[id] = Math.max(levels[id] ?? 0, level);
 }
 
-interface Slot {
+export interface Slot {
   ticks: number;
   rest: boolean;
   tick: number;
@@ -468,7 +469,7 @@ function flowsOn(cell: Cell): boolean {
   return !last.rest && !long;
 }
 
-interface PlacedBar {
+export interface PlacedBar {
   cell: Cell;
   /** Diatonic index per slot; null for a rest. */
   pitches: (number | null)[];
@@ -769,7 +770,7 @@ function chordsUnder(ladders: readonly Ladder[], levels: Readonly<Record<string,
       .filter((d) => [0, 2, 4].includes(from(root, d)))
       .map((d) => [d, up(root, d), up(root, up(root, d))])
       .filter((v) => v.every((d) => readable.has(d)) && v[2]! <= CHORD_TOP);
-  const roots = drawn.bars.map((bar, i) => chordOf(bar, allowed, i === drawn.bars.length - 1 ? 1 : i === drawn.form.bars - 1 ? 5 : null));
+  const roots = drawn.bars.map((bar, i) => chordOf(bar, allowed, i === drawn.bars.length - 1 ? 1 : i === drawn.form.bars - 1 ? 5 : (drawn.chords?.[i] ?? null)));
   // the question ends away from the home chord, the answer comes home on it (board g3)
   if (roots.some((r) => r === null) || roots.at(-1) !== 1 || roots[drawn.form.bars - 1] === 1) return null;
   const chosen: number[][] = [];
@@ -787,14 +788,14 @@ function chordsUnder(ladders: readonly Ladder[], levels: Readonly<Record<string,
 const moved = (a: readonly number[], b: readonly number[]) => a.reduce((sum, d, i) => sum + Math.abs(d - b[i]!), 0);
 
 /** The root degree of the chord that holds most of a bar's tune by length (the home chord first on a tie), or `prefer` where it holds the bar's last note; null where none holds `CHORD_FIT` of it. */
-function chordOf(bar: PlacedBar, allowed: Allowed, prefer: 1 | 5 | null): number | null {
+function chordOf(bar: PlacedBar, allowed: Allowed, prefer: number | null): number | null {
   const slots = placedSlots(bar);
   const sounding = bar.pitches.flatMap((p, i) => (p === null || p === undefined ? [] : [{ degree: allowed.degree(p), ticks: slots[i]!.ticks }]));
   const total = sounding.reduce((sum, n) => sum + n.ticks, 0);
   const holds = (root: number, degree: number) => [0, 2, 4].includes(((degree - root) % 7 + 7) % 7);
   const share = (root: number) => sounding.filter((n) => holds(root, n.degree)).reduce((sum, n) => sum + n.ticks, 0) / Math.max(1, total);
   const last = sounding.at(-1);
-  if (prefer !== null && last && holds(prefer, last.degree) && share(prefer) >= CHORD_FIT) return prefer;
+  if (prefer !== null && (CHORD_ROOTS as readonly number[]).includes(prefer) && last && holds(prefer, last.degree) && share(prefer) >= CHORD_FIT) return prefer;
   const best = [...CHORD_ROOTS].sort((a, b) => share(b) - share(a))[0]!;
   return share(best) >= CHORD_FIT ? best : null;
 }
@@ -903,6 +904,8 @@ interface Draw {
   form: Form;
   meter: { num: number; den: number };
   cadences: [string, string];
+  /** The chord each bar was made over, by the degree of its root (rule 40). */
+  chords?: readonly number[];
 }
 
 /** What the asked level adds, to show it: its note lengths or rests (ticks), its steps, its readable notes. */
@@ -1457,6 +1460,44 @@ function barsOf(choices: readonly TuneChoice[], cells: readonly Cell[]): PlacedB
 interface ChainCache {
   readonly chains: Map<string, { readonly tune: TuneModel; readonly free: ExactChain<TuneChoice> }>;
   readonly layers: Map<string, Map<number, number>>;
+  readonly ideas: Map<string, IdeaStock>;
+}
+
+/** AX-3 provisional: after this many draws refused in a row a level is too narrow for an idea, and the chain alone draws (rule 40). */
+const IDEA_MISSES = 40;
+
+/** What the tunes from ideas (rule 40) are made of in one key, meter and new thing. */
+type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove'>;
+
+function ideaStock({ repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cells: readonly Cell[]): IdeaStock {
+  const { meter } = cells[0]!;
+  const whole = placementsOf(repo.figures, allowed, fresh);
+  const readable = new Set(allowed.notes);
+  const names = new Map(repo.figures.filter((f) => allowed.fits(f)).map((f) => [f.steps.join(), f]));
+  const seen = new Map<string, IdeaNotes | null>();
+  const settled = taste && cells.some(settles);
+  return {
+    beat: pulseOf(meter),
+    bar: (4 * PPQ * meter.num) / meter.den,
+    cells: cells.map((cell) => ({
+      cell, slots: slotsOf(cell), shows: showsLength(cell, fresh), tied: endsTied(cell),
+      inside: cellWeight(cell) * (flowsOn(cell) ? FIT_WEIGHT : 1),
+      closing: settled && !settles(cell) ? 0 : piecesOf(cell) * (endsLong(cell) ? FIT_WEIGHT * (taste?.rest ?? 1) : 1),
+    })),
+    whole,
+    beats: placementsOf(repo.beatFigures, allowed, fresh),
+    placed: (notes) => {
+      const key = notes.join();
+      let found = seen.get(key);
+      if (found === undefined) {
+        const reads = notes.every((n, i) => readable.has(n) && (i === 0 || canMove(allowed, notes[i - 1]!, n)));
+        seen.set(key, (found = reads ? placementOf(notes, names.get(notes.map((n) => n - notes[0]!).join()) ?? null, allowed, fresh) : null));
+      }
+      return found;
+    },
+    degree: allowed.degree,
+    canMove: (from, to) => canMove(allowed, from, to),
+  };
 }
 
 /**
@@ -1476,7 +1517,7 @@ function layerKey(bar: number, left: number, half: number, c: { base: string; qu
  * once from the chain, so the checks it holds never refuse. `random` picks what the chain is made for, `tuneRandom` the tune. A repeated opening draws the question's first
  * bar first, then the rest with that bar fixed in both places.
  */
-function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: string): Draw | string {
+function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: Pick<Focus, 'name' | 'misses'>): Draw | string {
   const meters = [...new Set([...repo.cells, ...(repo.handCells ?? [])].map((c) => `${c.meter.num}-${c.meter.den}`))];
   const readable = meters.map((m) => [m, cellsFor(repo, allowed, m)] as const).filter(([, cs]) => cs.length > 0);
   // 6/8 before its dotted quarter is read has no bar a song can end on
@@ -1493,7 +1534,7 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
   if (typeof chosen === 'string') return chosen;
   const { question, answer, questionId } = chosen;
   const showAt = showing ? random.int(0, form.bars - (fresh.marks.has('tie') ? 2 : 1)) : -1;
-  const base = [allowed.fifths, allowed.minor, allowed.harmonic, meterId, focus].join('/');
+  const base = [allowed.fifths, allowed.minor, allowed.harmonic, meterId, focus.name].join('/');
   const chainOf = (tune: TuneModel, opening: PlacedBar | null) => {
     const model = tune.model(opening);
     return new ExactChain(model, (at) => {
@@ -1503,6 +1544,19 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
       return sums;
     });
   };
+  if (focus.misses <= IDEA_MISSES) {
+    let stock = cache.ideas.get(base);
+    if (!stock) cache.ideas.set(base, (stock = ideaStock({ repo, ...(taste ? { taste } : {}) }, allowed, fresh, cells)));
+    const as = (bars: readonly PlacedBar[]): Draw => ({ bars: [...bars], form, meter: { num, den }, cadences: [questionId, answer.id] });
+    const tune = new IdeaComposer({
+      ...stock, half: form.bars, repeated: form.opening === 'repeated', question: question?.degrees ?? null, answer: answer.degrees,
+      // a phrase closes on a long note: a new value no such bar writes is shown before it
+      showAt: showAt === form.bars - 1 && !cells.some((c) => showsLength(c, fresh) && endsLong(c)) ? tuneRandom.int(0, form.bars - 2) : showAt,
+      problem: (bars) => notesProblem(as(bars), allowed) ?? shownProblem(bars.slice(form.bars), allowed, fresh),
+      dislike: (bars) => (taste ? -Math.log(suits(bars, allowed.degree, taste.moves)) : 0),
+    }, tuneRandom).compose();
+    if (tune) return { ...as(tune.bars), chords: tune.chords };
+  }
   const key = [base, form.id, questionId, answer.id, showAt].join('/');
   let chains = cache.chains.get(key);
   if (!chains) {
@@ -1516,6 +1570,18 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
     if (!choices) return 'the repeated opening cannot follow the question';
   }
   return { bars: barsOf(choices, cells), form, meter: { num, den }, cadences: [questionId, answer.id] };
+}
+
+/** Why an answer does not show the level's new note or step (rule 39), or null. */
+function shownProblem(answer: readonly PlacedBar[], allowed: Allowed, fresh: NewThing): string | null {
+  if (fresh.steps.size === 0 && (fresh.notes.size === 0 || fresh.bothStaves)) return null;
+  return placementOf(answer.flatMap(struckNotes), null, allowed, fresh).shows ? null : 'the answer does not show the new thing';
+}
+
+/** A bar's notes as struck: a tied note is one note to the ear. */
+function struckNotes(bar: PlacedBar): number[] {
+  const slots = placedSlots(bar);
+  return bar.pitches.filter((p, i): p is number => p !== null && !slots[i]!.tiedFrom);
 }
 
 /** Whether the asked thing can show at all with these levels: the thing is in reach of the readable notes. */
@@ -1667,7 +1733,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   const shownBy: string[] = [];
   const { selfBand, wanted } = drawPlan(band, context, request.count);
   const maxAttempts = (context.maxAttempts ?? 400) * wanted;
-  const cache: ChainCache = { chains: new Map(), layers: new Map() };
+  const cache: ChainCache = { chains: new Map(), layers: new Map(), ideas: new Map() };
   for (let attempt = 0; attempt < maxAttempts && pairs.length < wanted; attempt++) {
     const random = Random.derive(request.seed, 'made-pair', request.ladder, request.level, attempt);
     if (focuses.length === 0) {
@@ -1678,7 +1744,7 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
     const frame = focus.wide ? Random.derive(request.seed, 'made-wide', focus.name, focus.made, Math.floor(focus.misses / WIDE_REDRAWS)) : random;
     focus.misses++;
     const allowed = frame.weighted(keyChances(focus.keys, context.taste));
-    const drawn = drawExact(frame, random, context, allowed, focus.fresh, cache, focus.name);
+    const drawn = drawExact(frame, random, context, allowed, focus.fresh, cache, focus);
     if (typeof drawn === 'string') {
       refuse(drawn);
       continue;

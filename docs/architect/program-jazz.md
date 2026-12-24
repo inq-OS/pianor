@@ -76,7 +76,7 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 7. **Segno, coda, D.S. al coda**: refused; a lead sheet's road map. Can be written out in full (AX-3 provisional: written out).
 8. **Slide** (`!slide!`): refused; a guitar and trumpet idiom with no piano key, left out.
 
-**The phrase generator** (core_21) stays with the books' music: its rhythms and moves are met in beginner books, and a style drawn on top of it read as a beginner's tune with one odd figure. A style's tunes have a composer of their own (ft_1_58 rules 1 to 4).
+**The phrase generator** (core_21) stays with the books' music: its rhythms and moves are met in beginner books, and a style drawn on top of it read as a beginner's tune with one odd figure. A style's tunes have a composer of their own (ft_1_58 rules 1 to 4), and the generator now works the same way with the books' patterns (core_21 rule 40).
 
 ## 5. Slices
 

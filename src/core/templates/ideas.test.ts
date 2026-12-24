@@ -1,0 +1,89 @@
+// Covers core_21.AC41: a question and its answer made from an idea (rule 40).
+import { describe, expect, it } from 'vitest';
+import { Random } from '../random.ts';
+import { IdeaComposer, type IdeaCell, type IdeaNotes, type IdeaRequest, type IdeaTune } from './ideas.ts';
+
+const BEAT = 480;
+/** A synthetic level: C4 to E5 read, every step up to a fifth, bars of four quarters. */
+const cell = (id: string, beats: readonly number[], more: Partial<IdeaCell> = {}): IdeaCell => {
+  let tick = 0;
+  const lengths = beats.map((b) => ({ ticks: Math.abs(b) * BEAT, rest: b < 0 }));
+  const slots = lengths.map((l) => ({ ...l, tick: (tick += l.ticks) - l.ticks, tie: false, tiedFrom: false }));
+  const made = { id, meter: { num: 4, den: 4 }, lengths, from: { pieces: 3, examples: [] } } as unknown as IdeaCell['cell'];
+  return { cell: made, slots, inside: 1, closing: 1, shows: false, tied: false, ...more };
+};
+const CELLS = [cell('quarters', [1, 1, 1, 1]), cell('half-first', [2, 1, 1]), cell('half-last', [1, 1, 2]), cell('halves', [2, 2]), cell('whole', [4])];
+const NOTES = Array.from({ length: 10 }, (_, i) => i);
+const placed = (notes: readonly number[]): IdeaNotes | null =>
+  notes.every((n, i) => NOTES.includes(n) && (i === 0 || Math.abs(n - notes[i - 1]!) <= 4)) ? { notes, figure: { id: notes.map((n) => n - notes[0]!).join() }, pieces: 1, ok: true, shows: false } : null;
+const all = (count: number): number[][] => (count === 0 ? [[]] : all(count - 1).flatMap((before) => NOTES.map((n) => [...before, n])));
+const placements = new Map([1, 2, 3, 4].map((count) => [count, all(count).flatMap((notes) => placed(notes) ?? []).filter((o) => count < 4 || new Set(o.notes).size > 2)] as const));
+const degree = (n: number) => (n % 7) + 1;
+const request: IdeaRequest = {
+  half: 4, repeated: false, beat: BEAT, bar: 4 * BEAT, cells: CELLS, whole: placements, beats: placements, placed, degree,
+  canMove: (from, to) => Math.abs(to - from) <= 4, question: [3, 2], answer: [2, 1], showAt: -1, problem: () => null, dislike: () => 0,
+};
+const compose = (seed: string, more: Partial<IdeaRequest> = {}) => new IdeaComposer({ ...request, ...more }, new Random(seed)).compose();
+const SEEDS = Array.from({ length: 100 }, (_, i) => `idea-${i}`);
+const tunes = SEEDS.map((seed) => compose(seed)!);
+const notesOf = (bar: IdeaTune['bars'][number]) => bar.pitches.filter((p): p is number => p !== null);
+const shape = (bar: IdeaTune['bars'][number]) => notesOf(bar).map((n, _, notes) => n - notes[0]!).join();
+
+describe('a question and answer made from an idea (core_21 rule 40)', () => {
+  it('core_21.AC41 the same seed makes the same tune, and the phrases close on their cadences', () => {
+    expect(compose('once')).toEqual(compose('once'));
+    for (const { bars } of tunes) {
+      expect(bars).toHaveLength(8);
+      expect(bars.slice(0, 4).flatMap(notesOf).slice(-2).map(degree)).toEqual([3, 2]);
+      expect(bars.flatMap(notesOf).slice(-2).map(degree)).toEqual([2, 1]);
+    }
+  });
+
+  it('core_21.AC41 the idea comes back: the answer takes up a rhythm or a shape of the question, and a shape is said again higher or lower', () => {
+    const short = SEEDS.map((seed) => compose(seed, { half: 2 })!);
+    const back = short.filter(({ bars: [asked, , answered] }) => asked!.cell.id === answered!.cell.id || shape(asked!) === shape(answered!));
+    expect(back.length).toBe(SEEDS.length);
+    const moved = tunes.filter(({ bars }) => bars.slice(1, 7).some((b, i) => notesOf(b).length > 2 && bars.slice(0, i + 1).some((a) => shape(a) === shape(b))));
+    expect(moved.length).toBeGreaterThan(20); // with new notes in every bar: 7
+  });
+
+  it('core_21.AC41 a bar starts on a note of the chord it is made over, but now and then', () => {
+    const starts = tunes.flatMap(({ bars, chords }) => bars.flatMap((b, i) => (i % 4 === 3 ? [] : [[0, 2, 4].includes((degree(notesOf(b)[0]!) - chords[i]! + 7) % 7)])));
+    expect(starts.filter(Boolean).length / starts.length).toBeGreaterThan(0.75); // by chance 3 in 7
+  });
+
+  it('core_21.AC41 the answer comes to rest: its last note is the longest of its bar and half a bar or more', () => {
+    for (const { bars } of tunes) {
+      const lengths = bars.at(-1)!.cell.lengths.map((l) => l.ticks);
+      expect(lengths.at(-1)).toBe(Math.max(...lengths));
+      expect(lengths.at(-1)).toBeGreaterThanOrEqual(2 * BEAT);
+    }
+  });
+
+  it('core_21.AC41 of the drafts the one that reads best is kept: few sevenths, scale runs or leaps that go on the same way', () => {
+    const faults = tunes.map(({ bars }) => {
+      const notes = bars.flatMap(notesOf);
+      const moves = notes.slice(1).map((n, i) => n - notes[i]!);
+      const on = moves.filter((m, i) => Math.abs(m) >= 3 && i + 1 < moves.length && Math.sign(moves[i + 1]!) !== -Math.sign(m)).length;
+      const runs = moves.filter((m, i) => i >= 6 && Math.abs(m) === 1 && moves.slice(i - 6, i).every((x) => x === m)).length;
+      return on + runs;
+    });
+    expect(faults.reduce((a, b) => a + b, 0) / tunes.length).toBeLessThan(0.5);
+  });
+
+  it('core_21.AC41 a repeated opening, a bar that must show the new length, and a voice\'s dislike are kept', () => {
+    for (const seed of SEEDS.slice(0, 10)) {
+      const again = compose(seed, { repeated: true })!;
+      expect(again.bars[4]!.pitches).toEqual(again.bars[0]!.pitches);
+      const cells = CELLS.map((c) => ({ ...c, shows: c.cell.id === 'half-first' }));
+      const showing = compose(seed, { cells, showAt: 1 })!;
+      expect([showing.bars[1]!.cell.id, showing.bars[5]!.cell.id]).toEqual(['half-first', 'half-first']);
+      const high = compose(seed, { dislike: (bars) => 5 * bars.flatMap((b) => b.pitches).filter((p) => p !== null && p > 7).length })!;
+      expect(Math.max(...high.bars.flatMap(notesOf))).toBeLessThanOrEqual(7);
+    }
+  });
+
+  it('core_21.AC41 no tune comes back where every draft has a problem', () => {
+    expect(compose('none', { problem: () => 'refused' })).toBeNull();
+  });
+});
