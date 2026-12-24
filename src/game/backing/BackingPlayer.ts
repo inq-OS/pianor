@@ -76,7 +76,8 @@ export class BackingPlayer {
     this.coming = null;
     this.last = null;
     this.lead = null;
-    for (const player of [...Object.values(this.players), ...Object.values(this.keys ?? {})]) player.allNotesOff();
+    for (const player of Object.values(this.players)) player.allNotesOff();
+    if (this.keys) for (const player of [this.keys.piano, this.keys.bass, this.keys.lead]) player.allNotesOff();
     this.keys = null;
   }
 
