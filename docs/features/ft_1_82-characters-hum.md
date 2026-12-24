@@ -79,7 +79,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 2 | (built) Heard in the game: the voices of those present (ft_1_41) play these figures, one phrase running into the next | medium |
 | 2b | (built) The traveler's old ballads, so a third character plays on through its own tunes | simple |
 | 3 | (built, but for rain and mood, which wait for ft_Y_14 and ft_1_73 slice 4) The moment: hour and storm turn the dials; a character answers the phrase another has just played | medium |
-| 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos; the notes as tried in [joined-solos.md](../knowledge/joined-solos.md) | large |
+| 4 | The border guard's jazz: his tunes as a voice (ft_1_70 slice 8), swing, notes that slide in from a half step below, the lengths of real solos; the notes as his saxophone already makes them over a backing track (ft_1_81 rule 20, [joined-solos.md](../knowledge/joined-solos.md)) | large |
 | 5 | (built) "What was that?": the character says which tune it hummed | simple |
 | 6 | (built) The dials on the character dashboard, each change heard before it is saved | medium |
 | 7 | (built) The same nature in what a character asks in an exchange, teaches and plays in a tug | simple |

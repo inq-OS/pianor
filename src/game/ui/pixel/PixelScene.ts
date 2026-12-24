@@ -127,9 +127,10 @@ export interface ToolbarItem {
   keepCase?: boolean;
   /**
    * An opening item (ft_1_20 rule 2) that opens a drop-down of choices from its own cell or slot (`openMenu`); its
-   * `onClick` is then not called.
+   * `onClick` is then not called. A `group` holds settings of their own, not the values of one: pressed again on the settings
+   * bar it closes, and never steps one of them (ft_1_20.AC31).
    */
-  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number };
+  menu?: { items: () => readonly (MenuItem | null)[]; cell: { w: number; h: number }; columns: number; group?: boolean };
   /**
    * The wheel over the item in the strip (ft_1_20.AC16): by default an item with choices steps through them; `false` leaves
    * it alone (a choice a stray scroll must not change, practice's way to play); a function is told one notch up (1) or down (-1).
@@ -426,8 +427,8 @@ export abstract class PixelScene extends Phaser.Scene {
   /** Counts the scene's visits: a picture that arrives after the visit it was asked for has ended draws nothing. */
   protected visit = 0;
   /** The open drop-down menu, if any: its container and its choices (which are also in `buttons` while it is open). */
-  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out). */
-  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; slider?: OpenSlider } | null = null;
+  /** The open menu; `ring` and `outer` are the bubble's options and open choices for the arrows, `option` closes the choices back to their option; `previews` are its choices' previews, taken away when it closes (a closing menu sends no pointer-out); `shows` marks what it was opened for, and is told when it closes. */
+  private menu: { container: Phaser.GameObjects.Container; buttons: PixelButton[]; focusBefore: FocusBefore; bubble?: boolean; backpack?: boolean; centre?: { x: number; y: number }; aim?: { x: number; y: number }; reopen?: (focus: string | undefined) => void; ring?: PixelButton[]; outer?: PixelButton[]; option?: () => void; previews?: ((on: boolean) => void)[]; shows?: (open: boolean) => void; slider?: OpenSlider } | null = null;
   /** F1 in the piece maker: every band item with a key shows it in its corner. */
   protected shortcutsShown = false;
   /**
@@ -1190,12 +1191,12 @@ export abstract class PixelScene extends Phaser.Scene {
    * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
    * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
     const a = anchor.rect;
-    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: options.pad ?? MENU_PAD, bounds, ...(options.open ? { open: options.open } : {}) });
+    const layout = dropMenuLayout({ anchor: { x: a.x, y: a.y, w: a.width, h: a.height }, cell: options.cell, count: items.length, columns: options.columns, gap: MENU_GAP, pad: options.pad ?? MENU_PAD, bounds, ...(options.least ? { least: options.least } : {}), ...(options.foot ? { foot: options.foot } : {}), ...(options.groups ? { groups: options.groups } : {}), ...(options.open ? { open: options.open } : {}) });
     const container = this.add.container(this.root.x, this.root.y).setScale(this.px.scale).setDepth(MENU_DEPTH);
     // the catcher under the panel takes every press outside the choices; it closes on release, like a button, so the press
     // that closes a menu never reaches the screen under it (the editor would write a note there)
@@ -1235,11 +1236,12 @@ export abstract class PixelScene extends Phaser.Scene {
       if (item.shortcut) this.keyBadge(container, button, item.shortcut);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}) };
+    options.shows?.(true);
     this.buttons.push(...buttons);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
-      this.focusIndex = Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
+      this.focusIndex = options.focus ?? Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
       this.paintFocus();
     }
   }
@@ -1256,6 +1258,7 @@ export abstract class PixelScene extends Phaser.Scene {
       menu.slider.item.cancel?.();
     }
     for (const preview of menu.previews ?? []) preview(false);
+    menu.shows?.(false);
     this.buttons = this.buttons.filter((b) => !menu.buttons.includes(b));
     menu.buttons.forEach((b) => b.destroy());
     menu.container.destroy(true);
@@ -2546,7 +2549,7 @@ export abstract class PixelScene extends Phaser.Scene {
       // the next of the choices themselves, never of the settings that stand apart from them
       const apart = all.findIndex((c) => c?.apart);
       const choices = apart < 0 ? all : all.slice(0, apart);
-      const next = nextChoice(choices);
+      const next = cell.item.menu.group ? null : nextChoice(choices);
       const choice = next === null ? null : choices[next];
       this.closeMenu();
       if (!choice) return;

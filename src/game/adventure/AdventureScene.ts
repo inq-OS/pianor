@@ -1,3 +1,4 @@
+import { bandGain } from '../../core/backing/book';
 import { ART_DETAIL } from '../../core/layout/frame';
 import { fullAccess, seesAllOfKeri } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
@@ -53,7 +54,7 @@ import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
-import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered } from '../visit/castHere';
+import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
@@ -61,7 +62,7 @@ import { actorFace } from './actorFace';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { EXIT_ARROWS, PLAY_SIGN } from '../ui/pixel/exitArrowArt';
-import { WORDED_GAP, standPanel } from '../../core/layout/standPanel';
+import { clearOfWords, WORDED_GAP, standPanel } from '../../core/layout/standPanel';
 import { panelBitmap } from '../ui/pixel/frames';
 import { learnBook } from '../ui/pixel/standArt';
 import type { ToolbarItem } from '../ui/pixel/PixelScene';
@@ -279,7 +280,7 @@ export class AdventureScene extends PixelScene {
   /** The pieces the student has learned, as the cast was read; null before. */
   private learnedNow: number | null = null;
   /** The character unwell today (ft_1_73), once the world is read, and the one just made well. */
-  private unwell: { readonly id: CharacterId; readonly ailment: Ailment } | null = null;
+  private unwell: Unwell | null = null;
   private helped: CharacterId | null = null;
   /** The puzzle the student comes back from solved (ft_1_84): its line is said once the world is read, also where something new stands on its spot. */
   private solved: string | null = null;
@@ -1493,7 +1494,7 @@ export class AdventureScene extends PixelScene {
    * Who is unwell today on the island (ft_1_73): among everyone who comes to it today, at whatever hours, for a need the
    * student can answer; and what with.
    */
-  private unwellNow(): { readonly id: CharacterId; readonly ailment: Ailment } | null {
+  private unwellNow(): Unwell | null {
     if (!this.world) return null;
     const stands = new Set(Object.keys(this.today?.picked ?? {}));
     const cast = [...CHARACTERS.values()].filter((c) => stands.has(c.id) || (this.everyoneHere && mayStandIn(c, this.castScene)));
@@ -1501,7 +1502,7 @@ export class AdventureScene extends PixelScene {
     const everyone: Ailing[] = [...cast, ...guests], can = needsAnswered(this), day = this.todayString(), player = contextOf(this).profiles.profile.id;
     const who = everyone.find((c) => c.id === unwellToday(everyone, this.world!, day, can, player));
     const ailment = who ? ailmentToday(who, this.world, day, can, player) : null;
-    return who && ailment ? { id: who.id, ailment } : null;
+    return who && ailment ? { id: who.id, ailment, pleasure: needsMastered(this).has(ailment.need) } : null;
   }
 
   /** What `who` is unwell with today, or was made well of in this visit; null for neither. */
@@ -1511,9 +1512,10 @@ export class AdventureScene extends PixelScene {
   }
 
   /** What a talk knows of it. */
-  private healthFacts(id: CharacterId): { unwell: boolean; helped: boolean; ails?: Ailment['picture'] } {
+  private healthFacts(id: CharacterId): { unwell: boolean; pleasure: boolean; helped: boolean; ails?: Ailment['picture'] } {
     const ailment = this.ailmentNow(CHARACTERS.get(id) ?? { id });
-    return { unwell: this.unwell?.id === id, helped: this.helped === id, ...(ailment ? { ails: ailment.picture } : {}) };
+    const asks = this.unwell?.id === id, pleasure = asks && this.unwell!.pleasure;
+    return { unwell: asks && !pleasure, pleasure, helped: this.helped === id, ...(ailment ? { ails: ailment.picture } : {}) };
   }
 
   /** Who stands where today, with the host of an evening at its fire, wherever the day has it. */
@@ -1570,6 +1572,7 @@ export class AdventureScene extends PixelScene {
     this.talkLayer ??= this.overlayLayer();
     // the place falls silent while the student plays (ft_1_40.AC3)
     context.placeSounds?.setPlaying(true);
+    context.audio.band.setVolume(bandGain(context.profiles.backings));
     this.evening = BandView.open(this, this.talkLayer, {
       ...band, place: { area: this.lineArea(), head: spot() }, keyboard: context.keyboard, audio: context.audio,
       staff: (chart) => bandStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
@@ -1603,11 +1606,11 @@ export class AdventureScene extends PixelScene {
 
   /**
    * What `who` is unwell with as a thought over its head, or beside one with no room above (`thoughtSpot`, ft_1_73), shown while `shows`; it rises and sinks a little, so the eye finds
-   * it. Once the student has made it well it thinks of that for the rest of the visit. Gives the box to press: the figure's with the
+   * it. Once the student has made it well it thinks of that for the rest of the visit, as it does when it asks for the pleasure of it. Gives the box to press: the figure's with the
    * thought's, or the figure's alone when it thinks of neither.
    */
   private thoughtOver(who: Ailing, { headX, box, area, facing }: { headX: number; box: Rect; area: Rect; facing: Facing }, shows: () => boolean): Rect {
-    const { id } = who, well = this.stays === id, ailment = this.ailmentNow(who);
+    const { id } = who, well = this.stays === id || (this.unwell?.id === id && this.unwell.pleasure), ailment = this.ailmentNow(who);
     if (!ailment) return box;
     const size = { w: THOUGHT_SIZE.w / ART_DETAIL, h: THOUGHT_SIZE.h / ART_DETAIL }, spot = thoughtSpot({ headX, box, size, area, facing });
     const picture = ailmentThought(ailment.picture, well);
@@ -1624,8 +1627,8 @@ export class AdventureScene extends PixelScene {
   private openHelp(id: string): boolean {
     const scene = SCENE_SCREENS[this.sceneData.id]?.scene;
     if (!scene || !this.world || this.unwell?.id !== id) return false;
-    const { need, picture, wish } = this.unwell.ailment;
-    startScene(this, ROUNDS_OF[need], { ask: { character: id, picture, helped: helpedWith(this.world, id), day: this.todayString(), scene, ...(wish ? { wish: MODE_COLOURS[wish] } : {}) } });
+    const { ailment: { need, picture, wish }, pleasure } = this.unwell;
+    startScene(this, ROUNDS_OF[need], { ask: { character: id, picture, helped: helpedWith(this.world, id), day: this.todayString(), scene, ...(pleasure ? { pleasure } : {}), ...(wish ? { wish: MODE_COLOURS[wish] } : {}) } });
     return true;
   }
 
@@ -1791,8 +1794,9 @@ export class AdventureScene extends PixelScene {
         const placed = lineSpot({ head, size: { w: words.width, h: words.height }, area: this.lineArea(at) });
         this.wandererLineImage = new PixelImage(this, at.x + placed.x, at.y + placed.y, words).setName('wandererLine');
         this.root.add(this.wandererLineImage);
-        if (line.ask === 'help' && ill) this.wandererBoard(at, () => this.openHelp(id), undefined, { word: t('wanderer.help'), name: 'wanderer:help', fine: ailmentPicture(ill.picture, true) });
-        else if (line.ask === 'piece' && ask.piece !== undefined) this.wandererBoard(at, () => this.playForWanderer(id, ask.piece!));
+        const said = { x: at.x + placed.x, y: at.y + placed.y, w: words.width, h: words.height };
+        if (line.ask === 'help' && ill) this.wandererBoard(at, () => this.openHelp(id), { said, play: { word: t(this.unwell!.pleasure ? 'wanderer.play' : 'wanderer.help'), name: 'wanderer:help', fine: ailmentPicture(ill.picture, true) } });
+        else if (line.ask === 'piece' && ask.piece !== undefined) this.wandererBoard(at, () => this.playForWanderer(id, ask.piece!), { said });
       }
     }
   }
@@ -1801,10 +1805,11 @@ export class AdventureScene extends PixelScene {
    * The wanderer's ask as a choice (d286, every selection a picture): a board over the scene with two pictures, each with its
    * word under it: the open music book, Play it, which opens the piano on the piece; the door, Not now, which closes the ask
    * (as a press beside the board does). A wanderer who is unwell shows the picture of it made well, Help, in the book's place (ft_1_73). A press on either within `DOUBLE_TAP_MS` of the board showing is a double tap on the
-   * wanderer, and is ignored. AX-3 provisional: the words under the pictures.
+   * wanderer, and is ignored. The board keeps clear of the words `said`. AX-3 provisional: the words under the pictures.
    */
-  private wandererBoard(at: Rect, pickPlay: () => unknown, close: () => void = () => this.closeWanderer(), play = { word: t('wanderer.play'), name: 'wanderer:play', fine: learnBook() }): void {
-    const { panel, cells } = standPanel(at, 2, WORDED_GAP);
+  private wandererBoard(at: Rect, pickPlay: () => unknown, { said, close = () => this.closeWanderer(), play = { word: t('wanderer.play'), name: 'wanderer:play', fine: learnBook() } }: { said?: Rect; close?: () => void; play?: { word: string; name: string; fine: Bitmap } } = {}): void {
+    const middle = standPanel(at, 2, WORDED_GAP), down = said ? clearOfWords({ ...middle.panel, h: middle.panel.h + WANDERER_WORD_ROWS }, said, at) : 0;
+    const [panel, ...cells] = [middle.panel, ...middle.cells].map((r) => ({ ...r, y: r.y + down })) as [Rect, ...Rect[]];
     const answered = () => this.time.now - this.wandererAskedAt >= DOUBLE_TAP_MS;
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     outside.on('pointerup', () => { if (answered()) close(); });
@@ -1875,7 +1880,7 @@ export class AdventureScene extends PixelScene {
     if (this.wandererLine?.ask) return false;
     this.castOpen = false;
     const own = this.unwell?.id === id ? wandererWords(WANDERER_RULES, id, this.unwell.ailment.picture) : undefined;
-    if (own && !this.helpPutOff.delete(id)) this.sayWanderer(id, t(own.ask as StringKey), 'help');
+    if (own && !this.helpPutOff.delete(id)) this.sayWanderer(id, t((this.unwell!.pleasure ? own.pleasure : own.ask) as StringKey), 'help');
     else {
       const kept = keptToday(this.world, id, this.todayString());
       if (kept || ask.piece === undefined) {
@@ -1934,7 +1939,7 @@ export class AdventureScene extends PixelScene {
     this.root.bringToTop(found);
     this.root.bringToTop(ticks);
     // the choice lies under the plate
-    this.wandererBoard({ ...at, y: at.y + plate + 8, h: Math.max(60, at.h - plate - 8) }, () => this.playForHelper(), () => this.closeHelper());
+    this.wandererBoard({ ...at, y: at.y + plate + 8, h: Math.max(60, at.h - plate - 8) }, () => this.playForHelper(), { close: () => this.closeHelper() });
   }
 
   /** A press on the helper: its ask opens (ft_1_55.AC6); a press while it is open does nothing. */
@@ -2654,6 +2659,9 @@ export class AdventureScene extends PixelScene {
     return this.openTalk(def, head());
   }
 }
+
+/** Who asks for its rounds today, and with what; `pleasure`, its steps are all known, so it is well and asks for the pleasure of it (ft_1_73.AC11). */
+interface Unwell { readonly id: CharacterId; readonly ailment: Ailment; readonly pleasure: boolean }
 
 /** What an exchange asks: its questions, the piece it counts for, the book's heard days, and the concept asked for when the visitor carries one. */
 interface AskedExchange {
