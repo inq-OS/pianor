@@ -9,7 +9,7 @@ Definition of done: CLAUDE.md. Details: [docs/testing.md](../../../docs/testing.
 
 1. **Up to date:** `npm run main:take` (not a plain `git merge origin/main`: main holds older work as squashes, which conflict with a branch built on it) before the pull request opens. After that take main in again only on a conflict or when you need what landed: each merge starts the CI run over (d166).
 2. **Fast checks:** `npm run check`. Do not run `npm run check:ci` first: CI runs it on the push in about 4 minutes and the merge waits for it anyway (d166); on a red CI job, run only that job's command locally while fixing it. Before pushing code, also run `npm run analyze:types` (type-aware lint of the whole repo): CI runs `npm run analyze` on every push and `check` does not.
-3. **End-to-end**, if the game changed: `npm run test:e2e:affected` as one background task (never at the same time as unit tests). Rerun a failing test alone before blaming the code.
+3. **End-to-end**: a browser test you wrote or changed is played three times by `npm run test:e2e:changed`. If the game changed: `npm run test:e2e:affected` as one background task (never at the same time as unit tests). Rerun a failing test alone before blaming the code.
 4. **Tests that must exist:**
    - every acceptance criterion you built has a test naming it (`ft_0_08.AC1`); `npm run docs:criteria` lists gaps;
    - every issue that changed behaviour has a test whose title names the behaviour (never the issue number), seen failing first for a bug;
