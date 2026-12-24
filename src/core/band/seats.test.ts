@@ -48,7 +48,7 @@ describe('who does which job in the band', () => {
     for (const members of BANDS) {
       const seen = new Map<string, Seats>(), left = [firstSeats(members)];
       for (let seats = left.pop(); seats; seats = left.pop()) {
-        const key = JOBS.map((job) => seats![job] ?? '-').join(' ');
+        const key = JOBS.map((job) => seats[job] ?? '-').join(' ');
         if (seen.has(key)) continue;
         seen.set(key, seats);
         expect(sound(seats, members), key).toBe(true);
