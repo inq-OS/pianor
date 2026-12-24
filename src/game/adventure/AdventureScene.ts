@@ -375,9 +375,10 @@ export class AdventureScene extends PixelScene {
   /** A tug, a teaching, an exchange, the band's evening or a pair of the phrase book is played over the scene. */
   protected override playedHere(): PianoPlay | null {
     const { evening, book } = this, view = this.tug ?? this.teach ?? this.exchange;
+    // the band waits for nobody
+    if (view instanceof TradeView) return { when: () => !view.atEnd, runs: true };
     // at the end any key goes on (`goOnByKey`)
     if (view) return { when: () => !view.atEnd, held: () => view.hold(), back: () => view.goOn() };
-    // the band waits for nobody
     if (evening) return { when: () => !evening.atEnd, runs: true };
     return book?.listening ? {} : null;
   }
@@ -575,7 +576,8 @@ export class AdventureScene extends PixelScene {
       held: () => { this.exchange?.hold(); this.teach?.hold(); },
       back: () => { this.exchange?.goOn(); this.teach?.goOn(); },
     });
-    goOnByKey(this, () => this.tug ?? this.teach ?? this.exchange);
+    // bars traded hear the key that ends them themselves
+    goOnByKey(this, () => this.tug ?? this.teach ?? (this.exchange instanceof TradeView ? null : this.exchange));
     super.create();
   }
 
