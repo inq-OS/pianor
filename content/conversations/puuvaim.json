@@ -332,6 +332,9 @@
     ],
     "hummedBook": [
       "talk.puuvaim.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.puuvaim.recall.hummedYours"
     ]
   },
   "sees": {
@@ -340,6 +343,21 @@
     ],
     "traveller": [
       "talk.puuvaim.sees.traveller"
+    ],
+    "accordionist": [
+      "talk.puuvaim.sees.accordionist"
+    ],
+    "scholar": [
+      "talk.puuvaim.sees.scholar"
+    ],
+    "birdwatcher": [
+      "talk.puuvaim.sees.birdwatcher"
+    ],
+    "fiddler": [
+      "talk.puuvaim.sees.fiddler"
+    ],
+    "technician": [
+      "talk.puuvaim.sees.technician"
     ]
   }
 }

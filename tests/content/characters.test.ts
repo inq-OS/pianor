@@ -103,9 +103,10 @@ describe('every character keeps the character rules (content/characters)', () =>
       const { sayings } = loadHumming(tunes!);
       expect(Object.keys(sayings.titles ?? {}).sort()).toEqual([...new Set(sayings.lines.map((l) => l.tune))].sort());
       const recalls = conversations.get(characters.find((c) => c.id === character)?.conversation ?? '')?.recalls;
-      const keys = wanderers.includes(character) ? ['wanderer.hummed', 'wanderer.hummedBook'] : [...recalls?.hummed ?? [], ...recalls?.hummedBook ?? []];
-      expect(keys.length, character).toBeGreaterThanOrEqual(2);
-      const said = Object.values(sayings.titles!).flatMap((title) => keys.flatMap((key) => [strings, stringsEt].map((lines) => lines[key as StringKey].replace('{tune}', title))));
+      const keys = wanderers.includes(character) ? ['wanderer.hummed', 'wanderer.hummedBook', 'wanderer.hummedYours'] : [...recalls?.hummed ?? [], ...recalls?.hummedBook ?? [], ...recalls?.hummedYours ?? []];
+      expect(keys.length, character).toBeGreaterThanOrEqual(3);
+      const told = [...Object.values(sayings.titles!), ...titles];
+      const said = told.flatMap((title) => keys.flatMap((key) => [strings, stringsEt].map((lines) => lines[key as StringKey].replace('{tune}', title))));
       expect(said.filter((text) => spokenPages(text).length > 1), character).toEqual([]);
       expect(said.filter((text) => [...drawnText(text)].some((letter) => !hasGlyph(letter))), character).toEqual([]);
     }

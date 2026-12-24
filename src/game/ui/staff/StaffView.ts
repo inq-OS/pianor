@@ -1700,6 +1700,9 @@ export class StaffView {
         for (const dot of BASS_CLEF_DOTS) g.fillCircle(clef.x + dot.x * S, clef.y + dot.y * S, S * 0.2);
       }
     }
+    // the percussion clef of a rhythm on one line (ft_1_78): two thick bars
+    g.fillStyle(theme.ink, 1);
+    for (const clef of here(layout.percussion ?? [])) for (const x of [-0.55, 0.15]) g.fillRect(clef.x + x * S, clef.y - clef.h / 2, 0.4 * S, clef.h);
     for (const k of here(layout.keySignature)) this.drawAccidental(g, k.alter, k.x, k.y, theme.ink);
     for (const ts of here(layout.timeSignatures)) {
       this.drawNumber(g, ts.num, ts.x, ts.yNum, ts.digitHeight);
@@ -2077,9 +2080,9 @@ export class StaffView {
   /**
    * The count-in's beat over the first note awaited (d312: on the staff, not in Kiur's bubble), or none with null: the
    * number big in the section ink, above the staff; `ink` another colour (a Tempo run's count-in in the play's blue, so it
-   * never reads as its lap mark, ft_1_35 rule 15).
+   * never reads as its lap mark, ft_1_35 rule 15), `size` its height in staff spaces.
    */
-  setCountIn(beat: number | null, ink?: string): void {
+  setCountIn(beat: number | null, ink?: string, size = 1.2): void {
     this.countText?.destroy();
     this.countText = null;
     if (beat === null) return;
@@ -2089,7 +2092,7 @@ export class StaffView {
     const S = this.layout.staffSpace;
     const top = this.layout.systems[glyph.system]!.staves[glyph.staff]!.topLineY;
     // between the beat lane and the staff's top line (or the note, when it stands higher), clear of both
-    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * 1.2)}px`, color: ink ?? this.theme.sectionInk };
+    const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(S * size)}px`, color: ink ?? this.theme.sectionInk };
     this.countText = this.own(this.scene.add.text(this.origin.x + glyph.column, this.origin.y + Math.min(top, glyph.y - S) + 0.15 * S, String(beat), style).setOrigin(0.5, 1));
   }
 

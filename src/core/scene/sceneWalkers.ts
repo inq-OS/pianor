@@ -4,6 +4,7 @@
  * arrives from and leaves by a way out. Seeded, stepped by the time given: the same steps give the same walks. Pure; the
  * scene draws `stance`. AX-3 provisional: the numbers.
  */
+import { PLAIN_BEARING, type Bearing } from '../character/bearing';
 import type { Facing } from '../contracts';
 import { Random } from '../random';
 import { alongWay, wayLength } from '../world/ways';
@@ -50,7 +51,8 @@ export class SceneWalkers {
   private readonly walkers = new Map<string, Walker>();
   private readonly walked: readonly StandingPlace[];
 
-  constructor(private readonly scene: Scene, private readonly seed: string) {
+  /** `bearing`: how each moves by its nature (ft_1_24.AC13). */
+  constructor(private readonly scene: Scene, private readonly seed: string, private readonly bearing: (id: string) => Bearing = () => PLAIN_BEARING) {
     this.walked = walkedPlaces(scene);
   }
 
@@ -65,7 +67,7 @@ export class SceneWalkers {
       return;
     }
     const random = Random.derive(this.seed, id), free = this.freeNear(id, place);
-    const walker: Walker = { home: place, random, place: free, walk: null, rest: random.int(STROLL.firstRest.from, STROLL.firstRest.to), look: { facing: free.facing, seen: 'side', since: 0 } };
+    const walker: Walker = { home: place, random, place: free, walk: null, rest: random.int(STROLL.firstRest.from, STROLL.firstRest.to) * this.bearing(id).rest, look: { facing: free.facing, seen: 'side', since: 0 } };
     this.walkers.set(id, walker);
     const out = exit === undefined ? undefined : this.out(exit, random);
     if (out && this.walked.includes(free)) this.setOff(walker, out, free);
@@ -149,7 +151,7 @@ export class SceneWalkers {
   private step(id: string, walker: Walker, walk: Walk, ms: number): void {
     const a = alongWay(walk.way, walk.gone).at, b = alongWay(walk.way, walk.gone + 1).at, ahead = distance(a, b);
     const effort = ahead === 0 ? 1 : Math.hypot(b.x - a.x, (b.y - a.y) * STROLL.depth) / ahead;
-    walk.gone += (STROLL.pace * sizeAt(this.scene.ground!, a.y) * ms) / 1000 / effort;
+    walk.gone += (STROLL.pace * this.bearing(id).step * sizeAt(this.scene.ground!, a.y) * ms) / 1000 / effort;
     if (walk.gone < walk.long) {
       const look = this.heading(walk, walker.look.facing);
       if ((look.seen !== walker.look.seen || look.facing !== walker.look.facing) && walker.look.since >= STROLL.turnMs) walker.look = look;
@@ -159,22 +161,21 @@ export class SceneWalkers {
     walker.place = walk.to;
     walker.walk = null;
     const rest = walk.to.seat ? STROLL.sit : STROLL.rest;
-    walker.rest = walker.random.int(rest.from, rest.to);
+    walker.rest = walker.random.int(rest.from, rest.to) * this.bearing(id).rest;
   }
 
   /** The rest is over: off to a free place it can reach, or another rest when there is none or somebody walks already. */
   private stroll(id: string, walker: Walker): void {
     const others = [...this.walkers].filter(([other]) => other !== id).map(([, w]) => w);
     const { ground } = this.scene;
-    walker.rest = walker.random.int(STROLL.rest.from, STROLL.rest.to);
+    walker.rest = walker.random.int(STROLL.rest.from, STROLL.rest.to) * this.bearing(id).rest;
     if (!ground || !this.walked.includes(walker.place) || others.some((w) => w.walk)) return;
     const free = this.walked.filter((p) => p !== walker.place && !others.some((w) => w.place === p) && this.clear(groundWay(ground, walker.place, p), others.map((w) => w.place)));
-    if (free.length > 0) this.setOff(walker, walker.place, walker.random.weighted(free.map((p) => [p, this.draw(walker, p, others)] as const)));
+    if (free.length > 0) this.setOff(walker, walker.place, walker.random.weighted(free.map((p) => [p, p === walker.home ? STROLL.home * this.bearing(id).home : this.draw(p, others)] as const)));
   }
 
-  /** How likely `walker` strolls to `place`, against another's 1. */
-  private draw(walker: Walker, place: StandingPlace, others: readonly Walker[]): number {
-    if (place === walker.home) return STROLL.home;
+  /** How likely one strolls to `place`, not its own, against another's 1. */
+  private draw(place: StandingPlace, others: readonly Walker[]): number {
     if (!place.seat) return 1;
     return others.some((w) => w.place.seat) ? STROLL.together : STROLL.seat;
   }
