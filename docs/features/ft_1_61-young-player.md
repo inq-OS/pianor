@@ -120,6 +120,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 - IDEA: after two notes at once, one for each hand: the tune in the right, the under note in the left, on the row as two rows and on a grand staff.
 - IDEA: the score screen's slips of faded notes on a bit of staff, so a treble E is told from a bass E.
 - TODO(R2): the key light's wait (rules 2 to 4) runs from the key before, so after a whole note the key can light while that note is still held, and the note counts as needing the light: start the wait after the note before it, as `noteWasRead` does.
+- TODO(R2): a tug's phrase shows its arrow only from its second note on, so with the ring gone nothing on the staff marks the first note awaited: show the arrow from the start, for every player.
 - IDEA: the keys' colours (on screen and the stickers) going too once every note of an octave stands as printed.
 - TODO(painter, R2): the stand's picture (`colourDots` in `standArt.ts`) was drawn from shapes with no pack; paint it.
 - `AX-3 provisional:` the 5 s start and the 3 to 15 s steps; the growing rule's numbers (32 and 24 of 40, a second a step, 10 s top) are the defaults, tunable on the admin's system settings (`LIGHT_WAIT_RULE`, `young` group); the run's numbers count only the last visit to the practice screen; the teacher's page icon is a small figure. TODO(painter, R2): that icon.

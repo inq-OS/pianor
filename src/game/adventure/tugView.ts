@@ -411,7 +411,7 @@ export class TugView {
         const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
         if (log) for (const event of events) log.judged(event);
         // the notes read go to the player's note record (ft_1_51 rule 1)
-        notesRead(events);
+        notesRead(events, this.light?.given === true);
       },
     }, undefined, mode);
     this.tellAwaited(awaitedStep(phrase, this.controller.getState(), mark, timeOfTick));

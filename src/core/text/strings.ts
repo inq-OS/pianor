@@ -873,7 +873,7 @@ export const strings = {
   'teacher.young.progress.none': 'none of {of} yet',
   'teacher.young.light.now': 'now {n} s',
   'teacher.young.light.off': 'now off',
-  'teacher.young.times': 'Time to the key',
+  'teacher.young.times': 'Time to the key, slowest first',
   'teacher.young.times.none': 'none yet',
   'teacher.young.times.one': '{note} {s} s',
   'teacher.young.stickers.print': 'Print',

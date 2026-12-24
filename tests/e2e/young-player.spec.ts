@@ -48,6 +48,9 @@ async function countEffects(page: Page): Promise<void> {
 }
 const effectsPlayed = (page: Page) => page.evaluate(() => (window as unknown as { __effects: number[] }).__effects);
 
+/** The notes counted so far for the growing wait (rule 4), 1 for one that beat the light; null when none was. */
+const keptWait = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile as { lightWait?: { recent: string } }).lightWait?.recent ?? null);
+
 test.describe('young player (ft_1_61)', () => {
   test('ft_1_61.AC1 the teacher marks the player young and sets the wait: every press shows, Save keeps it and switches the light on', async ({ page }) => {
     const errors = await openGame(page);
@@ -200,7 +203,7 @@ test.describe('young player (ft_1_61)', () => {
     await playWithVirtualPiano(page, [(await round()).target]);
     await expect.poll(async () => (await round()).xp).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
-    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').profiles.profile as { lightWait?: { recent: string } }).lightWait?.recent ?? '')).toBe('01');
+    await expect.poll(() => keptWait(page)).toBe('01');
     expect(await litKeys(page)).toEqual([]);
     expectNoErrors(errors);
   });
@@ -223,15 +226,23 @@ test.describe('young player (ft_1_61)', () => {
       await page.screenshot({ path: `test-results/young-${key}-wait.png` });
       await expect.poll(() => litKeys(page), { timeout: 12_000 }).toEqual(keys);
       await page.screenshot({ path: `test-results/young-${key}-lit.png` });
+      await page.evaluate((chord) => { for (const k of chord) window.__virtualDevice!.press(k, 80); for (const k of chord) window.__virtualDevice!.release(k); }, keys);
+      await expect.poll(() => litKeys(page)).toEqual([]);
     }
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [] });
     });
-    await start('noteTrainer');
-    await waitForScene(page, 'noteTrainer');
-    await page.waitForTimeout(4500);
-    expect(await litKeys(page)).toEqual([]);
+    // ft_1_61.AC26 scales and chords use the wait and do not move it
+    expect(await keptWait(page)).toBeNull();
+    // the light switch is still on: only being young lights the key; well past the 5 s
+    expect(await page.evaluate(() => (window.__game.registry.get('context').profiles as { keyLights: { enabled: boolean } }).keyLights.enabled)).toBe(true);
+    for (const key of ['noteTrainer', 'chordTrainer', 'shapeTrainer']) {
+      await start(key);
+      await waitForScene(page, key);
+      await page.waitForTimeout(8000);
+      expect(await litKeys(page)).toEqual([]);
+    }
     expectNoErrors(errors);
   });
 
@@ -256,9 +267,13 @@ test.describe('young player (ft_1_61)', () => {
     await page.screenshot({ path: 'test-results/young-tug-lit.png' });
     await playWithVirtualPiano(page, [keys[0]!, keys[1]!]);
     await expect.poll(async () => (await tug())?.live.right).toBe(1);
+    expect(await litKeys(page)).toEqual([]);
     // the ring goes along to the note awaited now
     await expect.poll(async () => (await ring())?.split(':')[0]).toBe(String(Number(first!.split(':')[0]) + 2));
     await page.screenshot({ path: 'test-results/young-tug-next.png' });
+    // ft_1_61.AC26 the note after the light and the one read at once both count for the wait once the tug is left
+    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('noteTrainer'));
+    await expect.poll(() => keptWait(page)).toBe('01');
     expectNoErrors(errors);
   });
 

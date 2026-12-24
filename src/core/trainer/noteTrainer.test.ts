@@ -293,7 +293,7 @@ describe('white keys only (ft_0_17.AC10)', () => {
 });
 
 describe('a note whose key was lit (ft_1_61 rule 20)', () => {
-  it('ft_1_61.AC26 is found with no life lost and no XP, and in a drill comes back', () => {
+  it('ft_1_61.AC25 is found with no life lost and no XP, and in a drill comes back', () => {
     const round = giveKey(createRound(RANGE, 'lit'));
     const result = pressKey(round, round.target);
     expect(result).toMatchObject({ verdict: 'correct', earned: 0, firstTry: false, round: { lives: 3, xp: 0, found: 1, named: false } });

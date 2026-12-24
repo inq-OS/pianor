@@ -28,7 +28,7 @@ import { staffSpaceLimits } from '../core/layout/canvasSize';
 const NAME_Y = 40;
 const NAME_ZOOM = 5;
 /** The ring of the key light's wait: its radius, and from its middle to the chord's name. */
-const RING = { r: 5, gap: 12 } as const;
+const RING = { r: 8, gap: 15 } as const;
 /** A pair's two names and the arrow between them are a size smaller, to fit side by side. */
 const PAIR_ZOOM = 4;
 /** The words under the hearts: the wrong note named, or how many chords were played. */

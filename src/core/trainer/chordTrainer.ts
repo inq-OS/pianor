@@ -267,7 +267,7 @@ export class ChordRound {
   private readonly progression: ChordProgression | undefined;
   /** In a progression step: the pair's second chord while the first is asked, and the first with the time it was completed while the second is. */
   private second: Chord | null = null;
-  private opened: { chord: Chord; atMs: number } | null = null;
+  private opened: { chord: Chord; atMs: number; given: boolean } | null = null;
   private transition: ChordTransition | null = null;
 
   /** A drill being played (ft_1_51 rule 5): the chords still to play; null in a step's round. */
@@ -380,11 +380,11 @@ export class ChordRound {
       if (head !== undefined) this.current = chordOfItem(this.content, head)!;
     } else if (this.progression && this.second) {
       // the first chord of a pair is done: the second is asked, and the clock of the change runs from now
-      this.opened = { chord, atMs: event.timeMs };
+      this.opened = { chord, atMs: event.timeMs, given };
       this.current = this.second;
       this.second = null;
     } else {
-      if (this.progression && this.opened) transition = this.finishPair(this.opened, chord, event.timeMs, this.progression, misses, given);
+      if (this.progression && this.opened) transition = this.finishPair(this.opened, chord, event.timeMs, this.progression, misses, this.opened.given || given);
       this.opened = null;
       this.current = this.pick(chord);
       if (this.progression) this.second = this.partnerOf(this.current);
@@ -399,7 +399,7 @@ export class ChordRound {
     return { how: this.misses > 0 || this.given ? 'missed' : 'right', full: chordFull(chord), share: this.given ? 0 : 0.5 ** this.misses, quickMs: QUICK_MS.chord };
   }
 
-  /** The change between the pair's chords: its time against the limit, and the bonus paid when it was in time. */
+  /** The change between the pair's chords: its time against the limit, and the bonus paid when it was in time and neither chord's keys were lit (`given`). */
   private finishPair(opened: { chord: Chord; atMs: number }, chord: Chord, atMs: number, progression: ChordProgression, misses: number, given: boolean): ChordTransition {
     const ms = Math.max(0, atMs - opened.atMs);
     const inTime = ms <= progression.limitMs;

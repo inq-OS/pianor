@@ -857,7 +857,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.young.progress.none': '0 / {of}',
   'teacher.young.light.now': 'nüüd {n} s',
   'teacher.young.light.off': 'nüüd kustus',
-  'teacher.young.times': 'Aeg klahvini',
+  'teacher.young.times': 'Aeg klahvini, aeglasemad ees',
   'teacher.young.times.none': 'veel pole',
   'teacher.young.times.one': '{note} {s} s',
   'teacher.young.stickers.print': 'Prindi',

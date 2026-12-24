@@ -238,7 +238,7 @@ describe('ShapeRound (ft_1_29.AC1)', () => {
 });
 
 describe('a scale with lit keys (ft_1_61 rule 20)', () => {
-  it('ft_1_61.AC26 goes on with no life lost, but a lit note is not one played right, and the round is not clean', () => {
+  it('ft_1_61.AC25 goes on with no life lost, but a lit note is not one played right, and the round is not clean', () => {
     const answers: ExerciseAnswer[] = [];
     const round = new ShapeRound(shapeChart(C_MAJOR), 'shape', (_, answer) => { answers.push(answer); return 1; });
     stepKeys(C_MAJOR).forEach(([key], i) => {
