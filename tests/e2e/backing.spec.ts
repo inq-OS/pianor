@@ -415,9 +415,14 @@ test.describe('backing tracks (ft_1_81)', () => {
       const { transport } = window.__game.scene.getScene('practice') as unknown as Practice;
       const now = (window.__game.registry.get('context').audio as { clock: { nowMs(): number } }).clock.nowMs();
       const device = window.__virtualDevice!;
+      // each key carries its meant moment, as a real MIDI message does: a timer that fires late on a busy machine makes no key late
+      const at = (tick: number, send: (stamp: number) => void) => {
+        const due = transport!.evenTimeOfTick(tick)! - now, stamp = performance.now() + due;
+        setTimeout(() => send(stamp), Math.max(0, due - 40));
+      };
       for (const bar of [0, 1]) for (const midi of [48, 52, 55]) {
-        setTimeout(() => device.press(midi, 80), transport!.evenTimeOfTick(bar * 1920)! - now);
-        setTimeout(() => device.release(midi), transport!.evenTimeOfTick(bar * 1920 + 1800)! - now);
+        at(bar * 1920, (stamp) => device.press(midi, 80, stamp));
+        at(bar * 1920 + 1800, (stamp) => device.release(midi, stamp));
       }
     });
     await expect.poll(practice, { timeout: 20_000, intervals: [50] }).toMatchObject({ hand: 'RH', lap: 1, step: 3, plays: 'bass,chords', kept: true, marks: ['A ♩88 ↻2', 'B', '⇄'] });

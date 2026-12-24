@@ -208,7 +208,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -240,7 +240,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -304,7 +304,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -336,7 +336,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -390,7 +390,7 @@
         },
         {
           "text": "talk.fisherman.askOther",
-          "next": "ask"
+          "next": "other"
         },
         {
           "text": "talk.fisherman.askLater",
@@ -663,6 +663,35 @@
           "next": "bye"
         }
       ],
+      "next": "band-member"
+    },
+    "band-member": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askTrade",
+          "next": "trade"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "hello"
     },
     "hello": {
@@ -682,6 +711,35 @@
       "effects": [
         {
           "setFlag": "met-fisherman"
+        }
+      ],
+      "next": "ask"
+    },
+    "other": {
+      "speaker": "character",
+      "line": "talk.fisherman.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-fisherman"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.askTrade",
+          "next": "trade"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
         }
       ],
       "next": "ask"
@@ -817,6 +875,15 @@
       "effects": [
         {
           "exchange": true
+        }
+      ]
+    },
+    "trade": {
+      "speaker": "character",
+      "line": "talk.fisherman.trade",
+      "effects": [
+        {
+          "trade": true
         }
       ]
     },
