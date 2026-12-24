@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { askOf, RHYTHM_BARS } from '../../../tests/helpers/rhythm';
 import { rhythmItems, rhythmQuestion } from '../lessons/rhythm';
 import { roundBars, type RhythmQuestion } from '../rhythm';
-import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmX } from './rhythmLane';
+import { askedBoxes, beatMarks, countSigns, lackOf, pressBoxes, rhythmStaff, rhythmX } from './rhythmLane';
 import { layoutStaff } from './staff';
 
 const viewport = { width: 1600, height: 500 };
 const questions: RhythmQuestion[] = [2, 4, 8, 12, 17].flatMap((level) => [1, 2, 3].flatMap((seed) => roundBars(RHYTHM_BARS, askOf(level, { seed: `${seed}` }))));
-const lay = (q: RhythmQuestion) => layoutStaff(q.chart, { viewport, ...(q.step === 'play' ? { fullNotesAtStart: true } : { oneLine: true }) });
+const lay = (q: RhythmQuestion) => layoutStaff(q.chart, { viewport, ...rhythmStaff(q) });
 
 describe('a rhythm on one line (ft_1_78 rule 6)', () => {
   it('one line with a percussion clef, every head on it, every stem and beam up; a played bar keeps its five lines', () => {
@@ -39,7 +39,7 @@ describe('a rhythm on one line (ft_1_78 rule 6)', () => {
 
 describe('a bar of several measures (ft_1_39.AC13)', () => {
   const texts = ['4 4 4 4~ + 4 4 2', '3/4: 4 4 4 + 2 4', '2/4: 4 4 + 2', '4 4 4 4 + (4 4 4 4) + (4 4 4 4)'];
-  const drawn = texts.map((text) => { const { chart } = rhythmQuestion(rhythmItems(text)[0]!, 60); return { text, chart, layout: layoutStaff(chart, { viewport, oneLine: true }) }; });
+  const drawn = texts.map((text) => { const q = rhythmQuestion(rhythmItems(text)[0]!, 60); return { text, chart: q.chart, layout: lay(q) }; });
 
   it('stands on one system, every note over its beat, the count from 1 in each measure', () => {
     for (const { text, chart, layout } of drawn) {
@@ -48,6 +48,26 @@ describe('a bar of several measures (ft_1_39.AC13)', () => {
       expect(beatMarks(layout, chart)).toHaveLength(chart.bars.at(-1)!.endTick / 480 + 1);
     }
     expect(drawn.map(({ chart, layout }) => countSigns(layout, chart).map((s) => s.text).join(''))).toEqual(['12341234', '123123', '1212', '123412341234']);
+  });
+
+  it('ft_1_39.AC13 counts the beats of each meter: halves in 2/2, threes of eighths in 6/8, and in a pick-up the last of its measure', () => {
+    const counted = ['2/2: 2 4 4', '2/2: 2. 4', '6/8: 4. 4.', '6/8: 8 8 8 4 8', '9/8: 4. 4. 4.', '3/4: 4 ^ 2 4 + 2', '4 4 ^ 4 8 8 2 + 2', '8 ^ 4 4 4 4 + 4 4 4 8', '6/8: 8 ^ 4 8 4 8 + 4. 4'].map((text) => {
+      const q = rhythmQuestion(rhythmItems(text)[0]!, 60), { chart } = q, layout = lay(q);
+      expect([layout.fits, layout.systems.length], text).toEqual([true, 1]);
+      layout.notes.forEach((n) => expect(n.x, text).toBeCloseTo(rhythmX(layout, chart, chart.notes[n.index]!.tick)));
+      const signs = countSigns(layout, chart), xs = signs.map((s) => s.x);
+      expect(xs, text).toEqual([...xs].sort((a, b) => a - b));
+      return signs.map((s) => s.text).join('');
+    });
+    expect(counted).toEqual(['12+', '12+', '1··2··', '1··2··', '1··2··3··', '312312', '34' + '12+34' + '12', '+12341234', '·1··2··1··2·']);
+  });
+
+  it('a press on time a hair before the bar line starts with its note, an early one where it came', () => {
+    const { chart, layout } = drawn[1]!, line = rhythmX(layout, chart, 1440);
+    const from = (tick: number, mark: 'right' | 'early') => pressBoxes(layout, chart, [{ from: tick, to: 1900, mark }], 1900)[0]!.x;
+    expect(from(1430, 'right')).toBeCloseTo(line);
+    expect(from(1430, 'early')).toBeLessThan(line);
+    expect(from(1300, 'right')).toBeLessThan(line);
   });
 
   it('a box ends at the bar line before it, and a tie over the line is one box', () => {
