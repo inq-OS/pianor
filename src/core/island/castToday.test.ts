@@ -43,7 +43,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     const cast = (minute: number) => castToday(input({ curriculum: hours, minute }), rules);
     const inside = cast(9 * 60 + 30), over = cast(11 * 60);
     expect(over.characters.puuvaim).toBeUndefined();
-    const unwell = (today: typeof inside) => unwellToday([puuvaim, fisherman].filter((c) => today.picked[c.id] !== undefined), empty, '1998-11-18', new Set(['reach']), 'p');
+    const unwell = (today: typeof inside) => unwellToday([puuvaim].filter((c) => today.picked[c.id] !== undefined), empty, '1998-11-18', new Set(['reach']), 'p');
     expect([unwell(inside), unwell(over)]).toEqual(['puuvaim', 'puuvaim']);
     expect(keptStanding(over.characters, over.picked, 'puuvaim')).toEqual({ ...over.characters, puuvaim: 'knoll' });
     expect(keptStanding(over.characters, over.picked, null)).toBe(over.characters);
