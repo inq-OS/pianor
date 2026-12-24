@@ -6,6 +6,7 @@ import { BUBBLE_SLOTS, PIN_EDGE, SLIDER_CELLS, bubbleLayout, nextChoice, setting
 import type { PixelView } from '../../../core/layout/pixelView';
 import { rectCentre, type Rect } from '../../../core/layout/rect';
 import { dropMenuLayout } from '../../../core/layout/dropMenu';
+import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
 import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
@@ -1279,9 +1280,11 @@ export abstract class PixelScene extends Phaser.Scene {
    * else (the button it opened from too) or Esc only closes it. One menu at a time; drawing the screen again closes it.
    * With `paper` the menu is no panel of keys: `paper` paints its sheet (so many layout cells, drawn on the fine grid) and
    * the choices are lines written on it (the main menu, ft_1_07), or with `itemLook: 'bagItem'` pictures lying on it (the
-   * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's.
+   * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's. On a screen whose arrows
+   * do not move between buttons, `walk` lets them walk this menu, Enter or Space picking, as in the bubble: opened by
+   * the `keyboard` the choice in use has the focus at once. With `names: 'beside'` a choice's name stands beside the panel, over no other choice.
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem'; walk?: 'pointer' | 'keyboard'; names?: 'beside' }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
@@ -1303,6 +1306,7 @@ export abstract class PixelScene extends Phaser.Scene {
         ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined || item.drawing !== undefined,
         ...(item.drawing ? { icon: createBitmap(1, 1) } : {}),
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
+        ...(options.names ? { tooltipAt: (size, screen) => rowTooltipBox({ ...layout.cells[i]!, x: layout.panel.x, w: layout.panel.w }, size, screen) } : {}),
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
         onClick: () => {
@@ -1332,9 +1336,10 @@ export abstract class PixelScene extends Phaser.Scene {
       if (item.shortcut) this.keyBadge(container, button, item.shortcut);
       buttons.push(button);
     });
-    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}) };
+    this.menu = { container, buttons, focusBefore: this.focusNow(), previews: items.flatMap((item) => (item?.preview ? [item.preview] : [])), ...(options.shows ? { shows: options.shows } : {}), ...(options.walk ? { ring: buttons } : {}) };
     options.shows?.(true);
     this.buttons.push(...buttons);
+    if (options.walk === 'keyboard') this.focusOn(buttons[Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true))]);
     // the keyboard starts on the choice in use
     if (this.keyboardNavigation) {
       this.focusIndex = options.focus ?? Math.max(0, items.filter((item) => item !== null).findIndex((item) => item.active === true));
@@ -2323,8 +2328,8 @@ export abstract class PixelScene extends Phaser.Scene {
     const outer = this.menu?.outer?.filter((b) => !b.disabled) ?? [];
     const ring = outer.length > 0 ? outer : this.menu?.ring?.filter((b) => !b.disabled) ?? [];
     const walk = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    // Enter or Space picks the focused option before the screen under the bubble hears the key
-    if (this.bubbleIsOpen && (e.key === 'Enter' || e.key === ' ') && this.focusedButton) {
+    // Enter or Space picks the focused option before the screen under the menu hears the key
+    if (this.menu?.ring && (e.key === 'Enter' || e.key === ' ') && this.focusedButton) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) this.focusedButton.press();

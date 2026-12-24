@@ -70,7 +70,7 @@ import { draftFromPractice, type HelperDraft } from './teacher/helperForm';
 import { handChoices } from './teacher/snippetForm';
 import { ListenAlong } from './practice/ListenAlong';
 import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type WrongKey } from './practice/PlaySession';
-import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput } from './practice/hotkeys';
+import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput, type HotkeyAction } from './practice/hotkeys';
 import { carryOver, metronomeAtCreate } from './practice/metronomeStart';
 import { CountInGrace } from './practice/countInGrace';
 import { stripBpmLabel } from './practice/clickSpeed';
@@ -3075,15 +3075,15 @@ export class PracticeScene extends PixelScene {
     return (songVersions(context).get(this.fullChart.id) ?? []).flatMap((id) => context.pieces.find(id) ?? []);
   }
 
-  /** The button beside the title that says how hard the version played is and opens the others (ft_1_80 rule 4), its left edge at `x`. */
+  /** The button beside the title: the book's sheets, how hard the version played is, and an arrow; it opens the others (ft_1_80 rule 4), its left edge at `x`. */
   private drawVersionsButton(versions: readonly Piece[], layer: Phaser.GameObjects.Container, x: number, y: number): PixelButton {
     const now = versions.find((p) => p.chart.id === this.fullChart.id);
     const label = t('practice.versions');
     const button: PixelButton = this.buttonOn(layer, {
-      x: x + VERSION_BUTTON.w / 2 + 3, y, width: VERSION_BUTTON.w + 6, height: VERSION_BUTTON.h + 6, label, tooltip: label, iconOnly: true, icon: createBitmap(1, 1),
+      x: x + VERSION_BUTTON.w / 2 + 3, y, width: VERSION_BUTTON.w + 6, height: VERSION_BUTTON.h + 6, label, tooltip: hotkeyLabel(label, 'versions'), iconOnly: true, icon: createBitmap(1, 1),
       onClick: () => this.openVersions(button, versions),
     });
-    const icon = new SharpImage(this, x + 3, y - VERSION_BUTTON.h / 2, versionButtonIcon(now?.difficulty ?? null), new Map(), this.px.scale);
+    const icon = new SharpImage(this, x + 3, y - VERSION_BUTTON.h / 2, versionButtonIcon(now?.difficulty ?? null, versions.length), new Map(), this.px.scale);
     layer.add(icon);
     button.attach(icon);
     this.versionsButton = button;
@@ -3098,10 +3098,16 @@ export class PracticeScene extends PixelScene {
     super.closeMenu();
   }
 
-  private openVersions(button: PixelButton, versions: readonly Piece[]): void {
+  private openVersions(button: PixelButton, versions: readonly Piece[], walk: 'pointer' | 'keyboard' = 'pointer'): void {
     const counted = versionFacts(versions);
-    this.openMenu(button, versions.map((p, i) => this.versionChoice(p, counted[i]!)), { cell: { w: versionRowWidth(counted[0]!) + 8, h: VERSION_ROW_HEIGHT + 6 }, columns: 1, open: 'below' });
+    this.openMenu(button, versions.map((p, i) => this.versionChoice(p, counted[i]!)), { cell: { w: versionRowWidth(counted[0]!) + 8, h: VERSION_ROW_HEIGHT + 6 }, columns: 1, open: 'below', walk, names: 'beside' });
     this.versionsOpen = true;
+  }
+
+  /** Shift+V: opens the versions with the keyboard on the one played, or closes them; nothing where the button is not shown. */
+  private versionsKey(): void {
+    if (this.versionsOpen) this.closeMenu();
+    else if (this.versionsButton && !this.staffFocus) this.openVersions(this.versionsButton, this.versionPieces(), 'keyboard');
   }
 
   private versionChoice({ chart }: Piece, facts: VersionFacts): MenuItem {
@@ -4704,15 +4710,21 @@ export class PracticeScene extends PixelScene {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;
-    if (action === 'reset') this.resetPlay();
-    else if (action === 'click') this.toggleClick();
-    else if (action === 'clickFaster') this.stepClick(1);
-    else if (action === 'clickSlower') this.stepClick(-1);
-    else if (action === 'noteNames') this.toggle('noteNames');
-    else if (action === 'fingers') this.toggle('fingers');
-    else if (action === 'focus') this.focusKey();
+    if (action && action !== 'section') this.hotkeyDone[action]();
     else this.stepChord({ kind: 'key', code: e.code });
   }
+
+  /** What each hotkey does; the section key is the chord's. */
+  private readonly hotkeyDone: Readonly<Record<Exclude<HotkeyAction, 'section'>, () => void>> = {
+    reset: () => this.resetPlay(),
+    click: () => this.toggleClick(),
+    clickFaster: () => this.stepClick(1),
+    clickSlower: () => this.stepClick(-1),
+    noteNames: () => this.toggle('noteNames'),
+    fingers: () => this.toggle('fingers'),
+    focus: () => this.focusKey(),
+    versions: () => this.versionsKey(),
+  };
 
   /**
    * The arrow keys turn the staff's pages instead of moving the keyboard piano's octave, on a staff with
