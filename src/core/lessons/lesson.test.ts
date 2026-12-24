@@ -469,3 +469,57 @@ describe('the circle, the parallel minor, turned intervals, suspended chords and
     expect(lessonChart({ ...items[0]!, played: 1 }, true).notes.map((n) => n.tick)).toEqual([0, 0, 0, 0, 480, 960]);
   });
 });
+
+describe('scales by name, added notes and progressions (ft_1_39.AC12)', () => {
+  const answers = (items: Parameters<typeof lessonItems>[0], count = 400) => lessonItems(items, 'seed', count).map((q) => ({ ...q, to: q.spelled!.answer.map(noteName).join(' ') }));
+  const load = (names: string, marks: object[], more: object = {}) => () => loadLessons([{ ...halfStep, show: { notes: names.split(' ').map((n) => spellingToMidi(parseNoteName(n))), names, marks, ...more } }], catalog, known);
+
+  it('asks the pentatonic scales and the blues scale on white keys, none with a sign on a white key', () => {
+    const of = new Map(answers({ kind: 'scale', scales: ['majorPentatonic', 'minorPentatonic', 'blues'] }).map((q) => [`${q.scale} ${q.sign}`, q.to]));
+    expect(of.get('majorPentatonic E')).toBe('E4 F#4 G#4 B4 C#5 E5');
+    expect(of.get('minorPentatonic a')).toBe('A4 C5 D5 E5 G5 A5');
+    expect(of.get('blues A')).toBe('A4 C5 D5 Eb5 E5 G5 A5');
+    // the lowered fifth over F is C flat, a white key
+    expect(of.has('blues F')).toBe(false);
+    expect(of.size).toBe(6 + 6 + 5);
+  });
+
+  it('asks every mode in a check of five, with one or two signs, and helps with the key it is nearest to', () => {
+    const modes = ['dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian'] as const;
+    for (const seed of ['a', 'b', 'c']) expect(new Set(lessonItems({ kind: 'scale', scales: [...modes] }, seed, 5).map((q) => q.scale)).size).toBe(5);
+    const items = answers({ kind: 'scale', scales: [...modes] }), of = new Map(items.map((q) => [`${q.scale} ${q.sign}`, q]));
+    expect(of.get('dorian G')!.to).toBe('G4 A4 Bb4 C5 D5 E5 F5 G5');
+    expect(of.get('phrygian D')!.to).toBe('D4 Eb4 F4 G4 A4 Bb4 C5 D5');
+    expect(of.get('lydian G')!.to).toBe('G4 A4 B4 C#5 D5 E5 F#5 G5');
+    // only white keys from its note on would need no thought of the mode
+    expect(of.has('lydian F')).toBe(false);
+    expect(of.get('mixolydian D')!.to).toBe('D4 E4 F#4 G4 A4 B4 C5 D5');
+    expect(of.get('locrian E')!.to).toBe('E4 F4 G4 A4 Bb4 C5 D5 E5');
+    expect(items.every((q) => [1, 2].includes(q.spelled!.answer.filter((n) => n.alter !== 0).length))).toBe(true);
+    expect([of.get('dorian G')!.helped, of.get('locrian E')!.helped, of.get('lydian G')!.helped]).toEqual(['= Gm: 6▲½', '= Em: 2▼½ 5▼½', '= G: 4▲½']);
+  });
+
+  it('marks a scale over all its notes and the blues scale\'s fifth over its own note only', () => {
+    expect(load('D4 E4 F4 G4 A4 B4 C5 D5', [{ from: 0, to: 7, kind: 'dorian' }])).not.toThrow();
+    expect(load('D4 E4 F4 G4 A4 Bb4 C5 D5', [{ from: 0, to: 7, kind: 'dorian' }])).toThrow(/dorian mark/);
+    expect(load('C4 Eb4 F4 G4 Bb4 C5', [{ from: 0, to: 4, kind: 'minorPentatonic' }])).toThrow(/minorPentatonic mark/);
+    expect(load('Gb4', [{ from: 0, to: 0, kind: 'flatFifth' }])).not.toThrow();
+    expect(load('F#4', [{ from: 0, to: 0, kind: 'flatFifth' }])).toThrow(/flatFifth mark/);
+  });
+
+  it('asks chords with a sixth or a ninth added, by their symbols', () => {
+    const of = new Map(answers({ kind: 'seventh', kinds: ['addedSixth', 'minorAddedSixth', 'addedNinth'] }).map((q) => [q.sign, q.to]));
+    expect([of.get('C6'), of.get('Cm6'), of.get('Cadd9'), of.get('Am6')]).toEqual(['C4 E4 G4 A4', 'C4 Eb4 G4 A4', 'C4 E4 G4 D5', 'A4 C5 E5 F#5']);
+    const symbol = (names: string, kind: 'addedSixth' | 'addedNinth') => chordSymbol(names.split(' ').map(parseNoteName), kind)?.symbol;
+    expect([symbol('C4 E4 G4 A4', 'addedSixth'), symbol('C4 E4 G4 D5', 'addedNinth'), symbol('C4 D4 E4 G4', 'addedNinth'), symbol('C4 E4 G4 Bb4', 'addedSixth')]).toEqual(['C6', 'Cadd9', 'Cadd9', undefined]);
+  });
+
+  it('asks a progression by its numerals but the last in the key shown, every one in turn and no chord over C6', () => {
+    const of = [['one', 'five', 'six', 'four'], ['two', 'five', 'one']] as ('one' | 'two' | 'four' | 'five' | 'six')[][];
+    const items = answers({ kind: 'progression', of });
+    expect(items.find((q) => q.sign === 'C: I V vi ?')!.to).toBe('C4 E4 G4 G4 B4 D5 A4 C5 E5 F4 A4 C5');
+    expect(items.find((q) => q.helped === 'D: ii V I')!.to).toBe('E4 G4 B4 A4 C#5 E5 D4 F#4 A4');
+    expect(items.every((q) => Math.max(...q.answer) <= 84)).toBe(true);
+    expect(items.every((q, i) => i % 2 === 0 || q.chords!.length !== items[i - 1]!.chords!.length)).toBe(true);
+  });
+});

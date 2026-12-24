@@ -2,6 +2,7 @@
 import tunesJson from '../../content/music/tunes.json';
 import voicesJson from '../../content/music/voices.json';
 import { dialsOf, type Dials, type Nature } from '../core/character/nature';
+import { BAND_TUNE } from '../core/band/meeting';
 import { AUDITION, soundsAlike } from '../core/sound/audition';
 import { tunesFileSchema } from '../core/sound/music';
 import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVoices';
@@ -101,8 +102,12 @@ function tuneTitle(tune: string): string | null {
   return null;
 }
 
-/** What a character says of a tune it hummed, by its id: one it has from the student, one the student's book shows too (none of `hidden`), by the title written there, or one of its own. */
-export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly string[]): Hummed | null {
+/** What a character says of a tune it hummed, by its id: one it has from the student, one the student's book shows too (none of `hidden`), by the title written there, one it played with others of the band (`bandTitleOf` its id), or one of its own. */
+export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly string[], bandTitleOf?: (tune: string) => string | undefined): Hummed | null {
+  if (tune.startsWith(BAND_TUNE)) {
+    const title = bandTitleOf?.(tune.slice(BAND_TUNE.length));
+    return title === undefined || title.length > TITLE_FITS ? null : { title, as: 'hummed' };
+  }
   const yours = tune.startsWith(YOURS) ? pieces.find(({ chart }) => chart.id === tune.slice(YOURS.length)) : undefined;
   if (yours) return { title: pieceTitle(yours.chart), as: 'hummedYours' };
   const next = tune.startsWith(NEXT) ? piecesThatAreOn(pieces, hidden).find(({ chart }) => chart.id === tune.slice(NEXT.length)) : undefined;

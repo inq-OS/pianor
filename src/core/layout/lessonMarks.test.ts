@@ -23,4 +23,9 @@ describe('where the step marks of a lesson go (ft_1_39)', () => {
     const sides = markSides([{ from: 0, to: 20, width: 30 }, { from: 20, to: 40, width: 30 }, { from: 40, to: 60, width: 30 }, { from: 60, to: 80, width: 30 }]);
     expect(sides).toEqual(['above', 'below', 'above', 'below']);
   });
+
+  it('marks on another line of music do not crowd each other, and one said to stand under the staff takes no room over it', () => {
+    expect(markSides([{ from: 60, to: 80, width: 20 }, { from: 0, to: 20, width: 20, line: 1 }])).toEqual(['above', 'above']);
+    expect(markSides([{ from: 0, to: 20, width: 20, under: true }, { from: 0, to: 80, width: 60 }])).toEqual(['below', 'above']);
+  });
 });
