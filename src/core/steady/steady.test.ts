@@ -23,6 +23,9 @@ const rests = tune('C D E z | E F G z | G F E D | C2 z2 |]', 'rests');
 const halves = tune('C D E/F/ G | A A G2 | F/E/ D E C | D D C2 |]', 'halves');
 const finer = tune('C3/4D/4 E F G | A A G2 | F E D C | D D C2 |]', 'finer');
 const threes = tune('C3/2 D3/2 | E3/2 C3/2 | D/E/F/ D3/2 | C3 |]', 'threes', '6/8');
+const oars = tune('C3/2 D3/2 | E3/2 C3/2 | D3/2 D3/2 | C3 |]', 'oars', '6/8');
+const finerThrees = tune('C3/4D/4E/ D3/2 | E3/2 C3/2 | D/E/F/ D3/2 | C3 |]', 'finer-threes', '6/8');
+const rowing = tune('V:RH clef=treble\nC D/ E3/2 | E F/ G3/2 | A/G/F/ E D/ | C3 |]\nV:LH clef=bass\nC,3/2 G,3/2 | C,3/2 G,3/2 | F,3/2 G,3/2 | C,3 |]', 'rowing', '6/8');
 const both = tune('V:RH clef=treble\nC C G G | A A G2 | F F E E | D D C2 |]\nV:LH clef=bass\nC,2 E,2 | F,2 E,2 | D,2 C,2 | G,,2 C,2 |]', 'both');
 
 /** The tune played in Wait mode, each key `off(i)` beats from its place at `beatMs` a beat; a wrong key before the steps of `wrong`. */
@@ -35,13 +38,13 @@ function played(chart: Chart, off: (i: number) => number, beatMs = 700, wrong: r
 }
 
 describe('the tunes and the steps (ft_1_77 rules 2 to 4)', () => {
-  it('ft_1_77.AC1 a tune is told by what it asks to keep even; one with finer notes or a beat of three parts is left out', () => {
-    expect([beats, waits, rests, halves, finer, threes].map(rhythmOf)).toEqual(['beats', 'waits', 'waits', 'halves', null, null]);
+  it('ft_1_77.AC1 a tune is told by what it asks to keep even; one with finer notes is left out, and so is a beat of three parts with no key inside a beat', () => {
+    expect([beats, waits, rests, halves, finer, threes, rowing, oars, finerThrees].map(rhythmOf)).toEqual(['beats', 'waits', 'waits', 'halves', null, 'threes', 'threes', null, null]);
   });
 
   it('ft_1_77.AC1 each step takes the tunes of its rhythm and hands only', () => {
-    const takes = (id: SteadyStepId) => [beats, waits, rests, halves, finer, threes, both].filter((c) => steadyRoundOf(c, WHOLE, step(id), 's')).map((c) => c.id);
-    expect(STEADY_STEP_IDS.map(takes)).toEqual([['beats', 'both'], ['waits', 'rests'], ['halves'], ['beats', 'waits', 'rests', 'halves', 'both'], ['both'], ['both']]);
+    const takes = (id: SteadyStepId) => [beats, waits, rests, halves, finer, threes, both, rowing].filter((c) => steadyRoundOf(c, WHOLE, step(id), 's')).map((c) => c.id);
+    expect(STEADY_STEP_IDS.map(takes)).toEqual([['beats', 'both'], ['waits', 'rests'], ['halves'], ['beats', 'waits', 'rests', 'halves', 'both'], ['threes', 'rowing'], ['both'], ['both'], ['rowing']]);
   });
 
   it('ft_1_77.AC2 the tune sways: the same notes, and beside each other beats that last a third longer or more', () => {
@@ -69,6 +72,26 @@ describe('a round played (ft_1_77 rule 5)', () => {
       expect([run.counts, run.off], `${s.id} at ${beatMs}`).toEqual([true, 0]);
       expect(run.bpm).toBe(Math.round(60_000 / beatMs));
     }
+  });
+
+  it('ft_1_77.AC7 a beat of three parts is kept as one of two is: even at any pace it counts, long and short notes made alike do not', () => {
+    for (const beatMs of [500, 700, 1200]) for (const s of [step('threes'), step('rows')]) {
+      expect(steadyRun(rowing, played(rowing, () => 0, beatMs), s), `${s.id} at ${beatMs}`).toMatchObject({ counts: true, off: 0 });
+    }
+    // the short note after each long one comes a third of a beat too soon; the first bar sets the pace
+    const steps = buildSteps(rowing), dotted = (tick: number) => tick % 720 === 480;
+    expect(steps.some((s) => dotted(s.tick))).toBe(true);
+    for (const s of [step('threes'), step('rows')]) {
+      const run = steadyRun(rowing, played(rowing, (i) => (i > 2 && dotted(steps[i]!.tick) ? -0.5 : 0)), s);
+      expect(run.counts, s.id).toBe(false);
+      expect(run.notes.some((n) => n.side === 'early')).toBe(true);
+    }
+  });
+
+  it('ft_1_77.AC7 a tune in 6/8 sways by its own beats, two to a bar', () => {
+    const round = steadyRoundOf(rowing, WHOLE, step('threes'), 's')!;
+    expect(round.swaying.tempoMap).toHaveLength(8);
+    expect(round.swaying.tempoMap[1]!.tick).toBe(720);
   });
 
   it('ft_1_77.AC3 the pace it first sounded with does not count at any step', () => {

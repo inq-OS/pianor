@@ -51,7 +51,7 @@ test.describe('A steady beat (ft_1_77)', () => {
     await expect.poll(() => snap(page).then((s) => s.playing)).toBe('asked');
     const round = await snap(page);
     expect(round).toMatchObject({ step: 'beats', phase: 'play', marks: [] });
-    expect(await sceneTexts(page, SCENE)).toContain('1/6');
+    expect(await sceneTexts(page, SCENE)).toContain('1/8');
     await shot(page, '1-sways');
     // the first right key ends the listening and begins the tune
     await playAtPace(page, round.notes.slice(0, 7), 500);
@@ -131,8 +131,8 @@ test.describe('A steady beat (ft_1_77)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_77.AC3 ft_1_77.AC5 both hands together clear the fifth step with a third counted round', async ({ page }) => {
-    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even'], row: 2, rowOf: 'hands', rounds: 14 });
+  test('ft_1_77.AC3 ft_1_77.AC5 both hands together clear their step with a third counted round', async ({ page }) => {
+    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even', 'threes'], row: 2, rowOf: 'hands', rounds: 17 });
     const { step, notes } = await snap(page);
     expect(step).toBe('hands');
     await shot(page, '5-hands');
@@ -141,6 +141,28 @@ test.describe('A steady beat (ft_1_77)', () => {
     await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 3]);
     expect((await kept(page)).cleared).toContain('hands');
     await shot(page, '6-hands-over');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_77.AC7 a tune in 6/8, long and short on a beat of three parts, is played evenly, first alone and then with both hands', async ({ page }) => {
+    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even'], row: 2, rowOf: 'threes', rounds: 14 });
+    const meter = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { round: { tune: { meterMap: { num: number; den: number }[] } } }).round.tune.meterMap[0], SCENE);
+    const alone = await snap(page);
+    expect([alone.step, await meter()]).toMatchObject(['threes', { num: 6, den: 8 }]);
+    await playAtPace(page, alone.notes, 500);
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row, s.off])).toEqual(['over', 3, 0]);
+    await shot(page, '7-threes-over');
+    expect((await kept(page)).cleared).toContain('threes');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_77.AC7 the last step is a tune in 6/8 with both hands', async ({ page }) => {
+    const errors = await openSteady(page, { cleared: ['beats', 'waits', 'halves', 'even', 'threes', 'hands', 'close'], row: 0, rounds: 21 });
+    const { step, notes } = await snap(page);
+    expect(step).toBe('rows');
+    await playAtPace(page, notes, 500);
+    await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 1]);
+    await shot(page, '8-rows-over');
     expectNoErrors(errors);
   });
 
