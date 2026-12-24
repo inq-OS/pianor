@@ -24,6 +24,8 @@ export interface RunRecord {
   selection?: string[] | undefined;
   /** How many browsers ran the tests side by side (Playwright's workers). */
   workers?: number | undefined;
+  /** Errors outside any test (a setup, a spec that does not load). */
+  errors?: string[] | undefined;
   tests: TestRecord[];
 }
 

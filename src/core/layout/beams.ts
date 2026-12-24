@@ -112,3 +112,8 @@ function beamsAt(level: 2 | 3, members: readonly number[], inputs: readonly Beam
   });
   return out;
 }
+
+/** The notes that are drawn while a note they are beamed to is `hidden`, so their beam is not: each shows its own flags instead, or a dotted eighth would read as a dotted quarter. */
+export function beamsApart(beams: readonly { readonly notes: readonly number[] }[], hidden: ReadonlySet<number>): ReadonlySet<number> {
+  return new Set(beams.filter((b) => b.notes.some((n) => hidden.has(n))).flatMap((b) => b.notes.filter((n) => !hidden.has(n))));
+}

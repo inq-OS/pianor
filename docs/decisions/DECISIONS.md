@@ -68,7 +68,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d086](art.md#d086) | Estonian text is drawn in small capitals, with Õ Ä Ö Ü Š Ž inside the capital height | ft_0_18 |
 | [d087](game.md#d087) | Every letter name the student sees follows the player's note naming: H for B natural, B for B flat | core_09, ft_0_17, ft_0_18, ft_1_02 |
 | [d088](game.md#d088) | Every screen has one frame of main area and keyboard drawn by PixelScene; the toolbar is kept only on the teacher's screens and overlays | ft_Y_12, ft_0_16, ft_1_20 |
-| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `static checks`, `unit tests` and `art rules` side by side on every pull request push, with `check` as the required gate over the first two; the browser jobs on a label, which the gate then waits for, or nightly on main |  |
+| [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `static checks`, `unit tests` and `art rules` side by side on every pull request push, with `check` as the required gate over the first two; the browser jobs on a label, which the gate then waits for, or on main, through the day and nightly |  |
 | [d092](saves.md#d092) | Profile v16 adds the practice log, one list of per-bar plays | core_10 |
 | [d093](play.md#d093) | Tempo mode grades how long each note is held | core_01 |
 | [d095](game.md#d095) | The tug plays the student's piece; a character sets only the level | ft_1_21 |
@@ -76,7 +76,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen, and on the colour row's settings bar | ft_Y_12, ft_0_16, ft_1_61 |
 | [d100](play.md#d100) | The tug is read from the staff, harder at each level | ft_1_21, core_01 |
-| [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged | core_09, core_01 |
+| [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged, but in the one challenge that asks for soft playing | core_09, core_01, ft_1_83 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
 | [d108](game.md#d108) | One world model of Keri in real metres; every scene is a projection of it and art never hardcodes where a real thing is | ft_1_18, ft_1_14, ft_1_17, ft_Y_14 |

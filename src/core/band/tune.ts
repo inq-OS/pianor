@@ -24,6 +24,10 @@ export const JOB_PLACE: Readonly<Record<Job, { readonly hand: 'RH' | 'LH'; reado
   bass: { hand: 'LH', low: 36, high: 55 },
 };
 
+/** `AX-3 provisional:` what a tune is for, in a listener's words: work at `sea`, a `dance`, a `quiet` evening, a `feast`. A host asks for one of them (ft_1_83, "Events"). */
+export const TUNE_KINDS = ['sea', 'dance', 'quiet', 'feast'] as const;
+export type TuneKind = (typeof TUNE_KINDS)[number];
+
 export const bandTuneMetaSchema = z.strictObject({
   schemaVersion: z.literal(1),
   id: pieceMetaSchema.shape.id,
@@ -36,6 +40,7 @@ export const bandTuneMetaSchema = z.strictObject({
   phrases: pieceMetaSchema.shape.phrases,
   /** The chords every part fits, bar by bar, as a piece's `chords`. */
   chords: z.string().min(1),
+  kind: z.enum(TUNE_KINDS),
   styles: z.array(z.string()).min(1),
   source: z.string().min(1),
   license: z.string().min(1),
@@ -78,7 +83,7 @@ export function partPieces(meta: BandTuneMeta, abc: string): PartPiece[] {
       ...(meta.composer === undefined ? {} : { composer: meta.composer }),
       level: meta.levels[part], status: meta.status, hands: [JOB_PLACE[job].hand],
       // a part alone asks no question of an exchange
-      phrases: meta.phrases, pairs: [], chords: meta.chords, styles: meta.styles, tags: ['band'],
+      phrases: meta.phrases, pairs: [], chords: meta.chords, styles: meta.styles, tags: ['band', meta.kind],
       source: meta.source, license: meta.license, generator: { kind: 'band' },
     };
     return { part, id, abc: partAbc(abc, part), meta: JSON.stringify(piece) };
@@ -87,3 +92,6 @@ export function partPieces(meta: BandTuneMeta, abc: string): PartPiece[] {
 
 /** Whether a piece is a part of a band's tune. */
 export const isBandPart = (meta: Pick<PieceMeta, 'generator'>): boolean => (meta as Partial<typeof meta>).generator?.kind === 'band';
+
+/** What kind of tune a part with these tags belongs to; null where they name none. */
+export const kindIn = (tags: readonly string[] | undefined): TuneKind | null => TUNE_KINDS.find((kind) => tags?.includes(kind)) ?? null;

@@ -53,6 +53,7 @@ import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePi
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
 import { snippetChart } from '../../core/errands/snippet';
 import { helperTicks } from '../../core/plans/helper';
@@ -75,10 +76,13 @@ import { MODE_COLOURS } from '../../core/variation';
 import { ailmentToday, helpedWith, lastAilment, unwellToday, type Ailing, type Ailment, type AilmentNeed } from '../../core/ailment/ailment';
 import { ailmentPicture, ailmentThought, THOUGHT_SIZE } from '../ui/pixel/ailmentArt';
 import { TurnsView } from './turnsView';
-import { EVENING_RULES, agreeEvening, eveningStage, heldTogether, playedEvening } from '../../core/band/evening';
-import { PERSUADE_RULES, askedRound, askedRounds, joinBand } from '../../core/band/persuade';
-import { bandKeeper, bandWith, danceKeeper, danceOf, persuasionOf, startBandAsk, type BandAsk } from './bandTalk';
+import { agreeEvening, eveningStage, heldTogether, playedEvening, type BandMoment } from '../../core/band/evening';
+import { agreeWish, allMet, playedWish, wishOf, wishStage } from '../../core/band/wishes';
+import { PERSUADE_RULES, askedRound, askedRounds, isUnderTune, joinBand, type UnderTune } from '../../core/band/persuade';
+import { bandKeeper, bandWith, persuasionOf, startBandAsk, underTuneKeeper, underTuneOf, type BandAsk } from './bandTalk';
 import { BandView } from './bandView';
+import { metBy, musiciansOf, whoComes, wishBand, wishBook, wishTold } from './bandWishes';
+import { wishCard } from '../ui/pixel/wishArt';
 import { TalkView } from './talkView';
 import { TugView } from './tugView';
 import { ExerciseLight } from '../young/ExerciseLight';
@@ -90,9 +94,16 @@ import { madeQuestionsHere } from './madeQuestions';
 import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
-import { boatStepAfter, leftHand, tuneInSteps, tuneRequest, type BoatStep, type RoundTune } from '../../core/boatround';
-import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import roundsJson from '../../../content/music/rounds.json';
+import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundPage, type RoundTune } from '../../core/boatround';
+import { askedSong, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
+import { TradeView } from './tradeView';
+import { phraseContent } from '../backing/phraseContent';
+import { touchOf } from '../band/musiciansUnder';
+import { musicianPart } from '../../core/band/persuade';
+import { answerLineLayout } from '../../core/trainer/staffFrame';
+import { tradeSong } from '../../core/trading';
 import { LastWordView } from './lastWordView';
 import { MadeInSteps } from './madeInSteps';
 import { companyOf } from '../../core/templates';
@@ -233,7 +244,7 @@ export class AdventureScene extends PixelScene {
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26) or the last word (ft_1_85), opened from a conversation; it shares the talk's layer. */
-  private exchange: ExchangeView | LastWordView | BoatRoundView | TurnsView | null = null;
+  private exchange: ExchangeView | LastWordView | BoatRoundView | TurnsView | TradeView | null = null;
   private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
@@ -330,7 +341,7 @@ export class AdventureScene extends PixelScene {
   private bandTold = false;
   /** The band playing over the scene now, and how the evening just played went, until its host has spoken of it (ft_1_83, "Events"). */
   private evening: BandView | null = null;
-  private eveningOver: 'played' | 'more' | 'apart' | null = null;
+  private eveningOver: BandMoment | null = null;
   /** Back from a wanderer's ask: the play it hears once the documents are read (ft_1_37.AC7). */
   private wandererBack: NonNullable<AdventureData['wanderer']> | null = null;
   /** The line a wanderer says now over its head, whether it is its ask (a press then opens the piece), and its timer. */
@@ -484,7 +495,7 @@ export class AdventureScene extends PixelScene {
       this.tuneHeard = null;
       const { bandBack } = this;
       // the night of an evening may not be loaded yet, and nobody stands in a picture that is not there
-      if (bandBack?.evening) await this.life.pictures.load('night').catch(() => null);
+      if (bandBack?.evening) await this.life.pictures.load(bandBack.evening.hour).catch(() => null);
       if (visit !== this.talkVisit) return;
       if (bandBack && !this.bandTold && this.sys.isActive()) {
         const { character, evening } = bandBack;
@@ -520,7 +531,7 @@ export class AdventureScene extends PixelScene {
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
       // of those the ones of the student's band play together (ft_1_82 rule 17)
-      (...asked) => (this.world ? playedTogether(this, this.world, ...asked) : null));
+      (...asked) => (this.world ? playedTogether(this, this.world, this.fairHere, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
     this.events.once('shutdown', () => { this.tug?.stop(); this.tug = null; this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
@@ -551,7 +562,8 @@ export class AdventureScene extends PixelScene {
     }
     // key bashing while a character's exchange or teaching is open brings Kiur to the door (ft_1_15 rule 6)
     watchKeyBash(this, contextOf(this).keyboard, () => void this.leaveForRoom(), {
-      when: () => this.exchange !== null || this.teach !== null,
+      // in bars traded the student makes up what they like, and no way of playing is bashing
+      when: () => (this.exchange !== null && !(this.exchange instanceof TradeView)) || this.teach !== null,
       held: () => { this.exchange?.hold(); this.teach?.hold(); },
       back: () => { this.exchange?.goOn(); this.teach?.goOn(); },
     });
@@ -668,8 +680,8 @@ export class AdventureScene extends PixelScene {
     const context = contextOf(this);
     const sky = context.flags.sky;
     const now = sky.now ?? Date.now();
-    // an evening is dark, whatever the hour it is played at
-    this.look ??= currentLook(now, this.bandBack?.evening ? 'night' : sky.phase, sky.wind);
+    // an evening has its own hour, whenever it is played
+    this.look ??= currentLook(now, this.bandBack?.evening?.hour ?? sky.phase, sky.wind);
     const picture = this.loaded(this.life.pictures, this.look.phase);
     if (!picture) return;
     const { palette } = picture;
@@ -1556,7 +1568,7 @@ export class AdventureScene extends PixelScene {
     this.partner = def.id;
     this.prepareSong(conversation, def);
     this.prepareRound(conversation, def);
-    this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: this.lineArea(), head }, {
+    this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: this.lineArea(), head, ...this.wishCardOf(def.id, facts.band) }, {
       effects: (effects) => {
         if (!this.world) return;
         const next = applyTalkEffects(this.world, effects);
@@ -1608,9 +1620,10 @@ export class AdventureScene extends PixelScene {
     if ('teach' in outcome) return this.openTeach(def, head, outcome.teach);
     if ('exchange' in outcome) return this.openExchange(def, head);
     if ('lastWord' in outcome) return this.openLastWord(def, head);
-    if ('boatRound' in outcome) return this.openBoatRound(def, head);
+    if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound === 'sung');
     if ('ember' in outcome) return this.openEmber(def, head);
     if ('halves' in outcome) return this.openHalves(def, head);
+    if ('trade' in outcome) return this.openTrade(def, head);
     if ('help' in outcome) return this.openHelp(def.id);
     if ('playTune' in outcome) return facts.tuneMissed !== undefined && this.playTuneFor(def.id, facts.tuneMissed);
     return 'band' in outcome && this.openBand(def.id, outcome.band);
@@ -1707,9 +1720,16 @@ export class AdventureScene extends PixelScene {
     return { unwell: asks && !pleasure, pleasure, helped: this.helped === id, ...(ailment ? { ails: ailment.picture } : {}) };
   }
 
-  /** Who stands where today, with the host of an evening at its fire, wherever the day has it. */
+  /** Who stands where today, with the host of an evening and who comes along, wherever the day has them. */
   private withHost(standing: CastToday['characters']): CastToday['characters'] {
-    return this.bandBack?.evening ? { ...standing, [this.bandBack.character]: this.castScene } : standing;
+    const { bandBack } = this;
+    return bandBack?.evening ? { ...standing, ...Object.fromEntries([bandBack.character, ...bandBack.evening.with].map((id) => [id, this.castScene])) } : standing;
+  }
+
+  /** Whether the student's whole band plays in this scene today (ft_1_82 rule 19). */
+  private get fairHere(): boolean {
+    return this.sceneData.id === FAIR_RULES.scene && this.world !== null && this.curriculum !== null
+      && fairGoers({ world: this.world, curriculum: this.curriculum, day: this.castDay }, DEFAULT_PRESENCE_RULES).length > 0;
   }
 
   /** Who stays for this visit, its hours over or not. */
@@ -1726,9 +1746,16 @@ export class AdventureScene extends PixelScene {
     if (now.stage === 'joins' && now.job !== undefined) this.world = joinBand(this.world, id, now.job, day);
     // it heard its part to the end a moment ago, and there was a wrong key in it
     const again = now.stage === 'play' && !this.bandTold && this.bandBack?.character === id && this.bandBack.played === true;
-    if (now.stage === 'dance') return { band: this.toldOver() ?? now.stage };
+    if (isUnderTune(now.stage)) return { band: this.toldOver() ?? now.stage };
     if (again || now.stage !== 'member' || MUSICIANS.get(id)?.evening === undefined) return { band: again ? 'again' : now.stage };
-    return { band: this.toldOver() ?? eveningStage(this.world, id, day) ?? 'member' };
+    const { own } = MUSICIANS.get(id)!.evening!;
+    return { band: this.toldOver() ?? (own ? eveningStage(this.world, id, day) : null) ?? wishStage(this.world, id, day, own) ?? 'member' };
+  }
+
+  /** What a host of the band wishes for, as a card beside its talk of it. */
+  private wishCardOf(id: CharacterId, moment: BandMoment | undefined): { card?: Bitmap } {
+    const told = this.world && (moment === 'wishes' || moment === 'wishNears' || moment === 'wishReady') ? wishTold(this, this.world, id, this.todayString()) : null;
+    return told ? { card: wishCard(told) } : {};
   }
 
   /** How what the band just played went, told once. */
@@ -1739,46 +1766,60 @@ export class AdventureScene extends PixelScene {
   }
 
   /** What the talk with a musician led to, then back here. */
-  private openBand(id: CharacterId, ask: BandAsk | 'agree' | 'dance' | 'rehearse' | 'evening'): boolean {
-    if (ask === 'rehearse' || ask === 'dance') return this.openEvening(id, ask);
+  private openBand(id: CharacterId, ask: BandAsk | 'agree' | UnderTune | 'rehearse' | 'evening' | 'room'): boolean {
+    if (ask === 'rehearse' || isUnderTune(ask)) return this.openEvening(id, ask);
     if (ask === 'agree') {
-      if (this.world) this.keepWorld(agreeEvening(this.world, id, this.todayString()));
+      const { world } = this, day = this.todayString(), own = MUSICIANS.get(id)?.evening?.own;
+      if (world && wishStage(world, id, day, own) === 'wishes') {
+        const book = wishBook(this);
+        this.keepWorld(agreeWish(world, id, day, wishOf(world, id, day, book), book, own));
+      } else if (world) this.keepWorld(agreeEvening(world, id, day));
       return false;
     }
+    if (ask === 'room') {
+      startScene(this, 'band', { host: id });
+      return true;
+    }
     if (ask === 'evening') {
-      const place = SCENE_SCREENS[MUSICIANS.get(id)?.evening ?? '']?.scene;
-      if (place) startScene(this, place, { band: { character: id, evening: true } });
-      return place !== undefined;
+      const evening = MUSICIANS.get(id)?.evening, place = SCENE_SCREENS[evening?.at ?? '']?.scene, { world } = this, wish = world?.band?.evenings?.[id]?.wish;
+      if (!evening || !place) return false;
+      startScene(this, place, { band: { character: id, evening: { hour: evening.hour, with: world && wish ? musiciansOf(whoComes(this, world, id, this.todayString(), wish)) : [] } } });
+      return true;
     }
     const back = SCENE_SCREENS[this.sceneData.id]?.scene;
     return back !== undefined && this.world !== null && startBandAsk(this, ask, { id, world: this.world, day: this.todayString(), back });
   }
 
-  /** The band plays with the student over the scene: the chords `id` asks for under its dance, trying the tune with it, or the evening it asked for; it speaks of the first and the last after. */
-  private openEvening(id: CharacterId, what: 'dance' | 'rehearse' | 'evening'): boolean {
-    const { world } = this, spot = this.characterSpots.get(id), band = world && (what === 'dance' ? danceOf : bandWith)(this, world, id, this.lookNow()), context = contextOf(this);
-    if (!band || !spot) return false;
+  /** The band plays with the student over the scene: what `id` asks for under its tune, trying the tune with it, or the evening it asked for; it speaks of the first and the last after. */
+  private openEvening(id: CharacterId, what: UnderTune | 'rehearse' | 'evening'): boolean {
+    const { world } = this, context = contextOf(this), now = this.lookNow(), wish = what === 'evening' ? world?.band?.evenings?.[id]?.wish : undefined;
+    const band = world && (isUnderTune(what) ? underTuneOf(this, world, id, now) : wish ? wishBand(this, world, id, this.todayString(), now) : bandWith(this, world, id, now));
+    if (!band || !this.characterSpots.has(id)) return false;
+    const full = world && wish ? allMet(metBy(this, world, id, this.todayString(), wish)) : false;
+    // a musician who does not stand in the picture is heard all the same
+    const laps = band.laps.map((voices) => voices.map((voice) => { const head = this.characterSpots.get(voice.character)?.(); return head ? { ...voice, head } : voice; }));
+    const players = new Set(laps.flat().map((voice) => voice.character));
     const player = context.profiles.profile.id;
     this.talkLayer ??= this.overlayLayer();
     // the place falls silent while the student plays (ft_1_40.AC3)
     context.placeSounds?.setPlaying(true);
     context.audio.band.setVolume(bandGain(context.profiles.backings));
     this.evening = BandView.open(this, this.talkLayer, {
-      ...band, place: { area: this.lineArea(), head: spot() }, keyboard: context.keyboard, audio: context.audio,
+      ...band, laps, area: this.lineArea(), keyboard: context.keyboard, audio: context.audio,
       staff: (chart) => bandStaff(this, chart, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
       ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
     }, {
-      ...(what === 'dance' ? danceKeeper(this) : bandKeeper(this, band)),
-      playing: (on) => this.figures.get(id)?.(on ? 'talk' : 'idle'),
+      ...(isUnderTune(what) ? underTuneKeeper(this) : bandKeeper(this, band)),
+      playing: (who) => players.forEach((player) => this.figures.get(player)?.(who.includes(player) ? 'talk' : 'idle')),
       ended: (rounds) => {
         this.evening = null;
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
         // left before the end, what was asked still stands and nobody has anything to say about it
-        if (what === 'rehearse' || rounds.length < EVENING_RULES.rounds || !this.world || context.profiles.profile.id !== player) return;
-        const day = this.todayString(), next = what === 'evening' ? playedEvening(this.world, id, day, rounds) : heldTogether(rounds) ? askedRound(this.world, id, day) : this.world;
-        this.eveningOver = next === this.world ? 'apart' : what === 'evening' ? 'played' : askedRounds(next, id) < PERSUADE_RULES.rounds ? 'more' : null;
+        if (what === 'rehearse' || rounds.length < laps.length || !this.world || context.profiles.profile.id !== player) return;
+        const day = this.todayString(), next = wish ? playedWish(this.world, id, day, rounds, full) : what === 'evening' ? playedEvening(this.world, id, day, rounds) : heldTogether(rounds) ? askedRound(this.world, id, day) : this.world;
+        this.eveningOver = wish ? (next === this.world ? 'wishApart' : full ? 'wishFull' : 'wishPlayed') : next === this.world ? 'apart' : what === 'evening' ? 'played' : askedRounds(next, id) < PERSUADE_RULES.rounds ? 'more' : null;
         this.keepWorld(next);
         void this.talkTo(id);
       },
@@ -2670,7 +2711,8 @@ export class AdventureScene extends PixelScene {
     const { profiles } = contextOf(this);
     // another song every time; the round log keeps the seed
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'));
+    const left = leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone && leftsTurn(profiles.profile.rounds ?? []);
+    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'), left);
     this.songMaker = { ask, seed, song: new MadeInSteps(this, songInSteps(ask, Random.derive(seed, 'song'))) };
   }
 
@@ -2695,7 +2737,7 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), maker.seed, firstTry, startedMs);
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), askedSong(maker.seed, maker.ask), firstTry, startedMs);
       },
     });
     return true;
@@ -2711,17 +2753,26 @@ export class AdventureScene extends PixelScene {
     const make = starts('ember') || starts('halves') ? emberTuneInSteps : starts('boatRound') ? tuneInSteps : null;
     if (!make) return;
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const lower = (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
-    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, lower), Random.derive(seed, 'round'))) };
+    const apart = starts('boatRound') && this.boatAsk().hands !== undefined;
+    const lower = apart || (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
+    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
+  }
+
+  /** The step of the boat round now. */
+  private boatAsk(): BoatStep {
+    const { profiles } = contextOf(this);
+    return boatStepAfter(profiles.profile.rounds ?? [], leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together);
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
-  private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
-    const { roundMaker: maker } = this;
-    return maker !== null && this.playBoatRound(def, head, { tune: maker.tune.made(), step: boatStepAfter(contextOf(this).profiles.profile.rounds ?? []) }, maker.seed);
+  private openBoatRound(def: CharacterDef, head: { x: number; y: number }, always: boolean): boolean {
+    const { roundMaker: maker } = this, step = this.boatAsk(), { profiles } = contextOf(this);
+    if (!maker) return false;
+    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, always);
+    return sung ? this.playBoatRound(def, head, { tune: sung, step }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), step }, maker.seed);
   }
 
-  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundTune; readonly step: BoatStep }, seed: string, again = false): boolean {
+  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundPage; readonly step: BoatStep }, seed: string, again = false): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
@@ -2800,6 +2851,39 @@ export class AdventureScene extends PixelScene {
         if (!this.sys.isActive() || isLeaving(this)) return;
         if (round.counted && next) next();
         else if (again) this.openTurns(def, head, game, others, asked, next, true);
+      },
+    });
+    return true;
+  }
+
+  /** The conversation's `trade` outcome (ft_1_93): four bars the character's, four the student's, over the tune it plays in the band. */
+  private openTrade(def: CharacterDef, head: { x: number; y: number }): boolean {
+    const musician = MUSICIANS.get(def.id), context = contextOf(this), { profiles, audio, pieces } = context;
+    const chart = musician && pieces.find(musicianPart(musician, 'tune'))?.chart, song = chart ? tradeSong(chart) : null;
+    if (!musician || !song) return false;
+    const door = this.cornerDoor;
+    context.placeSounds?.setPlaying(true);
+    audio.band.setVolume(bandGain(profiles.backings));
+    this.exchange = TradeView.open(this, (this.talkLayer ??= this.overlayLayer()), {
+      song, seed: `${def.id}|${new Date().toISOString()}`,
+      phrases: phraseContent(profiles.ladderLevels, song.track.meter),
+      instrument: musician.instrument, touch: touchOf(this, def.id, this.lookNow()), audio,
+      area: this.gameArea(door),
+      place: { area: this.lineArea(), head },
+      devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, metronome: audio.metronome, naming: profiles.noteNaming },
+      page: (page, rect) => this.pageStaff(page, rect),
+      line: (line, rect) => {
+        const layout = answerLineLayout(line, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, chordRoom: true });
+        return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout };
+      },
+      ...(door ? { door } : {}),
+    }, {
+      playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      ended: () => {
+        this.exchange = null;
+        context.placeSounds?.setPlaying(false);
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
       },
     });
     return true;
@@ -2902,6 +2986,11 @@ export class AdventureScene extends PixelScene {
     return this.exchange instanceof BoatRoundView ? this.exchange.view : null;
   }
 
+  /** The bars traded now, for the tests. */
+  get tradeState(): TradeView['view'] | null {
+    return this.exchange instanceof TradeView ? this.exchange.view : null;
+  }
+
   /** The game of rounds open now (the ember, the two halves), for the tests and the self-playing demo. */
   get turnsState(): TurnsView['view'] | null {
     return this.exchange instanceof TurnsView ? this.exchange.view : null;
@@ -2943,7 +3032,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The self-playing demo: picks the choice that leads to the tug (or to the teaching); false when none is shown. */
-  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' = 'tug'): boolean {
+  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' | 'trade' = 'tug'): boolean {
     const index = this.talk?.choiceTo(outcome) ?? -1;
     if (index < 0) return false;
     this.talk!.choose(index);

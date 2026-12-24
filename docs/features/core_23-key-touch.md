@@ -3,7 +3,7 @@ id: "core_23"
 title: "Key touch: velocity through the input layers"
 scope: "How hard a key was pressed, carried from the MIDI velocity up to the rules in three layers: the raw velocity kept for logs and replays, mapped onto the keyboard model's own softest and hardest press (a System config value per model), then onto the player's own measured range on that model; every MIDI press carries the result as loudness 0 to 1, rules read only that, and a player's touch is measured on the System config page"
 effort: "medium"
-status: "slice 1 built: the three layers, loudness on every MIDI press, the keyboard ranges as System config values, a player's touch measured and kept per keyboard model, the rule that no rule reads the raw velocity; nothing judges loudness yet (the touch trainer's evenness slice and dynamics wait on it); the EZ-220's range at other Touch settings and a child's real range not measured"
+status: "slice 1 built: the three layers, loudness on every MIDI press, the keyboard ranges as System config values, a player's touch measured and kept per keyboard model, the rule that no rule reads the raw velocity; the first rule that reads loudness is the soft lullaby of the student's band (ft_1_83), against the player's own touch in the same round; the touch trainer's evenness slice waits on it; the EZ-220's range at other Touch settings and a child's real range not measured"
 completeness: 60
 depends_on: ["ft_0_06", "ft_0_01", "ft_1_63"]
 ---
@@ -33,7 +33,7 @@ means nothing to a rule (AX-0: judge what the student did, not the keyboard's sc
    8 times as softly and then 8 times as hard as they can (`TOUCH_MEASURE_RULES`); the medians of each end are the range, kept
    per player and keyboard model on this computer. Refused with fewer than 5 presses an end or the two ends less than 10 apart
    (the keyboard's Touch is off). `AX-3 provisional:` the counts and the spread.
-5. **Not built:** judging loudness (the touch trainer's evenness, ft_1_60 slice 5; dynamics marks, core_09 says shown not
+5. **Not built:** judging loudness elsewhere than in the band's soft lullaby (ft_1_83) (the touch trainer's evenness, ft_1_60 slice 5; dynamics marks, core_09 says shown not
    judged), loudness from the auto-player and the virtual player beyond their MIDI velocity, measuring from the game itself
    rather than the grown-ups' page, and the EZ-220's Touch setting read over MIDI (it sends none).
 

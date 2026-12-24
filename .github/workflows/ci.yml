@@ -115,12 +115,12 @@ jobs:
       - name: Static analysis (type-aware lint, unused code, duplication; docs/architecture/static-analysis.md)
         if: env.CODE == 'true'
         run: npm run analyze
-      # The scan cleaner's pixel loops on real and drawn pages: about 20 seconds as they are, near five minutes under coverage,
-      # which they barely add to (tools/import/clean.ts is covered by its own tests), so they run here without it, beside the
-      # unit tests rather than after them.
-      - name: Scan cleaner on real and drawn pages (without coverage)
+      # The longest tests: the scan cleaner on whole pages, simulated players over every level, the generator and the characters'
+      # voices over their whole range. Under coverage they take two to fifteen times as long and add next to nothing to it, and
+      # the unit tests, with a third of their time in these few files, were what every pull request waited for.
+      - name: The longest tests (without coverage)
         if: env.CODE == 'true'
-        run: npm run test:scans
+        run: npm run test:long
       - name: Docs check (the private list is checked in privacy.yml)
         run: npm run docs:check
       - name: Docs touched with the change (a pull request that changes src/core, tools or the curriculum)
