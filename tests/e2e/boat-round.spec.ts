@@ -105,10 +105,11 @@ test.describe('the boat round (ft_1_86)', () => {
       return [before, scene.boatRoundState!.played, scene.boatRoundState!.phase];
     }, HUT);
     expect(visit).toEqual([2, 0, 'round']);
+    // begun again and one note played: the two before the visit are what is paid
     await playOnTime(page, 1);
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page)).toBeNull();
-    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', of: 0, right: 0, counted: false, left: true, xp: page1.length + 1 });
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', of: 0, right: 0, counted: false, left: true, xp: page1.length + 2 });
     expectNoErrors(errors);
   });
 
