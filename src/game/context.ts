@@ -14,7 +14,7 @@ import type { PasswordLock } from '../io/admin/passwordLock';
 import type { TeacherDesk } from '../io/teacher/teacherDesk';
 import type { ProfileLockAccess } from '../io/admin/profileLocks';
 import type { TextFiles } from '../io/files';
-import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput } from '../io/keyboard';
+import type { AutoPlayControl, AwaitedStep, KeyboardInput, KeyLightOutput, MicrophoneInput, PianoSetupDesk } from '../io/keyboard';
 import type { OwnPieces } from './editor/OwnPieces';
 import type { OwnSongs } from './OwnSongs';
 import type { PieceCatalogue } from './pieceCatalogue';
@@ -155,6 +155,8 @@ export interface GameContext {
   adminSettings: AdminSettings;
   /** Whether the connected keyboard is known to light keys (true), known not to (false), or unknown or none (undefined; ft_Y_06 rule 8). */
   connectedLights?: () => boolean | undefined;
+  /** The attached MIDI piano's setup (ft_1_89). Absent on a dev page. */
+  pianos?: PianoSetupDesk;
   /** Text files to and from the player's device (piece files in the editor). */
   files: TextFiles;
   /** False when the browser blocks storage, so progress is lost when the page closes. */
