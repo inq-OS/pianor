@@ -3,6 +3,8 @@
   "note": "First sight (ft_1_49). AX-3 provisional: every number here; the staircase is held against play as sight.staircase (core_24). The XP is in content/curriculum/progression.json.",
   "start": { "level": 1, "bars": 4, "bpm": 60 },
   "bars": { "min": 4, "max": 8, "step": 4 },
+  "longest": { "style-blues": 12 },
+  "longest": { "style-blues": 12 },
   "bpm": { "min": 40, "max": 144, "step": 5 },
   "up": { "rightOnTime": 0.9, "pulse": 0.95, "need": 3, "of": 5 },
   "down": { "rightOnTime": 0.6, "need": 3, "of": 5 },

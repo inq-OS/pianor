@@ -1,7 +1,7 @@
 // Covers ft_1_49.AC6: the staircase steps up at the line, down under it, and never locks a frame.
 import { describe, expect, it } from 'vitest';
 import rulesJson from '../../../content/trainer/sight.json';
-import { parseSightRules } from './rules';
+import { parseSightRules, rulesFor } from './rules';
 import { heldFrame, nextFrame, startFrame, type Frame, type FrameResult } from './staircase';
 
 const rules = parseSightRules(rulesJson);
@@ -11,6 +11,14 @@ const run = (frame: Frame, rightOnTime: number, pulse = 1): FrameResult => ({ fr
 const at = (frame: Frame, shares: readonly number[]) => shares.map((s) => run(frame, s));
 
 describe('the First sight staircase', () => {
+  it('ft_1_58.AC17 goes to twelve bars in a blues alone, and back to eight in any other focus', () => {
+    const eight: Frame = { level: 6, bars: 8, bpm: 65, climb: 1 }, blues = rulesFor(rules, 'style-blues');
+    expect(nextFrame(eight, at(eight, [1, 1, 1]), blues, MAX_LEVEL).frame).toEqual({ ...eight, bars: 12, climb: 2 });
+    expect(nextFrame(eight, at(eight, [1, 1, 1]), rulesFor(rules, 'style-cool'), MAX_LEVEL).frame.bars).toBe(8);
+    expect(heldFrame({ ...eight, bars: 12 }, blues).bars).toBe(12);
+    expect(heldFrame({ ...eight, bars: 12 }, rulesFor(rules, 'any')).bars).toBe(8);
+  });
+
   it('starts at the frame of the rules', () => {
     expect(start).toEqual({ level: 1, bars: 4, bpm: 60, climb: 0 });
   });

@@ -15,7 +15,7 @@ const range = { low: 57, high: 81 };
 const tunes = styleBook.forms.flatMap((form) => [0, -1, 1].flatMap((fifths) => ['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => {
   const key: BackingKey = { fifths, mode: form.mode };
   const chords = chordsOf(form, key);
-  const notes = makeChorus({ style: form.style, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: true }, Random.derive(seed, form.style, fifths, chords.length));
+  const notes = makeChorus({ style: form.style, phrase: form.phrases[0]!.length, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: true }, Random.derive(seed, form.style, fifths, chords.length));
   return { form, key, chords, notes, home: pitchClass(fifths * 7 + (form.mode === 'minor' ? 9 : 0)) };
 })));
 
@@ -35,12 +35,12 @@ describe('a tune in a style', () => {
 
   it('ft_1_58.AC15 asks away from home and answers at home, both on a long note', () => {
     for (const { notes, chords, home, form } of tunes) {
-      const half = (chords.length / 2) * BAR;
-      const asks = notes!.filter((n) => n.tick < half).at(-1)!, answers = notes!.at(-1)!;
+      const phrase = chords.length / form.phrases.length;
+      const asks = form.phrases.slice(1).map((_, i) => notes!.filter((n) => n.tick + n.dur <= (i + 1) * phrase * BAR).at(-1)!), answers = notes!.at(-1)!;
       expect(answers.dur).toBeGreaterThanOrEqual(HALF_BAR);
       const homes = form.style === 'manouche' ? [0, 3, 4, 7, 9] : [0, 2, 3, 4, 7, 11];
       expect(homes).toContain(pitchClass(answers.midi - home));
-      expect(pitchClass(asks.midi - home)).not.toBe(0);
+      for (const ask of asks) expect(pitchClass(ask.midi - home)).not.toBe(0);
     }
   });
 
@@ -114,7 +114,7 @@ describe('a tune in a style', () => {
     const over = (notes: typeof tunes[number]['notes']) => notes!.some((n) => (n.tick % BAR) + n.dur > BAR);
     expect(tunes.some((t) => over(t.notes))).toBe(true);
     for (const { form, key, chords } of tunes) {
-      const even = makeChorus({ style: form.style, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: false }, Random.derive('t', form.style));
+      const even = makeChorus({ style: form.style, phrase: form.phrases[0]!.length, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: false }, Random.derive('t', form.style));
       expect(even === null || !over(even)).toBe(true);
     }
   });
@@ -139,16 +139,51 @@ describe('a blues', () => {
   it('ft_1_58.AC16 moves no riff onto a note from outside its chord, but for the riff on the same keys', () => {
     for (const { notes, chords, home } of blues) for (const n of notes!) {
       const c = chordAt(chords, n.tick);
-      // the home chord takes no lowered second, sixth or raised seventh from anywhere
-      if (c.root === home) expect([1, 8, 11], notes!.map((k) => k.midi).join(' ')).not.toContain(over(n.midi, c.root));
+      // the home chord takes no lowered second, sixth or raised seventh from anywhere but the turn of the twelve bars
+      if (c.root === home && !(chords.length === 12 && c === chords[10])) expect([1, 8, 11], notes!.map((k) => k.midi).join(' ')).not.toContain(over(n.midi, c.root));
+    }
+  });
+
+  const twelve = blues.filter((t) => t.chords.length === 12);
+  const inBar = (notes: (typeof blues)[number]['notes'], bar: number) => notes!.filter((n) => n.tick >= bar * BAR && n.tick < (bar + 1) * BAR);
+
+  it('ft_1_58.AC17 says the call of its twelve bars again over the fourth, only the home third lowered', () => {
+    expect(twelve.length).toBeGreaterThan(20);
+    for (const { notes, home } of twelve) {
+      // the last eighth of a bar may be a note of the next one, taken early
+      const own = (bar: number) => inBar(notes, bar).filter((n) => n.tick % BAR < BAR - PPQ / 2);
+      const call = own(0), again = own(4);
+      expect(again.map((n) => n.tick - 4 * BAR), notes!.map((n) => n.midi).join(' ')).toEqual(call.map((n) => n.tick));
+      expect(again.map((n) => n.midi)).toEqual(call.map((n) => n.midi - (over(n.midi, home) === 4 ? 1 : 0)));
+    }
+  });
+
+  it('ft_1_58.AC17 turns round in its eleventh bar with a cell of its own, towards the fifth', () => {
+    const turns = styleBook.cells.blues.filter((c) => c.role === 'turn').map((c) => c.notes.map((n) => pitchClass(n.half)).join(' '));
+    for (const { notes, home } of twelve) expect(turns).toContain(inBar(notes, 10).filter((n) => (n.tick % BAR) + n.dur <= BAR).map((n) => over(n.midi, home)).join(' '));
+  });
+
+  it('ft_1_58.AC17 rubs no half step against the bass that walks up under the turn, on any beat', () => {
+    for (const cell of styleBook.cells.blues.filter((c) => c.role === 'turn')) for (const [beat, bass] of [0, 4, 5, 6].entries()) {
+      const sounds = cell.notes.find((n) => n.at <= beat * PPQ && n.at + n.len > beat * PPQ);
+      if (sounds) expect([1, 11], cell.notes.map((n) => n.half).join(' ')).not.toContain(over(sounds.half, bass));
+    }
+  });
+
+  it('ft_1_58.AC17 brings some long notes in ahead of the beat after a rest, and none where the student reads no ties', () => {
+    const pushed = (notes: (typeof blues)[number]['notes']) => notes!.filter((n, i) => i > 0 && n.tick % BAR === BAR - PPQ / 2 && n.dur > PPQ && n.tick - notes![i - 1]!.tick - notes![i - 1]!.dur > 0).length;
+    expect(blues.filter((t) => pushed(t.notes) > 0).length).toBeGreaterThan(blues.length / 10);
+    for (const { form, key, chords } of twelve.slice(0, 12)) {
+      const plain = makeChorus({ style: 'blues', phrase: 4, key, chords, cells: styleBook.cells.blues, range, reads: () => true, ties: false }, Random.derive('plain'));
+      expect(plain!.every((n) => (n.tick % BAR) + n.dur <= BAR), form.style).toBe(true);
     }
   });
 
   it('ft_1_58.AC16 stays on its keys when the home third is lowered', () => {
-    const form = styleBook.forms.find((f) => f.style === 'blues' && f.question.length === 4)!, key: BackingKey = { fifths: -1, mode: 'major' }, chords = chordsOf(form, key);
+    const form = styleBook.forms.find((f) => f.style === 'blues' && f.phrases.flat().length === 8)!, key: BackingKey = { fifths: -1, mode: 'major' }, chords = chordsOf(form, key);
     // the home third of F is the lowest key: there is none under it to lower it to
     const own = { low: 57, high: 74 };
-    for (let s = 0; s < 60; s++) for (const n of makeChorus({ style: 'blues', key, chords, cells: styleBook.cells.blues, range: own, reads: () => true, ties: true }, Random.derive(`low-${s}`)) ?? []) expect(n.midi).toBeGreaterThanOrEqual(own.low);
+    for (let s = 0; s < 60; s++) for (const n of makeChorus({ style: 'blues', phrase: 4, key, chords, cells: styleBook.cells.blues, range: own, reads: () => true, ties: true }, Random.derive(`low-${s}`)) ?? []) expect(n.midi).toBeGreaterThanOrEqual(own.low);
   });
 
   it('ft_1_58.AC16 calls its riff again on the same keys, the home third lowered over the chord on the fourth', () => {
@@ -167,7 +202,7 @@ describe('a blues', () => {
 describe('a tune of few cells', () => {
   const key: BackingKey = { fifths: 0, mode: 'minor' };
   const chordsIn = (row: string) => chordsOf(loadForms({ schemaVersion: 1, forms: [{ style: 'manouche', mode: 'minor', chords: row }] })[0]!, key);
-  const made = (row: string, cells: Parameters<typeof loadCells>[0]) => Array.from({ length: 40 }, (_, s) => makeChorus({ style: 'manouche', key, chords: chordsIn(row), cells: loadCells({ schemaVersion: 1, cells }), range, reads: () => true, ties: true }, Random.derive(`few-${s}`)));
+  const made = (row: string, cells: Parameters<typeof loadCells>[0]) => Array.from({ length: 40 }, (_, s) => makeChorus({ style: 'manouche', phrase: 4, key, chords: chordsIn(row), cells: loadCells({ schemaVersion: 1, cells }), range, reads: () => true, ties: true }, Random.derive(`few-${s}`)));
 
   it('ft_1_58.AC15 takes no close early where that leaves a note from outside its chord hanging', () => {
     // the line ends Bb B, and the close is C: without its B the Bb has nowhere to go
@@ -199,6 +234,6 @@ describe('the cells and chords of the styles', () => {
   it('refuses a row of chords that names none, or an answer of another length', () => {
     const form = (chords: string) => () => loadForms({ schemaVersion: 1, forms: [{ style: 'cool', mode: 'major', chords }] });
     expect(form('I X | V7 I')).toThrow('no chord: X');
-    expect(form('I | V7 I')).toThrow('as long as its answer');
+    expect(form('I | V7 I')).toThrow('as long as each other');
   });
 });
