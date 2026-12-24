@@ -125,11 +125,11 @@ async function learnLesson(page: Page): Promise<void> {
       return keys.includes('practice') && !keys.includes('intro') && (!practice.leaving || practice.learnedGoOn !== null);
     }, undefined, { timeout: 15_000 });
     const state = await page.evaluate(() => {
-      if (!window.__game.scene.getScenes(true).some((s) => s.scene.key === 'practice')) return { room: true, learned: false, notes: [] as { tick: number; midi: number }[] };
-      const practice = window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown; chart: { notes: { tick: number; midi: number; track: string }[]; tracks: { id: string; role: string }[] } };
+      if (!window.__game.scene.getScenes(true).some((s) => s.scene.key === 'practice')) return { room: true, learned: false, start: 0, notes: [] as { tick: number; midi: number }[] };
+      const practice = window.__game.scene.getScene('practice') as unknown as { learnedGoOn: unknown; starts: number; chart: { notes: { tick: number; midi: number; track: string }[]; tracks: { id: string; role: string }[] } };
       const play = new Set(practice.chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
       const notes = practice.chart.notes.filter((n) => play.has(n.track)).sort((a, b) => a.tick - b.tick).map((n) => ({ tick: n.tick, midi: n.midi }));
-      return { room: false, learned: practice.learnedGoOn !== null, notes };
+      return { room: false, learned: practice.learnedGoOn !== null, start: practice.starts, notes };
     });
     if (state.room) return;
     if (state.learned) {
@@ -141,9 +141,21 @@ async function learnLesson(page: Page): Promise<void> {
     for (const n of state.notes) {
       if (n.tick > at) await page.waitForTimeout(((n.tick - at) / 480) * 450);
       at = n.tick;
-      await page.evaluate((m) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }, n.midi);
+      // on a slow machine the pace comes out uneven, and the game may end the run early: its other notes are not for the next run
+      const over = await page.evaluate(({ midi, start }) => {
+        const practice = window.__game.scene.getScene('practice') as unknown as { leaving: boolean; starts: number };
+        if (practice.leaving || practice.starts !== start) return true;
+        window.__virtualDevice!.press(midi, 80);
+        window.__virtualDevice!.release(midi);
+        return false;
+      }, { midi: n.midi, start: state.start });
+      if (over) break;
     }
-    await page.waitForFunction(() => (window.__game.scene.getScene('practice') as unknown as { leaving: boolean }).leaving || window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile'));
+    // the run is over, or the next one is there already
+    await page.waitForFunction((start) => {
+      const practice = window.__game.scene.getScene('practice') as unknown as { leaving: boolean; starts: number };
+      return practice.leaving || practice.starts !== start || window.__game.scene.getScenes(true).some((s) => s.scene.key === 'profile');
+    }, state.start, { timeout: 15_000 });
   }
   throw new Error('the lesson was not learned');
 }

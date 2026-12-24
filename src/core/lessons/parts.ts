@@ -10,8 +10,8 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. A suspended chord has a fourth or a second in place of its third. `signature`, on one note, the sharps or flats of the major key that begins on it. `turned`, over an interval and the same one with its lower note an octave up. */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'augmentedFourth', 'diminishedFifth', 'perfectCadence', 'plagalCadence', 'imperfectCadence', 'interruptedCadence', 'suspendedFourth', 'suspendedSecond', 'signature', 'turned'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. A suspended chord has a fourth or a second in place of its third. `signature`, on one note, the sharps or flats of the major key that begins on it. `turned`, over an interval and the same one with its lower note an octave up. A chord with a note added to its triad (`addedSixth`, `minorAddedSixth`, `addedNinth`). Over a whole scale, first note to its octave, the scale's name (`SCALES`); `flatFifth`, on one note, the fifth of the key a half step lower, the blues scale's own note. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'augmentedFourth', 'diminishedFifth', 'perfectCadence', 'plagalCadence', 'imperfectCadence', 'interruptedCadence', 'suspendedFourth', 'suspendedSecond', 'signature', 'turned', 'addedSixth', 'minorAddedSixth', 'addedNinth', 'majorPentatonic', 'minorPentatonic', 'blues', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian', 'flatFifth'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
@@ -21,8 +21,28 @@ export type TriadKind = (typeof TRIAD_KINDS)[number];
 /** The seventh chords, four notes: a triad and a third on top. */
 export const SEVENTH_KINDS = ['dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh'] as const;
 export type SeventhKind = (typeof SEVENTH_KINDS)[number];
-export type ChordKind = TriadKind | SeventhKind;
-export const isChord = (kind: MarkKind): kind is ChordKind => ([...TRIAD_KINDS, ...SEVENTH_KINDS] as readonly MarkKind[]).includes(kind);
+/** A major or a minor triad and one note more: the sixth over its root, or the ninth. */
+export const ADDED_KINDS = ['addedSixth', 'minorAddedSixth', 'addedNinth'] as const;
+export type AddedKind = (typeof ADDED_KINDS)[number];
+export type ChordKind = TriadKind | SeventhKind | AddedKind;
+export const isChord = (kind: MarkKind): kind is ChordKind => ([...TRIAD_KINDS, ...SEVENTH_KINDS, ...ADDED_KINDS] as readonly MarkKind[]).includes(kind);
+/**
+ * The scales asked and marked by name: how many letters and half steps over the first note each note lies, up to its octave, and
+ * what sets the scale apart (`tells`): its places in the major or the minor key on that note, or for a mode the places a half step higher or lower than in that key (no sign: a raised note may be a white key).
+ */
+export const SCALES = {
+  majorPentatonic: { letters: [0, 1, 2, 4, 5, 7], keys: [0, 2, 4, 7, 9, 12], minor: false, tells: '1 2 3 5 6' },
+  minorPentatonic: { letters: [0, 2, 3, 4, 6, 7], keys: [0, 3, 5, 7, 10, 12], minor: true, tells: '1 3 4 5 7' },
+  blues: { letters: [0, 2, 3, 4, 4, 6, 7], keys: [0, 3, 5, 6, 7, 10, 12], minor: true, tells: '1 3 4 ♭5 5 7' },
+  dorian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 2, 3, 5, 7, 9, 10, 12], minor: true, tells: '6▲½' },
+  phrygian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 1, 3, 5, 7, 8, 10, 12], minor: true, tells: '2▼½' },
+  lydian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 2, 4, 6, 7, 9, 11, 12], minor: false, tells: '4▲½' },
+  mixolydian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 2, 4, 5, 7, 9, 10, 12], minor: false, tells: '7▼½' },
+  locrian: { letters: [0, 1, 2, 3, 4, 5, 6, 7], keys: [0, 1, 3, 5, 6, 8, 10, 12], minor: true, tells: '2▼½ 5▼½' },
+} as const satisfies Partial<Record<MarkKind, { letters: readonly number[]; keys: readonly number[]; minor: boolean; tells: string }>>;
+export type ScaleKind = keyof typeof SCALES;
+export const SCALE_KINDS = Object.keys(SCALES) as ScaleKind[];
+export const isScale = (kind: MarkKind): kind is ScaleKind => kind in SCALES;
 /** The chords of a major key named by the place of their root: capitals for its major chords, small for its minor ones, ° for the diminished one. */
 export const NUMERALS = { one: 'I', two: 'ii', three: 'iii', four: 'IV', five: 'V', six: 'vi', seven: 'vii°' } as const;
 export const NUMERAL_KINDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven'] as const satisfies readonly (keyof typeof NUMERALS)[];
@@ -37,7 +57,7 @@ export type CadenceKind = keyof typeof CADENCES;
 export const CADENCE_KINDS = Object.keys(CADENCES) as CadenceKind[];
 export const isCadence = (kind: MarkKind): kind is CadenceKind => kind in CADENCES;
 /** What a chord's symbol writes after its root's letter. */
-export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', suspendedFourth: 'sus4', suspendedSecond: 'sus2', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7', halfDiminishedSeventh: 'm7♭5', diminishedSeventh: 'dim7' };
+export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', suspendedFourth: 'sus4', suspendedSecond: 'sus2', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7', halfDiminishedSeventh: 'm7♭5', diminishedSeventh: 'dim7', addedSixth: '6', minorAddedSixth: 'm6', addedNinth: 'add9' };
 
 /** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step and for a sign. */
 export function intervalOf(kind: MarkKind): number | null {
@@ -103,8 +123,10 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   /** A triad on the white key shown, its three notes in any order, major or minor or of the `kinds` named: the item's sign is the chord's symbol. With `inversions` (0, the root lowest, 1 or 2) the note shown is the chord's lowest, and only chords of white keys are asked. */
   z.object({ kind: z.literal('triad'), kinds: z.array(z.enum(TRIAD_KINDS)).min(1).exactOptional(), inversions: z.array(z.union([z.literal(0), z.literal(1), z.literal(2)])).min(1).exactOptional() })
     .refine((items) => !items.inversions || (items.kinds ?? []).every((kind) => kind === 'major' || kind === 'minor'), { message: 'inversions are asked of major and minor chords only' }),
-  /** A seventh chord on the key shown, a white one but for some diminished chords, its four notes in any order: the item's sign is the chord's symbol. */
-  z.object({ kind: z.literal('seventh'), kinds: z.array(z.enum(SEVENTH_KINDS)).min(1) }),
+  /** A seventh chord, or a triad with a sixth or a ninth added, on the key shown, a white one but for some diminished chords, its four notes in any order: the item's sign is the chord's symbol. */
+  z.object({ kind: z.literal('seventh'), kinds: z.array(z.enum([...SEVENTH_KINDS, ...ADDED_KINDS])).min(1) }),
+  /** A scale by its name from the white key shown, up to its octave: the two pentatonic ones, the blues scale and the modes. */
+  z.object({ kind: z.literal('scale'), scales: z.array(z.enum(SCALE_KINDS)).min(1) }),
   /** The note at a place in a major key (2 to 7) over the key's first note, which is shown after its key signature ("G: 5▲"). */
   z.object({ kind: z.literal('place'), places: z.array(z.number().int().min(2).max(7)).min(2) }),
   /** The third or the sixth note of a major or a minor scale over its first note ("Cm: 3▲"), the two in which the minor scale on the same note always differs. */
@@ -119,6 +141,8 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('numeral'), chords: z.array(z.enum(NUMERAL_KINDS)).min(2).exactOptional() }),
   /** The two chords of a cadence, asked by its name over the key's first note, shown after its key signature; each in any order and any inversion from that note up. */
   z.object({ kind: z.literal('cadence') }),
+  /** The chords of a progression one after another, by their numerals over the key's first note, shown after its key signature ("G: I V vi ?"), the last one left out of the sign for the student to know; each in any order and any inversion from that note up. */
+  z.object({ kind: z.literal('progression'), of: z.array(z.array(z.enum(NUMERAL_KINDS)).min(2).max(4)).min(1) }),
   /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */
   z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),
 ]);

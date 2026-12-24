@@ -54,6 +54,7 @@ export class SteadyScene extends TuneRoundsScene<SteadyStepId, SteadyStep, Chose
     this.measure();
     this.session?.destroy();
     this.session = new PlaySession(this, {
+      asWritten: true,
       chart: tune,
       hints: { noteNames: false, fingers: false },
       keyboard: this.judgeKeys,

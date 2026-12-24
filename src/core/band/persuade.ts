@@ -120,7 +120,7 @@ export function joinBand(world: WorldState, id: CharacterId, job: Job, day: DayS
 }
 
 /** Who has joined, in the order they did. */
-export function bandMembers(world: WorldState): { readonly character: CharacterId; readonly job: Job | undefined; readonly joinedOn: DayString }[] {
+export function bandMembers(world: Pick<WorldState, 'band'>): { readonly character: CharacterId; readonly job: Job | undefined; readonly joinedOn: DayString }[] {
   return Object.entries(world.band?.musicians ?? {})
     .flatMap(([character, { joinedOn, job }]) => (joinedOn === undefined ? [] : [{ character, job, joinedOn }]))
     .sort((a, b) => a.joinedOn.localeCompare(b.joinedOn));

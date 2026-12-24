@@ -53,6 +53,7 @@ export class EndingScene extends TuneRoundsScene<EndingStepId, EndingStep, Chose
     this.place = place;
     this.session?.destroy();
     this.session = new PlaySession(this, {
+      asWritten: true,
       chart: judged, section: { whole: shown, first: 0 }, shown: { chart: shown, faint: [] }, gaps: true,
       done: missing.slice(0, from).map((i) => place[i]!),
       hints: { noteNames: false, fingers: false },

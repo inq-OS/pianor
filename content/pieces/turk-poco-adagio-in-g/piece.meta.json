@@ -1,0 +1,47 @@
+{
+  "id": "turk-poco-adagio-in-g",
+  "title": "Poco Adagio in G",
+  "titles": {
+    "et": "Poco Adagio G-duur"
+  },
+  "composer": "Daniel Gottlob Türk",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Singing",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Up high, and home",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "g-major",
+    "two-four",
+    "sixteenths",
+    "broken-chords",
+    "loud-and-soft",
+    "two-hands"
+  ],
+  "source": "Daniel Gottlob Türk (1750-1813), Sechzig Handstücke für angehende Klavierspieler, second part, No. 14; the second edition of the first print (IMSLP #299260); typed from the scan and checked against it bar by bar, public domain; the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
