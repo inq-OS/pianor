@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "dear-augustin",
+  "title": "O Dear Augustin",
+  "titles": {
+    "et": "Oh sa armas Augustin"
+  },
+  "status": "approved",
+  "levels": {
+    "tune": 6,
+    "tune-full": 6,
+    "second": 3,
+    "second-full": 6,
+    "chords": 4,
+    "chords-full": 4,
+    "bass": 7,
+    "bass-full": 7
+  },
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Second line",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Third line",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Last line",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "chords": "C | C | G7 | C | C | C | G7 | C | G7 | C | G7 | C | C | C | G7 | C",
+  "styles": [
+    "folk"
+  ],
+  "source": "Traditional melody (Vienna, \"O du lieber Augustin\", 18th century), public domain; the setting in parts ours",
+  "license": "public-domain"
+}

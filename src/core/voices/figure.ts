@@ -297,7 +297,7 @@ function say(line: Line, way: Way, request: FigureRequest, scale: readonly numbe
   const beats = room / natural / FIGURE_RULES.fill[0];
   // how much of what there is time for it says; an answer is as long as what it answers, however few words this one has
   const talk = manner.talk * (1 - FIGURE_RULES.company) + (moment.alone ? FIGURE_RULES.company : 0);
-  const fitting = Math.min(FIGURE_RULES.most, line.notes.filter((n) => n.at <= beats).length);
+  const fitting = Math.min(FIGURE_RULES.most, (way === 'twice' ? twice(line.notes, 1) : line.notes).filter((n) => n.at <= beats).length);
   const most = way === 'answer' ? line.notes.length : Math.round(between([FIGURE_RULES.fewest, Math.max(FIGURE_RULES.fewest, fitting)], talk));
   const least = Math.round(between([FIGURE_RULES.fewest, most], talk));
   const ends = way === 'twice' ? stops(line.notes, FIGURE_RULES.fewest - 1, Math.floor(most / 2), beats / 2) : stops(line.notes, least, most, beats);

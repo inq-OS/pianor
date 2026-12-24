@@ -4,7 +4,7 @@ import { pieceNames } from './pieceNames';
 import { pieceChoices } from './teacher/phoneLessons';
 
 const LONG = 'A Very Long Song Name '.repeat(6).trim();
-const piece = (id: string, title: string, bars: number) => ({ chart: { id, title, bars: Array.from({ length: bars }, () => ({})), notes: [], tempoMap: [] } as unknown as Chart });
+const piece = (id: string, title: string, bars: number) => ({ chart: { id, title, bars: Array.from({ length: bars }, () => ({})), notes: [], tempoMap: [], meterMap: [{ tick: 0, num: 4, den: 4 }] } as unknown as Chart });
 const pieces = [piece('a', LONG, 8), piece('b', LONG, 16), piece('c', 'Hill', 8)];
 const catalogue = { list: () => pieces, find: (id: string) => pieces.find((p) => p.chart.id === id) };
 
