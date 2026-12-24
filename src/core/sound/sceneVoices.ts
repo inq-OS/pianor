@@ -67,6 +67,8 @@ const ENTERS = { least: 0.1, range: 0.3 } as const;
 const BREATH_S = 0.25;
 /** How many phrases one plays in a row before another takes over. */
 const TURN = 2;
+/** How often the one whose turn is next already plays along with the last phrase before it, softly. `AX-3 provisional.` */
+const TOGETHER = 0.6;
 /** How much quicker and slower a written figure is played to fill its phrase. */
 const FILL = { least: 0.7, most: 1.4 } as const;
 /** A note held this long rests on the chord, whatever step it was written on. */
@@ -130,7 +132,7 @@ export interface HumRequest {
   readonly dials?: Dials | undefined;
 }
 /** A figure made up from the character's own tunes, its times from its start, or null where it has none to say. */
-export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean }) | null;
+export type Hum = (voice: SceneVoice, request: HumRequest, rng: Rng) => (TunePlace & { readonly notes: readonly Omit<VoiceNote, 'slide'>[]; readonly said: string; readonly phrase: Phrase; /** Its tune's own notes, not made-up ones (absent: made up). */ readonly quotes?: boolean; /** What another voice can play along with it, its times from the same start; null where nothing fits. */ readonly second?: (other: SceneVoice) => readonly Omit<VoiceNote, 'slide'>[] | null }) | null;
 /** How many made-up figures back are remembered; a character forgets sooner (ft_1_82). */
 const SAID_KEPT = 12;
 
@@ -194,12 +196,13 @@ export const phraseSeconds = (tune: Pick<Tune, 'chordSeconds'>): number => tune.
 
 /**
  * What the voices of `present` play over chord number `played` of `tune`, which begins at `at` (s), and how long that chord
- * lasts. One plays at a time, a phrase to a chord and the next right after it, so the tune runs on; in company another takes
- * over after `TURN` phrases. So more characters give more colours, never more sound at once. The tune's first chord is the
+ * lasts. One plays the tune, a phrase to a chord and the next right after it, so it runs on; in company another takes
+ * over after `TURN` phrases, and often plays along softly with the last of them (`joins`). So more characters give more
+ * colours, never a crowd: two at most sound at once. The tune's first chord is the
  * piano's alone. `state` moves on. One whose recordings are not here yet (`ready`) keeps silent, and is company all the same.
  * One with tunes makes its figures up (`hum`), as the hour and the wind (`now`) let it, and may answer the one it takes over from.
  */
-export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, now, dials }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; now?: PlaceNow | undefined; dials?: Dials | undefined } = {}): { seconds: number; turn: VoiceTurn | null } {
+export function planVoices(tune: Tune, played: number, at: number, present: readonly string[], voices: readonly SceneVoice[], state: VoiceState, rng: Rng, { ready = () => true, hum, now, dials }: { ready?: (instrument: VoiceInstrument) => boolean; hum?: Hum | undefined; now?: PlaceNow | undefined; dials?: Dials | undefined } = {}): { seconds: number; turn: VoiceTurn | null; joins?: VoiceTurn } {
   const company = voices.filter((v) => present.includes(v.character));
   const here = company.filter((v) => ready(v.instrument));
   if (company.length === 0) return { seconds: tune.chordSeconds, turn: null };
@@ -223,7 +226,14 @@ export function planVoices(tune: Tune, played: number, at: number, present: read
   if (own) {
     state.said.set(character, [...said.slice(1 - SAID_KEPT), own.said]);
     state.places.set(character, { tune: own.tune, line: own.line, midi: own.midi });
-    return { seconds, turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: own.notes.map((n) => ({ ...n, at: start + n.at, slide: 0 })) } };
+    const heard = (notes: readonly Omit<VoiceNote, 'slide'>[]) => notes.map((n) => ({ ...n, at: start + n.at, slide: 0 }));
+    const next = here[(here.indexOf(voice) + 1) % here.length]!;
+    const along = next !== voice && state.row >= TURN && rng() < TOGETHER ? own.second?.(next) : null;
+    return {
+      seconds,
+      turn: { character, instrument, ...(own.quotes ? { tune: own.tune } : {}), notes: heard(own.notes) },
+      ...(along ? { joins: { character: next.character, instrument: next.instrument, notes: heard(along) } } : {}),
+    };
   }
   const count = state.played.get(character) ?? 0;
   state.played.set(character, count + 1);

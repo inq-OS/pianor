@@ -76,7 +76,7 @@ describe('the turns of a song on the colour row (ft_1_61)', () => {
   it('ft_1_61.AC15 after the last phrase the whole song sounds, dot by dot through its phrases, and the song is done', () => {
     const { player, turns } = setUp(false);
     turns.run = { ...turns.run, hear: true, phrase: 2, phase: 'play', beads: ['clean', 'clean', 'todo'] };
-    turns.played(true, 0);
+    turns.played(true, false, 0);
     expect(turns.update(SONG_RULES.phraseOnMs, false)).toBe(true);
     expect(turns.run.phase).toBe('whole');
     expect(turns.alone(1e9)).toBe(false);

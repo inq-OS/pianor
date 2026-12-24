@@ -100,9 +100,9 @@ export class ScenePlayers {
     else this.fade(on ? 0 : BUS, HUSH_S);
   }
 
-  play(turn: VoiceTurn): void {
+  play(turn: VoiceTurn): boolean {
     // the whole figure goes: half of it, or all at once, would be no figure
-    if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return;
+    if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return false;
     this.openHall();
     const now = this.context.currentTime, until = Math.max(...turn.notes.map((n) => n.at + n.length));
     this.figures = [...this.figures.filter((f) => f.until > now), { character: turn.character, from: turn.notes[0]!.at, until }];
@@ -111,6 +111,7 @@ export class ScenePlayers {
       if (ringsOn(instrument)) this.pluck(instrument, note);
       else this.blow(instrument, note, note.slur ? notes[i - 1] : undefined, notes[i + 1]?.slur ? notes[i + 1] : undefined);
     });
+    return true;
   }
 
   /** Fades out over `seconds` and drops every note, those still to come too; ready to play again at once after. */

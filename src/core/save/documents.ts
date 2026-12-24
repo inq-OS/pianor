@@ -14,6 +14,7 @@ import { JOBS } from '../band/tune';
 import { SANCTUARY_AFTER } from '../lighting/keyLightPolicy';
 import { emptyKnowledge, knowledgeSchema, type Knowledge } from '../knowledge/knowledge';
 import { assignmentSchema, curriculumPlanSchema } from '../plans/assignment';
+import { sightTaskSchema } from '../sight/assigned';
 import { helperRecordSchema } from '../plans/helper';
 import { profileAfterRecord17, validateProfile } from '../progression/migrate';
 import { practiceLogSchema, type PracticeLog } from '../progression/practiceLog';
@@ -233,6 +234,7 @@ const worldStateSchema = z.object({
   // ft_1_83: added without a version step (d069.3)
   band: z.object({
     musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
+    evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
   }).exactOptional(),
 });
 
@@ -303,7 +305,7 @@ const curriculumSchema = z.object({
     grows: z.literal(false).exactOptional(), ring: z.literal(false).exactOptional(), prizes: z.literal(false).exactOptional(),
     // ft_1_61 slice 3: absent, the staff, the classroom colours, letters on, three colours to a tune of the row; holds off
     // (rule 11: notes first; `true` asks for holding, an older `false` still reads as off)
-    stage: z.enum(['row', 'staff']).exactOptional(), colours: z.literal('blind').exactOptional(),
+    stage: z.enum(['row', 'steps', 'staff']).exactOptional(), colours: z.literal('blind').exactOptional(),
     letters: z.literal(false).exactOptional(), holds: z.boolean().exactOptional(), rowColours: z.int().min(2).max(7).exactOptional(),
     // ft_1_61 slice 4: absent, the staff's notes coloured and its lines and spaces tinted
     staffColours: z.literal(false).exactOptional(), tint: z.literal(false).exactOptional(), tintAll: z.literal(true).exactOptional(),
@@ -313,12 +315,16 @@ const curriculumSchema = z.object({
     kiur: z.literal(false).exactOptional(),
     // ft_1_61 rule 12: absent, the game plays each phrase of a song first
     hear: z.literal(false).exactOptional(),
+    stripes: z.literal(true).exactOptional(),
+    steady: z.literal(false).exactOptional(),
   }).exactOptional(),
   // core_16 rule 8: added without a version step (d069.3); absent, the default plan of the pieces only and no assignments
   plans: z.array(curriculumPlanSchema).exactOptional(),
   assignments: z.array(assignmentSchema).exactOptional(),
   // ft_1_55: added without a version step (d069.3); absent, no helper
   helpers: z.record(z.string().min(1), helperRecordSchema).exactOptional(),
+  // ft_1_49 rule 13: added without a version step (d069.3); absent, nothing asked of First sight
+  sight: sightTaskSchema.exactOptional(),
 });
 
 /** The curriculum document: `Curriculum` (core_12; contract A.12). Base 85 by d139. */

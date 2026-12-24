@@ -8,7 +8,7 @@ import type { Guitar } from '../core/backing/track';
 import type { Unsubscribe } from './keyboard';
 import type { PianoSoundKind } from '../core/sound/pianoSound';
 import type { AmbienceSet } from '../core/sound/ambience';
-import type { PlaceNow } from '../core/sound/sceneVoices';
+import type { PlaceNow, VoiceInstrument, VoiceNote } from '../core/sound/sceneVoices';
 
 /**
  * How far ahead (ms) sounds are handed to Web Audio: the metronome places its clicks this far ahead, and a scheduled note
@@ -154,6 +154,16 @@ export interface BandSound {
   load(guitar: Guitar): Promise<void>;
 }
 
+/** The musicians of the student's band (ft_1_83): each plays the notes of its part at their exact times. */
+export interface MusiciansSound {
+  /** Fetches an instrument's recordings the first time; resolves when it can play. Never rejects. */
+  load(instrument: VoiceInstrument): Promise<void>;
+  /** Plays `notes`, their times in seconds from song time `atMs`. */
+  play(instrument: VoiceInstrument, notes: readonly VoiceNote[], atMs: number): void;
+  /** Everybody falls silent, and what was still to come is dropped. */
+  stop(): void;
+}
+
 export interface GameAudio {
   clock: SongClock;
   piano: PianoSound;
@@ -162,4 +172,5 @@ export interface GameAudio {
   music: MusicSound;
   audition: AuditionSound;
   band: BandSound;
+  musicians: MusiciansSound;
 }

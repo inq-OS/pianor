@@ -73,6 +73,15 @@ export function layoutForSettings(chart: Chart, options: StaffLayoutOptions, set
 }
 
 /**
+ * A short tune that goes round with no time to turn a page (ft_1_83): the whole of it on one page whatever the player's lines
+ * are, in two lines when that holds it, else in as many as fit. The bars on a line stay the player's where they can.
+ */
+export function layoutOnOnePage(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+  const two = layoutForSettings(chart, options, { ...settings, lines: 2 });
+  return two.fits && two.pageCount === 1 ? two : layoutForSettings(chart, options, { ...settings, lines: 'all', barsPerLine: 'auto' });
+}
+
+/**
  * A section of a piece (`sliceChart`) laid out at the size of the whole piece: the same staff space, so the clef and
  * the notes keep their size, the same bars per line and the same lines per page. Choosing a section changes which bars
  * are shown, not how big they are. `whole` is the whole piece laid out with the same viewport and settings.

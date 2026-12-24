@@ -1,0 +1,60 @@
+{
+  "id": "brahms-lullaby",
+  "title": "Lullaby",
+  "titles": {
+    "et": "Hällilaul"
+  },
+  "composer": "Johannes Brahms",
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Good evening",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Good night",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "In the morning",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "You will wake",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "three-beats",
+    "slurs",
+    "eighths",
+    "two-hands",
+    "pick-up",
+    "loud-and-soft"
+  ],
+  "source": "Johannes Brahms (1833-1897), Wiegenlied, Op. 49 No. 4 (1868), in C major, public domain; the easy left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
