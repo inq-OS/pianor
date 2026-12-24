@@ -7,7 +7,7 @@ import { tunesFileSchema } from '../core/sound/music';
 import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVoices';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { TITLE_FITS, type Hummed } from '../core/dialogue/recall';
-import { humFrom, linesHeard, mannerNow, parseManner, parseSayings, playsAs, playsPlainly, type Line, type Plays, type Repertoire } from '../core/voices';
+import { humFrom, linesHeard, mannerNow, parseManner, parseSayings, playsAs, playsPlainly, type HeardLine, type Plays, type Repertoire } from '../core/voices';
 import { piecesThatAreOn, tunePieces, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
@@ -23,29 +23,45 @@ const YOURS = 'yours:';
 /** So many of the tunes learned last go round the island. `AX-3 provisional.` */
 const NEWEST = 5;
 
+/** The piece the student is to learn, among the characters' tunes, before its id. */
+const NEXT = 'next:';
+
 /** A piece's lines, cut once: they are asked for at every phrase. */
-const cut = new WeakMap<Piece['chart'], readonly Line[]>();
-function linesIn(chart: Piece['chart']): readonly Line[] {
-  const lines = cut.get(chart) ?? linesHeard(`${YOURS}${chart.id}`, chart);
-  cut.set(chart, lines);
+const cut = new Map([[YOURS, new WeakMap<Piece['chart'], readonly HeardLine[]>()], [NEXT, new WeakMap<Piece['chart'], readonly HeardLine[]>()]]);
+function linesIn(chart: Piece['chart'], as: typeof YOURS | typeof NEXT): readonly HeardLine[] {
+  const known = cut.get(as)!, lines = known.get(chart) ?? linesHeard(`${as}${chart.id}`, chart, as === NEXT);
+  known.set(chart, lines);
   return lines;
 }
 
+const OWN_TITLES = new Set([...repertoires.values()].flatMap(({ sayings }) => Object.values(sayings.titles ?? {})));
+/** A tune whose name fits in what a character says, and that none has of its own. */
+const canBeTold = (chart: Piece['chart']): boolean => pieceTitle(chart).length <= TITLE_FITS && !OWN_TITLES.has(chart.title);
+
+/**
+ * The lines of the first of the pieces `coming` that the student is still to learn (rule 16), so that it is known by ear when its page
+ * opens; never a study or one turned off.
+ */
+export function comingLines(coming: readonly Piece['chart'][], pieces: readonly Piece[], hidden: readonly string[], learning: Readonly<Record<string, { readonly learnedAt?: string }>>): readonly HeardLine[] {
+  const next = coming.find((chart) => learning[chart.id]?.learnedAt === undefined);
+  if (!next || !canBeTold(next) || !tunePieces(piecesThatAreOn(pieces, hidden)).some(({ chart }) => chart.id === next.id)) return [];
+  return linesIn(next, NEXT);
+}
+
 /** The lines of the tunes the student learned last: no studies, none turned off, none a character knows anyway or whose name does not fit in what it says. */
-export function yourLines(pieces: readonly Piece[], hidden: readonly string[], learning: Readonly<Record<string, { readonly learnedAt?: string }>>): readonly Line[] {
-  const own = new Set([...repertoires.values()].flatMap(({ sayings }) => Object.values(sayings.titles ?? {})));
+export function yourLines(pieces: readonly Piece[], hidden: readonly string[], learning: Readonly<Record<string, { readonly learnedAt?: string }>>): readonly HeardLine[] {
   return tunePieces(piecesThatAreOn(pieces, hidden))
-    .flatMap(({ chart }) => { const at = learning[chart.id]?.learnedAt; return at === undefined || own.has(chart.title) || pieceTitle(chart).length > TITLE_FITS ? [] : [{ chart, at }]; })
+    .flatMap(({ chart }) => { const at = learning[chart.id]?.learnedAt; return at === undefined || !canBeTold(chart) ? [] : [{ chart, at }]; })
     .sort((a, b) => (a.at < b.at ? 1 : -1))
     .slice(0, NEWEST)
-    .flatMap(({ chart }) => linesIn(chart));
+    .flatMap(({ chart }) => linesIn(chart, YOURS));
 }
 
 /** The scene's voices as the game ships them (ft_1_41). */
 export const SCENE_VOICES = voicesFileSchema.parse(voicesJson).voices;
 
 /** `natureOf`: the dials the admin turned for a character (ft_1_50), over its own; `yours`: the lines of the student's own tunes now, which every one of them picks up (rule 13). */
-export function shippedHum(natureOf?: (character: string) => Nature | undefined, yours?: () => readonly Line[]): Hum {
+export function shippedHum(natureOf?: (character: string) => Nature | undefined, yours?: () => readonly HeardLine[]): Hum {
   return humFrom(repertoires, natureOf, yours);
 }
 
@@ -89,6 +105,8 @@ function tuneTitle(tune: string): string | null {
 export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly string[]): Hummed | null {
   const yours = tune.startsWith(YOURS) ? pieces.find(({ chart }) => chart.id === tune.slice(YOURS.length)) : undefined;
   if (yours) return { title: pieceTitle(yours.chart), as: 'hummedYours' };
+  const next = tune.startsWith(NEXT) ? piecesThatAreOn(pieces, hidden).find(({ chart }) => chart.id === tune.slice(NEXT.length)) : undefined;
+  if (next) return { title: pieceTitle(next.chart), as: 'hummedBook' };
   const title = tuneTitle(tune);
   if (title === null) return null;
   const own = piecesThatAreOn(pieces, hidden).find(({ chart }) => chart.title === title)?.chart;

@@ -4,7 +4,7 @@ import { setLanguage } from '../core/text/language';
 import { chartWith } from '../../tests/helpers/charts';
 import type { PlaceNow } from '../core/sound/sceneVoices';
 import { playsPlainly } from '../core/voices';
-import { playsLike, toldOf, yourLines } from './humming';
+import { comingLines, playsLike, toldOf, yourLines } from './humming';
 import type { Piece } from './pieceList';
 
 afterEach(() => setLanguage('en'));
@@ -32,6 +32,23 @@ describe('the tune a character was humming (ft_1_82)', () => {
     // six are learned, the seventh only begun: the newest five
     expect(ids.map((id) => toldOf(id, pieces, [])!)).toEqual([6, 5, 4, 3, 2].map((n) => ({ title: `Tune ${n}`, as: 'hummedYours' })));
     expect(yourLines(pieces, [], {})).toEqual([]);
+  });
+
+  it('ft_1_82.AC20 the first piece before the student that is still to learn goes round too, exactly as it is written, told as one of the book', () => {
+    const pieces = [tune('done', 'Done'), tune('next', 'Next'), tune('later', 'Later')], charts = pieces.map((p) => p.chart);
+    const lines = comingLines(charts, pieces, [], { done: on(1), next: {} });
+    expect(new Set(lines.map((l) => l.tune)).size).toBe(1);
+    expect(lines.every((l) => l.exact)).toBe(true);
+    expect(toldOf(lines[0]!.tune, pieces, [])).toEqual({ title: 'Next', as: 'hummedBook' });
+    // learned, it is the student's own
+    expect(yourLines(pieces, [], { done: on(1), next: {} }).every((l) => !l.exact)).toBe(true);
+    expect(comingLines(charts.slice(0, 1), pieces, [], { done: on(1) })).toEqual([]);
+  });
+
+  it('ft_1_82.AC20 no study is hummed beforehand, no piece turned off, none a character knows anyway, none too long a name to tell', () => {
+    for (const piece of [tune('study', 'Five Fingers', { styles: ['exercise'] }), tune('off', 'Turned Off'), tune('syne', 'Auld Lang Syne'), tune('long', 'A Tune with a Name That Goes On and On and On')]) {
+      expect(comingLines([piece.chart], [piece], ['off'], {}), piece.chart.title).toEqual([]);
+    }
   });
 
   it('ft_1_82.AC17 no study, no tune turned off, none a character knows anyway, none too long a name to tell', () => {
