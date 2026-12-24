@@ -35,7 +35,7 @@ A tune stops just before its end, and everybody waits for the note that is missi
 | 2 | The screen from the stand: the empty places, the symbols, the count, the teacher's switch, Estonian; an ergonomics review and tester runs (built) | medium |
 | 3 | (built) The traveler is homesick and asks for it (ft_1_73 slice 2) | medium |
 
-- Of the approved pieces 17 give a round at step 1, 22 at steps 2 and 3 and 31 at step 4.
+- Of the approved pieces 23 give a round at step 1, 36 at step 2, 31 at step 3 and 47 at step 4.
 - IDEA: a step where home is a leap away, the last note alone: only drafts end so today.
 - Built (slice 2): `EndingScene` on `quests/TuneRoundsScene.ts`, the frame it shares with transposing: the count, what sounds and when, the marks, a character's ask.
 - TODO(painter, R2): the plain first shape on the stand (`openEnding` in `ui/pixel/standArt.ts`) painted.
