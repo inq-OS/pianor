@@ -83,13 +83,15 @@ export const lessonSourceSchema = z.object({
 export type LessonSource = z.infer<typeof lessonSourceSchema>;
 
 /** How a staff writes its notes, only what it says. */
-export function writingOf({ names, fifths, fingers, chords, rhythm }: StaffWriting): StaffWriting {
+export function writingOf({ names, fifths, fingers, chords, rhythm, measure, firstBar }: StaffWriting): StaffWriting {
   return {
     ...(names === undefined ? {} : { names }),
     ...(fifths === undefined ? {} : { fifths }),
     ...(fingers === undefined ? {} : { fingers: [...fingers] }),
     ...(chords === undefined ? {} : { chords: [...chords] }),
     ...(rhythm === undefined ? {} : { rhythm }),
+    ...(measure === undefined ? {} : { measure }),
+    ...(firstBar === undefined ? {} : { firstBar }),
   };
 }
 
@@ -167,7 +169,7 @@ function pitfallLine(id: string, line: string | undefined, bare: boolean): { lin
 /** A step that asks items: notes to read and a rhythm may stand with no line (their icon says it), and so may those that always write their own sign on every item; any other item needs its mark. */
 function asks(id: string, kind: 'try' | 'check', line: string | undefined, items: LessonItems | undefined): { line?: string; items: LessonItems } {
   if (!items) return fail(`lesson ${id}: the ${kind} step's task has no items`);
-  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression'].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
+  return ['read', 'rhythm', 'minorScale', 'relativeMinor', 'seventh', 'place', 'numeral', 'tritone', 'cadence', 'parallel', 'signature', 'invert', 'resolve', 'scale', 'progression', 'pattern', 'slash', 'blues', 'tone'].includes(items.kind) && line === undefined ? { items } : { line: needLine(id, kind, line), items };
 }
 
 function needLine(id: string, kind: StepKind, line: string | undefined): string {
