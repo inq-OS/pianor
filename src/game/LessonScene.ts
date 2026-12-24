@@ -86,8 +86,6 @@ const PLAIN_KEYS_ROWS = 34;
 const GROUPS_ROWS = 10;
 /** Room between a watched or asked phrase's cursor arrow and the clean run under it (art pixels). */
 const RUN_GAP = 4;
-/** The rows kept under a phrase read in Try for its clean run, which ends above the keyboard on every screen. */
-const RUN_ROWS = 12;
 /** A clean-run box's side for a staff space of `S` cells. */
 const runBox = (S: number) => Math.max(5, Math.round(S * 1.4));
 const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xffffff, lit: 0xf2b632, litEdge: 0x8a5a00, group: 0xffffff } as const;
@@ -385,17 +383,16 @@ export class LessonScene extends PixelScene {
     if (!now || now.shown.length === 0) return;
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
-    const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows - (now.read && step === 'try' ? RUN_ROWS : 0)) * scale);
+    const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), fingers: false }, { x: 0, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
     if (now.read) {
       drawRead(this.staff, chart.notes.length, now.played, wrong);
-      if (step === 'try') this.drawRunUnder(layout, top, wrong, this.mainRows - keysRows - 12);
     } else if (asked) {
       drawGiven(this.staff, chart.notes.length, 1, now);
-      this.drawQuestion(layout, top, step === 'try', wrong);
+      this.drawQuestion(layout, top, wrong);
     } else {
       const at = this.showing ?? now.played;
       for (let i = 0; i < chart.notes.length; i++) this.staff.setNoteState(i, !watched && i < now.played ? 'correct' : 'pending');
@@ -403,6 +400,7 @@ export class LessonScene extends PixelScene {
       if (wrong) this.staff.flashWrong([at]);
       this.drawMarks(layout, top, now.marks, watched);
     }
+    if (asked && step === 'try') this.drawRunUnder(layout, top, wrong, this.mainRows - keysRows - 12);
     if (performance.now() < this.cardUntil) this.drawPitfallCard();
   }
 
@@ -540,27 +538,26 @@ export class LessonScene extends PixelScene {
       } else {
         const tip = (n: typeof a) => Math.min(n.y, n.stem?.up ? n.stem.y2 : n.y);
         const y = Math.round(Math.min(topLine, (Math.min(tip(a), tip(b)) + top - this.mainTop) * k) - 1.2 * S);
-        g.fillRect(x1, y, x2 - x1 + 1, 1);
-        g.fillRect(x1, y, 1, leg);
-        g.fillRect(x2, y, 1, leg);
+        // a sign over one note has nothing to tie together, so no bracket
+        if (mark.from !== mark.to) {
+          g.fillRect(x1, y, x2 - x1 + 1, 1);
+          g.fillRect(x1, y, 1, leg);
+          g.fillRect(x2, y, 1, leg);
+        }
         label.setPosition(labelX, y - label.height - 2);
       }
       layer.add(label);
     });
   }
 
-  /** The "?" where the answer goes, after the notes on the staff; in Try the clean run under it, a box a clean item. */
-  private drawQuestion(layout: StaffLayout, top: number, withRun: boolean, wrong: boolean): void {
+  /** The "?" where the answer goes, after the notes on the staff. */
+  private drawQuestion(layout: StaffLayout, top: number, wrong: boolean): void {
     const slot = this.drawAnswerSlot(layout, top, 0, wrong);
-    if (!slot) return;
-    const { g, mark, x, w, y2, S } = slot;
     // the box breathes while it waits, and stands still red after a wrong key
-    if (!wrong) this.pulse = this.tweens.add({ targets: [g, mark], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
-    if (!withRun) return;
-    this.drawCleanRun(g, x + w / 2, y2 + Math.round(S), S, wrong);
+    if (slot && !wrong) this.pulse = this.tweens.add({ targets: [slot.g, slot.mark], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
   }
 
-  /** In Try with a phrase to read: the clean run in the middle, under the staff and the cursor's arrow. */
+  /** In Try: the clean run in the middle, under the staff and the cursor's arrow. */
   private drawRunUnder(layout: StaffLayout, top: number, wrong: boolean, floor: number): void {
     const k = 1 / this.px.scale;
     const g = this.add.graphics();

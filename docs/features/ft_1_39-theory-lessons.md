@@ -3,8 +3,8 @@ id: "ft_1_39"
 title: "Theory lessons: a lesson book of everything there is to learn"
 scope: "A lesson book under Practice theory that lists every topic of the learning catalog, written lessons as lessons and the rest as ghosted placeholders; each lesson runs the same six steps (Kiur shows with lit keys, the student copies, a pitfall card, tries whose help fades, a play-along in real music, a check played on the keys); a medal per lesson, reviews on later days, nothing locked"
 effort: "large"
-status: "slice 1 built: the catalog as data, the lesson format and runner, the lesson book on the stand and the lesson screen; slice 2 in progress: the medals kept and read back, the tree as a plan with its loop check and stages; slice 4 begun: 5 of the 173 topics have a lesson, with notes spelled as written, phrases read whole, intervals and a keyboard under the staff; reviews and the teacher's lesson are next"
-completeness: 43
+status: "slice 1 built: the catalog as data, the lesson format and runner, the lesson book on the stand and the lesson screen; slice 2 in progress: the medals kept and read back, the tree as a plan with its loop check and stages; slice 4 begun: 16 of the 173 topics have a lesson, with notes spelled as written, phrases read whole, intervals and a keyboard under the staff; reviews and the teacher's lesson are next"
+completeness: 46
 depends_on: ["ft_0_17", "ft_1_10", "ft_1_28", "ft_1_29", "ft_1_31", "ft_1_32", "ft_Y_06", "core_09"]
 ---
 # ft_1_39: Theory lessons
@@ -72,7 +72,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - `LessonScene` runs one lesson: the step's icon and mark at the top (Try "½▲", the play-along ▶, the check's count "3/8"; no sentence, d312) and the numbered steps at the right (green done, gold current; AC7); Kiur plays the show note by note with the key lit and the staff's cursor on it; Copy, Pitfall and the play-along draw the notes with their marks (a bracket and "Half step" or "Whole step" over two notes in Show, the step that teaches the term, and ½ or 1 after it, red for half, blue for whole, written with no shadow; a mark whose name would touch the one before it goes under the staff); Try and Check show the given note and a "?" that breathes where the answer goes (`src/core/lessons/chart.ts` never draws the answer before it is played), Try with five boxes for the clean run; a wrong key turns the "?" red and flashes the emptied run's boxes red; the pitfall card comes back on a parchment card; the ear plays the notes again; the end shows the check's medal as a clef in its colour and the first-try count, with Again and the book. Each right note's XP is saved at once. Esc goes back to the book (halfway through it asks first). `tests/e2e/lessons.spec.ts` plays a whole lesson on the virtual keyboard.
 - `AX-3 provisional:` the Show step names its term in words over the bracket ("Half step"), the only words in a lesson's play (d312, `IN_PLAY_WORDS` in `src/core/text/inPlay.ts`), and only until the lesson that teaches the term (half steps, whole steps) has its medal: from then on every Show writes ½ or 1 alone (`src/core/lessons/knownMarks.ts`).
 - `AX-3 provisional:` Kiur plays a show note every 0.7 s, and a key ends his show early; the pitfall card stays until the next key; a wrong key's red lasts 0.7 s.
-- `AX-3 provisional:` step items are asked in the right hand between B3 and D5; the scales asked are C, G, D, A and E major, one octave up (the flat keys wait for the lesson that shows a flat); the major scale's check asks 4 scales, the steps' 8 items; the light is on at once for Try's first 2 items, after two wrong presses for the next 2, then off; the pitfall of all three lessons is the neighbour key.
+- `AX-3 provisional:` step items are asked in the right hand between B3 and D5; the scales asked are C, G, D, A and E major, one octave up (the flat keys come with `twelve-major-scales`); the major scale's check asks 4 scales, the steps' 8 items; the light is on at once for Try's first 2 items, after two wrong presses for the next 2, then only after four (a student who does not find it is never stuck); the pitfall of all three lessons is the neighbour key.
 
 ## Slice 2 so far
 
@@ -84,18 +84,21 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 
 ## Slice 4 so far
 
-- Written after the first three: `black-keys` (A1, where C, E, F and B lie by the groups of two and three black keys) and `steps-and-skips` (B7, a next letter or one left out, up and down, in phrases of three notes).
+- Written after the first three: `black-keys` (A1, where C, E, F and B lie by the groups of two and three black keys) and `steps-and-skips` (B7, a next letter or one left out, up and down, in phrases of three notes). Then the staves and the signs: `white-keys` (A2), `treble-staff` (B2), `bass-staff` (B3), `landmarks` (B6: middle C, treble G, bass F and the Cs beside them, on both staves), `octaves` (A3), `sharps-and-flats` (D3), `sign-in-the-bar` (D4: every phrase crosses a bar line), `interval-numbers` (F1), `twelve-major-scales` (E2), `sharp-signatures` (E3) and `flat-signatures` (E4).
+- The two lessons on signatures ask one and two signs. More signs, their order and the key's name belong to the circle of fifths (E5).
 - Notes are written as they are spelled: a staff block may give its notes' `names` ("Bb4 A4") and a key signature (`fifths`); a whole step is always asked as the next letter. Two more generators: `read` (phrases written out in the lesson, played whole from the staff, the cursor on the awaited note) and `interval` (the white key a number of letters away, the item's own sign, "5▲", saying which). Marks may name an interval by its number, 2 to 8, in one colour.
-- A keyboard stands under the staff in Show, Copy, the pitfall and Try, the keys to play in gold (rule 5); the play-along and the check have none. `keyboard: "groups"` numbers the black keys' groups on it. `letters` writes the notes' letters on the staff: `all`, when the lesson asks where a named key lies (A1), or `taught`, up to the pitfall.
+- A keyboard stands under the staff in Show, Copy, the pitfall and Try, the keys to play in gold (rule 5), a wrong one red while the staff flashes; the play-along and the check have none. Middle C carries a dot, so the student finds the same octave on the piano. `keyboard: "groups"` numbers the black keys' groups on it. `letters` writes the notes' letters on the staff: `all`, when the lesson asks where a named key lies (A1), or `taught`, up to the pitfall.
+- `majorScale` with `keys: "all"` asks all twelve keys, D flat to F sharp, each letter once under the scale's own spelling; without it the scales stay C and the four sharp keys of `major-scale`.
 - Notes from F sharp 3 down together with notes from middle C up are drawn on the grand staff.
-- `AX-3 provisional:` the ear in the check of a phrase to read sounds only the notes already played, since hearing the rest would answer it; an interval item asks no tritone; the keyboard spans whole octaves, two at least; Show names an interval in words with its number ("Skip 3") until its lesson has a medal (B7 for 2 and 3, A3 for 8, F1 for the rest).
+- `AX-3 provisional:` the ear in the check of a phrase to read sounds only the notes already played, since hearing the rest would answer it; an interval item asks no tritone; the keyboard spans whole octaves, two at least; an interval's shown note goes no higher than F5, the staff's top line; Show names an interval in words with its number ("Skip 3") until its lesson has a medal (B7 for 2 and 3, A3 for 8, F1 for the rest); a sign over one note (♯ or ♭) shows which notes a signature changes.
+- `AX-3 provisional:` notes read from the staff may be asked with the staff icon alone, since a letter in the line would answer for the staff; the pitfall card comes back only where steps or scales are asked, since elsewhere it shows other keys than the ones asked; a scale's cursor waits on its tonic until that is played.
 
 ## Acceptance criteria
 
 - **ft_1_39.AC1** The book shows every row of the learning catalog under its area; a row with a lesson opens it, a row without one is drawn ghosted with its name and opens nothing (a press says it is not written yet).
 - **ft_1_39.AC2** Every written lesson opens at every player level.
-- **ft_1_39.AC3** A lesson runs its steps in order; Try ends only after five clean items in a row; a wrong note whose reason matches the lesson's pitfall shows the pitfall card.
-- **ft_1_39.AC4** Try lights the awaited key at once, then only after two wrong presses, then not at all, on the on-screen keyboard and on the student's own when it lights keys (ft_Y_06).
+- **ft_1_39.AC3** A lesson runs its steps in order; Try ends only after five clean items in a row; a wrong note whose reason matches the lesson's pitfall shows the pitfall card where steps or scales are asked.
+- **ft_1_39.AC4** Try lights the awaited key at once, then only after two wrong presses, then only after four, on the on-screen keyboard and on the student's own when it lights keys (ft_Y_06).
 - **ft_1_39.AC5** The check is answered on the keys with no lights, and its first-try share sets a medal that is never lowered.
 - **ft_1_39.AC6** Lessons are validated content naming a catalog id; a lesson naming an unknown id fails to load.
 - **ft_1_39.AC7** The number of a done step plays that step again, then the lesson goes on where it was at the furthest place reached, that step's done items kept; that place's own number goes back to it at once. An ended check begun again counts its first tries anew on other items.
@@ -107,4 +110,6 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 ## TODO
 
 - TODO(painter, R2): the book's picture on the stand (`lessonKeys` in `standArt.ts`) is a first sketch from shapes; paint it in the house manner.
-- TODO(R2): **the rest of the catalog's lessons**, in the path's order: the next ones are the white keys, the treble and the bass staff, landmarks, octaves, sharps and flats, a sign's bar, all twelve major scales (the flat keys with them, once a flat was shown), interval numbers and the key signatures.
+- TODO(R2): **the rest of the catalog's lessons**, in the path's order: the next ones are middle C and the range (A4), finger numbers (A5), note lengths and rests (area C), major and minor thirds (F2) and triads (G1, G2).
+- TODO(R2): the letters under the notes in a lesson are small and grey, and a staff line runs through some; dark ink in one row under the staff would read better.
+- IDEA: suggest the next lesson only from a check with 5 of 8 right or more, since any finished check gives a medal now.

@@ -49,6 +49,12 @@ export function spellingsOf(notes: readonly number[], names: string | undefined)
 /** Semitones of the major scale from its tonic, one octave up. */
 export const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11, 12] as const;
 
+/** A sign's mark stands on one note, and one that the step's key signature changes. */
+function signRight(mark: LessonMark, written: readonly Spelling[], fifths: number): boolean {
+  const alter = mark.kind === 'sharp' ? 1 : -1;
+  return mark.from === mark.to && written[mark.from]!.alter === alter && Math.sign(fifths) === alter;
+}
+
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
  * every line a known string key (`isKey`), every mark between two of its step's notes, and the topic graph they make with
@@ -76,9 +82,7 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);
         if (mark.kind === 'sharp' || mark.kind === 'flat') {
-          // a sign is shown on the one note its key signature changes
-          const alter = mark.kind === 'sharp' ? 1 : -1;
-          if (mark.from !== mark.to || written[mark.from]!.alter !== alter || Math.sign(step.fifths ?? 0) !== alter) throw new Error(`lesson ${lesson.id}: a ${mark.kind} mark on ${from}, not one note its key signature changes`);
+          if (!signRight(mark, written, step.fifths ?? 0)) throw new Error(`lesson ${lesson.id}: a ${mark.kind} mark on ${from}, not one note its key signature changes`);
           continue;
         }
         const number = intervalOf(mark.kind);
