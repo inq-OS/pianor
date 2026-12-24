@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
 import { beadPlaces, clipBelow, fillLevel, shapePoints, type ColourRowLayout, type Point } from '../../../core/layout/colourRow';
+import type { BigStaff } from '../../../core/layout/bigStaff';
 import type { Bead } from '../../../core/young/songRun';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
 import type { RowDot } from '../../../core/young/rowTunes';
+import { TREBLE_CLEF_STROKE } from '../staff/glyphs';
 import { STAFF_FONT } from '../staff/staffFont';
-import { crossOut, drawColourMark, drawGlint, drawShine, fillShape, hex, letterStyle, overGround, strokeShape, YOUNG_INK, type ColourMark } from './colourDraw';
+import { crossOut, drawColourMark, drawGlint, drawShine, fillShape, hex, letterStyle, overGround, strokeShape, TINT_ALPHA, YOUNG_INK, type ColourMark } from './colourDraw';
 
 /** The row's own colours, of the application layer (d338): a sheet, its line, the ink of marks and the awaited dot's box. */
 const ROW_INK = { sheet: 0xf3e4bc, line: 0xcfc4a6, ink: YOUNG_INK.ink, box: 0xdcd3b8, gold: 0xffc83d, played: 0xd9d9e6 } as const;
@@ -54,15 +56,30 @@ export class ColourRowView {
   /** Which dots of the page shine now (the burst or the glint that stays), for the tests. */
   shining: boolean[] = [];
 
-  constructor(private readonly scene: Phaser.Scene, private readonly layout: ColourRowLayout, private readonly dots: readonly RowDot[], private readonly look: RowLook, sheet: { x: number; y: number; width: number; height: number }) {
+  constructor(private readonly scene: Phaser.Scene, private readonly layout: ColourRowLayout & { staff?: BigStaff }, private readonly dots: readonly RowDot[], private readonly look: RowLook, sheet: { x: number; y: number; width: number; height: number }) {
     this.ground = scene.add.graphics();
     this.fills = scene.add.graphics();
     this.front = scene.add.graphics();
     this.result = scene.add.graphics();
+    const { staff } = layout;
     this.sheet = look.dim ? DIM_SHEET : ROW_INK.sheet;
     this.ground.fillStyle(this.sheet, 1).fillRect(sheet.x, sheet.y, sheet.width, sheet.height);
-    this.ground.lineStyle(Math.max(1, layout.radius * 0.06), ROW_INK.line, 1).lineBetween(layout.left, layout.lineY, layout.right, layout.lineY);
+    if (staff) this.drawStaff(staff);
+    else this.ground.lineStyle(Math.max(1, layout.radius * 0.06), ROW_INK.line, 1).lineBetween(layout.left, layout.lineY, layout.right, layout.lineY);
     if (look.beads) this.drawBeads(look.beads.states, look.beads.current, sheet);
+  }
+
+  /** The big staff (rule 14): the notes' lines and spaces in their colours, five lines, the treble clef and the short lines under. */
+  private drawStaff(staff: BigStaff): void {
+    const g = this.ground;
+    const S = staff.space;
+    for (const band of staff.bands) g.fillStyle(noteColour(band.letter, this.look.set).fill, TINT_ALPHA).fillRect(staff.left, band.top, staff.right - staff.left, band.height);
+    g.lineStyle(Math.max(2, S * 0.07), ROW_INK.ink, 1);
+    for (const y of staff.lines) g.lineBetween(staff.left, y, staff.right, y);
+    for (const { x1, x2, y } of staff.ledgers) g.lineBetween(x1, y, x2, y);
+    g.lineStyle(S * 0.3, ROW_INK.ink, 1).beginPath();
+    TREBLE_CLEF_STROKE.forEach((p, i) => (i === 0 ? g.moveTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S) : g.lineTo(staff.clef.x + p.x * S, staff.clef.y + p.y * S)));
+    g.strokePath();
   }
 
   /** One bead a phrase: a ring while it waits, plain once played, gold with a glint once right at every first try. */

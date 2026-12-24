@@ -1,4 +1,5 @@
 import { firstPrintedBar } from '../core/chart';
+import { playsSongs } from '../core/young/youngPlayer';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
 import { ART_DETAIL } from '../core/layout/frame';
 import { FOCUS_LAYOUT, type FocusLayout } from '../core/layout/focus';
@@ -835,9 +836,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return new Date(this.opened.at + Date.now() - this.opened.real);
   }
 
-  /** A young player the teacher starts on the colour row finds its songs at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
+  /** A young player the teacher starts on the colour row, or on its songs on the big staff, finds its songs at the piano (ft_1_61 rule 7); everyone else gets the piece list. */
   private pianoOpens(target: 'menu' | 'keriMap'): 'menu' | 'keriMap' | 'colourShelf' {
-    return target === 'menu' && this.curriculum?.young?.stage === 'row' ? 'colourShelf' : target;
+    return target === 'menu' && playsSongs(this.curriculum?.young) ? 'colourShelf' : target;
   }
 
   /**
