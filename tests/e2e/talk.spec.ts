@@ -294,7 +294,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
       const id = profiles.profile.id, world = (await profiles.worldOf(id))!;
       for (const piece of pieces) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, fisherman: { on: false } } } });
-      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+      // he was made well today: the day's draw of who is unwell goes by the player, and would speak first
+      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { puuvaim: { rounds: 0, wellOn: '1998-11-20' } } });
     }, learned);
     // from the menu: the room, its door, the map, the knoll
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
