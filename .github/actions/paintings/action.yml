@@ -1,0 +1,19 @@
+# Keri's pictures are painted while the game is built (tools/vite-keri.ts): 70 to 120 seconds on a hosted runner, on each of
+# the ten browser machines and in every production build. The paintings are the same for all of them, so they are kept between
+# runs. A kept painting is found by a hash of the very code that paints it, so an old one is never shown: a pull request that
+# changes one picture paints that picture alone. Use it after `npm ci`, which clears node_modules.
+# A pull request reads what main has kept; main keeps its own in the smoke tests after each merge (main-smoke.yml).
+name: kept paintings
+description: Restore Keri's paintings of earlier runs, and keep the ones this run paints
+runs:
+  using: composite
+  steps:
+    # the paintings' own hashes hold the Node version too (its Math may round otherwise)
+    - id: node
+      shell: bash
+      run: echo "version=$(node -p process.version)" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: node_modules/.cache/pianor-keri
+        key: pianor-keri-${{ steps.node.outputs.version }}-${{ hashFiles('src/game/ui/pixel/**', 'src/core/layout/**', 'src/core/sky/**', 'src/core/world/**', 'src/game/room/**', 'content/world/keri.json', 'tools/keri-painters.ts', 'tools/vite-keri-worker.ts', 'package-lock.json', '!src/**/*.test.ts') }}
+        restore-keys: pianor-keri-
