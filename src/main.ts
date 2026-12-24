@@ -131,7 +131,8 @@ import { frameFits } from './core/layout/frame';
 import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
-import { yourLines } from './game/humming';
+import { comingLines, yourLines } from './game/humming';
+import { comingPieces } from './game/pieceMap/hand';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig, keepStepping } from './game/gameLoop';
 import { pageNotices, startOrCover, watchErrors, watchRejections } from './startNotice';
@@ -255,8 +256,11 @@ async function startGame(): Promise<void> {
   cast.natureOf = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
   // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
-  // the characters hum the tunes the active player has learned (ft_1_82.AC17)
-  cast.tunes = () => yourLines(pieces.list(), profiles.hiddenPieces, profiles.profile.learning ?? {});
+  // the characters hum the tunes the active player has learned, and the one they are about to (ft_1_82.AC17, AC20)
+  cast.tunes = () => {
+    const book = [pieces.list(), profiles.hiddenPieces] as const;
+    return [...comingLines(comingPieces(profiles), ...book), ...yourLines(...book, profiles.profile.learning ?? {})];
+  };
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
   const profileLocks = createProfileLocks(store);
