@@ -62,6 +62,8 @@ export interface Round {
   readonly barMs: number;
   readonly bars: number;
   readonly lead?: Lead;
+  /** The saxophone leads: a recording, so the band beside it stays on the computer (ft_1_81 rule 22). */
+  readonly blown?: boolean;
 }
 
 /** A song's tune and the key it is written in. */

@@ -112,6 +112,11 @@ export class BackingPlayer {
     return barAt(this.last && songMs < this.last.untilMs ? this.last : this.laid, songMs);
   }
 
+  /** The keyboard's own voices play the whole of a round whose chords are the piano's while they can (rule 22), so all of it comes from one place; null for a round the computer plays. */
+  keysFor(round: Round): BandOnKeyboard | null {
+    return round.sound === 'piano' && !round.blown ? this.keyboard() : null;
+  }
+
   private get laid(): Laid {
     return { round: this.round!, startAtMs: this.startAtMs, firstBar: this.firstBar };
   }
@@ -186,9 +191,8 @@ export class BackingPlayer {
     sax.blow({ midi: note.midi, velocity: note.velocity, atMs: base + note.startMs, endMs: base + note.endMs, ...(from === undefined ? {} : { from }), ...(intoMs === undefined ? {} : { intoMs: base + intoMs }), scoop: scoop ?? 0 });
   }
 
-  /** A round whose chords are the piano's is played whole by the keyboard's own voices while it can (rule 22), so all of it comes from one place. */
   private hand(part: BackingPart | 'lead', round: Round, note: LeadNote, base: number): void {
-    const keys = round.sound === 'piano' ? this.keyboard() : null;
+    const keys = this.keysFor(round);
     this.keys = keys ?? this.keys;
     const player = keys ? keys[part === 'bass' || part === 'lead' ? part : 'piano'] : this.players[this.playing(part === 'lead' ? leaderOf(round) : instrumentOf(part, round))];
     handNote(player, note, base + note.startMs, base + note.endMs);

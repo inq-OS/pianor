@@ -257,4 +257,23 @@ describe('BackingPlayer (ft_1_81 rule 5)', () => {
     player.stop();
     expect(keys.piano.silenced).toBeGreaterThan(0);
   });
+
+  it('ft_1_81.AC22 the saxophone switched on or off in the middle of the music moves the band at a bar line, never within a bar', () => {
+    const timers = new FakeTimers();
+    const computer = { nylon: new Recorder(), jazz: new Recorder(), acoustic: new Recorder(), piano: new Recorder(), bass: new Recorder() };
+    const keys = { piano: new Recorder(), bass: new Recorder(), lead: new Recorder() };
+    const player = new BackingPlayer({ ...computer, sax: new Horn() }, { nowMs: () => timers.now }, timers, () => keys);
+    const heard = () => [computer, keys].map((where) => [...where.bass.ons, ...where.piano.ons].map((n) => n.at).sort((a, b) => a - b));
+    player.start({ ...round(1, 'piano'), blown: true }, 1000);
+    // the bar that begins at 1000 is on its way, its chord at 1500 not yet
+    timers.advance(1000);
+    player.change(round(1, 'piano'));
+    timers.advance(1600);
+    expect(heard()).toEqual([[1000, 1500], [2000, 2500]]);
+    player.change({ ...round(1, 'piano'), blown: true });
+    timers.advance(1000);
+    expect(heard()).toEqual([[1000, 1500, 3000, 3500], [2000, 2500]]);
+    player.stop();
+    expect(keys.piano.silenced).toBeGreaterThan(0);
+  });
 });

@@ -28,7 +28,6 @@ import { t } from '../core/text/strings';
 import { answerLineLayout, chordStaffLayout } from '../core/trainer/staffFrame';
 import { BackingPlayer } from './backing/BackingPlayer';
 import { phraseContent } from './backing/phraseContent';
-import type { BandOnKeyboard } from '../io/audio';
 import { contextOf } from './context';
 import type { PracticeData } from './PracticeScene';
 import { CANCELLED, openOverlay, startScene } from './scenes';
@@ -188,7 +187,7 @@ export class BackingScene extends PixelScene {
     this.song = song?.own ?? null;
     this.place = piece && song ? { song: piece.chartId } : { own: book.last };
     this.track = song?.track ?? trackAt(book, this.place) ?? trackFrom(FIRST);
-    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass, sax: audio.band.sax }, audio.clock, undefined, () => this.onKeyboard);
+    this.player = new BackingPlayer({ ...audio.band.guitars, piano: audio.band.piano, bass: audio.band.bass, sax: audio.band.sax }, audio.clock, undefined, () => audio.band.onKeyboard);
     this.compose();
     audio.band.setVolume(bandGain(profiles.backings));
     void audio.band.load(guitarOf(this.track));
@@ -235,17 +234,12 @@ export class BackingScene extends PixelScene {
       this.sax.tune = tune;
     }
     const lead = this.trade ?? (this.blows ? this.sax : null);
-    this.round = lead ? roundOf(this.track, null, lead) : roundOf(this.track, tune);
+    this.round = { ...(lead ? roundOf(this.track, null, lead) : roundOf(this.track, tune)), blown: this.blows };
   }
 
   /** Whether the saxophone is heard: switched on, over a track that swings in four. */
   private get blows(): boolean {
     return this.saxOn && canSolo(this.track);
-  }
-
-  /** The keyboard's own voices, for a band that has no recording among it (rule 22): the saxophone is one, and keeps the rest beside it on the computer. */
-  private get onKeyboard(): BandOnKeyboard | null {
-    return this.blows ? null : contextOf(this).audio.band.onKeyboard;
   }
 
   toggleSax(): void {
@@ -298,7 +292,7 @@ export class BackingScene extends PixelScene {
     const beats = beatsOf(this.track);
     const at = clock.nowMs() + LEAD_IN_MS;
     // from where the band plays, the computer or the student's keyboard: the two would sound apart
-    const onComputer = this.track.sound !== 'piano' || this.onKeyboard === null;
+    const onComputer = this.player.keysFor(this.round) === null;
     metronome.start({ bpm: this.track.bpm, beatsPerBar: beats, beatQuarters: beatQuarters(this.track.meter, PPQ), startAtMs: at, beats, onComputer });
     this.bar = 0;
     this.sax = null;
