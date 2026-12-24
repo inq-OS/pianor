@@ -146,4 +146,22 @@ describe('the microphone as a keyboard (ft_Y_25)', () => {
     mic.setOn(false);
     expect(mic.heardUntilMs()).toBeNull();
   });
+
+  it('forgets the delay of the speakers when the sound goes out another way', async () => {
+    let [speakers, hear]: [number, (samples: Float32Array, startMs: number) => void] = [30, () => undefined];
+    const mic = new MicrophoneKeyboard({ open: (onSamples) => { hear = onSamples; return Promise.resolve({ label: 'Test mic', stop: () => undefined }); }, sampleRate: RATE, speakersLateMs: () => speakers });
+    mic.setOn(true);
+    await settle();
+    const sound = renderTones([], 3, RATE);
+    for (let c = 0; c < 4; c++) for (let n = 0; n < 0.05 * RATE; n++) sound[Math.round((0.36 + c * 0.5) * RATE) + n]! += 0.02 * Math.min(1, n / 96) * Math.exp(-n / 400) * Math.sign(Math.sin((2 * Math.PI * CLICK.beatHz * n) / RATE));
+    const late = () => endMs - mic.lagMs - mic.heardUntilMs()!;
+    let endMs = 0;
+    for (let c = 0; c < 4; c++) mic.clicked(300 + c * 500, CLICK.beatHz);
+    for (let i = 0; i + CHUNK <= sound.length; i += CHUNK) { hear(sound.subarray(i, i + CHUNK), (i / RATE) * 1000); endMs = ((i + CHUNK) / RATE) * 1000; }
+    expect(Math.abs(late() - 60)).toBeLessThan(5);
+    speakers = 200; // Bluetooth headphones: no click reaches the microphone any more
+    hear(new Float32Array(CHUNK).fill(0.00001), endMs);
+    endMs += (CHUNK / RATE) * 1000;
+    expect(late()).toBeCloseTo(200, 3);
+  });
 });

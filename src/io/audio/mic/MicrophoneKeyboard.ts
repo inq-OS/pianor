@@ -31,6 +31,9 @@ export interface MicrophoneKeyboardOptions {
   speakersLateMs?: () => number;
 }
 
+/** The browser's delay of the speakers wanders a few ms; a step this large (ms) is another way out. */
+const OTHER_SPEAKERS_MS = 25;
+
 /**
  * An acoustic piano heard through a microphone (ft_Y_25): a `KeyboardInput` whose events come from the listener in core
  * (`NoteListener`), with `source: 'microphone'`. Off until `setOn(true)`; while off it sends nothing and holds no microphone.
@@ -42,6 +45,8 @@ export class MicrophoneKeyboard implements KeyboardInput, MicrophoneInput {
   private readonly states = new Emitter<MicrophoneState>();
   private listener: NoteListener;
   private clicks: ClickDelay;
+  /** What the browser said of the speakers when `clicks` began to listen. */
+  private speakersMs = 0;
   /** The end of the sound listened to, on its own stamps. */
   private endMs: number | null = null;
   private capture: Capture | null = null;
@@ -143,6 +148,13 @@ export class MicrophoneKeyboard implements KeyboardInput, MicrophoneInput {
 
   private hear(samples: Float32Array, startMs: number): void {
     if (this.current !== 'on' && this.current !== 'starting') return;
+    // other speakers (headphones plugged in): the clicks heard before say nothing of them
+    const speakersMs = this.options.speakersLateMs?.() ?? 0;
+    if (this.endMs === null) this.speakersMs = speakersMs;
+    if (Math.abs(speakersMs - this.speakersMs) > OTHER_SPEAKERS_MS) {
+      this.clicks = new ClickDelay(this.options.sampleRate);
+      this.speakersMs = speakersMs;
+    }
     this.clicks.push(samples, startMs);
     const late = this.delayMs();
     for (const note of this.listener.push(samples, startMs)) this.notes.emit({ ...note, timeMs: note.timeMs - late, source: MICROPHONE_SOURCE });

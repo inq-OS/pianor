@@ -82,10 +82,11 @@ listener that calls a right note wrong teaches the wrong thing, so being sure co
    the judges are moved to (`SongClock.keysUntilMs`) is where the listener has answered up to, about 250 ms behind the playhead,
    and at most 900 ms if the sound stops coming. The way from a click to the ear and from the piano to the samples is read
    from the metronome's own clicks in the microphone's sound (`ClickDelay`): three that agree set it, within a count-in of
-   four, and it is taken off every key; before that, or with headphones, what the browser says of its delays is. No run grades a
-   hold (`RELEASES`). Tried on synthetic sound only.
-   TODO(R3): two known flaws, small: a run started by the first key hears of it late, so its first click sounds up to 0.2 s
-   late; and in notes closer than about 0.35 s the awaited keys told to the listener are still those of the note before.
+   four, and it is taken off every key; before that, or with headphones, what the browser says of its delays is. No run and no
+   rhythm bar judges a hold (`RELEASES`). Tried on synthetic sound only.
+   TODO(R3): three known flaws, small: a run started by the first key hears of it late, so its first click sounds up to 0.2 s
+   late; an ember of the taking of turns may dim at the bar line for a last eighth played late but in time, which then still
+   counts; and in notes closer than about 0.35 s the awaited keys told to the listener are still those of the note before.
 4. IDEA(Later): per-piano key templates from "every key once", for chords and two hands.
 5. IDEA(Later): playing freely with nothing awaited (writing a piece by playing) through a streaming transcription
    model, loaded only from the game's local server.
