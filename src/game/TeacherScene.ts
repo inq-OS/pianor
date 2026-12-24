@@ -364,7 +364,7 @@ export class TeacherScene extends TeacherPage {
     this.ruling(book, rules, [at.deadline - COLUMN.rule, ...at.rules], below, first + lines * REGISTER.row - 2);
     rows.forEach(({ status, cells }, i) => {
       const y = first + i * REGISTER.row;
-      this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));
+      this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine, status.colour === 'strongGreen'));
       const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0);
       const name = names.fit(status.piece, room - 1, (v) => this.textWidth(v));
       // the piece's name opens it for setting (ft_1_26.AC3)
@@ -398,7 +398,7 @@ export class TeacherScene extends TeacherPage {
     const scale = Math.min(SMALLEST_SCALE, fitScale(words.reduce((sum, w) => sum + this.textWidth(w), 0), room, SMALLEST_BUTTON_SCALE));
     let x = page.x;
     STATUS_COLOURS.forEach((colour, i) => {
-      this.fineImage(x * 2, y * 2, inkDot(SWATCH_COLOUR[colour], DOT.fine));
+      this.fineImage(x * 2, y * 2, inkDot(SWATCH_COLOUR[colour], DOT.fine, colour === 'strongGreen'));
       this.scaled(x + DOT.cells, y, words[i]!, C.umberDark, scale);
       x += DOT.cells + this.textWidth(words[i]!) * scale + gap;
     });
@@ -509,9 +509,9 @@ export class TeacherScene extends TeacherPage {
       ];
       case 'homework': return [
         // a helper for a few bars of a piece, with the game's three proposals (ft_1_55)
-        { label: t('teacher.helper'), disabled, onClick: () => startScene(this, 'teacherHelper', { player }) },
+        { label: t('teacher.helper'), tooltip: t('teacher.helper.tip'), disabled, onClick: () => startScene(this, 'teacherHelper', { player }) },
         // a snippet mission for this player, sent as a list of its own (ft_Y_21, d318)
-        { label: t('teacher.snippet'), onClick: () => startScene(this, 'teacherSnippet', { player }) },
+        { label: t('teacher.snippet'), tooltip: t('teacher.snippet.tip'), onClick: () => startScene(this, 'teacherSnippet', { player }) },
         // the plans given to this player, and a shipped plan to give, with its road shown first (core_16 rule 6)
         { label: t('teacher.plans'), disabled, onClick: () => startScene(this, 'teacherPlans', { player }) },
         // the teacher's own recall cards for the player, Kiur asks them as the lessons' (core_15 rule 1)
