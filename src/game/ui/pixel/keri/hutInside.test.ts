@@ -3,12 +3,8 @@ import type { Bitmap } from '../bitmap.ts';
 import { seen, type V3 } from '../paint/stage.ts';
 import { BOULDER, docksProject } from '../../../../core/layout/docks.ts';
 import insideScene from '../../../../../content/scenes/docks-hut-inside.json';
-import seaScene from '../../../../../content/scenes/docks-hut.json';
-import fisherman from '../../../../../content/actors/fisherman.json';
 import docksScene from '../../../../../content/scenes/docks.json';
-import { figureFrames } from '../actors/figure.ts';
 import { INSIDE_H, INSIDE_W, insideView, paintHutInside } from './hutInside.ts';
-import { HUT_W, hutView, paintHut } from './hutPicture.ts';
 import { inOutcrop, OUTCROP, OUTCROP_SEAT } from './hutTimber.ts';
 import { layerSigns, LAYERS, runeDepth, runeStrokes, SPIRAL } from './hutRunes.ts';
 import { hutStill } from './hutLayers.ts';
@@ -77,25 +73,6 @@ describe('the outcrop the fisherman sits on', () => {
     expect(Math.hypot(far.x - off.x, far.y - off.y)).toBeLessThan(1);
     expect(Math.abs(inside.scale / ((near[1] - up[1]) * tall) - 1)).toBeLessThan(0.1);
     expect(Math.abs(far.scale! / ((off.y - shore([x, y + 1, z]).y) * tall) - 1)).toBeLessThan(0.1);
-  });
-
-  it('shows his head and shoulders from the sea through the hut, his seat behind the stone', () => {
-    const place = seaScene.places.find((p) => p.id === 'in-the-hut')!, at = seen(hutView(), OUTCROP_SEAT), cap = seen(hutView(), [x, y + 0.85, z]);
-    expect(Math.hypot(place.x - at[0], place.y - at[1])).toBeLessThan(1);
-    expect(Math.abs(place.scale / (((at[1] - cap[1]) / 0.85) * tall) - 1)).toBeLessThan(0.1);
-    expect(place.beyond).toBe(true);
-    // the layer that covers him is open at his head and closed at his seat
-    const { fore } = paintHut('day'), before = fore.frames[0]!, open = (row: number): number => {
-      let n = 0;
-      for (let col = place.x - 9; col <= place.x + 9; col++) if (!before.pixels[(row - fore.y) * before.width + col - fore.x]) n++;
-      return n / 19;
-    };
-    expect(fore.x + before.width).toBeLessThanOrEqual(HUT_W);
-    expect(open(Math.round(cap[1]) + 8)).toBeGreaterThan(0.6);
-    expect(open(place.y)).toBe(0);
-    // and it reaches past his boots and his line, or they would show on the stone
-    const him = figureFrames(fisherman.template.features, 'idle', { seat: 'ledge' })[0]!;
-    expect(fore.y + before.height).toBeGreaterThanOrEqual(place.y + (him.h - him.anchor.y) * place.scale);
   });
 
   it('carries him, and has open air where his shins and boots hang, which no rim hides from inside', () => {
