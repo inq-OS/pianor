@@ -183,7 +183,7 @@ test.describe('place sounds (ft_1_40)', () => {
       expect(await tune()).toBe(first);
     }
     // asked, the traveler tells which it is
-    await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'The traveler'));
+    await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).not.toBeNull();
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/storm-told.png` });
     expectNoErrors(errors);
