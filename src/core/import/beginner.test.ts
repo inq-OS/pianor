@@ -1,7 +1,7 @@
 // Covers ft_1_58.AC9: a beginner arrangement of a tab's melody.
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { beginnerArrangement, chordRoots } from './beginner';
+import { beginnerArrangement, chordRoots, chordsToKeep } from './beginner';
 import { chartToAbc } from './toAbc';
 
 const rh = (chart: ReturnType<typeof chartFromAbc>) => chart.notes.filter((n) => n.track === chart.tracks.find((t) => t.hand === 'RH')!.id);
@@ -99,5 +99,31 @@ describe('a beginner arrangement (ft_1_58 rule 8)', () => {
     const { chart } = beginnerArrangement(lead, { lead: [first!, second!] });
     expect(rh(chart).map((n) => [n.tick, n.midi])).toEqual([[0, 72], [1920, 67], [2880, 69]]);
     expect(() => beginnerArrangement(lead, { lead: ['nope'] })).toThrow('the score has no part nope');
+  });
+});
+
+describe('the chords an arrangement keeps for its backing track (ft_1_81 rule 7)', () => {
+  const four = chartFromAbc('c4 | c4 | c4 | c4 |', { length: '1/4' });
+
+  it('ft_1_81.AC12 keeps each chord as long as its bass note, a repeated one held on', () => {
+    expect(chordsToKeep(four, 'C | Am7 D7 | % | C F G7')).toEqual({ chords: 'C | Am7 D7 | D7 | C:1 F:1 G7:2' });
+    expect(chordsToKeep(four, 'C % % F | C/E % | G | C')).toEqual({ chords: 'C:3 F:1 | C/E | G | C' });
+  });
+
+  it('ft_1_81.AC12 keeps those of the bars asked for, and none for a pick-up', () => {
+    expect(chordsToKeep(four, 'C | F | % | G', 2, 3)).toEqual({ chords: 'F | G' });
+    const pickup = chartFromAbc('G | c4 | c3 |', { length: '1/4' });
+    expect(chordsToKeep(pickup, 'C | G')).toEqual({ chords: 'C | G' });
+    expect(chordsToKeep(pickup, 'C | G', 2, 2)).toEqual({ chords: 'G' });
+  });
+
+  it('ft_1_81.AC12 leaves two chords in a bar of three beats to the band\'s share', () => {
+    expect(chordsToKeep(chartFromAbc('c3 | c3 |', { meter: '3/4', length: '1/4' }), 'C G | C')).toEqual({ chords: 'C G | C' });
+  });
+
+  it('ft_1_81.AC12 says why chords cannot be kept', () => {
+    expect(chordsToKeep(four, 'C | F | G')).toEqual({ reason: 'bar 4 has none' });
+    expect(chordsToKeep(four, 'C | F | G7sus4 | C')).toEqual({ reason: 'the band cannot play bar 3 (G7sus4)' });
+    expect(chordsToKeep(four, '% | F | G | C')).toEqual({ reason: 'bar 1 repeats a chord before the first one' });
   });
 });

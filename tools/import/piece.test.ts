@@ -159,6 +159,20 @@ describe('what piece:import refuses (ft_Y_04.AC13)', () => {
     expect(run({ file: FIXTURE, beginner: true, chords: 'H7' }).text).toContain('Not imported: cannot read the chord H7.');
   });
 
+  it('ft_1_81.AC12 the chords an arrangement was given are kept in its meta file, for the bars that were kept', () => {
+    const kept = (more: Partial<Parameters<typeof run>[0]>) => {
+      const r = run({ file: FIXTURE, beginner: true, id: 'hands-beginner', ...more });
+      expect(r.ok).toBe(true);
+      return { chords: JSON.parse([...r.files.entries()].find(([path]) => path.endsWith('piece.meta.json'))![1]).chords, text: r.text };
+    };
+    expect(kept({ chords: 'C | G7 C | % | G' }).chords).toBe('C | G7 C | C | G');
+    expect(kept({ chords: 'C | G7 C | % | G', bars: '2-3' }).chords).toBe('G7 C | C');
+    expect(kept({}).chords).toBeUndefined();
+    const odd = kept({ chords: 'C | G7sus4 | C | G' });
+    expect(odd.chords).toBeUndefined();
+    expect(odd.text).toContain('warning: the chords are not kept for the backing track, which reads its own from the notes: the band cannot play bar 2 (G7sus4)');
+  });
+
   it('ft_1_58.AC10 --bars keeps only the bars asked for, counted from 1, after the chords of the whole score are laid', () => {
     const whole = run({ file: FIXTURE, beginner: true, chords: 'C | G | C | G', id: 'hands-beginner' });
     const cut = run({ file: FIXTURE, beginner: true, chords: 'C | G | C | G', id: 'hands-head', bars: '2-3' });

@@ -8,7 +8,7 @@
     "RH",
     "LH"
   ],
-  "chords": "C F | C | G7 | C | C F | C | G7 | C:1 G7:1 C:2 | Am | Dm | G | C | E7 | Am:1 E7:1 Am:2 | E7 Am | E7",
+  "chords": "C:3 F:1 | C | G7 | C | C:3 F:1 | C | G7 | C:1 G7:1 C:2 | Am | Dm | G | C | E7 | Am:1 E7:1 Am:2 | E7 Am | E7",
   "phrases": [
     {
       "name": "Phrase 1",
