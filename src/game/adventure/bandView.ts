@@ -1,26 +1,25 @@
 import type Phaser from 'phaser';
 import { EVENING_RULES, type TogetherRound } from '../../core/band/evening';
-import { awaitedStep } from '../../core/autoplay';
 import type { Chart } from '../../core/chart';
-import { TempoMode, type JudgeEvent, type PieceResult, type PlayState } from '../../core/judge';
+import type { JudgeEvent, PieceResult, PlayState } from '../../core/judge';
 import { playheadAt } from '../../core/layout/playhead';
 import type { Rect } from '../../core/layout/rect';
 import { risingNotes, TUG } from '../../core/layout/tug';
 import type { VoiceInstrument, VoiceNote } from '../../core/sound/sceneVoices';
 import { countMark, MARK } from '../../core/text/marks';
 import { t } from '../../core/text/strings';
-import { Transport } from '../../core/transport/transport';
+import type { Transport } from '../../core/transport/transport';
 import type { GameAudio } from '../../io/audio';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
 import { motionAllowed } from '../motion';
 import { notesReadInto } from '../practice/notesRead';
-import { PracticeController } from '../practice/PracticeController';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { talkColour } from '../ui/pixel/talkArt';
 import { outlinedNote } from '../ui/pixel/tugArt';
 import { phraseMark, tellAwaited } from './awaitedKeys';
+import { BandRounds, lapsFrom } from './bandRounds';
 import type { ExchangeStaff } from './exchangeView';
 import { overlayCatcher } from './overlayExit';
 import type { TalkPlace } from './talkView';
@@ -29,8 +28,9 @@ import type { TalkPlace } from './talkView';
 const LEAD_IN_MS = 400;
 /** An instrument that is slow to come is waited for this long at most, then the band plays without it. */
 const WAIT_MS = 4000;
-/** How long the count of notes stays once the tune has ended, before the talk goes on. */
-const COUNT_MS = 2200;
+/** The count of notes stays once the tune has ended until a press or a key, this long at most; a press in its first moment was meant for the tune. */
+const COUNT_MS = 6000;
+const COUNT_LEAST_MS = 700;
 /** How far the musician's rising notes drift sideways as they rise, layout cells. */
 const RISING_DRIFT = 14;
 
@@ -55,7 +55,7 @@ export interface BandInput {
 }
 
 export interface BandHandlers {
-  /** The musicians play (true) or have ended. */
+  /** The musicians play (true), from their first note on, or have ended. */
   playing(on: boolean): void;
   /** What the student played, as it is judged. */
   events(events: readonly JudgeEvent[]): void;
@@ -73,14 +73,22 @@ export interface BandHandlers {
 export class BandView {
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   private staff: ExchangeStaff | null = null;
-  private controller: PracticeController | null = null;
+  private judged: BandRounds | null = null;
   /** The clock of each round, one leading into the next; empty until the instruments are there. */
   private laps: readonly Transport[] = [];
-  private state: PlayState | null = null;
+  /** The student's notes in each round, as judged. */
+  private readonly states: PlayState[] = [];
   private readonly rounds: TogetherRound[] = [];
   /** The round the staff shows: the next one's notes stand clean only once it begins. */
   private shown = 0;
   private counted: number | null = null;
+  /** The musicians have begun: from the first beat of the tune, not in the count-in. */
+  private begun = false;
+  /** The last bar of a round that another follows: the eye is told where it goes on. */
+  private turning = false;
+  /** Since when the count of notes stands (the scene's time); null before. */
+  private countSince: number | null = null;
+  private unhear: (() => void) | null = null;
   private xp = 0;
   private rising: ((ms: number) => void) | null = null;
   private timer: Phaser.Time.TimerEvent | null = null;
@@ -105,67 +113,46 @@ export class BandView {
   }
 
   get studentPhrase(): Chart | null {
-    return this.controller ? this.input.chart : null;
+    return this.studentTransport ? this.input.chart : null;
   }
 
   get studentTransport(): Transport | null {
-    return this.controller ? this.laps[this.rounds.length] ?? null : null;
+    return this.judged?.transport ?? null;
   }
 
   private begin(): void {
     if (this.done) return;
     this.timer?.remove();
     this.timer = null;
-    const { chart, percent, audio, voices } = this.input;
-    const first = new Transport(chart, { tempoPercent: percent });
-    first.start(audio.clock.nowMs() + LEAD_IN_MS);
-    const laps = [first];
-    while (laps.length < EVENING_RULES.rounds) {
-      const lap = new Transport(chart, { tempoPercent: percent, countInBars: 0 });
-      lap.startAtTick(0, laps.at(-1)!.endMs!);
-      laps.push(lap);
-    }
-    this.laps = laps;
+    const { chart, percent, audio, voices, keyboard } = this.input;
+    this.laps = lapsFrom(chart, percent, EVENING_RULES.rounds, audio.clock.nowMs() + LEAD_IN_MS);
     // handed over whole: the instruments keep the time themselves, whatever holds the screen up
-    for (const lap of laps) for (const { instrument, notes } of voices) audio.musicians.play(instrument, notes, lap.songStartMs!);
-    audio.metronome.start(first.metronome({ countInOnly: true })!);
-    this.handlers.playing(true);
-    this.listen(first);
+    for (const lap of this.laps) for (const { instrument, notes } of voices) audio.musicians.play(instrument, notes, lap.songStartMs!);
+    audio.metronome.start(this.laps[0]!.metronome({ countInOnly: true })!);
+    this.judged = new BandRounds(chart, keyboard, this.laps, phraseMark('band'), {
+      changed: (round, state, awaited) => {
+        tellAwaited(this.scene, awaited);
+        this.states[round] = state;
+        if (this.shown === round) this.showJudged();
+      },
+      events: (events) => {
+        const log = contextOf(this.scene).timingLog;
+        if (log) for (const event of events) log.judged(event);
+        this.notesRead(events);
+        this.handlers.events(events);
+      },
+      over: (_, result) => this.roundOver(result),
+    });
     this.draw();
   }
 
-  /** The student's part in the round `transport` runs, judged on the clock. */
-  private listen(transport: Transport): void {
-    const { chart, keyboard } = this.input, mark = phraseMark('band');
-    const tell = (state: PlayState) => tellAwaited(this.scene, awaitedStep(chart, state, mark, (tick) => transport.timeOfTick(tick)));
-    const round = this.rounds.length;
-    this.controller = new PracticeController(chart, keyboard, {
-      onChange: (state) => {
-        tell(state);
-        this.state = state;
-        if (this.shown === round) this.showJudged();
-      },
-      onJudged: () => undefined,
-      onCompleted: (result) => this.roundOver(result),
-      onEvents: (events) => { this.notesRead(events); this.handlers.events(events); },
-    }, undefined, new TempoMode(chart, transport));
-    this.state = this.controller.getState();
-    tell(this.state);
-  }
-
   private roundOver(result: PieceResult): void {
-    this.controller?.dispose();
-    this.controller = null;
     this.rounds.push({ right: result.firstTryCorrect, of: result.notes });
     void this.handlers.round(result).then((xp) => {
       this.xp += xp;
-      if (this.shown >= this.laps.length) this.draw();
+      if (this.countSince !== null) this.draw();
     });
-    const next = this.laps[this.rounds.length];
-    if (next) {
-      this.listen(next);
-      return;
-    }
+    if (this.rounds.length < this.laps.length) return;
     tellAwaited(this.scene, null);
     // the last note rings to its end, then the notes that came are counted
     const left = this.laps.at(-1)!.endMs! - this.input.audio.clock.nowMs();
@@ -173,35 +160,51 @@ export class BandView {
       this.handlers.playing(false);
       this.rising = null;
       this.shown = this.rounds.length;
+      this.countSince = this.scene.time.now;
+      this.unhear = this.input.keyboard.onNote((key) => { if (key.kind === 'on' && key.velocity > 0) this.goOn(); });
       this.draw();
       this.timer = this.scene.time.delayedCall(COUNT_MS, () => this.finish());
     });
   }
 
+  /** A press or a key while the count of notes stands: on to the talk. */
+  private goOn(): void {
+    if (this.countSince !== null && this.scene.time.now - this.countSince >= COUNT_LEAST_MS) this.finish();
+  }
+
   /** Every frame: the judge, the count-in, the line that runs over the staff, and the musician's notes. */
   update(): void {
     const { clock } = this.input.audio;
-    this.controller?.advance(clock.keysUntilMs());
+    this.judged?.advance(clock.keysUntilMs());
     const now = clock.nowMs();
     this.rising?.(motionAllowed() ? this.scene.time.now : 0);
     if (!this.staff || this.laps.length === 0 || this.done || this.shown >= this.laps.length) return;
-    const round = this.laps.filter((lap) => lap.songStartMs! <= now).length - 1;
-    if (round > this.shown) {
+    if (!this.begun && now >= this.laps[0]!.songStartMs!) {
+      this.begun = true;
+      this.handlers.playing(true);
+      this.drawRising();
+    }
+    const round = Math.max(0, this.laps.filter((lap) => lap.songStartMs! <= now).length - 1), lap = this.laps[round]!;
+    const { bars } = this.input.chart, tick = now >= lap.songStartMs! ? lap.tickAt(now)! : null;
+    const turning = tick !== null && round < this.laps.length - 1 && tick >= bars.at(-1)!.startTick;
+    if (round !== this.shown || turning !== this.turning) {
       this.shown = round;
+      this.turning = turning;
       this.draw();
     }
-    const lap = this.laps[this.shown]!, counted = lap.countIn(now)?.inBar ?? null;
+    const counted = lap.countIn(now)?.inBar ?? null;
     if (counted !== this.counted) {
       this.counted = counted;
       this.staff.view.setCountIn(counted === null ? null : counted + 1);
     }
-    if (now >= lap.songStartMs!) this.staff.view.setPlayhead(playheadAt(this.staff.layout, this.input.chart, lap.tickAt(now)!));
+    if (tick !== null) this.staff.view.setPlayhead(playheadAt(this.staff.layout, this.input.chart, tick));
   }
 
   /** Esc leaves; every other key is left alone: the computer keys may be the piano. Space, Enter and Tab never reach the buttons under the view. */
   key(e: KeyboardEvent): boolean {
     if (this.done) return false;
     if (e.key === 'Escape') this.leave();
+    else if (e.key === ' ' || e.key === 'Enter') this.goOn();
     return ['Escape', ' ', 'Enter', 'Tab'].includes(e.key);
   }
 
@@ -220,8 +223,8 @@ export class BandView {
   stop(): void {
     this.done = true;
     this.timer?.remove();
-    this.controller?.dispose();
-    this.controller = null;
+    this.unhear?.();
+    this.judged?.stop();
     this.input.audio.metronome.stop();
     this.input.audio.musicians.stop();
     tellAwaited(this.scene, null);
@@ -251,22 +254,26 @@ export class BandView {
     this.clear();
     if (this.done) return;
     const { chart, place: { area }, door, staff } = this.input;
-    overlayCatcher(this.scene, (o) => this.add(o), area, door, () => undefined);
+    overlayCatcher(this.scene, (o) => this.add(o), area, door, () => this.goOn());
     this.staff = staff(chart);
+    this.staff.view.followPlayhead(true);
     this.counted = null;
     this.showJudged();
-    // which time round it is, and at the end the notes that came in time
-    const over = this.shown >= EVENING_RULES.rounds, sum = (of: 'right' | 'of') => this.rounds.reduce((all, r) => all + r[of], 0);
-    const chip = markChipBitmap(over ? `${MARK.right} ${countMark(sum('right'), sum('of'))}${this.xp > 0 ? `  ${t('results.xp', { xp: this.xp })}` : ''}` : `${MARK.lap} ${countMark(this.shown + 1, EVENING_RULES.rounds)}`);
-    const scale = this.layer.scaleY || 1, top = Math.round((this.staff.area.y - this.layer.y) / scale);
-    this.add(new PixelImage(this.scene, area.w - chip.width - 4, Math.max(2, top - chip.height - 2), chip).setName(over ? 'bandCount' : 'bandRound'));
-    if (this.laps.length > 0 && !over) this.drawRising();
+    // "…" until the count-in; then which time round it is, the next one from the last bar on; at the end the notes that came in time
+    const over = this.countSince !== null, sum = (of: 'right' | 'of') => this.rounds.reduce((all, r) => all + r[of], 0), rounds = EVENING_RULES.rounds;
+    const told = `${MARK.lap}${rounds} ${MARK.right} ${countMark(sum('right'), sum('of'))}${this.xp > 0 ? `  ${t('results.xp', { xp: this.xp })}` : ''}`;
+    const chip = markChipBitmap(over ? told : this.laps.length === 0 ? '…' : `${MARK.lap} ${countMark(this.shown + (this.turning ? 2 : 1), rounds)}`);
+    const scale = this.layer.scaleY || 1, top = Math.round((this.staff.area.y - this.layer.y) / scale), y = Math.max(2, top - chip.height - 2);
+    this.add(new PixelImage(this.scene, area.w - chip.width - 4, y, chip).setName(over ? 'bandCount' : 'bandRound'));
+    // the tune goes round: the mark over the first note says where to read on
+    if (this.turning) this.add(new PixelImage(this.scene, 4, y, markChipBitmap(MARK.lap)).setName('bandBack'));
+    if (this.begun && !over) this.drawRising();
   }
 
-  /** The student's notes as judged in the round shown; a round just begun has none. */
+  /** The student's notes as judged in the round shown. */
   private showJudged(): void {
-    const { staff, state } = this;
-    if (!staff || !state || this.shown > this.rounds.length) return;
+    const { staff } = this, state = this.states[Math.min(this.shown, EVENING_RULES.rounds - 1)];
+    if (!staff || !state) return;
     staff.view.applyProgress(state.noteProgress, [], state.retried);
     staff.view.applyTimings(state.noteProgress, state.timings, contextOf(this.scene).profiles.playSettings.scoreView);
   }

@@ -383,8 +383,11 @@ export class AdventureScene extends PixelScene {
     void this.worldRead.then(async () => {
       if (visit === this.talkVisit && this.helped && this.sys.isActive()) await this.thankedBy(this.helped);
       this.helped = null;
-      if (visit === this.talkVisit && this.bandBack && !this.bandTold && this.sys.isActive()) {
-        const { character, evening } = this.bandBack;
+      const { bandBack } = this;
+      // the night of an evening may not be loaded yet, and nobody stands in a picture that is not there
+      if (bandBack?.evening) await this.life.pictures.load('night').catch(() => null);
+      if (visit === this.talkVisit && bandBack && !this.bandTold && this.sys.isActive()) {
+        const { character, evening } = bandBack;
         if (!evening || !this.openEvening(character, 'evening')) await this.talkTo(character);
       }
       this.bandTold = true;
@@ -1437,9 +1440,10 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (what === 'rehearse' || !this.world || context.profiles.profile.id !== player) return;
+        // left before the end, the evening still stands and nobody has anything to say about it
+        if (what === 'rehearse' || rounds.length < EVENING_RULES.rounds || !this.world || context.profiles.profile.id !== player) return;
         const next = playedEvening(this.world, id, this.todayString(), rounds);
-        if (rounds.length >= EVENING_RULES.rounds) this.eveningOver = next === this.world ? 'apart' : 'played';
+        this.eveningOver = next === this.world ? 'apart' : 'played';
         this.keepWorld(next);
         void this.talkTo(id);
       },

@@ -240,13 +240,16 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     const along = playAlong(page, 2);
     await page.waitForTimeout(12_000);
     await shot(page, 'eve-4-plays');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { evening: { turning: boolean } }).evening.turning), { timeout: 30_000 }).toBe(true);
+    await shot(page, 'eve-4-turns');
     await along;
     await expect.poll(async () => (await playing(page))?.round, { timeout: 15_000 }).toBe(2);
     const { rounds } = (await playing(page))!;
     expect(rounds[0]!.right).toBe(rounds[0]!.of - 2);
     expect(rounds[1]!.right).toBe(rounds[1]!.of);
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(3500);
     await shot(page, 'eve-5-count');
+    await page.keyboard.press('Space');
     await expect.poll(async () => (await talk(page))?.node, { timeout: 15_000 }).toBe('evening-played');
     await shot(page, 'eve-6-played');
     await expect.poll(() => eveningOf(page)).toMatchObject({ on: '1998-11-21', playedOn: expect.any(String) });
@@ -262,6 +265,17 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     await page.keyboard.press('1');
     for (let i = 0; i < 12 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
     await expect.poll(async () => (await talk(page))?.node, { timeout: 90_000 }).toBe('evening-apart');
+    expect(await eveningOf(page)).toEqual({ on: '1998-11-21' });
+
+    // once more, and left in the middle: back at the fire with nothing said, and it still stands
+    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    await page.keyboard.press('1');
+    for (let i = 0; i < 12 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    await expect.poll(async () => (await playing(page))?.startMs.length, { timeout: 15_000 }).toBe(2);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => playing(page)).toBeNull();
+    await page.waitForTimeout(500);
+    expect(await talk(page)).toBeNull();
     expect(await eveningOf(page)).toEqual({ on: '1998-11-21' });
     expectNoErrors(errors);
   });
