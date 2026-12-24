@@ -7,7 +7,7 @@ import { askedRound, PERSUADE_RULES } from '../core/band/persuade';
 import type { CharacterId, DayString } from '../core/contracts';
 import { keyName } from '../core/editor/key';
 import { levelsFileSchema } from '../core/chart';
-import type { JudgeEvent } from '../core/judge';
+import { buildSteps, type JudgeEvent } from '../core/judge';
 import { coverSpans, type CoverMode } from '../core/layout/sightCover';
 import { parseProgressionConfig } from '../core/progression/config';
 import { baselineDue, localDay, pulseShare } from '../core/sight/log';
@@ -55,7 +55,7 @@ const FRAME_SETTLE_MS = 400;
 /** The teacher's task and its count, beside Back on the strip's line. */
 const TASK = { x: 30, y: 13 };
 /** Beside them, the notes a page needs. */
-const ASKED_NEEDS_X = 70;
+const ASKED_NEEDS_X = 74;
 /** A tick of the pages a musician asks for, in the task's place. */
 const TICK = 7;
 /** A page a key brought stands so long before the next key starts it, so a second tap does not spend the first look at it (ms). */
@@ -263,7 +263,7 @@ export class FirstSightScene extends PixelScene {
     const row = new SharpImage(this, sign.x + sign.width + 3, TASK.y, slipRow(this.ask.helped, PERSUADE_RULES.rounds, TICK), new Map(), this.root.scaleX).setName('askedRow').setAlpha(practice ? 0.4 : 1);
     this.root.add(row);
     // the notes a page needs to count, gold once they came
-    const needs = pageNeeds(this.passage.chart.notes.length), parts = [TOOL_ICONS.noteNames, `${needs}+`];
+    const needs = pageNeeds(buildSteps(this.passage.chart).reduce((sum, step) => sum + step.noteIndices.length, 0)), parts = [TOOL_ICONS.noteNames, `${needs}+`];
     this.markLine(ASKED_NEEDS_X + this.markWidth(parts) / 2, TASK.y, parts, practice ? C.lock : result && pageRead(result.measures) ? C.gold : C.white);
   }
 
