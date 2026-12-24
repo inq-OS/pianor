@@ -104,7 +104,7 @@ The proposal with sketches (in the project files, `youngster-sketches/`) sets tw
 - **ft_1_61.AC28** The teacher's Young player page lists, on the key light's page, each note's middle time to its key, the slowest first, as many as fit and how many more there are.
 - **ft_1_61.AC29** On the pieces' staff a stripe is pale until its note is right, then painted at once, or with holding on along with the held key by the note's length; let go early it stays where it was and the piece goes on.
 - **ft_1_61.AC30** In Tempo mode a note of the colour staff played early or late shows the beat's dot with an arrow back or on in its mark's place, with the teacher's marks or without; a note missed is crossed (marks) or fades (no marks).
-- **ft_1_61.AC31** The key light's wait, its ring, the colours that come back and the growing wait's limit all start once the note before is over by its length, on a piece, in a tug and on the row with holding on: a long note held never lights the next key.
+- **ft_1_61.AC31** The key light's wait, its ring, the colours that come back and the growing wait's limit all start once the note before is over by its length and its rests, on a piece, in a tug and on the row with holding on: a long note held never lights the next key.
 
 ## TODO
 

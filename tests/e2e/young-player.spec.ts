@@ -414,6 +414,8 @@ test.describe('young player (ft_1_61)', () => {
       // the run goes on and every note left out adds one: at least the fourth, never an exact count
       await expect.poll(async () => (marks ? (await shown())?.marks['cross'] : (await shown())?.glows['faded']) ?? 0).toBeGreaterThanOrEqual(1);
       if (!marks) expect((await shown())?.glows['shone']).toBe(3);
+      // the second note's key came early, the third's late
+      expect(await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourMarks: (string | null)[] }).colourMarks.slice(1, 3))).toEqual(['early', 'late']);
       await page.screenshot({ path: `test-results/colour-staff-tempo${marks ? '-marks' : ''}.png` });
       expectNoErrors(errors);
     });
