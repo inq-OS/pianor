@@ -3,8 +3,8 @@ id: "ft_Y_22"
 title: "Style and artist courses: a style or a musician through time"
 scope: "Plans whose lessons follow a style or one musician from the start to the end of their work (for example a course on Django Reinhardt from his early to his late playing): origins and history in short listening steps, the concepts that make the style, motifs and how they changed, what never changed, each taught by playing it; pieces written in the style or in the public domain only"
 effort: "large"
-status: "idea: designed as content on the curriculum programme; nothing built"
-completeness: 0
+status: "a first style course, jazz manouche, is a shipped plan of lessons and pieces (ft_1_58 rule 11); eras, listening steps and history are ideas"
+completeness: 10
 depends_on: ["core_16", "core_17", "ft_1_44"]
 ---
 # ft_Y_22: Style and artist courses
@@ -22,6 +22,6 @@ AX-0: every step is played; a history fact is there only when it explains what t
 
 ## TODO
 
-- IDEA: a first course after the studio (ft_1_43) is built; which style or musician first is the maintainer's choice.
+- IDEA: eras, history and listening steps in the manouche course, and a course on one musician; which musician first is the maintainer's choice.
 - IDEA: characters on Keri with a style (d129's style tags) could open the course of their style.
 - IDEA: a style as a pack of templates (a rhythm pattern, figures, frames), and the games a style's players already play, in [program-concepts.md](../architect/program-concepts.md) section 9.

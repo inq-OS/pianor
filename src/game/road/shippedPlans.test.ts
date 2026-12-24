@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { checkPlan } from '../../core/plans/plan';
 import { road } from '../../core/plans/road';
 import { earnedPrizes } from '../../core/plans/prize';
-import { FIRST_MONTH_PLAN, FIRST_STEPS_PLAN, FIRST_WEEKS_PLAN, OFFERED_PLANS, PLAN_REFS, SHIPPED_PLANS } from './shippedPlans';
+import { FIRST_MONTH_PLAN, FIRST_STEPS_PLAN, FIRST_WEEKS_PLAN, MANOUCHE_PLAN, OFFERED_PLANS, PLAN_REFS, SHIPPED_PLANS } from './shippedPlans';
 import { prizesEarnedBy, roadOffer } from './roadData';
 
 describe('the shipped plans (content/curricula/)', () => {
@@ -35,7 +35,25 @@ describe('the shipped plans (content/curricula/)', () => {
   it('core_16.AC10 the plans given before stay on the road of a student who has one, and are offered no more', () => {
     expect(SHIPPED_PLANS.get('first-steps')).toBe(FIRST_STEPS_PLAN);
     expect(SHIPPED_PLANS.get('first-month')).toBe(FIRST_MONTH_PLAN);
-    expect([...OFFERED_PLANS.keys()]).toEqual(['first-weeks', 'lesson-book']);
+    expect([...OFFERED_PLANS.keys()]).toEqual(['first-weeks', 'lesson-book', 'manouche']);
+  });
+
+  it('ft_1_58.AC13 the manouche course teaches each idiom before the piece built on it, and its pieces grow harder to the end', () => {
+    const order: string[] = [];
+    const done = new Set<string>(), medals: Record<string, string> = {};
+    for (let next = road(MANOUCHE_PLAN, { medals, done }).suggested; next !== null; next = road(MANOUCHE_PLAN, { medals, done }).suggested) {
+      order.push(next);
+      const node = MANOUCHE_PLAN.nodes.find((n) => n.id === next)!;
+      if (node.kind === 'lesson') medals[node.ref!] = 'gold';
+      else done.add(node.id);
+    }
+    expect(order).toHaveLength(MANOUCHE_PLAN.nodes.filter((n) => n.kind === 'lesson' || n.kind === 'piece').length);
+    for (const [lesson, piece] of [['harmonic-minor', 'dark-eyes-beginner'], ['minor-seventh', 'rain-on-the-roof'], ['non-chord-tones', 'round-the-corner'],
+      ['sixth-add9-chords', 'six-lanterns'], ['diminished-seventh', 'loose-shutter'], ['accompaniment-patterns', 'night-tram'], ['triplets', 'sparks']]) {
+      expect(order.indexOf(lesson!), piece).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf(lesson!), piece).toBeLessThan(order.indexOf(piece!));
+    }
+    expect(order.slice(-3)).toEqual(['two-guitars', 'corner-cafe', 'dark-eyes']);
   });
 
   it('core_16.AC8 the first steps\' milestone gives the compass once all of it is done, naming what was played', () => {
