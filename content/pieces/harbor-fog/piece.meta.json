@@ -1,0 +1,62 @@
+{
+  "id": "harbor-fog",
+  "title": "Harbor Fog",
+  "titles": {
+    "et": "Sadamaudu"
+  },
+  "level": 4,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Fog comes in",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "It settles",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "A horn",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Quiet again",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "g-major",
+    "three-beats",
+    "left-hand",
+    "thirds",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "fog over a harbor",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

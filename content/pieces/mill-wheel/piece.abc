@@ -1,0 +1,12 @@
+X:247
+T:Mill Wheel
+M:6/8
+L:1/8
+Q:1/4=66
+K:F
+% The left hand turns the wheel in F: two slow beats in a bar, three quick notes in each.
+V:LH clef=bass
+!f!!5!F,G,A, C2 A, | B,A,G, A,3 | F,G,A, C2 A, | G,3 G,2 z |
+!5!F,G,A, C2 A, | B,A,G, A,3 | G,A,B, C2 G, | F,3 F,2 z |
+!p!!1!C2 A, C2 A, | B,2 G, B,2 G, | A,2 F, A,2 F, | G,3 C3 |
+!f!!5!F,G,A, C2 A, | B,A,G, A,3 | G,A,B, C2 G, | F,3 F,2 z |]

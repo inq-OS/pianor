@@ -1,0 +1,62 @@
+{
+  "id": "mill-wheel",
+  "title": "Mill Wheel",
+  "titles": {
+    "et": "Veskiratas"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The wheel turns",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Round again",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Low water",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "High water",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "original"
+  ],
+  "tags": [
+    "six-eight",
+    "f-major",
+    "left-hand",
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "composed by an AI agent (claude-opus-5-6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "claude-opus-5-6",
+      "theme": "a water mill",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

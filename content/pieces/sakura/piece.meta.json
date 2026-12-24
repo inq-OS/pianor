@@ -1,0 +1,56 @@
+{
+  "id": "sakura",
+  "title": "Sakura",
+  "titles": {
+    "et": "Sakura"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Cherry blossoms",
+      "bars": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "Over the hills",
+      "bars": [
+        3,
+        6
+      ]
+    },
+    {
+      "name": "Like mist and clouds",
+      "bars": [
+        7,
+        10
+      ]
+    },
+    {
+      "name": "Come and see",
+      "bars": [
+        11,
+        14
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "left-hand",
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "Traditional Japanese song (Edo period), printed in the Tokyo Academy of Music koto collection of 1888, public domain; the setting for the left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

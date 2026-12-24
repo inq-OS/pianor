@@ -1,0 +1,44 @@
+{
+  "id": "morning-mood",
+  "title": "Morning Mood",
+  "titles": {
+    "et": "Hommikumeeleolu"
+  },
+  "composer": "Edvard Grieg",
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First light",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Sun up",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "six-eight",
+    "c-major",
+    "left-hand",
+    "eighths",
+    "loud-and-soft"
+  ],
+  "source": "Edvard Grieg (1843-1907), Peer Gynt, Op. 23 (1875), Morning Mood, the opening tune set in C for the left hand without its quick ornaments, public domain; the setting ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

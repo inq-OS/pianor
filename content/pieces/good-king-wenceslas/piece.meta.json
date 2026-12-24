@@ -1,0 +1,55 @@
+{
+  "id": "good-king-wenceslas",
+  "title": "Good King Wenceslas",
+  "titles": {
+    "et": "Hea kuningas Wenceslas"
+  },
+  "level": 5,
+  "status": "draft",
+  "hands": [
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The king looks out",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Deep snow",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "The moon",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home with wood",
+      "bars": [
+        13,
+        17
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "g-major",
+    "left-hand",
+    "loud-and-soft"
+  ],
+  "source": "Tempus adest floridum, spring carol printed in Piae Cantiones (1582), sung as Good King Wenceslas since 1853 (words by John Mason Neale, 1818-1866, not used), public domain; the setting for the left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
