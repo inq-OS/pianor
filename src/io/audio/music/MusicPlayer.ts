@@ -4,7 +4,7 @@
  * quiet between two (`src/core/sound/music.ts`); nothing is recorded, so nothing is downloaded but the piano's samples.
  */
 import { LOWEST_NOTE, REST_S, nextTune, planTune, startTune, tuneDone, type MusicEvent, type Rng, type Tune, type TuneState } from '../../../core/sound/music';
-import { leadIn, type Home } from '../../../core/sound/leadIn';
+import { LEAD_IN, leadIn, type Home } from '../../../core/sound/leadIn';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound, Together } from '../../audio';
 import { phraseSeconds, planVoices, startVoices, type Hum, type Phrase, type PlaceNow, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
@@ -140,6 +140,12 @@ export class TuneVoice {
     source.stop(stop);
   }
 
+  /** Fades out over `seconds` from time `at` on. */
+  fadeFrom(at: number, seconds: number): void {
+    this.fader.gain.setValueAtTime(1, at);
+    this.fader.gain.linearRampToValueAtTime(0, at + seconds);
+  }
+
   /** Fades out over `seconds`, stops every sound and lets the tune's nodes go. */
   fadeOut(seconds: number): void {
     const now = this.context.currentTime;
@@ -273,6 +279,7 @@ export class MusicPlayer implements MusicSound {
     this.place = place;
     if (place !== null) this.endLead(FADE_S);
     if (place === null) {
+      this.giveWay();
       if (was !== null) this.left = { at: this.context.currentTime, voice: this.current };
       this.current?.fadeOut(FADE_S);
       this.current = null;
@@ -291,7 +298,12 @@ export class MusicPlayer implements MusicSound {
     const like = this.options.tunes.find((t) => t.id === this.heard.at(-1)) ?? this.options.tunes[0]!;
     const voice = new TuneVoice(this.context, like, samples, this.master, now, this.rng);
     for (const event of leadIn(home, now + LEAD_AFTER_S)) voice.play(event);
+    voice.fadeFrom(now + LEAD_AFTER_S + LEAD_IN.home + LEAD_IN.holds, LEAD_IN.fades);
     this.lead = { voice, home };
+  }
+
+  giveWay(): void {
+    this.endLead(GIVES_WAY_S / 2);
   }
 
   private endLead(seconds: number): void {

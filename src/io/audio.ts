@@ -107,6 +107,8 @@ export interface MusicSound {
   answer(phrase: Phrase): void;
   /** The screen with music was left for a piece at home in `home`: two chords lead into its key in place of the fade, until the student plays (ft_1_41.AC9). */
   leadInto(home: Home): void;
+  /** Something else begins to sound: what leads into a piece ends. */
+  giveWay(): void;
   /** Who of them is heard at this moment, if any. */
   readonly playingNow: string | null;
   /** Whether a character is heard at this moment, also one of several who play together. */

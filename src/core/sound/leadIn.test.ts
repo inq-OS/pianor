@@ -4,7 +4,7 @@ import { pitchClass } from '../chart/pitch';
 import { homeOf, leadIn, LEAD_IN, type Home } from './leadIn';
 
 const piece = (fifths: number, mode: 'major' | 'minor', last: readonly number[], more: Chart['keyMap'] = []): Chart =>
-  ({ keyMap: [{ tick: 0, fifths, mode }, ...more], notes: [{ midi: 40, tick: 0, dur: 480 }, ...last.map((midi) => ({ midi, tick: 480, dur: 480 }))] as ChartNote[] }) as unknown as Chart;
+  ({ keyMap: [{ tick: 0, fifths, mode }, ...more], notes: [{ midi: 38, tick: 0, dur: 480 }, ...last.map((midi) => ({ midi, tick: 480, dur: 480 }))] as ChartNote[] }) as unknown as Chart;
 
 describe('the music leads into the key of the piece to come (ft_1_41.AC9)', () => {
   it('ft_1_41.AC9 hears where a piece is at home from its key and its last low note, and says nothing where they differ or the key changes', () => {
@@ -12,6 +12,8 @@ describe('the music leads into the key of the piece to come (ft_1_41.AC9)', () =
     expect(homeOf(piece(2, 'major', [62]))).toEqual({ tonic: 2, mode: 'major' });
     expect(homeOf(piece(-1, 'major', [53]))).toEqual({ tonic: 5, mode: 'major' });
     expect(homeOf(piece(1, 'minor', [52, 67]))).toEqual({ tonic: 4, mode: 'minor' });
+    // called major, but its thirds are minor
+    expect(homeOf(piece(0, 'major', [48, 63]))).toBeNull();
     // an old mode: D is home, no sharps or flats say so
     expect(homeOf(piece(0, 'major', [62]))).toBeNull();
     expect(homeOf(piece(0, 'major', [60], [{ tick: 480, fifths: 1, mode: 'major' }]))).toBeNull();

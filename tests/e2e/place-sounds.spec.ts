@@ -63,6 +63,17 @@ test.describe('place sounds (ft_1_40)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_41.AC9 the click switched on at once ends what leads into the key', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    const music = () => page.evaluate(() => { const { music: m } = window.__game.registry.get('context').audio; return { tune: m.tune as string | null, into: m.ledInto as object | null }; });
+    await expect.poll(async () => (await music()).tune, { timeout: 20_000 }).not.toBeNull();
+    await openPiece(page, 'Little Steps');
+    await expect.poll(async () => (await music()).into).not.toBeNull();
+    await page.keyboard.press('Shift+M');
+    await expect.poll(async () => (await music()).into).toBeNull();
+    expectNoErrors(errors);
+  });
+
   test('ft_1_41.AC6 ft_1_41.AC8 the music hears who stands on the knoll, nobody while one of them talks, and nobody in the room', async ({ page }) => {
     const errors = await openGame(page, '?actors=1');
     const heard = () => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null);

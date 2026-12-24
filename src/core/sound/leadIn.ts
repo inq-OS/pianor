@@ -12,18 +12,20 @@ export interface Home {
   readonly mode: 'major' | 'minor';
 }
 
-/** `AX-3 provisional:` seconds from its beginning to the chord of home, how long that one hums, and between two notes of a chord; how hard the piano plays, softer on the way. */
-export const LEAD_IN = { home: 1.4, holds: 2, spread: 0.16, velocity: 0.24, way: 0.85 } as const;
+/** `AX-3 provisional:` seconds from its beginning to the chord of home, how long that one hums and then fades, and between two notes of a chord; how hard the piano plays, softer on the way. */
+export const LEAD_IN = { home: 1.4, holds: 2, fades: 1.2, spread: 0.16, velocity: 0.24, way: 0.85 } as const;
 
 /** Half steps in a fifth: a sharp more in the key signature puts its first note so much higher. */
 const FIFTH = 7;
 
-/** The key a piece is at home in; null where it changes key or its lowest last note says that home is elsewhere, as in the old modes: a wrong home is worse than none. */
+/** The key a piece is at home in; null where it changes key or its notes say that home is elsewhere (the lowest one at the end, as in the old modes) or of the other mode (more of the other third): a wrong home is worse than none. */
 export function homeOf(chart: Chart): Home | null {
   const { fifths, mode } = chart.keyMap[0]!, last = Math.max(...chart.notes.map((n) => n.tick));
   if (chart.keyMap.some((k) => k.fifths !== fifths || k.mode !== mode)) return null;
   const tonic = pitchClass(fifths * FIFTH + (mode === 'minor' ? 9 : 0));
   const end = chart.notes.filter((n) => n.tick === last || n.tick + n.dur > last).map((n) => n.midi);
+  const thirds = (half: number) => chart.notes.filter((n) => pitchClass(n.midi - tonic) === half).length, [major, minor] = [thirds(4), thirds(3)];
+  if (mode === 'major' ? minor > major : major > minor) return null;
   return end.length > 0 && pitchClass(Math.min(...end)) === tonic ? { tonic, mode } : null;
 }
 

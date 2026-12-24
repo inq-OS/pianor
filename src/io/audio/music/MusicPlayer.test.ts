@@ -534,4 +534,19 @@ describe('the music player (ft_1_41)', () => {
     player.leadInto({ tonic: 0, mode: 'minor' });
     expect(context.sources.length).toBe(before);
   });
+
+  it('ft_1_41.AC9 gives way to whatever else begins to sound, and to the piece begun again', async () => {
+    const { player, runTo } = setup();
+    for (const [i, begins] of [() => player.giveWay(), () => player.play(null)].entries()) {
+      player.play(at('day'));
+      player.setLevel(1);
+      await player.ready();
+      await runTo(8 * (i + 1));
+      player.play(null);
+      player.leadInto({ tonic: 7, mode: 'major' });
+      expect(player.ledInto).toEqual({ tonic: 7, mode: 'major' });
+      begins();
+      expect(player.ledInto).toBeNull();
+    }
+  });
 });

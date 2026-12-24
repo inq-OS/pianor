@@ -111,6 +111,11 @@ export class PlaceSounds {
     if (home && !this.quiet) this.options.music?.leadInto(home);
   }
 
+  /** A click, a band or a demonstration begins over what leads into the piece. */
+  giveWay(): void {
+    this.options.music?.giveWay();
+  }
+
   /** A tug or a teaching opens over the scene (true), or ends (false): the place is silent meanwhile. */
   setPlaying(on: boolean): void {
     if (this.playing === on) return;
