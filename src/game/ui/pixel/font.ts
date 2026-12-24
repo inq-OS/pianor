@@ -162,6 +162,12 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   'Ü': g('.#.#.', '.....', '#...#', '#...#', '#...#', '#...#', '.###.'),
   'Š': g('.#.#.', '..#..', '.####', '#....', '.###.', '....#', '####.'),
   'Ž': g('.#.#.', '..#..', '#####', '...#.', '..#..', '.#...', '#####'),
+  // the other marked letters the tunes' own titles need (ft_1_82.AC13): Swedish Å, its ring one dot, and À È É Ì
+  'Å': g('..#..', '.....', '.###.', '#...#', '#####', '#...#', '#...#'),
+  'À': g('.#...', '..#..', '.###.', '#...#', '#####', '#...#', '#...#'),
+  'È': g('.#...', '..#..', '#####', '#....', '####.', '#....', '#####'),
+  'É': g('...#.', '..#..', '#####', '#....', '####.', '#....', '#####'),
+  'Ì': g('.#...', '..#..', '.....', '.###.', '..#..', '..#..', '.###.'),
   // the same letters as written, for a player who reads small letters: the lowercase letter with its mark over it
   'õ': g('.###.', '.....', '.###.', '#...#', '#...#', '#...#', '.###.'),
   'ä': g('.#.#.', '.....', '.###.', '....#', '.####', '#...#', '.####'),
@@ -169,6 +175,11 @@ const GLYPHS: Readonly<Record<string, readonly string[]>> = {
   'ü': g('.#.#.', '.....', '#...#', '#...#', '#...#', '#...#', '.####'),
   'š': g('.#.#.', '..#..', '.####', '#....', '.###.', '....#', '####.'),
   'ž': g('.#.#.', '..#..', '#####', '...#.', '..#..', '.#...', '#####'),
+  'å': g('..#..', '.....', '.###.', '....#', '.####', '#...#', '.####'),
+  'à': g('.#...', '..#..', '.###.', '....#', '.####', '#...#', '.####'),
+  'è': g('.#...', '..#..', '.###.', '#...#', '#####', '#....', '.###.'),
+  'é': g('...#.', '..#..', '.###.', '#...#', '#####', '#....', '.###.'),
+  'ì': g('.#...', '..#..', '.....', '.##..', '..#..', '..#..', '.###.'),
   // a solid block for a missing character
   '\u0000': g('#####', '#...#', '#...#', '#...#', '#...#', '#...#', '#####'),
 };
@@ -210,11 +221,11 @@ const SMALL_GLYPHS: Readonly<Record<string, readonly string[]>> = Object.fromEnt
   Object.entries(SMALL).map(([capital, rows]) => [smallChar(capital), [...padTop, ...rows]]),
 );
 /** The letters with a mark: in small capitals one glyph, the small capital with its mark, for both cases. */
-const MARKED = new Set(['Õ', 'Ä', 'Ö', 'Ü', 'Š', 'Ž']);
+const MARKED = new Set(['Õ', 'Ä', 'Ö', 'Ü', 'Š', 'Ž', 'Å', 'À', 'È', 'É', 'Ì']);
 
 /**
  * The text as the font draws it in small capitals (d086): an uppercase letter stays a capital, a lowercase letter becomes
- * its small capital. Õ Ä Ö Ü Š Ž are the small capital with its mark in either case. Other characters stay as they are.
+ * its small capital. The `MARKED` letters are the small capital with its mark in either case. Other characters stay as they are.
  */
 function smallCaps(text: string): string {
   let out = '';
