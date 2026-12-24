@@ -5,6 +5,8 @@
 export interface TextFiles {
   /** Offer `text` as a download named `name`. */
   download(name: string, text: string, type?: string): void;
+  /** Open `html` as a page in a tab of its own and ask the browser to print it; where the browser opens no tab, offer it as a download named `name`. */
+  print(name: string, html: string): void;
   /**
    * Let the player choose a text file and read it: its text, or null when nothing was chosen. Must be called straight
    * from a click (a browser opens the picker only then), so call it before any `await`. `id` marks the file input for tests.

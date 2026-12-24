@@ -6,7 +6,7 @@ import { TestRun, type TestNow, type TestDot } from '../core/plans/testRun';
 import type { TestResult } from '../core/knowledge/assessment';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
-import { askLine, drawGiven, drawRead } from './lessonAsk';
+import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, TEST_GENERATORS, TEST_SPECS } from './lessonContent';
 import type { TestReturn } from './road/openNode';
 import { startScene } from './scenes';
@@ -159,12 +159,12 @@ export class TestScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width - 2 * left, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
-    this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', fingers: false }, { x: left, y: top }, []);
+    this.staff = new StaffView(this, layout, undefined, { noteNames: LESSONS.find((l) => l.topic === now.topic)?.letters === 'all', ...LESSON_FINGERS }, { x: left, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
-    if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong);
+    if (now.item.read) return drawRead(this.staff, chart.notes.length, now.played, wrong, now.item.chords);
     const given = now.item.shown.length;
     drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-    this.drawAnswerSlot(layout, top, left, wrong);
+    this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }));
   }
 
   /** The first tries over the items, big in the middle, with a tick on the gate when it passes (d312: no words). */
@@ -185,7 +185,7 @@ export class TestScene extends PixelScene {
   /** The mark line: the check line of the lesson the item's topic comes from (½▲, 1▲), or the item's own sign. */
   private lineParts(now: TestNow): (string | Bitmap)[] {
     const lesson = LESSONS.find((l) => l.topic === now.topic);
-    return lesson ? askLine(lesson.check.items.kind, lesson.check.line ? t(lesson.check.line as StringKey) : '', now.item.sign) : ['?'];
+    return lesson ? askLine(lesson.check.items.kind, lesson.check.line ? t(lesson.check.line as StringKey) : '', now.item) : ['?'];
   }
 
   private drawDots(dots: readonly TestDot[]): void {

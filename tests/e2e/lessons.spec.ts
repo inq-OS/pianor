@@ -1,4 +1,4 @@
-// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, core_14.AC2.
+// Covers ft_1_39.AC1, ft_1_39.AC3, ft_1_39.AC4, ft_1_39.AC5, ft_1_39.AC7, ft_1_39.AC8, ft_1_39.AC12, core_14.AC2.
 // The stand opens the lesson book: every catalog topic by area, the written lessons pressable, the rest ghosted. A lesson
 // runs its six steps on the keys: Kiur's show, copy, pitfall, try until a clean run, the tune, the check and its medal.
 import lessonBook from '../../content/curricula/lesson-book.json' with { type: 'json' };
@@ -190,6 +190,26 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(async () => (await drawn()).keys).toBeNull();
     while ((await run(page)).step === 'check') await playItem(page);
     await expect.poll(async () => (await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC12 a chord is struck in any order, a "?" for each key still to strike', async ({ page }) => {
+    const errors = await openBook(page, ORDER.filter((id) => id !== 'triads'));
+    await page.keyboard.press('Enter');
+    await waitForScene(page, 'lesson');
+    const waiting = async () => (await sceneTexts(page, 'lesson')).filter((text) => text === '?').length;
+    await press(page, 60); // a key ends the show
+    while ((await run(page)).step !== 'try') await playItem(page);
+    await expect.poll(waiting).toBe(3);
+    const [root, third, fifth] = (await run(page)).current!.answer as [number, number, number];
+    await press(page, fifth);
+    await expect.poll(waiting).toBe(2);
+    await press(page, third);
+    await expect.poll(waiting).toBe(1);
+    await press(page, root);
+    await expect.poll(async () => (await run(page)).current).toMatchObject({ played: 0 });
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
     expectNoErrors(errors);
   });
 });
