@@ -9,7 +9,7 @@ import { buildSteps, type NoteEvent } from '../judge';
 import type { Random } from '../random';
 import { cellIdOf } from '../templates';
 import type { MetronomePlan, Transport } from '../transport';
-import type { ItemAnswer } from '../trainer/noteBook';
+import type { ItemAnswer, NoteAnswer } from '../trainer/noteBook';
 import { askedLevels, levelBefore, tapsIn, type RhythmBar } from './bars.ts';
 import { phraseOf } from './phrase.ts';
 import type { HandsWay, RhythmBars } from './progress.ts';
@@ -220,6 +220,11 @@ export class HandsRun {
   /** None: a miss of two hands does not tell whether the value or the other hand was hard. */
   answers(): ItemAnswer[] {
     return [];
+  }
+
+  /** Which key was wrong is told by its side, so each hand's notes are. */
+  notesRead(): NoteAnswer[] {
+    return this.both.flatMap((run) => run.notesRead());
   }
 
   told(): string {
