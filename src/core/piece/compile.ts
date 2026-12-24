@@ -164,7 +164,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(meta.titles ? { titles: meta.titles } : {}),
     level: meta.level,
     ppq: PPQ,
-    tempoMap: tempoMapWith([{ tick: 0, bpm: parsed.bpm ?? DEFAULT_BPM }, ...(parsed.tempoChanges ?? []).map(({ tick, bpm }) => ({ tick, bpm }))], marks.directions ?? [], bars),
+    tempoMap: tempoMapWith(writtenTempos(parsed), marks.directions ?? [], bars),
     meterMap,
     keyMap: [{ tick: 0, fifths: parsed.key.fifths, mode: parsed.key.mode }, ...(parsed.keyChanges ?? [])],
     tracks: voices.map((v) => v.track),
@@ -310,6 +310,9 @@ function resolveVoices(
   }
   return out;
 }
+
+/** The tempos the Q: lines write, the header's first. */
+const writtenTempos = (parsed: ParsedAbc): Chart['tempoMap'] => [{ tick: 0, bpm: parsed.bpm ?? DEFAULT_BPM }, ...(parsed.tempoChanges ?? []).map(({ tick, bpm }) => ({ tick, bpm }))];
 
 /** The words of the Q: lines (core_09.AC88), where they stand. */
 const tempoWords = (parsed: ParsedAbc): { tick: number; text: string }[] =>

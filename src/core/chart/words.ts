@@ -101,11 +101,15 @@ export function tempoMapWith(written: readonly TempoChange[], directions: readon
     const kind = d.kind === 'words' ? wordKind(d.text ?? '') : undefined;
     return changesTempo(kind) ? [{ tick: d.startTick, kind }] : [];
   });
-  // each hand may write the same word: once is enough, and a written tempo wins over a word at its place
-  const events = [...written, ...words].sort((a, b) => a.tick - b.tick || Number('kind' in a) - Number('kind' in b)).filter((e, i, all) => i === 0 || e.tick !== all[i - 1]!.tick);
+  // each hand may write the same word: once is enough; a written tempo wins over a way back to one at its place, while a *rit.* there slows from it
+  const events = [...written, ...words].sort((a, b) => a.tick - b.tick || Number('kind' in a) - Number('kind' in b)).filter((e, i, all) => {
+    const before = all[i - 1];
+    return before?.tick !== e.tick || (!('kind' in before) && 'kind' in e && e.kind !== 'back' && e.kind !== 'first');
+  });
   const end = bars.at(-1)!.endTick, first = written[0]!.bpm;
   const out: TempoChange[] = [];
   const push = (tick: number, bpm: number) => {
+    if (out.at(-1)?.tick === tick) out.pop();
     if (out.at(-1)?.bpm !== rounded(bpm)) out.push({ tick, bpm: rounded(bpm) });
   };
   let steady = first, now = first;
@@ -118,7 +122,9 @@ export function tempoMapWith(written: readonly TempoChange[], directions: readon
       const bar = bars.findIndex((b) => event.tick < b.endTick);
       const reach = Math.min(end, events[i + 1]?.tick ?? end, bars[Math.min(bars.length - 1, bar + TEMPO_CHANGE.bars - 1)]!.endTick);
       const steps = Math.max(1, Math.ceil((reach - event.tick) / PPQ));
-      for (let step = 1; step <= steps; step++) push(event.tick + (step - 1) * PPQ, from + ((goal - from) * step) / steps);
+      // the first note of the piece keeps the tempo it is written in, which is the piece's own
+      const share = (step: number) => (event.tick === 0 ? (step - 1) / Math.max(1, steps - 1) : step / steps);
+      for (let step = 1; step <= steps; step++) push(event.tick + (step - 1) * PPQ, from + (goal - from) * share(step));
       now = goal;
       return;
     }
@@ -132,7 +138,7 @@ export function tempoChanges(tempoMap: readonly TempoChange[]): number {
   let count = 0;
   for (let i = 1; i < tempoMap.length; i++) {
     const [before, last, now] = [tempoMap[i - 2], tempoMap[i - 1]!, tempoMap[i]!];
-    const goesOn = before !== undefined && now.tick - last.tick === PPQ && last.tick - before.tick <= PPQ && Math.sign(now.bpm - last.bpm) === Math.sign(last.bpm - before.bpm);
+    const goesOn = before !== undefined && now.tick - last.tick === PPQ && Math.sign(now.bpm - last.bpm) === Math.sign(last.bpm - before.bpm);
     if (!goesOn) count++;
   }
   return count;

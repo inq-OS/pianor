@@ -564,7 +564,7 @@ class MusicLine {
     const close = s.indexOf('"', this.i + 1);
     const text = s.slice(this.i + 2, close < 0 ? s.length : close).trim(), place = s[this.i + 1];
     this.i = close < 0 ? s.length : close + 1;
-    if (close < 0) return this.error(column, 'words need a second "\""');
+    if (close < 0) return this.error(column, 'words need a second quotation mark');
     if (place !== '^' && place !== '_') return this.unsupported(column, 'a chord symbol (words along the staff are written "^dolce")');
     const kind = wordKind(text);
     if (!kind) this.error(column, `"${text}" is no word of music the game knows (src/core/chart/words.ts)`);

@@ -5,7 +5,7 @@ import type { HairpinGlyph, NoteGlyph, SystemLayout, WordGlyph } from './staffTy
 /** The size of the words, the width of one letter at that size and the clear space between two of them, in staff spaces. */
 export const WORD_SIZE = 1.2;
 const LETTER = 0.72;
-const BETWEEN = 0.6;
+const BETWEEN = 1;
 /** Staff spaces a line keeps for the row of words over its top staff, and the middle of the words over the row's foot. */
 export const WORD_ROOM = 1.7;
 export const WORD_MIDDLE = 0.8;
@@ -24,6 +24,9 @@ export function wordSide(chart: Pick<Chart, 'directions'>, index: number, tracks
 /** Whether a chart has words on that side of its staves. */
 export const wordsOn = (chart: Pick<Chart, 'directions'>, tracks: readonly string[], side: 'over' | 'under'): boolean =>
   (chart.directions ?? []).some((_, i) => wordSide(chart, i, tracks) === side);
+
+/** Staff spaces two lines stand further apart where words under the one would lie right on the row of words over the next. */
+export const wordGap = (chart: Pick<Chart, 'directions'>, tracks: readonly string[]): number => (wordsOn(chart, tracks, 'under') && wordsOn(chart, tracks, 'over') ? 1.5 : 0);
 
 /**
  * The words of the staves (core_09.AC88), each from the column of its tick, moved right where the word before it needs the

@@ -87,7 +87,7 @@ describe('headers', () => {
     expect(only('C4 |]', HEADER.replace('K:C', 'K:Dor'))).toMatchObject({ line: 6, message: expect.stringContaining('key "Dor" is not supported yet') });
     expect(only('C4 |]\nM:3/4\n')).toMatchObject({ line: 8, message: expect.stringContaining('needs music after it') }); // core_09.AC78
     expect(only('C4 |]\nK:G\n')).toMatchObject({ line: 8, message: expect.stringContaining('needs music after it') }); // core_09.AC56
-    expect(only('C4 |]\nQ:1/4=90\n')).toMatchObject({ line: 8, message: expect.stringContaining('tempo changes') });
+    expect(only('C4 |]\nQ:1/4=90\n')).toMatchObject({ line: 8, message: expect.stringContaining('needs music after it') }); // core_09.AC89
     expect(only('C4 |]\nL:1/8\n')).toMatchObject({ line: 8 });
   });
 
@@ -388,7 +388,7 @@ describe('unsupported syntax gets a line and a column, never silent acceptance',
   const table: [string, string, number, string][] = [
     ['accidental without a note', '^ C D E F |]', 1, 'must be followed by a note'],
     ['tuplet with no ratio', '(5C/C/C/C/ E F |]', 1, 'needs its ratio'],
-    ['chord symbol', '"C"C D E F |]', 1, 'chord symbols'],
+    ['chord symbol', '"C"C D E F |]', 1, 'a chord symbol'],
     ['overlay over several bars', 'C D E F &) |]', 9, '(& and &)'],
     ['roll', '~C D E F |]', 1, '"~"'],
     ['stray character', 'C D E ? |]', 7, 'unexpected character "?"'],

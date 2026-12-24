@@ -20,7 +20,7 @@ import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksP
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
-import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordsOn } from './words.ts';
+import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
 import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
@@ -781,6 +781,28 @@ const hairpinRoom = (chart: Chart, { track }: StaffSpec): number => ((chart.dire
 const marksUnder = (chart: Chart, { track, notes }: StaffSpec): boolean =>
   notes.some((e) => (e.note.dynamic ?? e.note.sudden) !== undefined) || (chart.directions ?? []).some((d) => isHairpin(d.kind) && d.track === track.id);
 
+/**
+ * The rows over the top staff's notes (rooms `room`, which keep `above`): the bracket of an ending, the names of the chords
+ * and the words, each over the one before. `above` is the room with all of them, `feet` where the rows stand on a line.
+ */
+function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(from: number, to: number): number }, own: number, chords: boolean): { above: number; feet: Pick<Frame, 'chordFoot' | 'wordRow' | 'rowFoot'> } {
+  const barCount = chart.bars.length, grand = staves.length > 1;
+  // the bracket and the 1. of an ending stand over the top staff (core_09.AC47): room for both over what it already keeps
+  const endings = (chart.repeats ?? []).flatMap((r) => (r.endings ? [r.endings] : []));
+  // the names of the chords stand over all of that, for they are read along the whole line
+  const rowFoot = (from: number, to: number) => {
+    const bracket = endings.some((e) => e.first.startBar < to && e.second.endBar >= from) ? ENDING_ROOM : 0;
+    return room.aboveBars(from, to) + Math.max(CHORD_OVER, bracket + (grand ? ARROW_ROOM : 0));
+  };
+  // a row of words (core_09.AC88) stands where the chord names would, or over them
+  if (wordsOn(chart, staves.map((s) => s.track.id), 'over')) {
+    const wordRow = (from: number, to: number) => rowFoot(from, to) + (chords ? CHORD_ROOM : 0);
+    return { above: wordRow(0, barCount) + WORD_ROOM, feet: { ...(chords ? { chordFoot: rowFoot } : {}), wordRow, rowFoot } };
+  }
+  if (chords) return { above: rowFoot(0, barCount) + CHORD_ROOM, feet: { chordFoot: rowFoot } };
+  return { above: endings.length > 0 ? Math.max(own + ENDING_ROOM, 2 + ENDING_ROOM) : own, feet: {} };
+}
+
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
@@ -853,20 +875,8 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const roomWithKey = (bar: number) => (accidentalPlan.roomTotalOf.get(bar) ?? 0) + (keyRoomOf.get(bar) ?? 0);
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
-  // the bracket and the 1. of an ending stand over the top staff (core_09.AC47): room for both over what it already keeps
-  const endings = (chart.repeats ?? []).flatMap((r) => (r.endings ? [r.endings] : []));
-  if (endings.length > 0) above[0] = Math.max(above[0]! + ENDING_ROOM, 2 + ENDING_ROOM);
-  // the names of the chords stand over all of that, for they are read along the whole line
-  const overNotes = (from: number, to: number) => {
-    const bracket = endings.some((e) => e.first.startBar < to && e.second.endBar >= from) ? ENDING_ROOM : 0;
-    return rooms[0]!.aboveBars(from, to) + Math.max(CHORD_OVER, bracket + (grand ? ARROW_ROOM : 0));
-  };
-  const chordFoot = options.chordRoom === true ? overNotes : undefined;
-  // a row of words over the staff (core_09.AC88) stands where the chord names would, or over them
-  const rowFoot = chordFoot ?? overNotes;
-  const wordRow = wordsOn(chart, staves.map((s) => s.track.id), 'over') ? (from: number, to: number) => rowFoot(from, to) + (chordFoot ? CHORD_ROOM : 0) : undefined;
-  if (chordFoot) above[0] = chordFoot(0, barCount) + CHORD_ROOM;
-  if (wordRow) above[0] = wordRow(0, barCount) + WORD_ROOM;
+  const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true);
+  above[0] = rows.above;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
@@ -891,7 +901,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     linesPerPage: options.linesPerPage === undefined ? undefined : Math.max(1, Math.floor(options.linesPerPage)),
     scroll: options.scroll === true,
     // a reserve stands for notes not written yet (the editor), which may carry a dynamic: the size must not change when one is
-    lineGap: lineGap(grand, reserve !== undefined || marksUnder(chart, staves[last]!) || wordsOn(chart, staves.map((s) => s.track.id), 'under')),
+    lineGap: lineGap(grand, reserve !== undefined || marksUnder(chart, staves[last]!) || wordsOn(chart, staves.map((s) => s.track.id), 'under')) + wordGap(chart, staves.map((s) => s.track.id)),
   };
   let plan: Plan;
   if (options.spacing) {
@@ -909,7 +919,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       }
     }
   }
-  return { plan, request, above, ...(chordFoot ? { chordFoot } : {}), ...(wordRow ? { wordRow, rowFoot } : {}), below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
+  return { plan, request, above, ...rows.feet, below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
@@ -938,6 +948,16 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
     }));
   });
   return infos;
+}
+
+/** Where the rows of chord names and of words stand on a line. */
+function rowPlaces(frame: Frame, firstBar: number, count: number, topLineY: number): Pick<SystemLayout, 'chords' | 'words'> {
+  const S = frame.plan.staffSpace, to = firstBar + count;
+  const foot = frame.chordFoot?.(firstBar, to), words = frame.wordRow?.(firstBar, to);
+  return {
+    ...(foot === undefined ? {} : { chords: { y: topLineY - (foot + CHORD_MIDDLE) * S, foot: topLineY - foot * S } }),
+    ...(words === undefined ? {} : { words: topLineY - (words + WORD_MIDDLE) * S }),
+  };
 }
 
 /** Systems (lines) and pages: where each staff, bar and bar line goes. */
@@ -978,11 +998,10 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
     let right = contentLeft;
     for (let k = 0; k < count; k++) right += widthOf(firstBar + k, unit);
 
-    const chordFoot = frame.chordFoot?.(firstBar, firstBar + count);
-    const infos = layoutSystemStaves(staves, frame, lineKey, { system: s, top, left: staffLeft, right, rowFoot: chordFoot ?? frame.rowFoot?.(firstBar, firstBar + count) }, out);
+    const infos = layoutSystemStaves(staves, frame, lineKey, { system: s, top, left: staffLeft, right, rowFoot: (frame.chordFoot ?? frame.rowFoot)?.(firstBar, firstBar + count) }, out);
     const topLineY = infos[0]!.topLineY;
     const bottomLineY = infos[last]!.bottomLineY;
-    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, ...(chordFoot === undefined ? {} : { chords: { y: topLineY - (chordFoot + CHORD_MIDDLE) * S, foot: topLineY - chordFoot * S } }), ...(frame.wordRow ? { words: topLineY - (frame.wordRow(firstBar, firstBar + count) + WORD_MIDDLE) * S } : {}), cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
+    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, ...rowPlaces(frame, firstBar, count, topLineY), cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
 
     out.barlines.push({ system: s, x: staffLeft, y1: topLineY, y2: bottomLineY, kind: 'start' });
     if (staves.length > 1) out.braces.push({ system: s, x: staffLeft - GLYPH.braceX * S, y1: topLineY, y2: bottomLineY });

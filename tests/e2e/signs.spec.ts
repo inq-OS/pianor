@@ -1,4 +1,4 @@
-// Covers core_09.AC84, core_09.AC86, core_09.AC87.
+// Covers core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, openPiece, playWithVirtualPiano, results, toScoreScreen } from './helpers';
@@ -48,6 +48,19 @@ test.describe('signs on the staff (core_09)', () => {
     await expect.poll(async () => (await loudness(page)).drawn).not.toHaveLength(0);
     const shown = await loudness(page);
     expect(shown).toMatchObject({ drawn: shown.layout, wide: true, marks: ['p', 'f', 'sf', 'sfz', 'fp'] });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC88) the words along both staves are drawn as the layout has them', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Word Sampler');
+    const { drawn, layout } = await page.evaluate(() => {
+      const view = window.__game.scene.getScene('practice').playSession.staffView;
+      const words = view.layout.words as { text: string; system: number }[];
+      return { drawn: view.wordsShown as string[], layout: words.filter((w) => view.onPage(w.system)).map((w) => w.text) };
+    });
+    expect(drawn).toEqual(layout);
+    expect(drawn).toEqual(expect.arrayContaining(['Allegro', 'dolce', 'm.s.', 'poco rit.', 'a tempo']));
     expectNoErrors(errors);
   });
 });

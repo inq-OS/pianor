@@ -189,12 +189,12 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | K1 | Dynamics pp to ff | drawn | shown, not judged (d101) |
 | K2 | Crescendo and diminuendo | drawn | |
 | K3 | Sudden accents (sf, sfz, fp) | drawn | |
-| K4 | Tempo words (Largo to Presto) | needs drawing | |
+| K4 | Tempo words (Largo to Presto) | drawn | |
 | K5 | The metronome mark | drawn | tempo of every piece |
-| K6 | Ritardando, accelerando, a tempo | needs drawing | |
+| K6 | Ritardando, accelerando, a tempo | drawn | |
 | K7 | Fermata | drawn | |
 | K8 | Rubato | idea | |
-| K9 | Character words (dolce, cantabile, maestoso) | needs drawing | |
+| K9 | Character words (dolce, cantabile, maestoso) | drawn | |
 | K10 | Playing loud and soft on purpose | needs a feature | key velocity, after the hardware spike |
 
 ## L. Pedals and keyboard signs
@@ -202,8 +202,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Id | Topic | Status | Where |
 |---|---|---|---|
 | L1 | The sustain pedal and its marks | needs drawing | |
-| L2 | Una corda | needs drawing | |
-| L3 | Hand signs (m.d., m.s.) and crossing hands | needs drawing | |
+| L2 | Una corda | drawn | |
+| L3 | Hand signs (m.d., m.s.) and crossing hands | drawn | |
 
 ## M. The road map of a score
 
@@ -214,7 +214,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | M3 | D.C. al Fine | needs drawing | |
 | M4 | D.S. al Coda and the coda | needs drawing | |
 | M5 | Bar repeat and multi-bar rests | needs drawing | |
-| M6 | Simile | needs drawing | |
+| M6 | Simile | drawn | |
 
 ## N. Melody and form
 

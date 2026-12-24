@@ -1,0 +1,136 @@
+// Covers core_09.AC88 and core_09.AC89: words along the staff are read, drawn and written back, and the tempo follows them.
+import { describe, expect, it } from 'vitest';
+import { musicXmlToChart } from '../import/musicxml';
+import { chartToAbc } from '../import/toAbc';
+import { layoutStaff } from '../layout/staff';
+import type { StaffLayoutOptions } from '../layout/staffTypes';
+import { parseAbc } from '../piece/abc';
+import { compilePiece } from '../piece/compile';
+import { playbackNotes } from './playback';
+import { unrollRepeats } from './repeats';
+import type { Chart } from './schema';
+import { sliceChart } from './section';
+import { TEMPO_CHANGE, tempoChanges, tempoFromWords, wordKind } from './words';
+
+const meta = (hands: string[]) => JSON.stringify({ id: 'x', title: 'X', level: 3, status: 'draft', hands, phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
+const compiled = (abc: string, hands = ['RH']) => {
+  const { chart, diagnostics } = compilePiece({ abc, meta: meta(hands) });
+  if (!chart) throw new Error(JSON.stringify(diagnostics));
+  return chart;
+};
+const head = (tempo = '1/4=100') => `X:1\nM:4/4\nL:1/4\nQ:${tempo}\nK:C\n`;
+const chartOf = (body: string, tempo?: string) => compiled(`${head(tempo)}${body}\n`);
+const bothHands = (rh: string, lh: string, tempo?: string) => compiled(`${head(tempo)}V:RH clef=treble\n${rh}\nV:LH clef=bass\n${lh}\n`, ['RH', 'LH']);
+const errorsOf = (body: string, tempo?: string) => parseAbc(`${head(tempo)}${body}\n`).diagnostics.filter((d) => d.severity === 'error').map((d) => d.message);
+const said = (chart: Chart) => (chart.directions ?? []).map((d) => [d.track, d.text, d.startTick]);
+const bpms = (chart: Chart) => chart.tempoMap.map((t) => [t.tick, t.bpm]);
+const staffOf = (chart: Chart, options: Partial<StaffLayoutOptions> = {}) => layoutStaff(chart, { viewport: { width: 1920, height: 1080 }, ...options });
+
+describe('words along the staff (core_09.AC88)', () => {
+  it.each([
+    ['Allegro ma non troppo', 'tempo'], ['Andante cantabile', 'tempo'], ['poco rit.', 'slower'], ['poco a poco accel.', 'faster'], ['ritenuto', 'held'],
+    ['a tempo', 'back'], ['Tempo I', 'first'], ['dolce', 'character'], ['simile', 'character'], ['m.d.', 'hand'], ['una corda', 'pedal'],
+    ['molto', undefined], ['Hello', undefined], ['dolce Hello', undefined],
+  ])('core_09.AC88 %s is %s', (text, kind) => {
+    expect(wordKind(text)).toBe(kind);
+  });
+
+  it('core_09.AC88 reads words over a note, and the tempo word of a Q: line, which stands for a tempo where no number is written', () => {
+    const chart = chartOf('C D "^dolce"E F | "_poco rit."G4 |]', '"Allegro" 1/4=126');
+    expect(said(chart)).toEqual([['rh', 'Allegro', 0], ['rh', 'dolce', 960], ['rh', 'poco rit.', 1920]]);
+    expect(chart.tempoMap[0]).toEqual({ tick: 0, bpm: 126 });
+    expect(chartOf('C4 |]', '"Andante"').tempoMap).toEqual([{ tick: 0, bpm: tempoFromWords('Andante') }]);
+  });
+
+  it('core_09.AC88 refuses a word it does not know, a chord symbol, a tempo word in the music, words with no note after them and no tempo', () => {
+    expect(errorsOf('"^hello"C4 |]')).toEqual([expect.stringContaining('no word of music')]);
+    expect(errorsOf('"Am"C4 |]')).toEqual([expect.stringContaining('a chord symbol')]);
+    expect(errorsOf('"^Allegro"C4 |]')).toEqual([expect.stringContaining('goes in a Q: line')]);
+    expect(errorsOf('C4 "^dolce"|]')).toEqual([expect.stringContaining('need a note after them')]);
+    expect(errorsOf('C4 |]', '"dolce"')).toEqual([expect.stringContaining('says no tempo by itself')]);
+  });
+
+  it('core_09.AC88 a section keeps the words that stand in it, and a repeat says them twice', () => {
+    const chart = chartOf('|: "^dolce"C4 | "^simile"D4 :|');
+    expect(said(sliceChart(chart, 1, 1))).toEqual([['rh', 'simile', 0]]);
+    expect(said(unrollRepeats(chart).chart).map((w) => w[2])).toEqual([0, 1920, 3840, 5760]);
+  });
+
+  it('core_09.AC88 draws the words in a row over the top staff, clear of its notes, and a left hand word under the bottom staff', () => {
+    const layout = staffOf(bothHands('"^dolce"c d e a | c\'4 |]', '"^m.s."C, D, E, F, | "^una corda"C,4 |]', '"Allegro" 1/4=120'));
+    const by = new Map(layout.words!.map((w) => [w.text, w]));
+    expect([...by.keys()].sort()).toEqual(['Allegro', 'dolce', 'm.s.', 'una corda']);
+    const allegro = by.get('Allegro')!, dolce = by.get('dolce')!;
+    expect(dolce.y).toBe(allegro.y);
+    expect(dolce.x).toBeGreaterThan(allegro.x + allegro.width);
+    expect([allegro.strong, dolce.strong]).toEqual([true, false]);
+    for (const n of layout.notes) expect(allegro.y).toBeLessThan(n.y - n.headRy);
+    for (const text of ['m.s.', 'una corda']) for (const n of layout.notes) expect(by.get(text)!.y).toBeGreaterThan(n.y + n.headRy);
+  });
+
+  it('core_09.AC88 a word both hands write at one place is drawn once, and a piece with no words keeps its staff as it was', () => {
+    expect(staffOf(bothHands('"^a tempo"c4 |]', '"^a tempo"C,4 |]')).words).toHaveLength(1);
+    expect(staffOf(chartOf('C4 |]')).words).toBeUndefined();
+  });
+
+  it('core_09.AC88 words stand clear of each other on one line and stay on the sheet', () => {
+    const words = staffOf(chartOf('"^cantabile"C "^espressivo"D "^dolce"E "^poco a poco accel."F | "^leggiero"C D E "^tranquillo"F |]'), { barsPerLine: 2 }).words!;
+    for (const [i, w] of words.entries()) {
+      if (i > 0) expect(w.x).toBeGreaterThanOrEqual(words[i - 1]!.x + words[i - 1]!.width);
+      expect(w.x + w.width).toBeLessThanOrEqual(1920);
+    }
+  });
+
+  it('core_09.AC88 writes words and tempos back as ABC that compiles to the same', () => {
+    const chart = bothHands('"^dolce"C D "^rit."E F | "^a tempo"C4 |\nQ:"Andante" 1/4=80\nC4 | D4 |]', 'C,4 | "^m.s."C,4 | C,4 | C,4 |]', '"Allegro" 1/4=120');
+    const written = chartToAbc(chart);
+    if (!written.ok) throw new Error(written.reason);
+    expect(written.warnings).toEqual([]);
+    const again = compiled(written.abc, ['RH', 'LH']);
+    expect(said(again)).toEqual(said(chart));
+    expect(again.tempoMap).toEqual(chart.tempoMap);
+  });
+});
+
+describe('the tempo follows the words (core_09.AC89)', () => {
+  it('core_09.AC89 a rit. slows step by step to the next word, and a tempo goes back', () => {
+    const chart = chartOf('C D E F | "^rit."C D E F | "^a tempo"C4 |]');
+    const steps = bpms(chart);
+    expect(steps[0]).toEqual([0, 100]);
+    expect(steps.slice(1, -1).map(([tick]) => tick)).toEqual([1920, 2400, 2880, 3360]);
+    for (let i = 1; i < 5; i++) expect(steps[i]![1]).toBeLessThan(steps[i - 1]![1]!);
+    expect(steps[4]![1]).toBe(100 * TEMPO_CHANGE.slower);
+    expect(steps.at(-1)).toEqual([3840, 100]);
+    expect(tempoChanges(chart.tempoMap)).toBe(2);
+    const at = playbackNotes(chart).map((n) => n.startMs);
+    expect(at[8]! - at[7]!).toBeGreaterThan(at[1]! - at[0]!);
+  });
+
+  it('core_09.AC89 accel. hurries, ritenuto holds back at once, Tempo I takes the first tempo again', () => {
+    expect(chartOf('"^accel."C D E F | C4 |]').tempoMap.at(-1)!.bpm).toBe(100 * TEMPO_CHANGE.faster);
+    expect(bpms(chartOf('C2 "^ritenuto"D2 | "^a tempo"C4 |]'))).toEqual([[0, 100], [960, 100 * TEMPO_CHANGE.held], [1920, 100]]);
+    expect(bpms(chartOf('C4 |\nQ:"Lento" 1/4=50\nC4 | "^Tempo I"C4 |]'))).toEqual([[0, 100], [1920, 50], [3840, 100]]);
+  });
+
+  it('core_09.AC89 a Q: line in the music needs a bar line, music after it, and hands that agree', () => {
+    expect(errorsOf('C2\nQ:1/4=60\nC2 |]')).toEqual([expect.stringContaining('must stand at a bar line')]);
+    const both = parseAbc(`${head()}V:RH clef=treble\nC4 |\nQ:1/4=60\nC4 |]\nV:LH clef=bass\nC4 |\nQ:1/4=70\nC4 |]\n`);
+    expect(both.diagnostics.map((d) => d.message)).toEqual([expect.stringContaining('different tempos')]);
+  });
+
+  it('core_09.AC89 a repeat takes the tempo of its start again, and a rit. in the first ending is not in force in the second', () => {
+    const play = unrollRepeats(chartOf('|: C4 | D4 |1 "^ritenuto"E4 :|2 F4 |]')).chart;
+    expect(bpms(play)).toEqual([[0, 100], [3840, 80], [5760, 100]]);
+  });
+
+  it('core_09.AC88 core_09.AC89 a MusicXML score keeps the words the game knows, once, and its tempo follows them', () => {
+    const words = (text: string) => `<direction placement="above"><direction-type><words>${text}</words></direction-type></direction>`;
+    const note = (step: string) => `<note><pitch><step>${step}</step><octave>4</octave></pitch><duration>4</duration><voice>1</voice><type>whole</type></note>`;
+    const xml = `<score-partwise><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>${words('Andante')}${words('printed by hand')}${note('C')}</measure><measure number="2">${words('rit.')}${note('D')}</measure><measure number="3">${words('a tempo')}${words('a tempo')}${note('E')}</measure></part></score-partwise>`;
+    const r = musicXmlToChart(xml, 'x');
+    if (!r.ok) throw new Error(r.reason);
+    expect(said(r.chart).map((w) => [w[1], w[2]])).toEqual([['Andante', 0], ['rit.', 1920], ['a tempo', 3840]]);
+    expect([r.chart.tempoMap[0]!.bpm, r.chart.tempoMap.at(-1)!]).toEqual([88, { tick: 3840, bpm: 88 }]);
+    expect(tempoChanges(r.chart.tempoMap)).toBe(2);
+  });
+});

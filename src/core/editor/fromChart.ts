@@ -10,6 +10,7 @@
  * at once in one hand; past the editor's last bar. Tempo changes, voices in unison and staccato, accent and fermata
  * marks are only warned about.
  */
+import { tempoChanges } from '../chart/words.ts';
 import { PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
@@ -102,7 +103,7 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   if (chart.bars.length > MAX_BARS) warnings.push(`the piece has ${chart.bars.length} bars; the piece maker holds ${MAX_BARS}, so bars ${MAX_BARS + 1} to ${chart.bars.length} were left out`);
   const written = chart.tempoMap[0]!.bpm;
   const bpm = Math.round(Math.min(BPM_MAX, Math.max(BPM_MIN, written)));
-  if (chart.tempoMap.length > 1) warnings.push(`the tempo changes ${chart.tempoMap.length - 1} times; the piece keeps the first tempo (${bpm})`);
+  if (chart.tempoMap.length > 1) warnings.push(`the tempo changes ${tempoChanges(chart.tempoMap)} times; the piece keeps the first tempo (${bpm})`);
   else if (bpm !== Math.round(written)) warnings.push(`the tempo ${written} is outside ${BPM_MIN} to ${BPM_MAX}, so it became ${bpm}`);
   // a pick-up of whole beats of the meter's note whose last bar holds the rest of its bar is the piece maker's own pick-up (core_09.AC30)
   const first = chart.bars[0]!;
