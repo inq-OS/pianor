@@ -150,7 +150,7 @@ export class ShapeTrainerScene extends PixelScene {
     this.sky();
     const state = this.round.state();
     for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
-    this.topCentreTaken = heartRowWidth(SHAPE_LIVES);
+    this.takeTop((width - heartRowWidth(SHAPE_LIVES)) / 2, heartRowWidth(SHAPE_LIVES));
     this.drawPot(this.drillRound ? null : this.round.worth);
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)

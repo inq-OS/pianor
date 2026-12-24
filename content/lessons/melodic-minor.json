@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 2,
+  "id": "melodic-minor",
+  "version": 1,
+  "topic": "E11",
+  "needs": ["E10"],
+  "encompasses": [{"from": "E11", "to": "E10", "weight": 0.5}, {"from": "E11", "to": "E9", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [69, 71, 72, 74, 76, 78, 80, 81, 79, 77, 76, 74, 72, 71, 69], "marks": [{"from": 0, "to": 1, "kind": "whole"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "whole"}, {"from": 3, "to": 4, "kind": "whole"}, {"from": 4, "to": 5, "kind": "whole"}, {"from": 5, "to": 6, "kind": "whole"}, {"from": 6, "to": 7, "kind": "half"}, {"from": 7, "to": 8, "kind": "whole"}, {"from": 8, "to": 9, "kind": "whole"}, {"from": 9, "to": 10, "kind": "half"}, {"from": 10, "to": 11, "kind": "whole"}, {"from": 11, "to": 12, "kind": "whole"}, {"from": 12, "to": 13, "kind": "half"}, {"from": 13, "to": 14, "kind": "whole"}], "names": "A4 B4 C5 D5 E5 F#5 G#5 A5 G5 F5 E5 D5 C5 B4 A4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.melodicMinor.pitfall"},
+      {"type": "staff", "notes": [64, 66, 67, 69, 71, 73, 75, 76, 74, 72, 71], "marks": [{"from": 7, "to": 8, "kind": "whole"}, {"from": 8, "to": 9, "kind": "whole"}, {"from": 9, "to": 10, "kind": "half"}], "names": "E4 F#4 G4 A4 B4 C#5 D#5 E5 D5 C5 B4"},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "minorScale", "form": "melodic"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [69, 72, 76, 78, 80, 81, 79, 77, 76, 72, 71, 69], "marks": [{"from": 4, "to": 5, "kind": "half"}, {"from": 5, "to": 6, "kind": "whole"}], "names": "A4 C5 E5 F#5 G#5 A5 G5 F5 E5 C5 B4 A4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "minorScale", "form": "melodic"}, "count": 5}
+    ] }
+  ]
+}

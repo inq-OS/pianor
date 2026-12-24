@@ -25,9 +25,9 @@ export const SHOULDER_RULES = {
   cards: 3,
 } as const;
 
-/** Whether Kiur comes to the shoulder now (rule 1, AC1, AC4). */
-export function kiurComes(input: { readonly firstVisitToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
-  return input.firstVisitToday && input.due > 0 && !input.busy;
+/** Whether Kiur comes to the shoulder now (rule 1, AC1, AC4); `askedToday`: he came to the room today already, before the game was started again. */
+export function kiurComes(input: { readonly firstVisitToday: boolean; readonly askedToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
+  return input.firstVisitToday && !input.askedToday && input.due > 0 && !input.busy;
 }
 
 /**

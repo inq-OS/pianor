@@ -98,6 +98,8 @@ export interface StaffLayoutOptions {
    * place of the clef, short bar lines, every stem up and a whole rest hanging from the line. The notes are written on it (B4).
    */
   oneLine?: boolean;
+  /** Signs a beginner forgets are written again: a chord's own later in its bar, and a natural after a sharp or flat of the bar before (ft_1_39.AC9). */
+  reminders?: boolean;
 }
 
 /**

@@ -25,6 +25,7 @@ AX-0: the student reads eight bars three times and holds a part of their own aga
 5. **The screen:** the fisherman stays seen; under him one sheet with the whole page, four bars a line. Water runs under each line, and the boat on it stands under the note he plays; before its turn it lies left of the first note. It lies at its anchor while it waits, and carries a sail where it never waits. The student's next note is lit only while keys count, and the count-in stands over it. Repeat signs say that the page is gone through twice. A row of eight rings is the round, one a phrase: a phrase with no wrong key while a note is due (a key pressed in the middle of a long note is no answer to anything), no note missed and the boat not kept waiting holds a coin, one gone by without it is an empty ring; at the end the coins stand together, with a pennant where six reach. While the student plays there is no sentence (d312); at the end the count is shown (`6/8`).
 6. **On to the next step** with six phrases of eight; no round moves back.
 7. **Pay:** a note right at the first key pays as in a lesson, those of the page alone too, also in a round left early, which never counts for a step.
+   **Once more:** after its end the page is there again, to be played with no talk, and goes by itself after fifteen seconds without a key; a press or Esc at the end leaves at once. What is still played after the end begins nothing: a game that starts by any key wants a second of silence before it.
 8. **Where:** the fisherman offers it to everyone under "Let's play something!", from the talk where he tells who he is.
 
 `AX-3 provisional:` the numbers in `BOAT_RULES`, the boat's picture and water, how strongly it plays. When Kiur comes to the door the page, or the round, is begun again; what was right before is paid, but not twice.
@@ -37,6 +38,8 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 |---|---|---|---|
 | Rounds as the first maker made them | 14 of 16 | 2 | 0 |
 | Rounds as the game makes them | 18 of 20 | 2 | 0 |
+| One voice of the livelier tunes the ember and the halves ask for (one reader) | 14 of 16 | 2 | 0 |
+| Two of those spoiled on purpose | 0 of 2 | 0 | 2 |
 | The same tunes with the second voice one bar behind, for which they are not made | 0 of 4 | 1 | 3 |
 | Rounds people sing | 8 of 8 | 0 | 0 |
 
@@ -64,6 +67,6 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 - **ft_1_86.AC5** A beginner gets quarters and halves on C4 to A4; the keys and eighths grow with the levels.
 - **ft_1_86.AC6** The fisherman is seen above the sheet, and the rings stand clear of the staff.
 - **ft_1_86.AC7** From the menu, by the room, the map, the jetty and the fisherman's talk, the student gets to the round.
-- **ft_1_86.AC8** The page is played alone and the round to its end: a wrong key and a wait cost their phrase its coin, the boat stands still in the wait, and the round is kept with its count and pays.
+- **ft_1_86.AC8** The page is played alone and the round to its end: a wrong key and a wait cost their phrase its coin, the boat stands still in the wait, and the round is kept with its count and pays; then its page comes once more, and goes by itself.
 - **ft_1_86.AC9** Escape leaves at any moment, what was played is paid, and the place is as before.
 - **ft_1_86.AC10** Once the boat sails on, a student who stops is not waited for: the notes are missed, and the round ends by itself.
