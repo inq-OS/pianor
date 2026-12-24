@@ -11,6 +11,7 @@ import { spelledToMidi, type Ladder } from '../concepts';
 import { profileOf } from '../difficulty';
 import { MADE_LADDERS, barShapes, fitsLevels, poolFor, remake, statedDemand, type MadePair, type PoolContext } from '../templates';
 import { Random } from '../random';
+import { focusId } from './focus';
 import type { Frame } from './staircase';
 
 type Hand = 'RH' | 'LH';
@@ -85,16 +86,6 @@ const TOP_LEVELS = 4;
 const CELLS = { any: { inside: 6, closing: 3 }, rhythm: { inside: 2, closing: 2 } };
 /** `AX-3 provisional:` the notes of the staff one passage's tune lies in: a ninth, or a third past its widest step. */
 const PLACE = 9;
-
-/** A short name of the focus for the log: `any`, `intervals-4`, `key-2s-chromatic`, `piece-<id>`. */
-export function focusId(focus: SightFocus): string {
-  switch (focus.kind) {
-    case 'intervals': return `intervals-${focus.widest}`;
-    case 'key': return `key-${Math.abs(focus.fifths)}${focus.fifths < 0 ? 'b' : 's'}${focus.chromatic ? '-chromatic' : ''}`;
-    case 'piece': return `piece-${focus.piece.id}`;
-    default: return focus.kind;
-  }
-}
 
 /**
  * The level a passage is written for: the frame's, unless the focus needs more (both hands from the first level that has

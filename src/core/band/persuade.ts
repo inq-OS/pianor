@@ -20,6 +20,8 @@ export interface Musician {
   readonly tune: string;
   /** What it asks before that: a beat steady enough to work to. */
   readonly asks: 'beat';
+  /** The scene it asks the student's band to for an evening (`evening.ts`); absent: it asks to none. */
+  readonly evening?: string;
 }
 
 export const musiciansSchema = z.strictObject({
@@ -30,6 +32,7 @@ export const musiciansSchema = z.strictObject({
     jobs: z.array(z.enum(JOBS)).min(1).refine((jobs) => new Set(jobs).size === jobs.length, 'a job stands once'),
     tune: z.string().min(1),
     asks: z.literal('beat'),
+    evening: z.string().min(1).exactOptional(),
   })).refine((all) => new Set(all.map((m) => m.character)).size === all.length, 'a character stands once'),
 });
 

@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { shapePoints, type Point } from '../../../core/layout/colourRow';
 import type { TintBand } from '../../../core/layout/colourStaff';
 import { noteColour, type ColourSet, type Letter } from '../../../core/young/colours';
+import type { Bead } from '../../../core/young/songRun';
 import { STAFF_FONT } from '../staff/staffFont';
 
 /**
@@ -103,3 +104,31 @@ export function drawGlint(g: Phaser.GameObjects.Graphics, x: number, y: number, 
   fillShape(g, points, SHINE_INK.glint);
   strokeShape(g, points, Math.max(1, s * 0.12), SHINE_INK.halo);
 }
+
+/** A bead's inks: plain once played, gold once right at every first try. */
+export const BEAD_INK = { gold: 0xffc83d, played: 0xd9d9e6 } as const;
+
+/** A phrase's or a song's bead (ft_1_61 rules 12 and 16): a ring while it waits, plain once played, gold with a glint once clean, a gold star once in time too. */
+export function drawBead(g: Phaser.GameObjects.Graphics, bead: Bead, x: number, y: number, r: number): void {
+  const line = Math.max(2, r * 0.18);
+  if (bead === 'steady') {
+    const star = shapePoints('star', x, y, r * 1.3);
+    fillShape(g, star, BEAD_INK.gold);
+    strokeShape(g, star, line, YOUNG_INK.ink);
+    return;
+  }
+  if (bead !== 'todo') g.fillStyle(BEAD_INK[bead === 'clean' ? 'gold' : 'played'], 1).fillCircle(x, y, r);
+  g.lineStyle(line, YOUNG_INK.ink, 1).strokeCircle(x, y, r);
+  if (bead === 'clean') drawGlint(g, x + r * 0.45, y - r * 0.45, r * 0.6);
+}
+
+/** A note's stripe (rule 16) from its bubble's middle to `end`: pale, and painted over its share `filled`, outlined in ink; nothing where the bubble hides it. */
+export function drawStripe(g: Phaser.GameObjects.Graphics, x: number, end: number, y: number, r: number, colour: number, pale: number, filled: number): void {
+  if (end <= x + r) return;
+  const h = r * STRIPE_SHARE;
+  g.fillStyle(pale, 1).fillRect(x, y - h / 2, end - x, h);
+  if (filled > 0) g.fillStyle(colour, 1).fillRect(x, y - h / 2, (end - x) * Math.min(1, filled), h);
+  g.lineStyle(Math.max(1.5, r * 0.07), YOUNG_INK.ink, 1).strokeRect(x, y - h / 2, end - x, h);
+}
+/** `AX-3 provisional:` a stripe's height over its bubble's radius. */
+const STRIPE_SHARE = 0.8;

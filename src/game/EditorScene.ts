@@ -52,7 +52,7 @@ import { SHEET } from '../core/layout/sheet';
 import type { StaffLayout } from '../core/layout/staff';
 import { fitsLabel, problemLabel } from '../core/text/labels';
 import { nextFixBar } from '../manager/fix';
-import { strings, t, type StringKey } from '../core/text/strings';
+import { inEveryLanguage, strings, t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { titleProblem } from '../core/editor/title';
 import { compileOwn } from './editor/OwnPieces';
@@ -3276,12 +3276,17 @@ export class EditorScene extends PixelScene {
    */
   private needsTitle(): boolean {
     const title = this.piece.title.trim();
-    return title === '' || (!this.id && title === t('editor.untitled'));
+    return title === '' || this.standInTitle(title);
+  }
+
+  /** Whether the title is still the one a new piece starts with, in the language it was started in: the player may have changed it since. */
+  private standInTitle(title: string): boolean {
+    return !this.id && inEveryLanguage('editor.untitled').includes(title);
   }
 
   /** The title in its field: a new piece's stand-in name is shown as an empty field with its hint, to be typed. */
   private shownTitle(): string {
-    return !this.id && this.piece.title === t('editor.untitled') ? '' : this.piece.title;
+    return this.standInTitle(this.piece.title) ? '' : this.piece.title;
   }
 
   /**
