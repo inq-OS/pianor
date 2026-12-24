@@ -1,0 +1,51 @@
+{
+  "id": "six-lanterns",
+  "title": "Six Lanterns",
+  "titles": {
+    "et": "Kuus laternat"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Am6 | Am6 | Dm6 | Dm6 | E7 | E7 | Am6 | E7 | Am6 | Am6 | Dm6 | Dm6 | Am6 | E7 | Am6 | Am6",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "manouche",
+    "minor-sixth",
+    "minor-key"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "lanterns lit one after another, the last one a sixth above home",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

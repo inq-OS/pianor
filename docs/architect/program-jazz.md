@@ -93,7 +93,7 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 | 4 | Style weights (generator 3): a manouche and a cool pack drawn by the generator, a by-ear board per style | slices 2, 3 |
 | 5 | Swing feel (pieces 1), playback and judging; staccato, accent and fermata (pieces 3, 4) (built for pieces: core_09.AC79, AC80; made pairs marked swing come with slice 4) | core_01, core_09 |
 | 5a | A tab reader: Guitar Pro files (built) and text tabs into notes, for the guitarist's tunes and solos found openly, kept and mined in `private/` | the importer's triplet work |
-| 6 | Whole pieces (five standards built, each as a beginner's and a full version, [ft_1_58](../features/ft_1_58-smooth-jazz.md) rule 9): the public-domain tunes of section 1 as our own beginner arrangements (draft until approved, d262), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
+| 6 | Whole pieces (built: five standards, each as a beginner's and a full version, and eight manouche studies of our own, [ft_1_58](../features/ft_1_58-smooth-jazz.md) rules 9 and 10): the public-domain tunes of section 1 as our own beginner arrangements (draft until approved, d262), the private ones in `private/pieces/`; a tempo change inside a piece (pieces 5) | slice 5; the importer's meter and triplet work |
 | 7 | A manouche family of concept characters on Keri and a cool one (the border guard of cast-and-phrases is the jazz character already) | slice 4, the concept-character stages |
 | 8 | Chord symbols (pieces 2), la pompe, guide tones | hands ladder |
 | 9 | A style course each (ft_Y_22) | slices 4 to 8 |

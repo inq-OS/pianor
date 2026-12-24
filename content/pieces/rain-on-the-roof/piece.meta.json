@@ -1,0 +1,52 @@
+{
+  "id": "rain-on-the-roof",
+  "title": "Rain on the Tin Roof",
+  "titles": {
+    "et": "Vihm plekk-katusel"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Am | E/A | Am7 | Am6 | Dm7 | E7 | Am | E7 | Am | E/A | Am7 | Am6 | Dm7 | E7 | Am6 | Am",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "manouche",
+    "falling-line",
+    "ballad",
+    "minor-key"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "rain that lets go a little with every bar",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}
