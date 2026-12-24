@@ -108,7 +108,7 @@ describe('how a tune over chords is written', () => {
     expect(inKey('I6 VI7 | V7 I6', -1, 'major', [7 * E, 5 * E, 66])).toBe('F#');
   });
   it('ft_1_58.AC14 keeps the name of a key struck again', () => {
-    expect(inKey('V7 i6 | V7 i6', 1, 'minor', [0, PPQ, 63], [8 * E, E, 63], [9 * E, E, 62])).toBe('D# D# D');
+    expect(inKey('V7 i7 | V7 i6', 1, 'minor', [0, PPQ, 63], [8 * E, E, 63], [9 * E, E, 62])).toBe('D# D# D');
   });
   it('gives the octave of the letter, also where a sign crosses the C', () => {
     const spelled = spellTune([{ tick: 0, dur: PPQ, midi: 59 }, { tick: PPQ, dur: PPQ, midi: 60 }], chordsOf(form!, key), key);
