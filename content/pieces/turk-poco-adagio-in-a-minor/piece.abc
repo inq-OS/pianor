@@ -1,0 +1,13 @@
+X:256
+T:Poco Adagio in A minor
+M:2/4
+L:1/16
+Q:1/4=63
+K:Am
+% Slow and sad in A minor: the hands lean on each other, one moving while the other waits.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!3!e2 | f2 e2 d2 c2 | !2!B3 c d2 e2 | !3!c3 !2!B !1!A2 !3!B2 | !2!^G4 z2 !f!E2 | !4!d3 e c2 E2 | d3 e c2 A2 | !p!B3 c d2 ^G2 | A4 z2 |]
+V:LH
+z2 | z4 z2 !2!A,2 | ^G,2 A,2 B,2 ^G,2 | !1!A,2 !4!E,2 !3!F,2 !5!D,2 | z2 !1!E,2 !5!E,,2 z2 | z2 ^G,2 A,4 | z2 ^G,2 A,2 F,2 | z2 D,2 B,,2 E,2 | A,,2 A,2 A,,2 |]

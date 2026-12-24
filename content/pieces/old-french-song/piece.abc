@@ -1,0 +1,15 @@
+X:263
+T:Old French Song
+M:2/4
+L:1/8
+Q:1/4=70
+K:Gm
+% A quiet song in G minor. In the middle the left hand plays short broken chords, then the song comes back.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!1!D | !1!GABc | !5!d3 d | !3!cdec | d3 d | cdec | d e/d/ c B | !1!A7/2 !2!G/ | G3 !1!D | !1!GABc | !5!d3 d | !3!cdec | d3 d | cdec | d e/d/ c B | !1!A7/2 !2!G/ | G4 |
+!2!G2 GA | !4!B3 B | !5!c2 c2 | !3!A3 !1!A | !f!!2!d3 d | !3!e f/e/ d c | !4!B2 AG | !p![!2!^F!4!A]3 !1!D | !1!GABc | !5!d3 d | !3!cdec | d3 d | cdec | d e/d/ c !1!B | !4!A7/2 G/ & !2!E2 !1!D2 | [!1!B,!5!G]3 |]
+V:LH
+z | !3!B,!2!C !1!D!2!C & !5!G,4- | B,4 & G,2 G,2- | !1!E2 !2!C2 & G,4- | !3!B,2 z2 & G,2 G,2 | !1!E2 !2!C2 & G,4- | !3!B,2 z2 & G,2 G,2 | C4 & ^F,2 D,2 | [G,B,]2 G,,2 | !3!B,!2!C !1!D!2!C & !5!G,4- | B,4 & G,2 G,2- | !1!E2 !2!C2 & G,4- | !3!B,2 z2 & G,2 G,2 | !1!E2 !2!C2 & G,4- | !3!B,2 z2 & G,2 G,2 | C4 & ^F,2 D,2 | [G,B,]4 |
+!5!.C,.!1!G,.!2!C.!1!E | !5!.G,,.!1!G,.!2!C.!1!E | !5!.C,.!1!G,.!2!C.!1!E | !5!.D,.!1!A,.!2!C.!1!^F | [!5!G,!3!B,]!2!D!1!G z | [CEG]4 | [DG]2 z2 | D2 D,2 | !3!B,!2!C !1!D!2!C & !5!G,4- | B,4 & G,2 G,2- | !1!E2 !2!C2 & G,4- | !3!B,2 z2 & G,2 G,2 | !1!E2 !2!C2 & G,4- | !3!B,2 z2 & G,2 G,2 | [C,G,]2 [D,^F,]2 | [G,,D,]3 |]
