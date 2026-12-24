@@ -172,14 +172,15 @@ function leftHand(chords: readonly ChorusChord[], texture: Texture, key: Backing
     const spelled = (midi: number): Spelling => spellTune([{ tick, dur: 0, midi }], chords, key)[0]!;
     const bass = place(keyed.tones[0]!, bassFrom);
     const root = spelled(bass);
-    if (texture === 'held') return [{ tick, dur: BAR, notes: [root] }];
+    // the last chord rests on its own bass
+    const last = bar === chords.length - 1;
+    if (texture === 'held' || (texture === 'fifth' && last)) return [{ tick, dur: BAR, notes: [root] }];
     const fifth = spelled(place(keyed.tones[2]!, bassFrom));
     if (texture === 'fifth') return [{ tick, dur: BAR / 2, notes: [root] }, { tick: tick + BAR / 2, dur: BAR / 2, notes: [fifth] }];
     // the third and the seventh, or the sixth where the chord has that: the two notes that tell it from every other
     const shell = [place(keyed.tones[1]!, shellFrom), place(keyed.tones[3] ?? keyed.tones[2]!, shellFrom)].sort((a, b) => a - b).map(spelled);
-    // the last chord rests on its own bass
-    if (texture === 'shell') return [{ tick, dur: BAR, notes: bar === chords.length - 1 ? [root] : shell }];
-    if (bar === chords.length - 1) return [{ tick, dur: PPQ, notes: [root] }, { tick: tick + PPQ, dur: PPQ, notes: shell }, { tick: tick + 2 * PPQ, dur: 2 * PPQ, notes: [root] }];
+    if (texture === 'shell') return [{ tick, dur: BAR, notes: last ? [root] : shell }];
+    if (last) return [{ tick, dur: PPQ, notes: [root] }, { tick: tick + PPQ, dur: PPQ, notes: shell }, { tick: tick + 2 * PPQ, dur: 2 * PPQ, notes: [root] }];
     return [root, shell, fifth, shell].map((n, i) => ({ tick: tick + i * PPQ, dur: PPQ, notes: Array.isArray(n) ? n : [n] }));
   });
 }

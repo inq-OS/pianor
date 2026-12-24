@@ -67,7 +67,7 @@ describe.each(STYLES)('ft_1_58.AC14 a %s passage', (style) => {
         expect(chord.keyed.tones, abc).toContain(pitchClass(n.midi));
         expect(tune.filter((t) => t.tick < n.tick + n.dur && t.tick + t.dur > n.tick).every((t) => t.midi > n.midi - 1), abc).toBe(true);
       }
-      const last = under.filter((n) => n.tick >= (chords.length - 1) * 4 * PPQ).sort((a, b) => a.tick - b.tick || a.midi - b.midi)[0]!;
+      const last = under.filter((n) => n.tick >= (chords.length - 1) * 4 * PPQ).sort((a, b) => b.tick - a.tick || a.midi - b.midi)[0]!;
       expect(pitchClass(last.midi), abc).toBe(chords.at(-1)!.root);
     }
   });

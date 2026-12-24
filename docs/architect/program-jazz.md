@@ -96,7 +96,7 @@ Every slice that adds or changes a musical element runs the auto-player sweep be
 ## 6. Measures
 
 - A style pack is in when its by-ear board passes (no more than four of twenty refused, core_21 rule 13) and a reviewer agent reading the passages calls them of the style.
-- The cool pack's made pairs match section 2 within a few points: whole tones above semitones, leaps of a fourth or more under one in ten, range within an octave and a half.
+- The cool passages match section 2 within a few points: whole tones above semitones, leaps of a fourth or more under one in ten, range within an octave and a half.
 
 ## 7. Open
 
