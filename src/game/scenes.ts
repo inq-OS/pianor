@@ -62,6 +62,7 @@ import type { ProfileGateData } from './ProfileGateScene';
 import type { ProfilePasswordData } from './ProfilePasswordScene';
 import type { AdminCastData } from './AdminCastScene';
 import type { GeneratorBenchData } from './GeneratorBenchScene';
+import type { PianoSetupData } from './PianoSetupScene';
 import type { PowerUserData } from './PowerUserGateScene';
 
 /**
@@ -75,6 +76,7 @@ export interface SceneData {
   'profilePassword': ProfilePasswordData;
   'profile': RoomData | undefined;
   'noteTrainer': undefined;
+  'pianoSetup': PianoSetupData | undefined;
   'earTrainer': undefined;
   'shapeTrainer': ShapeTrainerData | undefined;
   'touchTrainer': undefined;
