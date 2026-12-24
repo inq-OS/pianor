@@ -935,7 +935,7 @@ export class PracticeScene extends PixelScene {
     const grind = this.learn instanceof GrindSession ? { grind: this.learn.next } : {};
     return { ...this.startData, ...this.carry(), ...grind, 
       // picked up, the lap goes on with what was wrong in it; only a lap that cannot be is started over (`takeLapUp`)
-      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong, firstSight: this.sightEvents !== null }, lapStreak: this.lapStreak } : {}) };
+      ...(keys.length > 0 ? { resume: { keys: [...keys], notes: chartNotes(this.chart), wrong: this.lapWrong, firstSight: this.unhelpedSight() }, lapStreak: this.lapStreak } : {}) };
   }
 
   /** The check-up, the intro and learning play the piece as given: Wait mode, no mode, tempo or section buttons. */
@@ -2088,6 +2088,13 @@ export class PracticeScene extends PixelScene {
       hand: this.handNow,
     });
     this.sightEvents = may ? [] : null;
+  }
+
+  /** Whether the pass so far may still be a first sight: what helped it is not known to the pass picked up after the settings. */
+  private unhelpedSight(): boolean {
+    const events = this.sightEvents;
+    const noteNames = events?.filter((e) => e.type === 'NoteJudged' && e.hints.noteNames).length ?? 0;
+    return events !== null && endsFirstSight({ whole: true, autoPlayed: this.autoPlayed, young: Boolean(this.young), noteNames, keyLight: this.playSession.keyLightUse !== 'none' });
   }
 
   /** The piece was played to the student (Listen, the teacher's hat): from now on no first sight of it (ft_1_49 rule 9). */

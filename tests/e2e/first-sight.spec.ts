@@ -149,22 +149,25 @@ test.describe('First sight (ft_1_49)', () => {
     });
   }
 
-  test('ft_1_49.AC10 a first play that went by the settings after its first bar is still the first sight', async ({ page }) => {
-    const errors = await openGame(page);
-    await openPiece(page, 'Little Steps');
-    const step = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { controller: { getState(): { stepIndex: number } } } }).playSession.controller.getState().stepIndex);
-    for (const midi of LITTLE_STEPS.slice(0, 6)) {
-      await playWithVirtualPiano(page, [midi]);
-      await page.waitForTimeout(150); // far enough apart that no key reads as one sent twice when the pass is picked up
-    }
-    await expect.poll(step).toBe(6);
-    await openSettings(page);
-    await clickToolbar(page, 'back');
-    await waitForScene(page, 'practice');
-    await expect.poll(step).toBe(6);
-    await playWithVirtualPiano(page, LITTLE_STEPS.slice(6));
-    await toScoreScreen(page);
-    expect(await keptPieces(page)).toMatchObject([{ piece: 'little-steps', right: LITTLE_STEPS.length, notes: LITTLE_STEPS.length }]);
-    expectNoErrors(errors);
-  });
+  for (const names of [false, true]) {
+    test(`ft_1_49.AC10 a first play that went by the settings after its first bar is ${names ? 'none when the notes had their names' : 'still the first sight'}`, async ({ page }) => {
+      const errors = await openGame(page);
+      await openPiece(page, 'Little Steps');
+      const step = () => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { controller: { getState(): { stepIndex: number } } } }).playSession.controller.getState().stepIndex);
+      if (names) await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { toggle(hint: string): void }).toggle('noteNames'));
+      for (const midi of LITTLE_STEPS.slice(0, 6)) {
+        await playWithVirtualPiano(page, [midi]);
+        await page.waitForTimeout(150); // far enough apart that no key reads as one sent twice when the pass is picked up
+      }
+      await expect.poll(step).toBe(6);
+      await openSettings(page);
+      await clickToolbar(page, 'back');
+      await waitForScene(page, 'practice');
+      await expect.poll(step).toBe(6);
+      await playWithVirtualPiano(page, LITTLE_STEPS.slice(6));
+      await toScoreScreen(page);
+      expect(await keptPieces(page)).toMatchObject(names ? [] : [{ piece: 'little-steps', right: LITTLE_STEPS.length, notes: LITTLE_STEPS.length }]);
+      expectNoErrors(errors);
+    });
+  }
 });
