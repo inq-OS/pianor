@@ -1,7 +1,7 @@
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import { playResultsFromLog } from '../core/curriculum/fromLog';
-import { firstChoice, pieceStatistics, STATS_MODES, STATS_TEMPOS, STATS_WINDOWS, type HandShare, type PieceStatistics, type StatsChoice } from '../core/curriculum/pieceStatistics';
+import { firstChoice, pieceStatistics, STATS_MODES, STATS_TEMPOS, STATS_WINDOWS, type PieceStatistics, type StatsChoice } from '../core/curriculum/pieceStatistics';
 import type { PlayResult } from '../core/curriculum/play';
 import { REGISTER } from '../core/layout/register';
 import { histogramBars, scoreChart, spacedLabels } from '../core/layout/scoreChart';
@@ -13,6 +13,7 @@ import { contextOf } from './context';
 import { pieceNames } from './pieceNames';
 import { startScene } from './scenes';
 import { dayAndMonth } from './teacher/dayAndMonth';
+import { handsLine } from './teacher/handsLine';
 import { TeacherPage } from './TeacherPage';
 import { C } from './ui/pixel/palette';
 import { CHART_MARGIN, paintChartKey, paintHistogram, paintScoreChart, SCORE_CHART_PALETTE } from './ui/pixel/paint/scoreChart';
@@ -160,10 +161,7 @@ export class TeacherStatsScene extends TeacherPage {
       return;
     }
     const n = (value: number | null) => (value === null ? '-' : String(Math.round(value)));
-    const said = (key: 'teacher.stats.right' | 'teacher.stats.left', share: HandShare | undefined) =>
-      share === undefined ? [] : [`${t(key)} ${t('teacher.stats.share', { n: share.right })}${share.onTime === null ? '' : `, ${t('teacher.stats.onTime', { n: share.onTime })}`}`];
-    const hands = [...said('teacher.stats.right', stats.hands.right), ...said('teacher.stats.left', stats.hands.left)].join('   ');
-    [t('teacher.stats.numbers', { count, median: n(median), mean: n(mean), spread: n(spread) }), hands].forEach((line, i) => {
+    [t('teacher.stats.numbers', { count, median: n(median), mean: n(mean), spread: n(spread) }), handsLine(stats.hands)].forEach((line, i) => {
       if (line) this.scaled(page.x, top + i * REGISTER.row, line, C.ink, fitScale(this.textWidth(line), page.w, SMALLEST_BUTTON_SCALE));
     });
   }
