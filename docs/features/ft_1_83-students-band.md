@@ -142,6 +142,7 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 
 - TODO(R4): show on the practice screen who of the band plays in this round, by the musicians' small signs beside ↻2/3.
 - TODO(R4): have the tunes heard by a person, so far only their notes were read.
+- TODO(R4): the accordionist and the Tartu student ask for the tune they taught again, after a week without it, as the fisherman does (ft_1_22.AC17).
 - TODO(R4): the tune over the beat of his rounds sounds on the piano; let it be his harmonica (`audio.musicians`).
 - TODO(painter, R2): a keepsake of the evening by the fire for the room (point 6 of the events).
 - TODO(painter, R4): the band's picture on the stand (`bandPage` in `standArt.ts`) is a first sketch from shapes.
