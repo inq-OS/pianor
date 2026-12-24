@@ -346,6 +346,8 @@ export const profileSchema = z
     lightWait: z.object({ startS: z.int().min(1), waitS: z.int().min(1).nullable(), recent: z.string().regex(/^[01]{0,40}$/) }).optional(),
     /** The songs of the colour row a young player has learned to the end (ft_1_61 rule 13), by song id: `clean` once every phrase was right at first try. Optional, no version bump (d069). */
     youngSongs: z.record(z.string().min(1), z.enum(['played', 'clean', 'steady'])).optional(),
+    /** How far each written note's colours have faded for a young player (ft_1_61 rule 17), by its place (`treble:E4`). Optional, no version bump (d069). */
+    youngNotes: z.record(z.string().min(1), z.object({ step: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), recent: z.string().regex(/^[01]{0,20}$/), day: z.string().min(1).exactOptional() })).optional(),
   })
   .superRefine((profile, ctx) => {
     profile.tugs.forEach((b, i) => {

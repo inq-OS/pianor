@@ -5,7 +5,8 @@
  * Pure: the staff view draws it.
  */
 import type { Chart } from '../chart/schema';
-import { naturalAtPosition } from '../chart/pitch';
+import { naturalAtPosition, type Clef } from '../chart/pitch';
+import { tieLinks } from '../chart/ties';
 import type { Letter } from '../young/colours';
 import { durationMarks } from './durationHelp';
 import type { StaffLayout } from './staffTypes';
@@ -15,6 +16,21 @@ import type { StaffLayout } from './staffTypes';
  * little narrower than a space's, the tints from the space under the bottom line to the space over the top line.
  */
 export const COLOUR_STAFF = { bubble: 0.62, lineBand: 0.4, lowest: -1, highest: 9 } as const;
+
+/** A written note's place, by which a young player's colours fade (rule 17): its clef and the natural it stands on, as a sharp is read on the same line. */
+export function fadePlace(clef: Clef, position: number): string {
+  const { step, octave } = naturalAtPosition(position, clef);
+  return `${clef}:${step}${octave}`;
+}
+
+/** The clef a note stands under. */
+const clefAt = (layout: StaffLayout, n: StaffLayout['notes'][number]): Clef => layout.systems[n.system]?.staves[n.staff]?.clef ?? layout.clef;
+
+/** The place (`fadePlace`) of a note of the chart as the staff writes it; undefined for a note not drawn. */
+export function placeOfNote(layout: StaffLayout, note: number): string | undefined {
+  const n = layout.notes.find((glyph) => glyph.index === note);
+  return n ? fadePlace(clefAt(layout, n), n.position) : undefined;
+}
 
 /** One tinted line or space of a staff, across the system. */
 export interface TintBand {
@@ -29,9 +45,10 @@ export interface TintBand {
 
 /**
  * The lines and spaces of every played staff, tinted by the note each holds (a resting staff stays plain): only those the
- * piece writes a note on (`used`), so the few colours the student plays stand out, or every one.
+ * piece writes a note on (`used`), so the few colours the student plays stand out, or every one; none where the note's tint
+ * has faded (`bare`, by its place, rule 17).
  */
-export function tintBands(layout: StaffLayout, which: 'used' | 'all' = 'all'): TintBand[] {
+export function tintBands(layout: StaffLayout, which: 'used' | 'all' = 'all', bare: (place: string) => boolean = () => false): TintBand[] {
   const S = layout.staffSpace;
   const bands: TintBand[] = [];
   const used = new Set(layout.notes.map((n) => `${n.staff}:${n.position}`));
@@ -43,7 +60,7 @@ export function tintBands(layout: StaffLayout, which: 'used' | 'all' = 'all'): T
       const x1 = Math.min(...lines.map((l) => l.x1));
       const x2 = Math.max(...lines.map((l) => l.x2));
       for (let position = COLOUR_STAFF.lowest; position <= COLOUR_STAFF.highest; position++) {
-        if (which === 'used' && !used.has(`${staff.index}:${position}`)) continue;
+        if ((which === 'used' && !used.has(`${staff.index}:${position}`)) || bare(fadePlace(staff.clef, position))) continue;
         const height = (position % 2 === 0 ? COLOUR_STAFF.lineBand : 1 - COLOUR_STAFF.lineBand) * S;
         const y = staff.bottomLineY - (position * S) / 2;
         bands.push({ system: system.index, staff: staff.index, x1, x2, top: y - height / 2, height, letter: naturalAtPosition(position, staff.clef).step });
@@ -60,6 +77,8 @@ export interface NoteBubble {
   readonly y: number;
   readonly r: number;
   readonly letter: Letter;
+  /** Its place (`fadePlace`), by which its colours fade. */
+  readonly place: string;
 }
 
 /**
@@ -70,11 +89,31 @@ export function noteBubbles(layout: StaffLayout): NoteBubble[] {
   const full = COLOUR_STAFF.bubble * layout.staffSpace;
   const near = 2 * full;
   return layout.notes.map((n, slot) => {
-    const clef = layout.systems[n.system]?.staves[n.staff]?.clef ?? layout.clef;
+    const clef = clefAt(layout, n);
     const gaps = layout.notes.filter((o) => o !== n && o.system === n.system && Math.abs(o.x - n.x) < near && Math.abs(o.y - n.y) < near).map((o) => Math.hypot(o.x - n.x, o.y - n.y));
     const r = Math.min(full, ...gaps.map((gap) => gap / 2));
-    return { slot, x: n.x, y: n.y, r, letter: naturalAtPosition(n.position, clef).step };
+    return { slot, x: n.x, y: n.y, r, letter: naturalAtPosition(n.position, clef).step, place: fadePlace(clef, n.position) };
   });
+}
+
+/**
+ * What a staff on its way from bubbles to printed notes draws of the notes' stems and beams (rule 17): a chord or a beamed
+ * group with one real head (`real`, by slot) shows them for all its notes, so the length reads; the others stay bubbles. By
+ * slot of `layout.notes` and by index of `layout.beams`.
+ */
+export function printedStems(layout: StaffLayout, real: (slot: number) => boolean): { stems: Set<number>; beams: Set<number> } {
+  const column = (n: StaffLayout['notes'][number]) => `${n.system}/${n.staff}/${n.column}`;
+  const columns = new Set<string>();
+  layout.notes.forEach((n, slot) => { if (real(slot)) columns.add(column(n)); });
+  const slotOf = new Map(layout.notes.map((n, slot) => [n.index, slot]));
+  const beams = new Set<number>();
+  layout.beams.forEach((beam, i) => {
+    const slots = beam.notes.map((note) => slotOf.get(note)!);
+    if (!slots.some((slot) => columns.has(column(layout.notes[slot]!)))) return;
+    beams.add(i);
+    for (const slot of slots) columns.add(column(layout.notes[slot]!));
+  });
+  return { stems: new Set(layout.notes.flatMap((n, slot) => (columns.has(column(n)) ? [slot] : []))), beams };
 }
 
 /** From a stripe's end to the next bubble, in staff spaces. */
@@ -89,10 +128,14 @@ export function staffStripes(layout: StaffLayout, chart: Chart): Map<number, { x
   const S = layout.staffSpace;
   const bubbles = noteBubbles(layout);
   const glyphOf = new Map(layout.notes.map((n) => [n.index, n]));
+  const ties = tieLinks(chart, new Set(chart.tracks.map((t) => t.id)));
+  const endOf = (note: number) => chart.notes[note]!.tick + chart.notes[note]!.dur;
   return new Map(durationMarks(layout, chart, { RH: 'band', LH: 'band' }).bands.map(({ note, x1, x2 }) => {
     const own = glyphOf.get(note)!;
-    // the band of a note not tied ends before the next head's middle; a tied one's reaches it
-    const next = bubbles.filter((b) => { const n = layout.notes[b.slot]!; return n.system === own.system && n.staff === own.staff && b.x > x2 + 0.1 * S; });
+    // clear of what comes after it (by time: a second's head may hang left of its column); a tied note's reaches the head it holds on into
+    const into = ties.next.get(note);
+    const until = into === undefined ? endOf(note) : endOf(into);
+    const next = bubbles.filter((b) => { const n = layout.notes[b.slot]!; return n.system === own.system && n.staff === own.staff && chart.notes[n.index]!.tick >= until; });
     return [note, { x1, x2: Math.max(x1, Math.min(x2, ...next.map((b) => b.x - b.r - STRIPE_GAP * S))) }];
   }));
 }
