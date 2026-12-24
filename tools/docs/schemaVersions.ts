@@ -123,7 +123,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Piece approvals', where: DEVICE, holder: 'APPROVALS_SCHEMA_VERSION', version: APPROVALS_SCHEMA_VERSION, source: 'src/core/piece/approvals.ts' },
   { format: 'Generator workbench marks', where: DEVICE, holder: 'BENCH_MARKS_SCHEMA_VERSION', version: BENCH_MARKS_SCHEMA_VERSION, source: 'src/core/templates/bench.ts' },
   { format: 'System config trial', where: DEVICE, holder: 'SYSTEM_TRIAL_SCHEMA_VERSION', version: SYSTEM_TRIAL_SCHEMA_VERSION, source: 'src/core/system/trial.ts' },
-  { format: 'Admin settings', where: DEVICE, holder: 'ADMIN_SETTINGS_SCHEMA_VERSION', version: ADMIN_SETTINGS_SCHEMA_VERSION, source: 'src/core/admin/adminSettings.ts' },
+  { format: 'Admin settings', where: DEVICE, holder: 'ADMIN_SETTINGS_SCHEMA_VERSION', version: ADMIN_SETTINGS_SCHEMA_VERSION, source: 'src/core/admin/adminSettings.ts', migration: 'src/core/admin/adminSettings.ts', migrationTest: 'src/core/admin/adminSettings.test.ts' },
   { format: 'Admin and teacher passwords', where: DEVICE, holder: 'ADMIN_RECORD_VERSION', version: ADMIN_RECORD_VERSION, source: 'src/core/admin/adminRecord.ts' },
   { format: 'Players\' passwords', where: DEVICE, holder: 'PROFILE_LOCKS_VERSION', version: PROFILE_LOCKS_VERSION, source: 'src/core/admin/profileLocks.ts' },
   { format: 'Power users', where: DEVICE, holder: 'POWER_USERS_SCHEMA_VERSION', version: POWER_USERS_SCHEMA_VERSION, source: 'src/core/admin/powerUsers.ts' },

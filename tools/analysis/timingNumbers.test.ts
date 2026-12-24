@@ -65,6 +65,11 @@ describe('the timing numbers against planted sessions (core_24.AC1)', () => {
     expect(at(-85).verdict).toBe('under');
   });
 
+  it('ft_0_07.AC7 tempo.offset: passes with the click on the keyboard are read apart from those with it on the speakers', () => {
+    const onKeyboard = sessions(12, () => ({ lateMs: 20 })).map((s) => ({ ...s, context: { ...s.context, click: 'keyboard' } }));
+    expect(found('tempo.offset', onKeyboard).part).toBe('0 ms taken off, click on the keyboard');
+  });
+
   it('core_24.AC1 tempo.offset: the clock that follows the player hides a delay, so its passes are not read', () => {
     expect(found('tempo.offset', sessions(12, () => ({ mode: 'tempo-follow' })))).toMatchObject({ answers: 0, verdict: 'few' });
   });

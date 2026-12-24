@@ -39,7 +39,7 @@ describe('which place sounds play (ft_1_40)', () => {
   it('ft_1_40.AC1 the main menu plays the lantern\'s sounds, and its music goes on into the room', () => {
     const played: AmbienceSet[] = [];
     const tunes: (string | null)[] = [];
-    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, tuneOf: () => null };
+    const music = { play: (place: (() => { phase: string }) | null) => tunes.push(place?.().phase ?? null), setLevel: () => undefined, setPresent: () => undefined, playingNow: null, tuneOf: () => null };
     const sounds = new PlaceSounds({ play: (s) => played.push(s), setLevel: () => undefined }, { volume: () => 2, look: () => LOOK, music, musicVolume: () => 1 });
     sounds.enter('profiles');
     sounds.enter('profile');
@@ -101,10 +101,18 @@ describe('where the quiet music plays (ft_1_41)', () => {
     const heard: { present: () => readonly string[] | null } = { present: () => [] };
     const sounds = new PlaceSounds({ play: () => undefined, setLevel: () => undefined }, {
       volume: () => 2, look: () => look, musicVolume: () => step,
-      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, tuneOf: (id) => `${id}'s tune` },
+      music: { play: (place) => { readers.push(place); phases.push(place?.().phase ?? null); }, setLevel: (l) => levels.push(l), setPresent: (p) => { heard.present = p; }, playingNow: 'puuvaim', tuneOf: (id) => `${id}'s tune` },
     });
     return { heard, sounds, phases, levels, readers, setLook: (l: SceneLook) => { look = l; } };
   }
+
+  it('ft_1_24.AC12 nobody is heard playing while the student plays or a tug is on', () => {
+    const { sounds } = withMusic();
+    sounds.enter('knoll');
+    expect(sounds.playingNow).toBe('puuvaim');
+    sounds.setPlaying(true);
+    expect(sounds.playingNow).toBeNull();
+  });
 
   it('ft_1_41.AC2 the knoll and the room play the hour\'s music; a play screen stops it', () => {
     const { sounds, phases } = withMusic();

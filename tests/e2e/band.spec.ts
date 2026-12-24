@@ -198,7 +198,7 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     // he says it once, and is of the band from then on
     for (let i = 0; i < 12 && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
     await meet(page);
-    expect((await talk(page))?.node).toBe('menu');
+    expect((await talk(page))?.node).toBe('evening-asks');
     expectNoErrors(errors);
   });
 
