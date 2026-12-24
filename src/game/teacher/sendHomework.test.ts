@@ -61,6 +61,7 @@ describe('homework sent to a player (ft_1_55.AC17)', () => {
     k.now = home;
     expect(await sendAgain(k, PLAYER, id, LATER)).toBe('sent');
     expect(helpersOf(k.now!, PLAYER)).toMatchObject([{ id, due: '1998-03-27' }]);
+    expect(await sendAgain(k, PLAYER, 'not-there', LATER)).toBe('failed');
   });
   it('a curriculum that cannot be read or saved is told', async () => {
     expect(await sendHomework(keeper(null), PLAYER, ask, 12, TODAY)).toBe('failed');

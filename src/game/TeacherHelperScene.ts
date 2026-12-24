@@ -56,6 +56,8 @@ export class TeacherHelperScene extends PixelScene {
   private staffPage = 0;
   private staff: { layout: StaffLayout; view: StaffView; top: number } | null = null;
   private status = '';
+  /** The status tells of a helper sent once more, not of one refused. */
+  private sentAgain = false;
   private sending = false;
   /** When the preview showed: a press on Send this soon after is a double tap on Preview, never a send (d293). */
   private previewAt = 0;
@@ -113,6 +115,7 @@ export class TeacherHelperScene extends PixelScene {
     this.sending = true;
     const outcome = await sendAgain(contextOf(this).profiles, this.start.player, id, dayString(new Date()));
     this.sending = false;
+    this.sentAgain = outcome === 'sent';
     this.status = outcome === 'sent' ? t('teacher.helper.again', { name: this.playerName }) : this.refused(outcome);
     if (this.scene.isActive()) void this.read();
   }
@@ -196,6 +199,8 @@ export class TeacherHelperScene extends PixelScene {
       this.label(book.left.x, first, this.titled(h.piece, this.markOf(h.piece, h), book.right.x + book.right.w - book.left.x), C.umberDark);
       first += REGISTER.row;
     }
+    // what came of the last press on a helper gone home
+    if (this.status) first += this.ruledText(book.left, first, this.status, this.sentAgain ? C.ink : C.redDark) * REGISTER.row;
     this.proposals.forEach((p, i) => {
       const chart = this.chartOf(p.piece);
       if (!chart) return;

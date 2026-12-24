@@ -28,7 +28,9 @@ async function written(keeper: CurriculumKeeper, player: string, today: string, 
     const ask = askOf(curriculum);
     const refused = ask && refusal(curriculum, player, ask, today);
     if (refused) return refused;
-    return (await keeper.saveCurriculum(player, sent(curriculum))) ? 'sent' : 'failed';
+    const next = sent(curriculum);
+    // nothing changed: the helper to send once more is not there any more
+    return next !== curriculum && (await keeper.saveCurriculum(player, next)) ? 'sent' : 'failed';
   } catch {
     return 'failed';
   }
