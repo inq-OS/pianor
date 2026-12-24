@@ -32,6 +32,7 @@ import { takesInHand } from '../core/learn/pieceMap';
 import { onlySuggested } from '../core/suggest';
 import { baselinePercent } from '../core/learn/tempo';
 import type { BandPlayer } from './band/BandPlayer';
+import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
 import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
@@ -89,7 +90,7 @@ import type { PieceTouch } from '../core/trainer/touch';
 import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
-import { goBackFrom, type SongReturn } from './songReturn';
+import { bandOf, goBackFrom, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
@@ -1001,7 +1002,8 @@ export class PracticeScene extends PixelScene {
   }
 
   private get turnsOffered(): boolean {
-    return this.bandOffered && hasPartner(this.song);
+    // the student's own musicians have a part each, and none of them the left hand made for the turns
+    return this.musicians === null && this.bandOffered && hasPartner(this.song);
   }
 
   /** Accompany, then swap: on, the student has the left hand first; off, the piece is as it was before. */
@@ -2016,7 +2018,7 @@ export class PracticeScene extends PixelScene {
   /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys. */
   private get bandOffered(): boolean {
     if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
-    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && this.backingOffered;
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || this.backingOffered);
   }
 
   private get backingOffered(): boolean {
@@ -2042,7 +2044,20 @@ export class PracticeScene extends PixelScene {
   private songChords: { song: Chart; kept: BackingTrack | null; read: ReturnType<typeof songChords> } | null = null;
 
   private get bandOn(): boolean {
-    return this.startData.band === true && this.bandOffered;
+    return (this.musicians ? !bandOf(this.startData.fromSong)?.out : this.startData.band === true) && this.bandOffered;
+  }
+
+  /** Who plays under the student from now on: the song's band for this visit, the student's own for as long as they come from its page. */
+  private setBand(on: boolean): void {
+    const own = this.musicians && bandOf(this.startData.fromSong);
+    if (own) this.startData.fromSong = { ...own, out: !on };
+    else this.startData.band = on;
+  }
+
+  /** The musicians on the other parts of the tune, when it is played with the student's band (ft_1_83, slice 2); null for any other piece, and with nobody on them. */
+  private get musicians(): readonly PartTaken[] | null {
+    const band = bandOf(this.startData.fromSong), parts = band ? partsTaken(this, band.bandTune, band.seats) : [];
+    return parts.length > 0 ? parts : null;
   }
 
   private get keptBacking(): BackingTrack | null {
@@ -2050,14 +2065,18 @@ export class PracticeScene extends PixelScene {
   }
 
   private fetchBand(): void {
-    if (this.bandOn) loadBand(this.keptBacking, contextOf(this).audio);
+    if (!this.bandOn) return;
+    const { audio } = contextOf(this), { musicians } = this;
+    if (musicians) void loadMusicians(musicians, audio);
+    else loadBand(this.keptBacking, audio);
   }
 
   private bandUnder(transport: Transport): void {
-    this.band = playUnder({
-      piece: this.song, kept: this.keptBacking, swaps: this.swapsParts, play: this.playSession.play, firstBar: this.startData.section?.first ?? 0,
-      hand: this.playsPartner ? 'LH' : this.handNow, percent: this.percent, loops: this.startData.section !== undefined || this.handNow !== undefined,
-    }, transport, contextOf(this).audio, this.band);
+    const { musicians, percent } = this, { audio } = contextOf(this), { section } = this.startData, loops = section !== undefined || this.handNow !== undefined;
+    this.band = musicians ? playTogether({ parts: musicians, section, percent, loops }, transport, audio, this.band) : playUnder({
+      piece: this.song, kept: this.keptBacking, swaps: this.swapsParts, play: this.playSession.play, firstBar: section?.first ?? 0,
+      hand: this.playsPartner ? 'LH' : this.handNow, percent, loops,
+    }, transport, audio, this.band);
     this.bandLaid = true;
   }
 
@@ -2075,8 +2094,7 @@ export class PracticeScene extends PixelScene {
       return;
     }
     const on = !this.bandOn;
-    if (on) this.startData.band = true;
-    else delete this.startData.band;
+    this.setBand(on);
     const own = contextOf(this).profiles.playSettings;
     if (own.mode !== 'tempo' || followsPlayer(own)) {
       this.stopMetronome();
@@ -2407,6 +2425,11 @@ export class PracticeScene extends PixelScene {
     // the intro's lesson is learned: on to the room's next stage, practise (ft_1_31.AC8)
     if (this.intro) {
       startScene(this, 'profile', { intro: afterPlay('learn', true) });
+      return;
+    }
+    // a part of a tune of the student's band has no card in the book: back to the band, where its ✓ now stands
+    if (bandOf(this.startData.fromSong)) {
+      goBackFrom(this, this.startData.fromSong);
       return;
     }
     const teacher = this.startData.teacher;
@@ -4137,7 +4160,7 @@ export class PracticeScene extends PixelScene {
     // a mode that waits has no band, and nobody to take turns with (ft_1_81 rules 16, 18)
     if (choice === 'wait' || choice === 'follow') {
       this.startData = withoutTurns(this.startData);
-      delete this.startData.band;
+      this.setBand(false);
     }
     this.stopMetronome();
     this.loopTimer?.remove();
