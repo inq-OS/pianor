@@ -1,17 +1,20 @@
-import { knownMarks } from '../core/lessons/knownMarks';
-import { intervalOf, type MarkKind } from '../core/lessons/parts';
+import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
+import { midiToSpelling } from '../core/chart/pitch';
+import { intervalOf, isTriad, TRIAD_KINDS, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { strikeLeft, strikesOf } from '../core/lessons/strikes';
+import { rhythmItems } from '../core/lessons/rhythm';
+import { LessonBar } from './lessonRhythm';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { lessonChart } from '../core/lessons/chart';
-import { LESSON_RULES, LessonRun, staffItem, type LessonStep } from '../core/lessons/run';
+import { LessonRun, staffItem, type LessonPress, type LessonStep } from '../core/lessons/run';
 import type { LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
-import type { Lesson, LessonMark } from '../core/lessons/lesson';
-import type { Medal } from '../core/learn/progress';
+import { chordSymbol, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
+import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -38,6 +41,7 @@ import { lessonKeyRange, lessonKeys, type LessonKeys } from '../core/layout/less
 import { PixelScene, QUESTION_FILL, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
+import { RhythmBarView } from './ui/staff/RhythmBarView';
 import { StaffView } from './ui/staff/StaffView';
 
 export interface LessonData {
@@ -75,9 +79,9 @@ const PULSE_MS = 600;
 /** Colours with one meaning in every lesson (rule 4): a half step's mark, a whole step's mark, an interval's number. */
 const MARK_INK = { half: 0xc0392b, whole: 0x2e6fb0, interval: 0x4b2a8c, sign: 0x4b2a8c } as const;
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
-const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : ['sharp', 'flat', 'major', 'minor'].includes(kind) ? 'sign' : 'interval');
+const inkOf = (kind: MarkKind): keyof typeof MARK_INK => (kind === 'half' || kind === 'whole' ? kind : ['sharp', 'flat', ...TRIAD_KINDS].includes(kind) ? 'sign' : 'interval');
 /** A mark written alone: ½, 1, or an interval's number. */
-const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : String(intervalOf(kind)));
+const signOf = (kind: MarkKind): string => (kind === 'half' ? MARK.half : kind === 'whole' ? MARK.whole : kind === 'sharp' ? '♯' : kind === 'flat' ? '♭' : kind === 'same' ? '=' : kind === 'augmentedSecond' ? '½ ½ ½' : kind === 'majorThird' ? '½ ½ ½ ½' : kind === 'minorThird' ? '½ ½ ½' : kind === 'perfectFourth' ? '4: ½ ½ ½ ½ ½' : kind === 'perfectFifth' ? '5: ½ ½ ½ ½ ½ ½ ½' : String(intervalOf(kind)));
 const WRONG_RUN_FILL = 0xc0392b;
 const RUN_FILL = 0x2f7d32;
 const INK = 0x1a1a2a;
@@ -90,6 +94,8 @@ const GROUPS_ROWS = 10;
 const HANDS_ROWS = 44;
 /** Room between a watched or asked phrase's cursor arrow and the clean run under it (art pixels). */
 const RUN_GAP = 4;
+/** Try's clean run stands this far from the foot, on the sheet under the lanes. */
+const BAR_RUN_ROWS = 15;
 /** A clean-run box's side for a staff space of `S` cells. */
 const runBox = (S: number) => Math.max(5, Math.round(S * 1.4));
 const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xffffff, idle: 0xa39a86, lit: 0xf2b632, litEdge: 0x8a5a00, group: 0xffffff } as const;
@@ -130,6 +136,15 @@ export class LessonScene extends PixelScene {
   private unsubscribe: (() => void) | null = null;
   /** The note Kiur is playing in the show, by index on the staff; null when he is not. */
   private showing: number[] | null = null;
+  /** The bar of a lesson on rhythm on the staff now, in the show the one the game plays; null where keys are asked. */
+  private bar: LessonBar | null = null;
+  /** The tap the auto-player was last told of. */
+  private awaitedId: string | number | null = null;
+  /** Which of the bars the game plays, and in which step: another step begins with its first. */
+  private showBar = 0;
+  private showAt = -1;
+  /** A step was reached and has not begun yet (`enterStep`), while how the last answer went still stands. */
+  private toEnter = false;
   private showTimers: Phaser.Time.TimerEvent[] = [];
   /** A wrong key: flash until this time (wall ms). */
   private wrongUntil = 0;
@@ -182,6 +197,8 @@ export class LessonScene extends PixelScene {
     this.wrongUntil = 0;
     this.cardUntil = 0;
     this.lostRun = 0;
+    this.showAt = -1;
+    this.toEnter = false;
   }
 
   override create(): void {
@@ -189,7 +206,7 @@ export class LessonScene extends PixelScene {
     this.onWindowKey((event) => this.answerKey(event));
     this.events.once('shutdown', () => this.stop());
     this.runMark = ++lessonRuns;
-    watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
+    watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.dropBar(), back: () => this.takeUp() });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       // a piano key under the question stays in the lesson, and is not an answer to it
@@ -199,43 +216,19 @@ export class LessonScene extends PixelScene {
       }
       // a key while Kiur plays ends his show: the student is ready to copy (the ergonomics review)
       if (this.showing !== null) {
-        if (event.kind === 'on' && event.velocity > 0) this.endShow();
+        // but the game's bars are waited out: a student taps along with them, and the new sign comes last
+        if (event.kind === 'on' && event.velocity > 0 && !this.bar) this.endShow();
         return;
       }
+      // a key soon after a bar's end is a late tap, and does not end the step that comes next
+      if (this.bar?.standing) return this.bar.key(event);
       // a watched step: a key goes on
       if (this.watched()) {
         if (event.kind === 'on' && event.velocity > 0) this.goOn();
         return;
       }
-      const runBefore = this.run.cleanRun();
-      const result = this.run.press(event);
-      if (result.verdict === 'ignored') return;
-      // the pitfall card stays until the next key (the ergonomics review)
-      if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
-      if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
-      if (result.verdict === 'right' && !this.preview && (this.lesson || this.ownLesson)) {
-        const { lesson, source } = this;
-        const { profiles } = contextOf(this);
-        // a finished step is kept as evidence, and the check's medal and the lesson's recall cards in the knowledge document (core_14, core_15, ft_1_39 slice 2)
-        if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
-        const medal = this.run.medal();
-        if (result.stepDone && medal) {
-          const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
-          void profiles.keepLessonMedal(source.id, medal, cards).then(async (kept) => {
-            this.keptMedal = kept;
-            await this.readKnown();
-            if (lesson) await this.findNext(lesson);
-            if (this.scene.isActive()) this.redraw();
-          });
-        }
-      } else if (result.verdict === 'wrong') {
-        this.wrongUntil = performance.now() + WRONG_FLASH_MS;
-        this.wrongKey = result.midi;
-        this.lostRun = runBefore;
-        this.later(WRONG_FLASH_MS, () => this.redraw());
-        if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
-      }
-      this.redraw();
+      if (this.bar) return this.bar.key(event);
+      this.answered(this.run.cleanRun(), this.run.press(event));
     });
     this.known = new Set();
     super.create();
@@ -243,6 +236,53 @@ export class LessonScene extends PixelScene {
     void this.readKnown().then(() => {
       if (this.known.size > 0 && this.scene.isActive()) this.redraw();
     });
+  }
+
+  /** What a key, or a bar played in time, made of the item asked: it is kept, paid and drawn; `runBefore`, the clean run it met. */
+  private answered(runBefore: number, result: LessonPress): void {
+    if (result.verdict === 'ignored') return;
+    this.keepAnswer(result);
+    this.showAnswer(runBefore, result);
+  }
+
+  private showAnswer(runBefore: number, result: LessonPress): void {
+    // the pitfall card stays until the next key (the ergonomics review)
+    if (!(result.verdict === 'wrong' && result.pitfall)) this.cardUntil = 0;
+    if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
+    if (result.verdict === 'missed') {
+      this.lostRun = runBefore;
+      this.wrongUntil = performance.now() + WRONG_FLASH_MS;
+      this.wrongKey = null;
+      this.later(WRONG_FLASH_MS, () => this.redraw());
+    } else if (result.verdict === 'wrong') {
+      this.wrongUntil = performance.now() + WRONG_FLASH_MS;
+      this.wrongKey = result.midi;
+      this.lostRun = runBefore;
+      this.later(WRONG_FLASH_MS, () => this.redraw());
+      if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
+    }
+    this.redraw();
+  }
+
+  private keepAnswer(result: LessonPress): void {
+    if (result.verdict !== 'right') return;
+    if (result.stepDone) this.toEnter = true;
+    if (!this.preview && (this.lesson || this.ownLesson)) {
+      const { lesson, source } = this;
+      const { profiles } = contextOf(this);
+      // a finished step is kept as evidence, and the check's medal and the lesson's recall cards in the knowledge document (core_14, core_15, ft_1_39 slice 2)
+      if (result.stepDone) void profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
+      const medal = this.run.medal();
+      if (result.stepDone && medal) {
+        const cards = lesson ? lessonCards(lesson, new Date().toISOString(), RECALL_CONFIG.firstReviewDays) : [];
+        void profiles.keepLessonMedal(source.id, medal, cards).then(async (kept) => {
+          this.keptMedal = kept;
+          await this.readKnown();
+          if (lesson) await this.findNext(lesson);
+          if (this.scene.isActive() && !this.bar?.standing) this.redraw();
+        });
+      }
+    }
   }
 
   /** Reads the marks the student knows by their medals; a lesson tried from the studio shows the words, as a new student sees it. */
@@ -279,8 +319,13 @@ export class LessonScene extends PixelScene {
   /** No: the lesson goes on where it was; a watched step plays from its start. */
   private stay(): void {
     this.asking = false;
+    this.takeUp();
+  }
+
+  /** The lesson goes on after it was held: the step on the staff, which begins if it is watched or had not begun. */
+  private takeUp(): void {
     this.redraw();
-    if (this.watched()) this.enterStep();
+    if (this.watched() || this.toEnter) this.enterStep();
   }
 
   /** The question's keys: Left and Right move between its answers, Enter and Space press one. */
@@ -316,6 +361,7 @@ export class LessonScene extends PixelScene {
   /** Kiur's show and the step's sound stop. */
   private hush(): void {
     this.silenceShow();
+    this.dropBar();
     for (const timer of this.timers) timer.remove();
     this.timers = [];
     const { piano } = contextOf(this).audio;
@@ -327,7 +373,7 @@ export class LessonScene extends PixelScene {
     this.hush();
     this.wrongUntil = 0;
     this.cardUntil = 0;
-    if (!(index === this.run.furthest() ? this.run.resume() : this.run.replay(index))) return;
+    if (!(index === this.run.furthest() ? this.run.resume() : this.run.replay(index))) return this.takeUp();
     this.redraw();
     this.enterStep();
   }
@@ -347,6 +393,10 @@ export class LessonScene extends PixelScene {
     this.pulse = null;
     this.staff?.destroy();
     this.staff = null;
+    if (this.bar) {
+      this.bar.view?.destroy();
+      this.bar.view = null;
+    }
     this.leaveAsk = null;
   }
 
@@ -364,10 +414,13 @@ export class LessonScene extends PixelScene {
       this.drawLeaveQuestion();
       return;
     }
+    // how a bar went stands before what comes next is shown
+    if (this.bar?.standing) return this.drawBar();
     const litKeys = this.showing === null ? this.run.lit() : this.showing.map((i) => this.showNotes()[i]!);
     lights.setLitKeys(litKeys);
 
     if (step === 'done') {
+      this.dropBar();
       this.drawDone();
       return;
     }
@@ -380,6 +433,8 @@ export class LessonScene extends PixelScene {
     const watched = this.watched();
     // a watched step draws only its own staff (a staff before it is the one its task would ask)
     const staff = this.run.playing()?.ownStaff ? this.run.playing()!.staff : null;
+    if (this.rhythmNow()) return this.drawBar();
+    this.dropBar();
     const now = watched ? (staff ? { ...staffItem(staff), played: 0, marks: staff.marks } : null) : this.run.current();
     // a step with nothing on the staff (a sound asked back by ear) draws none
     if (!now || now.shown.length === 0) return;
@@ -550,12 +605,17 @@ export class LessonScene extends PixelScene {
 
   /** What a mark says: the term in `words`, else its sign; a chord's kind ends in the chord's symbol. */
   private markText({ kind, from }: LessonMark, words: boolean): string {
-    if (kind === 'major' || kind === 'minor') {
-      const root = this.run.playing()!.staff!.names?.split(' ')[from]?.[0] ?? '';
-      const chord = `${root}${kind === 'minor' ? 'm' : ''}`;
-      // a minor key's own name is in small letters, as everywhere in the game (d087)
-      return words ? t(`lessons.mark.${kind}`, { chord, key: kind === 'minor' ? root.toLowerCase() : root }) : chord;
+    if (isTriad(kind)) {
+      const staff = this.run.playing()!.staff!;
+      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, from + 3), kind);
+      // a teacher may have changed the notes under the mark: then it says nothing
+      if (!found) return '';
+      const { root, symbol } = found;
+      // a chord on its third or fifth says its symbol alone; a minor key's own name is in small letters, as everywhere in the game (d087)
+      return words && !symbol.includes('/') ? t(`lessons.mark.${kind}`, { chord: symbol, key: kind === 'minor' ? root.toLowerCase() : root }) : symbol;
     }
+    // beside a chord's own name its thirds say only their half steps, packed: longer labels would run into each other
+    if (this.run.playing()!.staff!.marks.some((mark) => isTriad(mark.kind))) return signOf(kind).replaceAll(' ', '');
     return words && kind !== 'sharp' && kind !== 'flat' ? t(`lessons.mark.${kind}`) : signOf(kind);
   }
 
@@ -574,11 +634,12 @@ export class LessonScene extends PixelScene {
       const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to);
       if (!a || !b) return [];
       // the term in words in Show until its own lesson has a medal, its mark after: ½ or 1 (d312, ft_1_39.AC8)
-      const text = this.markText(mark, words && !this.known.has(mark.kind));
+      const text = this.markText(mark, words && saysTerm(mark.kind, marks, this.known));
       const label = this.sceneText(0, 0, text, { color: MARK_LABEL[inkOf(mark.kind)] });
       return [{ mark, a, b, label, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
-    const sides = markSides(placed);
+    // a chord's two thirds share a note at two heights: their brackets, not only their labels, must stay apart
+    const sides = markSides(placed, marks.some((mark) => isTriad(mark.kind)));
     placed.forEach((p, i) => {
       const { mark, a, b, label } = p;
       const x1 = p.from, x2 = p.to, labelX = markLabelX(p);
@@ -632,8 +693,8 @@ export class LessonScene extends PixelScene {
   /** The clean run, a box a clean item, its middle at `middle`: a wrong key empties it at once (the ergonomics review). */
   private drawCleanRun(g: Phaser.GameObjects.Graphics, middle: number, by: number, S: number, wrong: boolean): void {
     const box = runBox(S), gap = Math.max(2, Math.round(S * 0.5));
-    const total = LESSON_RULES.tryRun * box + (LESSON_RULES.tryRun - 1) * gap;
-    for (let i = 0; i < LESSON_RULES.tryRun; i++) {
+    const length = this.run.runLength(), total = length * box + (length - 1) * gap;
+    for (let i = 0; i < length; i++) {
       const bx = Math.round(middle - total / 2 + i * (box + gap));
       g.fillStyle(INK, 1).fillRect(bx, by, box, box);
       const fill = i < this.run.cleanRun() ? RUN_FILL : wrong && i < this.lostRun ? WRONG_RUN_FILL : QUESTION_FILL;
@@ -690,12 +751,15 @@ export class LessonScene extends PixelScene {
     if (step === 'copy' && playing.say === null) return [TOOL_ICONS.listenRepeat];
     const kind = this.run.itemsKind(), item = this.run.current() ?? undefined;
     const counted = this.run.counted(), count = counted ? [` ${counted.at}/${counted.of}`] : [];
+    if (step === 'pitfall' && this.run.barAsked() !== null) return [TOOL_ICONS.click];
     // the pitfall's finger numbers stand after the hand they belong to
     if (step === 'pitfall' && this.source.keyboard === 'hands') return [...askLine(null, '', { hand: this.fingerNow()?.hand ?? 'R' }), ...words];
     if (this.lesson && words.length > 0) return [...askLine(kind, words[0] as string, item), ...count];
     if (kind !== null) return [...askLine(kind, '', item), ...words, ...count];
     if (playing.say !== null) return words;
     if (step === 'playAlong') return [t('lessons.line.playAlong')];
+    // only with notes on the staff to read: a teacher's pitfall may be watched, or heard with nothing shown
+    if (step === 'pitfall' && item && item.shown.length > 0) return [TOOL_ICONS.staff];
     // a watched step's way on is the ▶ press at the foot (the ergonomics review: a ▶ in the line read as a button)
     return [];
   }
@@ -722,9 +786,11 @@ export class LessonScene extends PixelScene {
    * sound is played one note after another, as the show (a chord played at once waits on a block flag; TODO in ft_1_43).
    */
   private enterStep(): void {
+    this.toEnter = false;
     if (this.run.step() === 'done') return;
     const playing = this.run.playing()!;
-    if (this.watched() && this.showNotes().length > 0) this.playShow();
+    if (this.watched() && this.rhythmNow()) this.playBars();
+    else if (this.watched() && this.showNotes().length > 0) this.playShow();
     else if (playing.sound) this.playNotes(playing.sound.notes);
   }
 
@@ -742,6 +808,87 @@ export class LessonScene extends PixelScene {
       this.later(i * SHOW_NOTE_MS, () => strike.forEach((n) => piano.noteOn(notes[n]!, VELOCITY)));
       this.later((i + 1) * SHOW_NOTE_MS - 50, () => strike.forEach((n) => piano.noteOff(notes[n]!)));
     });
+  }
+
+  /** Whether the step is one of rhythm: its bars are heard, tapped or played in time. */
+  private rhythmNow(): boolean {
+    const playing = this.run.playing();
+    return this.watched() ? playing!.ownStaff && playing!.staff?.rhythm !== undefined : this.run.barAsked() !== null;
+  }
+
+  /** The show of a rhythm: the game plays its bars one after another, each with a bar of clicks before it. */
+  private playBars(): void {
+    this.dropBar();
+    // no key is lit: any key taps
+    this.showing = [];
+    this.showBar = 0;
+    this.redraw();
+  }
+
+  /** The bar of the step made anew unless it is the one on the screen: the show's, or the one asked. */
+  private barNow(): LessonBar {
+    if (this.bar?.standing) return this.bar;
+    const { audio } = contextOf(this), shows = this.watched();
+    if (shows && this.showAt !== this.run.at()) {
+      this.showAt = this.run.at();
+      this.showBar = 0;
+    }
+    const id = shows ? `show:${this.showAt}:${this.showBar}` : this.run.barAsked()!;
+    if (this.bar?.id === id) return this.bar;
+    this.dropBar();
+    if (!shows) {
+      let before = 0, result: LessonPress = { verdict: 'ignored' };
+      return (this.bar = new LessonBar(id, this.run.current()!, audio, false, {
+        judged: (played) => {
+          before = this.run.cleanRun();
+          result = this.run.bar(played);
+          this.keepAnswer(result);
+        },
+        over: () => this.showAnswer(before, result),
+      }));
+    }
+    const bars = rhythmItems(this.run.playing()!.staff!.rhythm!);
+    const bar = this.bar = new LessonBar(id, bars[this.showBar]!, audio, true, { over: () => {
+      // the last bar stays on the staff where the step waits to be read
+      if (this.showBar + 1 >= bars.length) return this.endShow();
+      this.showBar += 1;
+      this.redraw();
+    } });
+    bar.begin();
+    return bar;
+  }
+
+  private dropBar(): void {
+    this.bar?.drop();
+    this.bar = null;
+  }
+
+  /** A bar of rhythm in place of the staff: its notes, the beats' numbers while they help, the lanes under it, and Try's clean run. */
+  private drawBar(): void {
+    const { profiles, audio } = contextOf(this), { scale } = this.px, tries = this.run.step() === 'try';
+    const bar = this.barNow();
+    const top = this.mainTop + STAFF_TOP * scale, height = Math.max(1, (this.mainRows - STAFF_TOP - 2) * scale);
+    bar.view = new RhythmBarView(this, bar.run, {
+      top, height, width: this.scale.width, zoom: this.scale.zoom, scale, layer: this.overStaff(), layerTop: STAFF_TOP, noteNaming: profiles.noteNaming, numbers: this.run.numbered(), boxes: this.run.numbered(),
+    });
+    bar.view.paint(audio.clock.nowMs(), { running: bar.running, asks: bar.running && bar.waits });
+    if (!tries) return;
+    const g = this.add.graphics();
+    this.overStaff().add(g);
+    this.drawCleanRun(g, this.px.width / 2, this.mainRows - BAR_RUN_ROWS, BAR_RUN_ROWS / 4, performance.now() < this.wrongUntil);
+  }
+
+  /** Every frame of a bar in time: its clock, its sound, its lanes, and the tap the auto-player awaits. */
+  override update(time: number): void {
+    super.update(time);
+    const { bar } = this;
+    if (!bar || this.asking) return;
+    bar.update();
+    if (this.bar !== bar || this.showing !== null || this.watched()) return;
+    const awaited = bar.running ? bar.run.awaited(`${this.runMark}:${bar.id}`) : null;
+    if ((awaited?.id ?? null) === this.awaitedId) return;
+    this.awaitedId = awaited?.id ?? null;
+    contextOf(this).awaited?.(awaited);
   }
 
   /** Kiur plays the show: each note sounds, lights its key and takes the staff's cursor; then the student copies it. */
@@ -793,6 +940,9 @@ export class LessonScene extends PixelScene {
   protected override toolbarItems(): ToolbarItem[] {
     if (this.asking) return [];
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
+    // a bar to read is not heard first; the show plays again
+    if ((this.rhythmNow() || this.lesson?.check.items.kind === 'rhythm') && !this.watched()) items.length = 0;
+    if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
       // a teacher's own lesson is not in the lesson book: the back arrow takes it to the road
@@ -800,6 +950,8 @@ export class LessonScene extends PixelScene {
       const next = this.nextLesson;
       // the book's next lesson, the way on; Again keeps its place at the right, where it is on every screen
       if (next) items.push({ label: t('lessons.nextLesson'), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('lessons.nextLesson'), main: true, onClick: () => startScene(this, 'lesson', { id: next.id }) });
+      // a lesson on rhythm leads into the trainer that asks its lengths in new bars (ft_1_78), where the teacher has it on
+      if (this.lesson?.check.items.kind === 'rhythm' && rhythmOn(contextOf(this).profiles.learnSettings)) items.push({ label: t('room.rhythm'), icon: TOOL_ICONS.click, iconOnly: true, tooltip: t('room.rhythm'), onClick: () => startScene(this, 'rhythm') });
       items.push({ label: t('theory.again'), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('theory.again'), ...(next ? {} : { main: true }), onClick: () => this.again() });
     }
     return items;
@@ -832,6 +984,8 @@ export class LessonScene extends PixelScene {
     const awaited = contextOf(this).awaited;
     if (!awaited) return;
     const now = this.run.awaited();
+    // a bar in time tells its own, frame by frame (`update`)
+    if (this.bar && !this.asking && this.showing === null && !this.watched()) return;
     if (this.asking || this.showing !== null || step === 'done') awaited(null);
     else if (now) awaited({ keys: [now.key], id: `${this.runMark}:${now.id}` });
     else if (this.watched()) awaited({ keys: [WATCHED_GO_KEY], id: `${this.runMark}:${this.run.at()}:watched`, gapMs: WATCHED_GO_MS });
@@ -840,6 +994,7 @@ export class LessonScene extends PixelScene {
 
   private stop(): void {
     contextOf(this).awaited?.(null);
+    this.dropBar();
     this.stopShow();
     for (const timer of this.timers) timer.remove();
     this.timers = [];

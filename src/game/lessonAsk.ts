@@ -15,10 +15,10 @@ export const LESSON_FINGERS = { fingers: true, chordFingers: true } as const;
 
 /**
  * What an asked item's line says (d312), the same in a lesson, a test and on Kiur's shoulder: the item's own sign ("5▲") or
- * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a hand, or notes read from the staff.
+ * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff.
  */
 export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'hand'> | undefined): (string | Bitmap)[] {
-  const icon = kind === 'majorScale' ? [TOOL_ICONS.scale] : kind === 'read' ? [TOOL_ICONS.staff] : kind === 'triad' ? [TOOL_ICONS.triad] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
+  const icon = kind === 'majorScale' || kind === 'minorScale' ? [TOOL_ICONS.scale] : kind === 'read' ? [TOOL_ICONS.staff] : kind === 'triad' ? [TOOL_ICONS.triad] : kind === 'rhythm' ? [TOOL_ICONS.click] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
   const said = item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }

@@ -80,3 +80,15 @@ test('ft_1_66.AC14 Kiur pressed on the open window\'s sill offers it beside his 
   await expect.poll(async () => (await activeScenes(page)).includes('profile')).toBe(false);
   expectNoErrors(errors);
 });
+
+test('ft_1_66.AC14 a key during the ride is there at once', async ({ page }) => {
+  const errors = await openRoom(page);
+  await pressWindow(page);
+  await pressWindow(page);
+  await clickButton(page, 'profile', await travellerCard(page));
+  await expect.poll(async () => (await state(page)).meet).toBe('ride');
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await activeScenes(page)).includes('profile'), { timeout: 1000 }).toBe(false);
+  expectNoErrors(errors);
+});

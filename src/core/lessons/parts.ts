@@ -2,6 +2,7 @@
  * The parts a lesson is written of, in both formats (format 1 in `lesson.ts`, format 2 in `source.ts`): a key, a mark between
  * two of a step's notes, an encompassing link, and the generators that make a step's items. Pure: no DOM, no engine.
  */
+import { isRhythm } from './rhythm';
 import { z } from 'zod';
 import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch';
 
@@ -9,10 +10,17 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third by its half steps; and on a chord its kind. */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'major', 'minor'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
+
+/** The triads a chord's mark and the triad items know. */
+export const TRIAD_KINDS = ['major', 'minor', 'diminished', 'augmented'] as const;
+export type TriadKind = (typeof TRIAD_KINDS)[number];
+export const isTriad = (kind: MarkKind): kind is TriadKind => (TRIAD_KINDS as readonly MarkKind[]).includes(kind);
+/** What a chord's symbol writes after its root's letter. */
+export const TRIAD_SYMBOL: Readonly<Record<TriadKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+' };
 
 /** The number of an interval mark, 2 (a second) to 8 (an octave); null for a half or a whole step and for a sign. */
 export function intervalOf(kind: MarkKind): number | null {
@@ -33,12 +41,15 @@ const namesSchema = z.string().refine((names) => {
 }, { message: 'not note names on the keyboard' });
 /** A key signature: sharps above 0, flats below. */
 const fifthsSchema = z.number().int().min(-7).max(7);
-/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, and `chords`, how many of the notes each strike holds. */
+/** Bars of rhythm as text (`rhythm.ts`): "4 4 2 | r4 4 2.". */
+const rhythmSchema = z.string().refine(isRhythm, { message: 'not whole bars of rhythm' });
+/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, `chords`, how many of the notes each strike holds, and `rhythm`, the bars its notes are struck in: then a step is tapped or played in time. */
 export const staffWriting = {
   names: namesSchema.exactOptional(),
   fifths: fifthsSchema.exactOptional(),
   fingers: z.array(z.number().int().min(1).max(5)).exactOptional(),
   chords: z.array(z.number().int().min(1).max(5)).exactOptional(),
+  rhythm: rhythmSchema.exactOptional(),
 };
 /** What `staffWriting` may say, read from a staff. */
 export interface StaffWriting {
@@ -46,6 +57,7 @@ export interface StaffWriting {
   fifths?: number;
   fingers?: number[];
   chords?: number[];
+  rhythm?: string;
 }
 
 /** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
@@ -55,6 +67,10 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
   /** A major scale from its tonic: C and four sharp keys, or with `keys` all twelve, a flat key's written in flats. */
   z.object({ kind: z.literal('majorScale'), keys: z.literal('all').exactOptional() }),
+  /** A minor scale from its tonic, in five keys of up to three signs; `harmonic` raises its seventh note. */
+  z.object({ kind: z.literal('minorScale'), form: z.enum(['natural', 'harmonic']) }),
+  /** The first note of the relative minor, three half steps under the major key's first note, which is shown after its key signature. */
+  z.object({ kind: z.literal('relativeMinor') }),
   /** Phrases read from the staff whole, each written out: the student plays every note shown. */
   z.object({ kind: z.literal('read'), of: z.array(z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional() }).strict()).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) }),
   /** The white key an interval away from the one shown, by its number (2 to 8): the item's sign says which ("5▲"). */
@@ -63,12 +79,18 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('finger'), hands: z.array(z.enum(['R', 'L'])).min(1) }),
   /** The major (4 half steps) or minor (3) third over a white key. */
   z.object({ kind: z.literal('third') }),
-  /** The major or minor triad on the white key shown, its three notes in any order: the item's sign is the chord's symbol. */
-  z.object({ kind: z.literal('triad') }),
+  /** The perfect fourth (5 half steps) or fifth (7) over a white key: the item's sign is its number. */
+  z.object({ kind: z.literal('perfect') }),
+  /** A triad on the white key shown, its three notes in any order, major or minor or of the `kinds` named: the item's sign is the chord's symbol. With `inversions` (0, the root lowest, 1 or 2) the note shown is the chord's lowest, and only chords of white keys are asked. */
+  z.object({ kind: z.literal('triad'), kinds: z.array(z.enum(TRIAD_KINDS)).min(1).exactOptional(), inversions: z.array(z.union([z.literal(0), z.literal(1), z.literal(2)])).min(1).exactOptional() })
+    .refine((items) => !items.inversions || (items.kinds ?? []).every((kind) => kind === 'major' || kind === 'minor'), { message: 'inversions are asked of major and minor chords only' }),
+  /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */
+  z.object({ kind: z.literal('rhythm'), bars: z.array(rhythmSchema).min(2).refine((bars) => new Set(bars).size === bars.length, { message: 'a bar twice' }) }),
 ]);
 
-/** Why the pitfall's notes are the classic mistake (a wrong note's reason, CLAUDE.md's music conventions). */
-export const PITFALL_REASONS = ['wrong-octave', 'neighbour-key', 'wrong-letter'] as const;
+/** Why the pitfall's notes are the classic mistake: a wrong note's reason (CLAUDE.md's music conventions), or a length or a silence not kept. */
+export const PITFALL_REASONS = ['wrong-octave', 'neighbour-key', 'wrong-letter', 'length'] as const;
+export type PitfallReason = (typeof PITFALL_REASONS)[number];
 
 /**
  * What the keyboard under the staff shows beside the lit keys (ft_1_39 rule 5): `groups`, the black keys numbered by their
@@ -94,7 +116,7 @@ export const lessonSchema = z
     letters: lettersSchema.exactOptional(),
     encompasses: z.array(encompassesSchema).optional(),
     show: notesStep.extend({ line: z.string().min(1).optional() }),
-    pitfall: notesStep.extend({ reason: z.enum(PITFALL_REASONS) }),
+    pitfall: notesStep.extend({ line: z.string().min(1).exactOptional(), reason: z.enum(PITFALL_REASONS) }),
     try: z.object({ line: z.string().min(1).exactOptional(), items: itemsSchema }),
     playAlong: notesStep,
     check: z.object({ line: z.string().min(1).exactOptional(), items: itemsSchema, count: z.number().int().min(1).max(20) }),

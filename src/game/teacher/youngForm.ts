@@ -26,7 +26,7 @@ export function youngPages(young: boolean, lights: boolean, fit = Number.POSITIV
   const groups: YoungPage[] = [
     { group: 'main', lines: ['young', 'stage', 'songs', 'colours', 'letters', 'stickers', ...(lights ? (['lightAfter'] as const) : [])] },
     { group: 'songs', lines: ['hear', 'kiur', 'steady', 'holds', 'rowColours'] },
-    { group: 'notes', lines: ['staffColours', 'tint', 'stripes', 'shine', 'shimmer', 'marks'] },
+    { group: 'notes', lines: ['staffColours', 'tint', 'fades', 'stripes', 'shine', 'shimmer', 'marks'] },
     ...(lights ? [{ group: 'light', lines: YOUNG_SWITCHES } as const] : []),
   ];
   const per = Math.max(1, fit);

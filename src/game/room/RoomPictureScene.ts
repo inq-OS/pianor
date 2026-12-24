@@ -265,7 +265,7 @@ export abstract class RoomPictureScene extends PixelScene {
    */
   private kiurLaid(picture: RoomPicture, shown: RoomShown, abed: boolean, at: Rect, look: SceneLook, seed: number): PaintedRoom['kiur'] {
     const palette = picture.palette, camera = roomCamera(), sounds = contextOf(this).placeSounds;
-    let over = false, now: KiurAct | null = null;
+    let over = false, rode = false, now: KiurAct | null = null;
     const wish = (): KiurWish => ({
       phase: look.phase, window: shown.windowOpen, hold: this.kiurHeld || (over && now?.doing !== 'asleep'), abed, hush: !(sounds?.birdMaySing ?? false),
       fetch: this.kiurSent, ride: this.kiurCarries, without: [...(shown.errands.busy ? ['chair' as const] : []), ...this.kiurWithout],
@@ -302,7 +302,8 @@ export abstract class RoomPictureScene extends PixelScene {
     const place = (time: number): void => {
       act = now = doing(time);
       if (this.kiurSent && act.perch === 'sill' && (act.doing !== 'fly' || (act.start.x === OUTSIDE.x && act.until - time < BACK_MS))) this.kiurIsBack();
-      if (this.kiurCarries && (act.doing === 'away' || (act.doing === 'ride' && beyondWindow(kiurLook(act, time).at) > GONE))) this.kiurHasLeft();
+      if (act.doing === 'ride') rode = true;
+      if (this.kiurCarries && rode && (act.doing === 'away' || beyondWindow(kiurLook(act, time).at) > GONE)) this.kiurHasLeft();
       const sleeps = act.doing === 'asleep', inward = breathAt(time, seed).part < BREATH_OUT;
       asleep.forEach((frame, i) => frame.setVisible(sleeps && !over && i === (inward && !still ? 1 : 0)));
       letters.setVisible(sleeps && !over);

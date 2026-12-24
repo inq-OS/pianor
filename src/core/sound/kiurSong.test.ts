@@ -71,6 +71,16 @@ describe('Kiur\'s song (ft_1_66)', () => {
       }
     });
 
+    it('ft_1_66.AC15 a motif keeps the written steps and rhythm, three octaves up, sharps, flats and rests with them', () => {
+      const [motif] = parseMotifs({ schemaVersion: 1, motifs: [{ id: 'x', work: 'x', composer: 'x', license: 'Public Domain', beat: 0.4, notes: 'F#4:1 r:0.5 Bb4:0.5 C5:2' }] });
+      expect(motif!.notes.map(({ hz }) => Math.round(69 + 12 * Math.log2(hz / 440)))).toEqual([66 + 36, 70 + 36, 72 + 36]);
+      expect(motif!.notes.map(({ at }) => Number(at.toFixed(3)))).toEqual([0, 0.6, 0.8]);
+      expect(motif!.notes.map(({ lasts }) => Number(lasts.toFixed(3)))).toEqual([0.4, 0.2, 0.8]);
+      expect(motif!.seconds).toBeCloseTo(1.6);
+      const song = SEEDS.map((seed) => kiurSong(seed, 5, [motif!])).find((notes) => notes[0]!.hz[1] === motif!.notes[0]!.hz)!;
+      expect(song.slice(0, 3).map(({ at }) => Number(at.toFixed(3)))).toEqual([0.15, 0.75, 0.95]);
+    });
+
     it('ft_1_66.AC15 a song too short for a motif goes without one', () => {
       for (const seed of SEEDS) expect(quoted(seed, 2)).toBeUndefined();
     });

@@ -160,7 +160,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
     });
     const found: string[] = [];
     const screens: [string, object][] = [
-      ['generatorBench', {}], ['backing', {}], ['teacherPassword', {}], ['adminPassword', {}], ['teacherGate', {}], ['teacherPlans', { player }], ['teacherMarks', { player }],
+      ['generatorBench', {}], ['backing', {}], ['band', {}], ['teacherPassword', {}], ['adminPassword', {}], ['teacherGate', {}], ['teacherPlans', { player }], ['teacherMarks', { player }],
       ['teacherCards', { player }], ['teacher', { view: 'setup', player }], ['teacher', { view: 'homework', player }],
     ];
     for (const [key, data] of screens) {
@@ -178,7 +178,7 @@ test.describe('sharp labels on the application layer (d338)', () => {
       const found: string[] = [];
       const screens: [string, object][] = [
         ['learn-stats', { chartId: 'little-steps' }], ['analyze', { chartId: 'little-steps' }], ['lessonBook', {}], ['lesson', { id: 'half-step' }],
-        ['beat-lanes', {}], ['noteTrainer', {}], ['earTrainer', {}], ['shapeTrainer', {}], ['chordTrainer', {}], ['firstSight', {}],
+        ['beat-lanes', {}], ['noteTrainer', {}], ['earTrainer', {}], ['shapeTrainer', {}], ['chordTrainer', {}], ['firstSight', {}], ['rhythm', {}],
       ];
       for (const [key, data] of screens) found.push(...(await show(page, key, data)));
       expect(found).toEqual([]);

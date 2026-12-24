@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { awaitedStep } from '../../core/autoplay';
 import { playbackLengthMs, playbackNotes, type Chart } from '../../core/chart';
-import { SentTwice, type JudgeEvent, type NoteJudged, type PlayState } from '../../core/judge';
+import type { JudgeEvent, NoteJudged, PlayState } from '../../core/judge';
 import { chartAfter, deal, isFound, LAST_WORD_RULES, linesChart, playWord, startFind, stepOf, stillOpen, WORD, atFirstTry, type Find, type LastWordStep, type Song, type SongRequest } from '../../core/lastword';
 import { lastWordPlan, type LastWordPlan } from '../../core/layout/lastWordPlan';
 import { playedMark } from '../../core/layout/playedMark';
@@ -13,14 +13,12 @@ import { contextOf } from '../context';
 import { notesReadInto } from '../practice/notesRead';
 import { PracticeController } from '../practice/PracticeController';
 import { ChartPlayer } from '../preview/ChartPlayer';
-import type { Bitmap } from '../ui/pixel/bitmap';
 import { ICONS } from '../ui/pixel/iconArt';
-import { NOTE_ICONS } from '../ui/pixel/lengthArt';
-import { markChipBitmap } from '../ui/pixel/markChip';
-import { PixelImage } from '../ui/pixel/PixelObjects';
 import { phraseMark, tellAwaited } from './awaitedKeys';
 import { STUDENT_INK, VISITOR_INK, type ExchangeStaff } from './exchangeView';
+import { onceSent } from './onceSent';
 import { overlayCatcher } from './overlayExit';
+import { SheetArt } from './sheetArt';
 import type { TalkPlace } from './talkView';
 import type { TugDevices } from './tugView';
 
@@ -35,11 +33,9 @@ const AGAIN_MS = 700;
 const END_MS = 3000;
 /** The character's box, the table, a card's paper and edge, a card that no longer fits, one crossed out, a ring's coin. AX-3 provisional. */
 const VISITOR_BOX = 0xe8def5;
-const LOOK = { table: 0x4a3320, edge: 0x2c1d10, back: 0x4a3320, backAlpha: 0.62, cross: 0xc0392b, coin: 0xf2b630, coinEdge: 0x9a5b13, sung: 0.9, paper: 0xf6e7bd } as const;
+const LOOK = { table: 0x4a3320, edge: 0x2c1d10, back: 0x4a3320, backAlpha: 0.62, cross: 0xc0392b } as const;
 /** The three notes fly from the character's line to the beginning of every card. */
 const FLY = { ms: 700, alpha: 0.75 } as const;
-/** The notes that rise over the character while it sings. */
-const HUM = { notes: 3, ms: 2100, rise: 26 } as const;
 
 export interface LastWordHandlers {
   /** The character sings (true) or listens (false): its figure shows its state. */
@@ -64,13 +60,6 @@ interface Input {
 
 /** `next` is the breath after the student's line, before the character's next or the whole song. */
 type Phase = 'sing' | 'find' | 'play' | 'next' | 'whole' | 'over';
-
-/** The keyboard without the presses it sent twice (`SentTwice`). */
-function onceSent(keyboard: KeyboardInput): KeyboardInput {
-  const twice = new SentTwice();
-  // the scene's keyboard outlives the game: nothing to dispose of here
-  return { id: keyboard.id, dispose: () => undefined, getStatus: () => keyboard.getStatus(), onStatus: (listener) => keyboard.onStatus(listener), onNote: (listener) => keyboard.onNote((event) => { if (!twice.again(event)) listener(event); }) };
-}
 
 /**
  * "The last word" drawn over a scene (ft_1_85): the character sings a line on the sheet in its ink; the cards are dealt
@@ -102,14 +91,15 @@ export class LastWordView {
   private readonly random: Random;
   /** Finding and playing listen in turn, so a key sent twice is told across the two. */
   private readonly keyboard: KeyboardInput;
-  private readonly objects: Phaser.GameObjects.GameObject[] = [];
+  private readonly art: SheetArt;
   private sheet: ExchangeStaff | null = null;
   private cards: ExchangeStaff[] = [];
   /** The table and the papers: under the staves, which the scene draws at its own depth. */
   private under: Phaser.GameObjects.Graphics | null = null;
   private over: Phaser.GameObjects.Graphics | null = null;
 
-  private constructor(private readonly scene: Phaser.Scene, private layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: LastWordHandlers) {
+  private constructor(private readonly scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: LastWordHandlers) {
+    this.art = new SheetArt(scene, layer);
     this.player = new ChartPlayer(input.devices.piano, input.devices.clock);
     this.plan = lastWordPlan(input.area, input.song.lines.length, LAST_WORD_RULES.cards);
     this.random = Random.derive(input.seed, 'cards');
@@ -183,8 +173,7 @@ export class LastWordView {
   }
 
   clear(): void {
-    this.objects.forEach((o) => o.destroy());
-    this.objects.length = 0;
+    this.art.clear();
     this.sheet?.view.destroy();
     this.sheet = null;
     this.cards.forEach((c) => c.view.destroy());
@@ -195,7 +184,7 @@ export class LastWordView {
   }
 
   redrawIn(layer: Phaser.GameObjects.Container): void {
-    this.layer = layer;
+    this.art.layer = layer;
     this.draw();
   }
 
@@ -431,16 +420,10 @@ export class LastWordView {
     this.mark(line, [line.notes.length - WORD + before.played], midi);
   }
 
-  private add<T extends Phaser.GameObjects.GameObject>(object: T): T {
-    this.layer.add(object);
-    this.objects.push(object);
-    return object;
-  }
-
   private draw(): void {
     this.clear();
     if (this.done) return;
-    overlayCatcher(this.scene, (o) => this.add(o), this.input.place.area, this.input.door, () => this.press());
+    overlayCatcher(this.scene, (o) => this.art.add(o), this.input.place.area, this.input.door, () => this.press());
     const { table, cards } = this.plan;
     const { sheet, staff } = this.phase === 'find' ? this.plan : this.plan.alone;
     const papers = this.phase === 'find' && this.find ? this.find.deal.cards.map((line) => linesChart([line], this.at, this.input.ask.rhythm)) : [];
@@ -462,56 +445,27 @@ export class LastWordView {
     if (unseen) this.sheet.view.setHidden(all);
     this.drawRings();
     this.drawEar(unseen);
-    if (this.phase === 'sing') this.drawHum();
+    if (this.phase === 'sing') this.art.hum(this.input.place.head, 'lastWordHum');
     this.showFind();
     this.showPlayed();
-    if (this.fact === null) return;
-    const chip = markChipBitmap(this.fact), scale = this.layer.scaleX || 1;
-    this.add(new PixelImage(this.scene, Math.round((sheet.x + sheet.w / 2 - this.layer.x) / scale - chip.width / 2), Math.round((sheet.y - this.layer.y) / scale) - chip.height - 3, chip).setName('lastWordFact'));
-  }
-
-  /** Graphics in the screen's pixels, inside the layer, so over the staves. */
-  private sharp(name: string): Phaser.GameObjects.Graphics {
-    const scale = this.layer.scaleX || 1;
-    return this.add(this.scene.add.graphics().setName(name)).setPosition(-this.layer.x / scale, -this.layer.y / scale).setScale(1 / scale);
+    if (this.fact !== null) this.art.fact(this.fact, sheet, 'lastWordFact');
   }
 
   /** The song so far: a ring a line in the ink of who sings it, full once sung; a line found at the first try holds a coin. */
   private drawRings(): void {
-    const g = this.sharp('lastWordRings');
     const sungTo = this.phase === 'whole' || this.phase === 'over' ? this.input.song.lines.length : this.at;
-    this.plan.rings.forEach(({ x, y, r }, i) => {
-      const mine = i % 2 === 1, ink = mine ? STUDENT_INK : VISITOR_INK;
-      const caught = mine && this.finds[(i - 1) / 2] !== undefined && atFirstTry(this.finds[(i - 1) / 2]!);
-      if (caught) g.fillStyle(LOOK.coin, 1).fillCircle(x, y, r).lineStyle(2, LOOK.coinEdge, 1).strokeCircle(x, y, r);
-      else if (i < sungTo) g.fillStyle(ink, LOOK.sung).fillCircle(x, y, r);
-      else g.fillStyle(LOOK.paper, 1).fillCircle(x, y, r).lineStyle(4, ink, 1).strokeCircle(x, y, r - 2);
-      // the line now
-      if (i === this.at && this.phase !== 'over') g.lineStyle(4, LOOK.paper, 1).strokeCircle(x, y, r + 5);
+    this.art.rings('lastWordRings', this.plan.rings, (i) => {
+      const mine = i % 2 === 1, find = mine ? this.finds[(i - 1) / 2] : undefined;
+      return { ink: mine ? STUDENT_INK : VISITOR_INK, is: find && atFirstTry(find) ? 'coin' : i < sungTo ? 'done' : 'open', now: i === this.at && this.phase !== 'over' };
     });
-  }
-
-  /** A bitmap in the layer's own pixels with its middle at a point of the screen. */
-  private picture(bitmap: Bitmap, x: number, y: number, name: string, times = 1): PixelImage {
-    const scale = this.layer.scaleX || 1;
-    return this.add(new PixelImage(this.scene, Math.round((x - this.layer.x) / scale - (times * bitmap.width) / 2), Math.round((y - this.layer.y) / scale - (times * bitmap.height) / 2), bitmap).setScale(times).setName(name));
   }
 
   /** The ear: listen. On the empty staff where the line is not read, else beside the rings while a press sounds the word again. */
   private drawEar(unseen: boolean): void {
     if (this.phase !== 'find' && !unseen) return;
     const { staff, rings, sheet } = this.plan, large = this.phase === 'sing' ? this.plan.alone.staff : staff;
-    if (unseen) this.picture(ICONS.ear, large.x + large.w / 2, large.y + large.h / 2, 'lastWordEar', 2);
-    else this.picture(ICONS.ear, sheet.x + sheet.w - 2 * (rings[1]!.x - rings[0]!.x), rings[0]!.y, 'lastWordEar');
-  }
-
-  /** Notes rise from the character while it sings, so it is seen who does. */
-  private drawHum(): void {
-    const { head } = this.input.place;
-    for (let i = 0; i < HUM.notes; i++) {
-      const note = this.add(new PixelImage(this.scene, head.x + 6 + 5 * (i % 2), head.y, NOTE_ICONS.eighth)).setAlpha(0).setName('lastWordHum');
-      this.scene.tweens.add({ targets: note, y: head.y - HUM.rise, alpha: { from: 1, to: 0 }, duration: HUM.ms, delay: (i * HUM.ms) / HUM.notes, repeat: -1 });
-    }
+    if (unseen) this.art.picture(ICONS.ear, large.x + large.w / 2, large.y + large.h / 2, 'lastWordEar', 2);
+    else this.art.picture(ICONS.ear, sheet.x + sheet.w - 2 * (rings[1]!.x - rings[0]!.x), rings[0]!.y, 'lastWordEar');
   }
 
   /** The heads of the word leave the character's line for the beginning of every card: play these to find yours. */
@@ -519,11 +473,10 @@ export class LastWordView {
     if (!this.sheet || this.input.step.line === 'heard') return;
     const from = this.sheet, heads = from.layout.notes.slice(-WORD);
     this.cards.forEach((card) => heads.forEach((head, i) => {
-      const to = card.layout.notes[i]!, g = this.sharp('lastWordFly').fillStyle(VISITOR_INK, FLY.alpha).fillEllipse(0, 0, 2 * head.headRx, 2 * head.headRy);
-      const scale = this.layer.scaleX || 1, at = (x: number, y: number) => ({ x: (x - this.layer.x) / scale, y: (y - this.layer.y) / scale });
-      const start = at(from.view.origin.x + head.x, from.view.origin.y + head.y);
+      const to = card.layout.notes[i]!, g = this.art.sharp('lastWordFly').fillStyle(VISITOR_INK, FLY.alpha).fillEllipse(0, 0, 2 * head.headRx, 2 * head.headRy);
+      const start = this.art.at(from.view.origin.x + head.x, from.view.origin.y + head.y);
       // to the frame, not to a pitch: where each card's own note stands is for the student to read
-      const end = at(card.view.origin.x + to.x, card.area.y + card.area.h * 0.12);
+      const end = this.art.at(card.view.origin.x + to.x, card.area.y + card.area.h * 0.12);
       g.setPosition(start.x, start.y);
       this.scene.tweens.add({ targets: g, ...end, duration: FLY.ms, ease: 'Sine.easeInOut', onComplete: () => g.destroy() });
     }));
@@ -534,7 +487,7 @@ export class LastWordView {
     this.over?.clear();
     if (this.phase !== 'find' || !this.find) return;
     const { find } = this, open = stillOpen(find);
-    this.over ??= this.sharp('lastWordCards');
+    this.over ??= this.art.sharp('lastWordCards');
     this.cards.forEach((card, i) => {
       const notes = find.deal.cards[i]!.length;
       card.view.applyProgress(Array.from({ length: notes }, (_, k) => (open.includes(i) && k < find.played ? 'correct' : 'pending')), null);

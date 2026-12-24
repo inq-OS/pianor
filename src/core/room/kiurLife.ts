@@ -119,6 +119,8 @@ export class KiurLife {
   private darts = false;
   /** Sent out by the student and on his way out, or back in since. */
   private sent: 'no' | 'out' | 'back' = 'no';
+  /** He has taken the student out, and stays there with them. */
+  private carried = false;
   /** When he was last found, and whether the window was open then. */
   private seen = { at: 0, window: false };
   /** The perch before this one. */
@@ -133,6 +135,7 @@ export class KiurLife {
     let act = this.act;
     if (act === null || time - act.until > KIUR_PACE.gap || time < act.from - KIUR_PACE.gap || (wish.window !== this.seen.window && time - this.seen.at < KIUR_PACE.settling) || (wish.abed && act.doing !== 'asleep') || (act.perch === 'out' && !wish.window)) act = this.found(time, wish);
     if (!wish.fetch) this.sent = 'no';
+    if (!wish.ride) this.carried = false;
     if (wish.window && !this.open) this.called = act.perch !== 'sill';
     this.open = wish.window;
     act = this.cut(act, time, wish);
@@ -171,7 +174,7 @@ export class KiurLife {
   private cut(act: KiurAct, time: number, wish: KiurWish): KiurAct {
     if (act.doing === 'fly' || act.doing === 'songflight' || act.doing === 'ride' || act.doing === 'walk' || time >= act.until) return act;
     if (wish.abed) return act;
-    if (wish.ride) return act.doing === 'away' ? act : { ...act, until: time };
+    if (wish.ride) return act.doing === 'away' && this.carried ? act : { ...act, until: time };
     // sent, or wanted in the room while he is outside
     if (act.doing === 'away' ? (wish.hold || wish.fetch) && this.sent === 'no' : wish.fetch && wish.window && this.sent === 'no') return { ...act, until: time };
     if (act.doing === 'away') return act;
@@ -194,14 +197,26 @@ export class KiurLife {
   }
 
   private next(last: KiurAct, from: number, wish: KiurWish): KiurAct {
-    const { perch, end, toYaw } = last;
-    if (wish.ride && !wish.abed) return perch === 'out' ? this.away(last, from, wish) : this.rides(last, from);
-    if (perch === 'out' && wish.fetch) this.sent = 'out';
-    if (perch === 'out') return last.doing === 'away' ? this.flies(last, from, 'sill', wish) : this.away(last, from, wish);
+    const { perch } = last;
+    if (perch === 'out') return this.outside(last, from, wish);
+    if (wish.ride && !wish.abed) return this.rides(last, from);
     if (wish.fetch && wish.window && !wish.abed && this.sent === 'no') {
       this.sent = 'out';
       return this.flies(last, from, 'out', wish);
     }
+    return this.indoors(last, perch, from, wish);
+  }
+
+  /** Past the window: a while out there, then in to its sill; at once for the student who is to ride, and after a ride he stays out. */
+  private outside(last: KiurAct, from: number, wish: KiurWish): KiurAct {
+    if (this.carried) return this.away(last, from, wish);
+    if (wish.ride) return this.flies(last, from, 'sill', wish);
+    if (wish.fetch) this.sent = 'out';
+    return last.doing === 'away' ? this.flies(last, from, 'sill', wish) : this.away(last, from, wish);
+  }
+
+  private indoors(last: KiurAct, perch: PerchId, from: number, wish: KiurWish): KiurAct {
+    const { end, toYaw } = last;
     const same = (doing: KiurDoing, yaw = toYaw): KiurAct => this.sits(doing, from, end, perch, toYaw, yaw);
     if (wish.hold && !wish.abed) return same(last.doing === 'asleep' ? 'wake' : 'attend');
     if (this.abed(wish)) return perch === 'bed' ? same('asleep', PERCHES.bed.faces[0]) : this.flies(last, from, 'bed', wish);
@@ -255,6 +270,7 @@ export class KiurLife {
   }
 
   private rides(last: KiurAct, from: number): KiurAct {
+    this.carried = true;
     return { doing: 'ride', from, until: from + LEAP + rideWay(last.end).ms, start: last.end, end: OUTSIDE, perch: 'out', yaw: last.toYaw, toYaw: 60, seed: Math.floor(this.rng() * 1e9) };
   }
 

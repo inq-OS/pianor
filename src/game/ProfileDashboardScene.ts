@@ -1,3 +1,4 @@
+import { bandMembers } from '../core/band/persuade';
 import { firstPrintedBar } from '../core/chart';
 import { playsSongs } from '../core/young/youngPlayer';
 import { conceptRowsLayout } from '../core/layout/conceptRows';
@@ -272,6 +273,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private meet: 'shut' | 'sent' | 'open' | 'ride' = 'shut';
   /** Goes to the place picked, as the two are out of sight or the student will not wait. */
   private rideTo: (() => void) | null = null;
+  /** The longest the student waits for him, counted anew each time he is sent. */
+  private fetching: Phaser.Time.TimerEvent | null = null;
   private meetButtons: PixelButton[] = [];
   /** Who stands where now, as last read. */
   private cast: CastToday | null = null;
@@ -566,7 +569,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.answered();
     // a slow machine never leaves the student waiting for a bird
     const visit = this.worldVisit;
-    this.time.delayedCall(MEET_AT_MOST_MS, () => { if (visit === this.worldVisit) this.kiurIsBack(); });
+    this.fetching?.remove();
+    this.fetching = this.time.delayedCall(MEET_AT_MOST_MS, () => { if (visit === this.worldVisit) this.kiurIsBack(); });
   }
 
   protected override get kiurSent(): boolean {
@@ -621,6 +625,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.kiurOpen = false;
     this.meet = 'shut';
     this.rideTo = null;
+    this.fetching = null;
     this.cast = null;
     this.tunesOpen = false;
     this.bringsTunes = false;
@@ -1031,6 +1036,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (!this.sys.isActive()) return;
     this.cast = cast;
     const open = charactersAvailable(cast);
+    // the last one left while the student looks at the postcards: the board goes with the window
+    if (!open && this.meet === 'open') this.meet = 'shut';
     if (open === this.windowOpen) return;
     this.windowOpen = open;
     if (!this.tug) this.redraw();
@@ -2791,6 +2798,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.tug?.endPhrase();
   }
 
+  /** Whether a musician has joined the student's band (ft_1_83): then the stand has the band's page. */
+  private get hasBand(): boolean {
+    return this.world !== null && bandMembers(this.world).length > 0;
+  }
+
   /**
    * The stand's panel over the room (ft_1_08.AC11; clicking it gives a choice of all
    * available options there, as pictures, not text): a board with one picture per trainer from `standChoicesFor`, each a
@@ -2798,7 +2810,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * beside the board closes it. Returns its buttons. Placement is `core/layout/standPanel.ts`.
    */
   private stand(at: Rect): PixelButton[] {
-    const choices = standChoicesFor(contextOf(this).profiles.learnSettings);
+    const choices = standChoicesFor(contextOf(this).profiles.learnSettings, this.hasBand);
     const { panel, cells } = standPanel(at, choices.length, STAND_GAP, STAND_ROW);
     const outside = this.add.rectangle(0, 0, this.px.width, this.px.height, 0x000000, 0).setOrigin(0, 0).setInteractive();
     outside.on('pointerup', () => this.showStand(false));
@@ -2994,7 +3006,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
     const opens = KNOWLEDGE_RULES.skills.axes.find((axis) => axis.id === skill)?.opens;
     // a trainer the teacher took off the stand is not opened from here either: the pieces then
-    const onStand = opens === 'piano' || standChoicesFor(profiles.learnSettings).some((c) => c.id === opens);
+    const onStand = opens === 'piano' || standChoicesFor(profiles.learnSettings, this.hasBand).some((c) => c.id === opens);
     const feeder = feederScene(onStand ? opens : 'piano');
     const scene = feeder === 'menu' ? this.pianoOpens(feeder) : feeder;
     const due = this.dueNow.filter((c) => feedsAxis(KNOWLEDGE_RULES.skills, skill, c.topic));

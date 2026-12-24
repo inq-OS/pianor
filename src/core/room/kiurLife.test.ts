@@ -227,7 +227,7 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
     }
   });
 
-  it('ft_1_66.AC14 with the student on his back he goes round the room and out, from wherever he is, and stays out', () => {
+  it('ft_1_66.AC14 with the student on his back he goes round the room and out, from wherever he is, out there too, and stays out', () => {
     for (const seed of SEEDS) for (const start of [500, 20_000, 47_300]) {
       const life = new KiurLife(seed), open = { ...DAY, window: true };
       let time = 0;
@@ -238,7 +238,21 @@ describe('what Kiur does in the living room (ft_1_66)', () => {
         if (doing.at(-1) !== act.doing) doing.push(act.doing);
       }
       expect(doing.at(-1), doing.join()).toBe('away');
-      if (!doing.slice(0, 1).includes('away') && doing[0] !== 'fly') expect(doing.slice(-2), doing.join()).toEqual(['ride', 'away']);
+      expect(doing.slice(-2), doing.join()).toEqual(['ride', 'away']);
+    }
+  });
+
+  it('ft_1_66.AC14 picked while he is still on his way out, he comes in for the student first, soon', () => {
+    for (const seed of SEEDS) for (const since of [100, 500, 900, 1300]) {
+      const life = new KiurLife(seed), open = { ...DAY, window: true };
+      let time = 0;
+      for (; time < 20_000; time += 20) life.at(time, open);
+      for (const end = time + since; time < end; time += 20) life.at(time, { ...open, fetch: true });
+      const start = time;
+      let gone = 0;
+      for (const end = time + 6000; time < end && gone === 0; time += 20) if (life.at(time, { ...open, hold: true, ride: true }).doing === 'ride') gone = time - start;
+      expect(gone, `${seed} ${since}`).toBeGreaterThan(0);
+      expect(gone, `${seed} ${since}`).toBeLessThan(2600);
     }
   });
 

@@ -34,19 +34,20 @@ async function setup(store: KeyValueStore = new MemoryStore(), today = () => new
 }
 
 describe('ProfileService', () => {
-  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages and the ear trainer\'s sessions, for the player in play and any other', async () => {
+  it('core_16.AC9 the rounds of a trainer are First sight\'s counted passages, the ear trainer\'s sessions and the rhythm trainer\'s whole rounds, for the player in play and any other', async () => {
     const { service } = await setup();
     const id = service.profile.id;
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 0, ear: 0, rhythm: 0 });
     const passage = { at: '1998-10-05T10:00:00.000Z', day: '1998-10-05', seed: 's', frame: { level: 1, bars: 2, bpm: 60, climb: 0 as const }, focus: 'plain', level: 1, cover: 'none' as const, notes: 4, rightOnTime: 4, beats: 8, beatsKept: 8, slips: 0, recovered: 0, xp: 1 };
     await service.saveSight({ ...service.sightLog, passages: [passage, passage] });
     const session = { at: '1998-10-05T10:00:00.000Z', ms: 1000, items: 9, firstTry: 8, xp: 20, best: 6 };
     await service.addTrainerSession({ trainer: 'ear', ...session });
     await service.addTrainerSession({ trainer: 'note', ...session });
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    await service.saveRhythm({ rounds: 2, clean: {} });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
     expect(await service.createPlayer('ANNA')).toBe('ok');
     expect(service.profile.id).not.toBe(id);
-    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1 });
+    expect(await service.trainerRoundsOf(id)).toEqual({ sight: 2, ear: 1, rhythm: 2 });
   });
 
   it('ft_1_49.AC10 a piece\'s first sight is kept once with its evidence for sight-reading, pays nothing and is no passage', async () => {
@@ -573,6 +574,21 @@ describe('ft_1_61.AC4: a young player\'s grown wait is kept on the profile', () 
     // a light gone off is kept as such
     expect(await service.keepLightWait({ startS: 5, waitS: null, recent: '' })).toBe(true);
     expect(service.lightWaitOf({ lightAfterS: 5 }).waitS).toBeNull();
+  });
+});
+
+describe('ft_1_61.AC22: how far a young player\'s notes have faded is kept on the profile', () => {
+  it('is empty until a note is read, then the player\'s own, after a switch away and back and on the teacher\'s page', async () => {
+    const { service } = await setup();
+    const first = service.profile.id;
+    expect(service.youngNotes).toEqual({});
+    const notes = { 'treble:E4': { step: 3, recent: '110', day: '2000-01-01' }, 'bass:C3': { step: 0, recent: '1' } } as const;
+    expect(await service.keepYoungNotes(notes)).toBe(true);
+    await service.createPlayer('Second');
+    expect(service.youngNotes).toEqual({});
+    expect((await service.youngProgressOf(first))?.notes).toEqual(notes);
+    expect(await service.switchTo(first)).toBe('ok');
+    expect(service.youngNotes).toEqual(notes);
   });
 });
 

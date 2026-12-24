@@ -25,6 +25,8 @@ test.describe('the room while a character stands in a scene (ft_1_66)', () => {
     await waitForScene(page, 'profile');
     await page.waitForTimeout(800);
     expect(await room(page)).toEqual({ open: false, window: 0, awake: null });
+    // ft_1_66.AC14: with nobody to meet it is only a window, with nothing to press
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { buttons: { options: { label: string } }[] }).buttons.map((b) => b.options.label))).not.toContain('Who is out there?');
     expectNoErrors(errors);
   });
 

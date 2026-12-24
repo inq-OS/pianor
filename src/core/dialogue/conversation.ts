@@ -71,6 +71,10 @@ export type Effect =
   | { readonly exchange: true }
   /** Starts the last word, a song sung line by line in turns (ft_1_85). */
   | { readonly lastWord: true }
+  /** Starts the round both play from one page (ft_1_86). */
+  | { readonly boatRound: true }
+  /** Starts the tune that goes round the fire (ft_1_87). */
+  | { readonly ember: true }
   /** Starts the rounds that help the character with its ailment (ft_1_73). */
   | { readonly help: true }
   /** What wins the character for the student's band (ft_1_83): the rounds of its beat, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
@@ -110,6 +114,8 @@ const effectSchema = z.union([
   z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
   z.strictObject({ lastWord: z.literal(true) }),
+  z.strictObject({ boatRound: z.literal(true) }),
+  z.strictObject({ ember: z.literal(true) }),
   z.strictObject({ help: z.literal(true) }),
   z.strictObject({ band: z.enum(['beat', ...JOBS, 'resume', 'practice', 'play', 'agree', 'rehearse', 'evening']) }),
   z.strictObject({ checkup: pieceIdSchema }),
