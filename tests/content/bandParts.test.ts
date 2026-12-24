@@ -60,5 +60,8 @@ describe('a tune of the band as its parts', () => {
     expect(told(song)).toEqual([]);
     // on the second beat the same rub is told
     expect(told(song.replace('A2 B c3/2d/2c', 'A2 A B2 c'))).toEqual(expect.arrayContaining(['second-full and chords bar 2: 71 rubs against 60']));
+    // a second voice that goes beat by beat in octaves with the bass is told too
+    expect(song).toContain('A3 c3 | G3 B,3 | E3 E3 | E3 C3 |');
+    expect(told(song.replace('A3 c3 | G3 B,3 | E3 E3 | E3 C3 |', 'A3 A3 | G3 G3 | A3 E3 | A3 A3 |'))).toEqual(expect.arrayContaining([expect.stringMatching(/^second and bass-full bar \d+: they move in octaves/)]));
   });
 });
