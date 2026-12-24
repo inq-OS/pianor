@@ -55,6 +55,20 @@ export const SCENE_LIVING: Readonly<Record<string, Living>> = {
     birds: 'three gulls fly as a flock by day and in the half light, behind the posts',
     small: 'none: the floor is what the place is for, so nothing moves over it',
   },
+  'lighthouse-foot': {
+    fire: 'the lamp high in the lighthouse burns steady behind its glass at dusk and night, and its beam stands out over the student',
+    water: 'none: the tower hides the sea from its own foot',
+    wind: 'clouds surge with the gusts behind the red top; the yellow flowers in the corner sway in bunches, faster in a gust',
+    birds: 'four gulls fly as a flock round the red top by day and in the half light, seen as one looks up',
+    small: 'fireflies light up and fade over the grass from dusk to dawn',
+  },
+  'lighthouse-back': {
+    fire: 'the lamp high in the lighthouse burns steady behind its glass at dusk and night, and its beam stands out over the student',
+    water: 'none: the tower hides the sea from its own foot',
+    wind: 'clouds surge with the gusts behind the red top; the yellow flowers in the corner sway in bunches, faster in a gust',
+    birds: 'four gulls fly as a flock round the red top by day and in the half light, seen as one looks up',
+    small: 'fireflies light up and fade over the grass from dusk to dawn',
+  },
   crossroads: {
     fire: 'none: no fire or lamp burns in this view; the window\'s light stands still until a look of its own is painted',
     water: 'the far sea is lit live: strokes and glints come and go on their own',

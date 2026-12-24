@@ -1,24 +1,38 @@
 /**
  * How a musician of the student's band plays its part of a tune (ft_1_83, slice 1b): the notes of the chart as a player would
  * blow or pluck them in time, on the octave its instrument has. The beat is never moved: what is human here is only how loud a
- * note is, what is joined to what and where a breath is taken, so that the student can play to it. Pure.
+ * note is, what is joined to what and where a breath is taken, so that the student can play to it; each musician does that by
+ * its nature (ft_1_82 rule 11). Pure.
  */
 import { playbackNotes, MS_PER_SECOND, type Chart } from '../chart';
+import type { Dials } from '../character/nature';
 import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote } from '../sound/sceneVoices';
 
 /** `AX-3 provisional:` how far from its recorded notes an instrument is still itself, in half steps. */
 const REACH = 5;
 /** How loud: the first beat of a bar, another beat, between beats. `AX-3 provisional:` */
 const LEVEL = { bar: 0.74, beat: 0.62, between: 0.5 } as const;
-/** Two notes this close (half steps) in one beat are joined without a new breath. */
-const JOINED = 2;
-/** Seconds of breath at the end of a phrase, and the bars of one. */
-const BREATH_S = 0.16;
+/** `AX-3 provisional:` how a musician's nature plays a part. A pair is a dial's two ends, the middle one of no nature. */
+const TOUCH = {
+  /** By `firm`: how loud beside `LEVEL`, how far its three lie apart, and how much a phrase swells to its middle: the soft ones shape, the firm ones march. */
+  loud: [0.72, 1.28],
+  apart: [0.4, 1.6],
+  swell: [0.12, 0],
+  /** By `pace`: two notes this close (half steps) in one beat are joined without a new breath. */
+  joined: [4, 0],
+  /** By `pace`: the share of its written length a note not joined to the next is held, and the seconds of breath at the end of a phrase. */
+  held: [0.98, 0.86],
+  breath: [0.22, 0.1],
+} as const;
+/** The bars of a phrase. */
 const PHRASE_BARS = 2;
 /** A short last note keeps this share of itself beside the breath. */
 const SHORTEST = 0.6;
-/** The share of its written length a note not joined to the next is held. */
-const HELD = 0.92;
+
+/** What of a character's nature is heard in a part whose beat and notes are not its own. */
+export type Touch = Pick<Dials, 'pace' | 'firm'>;
+const NO_NATURE: Touch = { pace: 0.5, firm: 0.5 };
+const between = ([from, to]: readonly [number, number], dial: number): number => from + (to - from) * dial;
 
 /** By how many half steps, whole octaves, `midis` move to lie where `instrument` sounds like itself; the nearest move that leaves the fewest outside. */
 export function octaveFor(instrument: VoiceInstrument, midis: readonly number[]): number {
@@ -30,8 +44,10 @@ export function octaveFor(instrument: VoiceInstrument, midis: readonly number[])
 /** By how many half steps `instrument` moves a part: asked of the whole part, so a few bars of it sound where they do in the whole. */
 export const moveOf = (whole: Chart, instrument: VoiceInstrument): number => octaveFor(instrument, whole.notes.map((n) => n.midi));
 
-/** The part as `instrument` plays it at `percent` of the tune's tempo: times in seconds from the first beat. `move` is the whole part's when `chart` is only some bars of it. */
-export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument)): VoiceNote[] {
+/** The part as `instrument` plays it at `percent` of the tune's tempo: times in seconds from the first beat. `move` is the whole part's when `chart` is only some bars of it, `touch` the nature of who plays. */
+export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), { pace, firm }: Touch = NO_NATURE): VoiceNote[] {
+  const joined = Math.round(between(TOUCH.joined, pace)), held = between(TOUCH.held, pace), breath = between(TOUCH.breath, pace);
+  const loud = between(TOUCH.loud, firm), apart = between(TOUCH.apart, firm), swell = between(TOUCH.swell, firm);
   const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0);
   const written = notes.map((note) => chart.notes[note.noteIndexes[0]!]!);
   const phraseEnds = new Set(chart.bars.filter((_, i) => (i + 1) % PHRASE_BARS === 0 || i === chart.bars.length - 1).map((b) => b.endTick));
@@ -39,12 +55,15 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
   const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
   const slurs = written.map((note, i) => {
     const before = written[i - 1];
-    return before !== undefined && alone[i] === true && alone[i - 1] === true && note.tick % chart.ppq !== 0 && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= JOINED;
+    return before !== undefined && alone[i] === true && alone[i - 1] === true && note.tick % chart.ppq !== 0 && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
   });
   return notes.map((note, i) => {
     const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, whole = (note.endMs - note.startMs) / MS_PER_SECOND;
-    const level = tick === chart.bars[bar]!.startTick ? LEVEL.bar : tick % chart.ppq === 0 ? LEVEL.beat : LEVEL.between;
-    const length = slurs[i + 1] ? whole : phraseEnds.has(last.tick + last.dur) ? Math.max(whole * SHORTEST, whole - BREATH_S) : whole * HELD;
+    const own = tick === chart.bars[bar]!.startTick ? LEVEL.bar : tick % chart.ppq === 0 ? LEVEL.beat : LEVEL.between;
+    const begun = chart.bars[bar - (bar % PHRASE_BARS)]!, ends = chart.bars[Math.min(chart.bars.length, bar - (bar % PHRASE_BARS) + PHRASE_BARS) - 1]!;
+    const through = (tick - begun.startTick) / (ends.endTick - begun.startTick);
+    const level = Math.min(1, loud * (LEVEL.beat + apart * (own - LEVEL.beat)) + swell * (0.5 - (2 * through - 1) ** 2));
+    const length = slurs[i + 1] ? whole : phraseEnds.has(last.tick + last.dur) ? Math.max(whole * SHORTEST, whole - breath) : whole * held;
     return { at, length, midi: note.midi + move, level, slur: slurs[i]!, slide: 0 };
   });
 }
@@ -60,10 +79,10 @@ export interface Breath {
 }
 
 /** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. */
-export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument)): Breath[] {
+export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE): Breath[] {
   const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
   const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
-  playedPart(chart, instrument, percent, move).forEach((note, i) => {
+  playedPart(chart, instrument, percent, move, touch).forEach((note, i) => {
     const { first, last } = written[i]!, end = last.tick + last.dur, open = breaths.at(-1);
     if (note.slur && open) {
       open.notes.push(note);

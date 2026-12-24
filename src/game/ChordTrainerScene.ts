@@ -165,10 +165,10 @@ export class ChordTrainerScene extends PixelScene {
     const left = this.round.drillLeft();
     if (left === null) {
       for (const heart of heartRow(this, width, state.lives, CHORD_LIVES)) this.root.add(heart);
-      this.topCentreTaken = heartRowWidth(CHORD_LIVES);
+      this.takeTop((width - heartRowWidth(CHORD_LIVES)) / 2, heartRowWidth(CHORD_LIVES));
     } else {
       this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(left)], C.white);
-      this.topCentreTaken = DRILL_MARK_WIDTH;
+      this.takeTop((width - DRILL_MARK_WIDTH) / 2, DRILL_MARK_WIDTH);
     }
     this.drawPot(left === null ? chordWorth(content, this.stepIndex) : null);
     this.notInShown = null;

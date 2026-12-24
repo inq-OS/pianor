@@ -1,4 +1,4 @@
-import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
+import { knownMarks, packedNumerals, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling } from '../core/chart/pitch';
 import { intervalOf, isChord, isNumeral, isPlace, NUMERALS, PLACES, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
@@ -6,14 +6,14 @@ import { strikeLeft, strikesOf } from '../core/lessons/strikes';
 import { rhythmItems } from '../core/lessons/rhythm';
 import { LessonBar } from './lessonRhythm';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
-import { lessonChart } from '../core/lessons/chart';
+import { lessonChart, remindsOfSigns } from '../core/lessons/chart';
 import { LessonRun, staffItem, type LessonPress, type LessonStep } from '../core/lessons/run';
 import type { LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
-import { chordSymbol, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
+import { chordSymbol, numeralKind, spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
 import { layoutForSettings } from '../core/layout/staffSettings';
@@ -441,7 +441,7 @@ export class LessonScene extends PixelScene {
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
-    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
+    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source) };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     const wrong = performance.now() < this.wrongUntil;
@@ -590,7 +590,9 @@ export class LessonScene extends PixelScene {
    */
   private drawTrack(lineRight: number): void {
     const current = this.run.at(), done = this.run.furthest();
-    lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right).forEach((box, i) => {
+    const boxes = lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right);
+    this.takeTop(boxes[0]?.x ?? lineRight, this.px.width);
+    boxes.forEach((box, i) => {
       const number = String(i + 1);
       const back = i === done && this.run.replaying();
       const pressable = (i < done || back) && i !== current && !this.asking;
@@ -607,11 +609,14 @@ export class LessonScene extends PixelScene {
   private markText({ kind, from, to }: LessonMark, words: boolean): string {
     if (isChord(kind) || isNumeral(kind)) {
       const staff = this.run.playing()!.staff!;
-      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, to + 1), isNumeral(kind) ? 'major' : kind);
+      const found = chordSymbol((spellingsOf(staff.notes, staff.names) ?? staff.notes.map((midi) => midiToSpelling(midi))).slice(from, to + 1), isNumeral(kind) ? numeralKind(kind) : kind, contextOf(this).profiles.noteNaming);
       // a teacher may have changed the notes under the mark: then it says nothing
       if (!found) return '';
       const { root, symbol } = found;
-      if (isNumeral(kind)) return words ? t(`lessons.mark.${kind}`, { chord: symbol }) : NUMERALS[kind];
+      if (isNumeral(kind)) {
+        const named = t(`lessons.mark.${kind}`, { chord: symbol });
+        return !words ? NUMERALS[kind] : packedNumerals(staff.marks) ? named.replaceAll(' ', '') : named;
+      }
       // a chord on its third or fifth says its symbol alone; a minor key's own name is in small letters, as everywhere in the game (d087)
       return words && !symbol.includes('/') ? t(`lessons.mark.${kind}`, { chord: symbol, key: kind === 'minor' ? root.toLowerCase() : root }) : symbol;
     }
@@ -651,13 +656,14 @@ export class LessonScene extends PixelScene {
         const end = (n: typeof a) => Math.max(n.y + n.headRy, n.stem && !n.stem.up ? n.stem.y2 : n.y);
         // under the notes and under the cursor's arrow, so the arrow never stands on the label
         const arrow = (Math.max(...layout.systems.map((sys) => sys.cursorTipY)) + top - this.mainTop) * k;
-        const y = Math.round(Math.max(bottomLine + 1.2 * S, (Math.max(end(a), end(b)) + top - this.mainTop) * k + 1.2 * S, arrow + leg + 2));
-        if (a.x !== b.x) {
+        const bracket = a.x !== b.x, y = Math.round(Math.max(bottomLine + 1.2 * S, (Math.max(end(a), end(b)) + top - this.mainTop) * k + 1.2 * S, bracket ? arrow + leg + 2 : arrow));
+        if (bracket) {
           g.fillRect(x1, y, x2 - x1 + 1, 1);
           g.fillRect(x1, y - leg + 1, 1, leg);
           g.fillRect(x2, y - leg + 1, 1, leg);
         }
-        label.setPosition(labelX, y + 3);
+        // a chord's name has no bracket over it, so it stands close under the arrow, on the paper
+        label.setPosition(labelX, bracket ? y + 3 : y + 1);
       } else {
         const tip = (n: typeof a) => Math.min(n.y, n.stem?.up ? n.stem.y2 : n.y);
         const y = Math.round(Math.min(topLine, (Math.min(tip(a), tip(b)) + top - this.mainTop) * k) - 1.2 * S);

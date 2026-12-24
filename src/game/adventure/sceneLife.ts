@@ -2,6 +2,7 @@ import type { Rect } from '../../core/layout/rect';
 import { crossroadsPlan, crossroadsView } from '../../core/layout/crossroads';
 import { docksPlan, docksView } from '../../core/layout/docks';
 import { DOCKS_HUT_HORIZON, DOCKS_HUT_INSIDE_HORIZON, DOCKS_HUT_MOON, DOCKS_HUT_WAY, docksHutView } from '../../core/layout/docksHut';
+import { LIGHTHOUSE_FOOT_DEPTH, LIGHTHOUSE_FOOT_HORIZON, LIGHTHOUSE_FOOT_WAY, LIGHTHOUSE_GULLS, LIGHTHOUSE_TOP, LIGHTHOUSE_WALL, lighthouseFootView } from '../../core/layout/lighthouseFoot';
 import { KNOLL_MOON, knollPlan, knollView } from '../../core/layout/knoll';
 import { PLAZA_SMOKE, PLAZA_WAY, plazaPlan, plazaView } from '../../core/layout/plaza';
 import type { SceneLook } from '../../core/sky/sceneLook';
@@ -83,6 +84,21 @@ export interface SceneDive<P extends ScenePicture = ScenePicture> {
 }
 
 /**
+ * A picture taller than the screen that one looks up (the lighthouse's foot, ft_1_19.AC15): the visit starts at its foot, a
+ * press on `wall` glides the view up to its top, and a press there or Back glides it down again. The scene file's areas and
+ * places count from the first screen's corner, the painter's from the whole picture's.
+ */
+export interface SceneTower {
+  /** How far down the picture the first screen starts, and the screen one sees looking up (fine pixels). */
+  readonly foot: number;
+  readonly top: number;
+  /** Where a press looks up, layout cells from the first screen's corner; what stands before the wall takes its own presses. */
+  readonly wall: Rect;
+  /** The part of it whose top the arrow stands at, clear of what stands before it. */
+  readonly arrow: Rect;
+}
+
+/**
  * How one painted place lives (ft_1_24.AC1): what is the picture's and not the scene data's. Where the picture sits
  * on the screen, its wind and clouds, the layers that move over it (embers, smoke, a lamp).
  * `AdventureScene` draws any scene with its life; a new place adds one entry here and a `content/scenes/<id>.json`.
@@ -114,6 +130,8 @@ export interface SceneLife<P extends ScenePicture = ScenePicture> {
   readonly gulls?: { readonly n: number; readonly span: number; readonly box: { x: number; y: number; w: number; h: number } };
   /** A second view under this one, where the place has one. */
   readonly dive?: SceneDive<P>;
+  /** Where the picture is taller than the screen: how one looks up it. */
+  readonly tower?: SceneTower;
   /**
    * The figures this picture paints for a script's actors, by the actor's sheet id (ft_1_24.AC6): its looks in the picture's
    * palette and lit for the hour, stepped `ms` each, laid behind the layer marked `cover`. The actor file's size and anchor
@@ -240,6 +258,23 @@ const DOCKS_HUT_INSIDE_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['
   gulls: { n: 3, span: 3, box: { x: 90, y: 40, w: 440, h: 50 } },
 };
 
+/** One side of the lighthouse's foot (ft_1_19): the clouds and the gulls pass behind the red top one looks up to, the yellow flowers sway in the corner. */
+const lighthouseLife = (scene: 'lighthouse-foot' | 'lighthouse-back'): SceneLife<NonNullable<ReturnType<(typeof PAINTED)['lighthouse-foot']['ready']>>> => ({
+  pictures: PAINTED[scene],
+  living: SCENE_LIVING[scene]!,
+  view: lighthouseFootView,
+  horizon: LIGHTHOUSE_FOOT_HORIZON,
+  way: LIGHTHOUSE_FOOT_WAY,
+  leastClouds: 3,
+  layers: ({ flowers }) => [
+    { overlay: { x: 0, y: 0, frames: [createBitmap(1, 1)] }, ms: 0, blown: flowers.bunches.map(({ x, y, frames }) => ({ kind: 'weed' as const, x, y, bitmap: frames[0]! })) },
+    { overlay: flowers.leaves, ms: 0 },
+  ],
+  motes: (_picture, look, _air, seed) => (look.phase === 'day' ? [] : [{ source: (time) => firefliesAt(time, { x: 60, y: LIGHTHOUSE_FOOT_DEPTH + 215, w: 520, h: 120 }, 8, seed), most: 8 }]),
+  gulls: { n: 4, span: 5, box: LIGHTHOUSE_GULLS },
+  tower: { foot: LIGHTHOUSE_FOOT_DEPTH, top: LIGHTHOUSE_TOP, wall: LIGHTHOUSE_WALL, arrow: scene === 'lighthouse-back' ? { ...LIGHTHOUSE_WALL, w: 200 } : LIGHTHOUSE_WALL },
+});
+
 const crossroads = crossroadsPlan();
 
 /** The crossroads (d113): the concrete path's fork by the green hut; only the picture's own gust, sea and clouds move. */
@@ -282,6 +317,8 @@ export const SCENE_LIVES: Readonly<Record<string, SceneLife>> = {
   docks: DOCKS_LIFE,
   'docks-hut': DOCKS_HUT_LIFE,
   'docks-hut-inside': DOCKS_HUT_INSIDE_LIFE,
+  'lighthouse-foot': lighthouseLife('lighthouse-foot'),
+  'lighthouse-back': lighthouseLife('lighthouse-back'),
   crossroads: CROSSROADS_LIFE,
   plaza: PLAZA_LIFE,
 };

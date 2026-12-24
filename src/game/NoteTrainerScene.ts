@@ -158,11 +158,11 @@ export class NoteTrainerScene extends PixelScene {
     if (this.round.drill) {
       this.shownHearts = null;
       this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(this.round.drill.queue.length)], C.white);
-      this.topCentreTaken = DRILL_MARK_WIDTH;
+      this.takeTop((width - DRILL_MARK_WIDTH) / 2, DRILL_MARK_WIDTH);
     } else {
       this.shownHearts = { lit: this.round.lives, total };
       for (const heart of heartRow(this, width, this.round.lives, total)) this.root.add(heart);
-      this.topCentreTaken = heartRowWidth(total);
+      this.takeTop((width - heartRowWidth(total)) / 2, heartRowWidth(total));
     }
 
     this.drawPot(this.round.drill ? null : noteWorth(this.rangeFor(this.stepIndex)));
