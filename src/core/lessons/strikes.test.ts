@@ -65,6 +65,8 @@ describe('notes struck together', () => {
     for (const [i, midi] of [60, 62, 64, 67].entries()) item = item && takeKey(item, i, midi);
     expect(item && asWritten(item.answer, item.chords)).toEqual([60, 62, 64, 67]);
     expect(takeKey(chord('Cadd9'), 0, 74)?.answer[0]).toBe(74);
+    // its root stays the lowest, as in every chord asked by its symbol
+    expect(takeKey(chord('Cadd9'), 0, 72)).toBeNull();
     expect(takeKey(chord('C6'), 0, 72)).toBeNull();
   });
 });

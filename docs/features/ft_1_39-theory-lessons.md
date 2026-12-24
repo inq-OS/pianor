@@ -17,7 +17,7 @@ AX-0: every step ends with the student playing; no page is only read, and every 
 
 1. **The book lists everything** ([d303](../decisions/game.md#d303)). Every row of [the learning catalog](../knowledge/theory/learning-catalog.md) is in the book, by its area. A topic with a written lesson opens it; a topic without one is a ghosted placeholder showing its name only, not pressable. A new topic is a new catalog row, never deleted because it is not built.
 2. **Nothing is locked.** Every written lesson is open at every level. The book marks a suggested next lesson, and the teacher can assign a lesson with a deadline in the curriculum (ft_1_26).
-3. **Six steps, the same in every lesson** (content decides which steps a lesson has and their items):
+3. **Six steps, the same in every lesson** (content decides which steps a lesson has and their items; the modes are shown and copied in two rounds):
    1. **Show.** Kiur plays the idea under the spotlight (ft_1_31) while the keys light on the on-screen keyboard and the EZ-220 (the light sounds there, wanted in a demonstration); the picture shows the same notes on the staff, with no line: the step is an ear icon (d312).
    2. **Copy.** The student plays back what Kiur showed, keys still lit; the step is the listen-and-repeat icon.
    3. **Pitfall.** A card shows the lesson's classic mistake as a picture (a few keys drawn small with the two notes lit, `keyPictogram` in `src/core/layout/`, and the step's sign ½ or 1; d312), then the student plays the tricky case. The card comes back by itself when a wrong note has that reason (`classifyWrongNote`) and the lesson asks steps or a scale.
@@ -109,7 +109,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 
 - **ft_1_39.AC1** The book shows every row of the learning catalog under its area; a row with a lesson opens it, a row without one is drawn ghosted with its name and opens nothing (a press says it is not written yet).
 - **ft_1_39.AC2** Every written lesson opens at every player level.
-- **ft_1_39.AC3** A lesson runs its steps in order; Try ends only after five clean items in a row; a wrong note whose reason matches the lesson's pitfall shows the pitfall card where steps or scales are asked, but not for a scale asked up and down.
+- **ft_1_39.AC3** A lesson runs its steps in order; Try ends only after five clean items in a row; a wrong note whose reason matches the lesson's pitfall shows the pitfall card where steps or scales are asked, but not for a scale asked up and down or by its name.
 - **ft_1_39.AC4** Try lights the awaited key at once, then only after two wrong presses, then only after four, on the on-screen keyboard and on the student's own when it lights keys (ft_Y_06).
 - **ft_1_39.AC5** The check is answered on the keys with no lights, and its first-try share sets a medal that is never lowered.
 - **ft_1_39.AC6** Lessons are validated content naming a catalog id; a lesson naming an unknown id fails to load.

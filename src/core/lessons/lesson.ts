@@ -38,8 +38,8 @@ export interface LessonItem {
   given?: readonly number[];
   /** How many of the answer's notes each strike holds (`strikes.ts`); without it each note is struck alone. */
   chords?: readonly number[];
-  /** Each chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. */
-  turns?: true;
+  /** Each chord may be struck in any inversion from the shown note up: its name does not say which note is lowest. `overRoot`, only with the shown note, its root, lowest: a ninth may then lie beside it. */
+  turns?: true | 'overRoot';
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
   /** A bar asked in time, whole: its lengths and its meter, and whether any key taps it or its notes are played (`rhythm.ts`). */
@@ -443,7 +443,7 @@ function questions(items: LessonItems): LessonItem[] {
         const root = midiToSpelling(midi), written = [root, ...CHORDS[kind].map((keys, i) => above(root, chordLetters(kind)[i]!, keys))];
         if (written.some(signOnWhite)) return [];
         // the ninth may be played as the second beside the root, as most hands do
-        return [{ shown: [midi], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [4], ...(kind === 'addedNinth' ? { turns: true as const } : {}), sign: `${letterOf(root)}${CHORD_SYMBOL[kind]}` }];
+        return [{ shown: [midi], answer: written.map(spellingToMidi), spelled: { shown: [root], answer: written }, chords: [4], ...(kind === 'addedNinth' ? { turns: 'overRoot' as const } : {}), sign: `${letterOf(root)}${CHORD_SYMBOL[kind]}` }];
       }));
     case 'read':
       return items.of.map((phrase) => {
