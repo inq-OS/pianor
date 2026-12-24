@@ -25,5 +25,5 @@ Sampled piano playback and metronome via Web Audio, using one audio clock for th
 Work tags ([how-we-work.md](../how-we-work.md)); the closed issue in brackets keeps the earlier discussion.
 
 - TODO(R3): the compressor on the sound bus (`createAudio.ts`) looks 6 ms ahead, so piano and click both come 6 ms late. A plain volume with a soft clip has no such delay, but it changes how loud and even the piano sounds, so somebody listens before it is swapped.
-- NEEDS-HUMAN: section 12 of `docs/hardware-test-checklist.md` at the EZ-220: which drums sound best as the click, how loud, and the late reading with the click from the keyboard.
+- NEEDS-HUMAN: steps `click` and `tempo` of `docs/hardware-test-checklist.md` at the EZ-220: which drums sound best as the click, how loud, and the late reading with the click from the keyboard.
 - TODO(R3): rhythm practice's drum sounds on the keyboard over MIDI, through `KeyboardPiano` as the click goes (AC7). What the keyboard does with other channels, voices and latency: `docs/hardware-notes.md`.

@@ -129,6 +129,16 @@ export function tugFactLine(fact: TugFact, mode: 'wait' | 'tempo', miss?: Miss, 
 }
 
 /**
+ * A phrase's result with the `lit` notes that were played right only once their key was lit (ft_1_61 rule 20) taken out of the
+ * ones right first try: the fact and the share then say what the student read.
+ */
+export function withoutLit<R extends Pick<PlayStats, 'notes' | 'firstTryCorrect' | 'accuracy'>>(result: R, lit: number): R {
+  if (lit <= 0 || result.notes === 0) return result;
+  const firstTryCorrect = Math.max(0, result.firstTryCorrect - lit);
+  return { ...result, firstTryCorrect, accuracy: firstTryCorrect / result.notes };
+}
+
+/**
  * The share of a student's phrase that is held against the level's share (AC5, AC6): in Wait mode the notes right first
  * try, in Tempo mode the notes on time (`onTimeShare`), the same number the fact says (AX-2.1).
  */
