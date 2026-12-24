@@ -54,7 +54,7 @@ describe('a view that disagrees with a spot', () => {
   const put = (scene: SceneData, change: Partial<SceneData['places'][number]>): SceneData => ({ ...scene, places: scene.places.map((p) => (p.id === 'by-the-opening' || p.id === 'in-the-hut' ? { ...p, ...change } : p)) });
 
   it('is told the numbers to put, when somebody sits 12 pixels off from the shore', () => {
-    expect(spotFaults(ledge, put(shore, { x: 379 }))).toEqual([expect.stringMatching(/^docks: hut-outcrop is 11\.8 px off .* put x 391, y 114/)]);
+    expect(spotFaults(ledge, put(shore, { x: 379 }))).toEqual([expect.stringMatching(/^docks: hut-outcrop is 11\.8 px off: put x 391, y 114/)]);
   });
 
   it('fails 3 pixels over the ledge, where one would hang in the air', () => {
