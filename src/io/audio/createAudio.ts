@@ -76,7 +76,7 @@ export function createAudio(options: CreateAudioOptions): AudioSystem {
   const audition = new Audition(context, { tune: options.tunes?.find((tune) => tune.id === AUDITION.tune), voices: options.voices ?? [], hum: options.hum, piano: () => music.ready(), voiceSample });
 
   const band = new Band(context, { baseUrl: bandUrl, pianoUrl: options.baseUrl, output: bus });
-  const musicians = new Musicians(context, bus, voiceSample);
+  const musicians = new Musicians(context, band.all, voiceSample);
 
   const unlock = (target: Window): void => {
     const events = ['pointerdown', 'keydown', 'touchend'] as const;

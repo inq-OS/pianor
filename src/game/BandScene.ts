@@ -1,3 +1,4 @@
+import { bandGain } from '../core/backing/book';
 import { bandMembers } from '../core/band/persuade';
 import { ROUNDS, flipRound, restsIn, roundsOf, seatsInRound, type Rests } from '../core/band/rounds';
 import { STUDENT, jobAt, keepRoom, seat, seatsOf, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
@@ -87,7 +88,8 @@ export class BandScene extends PixelScene {
   }
 
   override create(): void {
-    const { profiles, pieces } = contextOf(this), { id } = profiles.profile;
+    const { audio, profiles, pieces } = contextOf(this), { id } = profiles.profile;
+    audio.band.setVolume(bandGain(profiles.backings));
     this.tunes = pieces.bandTunes();
     this.tune = this.known(this.opened.tune) ?? this.tunes[0] ?? '';
     void profiles.worldOf(id).then((world) => {

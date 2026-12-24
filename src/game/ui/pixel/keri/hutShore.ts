@@ -61,7 +61,7 @@ export function paintHutShore(put: (part: HutPart, x: number, y: number, colour:
   const plain = b.tris.slice();
   b.tris.forEach((t, i) => { b.tris[i] = { ...t, a: { ...t.a, p: fanned(t.a.p, 1) }, b: { ...t.b, p: fanned(t.b.p, 1) }, c: { ...t.c, p: fanned(t.c.p, 1) } }; });
   stage.lay(b.tris, torn);
-  const solid = (x: number, y: number, z: number): boolean => { if (y > 3.7 || y < -0.5) return false; const p = fanned([x, y, z], -1); return inRock(p[0], p[1], p[2]); };
+  const solid = (x: number, y: number, z: number): boolean => { if (y > 4 || y < -0.5) return false; const p = fanned([x, y, z], -1); return inRock(p[0], p[1], p[2]); };
   stage.carve(solid, { x: 250, y: 100, w: 200, h: 90 }, 25, 36, MADE.rock, 60000, 0.12, 0.09);
   const shade = new Stage(420, 420, viewFrom(mul(sun, 40), [0, 3, 0], 1300, 210, 210));
   shade.lay(plain, torn);

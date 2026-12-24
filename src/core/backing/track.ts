@@ -143,3 +143,6 @@ export type Progression = z.infer<typeof progressionsSchema>['progressions'][num
 export function loadProgressions(json: unknown): Progression[] {
   return progressionsSchema.parse(json).progressions;
 }
+
+/** What a phrase over a track is made for: a change of anything else (tempo, way of playing, sound) leaves it as it is. */
+export const chordsShape = ({ fifths, mode, meter, sections, form }: BackingTrack): string => JSON.stringify([fifths, mode, meter, sections.map((s) => [s.name, s.bars]), form]);

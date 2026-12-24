@@ -99,6 +99,69 @@ describe('a bald head from the side', () => {
   });
 });
 
+/** The columns of the pixels of `ramp` between two rows. */
+function columns(f: FigureFrame, ramp: readonly number[], from: number, to: number): number[] {
+  const xs: number[] = [];
+  for (let y = Math.max(0, Math.round(from)); y < Math.min(f.h, to); y++) for (let x = 0; x < f.w; x++) {
+    const o = (y * f.w + x) * 4;
+    if (f.rgba[o + 3] && ramp.includes((f.rgba[o]! << 16) | (f.rgba[o + 1]! << 8) | f.rgba[o + 2]!)) xs.push(x);
+  }
+  return xs;
+}
+const mean = (xs: readonly number[]): number => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+describe('a person seen from the side', () => {
+  it('faces one way with the whole body, standing and in every seat: the eye, the open front of the coat, the knees', () => {
+    const look = lookFromFeatures({ ...FISHERMAN, held: 'none', top: 'coat', belly: 'none' });
+    for (const scale of [1, 2]) for (const seat of [undefined, 'log', 'ledge'] as const) {
+      const f = figureFrames(look, 'idle', { scale, ...(seat ? { seat } : {}) })[0]!, b = box(f), chin = b.minY + 21 * scale;
+      const middle = (ramp: readonly number[], from: number, to: number): number => mean(columns(f, ramp, from, to));
+      expect(middle([0x1a100c], b.minY, chin), `eye ${seat} ${scale}`).toBeGreaterThan(middle([...look.ramps.skin, ...look.ramps.hair], b.minY, chin));
+      expect(middle(look.ramps.accent, chin, chin + 10 * scale), `chest ${seat} ${scale}`).toBeGreaterThan(middle(look.ramps.top, chin, chin + 10 * scale));
+      if (seat) expect(Math.max(...columns(f, look.ramps.bottom, chin, f.h)), `knees ${seat} ${scale}`).toBeGreaterThan(Math.max(...columns(f, look.ramps.top, chin, f.h)));
+    }
+  });
+
+  it('holds a rod seated with both hands before the sleeves, neither lying on the other arm', () => {
+    const look = lookFromFeatures({ ...FISHERMAN, top: 'coat' });
+    const f = figureFrames(look, 'idle', { seat: 'ledge', scale: 2 })[0]!, chin = f.anchor.y - 22 * 2;
+    const hands = columns(f, look.ramps.skin, chin, f.anchor.y);
+    expect(hands.length).toBeGreaterThan(60);
+    expect(Math.min(...hands)).toBeGreaterThan(mean(columns(f, look.ramps.accent, chin, f.anchor.y)));
+  });
+});
+
+describe('boots', () => {
+  it('stand apart from each other, on a slim person too', () => {
+    for (const { name, features } of PEOPLE.filter((p) => p.features.feet === 'boots')) {
+      const look = lookFromFeatures({ ...features, held: 'none', top: 'shirt', bottom: 'trousers' }), f = figureFrames(look, 'idle', { scale: 2 })[0]!, tall = f.anchor.y - box(f).minY;
+      const gap = (y: number): boolean => { const xs = [...new Set(columns(f, look.ramps.feet, y, y + 1))].sort((a, b) => a - b); return xs.some((x, i) => i > 0 && x - xs[i - 1]! > 1); };
+      for (let y = f.anchor.y - Math.round(tall * 0.13); y < f.anchor.y - Math.round(tall * 0.06); y++) expect(gap(y), `${name} row ${f.anchor.y - y}`).toBe(true);
+    }
+  });
+});
+
+describe('a waistcoat from behind', () => {
+  it('is one plain piece with no slit in it', () => {
+    const look = lookFromFeatures({ ...SAMPLE_PEOPLE[5]!.features, neckwear: 'none' }), f = figureFrames(look, 'idle', { facing: 'away', scale: 2 })[0]!;
+    const tall = f.anchor.y - box(f).minY;
+    expect(columns(f, look.ramps.trim, box(f).minY + tall * 0.3, box(f).minY + tall * 0.44)).toEqual([]);
+  });
+});
+
+describe('a rod held up over the water by one who sits on a ledge', () => {
+  it('ends just over the cap, its float hanging clear of the boots, whole in the frame at any size', () => {
+    for (const scale of [0.33, 1, 1.5]) for (const f of figureFrames(FISHERMAN, 'talk', { seat: 'ledge', scale })) {
+      const b = box(f), bare = box(figureFrames({ ...FISHERMAN, held: 'none' }, 'talk', { seat: 'ledge', scale })[0]!), cast = Math.max(1, scale);
+      expect(b.minY).toBeGreaterThan(0);
+      expect(b.minY).toBeLessThan(bare.minY);
+      expect(bare.minY - b.minY, `size ${scale}`).toBeLessThan(20 * cast);
+      expect(b.maxX).toBeGreaterThanOrEqual(bare.maxX);
+      expect(f.w - 1 - b.maxX).toBeGreaterThanOrEqual(FIGURE_GRID);
+    }
+  });
+});
+
 describe('a seated person', () => {
   it('sits on a log with the feet on the ground, lower than standing', () => {
     for (const { name, features } of PEOPLE) {
