@@ -35,7 +35,7 @@ export interface TalkFacts {
 }
 
 /** The effects that start playing (`teach`, `tug`, `exchange`, `help`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { help: true } | { checkup: PieceId } | { leave: true }>;
+export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true } | { help: true } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -74,7 +74,7 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
 }
 
 function outcomeOf(e: Effect): e is Outcome {
-  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'help' in e || 'checkup' in e || 'leave' in e;
+  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'help' in e || 'checkup' in e || 'leave' in e;
 }
 
 function applyEffect(f: TalkFacts, e: Effect): TalkFacts {

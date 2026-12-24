@@ -72,9 +72,11 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { LAST_WORD_RULES, roundOf, songRequest, stepAfter } from '../../core/lastword';
+import { boatStepAfter, tuneInSteps, tuneRequest, type RoundTune } from '../../core/boatround';
+import { LAST_WORD_RULES, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { BoatRoundView } from './boatRoundView';
 import { LastWordView } from './lastWordView';
-import { SongMaker } from './songMaker';
+import { MadeInSteps } from './madeInSteps';
 import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorContent';
 import { tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
@@ -192,7 +194,7 @@ export class AdventureScene extends PixelScene {
   /** A character teaching its phrase over the scene (ft_1_22.AC3), opened from a conversation; it shares the talk's layer. */
   private teach: TeachView | null = null;
   /** The exchange of question and answer over the scene (ft_1_21.AC26) or the last word (ft_1_85), opened from a conversation; it shares the talk's layer. */
-  private exchange: ExchangeView | LastWordView | null = null;
+  private exchange: ExchangeView | LastWordView | BoatRoundView | null = null;
   private book: PhraseBookView | null = null;
   /** The due day of each piece on the player's road, read once a visit (the exchange's week piece). */
   private dueRead: Promise<Record<string, string>> | null = null;
@@ -1247,6 +1249,7 @@ export class AdventureScene extends PixelScene {
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.prepareSong(conversation, def);
+    this.prepareRound(conversation, def);
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: this.lineArea(), head }, {
       effects: (effects) => {
         if (!this.world) return;
@@ -1271,6 +1274,7 @@ export class AdventureScene extends PixelScene {
         if (outcome && 'teach' in outcome && this.openTeach(def, head, outcome.teach)) return;
         if (outcome && 'exchange' in outcome && this.openExchange(def, head)) return;
         if (outcome && 'lastWord' in outcome && this.openLastWord(def, head)) return;
+        if (outcome && 'boatRound' in outcome && this.openBoatRound(def, head)) return;
         if (outcome && 'help' in outcome && this.openHelp(def.id)) return;
         this.talkLayer?.destroy();
         this.talkLayer = null;
@@ -1990,11 +1994,10 @@ export class AdventureScene extends PixelScene {
     const player = context.profiles.profile.id;
     this.talkLayer ??= this.overlayLayer();
     const door = this.cornerDoor;
-    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
     this.book = new PhraseBookView(this, this.talkLayer, {
       entries,
       // under the top bar's buttons, so the door and the backpack stay seen
-      area: { x: 0, y: top, w: this.scale.width, h: this.scale.height - top },
+      area: this.gameArea(door),
       staff: (chart, rect) => (rect ? this.bookStaff(chart, rect) : this.exchangeStaff(chart)),
       devices: { keyboard: context.keyboard, naming: context.profiles.noteNaming },
       place: { area: { w: this.px.width, h: this.mainRows } },
@@ -2108,16 +2111,17 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The song of the last word (ft_1_85), made while the character talks: when its talk can come to one. */
-  private songMaker: SongMaker | null = null;
+  private songMaker: { readonly ask: SongRequest; readonly seed: string; readonly song: MadeInSteps<Song> } | null = null;
   private prepareSong(conversation: Conversation, def: CharacterDef): void {
-    this.songMaker?.stop();
+    this.songMaker?.song.stop();
     this.songMaker = null;
     const voice = def.voice === undefined ? undefined : SHIPPED_VOICES.get(def.voice);
     if (!voice || !Object.values(conversation.nodes).some((node) => node.effects?.some((e) => 'lastWord' in e))) return;
     const { profiles } = contextOf(this);
     // another song every time; the round log keeps the seed
     const seed = `${def.id}|${new Date().toISOString()}`;
-    this.songMaker = new SongMaker(this, songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask')), seed);
+    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'));
+    this.songMaker = { ask, seed, song: new MadeInSteps(this, songInSteps(ask, Random.derive(seed, 'song'))) };
   }
 
   /** The conversation's `lastWord` outcome (ft_1_85): the character and the student sing a song by turns; what was played is kept in the round log and pays. */
@@ -2126,11 +2130,10 @@ export class AdventureScene extends PixelScene {
     if (!maker || !talkLayer) return false;
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const step = stepAfter(profiles.profile.rounds ?? []), startedMs = performance.now(), door = this.cornerDoor;
-    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
     context.placeSounds?.setPlaying(true);
     this.exchange = LastWordView.open(this, talkLayer, {
-      ask: maker.ask, song: maker.song(), step, seed: maker.seed,
-      area: { x: 0, y: top, w: this.scale.width, h: this.scale.height - top },
+      ask: maker.ask, song: maker.song.made(), step, seed: maker.seed,
+      area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming },
       staves: (charts, rects) => this.levelStaves(charts, rects),
@@ -2142,17 +2145,67 @@ export class AdventureScene extends PixelScene {
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepLastWord(def, roundOf(step, finds, left), maker.seed, firstTry, Math.round(performance.now() - startedMs));
+        if (profiles.profile.id === player && finds.length > 0) this.keeping = this.keepGame(def, roundOf(step, finds, left), maker.seed, firstTry, startedMs);
       },
     });
     return true;
   }
 
-  /** A note right at the first key pays as in a lesson (AX-3 provisional), a song left early too (AX-1.1). */
-  private async keepLastWord(def: CharacterDef, round: ReturnType<typeof roundOf>, asked: string, firstTry: number, ms: number): Promise<void> {
+  /** The tune of the boat round (ft_1_86), made while the character talks: when its talk can come to one. */
+  private roundMaker: { readonly seed: string; readonly tune: MadeInSteps<RoundTune> } | null = null;
+  private prepareRound(conversation: Conversation, def: CharacterDef): void {
+    this.roundMaker?.tune.stop();
+    this.roundMaker = null;
+    if (!Object.values(conversation.nodes).some((node) => node.effects?.some((e) => 'boatRound' in e))) return;
+    const seed = `${def.id}|${new Date().toISOString()}`;
+    this.roundMaker = { seed, tune: new MadeInSteps(this, tuneInSteps(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels), Random.derive(seed, 'round'))) };
+  }
+
+  /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
+  private openBoatRound(def: CharacterDef, head: { x: number; y: number }): boolean {
+    const { roundMaker: maker, talkLayer } = this;
+    if (!maker || !talkLayer) return false;
+    const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
+    const startedMs = performance.now(), door = this.cornerDoor;
+    context.placeSounds?.setPlaying(true);
+    this.exchange = BoatRoundView.open(this, talkLayer, {
+      tune: maker.tune.made(), step: boatStepAfter(profiles.profile.rounds ?? []),
+      area: this.gameArea(door),
+      place: { area: this.lineArea(), head },
+      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
+      page: (chart, rect) => this.pageStaff(chart, rect),
+      ...(door ? { door } : {}),
+    }, {
+      playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
+      ended: ({ round, firstTry }) => {
+        this.exchange = null;
+        context.placeSounds?.setPlaying(false);
+        this.talkLayer?.destroy();
+        this.talkLayer = null;
+        if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, maker.seed, firstTry, startedMs);
+      },
+    });
+    return true;
+  }
+
+  /** What a game drawn on a sheet over the scene may cover: all under the top bar or the corner door. */
+  private gameArea(door: Rect | undefined): Rect {
+    const top = door ? this.root.y + (door.y + door.h + 2) * this.px.scale : this.mainTop;
+    return { x: 0, y: top, w: this.scale.width, h: this.scale.height - top };
+  }
+
+  /** A whole page in its rectangle, four bars a line. */
+  private pageStaff(chart: Chart, rect: Rect): ExchangeStaff {
     const { profiles } = contextOf(this);
+    const layout = layoutForSettings(chart, { viewport: { width: rect.w, height: rect.h }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, { ...profiles.staffSettings, barsPerLine: 4, lines: 'all' });
+    return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: rect.x, y: rect.y }), layout, area: rect };
+  }
+
+  /** A note right at the first key pays as in a lesson (AX-3 provisional), a game left early too (AX-1.1). */
+  private async keepGame(def: CharacterDef, round: ReturnType<typeof roundOf>, asked: string, firstTry: number, startedMs: number): Promise<void> {
+    const { profiles } = contextOf(this), ms = Math.round(performance.now() - startedMs);
     if (firstTry > 0) await profiles.addTrainerXp('reading', firstTry);
-    await this.watchSave('last-word', profiles.logRound({ ...round, asked, by: def.id, ms, ...(firstTry > 0 ? { xp: firstTry } : {}) }));
+    await this.watchSave(round.kind, profiles.logRound({ ...round, asked, by: def.id, ms, ...(firstTry > 0 ? { xp: firstTry } : {}) }));
   }
 
   /** The Notes spots of its piece that an answer played right are cleared, as a Notes run clears them (ft_1_52 rule 10); a made pair's piece has none. */
@@ -2227,6 +2280,11 @@ export class AdventureScene extends PixelScene {
     return this.exchange instanceof LastWordView ? this.exchange.view : null;
   }
 
+  /** The boat round open now, for the tests and the self-playing demo. */
+  get boatRoundState(): BoatRoundView['view'] | null {
+    return this.exchange instanceof BoatRoundView ? this.exchange.view : null;
+  }
+
   /** The teaching open now, for the tests and the self-playing demo. */
   get teachState(): TeachView['view'] | null {
     return this.teach?.view ?? null;
@@ -2263,7 +2321,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The self-playing demo: picks the choice that leads to the tug (or to the teaching); false when none is shown. */
-  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' = 'tug'): boolean {
+  chooseTug(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' = 'tug'): boolean {
     const index = this.talk?.choiceTo(outcome) ?? -1;
     if (index < 0) return false;
     this.talk!.choose(index);
