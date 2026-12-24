@@ -78,6 +78,7 @@ import { drawnText, fitLine, measure } from './ui/pixel/font';
 import { panelBitmap } from './ui/pixel/frames';
 import { C } from './ui/pixel/palette';
 import { ICONS } from './ui/pixel/iconArt';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { Mascot, PixelImage, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { MASCOT_SIZE } from './ui/pixel/sprites';
@@ -1237,6 +1238,7 @@ export class PracticeScene extends PixelScene {
     // a learning run is drawn like a section, at the size of the whole piece
     const { section, logged } = this.playedBars();
     this.atDoor = false;
+    this.playWaits = false;
     this.guarded = new GuardedKeyboard(context.keyboard, { passHeld: passHeldFor(this.chart) }, () => this.onBash());
     this.prepareSongMap(section);
     this.playSession = new PlaySession(this, {
@@ -1465,6 +1467,7 @@ export class PracticeScene extends PixelScene {
     if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
+    this.playsPiano({ when: () => this.canHold(), held: () => this.holdPlay(), pressing: () => { this.atDoor = false; }, back: () => this.fromDoor('back') });
     if (this.startData.teacherPlays) this.takeTeacherPlays();
     if (this.startData.homework) {
       delete this.startData.homework;
@@ -2009,6 +2012,8 @@ export class PracticeScene extends PixelScene {
       if (this.endingPress?.over(contextOf(this).audio.clock.nowMs())) this.endHearing();
       return;
     }
+    // the play waits (Kiur's door, the notes of the piano's keys), also for the frames before it is told to go on
+    if (this.playWaits) return;
     // the teacher's keys: nothing awaited runs on, no clock judges a note missed (ft_1_26.AC13)
     if (this.teacherPlays) return;
     const context = contextOf(this);
@@ -2649,8 +2654,31 @@ export class PracticeScene extends PixelScene {
    * Not when the screen is already on its way out (no next run waits) or another overlay is up.
    */
   private onBash(): void {
-    if (this.atDoor || !this.scene.isActive()) return;
-    if (this.leaving && this.loopTimer === null && this.learnAgain === null) return;
+    if (!this.scene.isActive() || !this.canHold()) return;
+    this.holdPlay();
+    void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
+  }
+
+  /** What is wanted most on the first page of notes: the way out, hear it, again, the tempo; the gear and the on-screen keys last. */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = super.pianoTargets();
+    if (this.menuOpen) return all;
+    const { settings, keys, items } = this.toolbarButtons;
+    const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
+    const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
+    return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+  }
+
+  /** Whether the play can wait now, for Kiur at the door or the notes of the piano's keys (ft_1_90 rule 11). */
+  private canHold(): boolean {
+    return !this.atDoor && !(this.leaving && this.loopTimer === null && this.learnAgain === null);
+  }
+
+  /** From `holdPlay` to `fromDoor`: no clock runs the play on, though a thing chosen by a note is pressed in between. */
+  private playWaits = false;
+
+  /** Whatever the screen is doing stops and no key is judged, until `fromDoor`. */
+  private holdPlay(): void {
     // a learning run stopped: the step does not start again under Kiur, Back starts it (`fromDoor`)
     if (this.learnAgain) {
       this.loopTimer?.remove();
@@ -2662,13 +2690,13 @@ export class PracticeScene extends PixelScene {
       this.lightListened([]);
     }
     this.atDoor = true;
+    this.playWaits = true;
     this.guarded.setMuted(true);
     this.stopMetronome();
     // a pass's score stays for the rest of its wait after Back
     if (!this.leaving) this.playSession.say('');
     // the keys judged before the bash could be told from playing leave no mark on the staff
     this.playSession.staffView?.setPlayed(null);
-    void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
   }
 
   /**
@@ -2766,6 +2794,7 @@ export class PracticeScene extends PixelScene {
    */
   private fromDoor(choice: OverlayOutcome<'kiurDoor'>): void {
     this.atDoor = false;
+    this.playWaits = false;
     if (choice !== 'door') {
       // a bash as a learning run stopped (ft_1_15.AC7): Back starts the same step again
       if (this.learnAgain) {
