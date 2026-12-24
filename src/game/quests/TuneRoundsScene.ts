@@ -178,6 +178,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** A key about to be judged, and one that was. */
   protected beforeJudged?(event: NoteEvent): void;
   protected afterJudged?(event: NoteEvent): void;
+  /** The notes `lit` of what sounds began or ended just now, by their index in it. */
+  protected sounded?(sounds: 'asked' | 'whole', lit: readonly number[]): void;
   /** What stands under the empty places, and what else the staff shows. */
   protected drawUnder?(layer: Phaser.GameObjects.Container, image: (x: number, y: number, icon: SharpIcon, name: string) => void): void;
 
@@ -449,7 +451,9 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   /** The notes light up where they stand as they sound. */
   override update(): void {
     const lit = this.listenAlong?.changed();
-    if (lit) this.session?.staffView?.setCursor(lit.length > 0 ? lit.map((i) => this.placeOf(this.sounds, i)) : null);
+    if (!lit) return;
+    this.session?.staffView?.setCursor(lit.length > 0 ? lit.map((i) => this.placeOf(this.sounds, i)) : null);
+    this.sounded?.(this.sounds, lit);
   }
 
   protected draw(): void {
@@ -494,7 +498,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
 
   /** What is asked sounds, or is about to. */
-  private get listening(): boolean {
+  protected get listening(): boolean {
     return !this.heard || this.listenAlong?.isPlaying === true;
   }
 

@@ -452,6 +452,25 @@ export function evenBeats(): Bitmap {
 }
 
 /**
+ * Joining notes (ft_1_91 rule 7): two notes under one slur, their hold bars end to end, and a third with its dot over a short
+ * bar. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_91).
+ */
+export function joinedNotes(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [19, 25, 31]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const cx of [13, 31, 49]) {
+    for (let y = 22; y <= 28; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 25, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = 25; y <= 35; y++) pen(cx - 4, y, C.ink);
+  }
+  for (let x = 12; x <= 32; x++) for (const thick of [0, 1]) pen(x, Math.round(18 - 7 * (1 - ((x - 22) / 10) ** 2)) + thick, C.ink);
+  for (let y = 16; y <= 18; y++) for (let x = 48; x <= 50; x++) pen(x, y, C.ink);
+  for (const [x0, x1] of [[8, 25], [27, 44], [46, 51]] as const) for (let y = 38; y <= 42; y++) for (let x = x0; x <= x1; x++) pen(x, y, C.blue);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
  * The rhythm trainer (ft_1_78 rule 11): a half note and two quarters on one line, each over a box as long as it is held, the last one
  * still empty. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_78).
  */

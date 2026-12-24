@@ -50,7 +50,7 @@ export function joinedRoundOf(chart: Chart, bars: BarSpan, step: JoinedStep, see
 function withMarks(chart: Chart, { slurs, dots }: Marks): Chart {
   return {
     ...chart,
-    notes: chart.notes.map((n) => { const { articulations: _, ...plain } = n; return dots.has(n) ? { ...plain, articulations: ['staccato' as const] } : plain; }),
+    notes: chart.notes.map((n) => { const plain = { ...n }; delete plain.articulations; return dots.has(n) ? { ...plain, articulations: ['staccato' as const] } : plain; }),
     slurs: slurs.map((s) => ({ ...s })),
   };
 }
@@ -58,14 +58,15 @@ function withMarks(chart: Chart, { slurs, dots }: Marks): Chart {
 /** The slurs and dots of the step over the bare tune. */
 function marksOf(chart: Chart, step: JoinedStep, seed: string): Marks {
   const melody = melodyOf(chart), halves = [[0, 1], [2, 3]] as const;
+  if (melody === null) return { slurs: [], dots: new Set() };
   switch (step.marks) {
     case 'slurs':
       return { slurs: chart.tracks.flatMap((t) => halves.flatMap((bars) => slurOver(chart, t.id, bars))), dots: new Set() };
     case 'apart':
       return { slurs: halves.flatMap((bars) => slurOver(chart, melody, bars)), dots: new Set(chart.notes.filter((n) => n.track !== melody && short(chart, n))) };
     case 'halves': {
-      const first = new Random(`joined#${seed}`).pick([0, 1] as const), short_ = halves[1 - first]!;
-      return { slurs: slurOver(chart, melody, halves[first]!), dots: new Set(chart.notes.filter((n) => n.bar >= short_[0] && n.bar <= short_[1] && short(chart, n))) };
+      const first = new Random(`joined#${seed}`).pick([0, 1] as const), short_ = halves[first === 0 ? 1 : 0];
+      return { slurs: slurOver(chart, melody, halves[first]), dots: new Set(chart.notes.filter((n) => n.bar >= short_[0] && n.bar <= short_[1] && short(chart, n))) };
     }
     case 'pairs':
       return pairs(chart, melody);

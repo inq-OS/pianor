@@ -36,7 +36,7 @@ export function skillStanding(xp: number): SkillStanding {
 const BY_KIND: Readonly<Record<string, Skill>> = {
   note: 'reading', sight: 'reading',
   steady: 'rhythm', rhythm: 'rhythm',
-  shape: 'technique', switcher: 'technique', touch: 'technique',
+  shape: 'technique', switcher: 'technique', touch: 'technique', joined: 'technique',
   ear: 'ear', slip: 'ear', mend: 'ear',
   chord: 'theory', pair: 'theory', lesson: 'theory', recall: 'theory', test: 'theory', transpose: 'theory', ending: 'theory', modes: 'theory',
   piece: 'repertoire', tug: 'repertoire',

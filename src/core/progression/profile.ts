@@ -2,6 +2,7 @@ import { sightLogSchema } from '../sight/log';
 import { endingProgressSchema } from '../ending/progress';
 import { rhythmProgressSchema } from '../rhythm/progress';
 import { steadyProgressSchema } from '../steady/progress';
+import { joinedProgressSchema } from '../joined/progress';
 import { modeProgressSchema } from '../mode/progress';
 import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
@@ -308,6 +309,8 @@ export const profileSchema = z
     modes: modeProgressSchema.optional(),
     /** A steady beat (ft_1_77 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
     steady: steadyProgressSchema.optional(),
+    /** Joining notes (ft_1_91 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    joined: joinedProgressSchema.optional(),
     /** The rhythm trainer (ft_1_78 rules 7 and 9): its rounds without a miss by level, the tempo and the hand. Optional, no version bump (d069): absent reads as the start. */
     rhythm: rhythmProgressSchema.optional(),
     /** Backing tracks (ft_1_81 rule 9): the player's own, and songs' chords set right. Optional, no version bump (d069): absent reads as none. */

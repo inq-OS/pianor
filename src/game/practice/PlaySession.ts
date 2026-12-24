@@ -880,6 +880,12 @@ export class PlaySession {
     this.drawTouch();
   }
 
+  /** The hold bars filled as a tune that sounds holds its notes, by written note, so what is heard is seen; the next `tickTouch` takes them away. */
+  showHolds(shares: ReadonlyMap<number, number>): void {
+    this.touchLive = new Map(shares);
+    this.drawTouch();
+  }
+
   /** The live shares by play note as the staff's written notes (a repeat's written note shows its pass that is on). */
   private writtenLive(live: ReadonlyMap<number, number>): Map<number, number> {
     if (this.play.chart === this.written || live.size === 0) return new Map(live);

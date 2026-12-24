@@ -28,6 +28,7 @@ import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { RHYTHM_TRAINER } from '../rhythm/progress';
 import { STEADY_RULES } from '../steady/progress';
+import { JOINED_RULES } from '../joined/progress';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
 import { TOUCH_RULES } from '../trainer/touch';
@@ -270,6 +271,9 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('learn', 'STEADY_RULES', 'steady', STEADY_RULES, {
     row: { feature: 'ft_1_77', note: 'A steady beat: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['PULSE_RULES'] }),
+  ...fieldsOf('learn', 'JOINED_RULES', 'joined', JOINED_RULES, {
+    row: { feature: 'ft_1_91', note: 'Joining notes: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['TOUCH_RULES'] }),
   ...fieldsOf('learn', 'RHYTHM_TRAINER', 'rhythm', RHYTHM_TRAINER, {
     bpm: { feature: 'ft_1_78', note: 'The rhythm trainer: the tempo a new player starts at', unit: 'count', min: 50, max: 120, step: 10 },
     numbersFor: { feature: 'ft_1_78', note: 'The numbers under the beats go once so many rounds of a level had no miss', unit: 'count', min: 1, max: 10, step: 1 },

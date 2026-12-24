@@ -167,7 +167,7 @@ test.describe('A steady beat (ft_1_77)', () => {
   });
 
   for (const lang of ['en', 'et'] as const) {
-    test(`ft_1_77.AC6 the teacher finds its switch and what each switch of the page does, in ${lang}`, async ({ page }) => {
+    test(`ft_1_77.AC6 ft_1_91.AC6 the teacher finds its switch and what each switch of the page does, in ${lang}`, async ({ page }) => {
       const errors = await openGame(page, '?device=virtual', lang);
       await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('teacherGate'); });
       await waitForScene(page, 'teacherGate');
@@ -177,12 +177,15 @@ test.describe('A steady beat (ft_1_77)', () => {
       await page.evaluate(() => { const player = window.__game.registry.get('context').profiles.profile.id; window.__game.scene.stop('teacher'); window.__game.scene.start('teacherLearnHelp', { player }); });
       await waitForScene(page, 'teacherLearnHelp');
       await page.waitForFunction(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: unknown }).learnHelp !== null);
-      // a note with no room for it is left out: all four stand, on the 1920x1080 screen where a line is shortest
+      // a note with no room for it is left out: each stands, on the 1920x1080 screen where a line is shortest
       const ends = lang === 'en' ? ['another key.', 'finds its end.', 'minor, or back.', 'it evenly.'] : ['helistikus.', 'leiab lõpu.', 'või tagasi.', 'ühtlaselt.'];
       // the stand's page, wherever the pages before it leave it
       const next = lang === 'en' ? 'Next' : 'Järgmine';
       while (!(await sceneTexts(page, 'teacherLearnHelp')).join(' ').includes(ends[0]!)) await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', next));
-      for (const end of ends) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
+      for (const end of ends.slice(0, 3)) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
+      // how a tune is played is on a page of its own after them
+      await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', next));
+      for (const end of [ends[3]!, lang === 'en' ? 'dots ask.' : 'punktid näitavad.']) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
       await shot(page, `teacher-${lang}`);
       expectNoErrors(errors);
     });
