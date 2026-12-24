@@ -14,7 +14,7 @@ const shot = async (page: Page, name: string) => {
 const STAND = 'Your band: who plays what';
 /** A picture every player has on the stand. */
 const EAR = 'Ear training';
-const page_ = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { page: { tune: string; seats: Record<string, string | null>; full: boolean; playing: boolean } }).page);
+const page_ = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { page: { tune: string; seats: Record<string, string | null>; full: boolean; rests: Record<string, number[]>; playing: boolean; round: number | null } }).page);
 const kept = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   return (await profiles.worldOf(profiles.profile.id))?.band?.room ?? null;
@@ -90,6 +90,53 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'band');
     await expect.poll(async () => (await page_(page)).seats).toEqual({ tune: 'fisherman', second: 'student' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_83.AC6 the student says who plays in which round, hears it, and plays the first round alone', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual&learn=1');
+    await joined(page);
+    await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('band', { tune: 'ode-to-joy' }); });
+    await waitForScene(page, 'band');
+    await shot(page, 'rounds-1-all');
+    await press(page, '↻1');
+    await expect.poll(async () => (await page_(page)).rests).toEqual({ second: [0] });
+    await expect.poll(() => kept(page)).toMatchObject({ rests: { second: [0] } });
+    await page.evaluate(() => {
+      const { musicians } = (window.__game.registry.get('context') as unknown as { audio: { musicians: { play(instrument: string, notes: readonly object[], atMs: number): void } } }).audio, play = musicians.play.bind(musicians), rounds: (number | null)[] = [];
+      musicians.play = (instrument, notes, atMs) => { rounds.push((window.__game.scene.getScene('band') as unknown as { page: { round: number | null } }).page.round); play(instrument, notes, atMs); };
+      (window as unknown as { __rounds: (number | null)[] }).__rounds = rounds;
+    });
+    const played = () => page.evaluate(() => (window as unknown as { __rounds: (number | null)[] }).__rounds);
+
+    // heard: the first round without him, then he comes in, and it ends by itself
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await page_(page)).round).toBe(0);
+    await page.waitForTimeout(5000);
+    await shot(page, 'rounds-2-alone');
+    expect(await played()).toEqual([]);
+    await expect.poll(async () => (await page_(page)).round, { timeout: 60_000 }).toBe(1);
+    await page.waitForTimeout(3000);
+    await shot(page, 'rounds-3-joined');
+    expect((await played()).length).toBeGreaterThan(0);
+    await expect.poll(async () => (await page_(page)).round, { timeout: 60_000 }).toBe(2);
+    await expect.poll(async () => (await page_(page)).playing, { timeout: 60_000 }).toBe(false);
+
+    // played: the first round is the student's alone, the second has him in it
+    await press(page, 'Play with the band');
+    await waitForScene(page, 'practice');
+    const practice = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice') as unknown as { roundMark: string | null; musiciansNow: { part: string }[] };
+      return { mark: scene.roundMark, parts: scene.musiciansNow.map((p) => p.part) };
+    });
+    expect(await practice()).toEqual({ mark: '↻1/3', parts: [] });
+    await shot(page, 'rounds-4-practice');
+    const notes = await page.evaluate(() => window.__game.registry.get('context').pieces.find('ode-to-joy-tune')!.chart.notes.map(({ midi, tick }: { midi: number; tick: number }) => ({ midi, tick })));
+    await playAtPace(page, notes, 600);
+    await expect.poll(async () => (await practice()).mark, { timeout: 60_000 }).toBe('↻2/3');
+    expect((await practice()).parts).toEqual(['second']);
+    await shot(page, 'rounds-5-second');
     expectNoErrors(errors);
   });
 

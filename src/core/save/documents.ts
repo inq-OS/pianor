@@ -235,7 +235,7 @@ const worldStateSchema = z.object({
   band: z.object({
     musicians: z.record(z.string().min(1), z.object({ rounds: z.int().min(0).exactOptional(), provenOn: day.exactOptional(), joinedOn: day.exactOptional(), job: z.enum(JOBS).exactOptional() })),
     evenings: z.record(z.string().min(1), z.object({ on: day, playedOn: day.exactOptional() })).exactOptional(),
-    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional() }).exactOptional(),
+    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional(), rests: z.partialRecord(z.enum(JOBS), z.array(z.int().min(0))).exactOptional() }).exactOptional(),
   }).exactOptional(),
 });
 

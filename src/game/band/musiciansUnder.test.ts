@@ -47,6 +47,19 @@ describe('the musicians under the student (ft_1_83, slice 2)', () => {
     expect(blown[0]![0]).toBe(71);
   });
 
+  it('ft_1_83.AC6 a round leads into the next without a gap, and who rested in it comes in on the first beat', () => {
+    const { audio, blown, pressed, timers } = rig(), round = () => new Transport(chart, { countInBars: 0, tempoPercent: 100 }), first = round(), last = round();
+    const player = playTogether({ parts: [], then: PARTS, own: chart, percent: 100, loops: true }, first, audio, null);
+    first.start(1000);
+    timers.advance(9020);
+    // the screen takes the next round up a little late
+    last.start(first.endMs!);
+    playTogether({ parts: PARTS, own: chart, percent: 100, loops: false }, last, audio, player);
+    timers.advance(10_000);
+    expect(blown.map(([, at]) => at)).toEqual([9000, 13_000]);
+    expect(pressed.map(([, at]) => at)).toEqual([1000, 2000, 3000, 4000, 5000, 9000, 10_000, 11_000, 12_000, 13_000]);
+  });
+
   it('ft_1_83.AC2 a tune only listened to has the student\'s part on the piano, and both fall silent when it is stopped', () => {
     const { audio, blown, pressed, stopped, timers } = rig(), transport = new Transport(chart, { countInBars: 0, tempoPercent: 100 });
     const player = playTogether({ parts: PARTS, own: chart, percent: 100, loops: false }, transport, audio, null);

@@ -32,6 +32,7 @@ import { takesInHand } from '../core/learn/pieceMap';
 import { onlySuggested } from '../core/suggest';
 import { baselinePercent } from '../core/learn/tempo';
 import type { BandPlayer } from './band/BandPlayer';
+import { roundsOf, seatsInRound } from '../core/band/rounds';
 import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
 import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_INK } from './adventure/exchangeView';
@@ -2106,6 +2107,19 @@ export class PracticeScene extends PixelScene {
     return parts.length > 0 ? parts : null;
   }
 
+  /** Those of them who play in this round of the tune (ft_1_83 rule 7, step 2); all of them where only some bars are practiced. */
+  private get musiciansNow(): readonly PartTaken[] {
+    const band = bandOf(this.startData.fromSong);
+    if (!band?.rests || this.startData.section) return this.musicians ?? [];
+    return partsTaken(this, band.bandTune, seatsInRound(band.seats, band.rests, this.startData.lap ?? 0));
+  }
+
+  /** The round played, of how many ("↻2/3"), while the student's band plays the whole tune and somebody rests in a round; null else. */
+  private get roundMark(): string | null {
+    const band = this.bandOn && !this.startData.section ? bandOf(this.startData.fromSong) : null, rounds = band ? roundsOf(band.seats, band.rests ?? {}) : 1;
+    return rounds > 1 ? `${MARK.lap}${countMark((this.startData.lap ?? 0) % rounds + 1, rounds)}` : null;
+  }
+
   private get keptBacking(): BackingTrack | null {
     return trackAt(contextOf(this).profiles.backings, { song: this.fullChart.id });
   }
@@ -2119,7 +2133,7 @@ export class PracticeScene extends PixelScene {
 
   private bandUnder(transport: Transport): void {
     const { musicians, percent } = this, { audio } = contextOf(this), { section } = this.startData, loops = section !== undefined || this.handNow !== undefined;
-    this.band = musicians ? playTogether({ parts: musicians, section, percent, loops }, transport, audio, this.band) : playUnder({
+    this.band = musicians ? playTogether({ parts: this.musiciansNow, section, percent, loops }, transport, audio, this.band) : playUnder({
       piece: this.song, kept: this.keptBacking, swaps: this.swapsParts, play: this.playSession.play, firstBar: section?.first ?? 0,
       hand: this.playsPartner ? 'LH' : this.handNow, percent, loops,
     }, transport, audio, this.band);
@@ -4328,6 +4342,8 @@ export class PracticeScene extends PixelScene {
       const gold = mission !== undefined ? goalReached(mission.snippet, mission.progress) : laps?.reached === true;
       const start = `${t('practice.markStart')} ${tempoMark(this.bpmNow, this.rampedUp, this.beatQuarters)} ${lapMark((this.startData.lap ?? 0) + 1)}${goal && !gold ? ` ${goal}` : ''}`;
       return { tint: [], letters: [{ bar: 0, text: start, ...(gold ? { goal } : {}) }, { bar: last, text: t('practice.markEnd') }] };
+    } else if (this.roundMark !== null) {
+      return { tint: [], letters: [{ bar: 0, text: this.roundMark }] };
     } else if (this.startedOver) {
       // the play starts again from bar 1: ↻ over it a while (d312)
       return { tint: [], letters: [{ bar: 0, text: MARK.lap }] };
