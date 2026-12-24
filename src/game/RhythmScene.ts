@@ -140,7 +140,7 @@ export class RhythmScene extends PixelScene {
   }
 
   /** The level the answers ask for now, beside those cleared before it. */
-  private levels(): { all: number[]; now: number } {
+  private levels(): { all: readonly number[]; now: number } {
     const all = askedLevels(allBars());
     return { all, now: levelToAsk(allBars(), VALUES_LADDER, this.record, contextOf(this).profiles.ladderLevel(VALUES_LADDER.id), this.progress.level) };
   }

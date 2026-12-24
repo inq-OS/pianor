@@ -24,7 +24,20 @@ export interface RhythmBar {
 
 const isAsked = (name: string): name is RhythmMeter => (RHYTHM_METERS as readonly string[]).includes(name);
 export const meterOf = (bar: RhythmBar): RhythmMeter => meterName(bar.meter) as RhythmMeter;
-export const barsIn = (bars: readonly RhythmBar[], meter: RhythmMeter): RhythmBar[] => bars.filter((bar) => meterOf(bar) === meter);
+
+/** `of(bars, key)`, worked out once for a set of bars: a round asks the same of all of them again and again. */
+function once<K, T>(of: (bars: readonly RhythmBar[], key: K) => T): (bars: readonly RhythmBar[], key: K) => T {
+  const known = new WeakMap<readonly RhythmBar[], Map<K, T>>();
+  return (bars, key) => {
+    const kept = known.get(bars) ?? new Map<K, T>();
+    known.set(bars, kept);
+    if (!kept.has(key)) kept.set(key, of(bars, key));
+    return kept.get(key)!;
+  };
+}
+
+/** The bars in one meter. */
+export const barsIn = once((bars, meter: RhythmMeter): readonly RhythmBar[] => bars.filter((bar) => meterOf(bar) === meter));
 /** `AX-3 provisional:` the level a meter comes in at: three and two beats with the quarter rest, 6/8 once its beat, the dotted quarter, is there. */
 const METER_FROM: Readonly<Record<RhythmMeter, number>> = { '4/4': 0, '3/4': 4, '2/4': 4, '6/8': 10 };
 /** A round needs so many bars that differ: those tapped. */
@@ -106,22 +119,23 @@ export function rhythmBars(cells: readonly (RhythmCell | HandCell)[], ladder: La
 }
 
 /** The levels a round can be about, lowest first: those with bars enough of their own in 4/4, the meter every level is asked in. */
-export function askedLevels(bars: readonly RhythmBar[]): number[] {
+export const askedLevels = (bars: readonly RhythmBar[]): readonly number[] => levelsOf(bars, null);
+const levelsOf = once((bars, _: null): readonly number[] => {
   const common = barsIn(bars, '4/4');
   return [...new Set(common.map((b) => b.level))].filter((level) => common.filter((b) => b.level === level).length >= FEWEST_BARS).sort((a, b) => a - b);
-}
+});
 
 /** The last level below `level` a round asks alone: the bars above it, up to `level`, hold what is new. */
 export const levelBefore = (bars: readonly RhythmBar[], level: number): number => Math.max(0, ...askedLevels(bars).filter((l) => l < level));
 
 /** The meters a round about `level` can be in: those that write what is new at it, with bars enough to fill a round. */
-export function metersAt(bars: readonly RhythmBar[], level: number): RhythmMeter[] {
+export const metersAt = once((bars, level: number): readonly RhythmMeter[] => {
   const since = levelBefore(bars, level);
   return RHYTHM_METERS.filter((meter) => {
     const known = barsIn(bars, meter).filter((b) => b.level <= level);
     return meter === '4/4' || (level >= METER_FROM[meter] && known.length >= FEWEST_IN_METER && known.filter((b) => b.level > since).length >= FEWEST_BARS);
   });
-}
+});
 
 /**
  * The level a round is about (rule 9): the first the student does not have yet, by their level on the ladder and, past a level no
