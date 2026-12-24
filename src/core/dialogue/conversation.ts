@@ -52,6 +52,8 @@ export type Condition =
   | { readonly exchange: boolean }
   /** The character is unwell today and asks for help (ft_1_73). */
   | { readonly unwell: boolean }
+  /** It asks for the same rounds for the pleasure of it, their steps all cleared (ft_1_73.AC11): it is not unwell then. */
+  | { readonly pleasure: boolean }
   /** The student comes back from making the character well (ft_1_73). */
   | { readonly helped: boolean }
   /** What the character is unwell with today, or was just made well of, by its picture (ft_1_73). */
@@ -93,6 +95,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ knowledge: z.boolean() }),
     z.strictObject({ exchange: z.boolean() }),
     z.strictObject({ unwell: z.boolean() }),
+    z.strictObject({ pleasure: z.boolean() }),
     z.strictObject({ helped: z.boolean() }),
     z.strictObject({ ails: ailmentPictureSchema }),
     z.strictObject({ band: z.enum(BAND_MOMENTS) }),
