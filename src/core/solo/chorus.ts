@@ -17,31 +17,32 @@ import { chordAt, movedOver, rhythmOf, type SoloChord, type SoloNote } from './s
 export const STYLES = ['manouche', 'cool', 'blues'] as const;
 export type StyleName = (typeof STYLES)[number];
 
-export const BAR = 4 * PPQ;
-const HALF = BAR / 2;
+const HALF = 2 * PPQ;
 const EIGHTH = PPQ / 2;
 
 /** The chords of a tune, one a bar, phrase by phrase, each as long: a question and its answer, or a call, the call again and an answer. */
 export interface ChorusForm {
   readonly style: StyleName;
+  /** The beats of a bar: three in a waltz. */
+  readonly beats: 3 | 4;
   readonly mode: BackingKey['mode'];
   readonly phrases: readonly (readonly DegreeChord[])[];
 }
 
 export const chorusFormsSchema = z.object({
   schemaVersion: z.literal(1),
-  forms: z.array(z.object({ style: z.enum(STYLES), mode: z.enum(['major', 'minor']), chords: z.string().min(1) })).min(1),
+  forms: z.array(z.object({ style: z.enum(STYLES), beats: z.literal(3).optional(), mode: z.enum(['major', 'minor']), chords: z.string().min(1) })).min(1),
 });
 
 export function loadForms(json: unknown): ChorusForm[] {
-  return chorusFormsSchema.parse(json).forms.map(({ style, mode, chords }) => {
+  return chorusFormsSchema.parse(json).forms.map(({ style, beats, mode, chords }) => {
     const phrases = chords.split('|').map((phrase) => phrase.trim().split(/\s+/).map((n) => {
       const chord = parseNumeral(n);
       if (!chord) throw new Error(`no chord: ${n} in ${chords}`);
       return chord;
     }));
     if (phrases.length < 2 || phrases.some((p) => p.length !== phrases[0]!.length)) throw new Error(`phrases as long as each other, two or more: ${chords}`);
-    return { style, mode, phrases };
+    return { style, beats: beats ?? 4, mode, phrases };
   });
 }
 
@@ -52,14 +53,14 @@ export interface ChorusChord extends SoloChord {
 
 /** The chords in a key, a bar each, with the kind of each by where it goes. */
 export function chordsOf(form: ChorusForm, key: BackingKey): ChorusChord[] {
-  const all = form.phrases.flat();
+  const all = form.phrases.flat(), bar = form.beats * PPQ;
   const keyed = all.map((c) => chordInKey(key, c));
   const minor = (c: KeyedChord) => c.suffix.startsWith('m') && !c.suffix.startsWith('maj');
   return keyed.map((chord, i) => {
     // a dominant said twice still goes where it goes
     const next = keyed.slice(i + 1).find((c) => c.tones[0] !== chord.tones[0]) ?? keyed[0]!;
     const toMinor = minor(next) && pitchClass(next.tones[0]! - chord.tones[0]!) === 5;
-    return { tick: i * BAR, ticks: BAR, root: chord.tones[0]!, colour: form.style === 'blues' ? 'blue' : colourOf(chord.suffix, toMinor, all[i]!.degree === 1 && all[i]!.alter === 0), keyed: chord };
+    return { tick: i * bar, ticks: bar, root: chord.tones[0]!, colour: form.style === 'blues' ? 'blue' : colourOf(chord.suffix, toMinor, all[i]!.degree === 1 && all[i]!.alter === 0), keyed: chord };
   });
 }
 
@@ -152,6 +153,11 @@ const JOINT = [0.1, 1.5, 1.4, 0.9, 0.7, 0.6, 0.05, 0.3, 0.1, 0.1];
 const DRIFT = 6;
 /** Notes one way in a row before a line reads as a scale. */
 const RUN = 6;
+/**
+ * `AX-3 provisional:` a waltz is heard by its first beat: a close seldom comes early, few lean into their long note, the last one
+ * not at all, and bars of six eighths, or with their one long note on the third beat, are the smaller part.
+ */
+const WALTZ = { early: 0.15, leans: 1, runs: 0.4, thirds: 0.3 };
 /** Bars that may lean from an eighth into a long note, before that ending is a stamp. */
 const LEANS = 2;
 
@@ -164,7 +170,8 @@ const inChord = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].rests.sl
 
 /** Whether a note is of the scale of the chord it sounds over: the next bar's where it is held into that. */
 const scaleHas = (chords: readonly SoloChord[], n: SoloNote) => {
-  const chord = chordAt(chords, (n.tick % BAR) + n.dur > BAR ? n.tick + n.dur - 1 : n.tick);
+  const bar = chords[0]!.ticks;
+  const chord = chordAt(chords, (n.tick % bar) + n.dur > bar ? n.tick + n.dur - 1 : n.tick);
   return COLOUR_SCALES[chord.colour].scale.includes(pitchClass(n.midi - chord.root));
 };
 
@@ -173,8 +180,13 @@ class Composer {
   private readonly home: number;
   private readonly centre: number;
   private readonly rules: StyleRules;
+  /** The ticks of a bar. */
+  private readonly bar: number;
+  private readonly waltz: boolean;
   constructor(private readonly r: ChorusRequest, private readonly random: Random) {
     this.rules = STYLE_RULES[r.style];
+    this.bar = r.chords[0]!.ticks;
+    this.waltz = this.bar === 3 * PPQ;
     this.centre = (r.range.low + r.range.high) / 2;
     this.home = pitchClass(r.key.fifths * 7 + (r.key.mode === 'minor' ? 9 : 0));
     this.keyNotes = (r.style === 'blues' ? COLOUR_SCALES.blue.scale : r.key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + this.home));
@@ -201,11 +213,11 @@ class Composer {
     return ways.length === 0 ? null : this.random.weighted(ways);
   }
 
-  /** A bar's line: one cell, or two of half a bar. */
+  /** A bar's line: one cell, or two of half a bar where it has halves. */
   private line(start: number, before: number | null): SoloNote[] | null {
-    if (this.random.chance(0.5)) {
-      const whole = this.draw('line', start, BAR, before);
-      if (whole) return whole;
+    if (this.waltz || this.random.chance(0.5)) {
+      const whole = this.draw('line', start, this.bar, before);
+      if (whole || this.waltz) return whole;
     }
     const first = this.draw('line', start, HALF, before);
     const second = first && this.draw('line', start + HALF, HALF, first.at(-1)!.midi, (n) => n[0]!.midi === first[0]!.midi && n.at(-1)!.midi === first.at(-1)!.midi);
@@ -214,7 +226,7 @@ class Composer {
 
   private close(start: number, before: number, last: boolean, question: boolean): SoloNote[] | null {
     const home = this.rules.home[this.r.key.mode];
-    return this.draw('close', start, BAR, before, (notes) => {
+    return this.draw('close', start, this.bar, before, (notes) => {
       const end = pitchClass(notes.at(-1)!.midi - this.home);
       return last ? !home.includes(end) : question && end === 0;
     });
@@ -223,22 +235,24 @@ class Composer {
   /** One tune, bar by bar, or null where the plan finds no way. */
   private draft(): Bar[] | null {
     const { phrase } = this.r;
-    const plan = this.random.weighted((this.r.style === 'blues' ? BLUES_PLANS : PLANS)[this.r.chords.length]!.map((p) => [p, p.weight] as const));
+    // a waltz always has a riff to bring back
+    const plans = (this.r.style === 'blues' ? BLUES_PLANS : PLANS)[this.r.chords.length]!.filter((p) => !this.waltz || p.phrases[0]!.includes('riff'));
+    const plan = this.random.weighted(plans.map((p) => [p, p.weight] as const));
     const parts = plan.phrases.flat();
     const bars: Bar[] = [];
     let riff: readonly SoloNote[] | null = null;
     for (const [i, part] of parts.entries()) {
-      const start = i * BAR;
+      const start = i * this.bar;
       const before = bars.at(-1)?.notes.at(-1)!.midi ?? null;
       let notes: SoloNote[] | null = null;
-      if (part === 'riff' || part === 'turn') notes = this.draw(part, start, BAR, before);
+      if (part === 'riff' || part === 'turn') notes = this.draw(part, start, this.bar, before);
       else if (part === 'line') notes = this.line(start, before);
       else if (part === 'close') notes = this.close(start, before ?? this.centre, i === parts.length - 1, i % phrase === phrase - 1);
-      else if (part === 'echo') notes = this.echo(bars[i - phrase]!, bars.at(-1)!, phrase * BAR);
+      else if (part === 'echo') notes = this.echo(bars[i - phrase]!, bars.at(-1)!, phrase * this.bar);
       else if (riff) notes = this.again(riff, start, before);
       if (!notes) return null;
       if (part === 'riff') riff = notes;
-      const early = part === 'close' && bars.at(-1)!.part !== 'turn' && this.r.ties && this.random.chance(this.rules.early) ? this.early(bars.at(-1), notes) : null;
+      const early = part === 'close' && bars.at(-1)!.part !== 'turn' && this.r.ties && this.random.chance(this.waltz ? WALTZ.early : this.rules.early) ? this.early(bars.at(-1), notes) : null;
       if (early) bars[bars.length - 1] = early.before;
       const pushed = !early && part !== 'echo' && part !== 'turn' && this.r.ties && this.rules.pushed > 0 && this.random.chance(this.rules.pushed) ? this.pushed(bars.at(-1), notes) : null;
       bars.push({ notes: early?.notes ?? pushed ?? notes, part });
@@ -248,7 +262,7 @@ class Composer {
 
   /** A riff said again over the chord of the bar from `start`: on its own keys in a blues, or moved to the chord. */
   private again(riff: readonly SoloNote[], start: number, before: number | null): SoloNote[] | null {
-    const shift = start - Math.floor(riff[0]!.tick / BAR) * BAR;
+    const shift = start - Math.floor(riff[0]!.tick / this.bar) * this.bar;
     const called = this.r.style === 'blues' && this.random.chance(CALLED) ? this.calledAgain(riff, shift) : null;
     const moved = called ?? movedOver(riff, shift, this.r.chords, before ?? riff[0]!.midi, (m) => this.plays(m), this.random);
     // a blues riff moved to another chord takes that chord's notes, blue ones too, and none from outside
@@ -277,7 +291,7 @@ class Composer {
   /** A bar whose long first note comes half a beat early, into the rest before it. */
   private pushed(before: Bar | undefined, notes: readonly SoloNote[]): SoloNote[] | null {
     const first = notes[0]!, last = before?.notes.at(-1);
-    if (!last || first.tick % BAR !== 0 || first.dur < PPQ || last.tick + last.dur > first.tick - EIGHTH) return null;
+    if (!last || first.tick % this.bar !== 0 || first.dur < PPQ || last.tick + last.dur > first.tick - EIGHTH) return null;
     return [{ ...first, tick: first.tick - EIGHTH, dur: first.dur + EIGHTH }, ...notes.slice(1)];
   }
 
@@ -331,12 +345,14 @@ class Composer {
     const tops = midis.filter((m, i) => m === top && midis[i - 1] !== top).length;
     cost += Math.max(0, tops - 2) + (tops > 0 && bars[0]!.notes.some((n) => n.midi === top) && !bars.slice(1).some((b) => b.notes.some((n) => n.midi === top)) ? 1 : 0);
     // the beat a bar begins with tells its chord
-    for (const n of notes) if (n.tick % (2 * PPQ) === 0 && n.dur >= PPQ && !inChord(chordAt(this.r.chords, n.tick), n.midi)) cost += 1;
+    for (const n of notes) if ((n.tick % this.bar) % HALF === 0 && n.dur >= PPQ && !inChord(chordAt(this.r.chords, n.tick), n.midi)) cost += 1;
     // the same rhythm in every bar goes nowhere
     const rhythms = new Set(bars.map((b) => rhythmOf(b.notes)));
     if (rhythms.size <= bars.length / 3) cost += 2;
-    const leans = bars.filter((b) => b.notes.length === 2 && b.notes[0]!.dur === EIGHTH).length;
-    cost += Math.max(0, leans - LEANS);
+    const leaning = (b: Bar) => b.notes.length === 2 && b.notes[0]!.dur === EIGHTH;
+    const late = notes.at(-1)!.tick % this.bar !== 0;
+    cost += Math.max(0, bars.filter(leaning).length - (this.waltz ? WALTZ.leans : LEANS));
+    if (this.waltz) cost += (late ? 3 : 0) + Math.max(0, bars.filter((b) => b.notes.length >= 6).length - WALTZ.runs * bars.length) + 2 * Math.max(0, bars.filter((b) => b.notes.length === 5 && b.notes[4]!.dur === PPQ && b.notes[4]!.tick % this.bar === HALF).length - WALTZ.thirds * bars.length);
     // the whole twelve bars come home
     if (bars.length === 12 && pitchClass(midis.at(-1)! - this.home) !== 0) cost += 0.5;
     // two bars of eighths on end leave a blues no breath

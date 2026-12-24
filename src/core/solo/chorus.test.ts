@@ -6,16 +6,19 @@ import { pitchClass } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import { Random } from '../random.ts';
 import { COLOUR_SCALES, loadCells } from './cells.ts';
-import { BAR, chordsOf, loadForms, makeChorus, STYLES } from './chorus.ts';
+import { chordsOf, loadForms, makeChorus, STYLES } from './chorus.ts';
 import { spells } from './riffTrade.ts';
 import { chordAt, rhythmOf } from './solo.ts';
 
+const BAR = 4 * PPQ;
 const HALF_BAR = 2 * PPQ;
+const LATE = rhythmOf([0, 1, 2, 3, 4].map((i) => ({ tick: (i * PPQ) / 2, dur: i === 4 ? PPQ : PPQ / 2, midi: 60 })));
+const cellsOf = (form: (typeof styleBook.forms)[number]) => (form.beats === 3 ? styleBook.waltz : styleBook.cells[form.style]);
 const range = { low: 57, high: 81 };
 const tunes = styleBook.forms.flatMap((form) => [0, -1, 1].flatMap((fifths) => ['a', 'b', 'c', 'd', 'e', 'f'].map((seed) => {
   const key: BackingKey = { fifths, mode: form.mode };
   const chords = chordsOf(form, key);
-  const notes = makeChorus({ style: form.style, phrase: form.phrases[0]!.length, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: true }, Random.derive(seed, form.style, fifths, chords.length));
+  const notes = makeChorus({ style: form.style, phrase: form.phrases[0]!.length, key, chords, cells: cellsOf(form), range, reads: () => true, ties: true }, Random.derive(seed, form.style, fifths, chords.length));
   return { form, key, chords, notes, home: pitchClass(fifths * 7 + (form.mode === 'minor' ? 9 : 0)) };
 })));
 
@@ -28,7 +31,7 @@ describe('a tune in a style', () => {
     for (const { notes, chords } of tunes) {
       notes!.forEach((n, i) => {
         expect(n.midi >= range.low && n.midi <= range.high).toBe(true);
-        expect(n.tick + n.dur).toBeLessThanOrEqual(notes![i + 1]?.tick ?? chords.length * BAR);
+        expect(n.tick + n.dur).toBeLessThanOrEqual(notes![i + 1]?.tick ?? chords.length * chords[0]!.ticks);
       });
     }
   });
@@ -36,7 +39,7 @@ describe('a tune in a style', () => {
   it('ft_1_58.AC15 asks away from home and answers at home, both on a long note', () => {
     for (const { notes, chords, home, form } of tunes) {
       const phrase = chords.length / form.phrases.length;
-      const asks = form.phrases.slice(1).map((_, i) => notes!.filter((n) => n.tick + n.dur <= (i + 1) * phrase * BAR).at(-1)!), answers = notes!.at(-1)!;
+      const asks = form.phrases.slice(1).map((_, i) => notes!.filter((n) => n.tick + n.dur <= (i + 1) * phrase * chords[0]!.ticks).at(-1)!), answers = notes!.at(-1)!;
       expect(answers.dur).toBeGreaterThanOrEqual(HALF_BAR);
       const homes = form.style === 'manouche' ? [0, 3, 4, 7, 9] : [0, 2, 3, 4, 7, 11];
       expect(homes).toContain(pitchClass(answers.midi - home));
@@ -56,7 +59,7 @@ describe('a tune in a style', () => {
   it('ft_1_58.AC15 leans every note from outside its chord into a neighbour a half step away', () => {
     for (const { notes, chords } of tunes) {
       notes!.forEach((n, i) => {
-        const chord = chordAt(chords, (n.tick % BAR) + n.dur > BAR ? n.tick + n.dur - 1 : n.tick);
+        const chord = chordAt(chords, (n.tick % chords[0]!.ticks) + n.dur > chords[0]!.ticks ? n.tick + n.dur - 1 : n.tick);
         const near = [notes![i - 1], notes![i + 1]].some((k) => k && Math.abs(k.midi - n.midi) === 1);
         expect(COLOUR_SCALES[chord.colour].scale.includes(pitchClass(n.midi - chord.root)) || near).toBe(true);
       });
@@ -67,7 +70,7 @@ describe('a tune in a style', () => {
     const bad: string[] = [];
     for (const { notes, chords } of tunes) {
       for (const chord of chords) {
-        const bar = notes!.filter((n) => n.tick >= chord.tick && n.tick < chord.tick + BAR), longest = Math.max(...bar.map((n) => n.dur));
+        const bar = notes!.filter((n) => n.tick >= chord.tick && n.tick < chord.tick + chord.ticks), longest = Math.max(...bar.map((n) => n.dur));
         if (bar.length < 3) continue;
         const own = COLOUR_SCALES[chord.colour].rests;
         if (!bar.some((n) => own.includes(pitchClass(n.midi - chord.root)) && (n.tick % PPQ === 0 || n.dur === longest))) bad.push(`${chord.colour}: ${bar.map((n) => `${pitchClass(n.midi - chord.root)}:${n.dur / 240}`).join(' ')}`);
@@ -79,7 +82,7 @@ describe('a tune in a style', () => {
   it('ft_1_58.AC15 says a riff again only where it still spells the chord', () => {
     let again = 0;
     for (const { notes, chords, key, home } of tunes) {
-      const bars = chords.map((c) => notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + BAR));
+      const bars = chords.map((c) => notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + c.ticks));
       const inKey = (chords[0]!.colour === 'blue' ? COLOUR_SCALES.blue.scale : key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + home));
       // a riff ends on a longer note, a line on an eighth, and a close has no more than three notes
       if (bars[0]!.length < 4 || bars[0]!.length > 7 || bars[0]!.at(-1)!.dur < PPQ) continue;
@@ -90,6 +93,17 @@ describe('a tune in a style', () => {
       }
     }
     expect(again).toBeGreaterThan(50);
+  });
+
+  it('ft_1_58.AC18 a waltz arrives on its first beat at the end, and has more bars with a longer note than bars of six eighths', () => {
+    const waltzes = tunes.filter((t) => t.form.beats === 3), last = (t: (typeof tunes)[number]) => t.notes!.at(-1)!;
+    expect(waltzes.length).toBeGreaterThan(50);
+    expect(waltzes.filter((t) => last(t).tick % (3 * PPQ) === 0).length).toBeGreaterThan(waltzes.length * 0.7);
+    const runs = waltzes.flatMap((t) => t.chords.map((c) => t.notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + c.ticks).length >= 6));
+    expect(runs.filter(Boolean).length).toBeLessThan(runs.length * 0.4);
+    // and few have their one long note on the third beat
+    const thirds = (t: (typeof tunes)[number]) => t.chords.filter((c) => rhythmOf(t.notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + c.ticks).map((n) => ({ ...n, tick: n.tick - c.tick }))) === LATE).length / t.chords.length;
+    expect(waltzes.filter((t) => thirds(t) > 0.4).length).toBeLessThan(waltzes.length * 0.1);
   });
 
   it('ft_1_58.AC15 leaps past a sixth only after a breath, and never past an octave', () => {
@@ -111,11 +125,11 @@ describe('a tune in a style', () => {
   });
 
   it('some close comes half a beat early, held over the bar line, and none where the student reads no ties', () => {
-    const over = (notes: typeof tunes[number]['notes']) => notes!.some((n) => (n.tick % BAR) + n.dur > BAR);
-    expect(tunes.some((t) => over(t.notes))).toBe(true);
+    const over = (notes: typeof tunes[number]['notes'], bar: number) => notes!.some((n) => (n.tick % bar) + n.dur > bar);
+    expect(tunes.some((t) => over(t.notes, t.chords[0]!.ticks))).toBe(true);
     for (const { form, key, chords } of tunes) {
-      const even = makeChorus({ style: form.style, phrase: form.phrases[0]!.length, key, chords, cells: styleBook.cells[form.style], range, reads: () => true, ties: false }, Random.derive('t', form.style));
-      expect(even === null || !over(even)).toBe(true);
+      const even = makeChorus({ style: form.style, phrase: form.phrases[0]!.length, key, chords, cells: cellsOf(form), range, reads: () => true, ties: false }, Random.derive('t', form.style));
+      expect(even === null || !over(even, chords[0]!.ticks)).toBe(true);
     }
   });
 });
@@ -222,14 +236,21 @@ describe('a tune of few cells', () => {
 });
 
 describe('the cells and chords of the styles', () => {
+  it('ft_1_58.AC18 a waltz has a line of a whole bar and a close for every kind of chord its rows hold, a riff where one may begin, and every cell fits three beats', () => {
+    const rows = styleBook.forms.filter((f) => f.beats === 3), has = (colour: string, role: string) => styleBook.waltz.some((c) => c.over === colour && c.role === role);
+    const colours = new Set(rows.flatMap((f) => chordsOf(f, { fifths: 0, mode: f.mode }).map((c) => c.colour)));
+    for (const c of colours) expect([c, has(c, 'riff'), has(c, 'line'), has(c, 'close')]).toEqual([c, true, true, true]);
+    for (const c of styleBook.waltz) expect(c.ticks, c.notes.map((n) => n.half).join(' ')).toBe(3 * PPQ);
+  });
+
   it.each(STYLES)('ft_1_58.AC15 %s has a riff, lines of half a bar and of a bar, and a close for every kind of chord its rows hold', (style) => {
-    const colours = new Set(styleBook.forms.filter((f) => f.style === style).flatMap((f) => chordsOf(f, { fifths: 0, mode: f.mode }).map((c) => c.colour)));
+    const colours = new Set(styleBook.forms.filter((f) => f.style === style && f.beats === 4).flatMap((f) => chordsOf(f, { fifths: 0, mode: f.mode }).map((c) => c.colour)));
     const has = (colour: string, role: string, ticks?: number) => styleBook.cells[style].some((c) => c.over === colour && c.role === role && (ticks === undefined || c.ticks === ticks));
     for (const c of colours) expect([c, has(c, 'riff'), has(c, 'line', BAR), has(c, 'line', HALF_BAR), has(c, 'close')]).toEqual([c, true, true, true, true]);
   });
 
-  it.each(STYLES)('ft_1_58.AC15 a note of a %s cell from outside its chord\'s scale leans into a neighbour a half step away', (style) => {
-    for (const cell of styleBook.cells[style]) {
+  it.each([...STYLES, 'waltz'] as const)('ft_1_58.AC15 a note of a %s cell from outside its chord\'s scale leans into a neighbour a half step away', (style) => {
+    for (const cell of style === 'waltz' ? styleBook.waltz : styleBook.cells[style]) {
       cell.notes.forEach((n, i) => {
         const near = [cell.notes[i - 1], cell.notes[i + 1]].some((k) => k && Math.abs(k.half - n.half) === 1);
         expect(COLOUR_SCALES[cell.over].scale.includes(pitchClass(n.half)) || near, `${cell.over} ${cell.role}: ${cell.notes.map((k) => k.half).join(' ')}`).toBe(true);
