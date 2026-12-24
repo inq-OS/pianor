@@ -1,5 +1,5 @@
 import type { Habits } from '../../src/core/autoplay/habits';
-import { LEARN_GATES, LEARNER_THEORIES, PIECE_TRIAL_RULES, TEMPO_MISSES, type HeldStep, type LearnerTheory, type LearnGate, type PieceTrial, type PieceTrialRow, type TempoTrialRow } from '../../src/core/autoplay';
+import { LEARN_GATES, LEARNER_THEORIES, PIECE_TRIAL_RULES, STAGE_ORDERS, TEMPO_MISSES, type ByTheory, type HeldStep, type LearnerTheory, type LearnGate, type OrderTrialRow, type PieceTrial, type PieceTrialRow, type StageOrder, type TempoTrialRow } from '../../src/core/autoplay';
 import { percent, table, THEORY_NAME } from './learnerTrial';
 
 export interface PieceTrialSetup {
@@ -64,6 +64,27 @@ export function renderPieces(setup: PieceTrialSetup, trials: readonly PieceTrial
       `## Steps that hold learners, by all three theories: runs of the middle learner (share who needed ${PIECE_TRIAL_RULES.heldRuns} or more)`, '',
       ...table(['piece', 'a run counts', 'step', ...names], held),
     ] : ['No step holds learners by all three theories.', '']),
+  ].join('\n');
+}
+
+export interface OrderTrial {
+  readonly piece: string;
+  readonly orders: Readonly<Record<StageOrder, ByTheory<OrderTrialRow>>>;
+}
+const ORDER_NAME: Readonly<Record<StageOrder, string>> = { turns: 'in turn, as the game has it', 'notes-first': 'all of Notes first' };
+
+/** The page of learners taken through Notes and Pulse in turn and one after the other: days to both prizes, and what stays. */
+export function renderOrders(setup: PieceTrialSetup, trials: readonly OrderTrial[]): string {
+  const rows = (cell: (row: OrderTrialRow) => string) => trials.flatMap((t) => STAGE_ORDERS.map((order) => [t.piece, ORDER_NAME[order], ...each((theory) => cell(t.orders[order][theory]))]));
+  return [
+    "# Simulated learners through Learn's Notes and Pulse, in turn or one after the other", '',
+    `${crowdLine(setup)} Both by the game's gates. ${INVENTED}`, '',
+    '## Days until both stages are won: the middle learner / the slowest tenth', '',
+    ...table(['piece', 'order', ...names], rows(daysOf(setup, 'not won'))),
+    '## Days until the notes are learned, the middle learner; runs of both stages, the mean', '',
+    ...table(['piece', 'order', ...names], rows((r) => `${r.notesDays >= setup.days ? beyond(setup) : r.notesDays}; ${r.runs.toFixed(0)}`)),
+    '## The piece right and with no stop to think the day after both were won / a week after with no play', '',
+    ...table(['piece', 'order', ...names], rows((r) => `${percent(r.nextDay)} / ${percent(r.weekLater)}`)),
   ].join('\n');
 }
 

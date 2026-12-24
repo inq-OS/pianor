@@ -1,0 +1,62 @@
+X:1
+T:The Black Nag
+M:6/8
+L:1/8
+Q:3/8=88
+K:Dm
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+A |
+d2 d e2 e | f2 f e2 g | a2 f e2 e | d3 d2 A |
+d2 d e2 e | f2 f e2 g | a2 f e2 e | d6 |
+ecA ecA | ecA ecA | afd afd | afd afd |
+ecA ecA | ecA e2 g | a2 f e2 e | d3 d2 |]
+V:tune-full
+A |
+d3/2e/2d e3/2d/2e | f3/2e/2f efg | a3/2g/2f e3/2d/2e | d3 d2 A |
+d3/2e/2d e3/2d/2e | f3/2e/2f efg | a3/2g/2f e3/2d/2e | d3 d3 |
+ecA ecA | ecA ecA | afd afd | afd afd |
+ecA ecA | ecA e2 f/g/ | a3/2g/2f e3/2d/2e | d3 d2 |]
+V:second
+z |
+F3 G3 | F3 G3 | d3 ^c3 | d3 A3 |
+F3 G3 | F3 G3 | d3 ^c3 | d3 A3 |
+E2 E C2 E | E2 E C2 E | F2 F A2 F | F2 F A2 F |
+E2 E C2 E | E2 E c3 | d3 ^c3 | d3 d2 |]
+V:second-full
+z |
+F3/2G/2F G3/2F/2G | F3/2G/2F GAc | f3/2e/2d ^c3/2=B/2^c | d2 A F3 |
+F3/2G/2F G3/2F/2G | F3/2G/2F GAc | f3/2e/2d ^c3/2=B/2^c | d2 A F3 |
+A2 E A2 E | A2 E A3 | A2 F A2 F | A2 F d3 |
+c2 A c2 A | c2 A c2 d | f3/2e/2d ^c3/2=B/2^c | d3 d2 |]
+V:chords
+z |
+[F,A,D]3 [G,CE]3 | [F,A,D]3 [G,CE]3 | [F,A,D]3 [E,A,^C]3 | [F,A,D]6 |
+[F,A,D]3 [G,CE]3 | [F,A,D]3 [G,CE]3 | [F,A,D]3 [E,A,^C]3 | [F,A,D]6 |
+[E,A,C]3 [E,A,C]3 | [E,A,C]6 | [F,A,D]3 [F,A,D]3 | [F,A,D]6 |
+[E,A,C]3 [E,A,C]3 | [E,A,C]6 | [F,A,D]3 [E,A,^C]3 | [F,A,D]3 [F,A,D]2 |]
+V:chords-full
+z |
+F,2 [A,D] G,2 [CE] | F,2 [A,D] E,2 [G,C] | F,2 [A,D] E,2 [A,^C] | F,2 [A,D] [F,A,D]3 |
+F,2 [A,D] G,2 [CE] | F,2 [A,D] E,2 [G,C] | F,2 [A,D] E,2 [A,^C] | F,2 [A,D] [F,A,D]3 |
+E,A,C E,A,C | E,A,C E,A,C | F,A,D F,A,D | F,A,D F,A,D |
+E,A,C E,A,C | E,A,C [E,A,C]3 | F,2 [A,D] E,2 [A,^C] | F,2 [A,D] [F,A,D]2 |]
+V:bass
+z |
+D,3 C,3 | D,3 C,3 | D,3 A,,3 | D,6 |
+D,3 C,3 | D,3 C,3 | D,3 A,,3 | D,6 |
+A,,6 | A,,6 | D,6 | D,6 |
+A,,6 | A,,6 | D,3 A,,3 | D,3 D,2 |]
+V:bass-full
+z |
+D,2 D, C,2 C, | D,2 A,, C,2 E, | D,2 F, A,,2 A,, | D,2 F, D,3 |
+D,2 D, C,2 C, | D,2 A,, C,2 E, | D,2 F, A,,2 A,, | D,2 D, C,2 =B,, |
+A,,2 E, A,,2 E, | A,,2 C, E,2 C, | D,2 A,, D,2 F, | D,2 A,, D,3 |
+A,,2 E, A,,2 E, | A,,2 C, E,2 E, | D,2 F, A,,2 A,, | D,3 D,2 |]

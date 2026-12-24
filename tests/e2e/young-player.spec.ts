@@ -77,10 +77,10 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Starts at', 'Colors', 'Colored notes', 'Tinted lines and spaces', 'Letters in notes']));
     await press('Row');
     await press('Color-blind');
-    // the No of the letters, then of the tint (the young line's No is first, the coloured staff's second); the letters' first,
-    // as the page's lines can move once something is not saved
-    await pressNth('No', 3);
+    // the No of the letters (the young line's No is first, the coloured staff's second), then no tint; the letters' first, as
+    // the page's lines can move once something is not saved
     await pressNth('No', 2);
+    await press('None');
     // the last colour lines on the next page where the page is too short for all of them
     await nextUntil('Colors per tune');
     await expect.poll(() => sceneTexts(page, 'teacherYoung')).toEqual(expect.arrayContaining(['Hold to fill', 'Colors per tune', '3']));
@@ -234,6 +234,8 @@ test.describe('young player (ft_1_61)', () => {
     await playWithVirtualPiano(page, [LITTLE_STEPS[1]!, LITTLE_STEPS[2]!]);
     await expect.poll(async () => (await shown())?.glows).toEqual({ shone: 2, lit: 1 });
     expect((await shown())?.marks).toEqual({});
+    // the beat lane stays grey: a red or green dot over coloured notes would name a note (rule 10)
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { laneShown(): { coloured: number } }).laneShown().coloured)).toBe(0);
     // a shimmer for each note right at first try, none for the one after the wrong key
     await expect.poll(() => effectsPlayed(page)).toHaveLength(2);
     await page.screenshot({ path: 'test-results/colour-staff-shine.png' });

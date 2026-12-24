@@ -1,0 +1,54 @@
+X:1
+T:The Coventry Carol
+M:3/4
+L:1/8
+Q:1/4=84
+K:Am
+V:tune clef=treble
+V:tune-full clef=treble
+V:second clef=treble
+V:second-full clef=treble
+V:chords clef=bass
+V:chords-full clef=bass
+V:bass clef=bass
+V:bass-full clef=bass
+V:tune
+A2 A2 ^G2 | A4 c2 | B4 A2 | ^G6 |
+A2 B2 c2 | d4 B2 | A6- | A4 e2 |
+d4 c2 | B4 c2 | B4 A2 | ^G6 |
+A2 ^G2 A2 | d4 B2 | ^c6- | ^c4 z2 |]
+V:tune-full
+A2 A2 ^G2 | A3 B c2 | B4 A2 | ^G6 |
+A2 B2 c2 | d3 c B2 | A6- | A2 c2 e2 |
+d3 e c2 | B4 c2 | B4 A2 | ^G6 |
+A2 ^G2 AB | d3 c B2 | ^c6- | ^c4 z2 |]
+V:second
+E4 E2 | C4 E2 | ^G4 E2 | E6 |
+C2 D2 E2 | A4 ^G2 | E6 | E4 C2 |
+F4 E2 | G4 E2 | ^G4 E2 | E6 |
+C2 B,2 C2 | A4 ^G2 | E6- | E4 z2 |]
+V:second-full
+E3 D E2 | C2 D2 E2 | ^G3 A E2 | E2 B,2 E2 |
+C2 D2 E2 | F2 A2 ^G2 | A2 E2 C2 | E2 A2 c2 |
+A2 F2 E2 | G3 F E2 | ^G3 A E2 | E2 B,2 D2 |
+C2 B,2 C2 | F2 A2 ^G2 | A2 E2 A2 | E4 z2 |]
+V:chords
+[E,A,C]4 [E,^G,B,]2 | [E,A,C]4 [E,A,C]2 | [E,^G,B,]4 [E,A,C]2 | [E,^G,B,]4 [E,^G,B,]2 |
+[E,A,C]2 [D,G,B,]2 [E,G,C]2 | [F,A,D]4 [E,^G,B,]2 | [E,A,C]4 [E,A,C]2 | [E,A,C]4 [E,A,C]2 |
+[F,A,D]4 [E,A,C]2 | [D,G,B,]4 [E,G,C]2 | [E,^G,B,]4 [E,A,C]2 | [E,^G,B,]4 [E,^G,B,]2 |
+[E,A,C]2 [E,^G,B,]2 [E,A,C]2 | [F,A,D]4 [E,^G,B,]2 | [E,A,^C]4 [E,A,^C]2 | [E,A,^C]2 [E,A,^C]2 z2 |]
+V:chords-full
+E,A,CA, [E,^G,B,]2 | E,A,CA,CA, | E,^G,B,^G, [E,A,C]2 | E,^G,B,^G,B,^G, |
+[E,A,C]2 [D,G,B,]2 [E,G,C]2 | F,A,DA, [E,^G,B,]2 | E,A,CA,CA, | E,A,CA,CA, |
+F,A,DA, [E,A,C]2 | D,G,B,G, [E,G,C]2 | E,^G,B,^G, [E,A,C]2 | E,^G,B,^G,B,^G, |
+[E,A,C]2 [E,^G,B,]2 [E,A,C]2 | F,A,DA, [E,^G,B,]2 | E,A,^CA,^CA, | [E,A,^C]4 z2 |]
+V:bass
+A,,4 E,,2 | A,,6 | E,,4 A,,2 | E,,6 |
+A,,2 G,,2 C,2 | F,,4 E,,2 | A,,6 | A,,6 |
+D,4 A,,2 | G,,4 C,2 | E,,4 A,,2 | E,,6 |
+A,,2 E,,2 A,,2 | F,,4 E,,2 | A,,6 | A,,4 z2 |]
+V:bass-full
+A,,2 C,2 E,,2 | A,,2 C,2 A,,2 | E,,2 ^G,,2 A,,2 | E,,2 ^G,,2 B,,2 |
+A,,2 G,,2 C,2 | F,,4 E,,2 | A,,2 C,2 E,2 | A,,4 A,,2 |
+D,2 F,,2 A,,2 | G,,2 D,2 C,2 | E,,2 ^G,,2 A,,2 | E,,2 ^G,,2 B,,2 |
+A,,2 E,,2 A,,2 | F,,4 E,,2 | A,,2 ^C,2 E,2 | A,,4 z2 |]
