@@ -1756,7 +1756,7 @@ export const strings = {
   'results.pieces': 'More pieces',
   'results.song': 'Back to the song',
   'results.band': 'Back to the band',
-  'results.place': 'Back to Keri',
+  'results.place': 'Back to the phrase book',
   'results.songs': 'Back to the songs',
   'character.unknown': '???',
   'character.puuvaim.name': 'Oak spirit',

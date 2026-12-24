@@ -7,7 +7,6 @@ import type { CompletionOutcome } from '../profile/ProfileService';
 import { C } from '../ui/pixel/palette';
 import { PixelBar } from '../ui/pixel/PixelObjects';
 import { PixelScene, type ToolbarItem } from '../ui/pixel/PixelScene';
-import { ICONS } from '../ui/pixel/iconArt';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import { paintSeal } from '../ui/pixel/paint/card';
@@ -68,10 +67,9 @@ export abstract class OutcomeScene extends PixelScene {
     if (more) this.button({ ...rectCentre(more.at), label: more.label, icon: more.icon, iconOnly: true, ...sealed(more.icon), onClick: more.onClick });
   }
 
-  /** The back button's picture: the piece book, the songs, or the map of Keri for a play that began there. */
+  /** The back button's picture: a book, the pieces' or the phrase book it was opened from (ft_1_22.AC18), or the songs. */
   private backIcon(): Bitmap {
-    if (placeOf(this.fromSong)) return ICONS.map;
-    return this.fromSong ? TOOL_ICONS.songs : TOOL_ICONS.bookOpen;
+    return this.fromSong && !placeOf(this.fromSong) ? TOOL_ICONS.songs : TOOL_ICONS.bookOpen;
   }
 
   /** The back button's name: to the pieces, or to the song or songs list a song's play started from. */
