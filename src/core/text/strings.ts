@@ -1828,6 +1828,7 @@ export const strings = {
   'wanderer.traveller.seasick': 'All night at sea, and my songs still sway. Will you help?',
   'wanderer.traveller.steady': 'The ground stands still, and so does the beat. Thank you!',
   'wanderer.traveller.well': 'The songs came home, and I came with them. Thank you!',
+  'wanderer.traveller.waits': 'Learn {left} more {left|tune|tunes}, and I will come to the bonfire place more often.',
   'wanderer.help': 'Help',
   'wanderer.ask': 'Would you play me {piece}?',
   'wanderer.play': 'Play it',

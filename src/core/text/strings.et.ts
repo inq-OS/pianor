@@ -1805,6 +1805,7 @@ export const stringsEt: Record<StringKey, string> = {
   'wanderer.traveller.seasick': 'Paat kõikus terve öö. Maa kõigub ikka veel ja mu laulud ka. Kas aitad?',
   'wanderer.traveller.steady': 'Maa seisab paigal ja rütm ka. Aitäh!',
   'wanderer.traveller.well': 'Laulud jõudsid koju ja mina koos nendega. Aitäh!',
+  'wanderer.traveller.waits': 'Õpi veel {left} lugu, siis käin lõkkeplatsil tihemini.',
   'wanderer.help': 'Aita',
   'wanderer.ask': 'Kas mängiksid mulle {piece}?',
   'wanderer.play': 'Mängi',
