@@ -43,7 +43,7 @@ export interface CreateAudioOptions {
   bandUrl?: string;
   /** The quiet music's tunes (ft_1_41), played on the piano's samples; none, no music. */
   tunes?: readonly Tune[];
-  /** The voices the characters add to it (ft_1_41.AC6), their recordings in `harmonica/`, `harp/` and `guitar/` of the band's folder. */
+  /** The voices the characters add to it (ft_1_41.AC6), their recordings in `harmonica/`, `harp/` and `nylon/` of the band's folder. */
   voices?: readonly SceneVoice[];
   /** Makes up the figures of those with tunes of their own (ft_1_82). */
   hum?: Hum;

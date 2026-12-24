@@ -3,7 +3,7 @@ id: "ft_Y_20"
 title: "Power users"
 scope: "A parent or tester whose player the admin marked, and who protects that player with their own password, sees everything the game has, closed and in-development parts included, and runs the errand manager; a mark without a password gives nothing"
 effort: "medium"
-status: "in progress; the rule, the per-device marks, full access to closed scenes, every character and draft teaching (the scenes' wiring has no test of its own yet), the players' own passwords wired in (d316) and the errand manager behind the power user's own password built; the admin's tick waits on its slice"
+status: "in progress; the rule, the per-device marks, full access to closed scenes, every character and draft teaching (the scenes' wiring has no test of its own yet), the players' own passwords wired in (d316) and the errand manager behind the power user's own password built, and the admin's tick on a player's own admin page"
 completeness: 75
 depends_on: ["ft_1_07", "ft_1_19", "ft_Y_17"]
 ---
@@ -39,7 +39,7 @@ AX-0: a power user is an adult or a tester; nothing here reaches the student's p
 
 1. Built: the rule and the marks record (`src/core/admin/powerUsers.ts`), the marks on the device's store with the rule's cache (`src/io/admin/powerUsers.ts`, `ctx.powerUsers`), worked out on every adopted player (`ProfileService.onActivePlayer`), and full access to closed scenes, every character and draft teaching in place of the tester name.
 2. The players' own passwords (d316) plug in as `hasActivePassword` in `src/main.ts`, and their changes call `refresh` through `profileLocks.onChange` (built).
-3. The admin's player table gets the tick (`ctx.powerUsers.isMarked`, `setMarked`) and drops a deleted player's mark.
+3. The admin's page of a player has the tick (`ctx.powerUsers.isMarked`, `setMarked`), and deleting the player drops the mark. **Built** (`src/game/AdminPlayerScene.ts`).
 4. Built: the errand manager (`TeacherHomeScene`) is gone from the teacher's screen and sits under the main menu's gear, shown only while the active player is a power user; it opens through `PowerUserGateScene` with that player's own password for 30 minutes (`src/io/admin/powerUserLock.ts`, `ctx.powerLock`), shuts when another player becomes active or the mark or password goes, and shuts on its Back and on the lock on its toolbar, so a child at the main menu never finds it open. Its toolbar holds the pages it opens that are not about errands (Characters, Exchange, the timing lab) as pictures with their names as tooltips, beside the lock, so the left page's buttons never run into the right page's phones; a line of buttons too wide for the left page goes on to the next line (`AX-3 provisional:` the pictures are the game's own used again: a face for Characters, a metronome for the timing lab).
 
 ## TODO

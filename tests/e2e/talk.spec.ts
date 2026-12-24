@@ -91,7 +91,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'))).toBe(true);
     await pressToChoices(page);
-    expect(await talk(page)).toMatchObject({ node: 'menu', choices: ['talk.puuvaim.askTeach', 'talk.puuvaim.askLater'] });
+    expect(await talk(page)).toMatchObject({ node: 'menu', choices: ['talk.puuvaim.askTeach', 'talk.puuvaim.askPlay', 'talk.puuvaim.askLater'] });
     expectNoErrors(errors);
   });
 
@@ -152,6 +152,8 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       const id = profiles.profile.id, turn = { pair: 'p', wrong: 0, firstTry: 4, notes: 4, cracked: false };
+      // with the music on it would tell the tune it hums too (ft_1_82.AC13)
+      await profiles.updateMusicVolume(0);
       await profiles.completeExchange({ at: '1998-11-19T12:00:00.000Z', visitor: 'puuvaim', outcome: 'won', xp: 0, turns: [{ ...turn, token: 'student' }, { ...turn, token: 'visitor' }, { ...turn, token: 'student' }, { ...turn, token: 'student' }] });
       const world = (await profiles.worldOf(id))!;
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
@@ -182,6 +184,40 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect(await talk(page)).toMatchObject({ showing: 'choices' });
     await page.keyboard.press('Escape');
     expect((await press()).line).toMatch(/^talk\.puuvaim\.(menu|recall\.(again|plain))$/);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_82.AC13 pressed while it hums, a character tells which tune that is, once a visit', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const id = profiles.profile.id, world = (await profiles.worldOf(id))!;
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, fisherman: { on: false } } } });
+      await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+    });
+    // from the menu: the room, its door, the map, the knoll
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
+    await waitForScene(page, 'knoll');
+    // the music begins after a moment, and its first chord is the piano's
+    const tune = () => page.evaluate(() => window.__game.registry.get('context').audio.music.tuneOf('puuvaim') as string | null);
+    await expect.poll(tune, { timeout: 40_000 }).not.toBeNull();
+    const press = async () => {
+      await expect.poll(() => sceneButton(page, 'knoll', 'Oak spirit')).toBeGreaterThanOrEqual(0);
+      await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Oak spirit'));
+      await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'menu', page: 0 });
+      return (await talk(page))!;
+    };
+    const first = await press();
+    expect(first.line).toMatch(/^talk\.puuvaim\.recall\.hummed/);
+    expect(first).toMatchObject({ words: { tune: expect.stringMatching(/^[A-Z]/) } });
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hummed.png` });
+    await page.keyboard.press('Escape');
+    expect((await press()).line).not.toMatch(/hummed/);
     expectNoErrors(errors);
   });
 });

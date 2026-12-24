@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import { backingTrackSchema, progressionsSchema } from '../../src/core/backing/track.ts';
 import { musiciansSchema } from '../../src/core/band/persuade.ts';
+import { songsFileSchema } from '../../src/core/young/songs.ts';
 import { bandTuneMetaSchema } from '../../src/core/band/tune.ts';
 import { scenarioFileSchema } from '../../src/dev/autoplay/scenario.ts';
 import { CHART_SCHEMA_VERSION, levelsFileSchema, pieceMetaSchema } from '../../src/core/chart/index.ts';
@@ -143,6 +144,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Mastery ladder', where: '`content/curriculum/knowledge.json`', file: 'content/curriculum/knowledge.json', ...fromSchema('ladderRulesSchema', ladderRulesSchema), source: 'src/core/knowledge/ladder.ts' },
   { format: 'Skill axes', where: '`content/curriculum/skills.json`', file: 'content/curriculum/skills.json', ...fromSchema('skillTableSchema', skillTableSchema), source: 'src/core/knowledge/skills.ts' },
   { format: 'Ear levels', where: '`content/trainer/ear-levels.json`', file: 'content/trainer/ear-levels.json', ...fromSchema('earLevelsSchema', earLevelsSchema), source: 'src/core/trainer/earLevels.ts' },
+  { format: 'Songs of the colour row', where: '`content/young/songs.json`', file: 'content/young/songs.json', ...fromSchema('songsFileSchema', songsFileSchema), source: 'src/core/young/songs.ts' },
   { format: 'Backing progressions', where: '`content/backing/progressions.json`', file: 'content/backing/progressions.json', ...fromSchema('progressionsSchema', progressionsSchema), source: 'src/core/backing/track.ts' },
   { format: 'Backing track', where: "the player's profile (`backings`)", ...fromSchema('backingTrackSchema', backingTrackSchema), source: 'src/core/backing/track.ts' },
   { format: 'Band tune meta', where: '`content/band/*/tune.meta.json`', ...fromSchema('bandTuneMetaSchema', bandTuneMetaSchema), source: 'src/core/band/tune.ts' },
