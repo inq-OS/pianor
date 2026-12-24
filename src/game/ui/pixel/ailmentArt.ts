@@ -117,6 +117,18 @@ function net(pen: Pen, depth: number, fish: boolean): void {
   }
 }
 
+/** An accordion drawn out wide: a case at either end with its keys and its buttons, the folds of the bellows between them. */
+function accordion(pen: Pen): void {
+  for (let x = 8; x <= 27; x++) for (let y = 7; y <= 21; y++) {
+    const fold = (x - 8) % 4, edge = fold === 0 || fold === 3 ? 1 : 0;
+    if (y >= 7 + edge && y <= 21 - edge) pen(x, y, y === 7 + edge || y === 21 - edge ? C.redDark : fold === 0 ? C.redDark : fold === 1 ? C.redLight : C.red);
+  }
+  for (const [x0, x1] of [[1, 7], [28, 34]] as readonly (readonly [number, number])[]) for (let y = 4; y <= 24; y++) for (let x = x0; x <= x1; x++) pen(x, y, x === x0 || x === x1 || y === 4 || y === 24 ? C.umberDark : C.brown);
+  // the keys on one side, the buttons on the other
+  for (let y = 6; y <= 22; y++) for (let x = 30; x <= 33; x++) pen(x, y, (y - 6) % 3 === 2 ? C.ink : C.cream);
+  for (const y of [7, 11, 15, 19]) for (const x of [3, 5]) { pen(x, y, C.cream); pen(x, y + 1, C.cream); }
+}
+
 const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   // the stump of a branch on the left, its splinters pale, and the rest hanging down from it with its leaves
   'broken-branch': (pen) => {
@@ -155,6 +167,12 @@ const PICTURES: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   'rough-sea': (pen) => {
     waves(pen, C.silver, (x) => 17 - 7 * Math.sin(((x - 6) / 24) * 2 * Math.PI));
     boat(pen, 6, 9, -0.55);
+  },
+  // a tear in the bellows, and the air blowing out of it
+  'leaking-bellows': (pen) => {
+    accordion(pen);
+    for (const [x, y, n] of [[17, 7, 3], [16, 8, 5], [17, 9, 3], [17, 10, 3], [18, 11, 2], [18, 12, 1]] as const) for (let i = 0; i < n; i++) pen(x + i, y, C.umberDark);
+    for (const [cx, cy, rx] of [[18, 4, 1.8], [14, 2, 2.4], [22, 1.6, 2.6]] as const) blob(pen, cx, cy, rx, rx * 0.8, C.silver, C.silverDark);
   },
   // the net deep under the boat
   net: (pen) => net(pen, 16, false),
@@ -195,6 +213,11 @@ const WELL: Readonly<Record<AskPicture, (pen: Pen) => void>> = {
   'rough-sea': (pen) => {
     waves(pen, C.blueLight, () => 17);
     boat(pen, 11, 14);
+  },
+  // a patch over the tear
+  'leaking-bellows': (pen) => {
+    accordion(pen);
+    for (let y = 8; y <= 14; y++) for (let x = 15; x <= 21; x++) pen(x, y, (x === 15 || x === 21 || y === 8 || y === 14) && (x + y) % 2 === 0 ? C.umberDark : C.goldLight);
   },
   // the net up, with fish in it
   net: (pen) => net(pen, 8, true),

@@ -8,8 +8,9 @@ import type { Curriculum } from '../../core/curriculum/curriculum';
 import { ENDING_STEPS } from '../../core/ending';
 import { MODE_STEPS } from '../../core/mode';
 import { STEADY_STEPS } from '../../core/steady';
+import { JOINED_STEPS } from '../../core/joined';
 import { TRANSPOSE_STEPS } from '../../core/transpose';
-import { endingOn, modesOn, steadyOn, transposeOn } from '../../core/learn/progress';
+import { endingOn, joinedOn, modesOn, steadyOn, transposeOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
 import type { PracticeLog } from '../../core/progression/practiceLog';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -97,6 +98,7 @@ export function needsAnswered(scene: Phaser.Scene): Set<AilmentNeed> {
   if (endingOn(settings)) can.add('home');
   if (modesOn(settings)) can.add('colour');
   if (steadyOn(settings)) can.add('pulse');
+  if (joinedOn(settings)) can.add('join');
   return can;
 }
 
@@ -106,6 +108,7 @@ export function needsMastered(scene: Phaser.Scene): Set<AilmentNeed> {
   const all: readonly [AilmentNeed, boolean][] = [
     ['reach', known(TRANSPOSE_STEPS, profiles.transposeProgress)], ['home', known(ENDING_STEPS, profiles.endingProgress)],
     ['colour', known(MODE_STEPS, profiles.modeProgress)], ['pulse', known(STEADY_STEPS, profiles.steadyProgress)],
+    ['join', known(JOINED_STEPS, profiles.joinedProgress)],
   ];
   return new Set(all.flatMap(([need, mastered]) => (mastered ? [need] : [])));
 }

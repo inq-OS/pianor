@@ -1,10 +1,10 @@
 ---
 id: "ft_1_91"
 title: "Joining notes: a chopped tune held together"
-scope: "A trainer of how long a key is held: four bars of a tune the student knows sound with every note cut short, and the student reads and plays them under slurs, each key held until the next goes down, later beside short notes under dots; the touch trainer's judge (ft_1_60) tells how each note was held, a bar over it fills as it is; opened from the stand in plain musical symbols, and to be brought by a character as its own ailment (ft_1_73)"
+scope: "A trainer of how long a key is held: four bars of a tune the student knows sound with every note cut short, and the student reads and plays them under slurs, each key held until the next goes down, later beside short notes under dots; the touch trainer's judge (ft_1_60) tells how each note was held, a bar over it fills as it is; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "medium"
-status: "built: all six steps played from the stand (src/core/joined, src/game/JoinedScene.ts), with the count, the teacher's switch and Estonian; left: a character who asks for it (ft_1_73), the painted picture; how many notes a step lets off is a guess until real playing is measured; verified on the virtual device only, nobody has listened"
-completeness: 80
+status: "built: all six steps played from the stand (src/core/joined, src/game/JoinedScene.ts), with the count, the teacher's switch and Estonian; the accordionist, whose bellows leak, asks for it (ft_1_73); left: the painted picture; how many notes a step lets off is a guess until real playing is measured; verified on the virtual device only, nobody has listened"
+completeness: 90
 depends_on: ["ft_1_60", "ft_1_72", "ft_1_77"]
 ---
 # ft_1_91: Joining notes
@@ -31,7 +31,7 @@ A beginner lets go of each key before finding the next, and the tune falls into 
 |---|---|---|
 | 1 | (built) The steps, the rounds, the chopped tune, what counts and the choice of a tune in the core | small |
 | 2 | (built) The screen from the stand: the hold bars, the count, the teacher's switch, Estonian; an ergonomics review | medium |
-| 3 | A character asks for it as its ailment (ft_1_73) | small |
+| 3 | (built) The accordionist asks for it, whose bellows leak (ft_1_73.AC12) | small |
 
 - TODO(R2): `off` of each step set from real rounds once the round log holds some (core_24 rule 6).
 - TODO(painter, R2): the plain first shape on the stand (`joinedNotes` in `ui/pixel/standArt.ts`) painted.
@@ -44,4 +44,4 @@ A beginner lets go of each key before finding the next, and the tune falls into 
 - **ft_1_91.AC3** A round held as its marks ask counts at any pace; one played as it first sounded, or all joined where short notes stand, does not (slice 1).
 - **ft_1_91.AC4** Three counted rounds in a row clear a step, and a round not counted takes no step away (slice 1).
 - **ft_1_91.AC5** From the menu a student opens the trainer on the stand, hears the chopped tune, plays it joined, sees each note's bar and the round counted, and hears it as written (slice 2).
-- **ft_1_91.AC6** The teacher switches the trainer off for a player, and it is gone from the stand (slice 2).
+- **ft_1_91.AC6** The teacher switches the trainer off for a player, and it is gone from the stand and no character asks for it (slice 2).

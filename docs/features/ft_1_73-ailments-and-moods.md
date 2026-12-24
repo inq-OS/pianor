@@ -3,9 +3,9 @@ id: "ft_1_73"
 title: "Ailments and moods: characters who ask the student for help"
 scope: "The world and its lore: a character is unwell in a way that comes from its own life (a fisherman's sore throat, a tree's broken branch, homesickness, a grey day) and asks the student for help; each ailment is a tune that lost one musical property, which the student gives back by reading and playing; a character's mood is a trait, set on dials (energy, colour, later gesture), that colours how it stands, talks and plays, from pace first to the seven modes last"
 effort: "large"
-status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); the third (slice 3): the fisherman has grey days under a grey sky, some for company in minor and some for cheering up into major (ft_1_76), met round the island and on the docks (ft_1_25), and on others a sore throat, made well by transposing as the oak's branch is; the fourth (half of slice 5): on some visits the traveler comes off a rough boat, seasick, and is made well by playing swaying tunes evenly (ft_1_77); left: the painted looks, every later ailment, mood"
-completeness: 40
-depends_on: ["ft_1_72", "ft_1_75", "ft_1_76", "ft_1_77", "ft_1_22", "ft_1_70", "core_19"]
+status: "in progress: the first ailment (slice 1): the oak spirit on the knoll has a broken branch, thinks of it, asks for help in its talk and is made well by transposing (ft_1_72, at the student's own step); the second (slice 2): a traveler, sent by the teacher or come by itself, is homesick, asks, and is made well by bringing tunes home (ft_1_75); the third (slice 3): the fisherman has grey days under a grey sky, some for company in minor and some for cheering up into major (ft_1_76), met round the island and on the docks (ft_1_25), and on others a sore throat, made well by transposing as the oak's branch is; the fourth (half of slice 5): on some visits the traveler comes off a rough boat, seasick, and is made well by playing swaying tunes evenly (ft_1_77); the fifth (half of slice 7): the accordionist's bellows leak, and are patched by joined notes (ft_1_91); left: the painted looks, every later ailment, mood"
+completeness: 44
+depends_on: ["ft_1_72", "ft_1_75", "ft_1_76", "ft_1_77", "ft_1_91", "ft_1_22", "ft_1_70", "core_19"]
 ---
 # ft_1_73: Ailments and moods
 
@@ -28,6 +28,7 @@ It makes the world and its lore, and characters the student can relate to; it is
    | No ending: the home note | homesick (a traveller) | a bird that cannot find its nest |
    | Lost colour: major and minor | a grey sky (the fisherman) | a faded sail, a dull leaf |
    | Lost pulse | seasick (the traveler, off a rough boat) | a creaking swing, a stumbling horse |
+   | In pieces: joined notes | leaking bellows (the accordionist: the air runs out before the next note) | hiccups |
 
    `AX-3 provisional:` every name but the sore throat, the broken branch and the damaged bark.
 
@@ -41,7 +42,7 @@ It makes the world and its lore, and characters the student can relate to; it is
    | Seasickness ([ft_1_77](ft_1_77-steady-beat.md)) | a steady pulse | a tune that sways, evenly at an own pace | a key on every beat | both hands in a narrow band, then a 6/8 tune |
    | Cannot sleep | holding a slow pace | a tune that runs too fast, slowly | half pace | an even slowing at the end |
    | Tip of the tongue | writing by ear | notes that fell off the staff (Mend, [ft_1_68](ft_1_68-learn-side-quests.md)) | one of three | a whole bar |
-   | Hiccups | joining notes | a chopped line, joined | two joined notes | joined and short as marked |
+   | Leaking bellows ([ft_1_91](ft_1_91-joined-notes.md)) | joining notes | a chopped tune, joined | neighbouring keys joined | one hand joined while the other is short |
    | A round with one voice | keeping an own part | the second voice of a round | one held note | the round, one bar apart |
 
 5. **Who asks first:** the oak spirit has a broken branch, for it hums old songs in its crown and stands in an open scene. The fisherman, met round the island (d376), has the sore throat; the traveller of [ft_1_37](ft_1_37-teacher-runs-the-cast.md), far from home, has homesickness, and on other visits is seasick (the maintainer's choice).
@@ -74,7 +75,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 | 4 | Mood's energy: pace, register and touch in the characters' own playing, talk and stance | small |
 | 5 | Seasickness (built) and sleeplessness on the pulse's judge (ft_1_64) | medium |
 | 6 | Mood's colour in the voice pack, then the other modes and gesture | large |
-| 7 | Hiccups, the round with one voice | medium |
+| 7 | Joined notes (built: the accordionist's leaking bellows), the round with one voice | medium |
 
 - Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailments` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/ailmentArt.ts` (the pictures and the thought); the rounds in `src/game/TransposeScene.ts`.
 - Built (slice 2): the need `home`; `unwell` of a wanderer in `content/world/wanderers.json` (its ailment and its two lines, one page each), `wanderersAiling` in `src/core/island/wanderer.ts`, the board in `src/game/adventure/AdventureScene.ts`; the rounds in `src/game/EndingScene.ts`.
@@ -82,7 +83,7 @@ It makes the world and its lore, and characters the student can relate to; it is
 - Built (after slice 3): the fisherman's sore throat, the need `reach` a second time: only his data, words and picture.
 - Built (slice 5, seasickness): the need `pulse`; a wanderer has several `ailments`, each with its two lines, one of them on a visit; the rounds in `src/game/SteadyScene.ts`.
 - IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
-- TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and boats, the traveler's house and wave and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
+- TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and boats, the accordionist's bellows, the traveler's house and wave and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
 - TODO(painter): a pose for each of the four moods.
 
 ## Acceptance criteria
@@ -98,3 +99,4 @@ It makes the world and its lore, and characters the student can relate to; it is
 - **ft_1_73.AC9** (built, `src/core/ailment/ailment.test.ts`, `src/core/island/castToday.test.ts`) A character helped in part and then left holds the others back for some days only; its count is kept for its next turn.
 - **ft_1_73.AC10** (built, `tests/e2e/ailments.spec.ts`) While the traveler is unwell its piece can still be played for it: Not now to its ask for help, and the next press asks for the piece.
 - **ft_1_73.AC11** (built, `src/core/dialogue/talk.test.ts`, `tests/e2e/ailments.spec.ts`) A character whose rounds the student knows to the last step is well and asks for them for the pleasure of it.
+- **ft_1_73.AC12** (built, `src/core/dialogue/talk.test.ts`, `tests/e2e/ailments.spec.ts`) The accordionist, whose bellows leak, asks for a chopped tune to be played joined, and patches them after the rounds (slice 7).
