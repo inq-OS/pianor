@@ -348,8 +348,9 @@ export class EmberView extends SheetGame {
     const { view } = this.sheet;
     if (this.pageShown === 'end') {
       const turn = this.heard?.round === EMBER_RULES.rounds ? this.heard : null;
-      view.setInks(null);
-      return view.applyProgress(turn?.state?.noteProgress ?? [], this.phase === 'over' ? [] : turn?.state?.awaiting ?? [0]);
+      const { step } = this.input;
+      view.setInks(new Map(togetherChart(this.input.tune, this.bpm).notes.map((_, i) => [i, STUDENT_INK])));
+      return view.applyProgress(turn?.state?.noteProgress ?? [], this.phase === 'over' || !step.ember ? [] : turn?.state?.awaiting ?? [0]);
     }
     const { tune, step, others } = this.input, round = this.now?.round ?? 0, notes = pageNotes(tune);
     const progress: NoteProgress[] = notes.map(() => 'pending'), retried = notes.map(() => false);
