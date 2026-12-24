@@ -169,6 +169,20 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect.poll(notes).toEqual([60, 64, 66]);
     await pressStaff(studio, 60, 0);
     await expect(chosen).toHaveAttribute('data-note-name', 'C4');
+    // a press that cannot put a note (off the keyboard) leaves the note chosen as it is
+    await pressStaff(studio, 60, 26, 3);
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    await expect(chosen).toHaveAttribute('data-note-name', 'C4');
+    // ft_1_44 rule 7: only the marks true of the notes are offered, and one put on shows on the picture
+    const third = studio.locator('[data-mark-kind="majorThird"]');
+    await expect(third).toHaveAttribute('aria-pressed', 'false');
+    await expect(studio.locator('[data-mark-kind="minorThird"]')).toHaveCount(0);
+    await third.click();
+    await expect(third).toHaveAttribute('aria-pressed', 'true');
+    await expect(studio.locator('svg.stage [data-staff-mark="majorThird:0:1"]')).toHaveCount(1);
+    await studio.getByLabel('Mark from C4 to').selectOption('0');
+    await studio.locator('[data-mark-kind="subdominant"]').click();
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(2);
     // a list in use keeps the arrows: they step through the signatures, and the note stays
     await studio.getByLabel('Key signature').focus();
     for (const fifths of ['2', '3']) {
@@ -191,7 +205,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
     await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
     await waitForScene(game, 'lesson');
-    const staff = await game.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { playing(): { staff: { notes: number[]; chords?: number[]; fifths?: number } } } }).run.playing().staff);
+    const staff = await game.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { playing(): { staff: { notes: number[]; chords?: number[]; fifths?: number; marks: { kind: string }[] } } } }).run.playing().staff);
     expect(staff).toMatchObject({ notes: [48, 64, 66], chords: [2, 1], fifths: 1 });
     expectNoErrors(errors);
   });

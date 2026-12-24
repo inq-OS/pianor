@@ -13,6 +13,9 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   return node;
 }
 
+/** A colour as CSS hex. */
+export const hex = (colour: number): string => `#${colour.toString(16).padStart(6, '0')}`;
+
 const SVG = 'http://www.w3.org/2000/svg';
 /** An SVG element with its attributes and children. */
 export function svg(tag: string, attrs: Record<string, string | number>, ...children: (SVGElement | string)[]): SVGElement {

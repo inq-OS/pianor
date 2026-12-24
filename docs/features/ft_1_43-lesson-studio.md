@@ -4,7 +4,7 @@ title: "The lesson studio: the teacher writes lessons, variants and plans"
 scope: "A page for the teacher, behind the teacher's gate, with three desks: lessons (steps and blocks, marks drawn on the staff and keyboard, variants with a preview of what a chosen student sees), plans (boxes and links dragged on a board, groups, a live loop check, templates and the starter), and assigning (players, dates, grading, reports per topic); a live mode that steps through a lesson at the laptop with the student and lets the teacher draw on the screen"
 effort: "large"
 status: "partly built: the page opens from the register behind the teacher's gate; the lessons desk writes a lesson's steps and blocks on the picture of the student's screen, and Play this step plays it in the lesson screen as written; the register's Plans page gives a written lesson to a student, who plays it from the road; marks, variants and the other desks are next"
-completeness: 42
+completeness: 44
 depends_on: ["core_16", "core_17", "ft_1_44", "ft_1_26"]
 ---
 # ft_1_43: The lesson studio
@@ -65,4 +65,4 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 - TODO(R3): slice 6, the flow view (rule 10): its sketch to the maintainer before code.
 - TODO(R3): a step that asks another topic's questions files its evidence under the lesson's topic (`LessonRun.takeEvidence`); it is the questions' topic that was practised.
 - TODO(R3): a teacher's own lesson makes no recall cards yet (`lessonCards` reads format 1 only).
-- TODO(R3): slice 1's rest: a sound played as a chord (now one note after another); blocks dragged from the rail and steps dragged to reorder (now presses); the steps as small pictures; a lesson's own short form; who sees a block and its tags; a staff's clef chosen (treble, bass or both: now the notes decide, so a bass line that reaches middle C splits over both staves); the staff's marks drawn and put on the desk (ft_1_44 rule 7); a staff's rhythm written there (now shown in words); a step that shows the staff of the step before draws it. The start page's second door, the starter, comes with the plans desk (slice 3).
+- TODO(R3): slice 1's rest: a sound played as a chord (now one note after another); blocks dragged from the rail and steps dragged to reorder (now presses); the steps as small pictures; a lesson's own short form; who sees a block and its tags; a staff's clef chosen (treble, bass or both: now the notes decide, so a bass line that reaches middle C splits over both staves); a staff's rhythm written there (now shown in words); a step that shows the staff of the step before draws it. The start page's second door, the starter, comes with the plans desk (slice 3).

@@ -98,3 +98,8 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
   .railItem .sym { font-size: 18px; line-height: 1.2; }
   .stepCard { padding: 4px 9px; font-size: 13px; }
 }
+.noteTools .markChoices button { font-size: 14px; min-height: 40px; padding: 2px 10px; }
+.stage .staffMark { font-family: 'Pianor Mono', monospace; font-weight: 700; }
+.side .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.side .pair select { width: 100%; }
+.tools h3, .tools .note { margin: 0; }

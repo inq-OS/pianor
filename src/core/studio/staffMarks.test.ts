@@ -1,0 +1,31 @@
+// Covers ft_1_44 rule 7: marks put on a lesson's staff in the studio.
+import { describe, expect, it } from 'vitest';
+import type { StaffBlock } from './staffEdit';
+import { fittingMarks, hasMark, markSpan, toggleMark } from './staffMarks';
+
+const staff = (over: Partial<StaffBlock> = {}): StaffBlock => ({ type: 'staff', notes: [60, 64, 67, 69], marks: [], ...over });
+const kinds = (block: StaffBlock, from: number, to: number) => fittingMarks(block, { from, to }).map((mark) => mark.kind);
+
+describe('the marks of a lesson\'s staff (ft_1_44 rule 7)', () => {
+  it('only the marks true of the notes are offered', () => {
+    expect(kinds(staff({ notes: [64, 65] }), 0, 1)).toEqual(expect.arrayContaining(['half', 'second']));
+    expect(kinds(staff({ notes: [64, 65] }), 0, 1)).not.toContain('whole');
+    expect(kinds(staff({ chords: [3, 1] }), 0, 2)).toEqual(expect.arrayContaining(['major', 'one']));
+    expect(kinds(staff(), 0, 0)).toContain('tonic');
+  });
+
+  it('a mark goes to the next note, over a whole chord, or as far as the teacher says', () => {
+    expect(markSpan(staff(), 1, null)).toEqual({ from: 1, to: 2 });
+    expect(markSpan(staff(), 3, null)).toEqual({ from: 3, to: 3 });
+    expect(markSpan(staff({ chords: [3, 1] }), 1, null)).toEqual({ from: 0, to: 2 });
+    expect(markSpan(staff(), 0, 3)).toEqual({ from: 0, to: 3 });
+  });
+
+  it('a mark is put on and taken off, the marks in the order of their notes', () => {
+    const late = toggleMark(staff(), { from: 2, to: 3, kind: 'whole' });
+    const both = toggleMark(late, { from: 0, to: 1, kind: 'third' });
+    expect(both.marks.map((mark) => mark.kind)).toEqual(['third', 'whole']);
+    expect(hasMark(both, { from: 0, to: 1, kind: 'third' })).toBe(true);
+    expect(toggleMark(both, { from: 2, to: 3, kind: 'whole' }).marks).toEqual([{ from: 0, to: 1, kind: 'third' }]);
+  });
+});

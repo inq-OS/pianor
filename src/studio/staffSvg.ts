@@ -3,9 +3,13 @@
  * `StaffView`, in the layout's pixels. It only draws; what a press means is read in `stage.ts`.
  */
 import { barShapes } from '../core/layout/barlines';
+import { markSides } from '../core/layout/lessonMarks';
+import { isChord, isNumeral, isScale, isTone } from '../core/lessons/parts';
+import type { LessonMark } from '../core/lessons/lesson';
 import { accidentalKind, type StaffLayout } from '../core/layout/staff';
 import { ACCIDENTAL_STROKES, BASS_CLEF_BALL, BASS_CLEF_DOTS, BASS_CLEF_STROKE, BRACE_PATH, DIGITS, TREBLE_CLEF_STROKE, type Pt } from '../game/ui/staff/glyphs';
-import { svg } from './dom';
+import { inkOf, MARK_INK } from '../game/markText';
+import { hex, svg } from './dom';
 
 export const INK = '#1d1b2a';
 /** The note chosen on the staff. */
@@ -38,6 +42,33 @@ function paper(layout: StaffLayout): SVGElement[] {
     ...layout.keySignature.flatMap((k) => accidental(k.alter, k.x, k.y, S)),
     ...layout.timeSignatures.flatMap((ts) => [...digits(ts.num, ts.x, ts.yNum, ts.digitHeight), ...digits(ts.den, ts.x, ts.yDen, ts.digitHeight)]),
   ];
+}
+
+/** Marks' letters stand this high, in staff spaces, each this wide by its height (STAFF_FONT is even). */
+const MARK_LETTER = 1.5, LETTER_WIDTH = 0.6;
+
+/**
+ * The staff's marks (ft_1_44 rule 7) as the lesson screen has them: a bracket from note to note with what it says, over the staff or
+ * under it where two would touch (`markSides`); on one note or one chord no bracket, and a ring round a tone out of the chord.
+ */
+export function drawMarks(layout: StaffLayout, marks: readonly LessonMark[], says: (mark: LessonMark) => string): SVGElement {
+  const S = layout.staffSpace, size = MARK_LETTER * S, g = svg('g', { 'pointer-events': 'none' });
+  const scaled = marks.some((mark) => isScale(mark.kind));
+  const placed = marks.flatMap((mark) => {
+    const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to), text = says(mark);
+    return a && b ? [{ mark, a, b, text, line: a.system, under: scaled && !isScale(mark.kind), from: a.x - S * 0.3, to: b.x + S * 0.3, width: text.length * size * LETTER_WIDTH }] : [];
+  });
+  const sides = markSides(placed, marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind)));
+  placed.forEach((p, i) => {
+    const { mark, a, b } = p, ink = hex(MARK_INK[inkOf(mark.kind)]), below = sides[i] === 'below', system = layout.systems[a.system]!;
+    const near = layout.notes.filter((n) => n.system === a.system && ((n.index >= mark.from && n.index <= mark.to) || n.column === a.column));
+    const top = Math.min(system.topLineY, ...near.map((n) => Math.min(n.y - n.headRy, n.stem?.y2 ?? n.y))), foot = Math.max(system.bottomLineY, ...near.map((n) => Math.max(n.y + n.headRy, n.stem?.y2 ?? n.y)));
+    const y = below ? Math.min(layout.height - size, foot + 1.1 * S) : Math.max(size * 1.2, top - 1.1 * S), leg = (below ? -0.6 : 0.6) * S;
+    if (Math.abs(a.x - b.x) > 2 * S && a.system === b.system) g.append(svg('path', { d: `M${p.from} ${y + leg}V${y}H${p.to}V${y + leg}`, fill: 'none', stroke: ink, 'stroke-width': S * 0.14 }));
+    if (isTone(mark.kind)) g.append(svg('circle', { cx: a.x, cy: a.y, r: S, fill: 'none', stroke: ink, 'stroke-width': S * 0.14 }));
+    g.append(svg('text', { x: (p.from + p.to) / 2, y: below ? y + size * 0.95 : y - size * 0.25, 'text-anchor': 'middle', class: 'staffMark', 'font-size': size, fill: ink, 'data-staff-mark': `${mark.kind}:${mark.from}:${mark.to}` }, p.text));
+  });
+  return g;
 }
 
 /** The staff with its notes, each head marked with its key (`data-note`); note `chosen` in its own colour, with a ring. */

@@ -7,8 +7,14 @@
 import type { Block, FingerMarkBlock, LessonSource, StepKind } from '../core/lessons/source';
 import { STEP_KINDS } from '../core/lessons/source';
 import type { Catalog } from '../core/lessons/catalog';
-import { ledgerLinePositions, noteName, staffPosition } from '../core/chart/pitch';
+import { ledgerLinePositions, midiToSpelling, noteName, staffPosition } from '../core/chart/pitch';
 import { remindsOfSigns } from '../core/lessons/chart';
+import { saysTerm } from '../core/lessons/knownMarks';
+import { spellingsOf, standingMarks } from '../core/lessons/lesson';
+import { isCadence } from '../core/lessons/parts';
+import { language } from '../core/text/language';
+import { defaultNoteNaming } from '../core/text/noteName';
+import { markText } from '../game/markText';
 import { playedSteps } from '../core/lessons/run';
 import { exerciseOf, medalStepOf, type Exercise, type Task } from '../core/studio/exercises';
 import { topicName } from '../core/studio/names';
@@ -18,10 +24,10 @@ import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
 import { lessonKeyRange, lessonKeys } from '../core/layout/lessonKeys';
 import { presetFingers } from '../core/fingering/preset';
 import { t, type StringKey } from '../core/text/strings';
-import { h, svg } from './dom';
+import { h, hex, svg } from './dom';
 import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } from './stage';
-import { INK, drawStaff } from './staffSvg';
-import { RAIL, blockName, blockTools, editStaff, hex, writtenName, type DeskState, type Fingers } from './tools';
+import { INK, drawMarks, drawStaff } from './staffSvg';
+import { RAIL, blockName, blockTools, editStaff, writtenName, type DeskState, type Fingers } from './tools';
 import { STEP_SYMBOL } from './view';
 
 const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
@@ -154,7 +160,9 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
 
   if (lastFingers && !fingersOf(blocks) && !keysChosen) {
     const g = svg('g', { class: 'blk', 'data-fingers-before': 'yes' });
-    drawFingers(g, null);
+    // a press on a key lit here chooses the step's keys, as a press on any block's picture does
+    const keysAt = blocks.findIndex((b) => b.type === 'keys' || (b.type === 'sound' && b.shown));
+    drawFingers(g, keysAt < 0 ? null : () => choose({ chosen: keysAt }));
     stage.append(g);
   }
 
@@ -163,8 +171,10 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
    * chord of the notes above or below or between two; the note a press would put shows faint under the pointer (d286).
    */
   function drawStaffBlock(block: StaffBlock, i: number, note: number | null): SVGElement {
+    const marks = standingMarks(block), written = spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi));
     const layout = stagedStaff(block, remindsOfSigns(lesson)), S = layout.staffSpace;
-    const paper = svg('g', { transform: `translate(${PAPER.x} ${PAPER.y}) scale(${1 / PAPER_SCALE})` }, drawStaff(layout, block.notes, note));
+    const paper = svg('g', { transform: `translate(${PAPER.x} ${PAPER.y}) scale(${1 / PAPER_SCALE})` },
+      drawStaff(layout, block.notes, note), drawMarks(layout, marks, (mark) => markText(mark, { written, marks }, (step.kind === 'show' || isCadence(mark.kind)) && saysTerm(mark.kind, marks, new Set()), defaultNoteNaming(language()))));
     const ghost = svg('g', { 'pointer-events': 'none', opacity: 0.5 });
     const hit = svg('rect', { x: 0, y: 0, width: PAPER.w * PAPER_SCALE, height: PAPER.h * PAPER_SCALE, fill: 'transparent', class: 'hit', 'data-hit': 'staff' });
     const press = (e: MouseEvent) => {
@@ -244,7 +254,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
-  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: noteNow, choose }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
+  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, chordsBefore, note: noteNow, upTo: state.upTo ?? null, choose }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const side = h('aside', { class: 'side' },
     h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools),

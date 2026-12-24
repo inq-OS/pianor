@@ -179,15 +179,17 @@ async function start(): Promise<void> {
       const back = focused();
       page.replaceChildren(drawDesk(held.source, { ...desk, step: at },
         (change, then) => {
-          if (open) open.desk = { ...open.desk, note: null, ...then };
+          if (open) open.desk = { ...open.desk, note: null, upTo: null, ...then };
           const now = studioLesson(history.current, held.source.id);
           if (now) keep(draftLesson(history.current, change(now.source)));
         },
-        (next) => { if (open) open.desk = { ...open.desk, note: null, ...next }; draw(); },
+        (next) => { if (open) open.desk = { ...open.desk, note: null, upTo: null, ...next }; draw(); },
         leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
         (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG }));
-      page.querySelector('.stepCard.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      // the step's card is brought into its row, the page itself staying where it is
+      const cards = page.querySelector<HTMLElement>('.stepCards'), card = page.querySelector<HTMLElement>('.stepCard.on');
+      if (cards && card) cards.scrollLeft = card.offsetLeft - cards.offsetLeft - (cards.clientWidth - card.offsetWidth) / 2;
       back();
       return;
     }
