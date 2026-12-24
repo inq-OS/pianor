@@ -38,13 +38,15 @@ Add the option to `FEATURE_SET`, draw it in the layer's builder in `figureModel.
 
 ## The student: the student (d154)
 
-The players look like a young student. Three proportions on the template were shown; A, about three heads, was picked.
+The players look like a young student. Their proportions are those of the boy at the end of the 1991 game (screens 4-046 to 4-049).
 
-- `age: child` swaps in `BODY_CHILD` and a child's face. What made a small grown-up read as a child, in order: a round head as big as a grown-up's (headW 0.98), the face set low under a big skull (`CHILD_FACE_LOW`), a snub nose (the grown-ups' MI2 noses make a child look like a little old man), no neck, one rosy cheek pixel. Shrinking body A alone did not do it.
+- `age: child` swaps in `BODY_CHILD` and a child's face. Measured on that boy, in the 1991 game's pixels: 44 tall beside a father of 55, the head 12 of them and 11 wide, the trunk 11 to 12 wide from the side with the arm over it, the belt 19 over the floor, the eye a little above the middle of the head, hair thick to the brow and down to the nape, no colour on the cheek. A head a third of the height on a thin, short trunk, the face low in it, reads as a doll beside him. A snub nose stays: the grown-ups' make a child look like a little old man.
 - A child in the foreground reads best at a place's size 1.3 to 1.4; beside a grown-up at the same depth, size 1.
 - Grey or ash hair on a child under a beanie reads as an old woman: keep children's hair in the browns and reds.
 - Art review 1: a dark hair ramp's two shade tones are near black (`ramp` collapses them), which made a black slab on the back of a child's big head; a child's shaded hair is now `childHairShade`, and its skin never takes the deepest tone (it read as stubble). Grown-ups keep both as locked.
 - The student's outfit: a striped shirt, like a seaman's, and a red hat. Drawn as navy stripes on off-white (`sail`) and a red stocking cap with its tip flopped back, kept clear of known characters (no red-and-white stripes, no bobble, no brimmed red cap: that read as a famous plumber in the first try).
+- Stripes are thick, as on the 1991 game's fisherman (screen 2-026): two or three bands on the whole shirt, the coloured 6 to 8 of its pixels and the white 4 to 5, each flat in two tones, running across a sleeve and not level with the body's. Ours are 6 and 4 fine pixels on a trunk of 21 (`STRIPES`), white last over the belt, so a blue shirt does not run into blue trousers. One-pixel stripes were turned down.
+- What a player may choose (d154): the hat's shape (`hats.ts`: each hat is a crown, a brim and its own mark, drawn per side) and the stripes' colour. Every student is light-skinned (`skin: fair`), so skin is no choice; hair (short, long, curly, plaits; dark, brown, red, blond) is chosen too. No red cap with a peak, and no bobble hat with orange stripes (another known figure). They choose on a page of the open book (`LookScene`, ft_1_07.AC18), whose small pictures are the figure itself: `studentArt.ts` shows the hat or the shirt alone (`FigurePart`) and the head with its shoulders. Hair alone, with no neck under it, read as a beard.
 - The other two sample children (`SAMPLE_CHILDREN`) are outfits only.
 
 ## The other views: away, toward the viewer, seated, and the small one on the map

@@ -143,6 +143,8 @@ const ICON_WIDTH = 22;
 /** The last step for a bar too full for icons: the icons closer together and only as narrow as the bar needs, at the narrowest a square as high as the button. */
 const NARROW_ICON_WIDTH = BUTTON_HEIGHT;
 const NARROW_GAP = 2;
+/** The most a button with a word and no icon gives up of its width on a bar too full. */
+const WORD_SHAVED = 8;
 const TEXT_HEIGHT = 7;
 const TEXT_Y = Math.floor((TOOLBAR_ROWS - TEXT_HEIGHT) / 2);
 const NAME_GAP = 6;
@@ -156,14 +158,23 @@ const MIN_NAME_WIDTH = 24;
  * Where everything on the toolbar goes (d088), AX-3 provisional order: at the left Back, the name, the rank and the XP bar
  * with its numbers; at the right the screen's own items, then settings, then the keyboard switch (settings screen only, d099) at the right end. When it
  * does not fit, the XP numbers go first, then the screen's items show as icons only, then those icons narrow to squares,
- * then a long name is narrowed.
+ * then buttons with only a word give up a little width, then a long name is narrowed.
  */
 export function toolbarLayout(input: ToolbarInput): ToolbarLayout {
   for (const [xpNumbers, iconsOnly, narrow] of [[true, false, false], [false, false, false], [false, true, false], [false, true, true]] as const) {
     const layout = place(input, xpNumbers, iconsOnly, narrow);
     if (layout.fits) return layout;
   }
-  const last = place(input, false, true, true);
+  let last = place(input, false, true, true);
+  // items that are a word and no icon share what is missing, each at most `WORD_SHAVED`: its letters are drawn a little smaller
+  const words = input.items.filter((item) => item.iconWidth > ICON_WIDTH).length;
+  if (words > 0) {
+    const missing = (last.name ? rectRight(last.xpBar!) : last.back ? rectRight(last.back) + GAP + 1 : EDGE) + SPLIT - rightStart(last, input.width);
+    const shave = Math.min(WORD_SHAVED, Math.ceil(missing / words));
+    input = { ...input, items: input.items.map((item) => (item.iconWidth > ICON_WIDTH ? { width: Math.max(ICON_WIDTH, item.width - shave), iconWidth: Math.max(ICON_WIDTH + 1, item.iconWidth - shave) } : item)) };
+    last = place(input, false, true, true);
+    if (last.fits) return last;
+  }
   if (!input.player || !last.name) return last;
   // last, a name longer than the name screen allows (an imported save may have 40 letters) gets only the room left;
   // the scene cuts its text to `name.w`
