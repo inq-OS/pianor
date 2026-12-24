@@ -711,7 +711,7 @@ export const strings = {
   'mastery.mastered': 'mastered',
   'teacher.plans': 'Plans',
   'teacher.studio': 'Studio',
-  'teacher.plans.given': 'Given',
+  'teacher.plans.given': 'Plans given to {name}',
   'teacher.plans.none': 'No plan given yet.',
   'teacher.plans.shipped': 'Plans to give',
   'teacher.plans.preview': 'What {name} will see',

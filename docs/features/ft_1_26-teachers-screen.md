@@ -60,6 +60,5 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - TODO(R3): once in a browser test, a press on the lock while This week was still being read ended on the players' screen with "Maximum call stack size exceeded" in the console, a few times a minute; 32 tries to bring it back failed. Find it when it shows again.
 - TODO(painter, R4): the look of the statistics' chart.
 - AX-3 provisional (ft_1_26.AC8): the bar beside a curriculum piece's hat shows the measured level over the expected level, not the trend's predicted level at the deadline; and a piece not yet finished keeps the hat's usual colours (no purple or scaled green on the hat).
-- TODO(R2): on the Plans page the headings Given and Plans to give start on one line (moving the right one down takes a row or two from the teacher's own lessons under it, so the page needs its room dealt out anew).
 - Young, Key lights and Learn help are written alike (`TeacherPage.choiceBoxes`, `saveItem`): each choice in a box, the chosen one filled; Not saved yet or ✓ Saved beside Save; after a first Back with something not saved, the warning beside Back.
 - TODO(R2): from the walk through a lesson: Notes names what is missed by note only, not by piece and bar.

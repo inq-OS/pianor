@@ -693,7 +693,7 @@ export const stringsEt: Record<StringKey, string> = {
   'mastery.mastered': 'valdab',
   'teacher.plans': 'Plaanid',
   'teacher.studio': 'Stuudio',
-  'teacher.plans.given': 'Antud',
+  'teacher.plans.given': 'Antud plaanid: {name}',
   'teacher.plans.none': 'Ühtki plaani pole veel antud.',
   'teacher.plans.shipped': 'Antavad plaanid',
   'teacher.plans.preview': 'Mida {name} näeb',

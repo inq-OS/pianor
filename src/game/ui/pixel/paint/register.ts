@@ -44,8 +44,8 @@ export function inkDot(colour: number, size = 11, ticked = false): Bitmap {
     if (d > r - 0.2) continue;
     out.pixels[y * size + x] = d > r - 1.4 ? C.ink : colour;
   }
-  // a tick across the middle, two pixels thick, so the dot reads without its colour
-  if (ticked) for (const [x, y] of [[-3, 0], [-2, 1], [-1, 2], [0, 1], [1, 0], [2, -1]] as const) for (const dy of [0, -1]) out.pixels[(c + y + dy) * size + c + x] = C.white;
+  // a tick across the middle, two pixels thick, in the rim's ink, so the dot reads without its colour
+  if (ticked) for (const [x, y] of [[-3, 0], [-2, 1], [-1, 2], [0, 1], [1, 0], [2, -1]] as const) for (const dy of [0, -1]) out.pixels[(c + y + dy) * size + c + x] = C.ink;
   return out;
 }
 
