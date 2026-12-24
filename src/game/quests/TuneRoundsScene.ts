@@ -95,8 +95,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private askedAgain = false;
   protected session: PlaySession | null = null;
   private listenAlong: ListenAlong | null = null;
-  /** The recordings of `voice` were asked for, whether they came or not. */
-  private fetched = false;
+  /** The musician's instrument `listenAlong` sounds on; null: the piano. */
+  private playedOn: VoiceInstrument | null = null;
   protected phase: 'play' | 'over' = 'play';
   /** How many of the missing notes are back, which had a wrong key first, and what the last wrong key missed at which note; notes by their index on the staff. */
   protected put = 0;
@@ -157,7 +157,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get emptyPlaces(): boolean {
     return true;
   }
-  /** The musician whose instrument plays what sounds; null: the piano. */
+  /** The musician's instrument that plays what sounds, once whoever opens the scene has fetched it; null: the piano. */
   protected get voice(): VoiceInstrument | null {
     return null;
   }
@@ -184,6 +184,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     return this.missing;
   }
   /** A key about to be judged, and one that was. */
+  /** A key that is no answer now, as a note given: it sounds, and no judge hears of it. */
+  protected isGiven?(midi: number): boolean;
   protected beforeJudged?(event: NoteEvent): void;
   protected afterJudged?(event: NoteEvent): void;
   /** What stands under the empty places, and what else the staff shows. */
@@ -238,6 +240,10 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
         this.remind();
         return;
       }
+    }
+    if (this.isGiven?.(event.midi)) {
+      if (event.kind === 'on' && event.velocity > 0) this.keyHeard(event.midi);
+      return;
     }
     this.beforeJudged?.(event);
     this.toJudge?.(event);
@@ -336,8 +342,12 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       this.miss = this.inTime ? null : mark && { mark, note };
       this.keepMiss(before);
     }
-    if (this.inTime) return;
-    this.stopSound(event.midi);
+    if (!this.inTime) this.keyHeard(event.midi);
+  }
+
+  /** A key ends what sounds, and what is asked sounds again after a while. */
+  private keyHeard(midi: number): void {
+    this.stopSound(midi);
     this.reminded = 0;
     this.remind();
   }
@@ -441,18 +451,12 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     const { piano, musicians, clock } = contextOf(this).audio;
     this.sounds = which;
     this.hearAgain?.remove();
-    const { voice } = this;
-    // the instrument is fetched the first time; should a key end the wait, nothing sounds any more
-    if (voice !== null && !musicians.has(voice) && !this.fetched) {
-      const { round } = this, waits = this.heardTimes;
-      void musicians.load(voice).then(() => {
-        this.fetched = true;
-        if (this.round === round && this.heardTimes === waits && !isLeaving(this)) this.playLine(which);
-      });
-      return;
-    }
+    // the piano speaks for an instrument whose recordings have not come yet
+    const on = this.voice !== null && musicians.has(this.voice) ? this.voice : null;
     if (which === 'asked') this.heardTimes += 1;
-    this.listenAlong ??= new ListenAlong(voice !== null && musicians.has(voice) ? musicianKeys(musicians, voice) : piano, clock);
+    if (this.playedOn !== on) this.listenAlong = null;
+    this.playedOn = on;
+    this.listenAlong ??= new ListenAlong(on === null ? piano : musicianKeys(musicians, on), clock);
     this.listenAlong.start(this.chartOf(which), this.percent, () => { this.heard = true; this.stopSound(); this.remind(); });
     this.redraw();
   }

@@ -68,12 +68,7 @@ export class BirdCallScene extends TuneRoundsScene<CallStepId, (typeof STEPS)[nu
       hints: { noteNames: false, fingers: false },
       keyboard: this.judgeKeys,
       awaitedKeys: (step) => contextOf(this).awaited?.(step),
-      callbacks: { onJudged: (event, state) => {
-          // the note given, played to start from, is no answer
-          if (event.verdict !== 'correct' && this.found === 0 && event.midi === written.notes[0]!.midi) return;
-          this.session?.feedback(event, state);
-          this.answered(event);
-        }, onCompleted: () => this.finish() },
+      callbacks: { onJudged: (event, state) => { this.session?.feedback(event, state); this.answered(event); }, onCompleted: () => this.finish() },
     });
   }
 
@@ -112,6 +107,11 @@ export class BirdCallScene extends TuneRoundsScene<CallStepId, (typeof STEPS)[nu
   /** The note asked now. */
   private get due() {
     return this.round.written.notes[this.round.missing[this.found] ?? -1];
+  }
+
+  /** The note that stands from the start, played to begin from it. */
+  protected override isGiven(midi: number): boolean {
+    return this.found === 0 && midi === this.round.written.notes[0]!.midi && !this.isRight(midi);
   }
 
   protected isRight(midi: number): boolean {

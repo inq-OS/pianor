@@ -2092,7 +2092,7 @@ export const strings = {
   'talk.birdwatcher.band.resumes': 'Bar by bar, then. I will sit still.',
   'talk.birdwatcher.band.practices': 'The bars that flutter first, each by itself. Then all of them.',
   'talk.birdwatcher.band.hears': 'I am listening. It is what I do.',
-  'talk.birdwatcher.band.again': 'One key flew off to the wrong branch. Once more?',
+  'talk.birdwatcher.band.again': 'Not every key sat on its own branch. Once more?',
   'talk.birdwatcher.band.joins': 'Not one wrong key, and I heard them all. Now my flute has somebody to answer: I am in your band.',
   'talk.birdwatcher.band.member': 'My flute is out of its case. Shall we play "Aura Lee" together?',
   'talk.birdwatcher.recall.mine': 'You play the cuckoo now. Do not be surprised if one answers.',

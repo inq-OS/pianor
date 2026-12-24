@@ -15,12 +15,13 @@ const SCENE = 'birdCall';
 interface Calls {
   phase: string; heard: boolean; sounds: string; step: { id: string };
   round: { piece: string; written: { notes: { midi: number }[] }; missing: number[] };
-  found: number; wrongKeys: number; listenAlong: { isPlaying: boolean } | null; ended: { row: number } | null;
+  found: number; wrongKeys: number; session: { staffView: { states: string[]; layout: { notes: { index: number }[] } } | null } | null; listenAlong: { isPlaying: boolean } | null; ended: { row: number } | null;
 }
+/** Where the call stands; `first` is how the first note to find is drawn, which the staff numbers 0. */
 const call = (page: Page) => page.evaluate((key) => {
   const s = window.__game.scene.getScene(key) as unknown as Calls;
   return {
-    phase: s.phase, heard: s.heard, step: s.step.id, tune: s.round.piece, keys: s.round.written.notes.map((n) => n.midi), missing: s.round.missing, found: s.found, wrongKeys: s.wrongKeys,
+    phase: s.phase, heard: s.heard, step: s.step.id, tune: s.round.piece, keys: s.round.written.notes.map((n) => n.midi), missing: s.round.missing, found: s.found, wrongKeys: s.wrongKeys, first: s.session?.staffView?.states[s.session.staffView.layout.notes.findIndex((n) => n.index === 0)],
     playing: s.listenAlong?.isPlaying === true ? s.sounds : null, row: s.ended?.row ?? null,
   };
 }, SCENE);
@@ -49,13 +50,14 @@ async function find(page: Page, atOnce: boolean): Promise<void> {
   // the note given, played to start from, is no answer
   if (atOnce && keys[missing[0]!] !== keys[0]) {
     await playWithVirtualPiano(page, [keys[0]!]);
-    expect(await call(page)).toMatchObject({ found: 0, wrongKeys: 0 });
+    expect(await call(page)).toMatchObject({ found: 0, wrongKeys: 0, playing: null });
   }
   for (const [i, at] of missing.entries()) {
     if (!atOnce) await playWithVirtualPiano(page, [keys[at]! + 1]);
     if (!atOnce && i === 0) await shot(page, 'call-3-wrong');
     await playWithVirtualPiano(page, [keys[at]!]);
     await expect.poll(() => call(page).then((c) => c.found)).toBe(i + 1);
+    if (i === 0) await expect.poll(() => call(page).then((c) => c.first), 'the first note found is as right as the keys were').toBe(atOnce ? 'correct' : 'retried');
   }
   await expect.poll(() => call(page).then((c) => c.phase)).toBe('over');
 }
