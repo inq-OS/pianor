@@ -140,7 +140,7 @@ export function passesLevel(ladder: Ladder, record: PracticeRecord, level: numbe
 
 /**
  * Whether a level of the hands ladder is asked too seldom to be judged: the hands by turns stand in one piece in ten, a few
- * places each. A level that passed by itself never is, for it had the answers. On every other ladder no level is.
+ * places each. A level that passes by itself has the answers. On every other ladder no level is.
  */
 export const seldomAsked = (ladder: Ladder, record: PracticeRecord, level: number): boolean =>
   ladder.kind === 'hands' && count(record, new Set(addedItems(ladder, level)), null).asked < LEVEL_RISE.newAnswers;

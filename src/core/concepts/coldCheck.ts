@@ -24,7 +24,7 @@ export const coldVerdict = (asked: number, right: number): ColdVerdict =>
 
 export interface ColdRow {
   readonly level: number;
-  /** The student is held at this level or above it, and the level was not passed over (core_22 rule 14). */
+  /** The student is held at this level or above it, and the level has the answers to be judged by: one passed over for want of them (core_22 rule 14) counts once it has them, and its slips then do say it was passed too early. */
   readonly held: boolean;
   /** Cold answers on the items the level adds, and those right at the first try. */
   readonly asked: number;
