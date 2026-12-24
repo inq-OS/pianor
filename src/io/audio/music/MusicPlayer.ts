@@ -242,8 +242,9 @@ export class MusicPlayer implements MusicSound {
     this.follow();
   }
 
-  /** Who adds a voice to the music (ft_1_41.AC6): read as each chord begins; null while somebody talks, when every voice is silent. */
+  /** Who adds a voice to the music (ft_1_41.AC6): read as each chord begins; null while somebody talks, when every voice is silent. Set as the student comes to other people: whoever was playing where they were fades out. */
   setPresent(present: () => readonly string[] | null): void {
+    if (this.players.busy) this.players.stop(FADE_S);
     this.present = present;
   }
 

@@ -104,6 +104,25 @@ describe('the music player (ft_1_41)', () => {
     expect(sung()).toBeGreaterThan(before);
   });
 
+  it('ft_1_41.AC6 the voices of a place fade as the student walks on to another, while the tune plays on', async () => {
+    const { context, player, runTo } = setup();
+    player.setPresent(() => ['fisherman']);
+    player.play(at('day'));
+    player.setLevel(1);
+    await player.ready();
+    while (player.playingNow === null) await runTo(context.currentTime + 0.5);
+    const { tune } = player, left = context.currentTime, voices = context.sources.filter((s) => (s.buffer as { id: number } | null)?.id === VOICE_FILE);
+    // on the map nobody stands
+    player.setPresent(() => []);
+    player.play(at('day'));
+    expect(player.playingNow).toBeNull();
+    expect(voices.every((s) => s.stoppedAt !== null && s.stoppedAt <= left + 2)).toBe(true);
+    player.setPresent(() => ['puuvaim']);
+    while (player.playingNow === null) await runTo(context.currentTime + 0.5);
+    expect(player.playingNow).toBe('puuvaim');
+    expect(player.tune).toBe(tune);
+  });
+
   it('figures missed while the timer was held back are let go, not played at once', async () => {
     const { context, player, runTo } = setup();
     player.setPresent(() => ['fisherman', 'puuvaim']);

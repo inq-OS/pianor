@@ -3,8 +3,8 @@ id: "ft_1_41"
 title: "Quiet music: slow piano tunes for each time of day"
 scope: "Minimal background music in the places: faint piano notes in a soft hall over a humming bass, three tunes for each time of day (dawn, day, dusk, night) shuffled, with quiet between two; played live by the game's own piano, so nothing is downloaded for it; the characters present add a voice each; silent while the student plays; one setting on the Sound page"
 effort: "medium"
-status: "built: the main menu, the knoll and the room, with the fisherman's harmonica, the oak spirit's harp, the traveler's guitar and the accordion, clarinet, flute, fiddle and muted trumpet of five newcomers where they stand; open: the maintainer's ear on the loudness, voices for characters still to come, the traveler's place under the rock by the docks, the fair"
-completeness: 65
+status: "built: the main menu, the room, the map and every place of the island, with the fisherman's harmonica, the oak spirit's harp, the traveler's guitar and the accordion, clarinet, flute, fiddle and muted trumpet of five newcomers where they stand; open: the maintainer's ear on the loudness, voices for characters still to come, the traveler's place under the rock by the docks, the fair"
+completeness: 72
 depends_on: ["ft_0_07", "ft_1_14", "ft_1_40"]
 ---
 # ft_1_41: Quiet music
@@ -18,7 +18,7 @@ The tunes are data (`content/music/tunes.json`, made for the game, CC0): each is
 The tunes, their lengths, the rests and the loudness are AX-3 provisional and wait for the maintainer's ear.
 
 - **ft_1_41.AC1** Three tunes for each time of day, each two parts of four chords, the second one leaving the first and leading back to it, played through once, or more often where a character plays over them and the chords are shorter (one to four minutes): the bass hums each chord's root, one note giving way to the next without a dip, and the piano plays only notes of the chord, or one an octave below, a few at a time.
-- **ft_1_41.AC2** The music plays where the place sounds play (the main menu, the knoll and the room): the tunes of the time of day now, shuffled, every one of them once before any again and never one twice running, with 20 to 60 seconds of quiet between two. A new hour lets the tune playing end, and the next is of the new hour. Leaving for a screen without music fades it out; moving between two screens with music lets it play on.
+- **ft_1_41.AC2** The music plays where the place sounds play (the main menu, the room, the map and every scene of the island): the tunes of the time of day now, shuffled, every one of them once before any again and never one twice running, with 20 to 60 seconds of quiet between two. A new hour lets the tune playing end, and the next is of the new hour. Leaving for a screen without music fades it out; moving between two screens with music lets it play on, so a tune goes along over the map while the voices of the place left behind fade.
 - **ft_1_41.AC3** It is silent while a tug or a teaching plays and while the student plays: any note on the piano silences it at once, and it comes back over three seconds once no note has been played for four, since a tune on the same piano would blur the notes the student hears.
 - **ft_1_41.AC4** One setting on the settings book's Sound and text page, under the place sounds: a picture of a note with one to three sound arcs (struck out when off), starting at the quiet step; each press goes one step quieter and from off round to the loudest, like the place sounds; kept per player with no version bump (d069.3). Off, no tune starts and nothing is fetched for it.
 - **ft_1_41.AC5** [human] The maintainer listens to the music in the game on the laptop and decides whether the tunes fit their time of day and whether the steps are loud enough.
@@ -32,12 +32,12 @@ The tunes, their lengths, the rests and the loudness are AX-3 provisional and wa
 - NEEDS-HUMAN: listen to the music on the laptop (AC5); one-minute previews of the twelve tunes are in the project's files (`ambient-sounds/music-it2/`).
 - IDEA: a press on the music or place sounds setting plays a moment of it at the new step, so the change is heard (ergonomics review).
 - IDEA: a tune of its own for the main menu, heard as the game opens.
-- IDEA: music on the map and in the open places that are still silent (the docks, the crossroads, the plaza), a tune of its own for a place.
+- IDEA: a tune of its own for a place.
 - TODO(R2): a voice for each character who comes to the island, all of the instruments tried so far, which the maintainer wants: left are the border guard's tenor saxophone and a group of cellos (who plays them: [band-cast.md](../architect/band-cast.md)). An instrument's recordings are added with its character, never before. How to play them (scoops, slurs, breath) is in the project's files (`sax-trial/source/`), the recordings in [tools-tried.md](../knowledge/tools-tried.md).
 
 ## How the soundtrack grows
 
 What the maintainer wants: the soundtrack comes from who is in a scene, so it develops with the game as characters come and go. Two scenes to reach, an example of the direction and no spec:
 
-- IDEA: **the lonely traveller**, in rain cover under the rock by the docks, plays slow guitar ballads. Built: the traveler plays on through old ballads ([ft_1_82](ft_1_82-characters-hum.md)), more when alone, where the music plays. To come: music at the docks, a place under the rock the traveler likes in the rain, the piano stepping back.
+- IDEA: **the lonely traveller**, in rain cover under the rock by the docks, plays slow guitar ballads. Built: the traveler plays on through old ballads ([ft_1_82](ft_1_82-characters-hum.md)), more when alone, where the music plays. To come: a place under the rock the traveler likes in the rain, the piano stepping back.
 - IDEA: **the fair in the plaza** bustles with music. Needs a tune with a beat: the quiet tunes have chords and no beat, so voices can only take turns. On the backing tracks' round (ft_1_81) several characters play together as a band, each with a part, and the band thins out as they leave. Heard as a sketch and liked (`sax-trial/` in the project's files). The band is the student's own, won musician by musician: [ft_1_83](ft_1_83-students-band.md), d380. Who plays which instrument: [band-cast.md](../architect/band-cast.md).
