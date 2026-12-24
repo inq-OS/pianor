@@ -3,13 +3,19 @@
   "id": "double-sharps-and-flats",
   "version": 1,
   "topic": "D6",
-  "needs": ["D5"],
+  "needs": ["D5", "E3"],
   "encompasses": [{"from": "D6", "to": "D5", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [65, 66, 67, 67, 69, 68, 67, 67], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "same"}, {"from": 4, "to": 5, "kind": "half"}, {"from": 5, "to": 6, "kind": "half"}, {"from": 6, "to": 7, "kind": "same"}], "names": "F4 F#4 F##4 G4 A4 Ab4 Abb4 G4"}
+      {"type": "staff", "notes": [65, 66, 67, 67], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "same"}], "names": "F4 F#4 F##4 G4"}
     ] },
     { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "flats", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [69, 68, 67, 67], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "same"}], "names": "A4 Ab4 Abb4 G4"}
+    ] },
+    { "id": "flats-copy", "kind": "copy", "blocks": [
       {"type": "task"}
     ] },
     { "kind": "pitfall", "blocks": [
@@ -17,7 +23,7 @@
       {"type": "staff", "notes": [72, 73, 74, 74], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "same"}], "names": "C5 C#5 C##5 D5"},
       {"type": "task", "reason": "neighbour-key"}
     ] },
-    { "id": "flat", "kind": "pitfall", "blocks": [
+    { "id": "flat-pitfall", "kind": "pitfall", "blocks": [
       {"type": "say", "text": "lessons.doubles.flat"},
       {"type": "staff", "notes": [76, 75, 74, 74], "marks": [{"from": 0, "to": 1, "kind": "half"}, {"from": 1, "to": 2, "kind": "half"}, {"from": 2, "to": 3, "kind": "same"}], "names": "E5 Eb5 Ebb5 D5"},
       {"type": "task", "reason": "neighbour-key"}

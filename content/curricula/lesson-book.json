@@ -86,6 +86,8 @@
     { "id": "double-sharps-and-flats", "kind": "lesson", "ref": "double-sharps-and-flats", "group": "stage-7" }
   ],
   "links": [
+    { "from": "scale-degrees", "to": "chord-symbols", "kind": "needs" },
+    { "from": "sharp-signatures", "to": "double-sharps-and-flats", "kind": "needs" },
     { "from": "white-keys", "to": "lines-and-spaces", "kind": "needs" },
     { "from": "steps-and-skips", "to": "lines-and-spaces", "kind": "needs" },
     { "from": "finger-numbers", "to": "hand-positions", "kind": "needs" },

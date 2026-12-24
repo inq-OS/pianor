@@ -3,7 +3,7 @@
   "id": "chord-symbols",
   "version": 1,
   "topic": "G4",
-  "needs": ["G2", "G5", "G6", "G7", "G10"],
+  "needs": ["E6", "G2", "G5", "G6", "G7", "G10"],
   "encompasses": [{"from": "G4", "to": "G1", "weight": 0.5}, {"from": "G4", "to": "G5", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [

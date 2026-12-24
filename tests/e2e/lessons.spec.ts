@@ -346,6 +346,28 @@ test.describe('theory lessons (ft_1_39)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_39.AC12 a line, a finger and a chord are asked by name, number and symbol, with the check\'s count apart from them, and chords are read to a medal', async ({ page }) => {
+    const errors = await openBook(page);
+    const toCheck = async (id: string) => {
+      await page.evaluate((lesson) => { window.__game.scene.stop('lessonBook'); window.__game.scene.stop('lesson'); window.__game.scene.start('lesson', { id: lesson }); }, id);
+      await waitForScene(page, 'lesson');
+      while ((await run(page)).step !== 'check') {
+        if ((await run(page)).step === 'show') await press(page, 60); // a key ends the show
+        else await playItem(page);
+      }
+    };
+    const texts = async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim());
+    for (const [id, sign] of [['lines-and-spaces', /^(Line [2-5]|Space [1-4])$/], ['hand-positions', /^[ACDFG] position: finger [1-5]$/], ['chord-symbols', /^[ACDEFG](m|dim|\+|sus4|7|maj7|m7)?$/]] as const) {
+      await toCheck(id);
+      await expect.poll(async () => (await texts()).some((text) => sign.test(text))).toBe(true);
+      expect(await texts()).toContain('(1/8)');
+    }
+    await toCheck('chords-on-the-staff');
+    while ((await run(page)).step !== 'done') await playItem(page);
+    expect((await run(page)).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_39.AC13 a pick-up is counted in from a downbeat and tapped to the end of its short last measure', async ({ page }) => {
     const errors = await openBook(page);
     await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'pick-up-bars' }); });

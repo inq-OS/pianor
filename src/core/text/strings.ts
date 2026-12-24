@@ -2460,7 +2460,7 @@ export const strings = {
   'lessons.tones.held': 'D: V 4→3',
   'lessons.accompany.alberti': 'Am: 1 5 3 5',
   'lessons.accompany.waltz': 'Dm: 1 3+5 3+5',
-  'lessons.linesSpaces.pitfall': '5▲1',
+  'lessons.linesSpaces.pitfall': '1▲5',
   'lessons.position.pitfall': 'G: 5 4 3 2 1',
   'lessons.chordShapes.pitfall': 'C Am/C',
   'lessons.chordShapes.second': '2 3',
