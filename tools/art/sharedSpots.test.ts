@@ -5,7 +5,7 @@ import { characterPlace, mayStandIn } from '../../src/core/island/haunts';
 import { sceneDataSchema, type SceneData } from '../../src/core/scene/scene';
 import { castSceneOf } from '../../src/core/world/openScenes';
 import { loadWorld } from '../../src/core/world/world';
-import { CAMERAS, SPOTS, spotFaults, type Spot } from './sharedSpots';
+import { SPOTS, spotFaults, type Spot } from './sharedSpots';
 
 /**
  * A spot seen in more than one view of a place is one record in metres, and every view agrees with it (d382). A place has
@@ -15,16 +15,14 @@ const scenes = new Map(Object.values(import.meta.glob<unknown>('../../content/sc
 const characters = Object.values(import.meta.glob<unknown>('../../content/characters/*.json', { eager: true, import: 'default' })).map((raw) => characterDefSchema.parse(raw));
 const world = loadWorld(keri).scenes ?? [];
 const viewsOf = (place: string): string[] => [...scenes.keys()].filter((id) => castSceneOf(world, id) === place).sort();
-const seenTwice = [...new Set([...scenes.keys()].map((id) => castSceneOf(world, id)))].filter((place) => viewsOf(place).length > 1);
 
 describe('the spots of a place with more than one view (d382)', () => {
   it('stand where every view sees them, at their size, facing their way and in their pose', () => {
     expect(SPOTS.flatMap((spot) => Object.keys(spot.views).flatMap((id) => spotFaults(spot, scenes.get(id)!)))).toEqual([]);
   });
 
-  it('are told in every view of their place, shown or hidden, and every view has a camera', () => {
-    expect(seenTwice).toContain('docks');
-    for (const place of seenTwice) for (const id of viewsOf(place)) expect(CAMERAS[id], `${id} has a camera in sharedSpots.ts`).toBeDefined();
+  it('are told in every view of their place, shown or hidden', () => {
+    expect(SPOTS.length).toBeGreaterThan(0);
     for (const spot of SPOTS) expect(Object.keys(spot.views).sort(), spot.id).toEqual(viewsOf(spot.within));
   });
 
@@ -34,11 +32,13 @@ describe('the spots of a place with more than one view (d382)', () => {
     }
   });
 
-  it('keep each character on one spot in every view, and out of a view that hides it', () => {
-    for (const place of seenTwice) for (const who of characters.filter((c) => mayStandIn(c, place))) {
-      const main = characterPlace(who, scenes.get(place)!)?.id, spot = SPOTS.find((s) => s.within === place && shownAt(s, place) === main);
-      expect(spot, `${who.id} at ${place} is on a shared spot`).toBeDefined();
-      for (const id of viewsOf(place)) expect(characterPlace(who, scenes.get(id)!)?.id, `${who.id} in ${id}`).toBe(shownAt(spot!, id));
+  it('keep each character on one spot in every view, and out of a view that hides it or shows none', () => {
+    for (const { id, within: place } of world) {
+      if (place === undefined || !scenes.has(id)) continue;
+      for (const who of characters.filter((c) => mayStandIn(c, place))) {
+        const main = characterPlace(who, scenes.get(place)!)?.id, spot = SPOTS.find((s) => s.within === place && shownAt(s, place) === main);
+        expect(characterPlace(who, scenes.get(id)!)?.id, `${who.id}, at ${main} in ${place}, seen in ${id}`).toBe(spot && shownAt(spot, id));
+      }
     }
   });
 });

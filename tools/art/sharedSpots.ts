@@ -14,8 +14,8 @@ import { seen, type V3 } from '../../src/game/ui/pixel/paint/stage.ts';
 /** Where a view shows a point of the place's plan, in fine pixels. */
 type Camera = (p: V3) => readonly [number, number];
 
-/** The camera of every view of a place that has more than one. The docks' plan is the hut's (`hutTimber.ts`): its middle the origin, `y` up from the sea, `z` away from the shore. */
-export const CAMERAS: Readonly<Record<string, Camera>> = {
+/** The camera of every view that shows a shared spot. The docks' plan is the hut's (`hutTimber.ts`): its middle the origin, `y` up from the sea, `z` away from the shore. */
+const CAMERAS: Readonly<Record<string, Camera>> = {
   'docks': ([x, y, z]) => { const p = docksProject(BOULDER.x + x, y, BOULDER.z + z); return [p.x, p.y]; },
   'docks-hut': (p) => { const [x, y] = seen(hutView(), p); return [x, y]; },
   'docks-hut-inside': (p) => { const [x, y] = seen(insideView(), p); return [x, y]; },

@@ -49,7 +49,7 @@ A place is not done when its picture is (the small details and nuances of one sc
 
 A close-up, an inside or a view from the other side is a scene `within` its place (`content/world/keri.json`). What two views show of the same place is told once, in metres, and never set by eye in each (d382):
 
-1. List the spots a person can be at that more than one view could show: a seat, a door, the foot of a stair.
+1. List the spots a person can be at that more than one view could show: a seat, a door, the foot of a stair. If there is none and nobody is met in the new view, stop here.
 2. Give the new picture's camera, metres on the place's plan to fine pixels, in `CAMERAS` (`tools/art/sharedSpots.ts`). The stone or wood of a spot stands in the shared model all the views are painted from, so it is the same thing in each.
 3. Write each spot once in `SPOTS`: where, the way one looks, the seat, and for **every** view of the place the scene's place that shows it, or `hidden`. Look for what still shows of a hidden one: a cap over a rim is a place with `beyond`, not `hidden`.
 4. Run `npx vitest run tools/art/sharedSpots.test.ts`: it prints the `x`, `y`, `scale` and `facing` to put into each `content/scenes/*.json`. Left and right are not guessed: two views from opposite sides turn them round, and a view from inside may not.
