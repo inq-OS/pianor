@@ -73,6 +73,8 @@ describe('the pianos set up on this computer', () => {
     const own: PianoSetup = { low: 36, high: 96, light: { channel: 0, velocity: 1 }, sound: { channel: 1 }, drums: true };
     expect(profileOfSetup(own, EZ220_PROFILE).band).toEqual(EZ220_PROFILE.band);
     expect(profileOfSetup({ ...own, light: { channel: 3, velocity: 1 } }, EZ220_PROFILE).band).toBeNull();
+    // the band would change the voice of the game's own notes
+    expect(profileOfSetup({ ...own, sound: { channel: 3 } }, EZ220_PROFILE).band).toBeNull();
     expect(profileOfSetup({ ...own, sound: null }, EZ220_PROFILE).band).toBeNull();
     expect(profileOfSetup(SETUP, UNKNOWN_PROFILE).band).toBeNull();
   });

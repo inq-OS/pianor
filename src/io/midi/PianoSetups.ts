@@ -17,8 +17,9 @@ export function profileOfSetup(setup: PianoSetup, assumed: KeyboardProfile): Key
   // the game's notes never go to the channel that lights keys (AX-0), not even when an admin sends them to a piano that gave no sound
   const soundChannel = setup.sound?.channel
     ?? [assumed.soundChannel, 0, 1].find((c) => c !== setup.light?.channel && c !== DRUMS)!;
-  // the band's voices are known by the piano's name; none may light a key, nor play on a piano that gave no sound
-  const band = setup.sound && assumed.band && Object.values(assumed.band).every((v) => v.channel !== setup.light?.channel) ? assumed.band : null;
+  // the band's voices are known by the piano's name; none may light a key, share the
+  // game's own channel (its voice would change the game's notes) or play on a piano that gave no sound
+  const band = setup.sound && assumed.band && Object.values(assumed.band).every((v) => v.channel !== setup.light?.channel && v.channel !== soundChannel) ? assumed.band : null;
   return {
     id: assumed.id, known: true, lightsKeys: setup.light !== null, light: setup.light, soundChannel,
     // bank numbers are only known for the channel and model they were checked on
