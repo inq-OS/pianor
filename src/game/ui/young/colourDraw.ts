@@ -53,7 +53,7 @@ export function crossOut(g: Phaser.GameObjects.Graphics, x: number, y: number, h
   g.lineStyle(width, YOUNG_INK.ink, 1).lineBetween(x - half, y - half, x + half, y + half).lineBetween(x - half, y + half, x + half, y - half);
 }
 
-/** `AX-3 provisional:` a tint is its colour this strong over the sheet, so the lines and notes still read. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` a tint is its colour this strong over the sheet, so the lines and notes still read. */
 export const TINT_ALPHA = 0.32;
 
 /** The tinted lines and spaces of the staff shown (ft_1_61 rule 10). */

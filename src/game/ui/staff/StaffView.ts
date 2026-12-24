@@ -201,9 +201,9 @@ const COLOUR_PLAYED_ALPHA = 0.85;
 const COLOUR_WRONG_FAINT = 0.6;
 /** The staff's bubbles are small: their shine is drawn this much bigger, to be seen at a glance (ft_1_61 rule 11). */
 const STAFF_SHINE_SCALE = 1.35;
-/** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` TODO(R2) in ft_1_61. */
+/** A missed note's colour is covered this far by the sheet (ft_1_61 rule 11). `AX-3 provisional.` */
 const FADED_SHARE = 0.7;
-/** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. TODO(R2) in ft_1_61. */
+/** `AX-3 provisional:` how much thicker the staff lines are over a young player's tints. */
 const TINTED_LINE = 1.6;
 /** The played key's name and its octave mark are darker than its ghost head, so they read on the paper (d312). */
 const PLAYED_NAME_ALPHA = 0.85;
