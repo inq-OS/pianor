@@ -65,7 +65,8 @@ describe('the characters\' humming (ft_1_82)', () => {
     }
   });
 
-  it('ft_1_82.AC4 every dial is heard over its whole range in every voice: each quarter of the way moves what it names', () => {
+  // a test for each dial: all of them in one took CI's machine over the time a test has
+  it.each([...DIALS])('ft_1_82.AC4 %s is heard over its whole range in every voice: each quarter of the way moves what it names', (dial) => {
     const mean = (all: readonly number[]) => all.reduce((a, b) => a + b, 0) / all.length;
     // how much a quarter more of a dial must add at least; the pace and the talk by their ratio
     const heardAs: Record<Dial, [(all: readonly Figure[]) => number, number]> = {
@@ -78,14 +79,12 @@ describe('the characters\' humming (ft_1_82)', () => {
     for (const id of voiceIds()) {
       // without the strings' picking, so that only the tune is measured
       const humming = { ...loadHumming(id), moves: movesIn(loadHumming(id).sayings), range, rings: false, seconds: 7, moment: { alone: true } };
-      for (const dial of DIALS) {
-        const [measure, step] = heardAs[dial];
-        const at = [0, 0.25, 0.5, 0.75, 1].map((value) => measure(tunes.flatMap((tune) => tune.chords.flatMap((chord, i) => {
-          const figure = makeFigure({ ...humming, manner: { ...humming.manner, [dial]: value }, chord, chords: tune.chords, heard: [] }, new Random(`${tune.id} ${i}`));
-          return figure ? [figure] : [];
-        }))));
-        at.slice(1).forEach((x, i) => expect.soft(x - at[i]!, `${id} ${dial} ${(i + 1) / 4}: ${at.map((y) => y.toFixed(2)).join(' ')}`).toBeGreaterThan(step));
-      }
+      const [measure, step] = heardAs[dial];
+      const at = [0, 0.25, 0.5, 0.75, 1].map((value) => measure(tunes.flatMap((tune) => tune.chords.flatMap((chord, i) => {
+        const figure = makeFigure({ ...humming, manner: { ...humming.manner, [dial]: value }, chord, chords: tune.chords, heard: [] }, new Random(`${tune.id} ${i}`));
+        return figure ? [figure] : [];
+      }))));
+      at.slice(1).forEach((x, i) => expect.soft(x - at[i]!, `${id} ${dial} ${(i + 1) / 4}: ${at.map((y) => y.toFixed(2)).join(' ')}`).toBeGreaterThan(step));
     }
   });
 
