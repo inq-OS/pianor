@@ -20,6 +20,7 @@ import { NOTE_TICKS, PPQ, beamTicks, fullBarTicks, meterAt, noteLengthOf, ticksP
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { touchRoomAbove } from './touchMarks.ts';
+import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
 import { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
@@ -621,6 +622,9 @@ interface Frame {
   above: number[];
   /** With a row of chord names: how far over the top staff its foot is on a line of the bars `from` to `to` (exclusive), as low as their own notes let it. */
   chordFoot?: (from: number, to: number) => number;
+  /** With a row of words over the top staff: its foot on such a line, and the foot of the lowest row (the chord names' or its own). */
+  wordRow?: (from: number, to: number) => number;
+  rowFoot?: (from: number, to: number) => number;
   below: number[];
   systemUnits: number;
   /** The widest whole bar of the piece (core_09.AC78): every bar's share of a line is its length over this. */
@@ -775,7 +779,7 @@ const hairpinRoom = (chart: Chart, { track }: StaffSpec): number => ((chart.dire
 
 /** Whether a staff has a dynamic mark, a sudden accent or a hairpin under it. */
 const marksUnder = (chart: Chart, { track, notes }: StaffSpec): boolean =>
-  notes.some((e) => (e.note.dynamic ?? e.note.sudden) !== undefined) || (chart.directions ?? []).some((d) => d.track === track.id);
+  notes.some((e) => (e.note.dynamic ?? e.note.sudden) !== undefined) || (chart.directions ?? []).some((d) => isHairpin(d.kind) && d.track === track.id);
 
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
@@ -853,13 +857,16 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const endings = (chart.repeats ?? []).flatMap((r) => (r.endings ? [r.endings] : []));
   if (endings.length > 0) above[0] = Math.max(above[0]! + ENDING_ROOM, 2 + ENDING_ROOM);
   // the names of the chords stand over all of that, for they are read along the whole line
-  const chordFoot = options.chordRoom === true
-    ? (from: number, to: number) => {
-        const bracket = endings.some((e) => e.first.startBar < to && e.second.endBar >= from) ? ENDING_ROOM : 0;
-        return rooms[0]!.aboveBars(from, to) + Math.max(CHORD_OVER, bracket + (grand ? ARROW_ROOM : 0));
-      }
-    : undefined;
+  const overNotes = (from: number, to: number) => {
+    const bracket = endings.some((e) => e.first.startBar < to && e.second.endBar >= from) ? ENDING_ROOM : 0;
+    return rooms[0]!.aboveBars(from, to) + Math.max(CHORD_OVER, bracket + (grand ? ARROW_ROOM : 0));
+  };
+  const chordFoot = options.chordRoom === true ? overNotes : undefined;
+  // a row of words over the staff (core_09.AC88) stands where the chord names would, or over them
+  const rowFoot = chordFoot ?? overNotes;
+  const wordRow = wordsOn(chart, staves.map((s) => s.track.id), 'over') ? (from: number, to: number) => rowFoot(from, to) + (chordFoot ? CHORD_ROOM : 0) : undefined;
   if (chordFoot) above[0] = chordFoot(0, barCount) + CHORD_ROOM;
+  if (wordRow) above[0] = wordRow(0, barCount) + WORD_ROOM;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
@@ -884,7 +891,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     linesPerPage: options.linesPerPage === undefined ? undefined : Math.max(1, Math.floor(options.linesPerPage)),
     scroll: options.scroll === true,
     // a reserve stands for notes not written yet (the editor), which may carry a dynamic: the size must not change when one is
-    lineGap: lineGap(grand, reserve !== undefined || marksUnder(chart, staves[last]!)),
+    lineGap: lineGap(grand, reserve !== undefined || marksUnder(chart, staves[last]!) || wordsOn(chart, staves.map((s) => s.track.id), 'under')),
   };
   let plan: Plan;
   if (options.spacing) {
@@ -902,14 +909,14 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
       }
     }
   }
-  return { plan, request, above, ...(chordFoot ? { chordFoot } : {}), below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
+  return { plan, request, above, ...(chordFoot ? { chordFoot } : {}), ...(wordRow ? { wordRow, rowFoot } : {}), below, systemUnits, barTicks, chartBars: chart.bars, fullOf, meters, accidentalPlan, spacing: options.spacing, keys, keyRoomOf };
 }
 
 /** The staves of one system, top to bottom from `top`, with their lines, clefs and key signatures. */
-function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: number, at: { system: number; top: number; left: number; right: number; chordFoot: number | undefined }, out: Systems): StaffInfo[] {
+function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: number, at: { system: number; top: number; left: number; right: number; rowFoot: number | undefined }, out: Systems): StaffInfo[] {
   const S = frame.plan.staffSpace;
   const { above, below } = frame;
-  const { system: s, left: staffLeft, right, chordFoot } = at;
+  const { system: s, left: staffLeft, right, rowFoot } = at;
   const grand = staves.length > 1;
   const infos: StaffInfo[] = [];
   let cursorY = at.top;
@@ -917,7 +924,7 @@ function layoutSystemStaves(staves: readonly StaffSpec[], frame: Frame, fifths: 
     const topLineY = cursorY + above[i]! * S;
     const bottomLineY = topLineY + 4 * S;
     const arrow: StaffInfo['arrow'] = grand && i === 0
-      ? { tipY: topLineY - ((chordFoot ?? above[i]!) - GLYPH.arrowInset) * S, direction: 'down' }
+      ? { tipY: topLineY - ((rowFoot ?? above[i]!) - GLYPH.arrowInset) * S, direction: 'down' }
       : { tipY: bottomLineY + (below[i]! - GLYPH.arrowInset) * S, direction: 'up' };
     infos.push({ index: i, trackId: staff.track.id, clef: staff.track.clef, topLineY, bottomLineY, arrow, ...(staff.track.role === 'play' ? {} : { resting: true }) });
     cursorY = bottomLineY + below[i]! * S;
@@ -972,10 +979,10 @@ function layoutSystems(staves: readonly StaffSpec[], frame: Frame, vp: StaffLayo
     for (let k = 0; k < count; k++) right += widthOf(firstBar + k, unit);
 
     const chordFoot = frame.chordFoot?.(firstBar, firstBar + count);
-    const infos = layoutSystemStaves(staves, frame, lineKey, { system: s, top, left: staffLeft, right, chordFoot }, out);
+    const infos = layoutSystemStaves(staves, frame, lineKey, { system: s, top, left: staffLeft, right, rowFoot: chordFoot ?? frame.rowFoot?.(firstBar, firstBar + count) }, out);
     const topLineY = infos[0]!.topLineY;
     const bottomLineY = infos[last]!.bottomLineY;
-    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, ...(chordFoot === undefined ? {} : { chords: { y: topLineY - (chordFoot + CHORD_MIDDLE) * S, foot: topLineY - chordFoot * S } }), cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
+    out.systems.push({ index: s, page, firstBar, barCount: count, staves: infos, topLineY, bottomLineY, ...(chordFoot === undefined ? {} : { chords: { y: topLineY - (chordFoot + CHORD_MIDDLE) * S, foot: topLineY - chordFoot * S } }), ...(frame.wordRow ? { words: topLineY - (frame.wordRow(firstBar, firstBar + count) + WORD_MIDDLE) * S } : {}), cursorTipY: infos[last]!.arrow.tipY, left: staffLeft, right });
 
     out.barlines.push({ system: s, x: staffLeft, y1: topLineY, y2: bottomLineY, kind: 'start' });
     if (staves.length > 1) out.braces.push({ system: s, x: staffLeft - GLYPH.braceX * S, y1: topLineY, y2: bottomLineY });
@@ -1796,6 +1803,8 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     return staff >= 0 && isHairpin(d.kind) ? [{ index, staff, kind: d.kind, startTick: d.startTick, endTick: d.endTick }] : [];
   });
   const hairpins = layoutHairpins({ notes: noteGlyphs, beams, bars: placed.bars, systems: placed.systems, staffSpace: S }, spans, (n) => chart.notes[n.index]!.tick, DYNAMIC_DROP);
+  const drop = (n: NoteGlyph) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S;
+  const words = layoutWords(chart, { notes: noteGlyphs, systems: placed.systems, hairpins, staffSpace: S }, staves.map((s) => s.track.id), drop);
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
 
@@ -1808,6 +1817,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
     ...(hairpins.length > 0 ? { hairpins } : {}),
+    ...(words.length > 0 ? { words } : {}),
     ...(chart.swing && bars[0] ? { swingMark: { system: bars[0].system, x: systems[bars[0].system]!.left + SWING_MARK_IN * S, y: systems[bars[0].system]!.topLineY - SWING_MARK_RISE * S } } : {}),
     ...(placed.strip ? { scroll: { view: vp.height, firstTop: placed.strip.firstTop, pitch: placed.strip.pitch, slot: placed.strip.slot } } : {}),
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,

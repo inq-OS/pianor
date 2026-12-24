@@ -259,6 +259,19 @@ export interface HairpinGlyph {
   open2: number;
 }
 
+/** Words written along a staff (core_09.AC88): left edge `x`, middle `y`, at most `width` wide; `strong` for a tempo word. */
+export interface WordGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+  strong: boolean;
+}
+
 /** An articulation mark (core_09.AC79, AC84), centred at `x`, `y` in a box of `width` by `height`. */
 export interface ArticulationGlyph {
   /** Index into `chart.notes` of the head with the chord's stem (the note itself when alone). */
@@ -424,6 +437,8 @@ export interface SystemLayout {
   bottomLineY: number;
   /** The row of chord names, with `StaffLayoutOptions.chordRoom`: the middle of the names, and the foot no other mark over the staff goes above. */
   chords?: { y: number; foot: number };
+  /** The middle of the row of words over the top staff (core_09.AC88), in a piece that has some there. */
+  words?: number;
   /** Arrow tip of the last staff (where the single-staff cursor arrow sits). */
   cursorTipY: number;
   left: number;
@@ -514,6 +529,8 @@ export interface StaffLayout {
   ornaments?: OrnamentGlyph[];
   /** Staccato, accent and fermata marks (core_09.AC79), once per chord. Absent when there are none. */
   articulations?: ArticulationGlyph[];
+  /** The words along the staves (core_09.AC88); absent when the piece has none. */
+  words?: WordGlyph[];
   /** The hairpins (core_09.AC86); absent when the piece has none. */
   hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */

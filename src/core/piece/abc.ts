@@ -1,7 +1,8 @@
 import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Meter, type Spelling } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
-import { abcSpan, type Hairpin } from '../chart/directions.ts';
+import { tempoFromWords, wordKind } from '../chart/words.ts';
+import { abcSpan, type Direction, type Hairpin } from '../chart/directions.ts';
 import { SWING_METERS } from '../chart/swing.ts';
 import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
@@ -33,7 +34,7 @@ import type { Diagnostic } from './diagnostics.ts';
 /**
  * A strict reader for the beginner subset of ABC notation (docs/authoring/au02-abc-subset.md).
  * Anything outside the subset is an error with a line and column, never silently accepted:
- * tuplets other than triplets, chord symbols, other decorations, key changes.
+ * tuplets other than triplets, chord symbols, words it does not know, other decorations, key changes.
  * It turns text into notes and rests on a tick timeline; checking against a level is the linter's job.
  */
 
@@ -97,8 +98,8 @@ export interface AbcVoice {
    * first member's start to the last's (core_09.AC49, AC81, d163); `voice: 2` in an overlay.
    */
   tuplets: { startTick: number; endTick: number; actual: number; normal: number; voice?: 2 }[];
-  /** Directions along the staff (core_09.AC86): hairpins, from `!<(!` to where the note before `!<)!` ends. */
-  directions: { kind: Hairpin; startTick: number; endTick: number }[];
+  /** Directions along the staff: hairpins, from `!<(!` to where the note before `!<)!` ends (core_09.AC86), and words, `"^dolce"` (core_09.AC88). */
+  directions: Omit<Direction, 'track'>[];
   /** Where the V: line was written. */
   line: number;
 }
@@ -114,11 +115,22 @@ export interface AbcRepeat extends BarSpan {
   endings?: { first: BarSpan; second: BarSpan };
 }
 
+/** A tempo written in a Q: line: from `tick`, in quarters a minute, with its word if it has one. */
+export interface TempoWritten {
+  tick: number;
+  bpm: number;
+  text?: string;
+}
+
 export interface ParsedAbc {
   title?: string;
   meter?: { num: number; den: number };
   /** Quarter-note beats per minute. */
   bpm?: number;
+  /** The word of the header's `Q:` (core_09.AC88): `Q:"Allegro" 1/4=120`. */
+  tempoWord?: string;
+  /** The tempos a Q: line in the music changes to, each from a bar line, in time order (core_09.AC89); absent when there are none. */
+  tempoChanges?: TempoWritten[];
   /** `R:swing`: even eighths played long and short (ft_1_58 rule 5, core_09.AC80). */
   swing?: true;
   /** The K: signature; C major when the piece has none yet. */
@@ -170,6 +182,8 @@ function carryAccidentals(layer: Layer): void {
 }
 
 interface VoiceState extends AbcVoice, Layer {
+  /** The Q: lines written in this voice's music (core_09.AC89), where they stand in the text. */
+  tempos: (TempoWritten & { line: number; column: number })[];
   /** 2 between a `&` and the next bar line: the music goes to voice 2 of this hand (core_09.AC52, d164). */
   layer: 1 | 2;
   /** Voice 1's own state while voice 2 is written; voice 2's state between overlays. */
@@ -544,6 +558,20 @@ class MusicLine {
     return true;
   }
 
+  /** `"^dolce"`: words over the note after them (core_09.AC88); `"_..."` reads the same, the staff has its own place for each kind. */
+  private readWords(column: number): void {
+    const { s, voice: v } = this;
+    const close = s.indexOf('"', this.i + 1);
+    const text = s.slice(this.i + 2, close < 0 ? s.length : close).trim(), place = s[this.i + 1];
+    this.i = close < 0 ? s.length : close + 1;
+    if (close < 0) return this.error(column, 'words need a second "\""');
+    if (place !== '^' && place !== '_') return this.unsupported(column, 'a chord symbol (words along the staff are written "^dolce")');
+    const kind = wordKind(text);
+    if (!kind) this.error(column, `"${text}" is no word of music the game knows (src/core/chart/words.ts)`);
+    else if (kind === 'tempo') this.error(column, `a tempo word goes in a Q: line: Q:"${text}" 1/4=${tempoFromWords(text) ?? 100}`);
+    else v.directions.push({ kind: 'words', text, startTick: v.tick, endTick: v.tick });
+  }
+
   /** A hairpin's open side before its first note, or its close after its last (core_09.AC86). */
   private readSpan({ kind, opens }: { kind: Hairpin; opens: boolean }, column: number): void {
     const v = this.voice;
@@ -781,9 +809,7 @@ class MusicLine {
       this.error(column, 'unexpected "}" (a grace note starts with "{")');
       this.i++;
     } else if (ch === '"') {
-      this.unsupported(column, 'chord symbols and text annotations');
-      const close = s.indexOf('"', this.i + 1);
-      this.i = close < 0 ? s.length : close + 1;
+      this.readWords(column);
     } else if (ch === '&') {
       this.readOverlay();
     } else if (ch === '\\') {
@@ -896,13 +922,14 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
   let title: string | undefined;
   let meter: { num: number; den: number } | undefined;
   let bpm: number | undefined;
+  let tempoWord: string | undefined;
   const swingMark: { at?: { line: number; column: number } } = {};
   let unit: { num: number; den: number } | undefined;
   let keySeen = false;
@@ -1053,8 +1080,9 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     M: readMeterField,
     L: readUnitField,
     Q: (value, line, column) => {
-      if (keySeen) return error(line, column, 'tempo changes inside the piece are not supported');
-      bpm = readTempo(value, line, column);
+      const read = readTempoLine(value, readTempo, line, column, error);
+      if (keySeen) return writeTempoChange(current, read, line, column, error);
+      ({ bpm, text: tempoWord } = read);
     },
     K: readKeyField,
     V: readVoiceField,
@@ -1301,18 +1329,52 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   }
   const keyChanges = checkKeyChanges([...voices.values()], error);
   const meterChanges = checkMeterChanges([...voices.values()], error);
+  const tempoChanges = checkTempoChanges([...voices.values()], error);
 
-  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line })), key: keyInfo, ...keyChanges, ...meterChanges, diagnostics };
+  const result: ParsedAbc = { voices: [...voices.values()].map(({ id, clef, items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line }) => ({ id, ...(clef ? { clef } : {}), items, bars, pickup, endTick, repeats, slurs, tuplets, directions, line })), key: keyInfo, ...keyChanges, ...meterChanges, ...tempoChanges, diagnostics };
   if (title !== undefined) result.title = title;
   if (meter) result.meter = meter;
   if (bpm !== undefined) result.bpm = bpm;
+  if (tempoWord !== undefined) result.tempoWord = tempoWord;
   return { ...result, ...swingField(swingMark.at, meter, error) };
 }
 
-/** A slur or a hairpin still open at the end of its voice. */
-function checkOpenSpans({ openSlur, openSpan }: VoiceState, error: (line: number, column: number, message: string) => void): void {
+/** A slur or a hairpin still open at the end of its voice, and words with no music after them. */
+function checkOpenSpans({ openSlur, openSpan, directions, tick, line }: VoiceState, error: (line: number, column: number, message: string) => void): void {
   if (openSlur) error(openSlur.line, openSlur.column, 'a slur that starts here is not closed with ")"');
   if (openSpan) error(openSpan.line, openSpan.column, `a ${openSpan.kind} that starts here has no end`);
+  for (const d of directions) if (d.kind === 'words' && d.startTick >= tick) error(line, 1, `the words "${d.text!}" need a note after them`);
+}
+
+type Report = (line: number, column: number, message: string) => void;
+
+/** A Q: line's word and number (core_09.AC88): `"Allegro" 1/4=120`, a number alone, or a tempo word alone, which stands for its usual tempo. */
+function readTempoLine(value: string, readNumber: (value: string, line: number, column: number) => number | undefined, line: number, column: number, error: Report): { bpm: number | undefined; text: string | undefined } {
+  const [, text, number] = /^(?:"([^"]*)"\s*)?(.*)$/.exec(value)!;
+  if (text === undefined) return { bpm: readNumber(value, line, column), text };
+  const kind = wordKind(text), usual = tempoFromWords(text);
+  if (kind !== 'tempo' && kind !== 'character') error(line, column, `"${text}" is no tempo word the game knows (src/core/chart/words.ts)`);
+  else if (number === '' && usual === undefined) error(line, column, `"${text}" says no tempo by itself: write its number too, Q:"${text}" 1/4=100`);
+  return { bpm: number === '' ? usual : readNumber(number!, line, column), text };
+}
+
+/** A Q: line in the music (core_09.AC89): the tempo from the bar line the voice stands at. One voice is enough. */
+function writeTempoChange(voice: VoiceState | undefined, { bpm, text }: { bpm: number | undefined; text: string | undefined }, line: number, column: number, error: Report): void {
+  if (!voice || voice.tick === 0) return error(line, column, 'the first tempo goes in the header: write it in the Q: line before K:');
+  if (voice.tick !== voice.barStart || voice.layer === 2) return error(line, column, 'a tempo change must stand at a bar line: write the Q: line on its own line after a |');
+  if (bpm !== undefined) voice.tempos.push({ tick: voice.tick, bpm, ...(text === undefined ? {} : { text }), line, column });
+}
+
+/** The tempo changes of the piece, in time order: voices that write one at the same place must agree, and it needs music after it. */
+function checkTempoChanges(voices: readonly VoiceState[], error: Report): Pick<ParsedAbc, 'tempoChanges'> {
+  const all = new Map<number, TempoWritten>();
+  for (const voice of voices) for (const { line, column, ...change } of voice.tempos) {
+    const other = all.get(change.tick);
+    if (change.tick >= voice.tick) error(line, column, 'a tempo change needs music after it');
+    else if (other && (other.bpm !== change.bpm || other.text !== change.text)) error(line, column, 'the voices write different tempos at this bar line');
+    else all.set(change.tick, change);
+  }
+  return all.size === 0 ? {} : { tempoChanges: [...all.values()].sort((a, b) => a.tick - b.tick) };
 }
 
 /** `{ swing: true }` when `R:swing` was read and the meter swings (core_09.AC80): x/4 or 2/2; a meter in eighths is refused at the R: line. */

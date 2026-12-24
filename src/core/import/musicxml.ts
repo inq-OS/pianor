@@ -9,6 +9,7 @@
  * order they appear. Divisions become ticks (480 a quarter). A measure lasts as long as its longest voice and at least its
  * time signature, unless it is a pick-up (`implicit="yes"`, or a first measure shorter than its time signature).
  */
+import { tempoFromWords, tempoMapWith, wordKind } from '../chart/words.ts';
 import { chordFingersUpright } from './chordFingers.ts';
 import { PPQ } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
@@ -81,27 +82,6 @@ export interface ScoreMarks {
 export type MusicXmlResult = { ok: true; chart: Chart; warnings: string[]; marks: ScoreMarks; partNames?: Record<string, string> } | { ok: false; reason: string };
 
 /**
- * Tempo words to quarter notes per minute, for a score that gives no number. AX-3 provisional: about the middle of the
- * usual metronome ranges, the beat taken as a quarter whatever the meter (TODO(R3) in ft_Y_04).
- */
-export const TEMPO_WORDS: Readonly<Record<string, number>> = {
-  prestissimo: 200,
-  presto: 176,
-  vivacissimo: 168,
-  vivace: 156,
-  allegro: 132,
-  allegretto: 116,
-  moderato: 112,
-  andantino: 96,
-  andante: 88,
-  adagietto: 76,
-  adagio: 70,
-  larghetto: 63,
-  lento: 52,
-  largo: 50,
-  grave: 40,
-};
-/**
  * `AX-3 provisional:` how far (tenths of a staff space, 10 to a space) a system's measures may fall short of its width.
  * Measured on Audiveris's readings of Beyer Op. 101 pages 40-43, 50 and 51: whole systems agree within 4; the two
  * that lost a measure fall short by 76 and 84, the narrowest printed measure being about 60.
@@ -117,15 +97,6 @@ export const COURTESY_KEY = 50;
 export const DEFAULT_BPM = 120;
 
 const BEAT_UNITS: Readonly<Record<string, number>> = { whole: 4, half: 2, quarter: 1, eighth: 0.5, '16th': 0.25, '32nd': 0.125 };
-
-/** The quarter-note tempo of the first tempo word in a text ("Allegro ma non troppo" is 132), if any. */
-export function tempoFromWords(text: string): number | undefined {
-  for (const word of text.toLowerCase().split(/[^a-zà-ÿ]+/)) {
-    const bpm = TEMPO_WORDS[word];
-    if (bpm !== undefined) return bpm;
-  }
-  return undefined;
-}
 
 type Pitch = Spelling & { step: Step };
 interface RawNote extends Pitch {
@@ -374,6 +345,8 @@ class ScoreReader {
   /** Dynamic marks by staff, for the first note of that staff from their place on. */
   /** The dynamic marks, and the hairpins' starts and ends among them (`WEDGES`), so both move with their notes. */
   readonly dynamics: { track: string; measure: number; at: number; value: string }[] = [];
+  /** The words the game knows (core_09.AC88), as printed. */
+  readonly words: { track: string; measure: number; at: number; text: string }[] = [];
   /** Slurs as the indexes of their first and last note. */
   readonly slurs: { start: number; end: number }[] = [];
   /** Slurs started and not yet stopped, by part and slur number (MusicXML pairs them so, across voices and staves). */
@@ -614,6 +587,8 @@ class ScoreReader {
         const bpm = tempoFromWords(textOf(words));
         if (bpm !== undefined) mark(bpm, false);
         if (JUMP_WORDS.test(textOf(words))) this.warnJump();
+        const text = textOf(words).trim().replace(/\s+/g, ' ').replace(/"/g, '');
+        if (wordKind(text)) this.words.push({ track, measure: this.measure, at, text });
       }
     }
   }
@@ -1622,6 +1597,26 @@ function chartHairpins(r: ScoreReader, ids: Map<string, string>, end: number, at
   return out.sort((a, b) => a.startTick - b.startTick);
 }
 
+/** The words of the reading (core_09.AC88) on their staff; one that every staff or part repeats at a place is kept once. */
+function chartWords(r: ScoreReader, ids: Map<string, string>, end: number, at: (mk: { measure: number; at: number }) => number): Direction[] {
+  const seen = new Set<string>();
+  return r.words.flatMap((w) => {
+    const track = ids.get(w.track), tick = at(w), once = `${tick} ${w.text.toLowerCase()}`;
+    if (track === undefined || tick >= end || seen.has(once)) return [];
+    seen.add(once);
+    return [{ track, kind: 'words' as const, text: w.text, startTick: tick, endTick: tick }];
+  });
+}
+
+/**
+ * The tempos of the reading with what its words do to them (core_09.AC89). A score that writes out its own changes (a tempo
+ * where no tempo word stands) is taken as it is.
+ */
+function heardTempos(read: Chart['tempoMap'], directions: readonly Direction[], bars: Chart['bars']): Chart['tempoMap'] {
+  const worded = new Set(directions.filter((d) => d.kind === 'words' && wordKind(d.text ?? '') === 'tempo').map((d) => d.startTick));
+  return read.slice(1).every((t) => worded.has(t.tick)) ? tempoMapWith(read, directions, bars) : read;
+}
+
 /** Each dynamic mark goes on the first note of its staff from its place on (the lowest of a chord); pp to ff, sf, sfz and fp only. */
 function applyDynamics(r: ScoreReader, notes: Chart['notes'], ids: Map<string, string>, at: (mk: { measure: number; at: number }) => number): void {
   const marks = r.dynamics.filter((d) => !d.value.startsWith('wedge ')).map((d) => ({ ...d, tick: at(d) })).sort((x, y) => x.tick - y.tick);
@@ -1767,7 +1762,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   const { keyMap, ornaments } = keysAndOrnaments(r, notes, at);
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   applyDynamics(r, notes, ids, at);
-  const hairpins = chartHairpins(r, ids, bars.at(-1)!.endTick, at);
+  const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const repeats = readRepeats(r);
   const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi), ...ornamentMidis(ornaments.ornaments ?? [])];
   const chart = {
@@ -1777,7 +1772,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     title: textOf(childAt(root, 'work', 'work-title')) || textOf(child(root, 'movement-title')) || id,
     level: 1,
     ppq: PPQ,
-    tempoMap: tempoMapOf(r, at),
+    tempoMap: heardTempos(tempoMapOf(r, at), directions, bars),
     meterMap: changeMap(
       r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
       meterAt(0),
@@ -1794,7 +1789,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     ...(tuplets.length > 0 ? { tuplets } : {}),
     ...(graces.length > 0 ? { graces } : {}),
     ...ornaments,
-    ...(hairpins.length > 0 ? { directions: hairpins } : {}),
+    ...(directions.length > 0 ? { directions } : {}),
     range: { low: midis.reduce((a, b) => Math.min(a, b)), high: midis.reduce((a, b) => Math.max(a, b)) },
   };
   const parsed = chartSchema.safeParse(chart);

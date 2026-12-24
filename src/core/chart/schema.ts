@@ -94,8 +94,8 @@ export const phraseSchema = z.object({
 
 export const slurSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick });
 
-/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends. */
-export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick });
+/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`. */
+export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick, text: z.string().min(1).optional() });
 
 /**
  * A tuplet (core_09.AC49, d163): the notes and rests of one track and voice from the one starting at `startTick` to the one
@@ -160,7 +160,7 @@ export const chartSchema = z
     swing: z.literal(true).optional(),
     /** Tuplets (core_09.AC49, d163). Absent means none; no schema version change. */
     tuplets: z.array(tupletSchema).optional(),
-    /** Directions along the staves (core_09.AC86): hairpins. Absent means none; no schema version change. */
+    /** Directions along the staves (core_09.AC86): hairpins and words. Absent means none; no schema version change. */
     directions: z.array(directionSchema).optional(),
     range: z.object({ low: midi, high: midi }),
   })
@@ -256,7 +256,11 @@ export const chartSchema = z
       if (chart.ornaments!.findIndex((p) => p.track === o.track && p.voice === o.voice && p.tick === o.tick) !== i) issue('a note takes one ornament', at('tick'));
     });
     (chart.directions ?? []).forEach((d, i) => {
-      if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);
+      if (!trackIds.has(d.track)) issue(`unknown track "${d.track}"`, ['directions', i, 'track']);
+      if ((d.kind === 'words') !== (d.text !== undefined)) issue('words have a text, a hairpin has none', ['directions', i, 'text']);
+      if (d.kind === 'words') {
+        if (d.endTick !== d.startTick || d.startTick >= total) issue('words stand at one place inside the piece', ['directions', i, 'startTick']);
+      } else if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);
     });
     const tuplets = chart.tuplets ?? [];
     tuplets.forEach((t, i) => {

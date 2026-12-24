@@ -1,7 +1,8 @@
 // Covers ft_Y_04.AC3, ft_Y_04.AC4.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart/schema';
-import { DEFAULT_BPM, musicXmlToChart, mxlRootPath, tempoFromWords } from './musicxml';
+import { DEFAULT_BPM, musicXmlToChart, mxlRootPath } from './musicxml';
+import { tempoFromWords } from '../chart/words';
 
 /** synthetic: a score of one part, its measures given as the XML inside each <measure>. */
 function score(measures: string[], opts: { parts?: string[][]; head?: string; implicitFirst?: boolean } = {}): string {

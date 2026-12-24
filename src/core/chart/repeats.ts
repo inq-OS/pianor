@@ -85,7 +85,7 @@ function playedDirections(written: readonly Direction[], segments: readonly Play
     let before: Direction | undefined;
     segments.forEach(({ firstBar, writtenStart, writtenEnd, playStart }, s) => {
       const [part] = directionsIn([direction], writtenStart, writtenEnd, playStart - writtenStart);
-      if (part && before && segments[s - 1]!.lastBar + 1 === firstBar) before.endTick = part.endTick;
+      if (part && before && part.kind !== 'words' && segments[s - 1]!.lastBar + 1 === firstBar) before.endTick = part.endTick;
       else {
         before = part;
         if (part) out.push(part);

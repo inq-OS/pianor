@@ -5,6 +5,7 @@
  * proposes; its checks confirm (d138), and a teacher may overrule with the `difficulty` in the meta file, counted in half stars (1 to 50). Pure: it reads only ticks, spelled pitches and the chart's maps, so dotted notes,
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
+import { tempoChanges } from '../chart/words';
 import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
@@ -338,7 +339,7 @@ export function difficultyOf(chart: Chart): Difficulty {
     bars: chart.bars.length,
     meterChanges: chart.meterMap.length - 1,
     keyChanges: chart.keyMap.length - 1,
-    tempoChanges: chart.tempoMap.length - 1,
+    tempoChanges: tempoChanges(chart.tempoMap),
     keySignature: Math.abs(chart.keyMap[0]!.fifths),
     range: steps.length > 0 ? Math.max(...steps) - Math.min(...steps) : 0,
     bothClefs: new Set([...play.values()].map((t) => t.clef)).size > 1 && new Set(pressed.map((n) => play.get(n.track)!.clef)).size > 1,

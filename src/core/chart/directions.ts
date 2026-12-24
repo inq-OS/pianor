@@ -2,12 +2,13 @@ import type { Chart } from './schema.ts';
 
 /**
  * Directions written along a staff (core_09.AC86): marks that belong to a stretch of time and not to one note, such as a
- * hairpin. Each stands on one track's staff from `startTick`; a span goes on to `endTick`, where its last note ends. They
+ * hairpin. Each stands on one track's staff from `startTick`; a span goes on to `endTick`, where its last note ends; words
+ * (core_09.AC88) carry their `text` and stand at one place. They
  * change what is heard and what is drawn, never what the judge awaits.
  */
 export const HAIRPINS = ['crescendo', 'diminuendo'] as const;
 export type Hairpin = (typeof HAIRPINS)[number];
-export const DIRECTION_KINDS = [...HAIRPINS] as const;
+export const DIRECTION_KINDS = [...HAIRPINS, 'words'] as const;
 export type Direction = NonNullable<Chart['directions']>[number];
 
 export const isHairpin = (kind: string): kind is Hairpin => (HAIRPINS as readonly string[]).includes(kind);
@@ -30,10 +31,11 @@ export const SPAN_DECORATION: Readonly<Record<Hairpin, { open: string; close: st
 
 /**
  * The directions of the stretch `from` to `to` (ticks), moved by `shift`: one that reaches out of the stretch is cut to the
- * part inside it, as a hairpin over a line's end is drawn in parts.
+ * part inside it, as a hairpin over a line's end is drawn in parts; words belong to the stretch they stand in.
  */
 export function directionsIn(directions: readonly Direction[] | undefined, from: number, to: number, shift: number): Direction[] {
   return (directions ?? []).flatMap((d) => {
+    if (d.kind === 'words') return d.startTick >= from && d.startTick < to ? [{ ...d, startTick: d.startTick + shift, endTick: d.endTick + shift }] : [];
     const startTick = Math.max(d.startTick, from), endTick = Math.min(d.endTick, to);
     return endTick > startTick ? [{ ...d, startTick: startTick + shift, endTick: endTick + shift }] : [];
   });

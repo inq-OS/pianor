@@ -1,8 +1,9 @@
+import { tempoMapWith } from '../chart/words.ts';
 import { PPQ, barIndexAtTick, chartSchema, crossingParts, pulsesPerBar, ticksPerBar, pieceMetaSchema, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
 import { writtenBars } from '../backing/chordNames.ts';
 import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
-import { parseAbc, type AbcVoice } from './abc.ts';
+import { parseAbc, type AbcVoice, type ParsedAbc } from './abc.ts';
 import { hasErrors, type Diagnostic } from './diagnostics.ts';
 
 export interface CompileInput {
@@ -152,7 +153,7 @@ export function compilePiece(input: CompileInput): CompileResult {
   const slurs = voices.flatMap(({ voice, track }) => voice.slurs.map((s) => ({ track: track.id, voice: s.voice ?? 1, startTick: s.startTick, endTick: s.endTick })));
   // Triplets (core_09.AC49, d163): three in the time of two, from the first member's start to the last's.
   const tuplets = voices.flatMap(({ voice, track }) => voice.tuplets.map((t) => ({ track: track.id, voice: t.voice ?? 1, startTick: t.startTick, endTick: t.endTick, actual: t.actual, normal: t.normal })));
-  const marks = marksOf(voices);
+  const marks = marksOf(voices, tempoWords(parsed));
 
   const midis = notes.map((n) => n.midi);
   const chart = {
@@ -163,7 +164,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     ...(meta.titles ? { titles: meta.titles } : {}),
     level: meta.level,
     ppq: PPQ,
-    tempoMap: [{ tick: 0, bpm: parsed.bpm ?? DEFAULT_BPM }],
+    tempoMap: tempoMapWith([{ tick: 0, bpm: parsed.bpm ?? DEFAULT_BPM }, ...(parsed.tempoChanges ?? []).map(({ tick, bpm }) => ({ tick, bpm }))], marks.directions ?? [], bars),
     meterMap,
     keyMap: [{ tick: 0, fifths: parsed.key.fifths, mode: parsed.key.mode }, ...(parsed.keyChanges ?? [])],
     tracks: voices.map((v) => v.track),
@@ -310,12 +311,16 @@ function resolveVoices(
   return out;
 }
 
+/** The words of the Q: lines (core_09.AC88), where they stand. */
+const tempoWords = (parsed: ParsedAbc): { tick: number; text: string }[] =>
+  [{ tick: 0, text: parsed.tempoWord }, ...(parsed.tempoChanges ?? [])].flatMap(({ tick, text }) => (text === undefined ? [] : [{ tick, text }]));
+
 /**
  * Grace notes (core_09.AC31, d121), each on the start of its main note in the voice's track, a group in its written order
  * (core_09.AC60), which the stable sort leaves alone; and ornament signs (core_09.AC60, d306) on the start of their note;
- * and the directions along each staff, the hairpins (core_09.AC86).
+ * and the directions along each staff, the hairpins and words (core_09.AC86, AC88), with the words of the Q: lines (`tempos`).
  */
-function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][number] }[]): Pick<Chart, 'graces' | 'ornaments' | 'directions'> {
+function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][number] }[], tempos: readonly { tick: number; text: string }[]): Pick<Chart, 'graces' | 'ornaments' | 'directions'> {
   const pitch = (n: { midi: number; spelling: Spelling }) => ({ midi: n.midi, spelling: n.spelling });
   const graces = voices
     .flatMap(({ voice, track }) =>
@@ -333,7 +338,10 @@ function marksOf(voices: readonly { voice: AbcVoice; track: Chart['tracks'][numb
       }),
     )
     .sort((a, b) => a.tick - b.tick);
-  const directions = voices.flatMap(({ voice, track }) => voice.directions.map((d) => ({ track: track.id, ...d }))).sort((a, b) => a.startTick - b.startTick);
+  const directions = [
+    ...tempos.map(({ tick, text }) => ({ track: voices[0]!.track.id, kind: 'words' as const, text, startTick: tick, endTick: tick })),
+    ...voices.flatMap(({ voice, track }) => voice.directions.map((d) => ({ track: track.id, ...d }))),
+  ].sort((a, b) => a.startTick - b.startTick);
   // absent when there are none, as the chart format says
   return { ...(directions.length > 0 ? { directions } : {}), ...(graces.length > 0 ? { graces } : {}), ...(ornaments.length > 0 ? { ornaments } : {}) };
 }
