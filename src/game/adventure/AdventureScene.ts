@@ -8,7 +8,7 @@ import { actorFrame, actorStateOf, behindWay, placeActor } from '../../core/scen
 import type { ExitWay, SceneData, StandingPlace } from '../../core/scene/scene';
 import type { CharacterId, DayString, Facing, ItemId, PieceId, ScriptId } from '../../core/contracts';
 import type { SceneLook } from '../../core/sky/sceneLook';
-import { t, type StringKey } from '../../core/text/strings';
+import { isStringKey, t, type StringKey } from '../../core/text/strings';
 import { contextOf } from '../context';
 import { dialsNow } from '../humming';
 import { motionAllowed } from '../motion';
@@ -107,14 +107,14 @@ import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker'
 import { loadRoad } from '../road/roadData';
 import type { StorySpot } from '../../core/story';
 import { storyBegun, storyLine, storyPuzzle, storySpots } from './storyData';
-import { learnedTaught, teachAfter, teachLevelOf } from '../../core/exchange/teach';
+import { learnedTaught, nextTune, teachAfter, teachLevelOf } from '../../core/exchange/teach';
 import { pieceLearned } from '../../core/learn/route';
 import { withSpots } from '../../core/learn/spots';
 import type { JudgeEvent } from '../../core/judge';
 import { StaffView } from '../ui/staff/StaffView';
 import { layoutForSettings } from '../../core/layout/staffSettings';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
-import type { Outcome } from '../../core/dialogue/talk';
+import { talkTeaching, type Outcome } from '../../core/dialogue/talk';
 import { tugAfter, tugRecord } from '../../core/exchange/tugPlay';
 import { characterTug, characterTugGate } from './characterTug';
 import { sliceChart, type Chart } from '../../core/chart';
@@ -166,6 +166,12 @@ const FACE_EDGE = 2, CAST_AWAY = 0.65, CAST_FADED = 0.4, CROSS = 7;
 const TUNE_START_BARS = 4;
 /** A second press this soon after a wanderer's ask showed is a double tap, never an answer (d293). */
 const DOUBLE_TAP_MS = 600;
+
+/** What a character tells of a tune before it teaches it (d263); a piece the teacher picked from elsewhere may have no story. */
+const storyOf = (piece: PieceId): StringKey => {
+  const story = `piece.${piece}.about`;
+  return isStringKey(story) ? story : 'talk.tuneChosen';
+};
 
 /** The demo cast (`?actors=1`, dev only): who stands on the scene's first places, and in which state. AX-3 provisional. */
 /** What opens a scene: a visit from the screensaver, and a script to run in it (ft_1_24.AC6). */
@@ -1488,8 +1494,8 @@ export class AdventureScene extends PixelScene {
     // one talk at a time: a second press while the world is read opens nothing; nor does one while the view pans or is
     // down in the second view, where the talk's layer is not drawn
     if (this.overScene.length > 0 || this.opening || this.panning || this.deep) return false;
-    const conversation = CONVERSATIONS.get(about);
-    if (!conversation) return false;
+    const written = CONVERSATIONS.get(about);
+    if (!written) return false;
     const { profiles } = contextOf(this);
     const id = profiles.profile.id;
     this.opening = true;
@@ -1511,7 +1517,9 @@ export class AdventureScene extends PixelScene {
     this.prepareMade();
     const before = this.world;
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
-    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: this.teachable(def), exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
+    const tune = this.tuneToTeach(def, before);
+    const conversation = tune === null ? written : talkTeaching(written, { piece: tune, line: storyOf(tune) });
+    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.partner = def.id;
@@ -1829,6 +1837,24 @@ export class AdventureScene extends PixelScene {
       return found.status === 'approved' || found.own === true || drafts ? 'approved' : 'draft';
     };
     return teachablePieces(CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined, offer);
+  }
+
+  /** The tune `def` teaches when asked for one now (ft_1_22.AC19), the teacher's pick in its place (ft_1_37.AC4); null when it has none. */
+  private tuneToTeach(def: CharacterDef, world: WorldState): PieceId | null {
+    const { profiles, pieces, flags } = contextOf(this);
+    const taught = world.met[def.id]?.taught ?? [];
+    const learned = (piece: PieceId) => {
+      const chart = pieces.find(piece)?.chart;
+      return chart !== undefined && pieceLearned(chart, profiles.learnProgressOf(piece), profiles.learnSettings);
+    };
+    const tug = characterTug(CHARACTERS.get(def.id) ?? def, 1, world, pieces)?.chart.id;
+    const tune = nextTune(this.teachable(def), {
+      knows: (piece) => taught.includes(piece) || learned(piece),
+      playedOn: (piece) => lastPlayDay(profiles.profile.practice, piece, pieces.find(piece)?.chart.bars.length ?? 0, (iso) => dayString(new Date(iso))),
+      // a tug opens only on a piece learned bar by bar, or, with learning off, taught
+      ...(tug !== undefined && !(flags.learn ? learned(tug) : taught.includes(tug)) ? { tug } : {}),
+    });
+    return tune === null ? null : castTeachPiece(this.curriculum ?? undefined, def.id, tune);
   }
 
   /**
@@ -2269,18 +2295,12 @@ export class AdventureScene extends PixelScene {
   }
 
   /**
-   * The conversation's `teach` outcome (ft_1_22.AC3): the character teaches its piece over the scene, on the staff,
+   * The conversation's `teach` outcome (ft_1_22.AC3): the character teaches `piece` over the scene, on the staff,
    * three tries; a heard phrase is kept with the character in the world (`teachAfter`). False when the piece is not in
    * the game (a draft in a build).
    */
-  private openTeach(def: CharacterDef, head: { x: number; y: number }, asked: string): boolean {
+  private openTeach(def: CharacterDef, head: { x: number; y: number }, piece: PieceId): boolean {
     const context = contextOf(this);
-    // its own piece is the one its next tug needs while that is not learned yet (a won level 1 asks for level 2's piece),
-    // else the conversation's; the teacher's pick in place of either (ft_1_37.AC4)
-    const { profiles } = context;
-    const next = characterTug(def, 1, this.world, context.pieces)?.chart;
-    const own = next && !pieceLearned(next, profiles.learnProgressOf(next.id), profiles.learnSettings) ? next.id : asked;
-    const piece = castTeachPiece(this.curriculum ?? undefined, def.id, own);
     const chart = context.pieces.find(piece)?.chart;
     if (!chart || !this.talkLayer) return false;
     // the character teaches its piece bar by bar (ft_1_32.AC15): learning opens, and leaving it comes back here, where a
