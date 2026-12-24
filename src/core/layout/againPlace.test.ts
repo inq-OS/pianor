@@ -40,4 +40,18 @@ describe('the place of the sign of a run asked again (ft_1_32 rule 22)', () => {
     expect(againPlace(layout, at, RATIO, [], [{ left: 0, right: layout.width, top: 0, bottom: 600 }], 600)).toBeNull();
     expect(free.x).toBeCloseTo(first.column + AGAIN_PLACE.past * S, 6);
   });
+
+  it('ft_1_32.AC32 covers no accidental, tie or mistake ring near the first note', () => {
+    const first = layout.notes[0]!;
+    const at = { system: 0, from: first.column };
+    const free = againPlace(layout, at, RATIO, [], [], 600)!;
+    const mid = { x: free.x + free.w / 2, y: free.y + free.h / 2 };
+    const apart = (place: typeof free | null) => place === null || place.y + place.h <= mid.y || place.y >= mid.y || place.x >= mid.x || place.x + place.w <= mid.x;
+    expect(apart(free)).toBe(false);
+    expect(apart(againPlace({ ...layout, ties: [{ system: 0, staff: 0, from: 0, to: 1, x1: 0, x2: layout.width, y: mid.y, up: true, height: 1 }] }, at, RATIO, [], [], 600))).toBe(true);
+    const sharp = { ...first, x: mid.x + S, accidental: { alter: 1, x: mid.x, y: mid.y }, accidentalLeft: mid.x - 0.5 * S };
+    expect(apart(againPlace({ ...layout, notes: [...layout.notes, sharp] }, at, RATIO, [], [], 600))).toBe(true);
+    const ring = { left: mid.x - 0.5 * S, right: mid.x + 0.5 * S, top: mid.y - 0.5 * S, bottom: mid.y + 0.5 * S };
+    expect(apart(againPlace(layout, at, RATIO, [], [ring], 600))).toBe(true);
+  });
 });

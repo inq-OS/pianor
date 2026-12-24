@@ -733,6 +733,12 @@ export class StaffView {
     for (const o of this.runObjects) o.object.setVisible(this.onPage(o.system));
   }
 
+  /** The rings over missed notes (`setMarkers`), as boxes in layout pixels. */
+  private ringBoxes(): PlaceBox[] {
+    const r = MARKER_RING.radius * this.layout.staffSpace;
+    return this.markers.map((m) => ({ left: m.x - r, right: m.x + r, top: m.y - r, bottom: m.y + r }));
+  }
+
   /** The sign of why the run is asked again (`SectionMarks.again`), clear of `drawn`, the frame and mark of the run itself. */
   private drawAgain(drawn: readonly PlaceBox[]): void {
     const again = this.section?.again;
@@ -746,7 +752,7 @@ export class StaffView {
     const from = Math.min(...notes.map((n) => n.column).filter((x) => !inLoop || x > inLoop.left));
     if (!Number.isFinite(from)) return;
     const picture = againShape(again.why);
-    const place = againPlace(layout, { system, from }, picture.width / picture.height, this.lanes.flatMap((lane) => lane.dots), drawn, layout.height);
+    const place = againPlace(layout, { system, from }, picture.width / picture.height, this.lanes.flatMap((lane) => lane.dots), [...drawn, ...this.ringBoxes()], layout.height);
     if (!place) return;
     const x = this.origin.x + place.x, y = this.origin.y + place.y;
     const pill = this.pill(x, y, place.w, place.h);

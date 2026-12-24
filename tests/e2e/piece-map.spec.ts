@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_64.AC14, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
+// Covers ft_1_32.AC27, ft_1_62.AC4, ft_1_62.AC5, ft_1_62.AC6, ft_1_62.AC7, ft_1_62.AC8, ft_1_62.AC9, ft_1_62.AC10, ft_1_62.AC11, ft_1_64.AC5, ft_1_64.AC7, ft_1_64.AC8, ft_1_64.AC9, ft_1_64.AC12, ft_1_64.AC13, ft_1_64.AC16, ft_1_35.AC6, ft_1_68.AC1, ft_1_68.AC2.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { bookTool, clickButton, clickToolbar, expectNoErrors, goToMainMenu, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneTexts, showMenuPageWith, waitForScene } from './helpers';
@@ -430,7 +430,7 @@ test('ft_1_35.AC6 the book\'s card shows the metronome mark beside the time sign
   expectNoErrors(errors);
 });
 
-test('ft_1_64.AC14 a Pulse step that gives way for the day leaves its faint time signature beside Notes\' arriving clef', async ({ page }) => {
+test('ft_1_64.AC16 a Pulse step that gives way for the day leaves its faint time signature beside Notes\' arriving clef', async ({ page }) => {
   const errors = await toRoom(page);
   // the first chunk is confirmed in Notes, and its Pulse step has one try left today
   await page.evaluate(async () => {

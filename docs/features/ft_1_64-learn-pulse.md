@@ -66,5 +66,5 @@ AX-0: every run is read from the staff and played; a wrong key is waited for, ne
 - **ft_1_64.AC10** The learning stats screen and the teacher's view filter Pulse runs (slice 4).
 - **ft_1_64.AC12** A Pulse step is due once Notes has confirmed its bars with both hands, and gives way for the day after `chunkTries` runs in a row that did not count; in a sitting the confirmed chunk goes on in Pulse under Pulse's sign and, counted, back to Notes at the next bar; the map lights Pulse while it is due (rule 17).
 - **ft_1_64.AC13** When the sitting goes over to the other layer, or a piece's stage is won, the keys that go on from the run before start and answer nothing; the first key after a pause does.
-- **ft_1_64.AC14** Back in Notes after Pulse gave way, the faint time signature stands beside the arriving clef; after a step done it does not (rule 17).
+- **ft_1_64.AC16** Back in Notes after Pulse gave way, the faint time signature stands beside the arriving clef; after a step done it does not (rule 17).
 - **ft_1_64.AC11** The student plays Pulse on the EZ-220 and the bands are judged fair by the maintainer. [human]

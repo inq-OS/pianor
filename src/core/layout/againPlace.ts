@@ -39,6 +39,8 @@ function inkBoxes(layout: StaffLayout, lines: ReadonlySet<number>): PlaceBox[] {
       ...(n.finger === null ? [] : [box(n.x, n.fingerY, 0.5 * S, 0.6 * S)]),
       ...(n.dynamic ? [box(n.dynamic.x, n.dynamic.y, S, 0.7 * S)] : []),
     ]),
+    ...layout.notes.filter(here).flatMap((n) => (n.accidental ? [{ left: n.accidentalLeft ?? n.accidental.x, right: n.x, top: n.accidental.y - 1.4 * S, bottom: n.accidental.y + 1.4 * S }] : [])),
+    ...layout.ties.filter(here).map((t) => ({ left: t.x1, right: t.x2, top: t.up ? t.y - t.height : t.y, bottom: t.up ? t.y : t.y + t.height })),
     ...layout.beams.filter(here).map((b) => ({ left: b.x1, right: b.x2, top: b.y - 0.5 * S, bottom: b.y + 0.5 * S })),
     ...layout.slurs.filter(here).map((s) => ({ left: s.x1, right: s.x2, top: Math.min(s.y1, s.y2, s.controlY), bottom: Math.max(s.y1, s.y2, s.controlY) })),
     ...layout.tuplets.filter(here).map((t) => ({ ...box(t.number.x, t.number.y, S, 0), top: t.top, bottom: t.bottom })),
@@ -82,7 +84,7 @@ function placeAmong(boxes: readonly PlaceBox[], line: SystemLayout, from: number
  * The pill of a picture `ratio` times as wide as high, by the first note at column `from` of line `system`: at the biggest
  * height with room, in the gap nearest that line's staves. A page with no free paper there gives it the room of its other lines,
  * whose bars are not next; the run's own line is never covered, and null when that alone leaves none.
- * `dots`: the beat lane's; `avoid`: whatever else stands there (a loop's frame, a run's mark); `view`: the sheet's height.
+ * `dots`: the beat lane's; `avoid`: whatever else stands there (a loop's frame, a run's mark, the mistake rings); `view`: the sheet's height.
  */
 export function againPlace(layout: StaffLayout, at: { system: number; from: number }, ratio: number, dots: readonly { system: number; y: number }[], avoid: readonly PlaceBox[], view: number): AgainPlace | null {
   const S = layout.staffSpace;
