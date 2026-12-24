@@ -1,4 +1,5 @@
 import { VIRTUAL_SOURCE } from './keyboard';
+import { keyFor } from '../core/piano/standIn';
 import { MicrophoneKeyboard, type MicrophoneKeyboardOptions } from './audio/mic/MicrophoneKeyboard';
 import { Emitter } from './emitter';
 import type { KeyboardInput, KeyLightOutput, Unsubscribe } from './keyboard';
@@ -100,9 +101,9 @@ export function createKeyboardInputs(options: CreateInputsOptions): KeyboardInpu
     keyboardProfile: () => UNKNOWN_PROFILE, microphone, autoPlay,
     awaited: (step) => {
       // told every frame in Tempo mode: the microphone hears only a change
-      const keys = (step?.keys ?? []).join(',');
-      if (keys !== lastAwaited) microphone?.setAwaited(step?.keys ?? []);
-      lastAwaited = keys;
+      const keys = [...new Set((step?.keys ?? []).map((midi) => keyFor(midi)))];
+      if (keys.join(',') !== lastAwaited) microphone?.setAwaited(keys);
+      lastAwaited = keys.join(',');
       autoPlay.setAwaited(step);
     }, onKeyboardChange: (listener) => keyboardChanges.on(listener),
     ready: Promise.resolve(), hold: (held) => composite.setHeld(held),

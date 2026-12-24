@@ -11,6 +11,7 @@ import { displayText } from '../core/text/language';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { t } from '../core/text/strings';
 import { parseTemplates, type HandCell, type RhythmCell } from '../core/templates';
+import { noteAnswerItem } from '../core/trainer/noteDrill';
 import { emptyRecord, type PracticeRecord } from '../core/trainer/practiceRecord';
 import cellsJson from '../../content/templates/rhythm-cells.json';
 import handCellsJson from '../../content/templates/rhythm-cells-by-hand.json';
@@ -42,6 +43,8 @@ const LET_GO = 0.1;
 const GAME_VELOCITY = 80;
 /** `AX-3 provisional:` keys this close to the one that brought the bar are the same press, and do not start its count (ms). */
 const ONE_PRESS_MS = 250;
+/** A key heard this long after it was struck was held back on the way (ms). */
+const KEY_LATE_MS = 100;
 const CELL = { w: 16, h: 16 };
 
 let bars: readonly RhythmBar[] | null = null;
@@ -122,6 +125,7 @@ export class RhythmScene extends PixelScene {
       unsubscribe();
       this.hush();
       this.logLeft();
+      contextOf(this).awaited?.(null);
     });
     super.create();
     void profiles.practiceRecordOf().then((record) => {
@@ -202,7 +206,10 @@ export class RhythmScene extends PixelScene {
   private key(event: NoteEvent): void {
     const down = event.kind === 'on' && event.velocity > 0;
     if (this.phase === 'bar') {
-      if (!down || event.timeMs - this.broughtAt >= ONE_PRESS_MS) this.run?.key(event);
+      if (down && event.timeMs - this.broughtAt < ONE_PRESS_MS) return;
+      // a calling key comes late, once it is clear it does not call (ft_1_90 rule 11): the count it starts is a whole one all the same
+      const starts = down && this.run?.transport.started === false, now = contextOf(this).audio.clock.nowMs();
+      this.run?.key(starts && now - event.timeMs > KEY_LATE_MS ? { ...event, timeMs: now } : event);
       return;
     }
     if (!down || !this.takesKey) return;
@@ -222,7 +229,7 @@ export class RhythmScene extends PixelScene {
     this.standsMs = round.run.counts ? SHOWN_MS.right : SHOWN_MS.missed + SHOWN_MS.eachBarMore * (round.run.question.chart.bars.length - 1);
     this.hush();
     round.keep();
-    const answers = round.takeAnswers();
+    const answers = [...round.takeAnswers(), ...round.takeNotes().map(noteAnswerItem)];
     if (answers.length > 0) void contextOf(this).profiles.keepAnswers(answers, false);
     this.shownAt = performance.now();
     this.phase = round.over ? 'over' : 'shown';

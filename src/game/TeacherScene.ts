@@ -275,16 +275,6 @@ export class TeacherScene extends TeacherPage {
     }
   }
 
-  /** As many of the ranges, the worst first, as fit `room`: never half a number. */
-  private wholeRanges(ranges: readonly string[], room: number): string {
-    let shown = ranges[0] ?? '';
-    for (const range of ranges.slice(1)) {
-      if (this.textWidth(`${shown}, ${range}`) > room) break;
-      shown = `${shown}, ${range}`;
-    }
-    return shown;
-  }
-
   /** What the bars' marks say, a box and its words each, under the list. */
   private drawMarksKey(line: { x: number; w: number }, y: number, numbers: boolean): void {
     const boxes = [...BAR_MARKS.map((mark) => ({ mark, words: t(`teacher.week.${mark}`) })), { mark: null, words: t('teacher.week.unplayed') }];
