@@ -19,7 +19,7 @@ export interface RedTest {
   title: string;
   /** The first line of its error. */
   error: string;
-  /** Fails every time, or only now and then, when asked several times on the same commit; or too many were red to ask each. */
+  /** Fails every time, or only now and then, when played several times more on the same commit; or it was not played again. */
   kind: 'always' | 'sometimes' | 'not asked';
   /** The merge that turned it red, when the search found it. */
   since?: Merge | undefined;
@@ -62,7 +62,7 @@ export interface Verdict {
 /**
  * Whether a failed run of a pull request failed only on tests that are red on main too. A test counts as the change's own
  * when the change edits its spec file or one of its kept screenshots (it may be the mending), when main's list is too old, and when the run did not come to
- * its end (then nobody knows what else would have failed).
+ * its end or had an error outside any test (then nobody knows what else would have failed).
  */
 export function judgeRun(run: RunRecord | null, state: MainState | null, changed: readonly string[], now: Date): Verdict {
   const failed = run?.tests.filter((t) => t.status === 'failed') ?? [];
@@ -71,5 +71,5 @@ export function judgeRun(run: RunRecord | null, state: MainState | null, changed
   const edited = (t: TestRecord): boolean => changed.some((f) => f === t.file || f.startsWith(`${t.file}-snapshots/`));
   const known = failed.filter((t) => red.has(testKey(t)) && !edited(t));
   const own = failed.filter((t) => !known.includes(t));
-  return { excused: run?.status === 'failed' && failed.length > 0 && own.length === 0, own, known };
+  return { excused: run?.status === 'failed' && !run.errors?.length && failed.length > 0 && own.length === 0, own, known };
 }

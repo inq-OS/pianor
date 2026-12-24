@@ -57,6 +57,17 @@ export function toAsk(failed: TestRecord[], before: MainState | null, most: numb
   return [...failed.filter(isNew), ...failed.filter((t) => !isNew(t) && known.get(testKey(t)) !== 'always')].slice(0, most);
 }
 
+/** What the replay says of each failed test; `again` is null when it did not happen, and then nothing is known of any. */
+export function redKinds(asked: TestRecord[], again: TestRecord[] | null): (t: TestRecord) => RedTest['kind'] {
+  const failed = new Set((again ?? []).filter((t) => t.status === 'failed').map(testKey));
+  const passed = new Set((again ?? []).filter((t) => t.status === 'passed').map(testKey));
+  return (t) => {
+    if (!asked.includes(t)) return 'not asked';
+    if (passed.has(testKey(t))) return 'sometimes';
+    return failed.has(testKey(t)) ? 'always' : 'not asked';
+  };
+}
+
 /**
  * How a red test stands in the new list. One listed before keeps its entry, with the merges it may come from, unless it was
  * red only now and then and is steadily red now: that is a new fault, with the merges `turns` left for it.
@@ -78,7 +89,7 @@ export function nextState(before: MainState | null, joined: ReturnType<typeof jo
 const WHY: Record<RedTest['kind'], string> = {
   always: 'the merge was not found',
   sometimes: 'fails now and then: a race in the test or in the game',
-  'not asked': 'too many were red to search for each: most likely the same cause as the others',
+  'not asked': 'not played again: too many were red, or the game did not build a second time',
 };
 
 /** The issue's text: one line a red test with what turned it red, or the merges it may be. */

@@ -28,5 +28,5 @@ const { excused, own, known } = judgeRun(run, changed === null ? null : state, c
 
 for (const t of known) console.log(`::warning::Red on main too, so it does not count here: ${testKey(t)}`);
 for (const t of own) console.log(`::error::Not red on main: ${testKey(t)}`);
-if (!excused && own.length === 0) console.log('::error::The run did not come to its end, or left no log.');
+if (!excused && own.length === 0) console.log('::error::The run did not come to its end, had an error outside its tests, or left no log.');
 process.exit(excused ? 0 : 1);

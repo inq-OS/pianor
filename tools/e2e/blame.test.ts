@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findTurns, issueBody, joinRuns, nextState, redEntry, toAsk } from './blame.ts';
+import { findTurns, issueBody, joinRuns, nextState, redEntry, redKinds, toAsk } from './blame.ts';
 import type { MainState, Merge, RedTest } from './redOnMain.ts';
 import type { RunRecord, TestRecord } from './runLog.ts';
 
@@ -97,6 +97,16 @@ describe('a red test from one full run to the next', () => {
     expect(titles(8)).toEqual(['new', 'race', 'left out']);
     expect(titles(2)).toEqual(['new', 'race']);
     expect(toAsk([failed('a')], null, 8)).toHaveLength(1);
+  });
+
+  it('is steadily red only when every replay failed, and unknown when none was played', () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(failed) as [TestRecord, TestRecord, TestRecord];
+    const kindOf = redKinds([a, b], [failed('a'), failed('a'), failed('b'), { ...failed('b'), status: 'passed' }]);
+    expect([a, b, c].map(kindOf)).toEqual(['always', 'sometimes', 'not asked']);
+    const unplayed = redKinds([a], null);
+    expect(unplayed(a)).toBe('not asked');
+    expect(redEntry(a, unplayed(a), listed('a', 'sometimes'), undefined, [first])).toEqual(listed('a', 'sometimes'));
+    expect(redEntry(a, unplayed(a), undefined, undefined, [first])).toMatchObject({ kind: 'not asked', among: [first] });
   });
 
   it('names the merge found for a new one, or all it can still be', () => {

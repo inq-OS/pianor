@@ -40,6 +40,7 @@ describe('a pull request\'s failed browser tests against what is red on main', (
   it('excuses no run that was cut short, left no log or failed without a failed test', () => {
     expect(judgeRun(run([test('a')], 'timedout'), state(['a']), [], NOW).excused).toBe(false);
     expect(judgeRun(run([test('a', 'passed')]), state(['a']), [], NOW).excused).toBe(false);
+    expect(judgeRun({ ...run([test('a')]), errors: ['a spec does not load'] }, state(['a']), [], NOW).excused).toBe(false);
     expect(judgeRun(null, state(['a']), [], NOW).excused).toBe(false);
   });
 

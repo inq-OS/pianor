@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { findTurns, issueBody, joinRuns, nextState, redEntry, toAsk } from './blame.ts';
+import { findTurns, issueBody, joinRuns, nextState, redEntry, redKinds, toAsk } from './blame.ts';
 import { STATE_BRANCH, readState, testKey, type MainState, type Merge } from './redOnMain.ts';
 import type { RunRecord, TestRecord } from './runLog.ts';
 
@@ -69,14 +69,14 @@ const asked = toAsk(joined.failed, before, MOST_TESTS);
 
 const runUrl = `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${process.env.GITHUB_REPOSITORY ?? ''}/actions/runs/${process.env.GITHUB_RUN_ID ?? ''}`;
 const again = asked.length > 0 ? play(head, asked, ['--repeat-each=3', '--retries=0']) : [];
-const passedOnce = new Set((again ?? []).filter((t) => t.status === 'passed').map(testKey));
+const kindOf = redKinds(asked, again);
 
 const merges: Merge[] = [];
 if (before && spawnSync('git', ['merge-base', '--is-ancestor', before.checked, head]).status === 0) {
   for (const l of git('log', '--first-parent', '--reverse', '--format=%H %s', `${before.checked}..${head}`).split('\n').filter(Boolean)) merges.push({ sha: l.slice(0, 40), subject: l.slice(41) });
 }
 // one listed as never asked was red before these merges: none of them can be its turn
-const steady = asked.filter((t) => !passedOnce.has(testKey(t)) && knownRed.get(testKey(t))?.kind !== 'not asked');
+const steady = asked.filter((t) => kindOf(t) === 'always' && knownRed.get(testKey(t))?.kind !== 'not asked');
 const turns = findTurns(merges, steady, (commit, tests) => {
   if (Date.now() > SEARCH_UNTIL) return null;
   const played = play(commit.sha, tests, []);
@@ -85,10 +85,7 @@ const turns = findTurns(merges, steady, (commit, tests) => {
   return new Set(tests.filter((t) => red.has(testKey(t))));
 }, MOST_PROBES);
 
-const red = joined.failed.map((t) => {
-  const kind = !asked.includes(t) ? 'not asked' : passedOnce.has(testKey(t)) ? 'sometimes' : 'always';
-  return redEntry(t, kind, knownRed.get(testKey(t)), turns.get(t), merges);
-});
+const red = joined.failed.map((t) => redEntry(t, kindOf(t), knownRed.get(testKey(t)), turns.get(t), merges));
 const state = nextState(before, joined, red, head, new Date());
 mkdirSync(answer, { recursive: true });
 writeFileSync(join(answer, 'state.json'), `${JSON.stringify(state, null, 2)}\n`);
