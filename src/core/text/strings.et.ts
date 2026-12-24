@@ -920,6 +920,8 @@ export const stringsEt: Record<StringKey, string> = {
   'practice.handsBoth': 'Mõlemad käed',
   'practice.handRight': 'Ainult parem käsi',
   'practice.handLeft': 'Ainult vasak käsi',
+  'practice.turns': 'Kordamööda',
+  'practice.turnsTip': 'Saada bändi, siis vahetage osad: sina mängid viisi',
   'practice.focusTip': 'Ainult noodijoonestik; klõps ükskõik kuhu või Esc toob ülejäänu tagasi',
   'practice.slower': 'Aeglasemalt',
   'practice.faster': 'Kiiremini',

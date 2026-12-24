@@ -937,6 +937,8 @@ export const strings = {
   'practice.handsBoth': 'Both hands',
   'practice.handRight': 'Right hand alone',
   'practice.handLeft': 'Left hand alone',
+  'practice.turns': 'In turns',
+  'practice.turnsTip': 'Accompany the band, then swap: you play the tune',
   'practice.focusTip': 'The staff alone; a click anywhere or Esc brings the rest back',
   'practice.slower': 'Slower',
   'practice.faster': 'Faster',
