@@ -81,7 +81,7 @@ test.describe('young player (ft_1_61)', () => {
     await page.screenshot({ path: 'test-results/teacher-young-main.png' });
     // the songs' helps on the second page
     await press('Next');
-    await shows('Songs', 'Star for a steady beat', 'Hold to fill', 'Colors per tune', '3');
+    await shows('Songs', 'Two notes at once', 'Star for a steady beat', 'Hold to fill', 'Colors per tune', '3');
     await press('-');
     await shows('2');
     // ft_1_61.AC23 and the hand they are for
@@ -584,6 +584,62 @@ test.describe('young player (ft_1_61)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_61.AC24 with two notes at once switched on a song has pairs of bubbles, played with both keys down together, on the row and on the big staff', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page, '?device=virtual&keys=1', 'en', 'profiles');
+    await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
+    await waitForScene(page, 'profile');
+    await makeYoung(page, 15, { stage: 'row', hear: false, pairs: true });
+    await page.evaluate(() => window.__game.registry.get('context').profiles.keepYoungSong('hot-cross-buns', 'clean'));
+    await openFromStand(page, 'Colors in a row');
+    // the song played with single notes is learned anew
+    await expect.poll(() => shelf(page, (v) => v.shown.cards.map((c) => c.mark))).toEqual([null, null, null, null, null, null]);
+    await openFromShelf(page, 'hot-cross-buns');
+    const turn = (phase: string, phrase: number) => expect.poll(() => rowView(page, (v) => (v.turn ? `${v.turn.phase} ${v.turn.phrase}` : '')), { timeout: 20_000 }).toBe(`${phase} ${phrase}`);
+    await turn('play', 0);
+    expect(await rowView(page, (v) => v.rowView!.layout.dots.map((dot) => dot.under !== undefined))).toEqual([true, false, false, true, false, false]);
+    const keysShown = () => page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.shown() as boolean);
+    if (!(await keysShown())) await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
+    // Kiur points at both keys; with one down, at the other, and its bubble is full
+    await expect.poll(() => rowView(page, (v) => v.kiurShown?.points ?? [])).toEqual([64, 60]);
+    await page.screenshot({ path: 'test-results/pairs-row.png' });
+    const key = (midi: number, down: boolean) => page.evaluate(([m, on]) => { if (on) window.__virtualDevice!.press(m, 80); else window.__virtualDevice!.release(m); }, [midi, down] as const);
+    await key(64, true);
+    await expect.poll(() => rowView(page, (v) => [v.shown.half, v.kiurShown?.dot, v.kiurShown?.points.join()])).toEqual(['E', 0, '60']);
+    await page.screenshot({ path: 'test-results/pairs-half.png' });
+    // let go alone it empties again, and is no mistake
+    await key(64, false);
+    await expect.poll(() => rowView(page, (v) => v.shown.half)).toBeNull();
+    /** The phrase on the screen, a pair's keys down together. */
+    const play = async () => {
+      const dots = (await rowView(page, (v) => v.tune))!.dots;
+      for (const [i, dot] of dots.entries()) {
+        await playWithVirtualPiano(page, dot.under ? [dot.under.midi, dot.midi] : [dot.midi]);
+        await expect.poll(() => rowView(page, (v) => v.shown.fills)).toEqual(dots.map((_, at) => (at <= i ? 1 : 0)));
+      }
+    };
+    await play();
+    await turn('play', 1);
+    await play();
+    await turn('play', 2);
+    await play();
+    await waitForScene(page, 'colourShelf');
+    await expect.poll(() => page.evaluate(() => Object.keys(window.__game.registry.get('context').profiles.youngSongs))).toContain('hot-cross-buns/pairs');
+    // the same on the big staff, each at its own height
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      const now = await profiles.curriculumOf(profiles.profile.id);
+      await profiles.saveCurriculum(profiles.profile.id, { ...now!, young: { lightAfterS: 15, stage: 'steps', hear: false, pairs: true } });
+      (window.__game.scene.getScene('colourShelf') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('colourRow', { song: 'rain-rain' });
+    });
+    await waitForScene(page, 'colourRow');
+    await expect.poll(() => rowView(page, (v) => (v.rowView && 'staff' in v.rowView.layout ? v.rowView.layout.dots[0]!.under! - v.rowView.layout.dots[0]!.y : 0))).toBeGreaterThan(20);
+    await playWithVirtualPiano(page, [64, 67]);
+    await expect.poll(() => rowView(page, (v) => v.shown.fills[0])).toBe(1);
+    await page.screenshot({ path: 'test-results/pairs-staff.png' });
+    expectNoErrors(errors);
+  });
+
   test('ft_1_61.AC20 ft_1_61.AC21 with the lengths shown a phrase right but uneven earns a gold bead, one in time a star', async ({ page }) => {
     test.slow();
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
@@ -702,11 +758,11 @@ async function openFromShelf(page: Page, id: string): Promise<void> {
 }
 
 type RowView = {
-  tune: { id: string; dots: { letter: string; midi: number; beats: number }[] } | null;
-  shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[] };
+  tune: { id: string; dots: { letter: string; midi: number; beats: number; under?: { letter: string; midi: number } }[] } | null;
+  shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[]; half: string | null };
   wrongShown: boolean;
-  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null } | null;
-  rowView: { layout: { dots: { x: number; y: number; end?: number }[] }; look: { arrow: boolean } } | null;
+  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null; points: number[] } | null;
+  rowView: { layout: { dots: { x: number; y: number; end?: number; under?: number }[] }; look: { arrow: boolean } } | null;
   turn: { phase: string; phrase: number; beads: string[] } | null;
 };
 const rowView = <T>(page: Page, read: (v: RowView) => T) =>

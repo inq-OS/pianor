@@ -4,7 +4,7 @@ import songsJson from '../../../content/young/songs.json';
 import { ROW_LAYOUT } from '../layout/colourRow';
 import { compilePiece } from '../piece/compile';
 import { rowTunesFor } from './rowTunes';
-import { dotInSong, mixTuneForHand, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, songForHand, wholeSong } from './songs';
+import { dotInSong, mixTuneForHand, parseSongs, phraseNotes, readSongLine, SONG_PHRASE_NOTES, songForHand, songWithPairs, wholeSong } from './songs';
 
 const songs = parseSongs(songsJson);
 const file = (change: Record<string, unknown>) => ({ schemaVersion: 1, songs: [{ ...songsJson.songs[0], ...change }] });
@@ -84,5 +84,37 @@ describe('the songs of the colour row (ft_1_61)', () => {
       expect(high, tune.id).toBeLessThanOrEqual(59 + 7);
       expect(mixTuneForHand(tune, 'right')).toBe(tune);
     }
+  });
+
+  it('ft_1_61.AC24 with two notes at once a bar\'s longest note of its chord has a second one under it, of the song\'s own notes', () => {
+    const pairs = (id: string) => songWithPairs(songs.find((s) => s.id === id)!).phrases.map((p) => p.dots.map((d) => d.letter + (d.under?.letter ?? '')).join(' '));
+    // the first song: the same two keys, again and again
+    expect(pairs('rain-rain')).toEqual(['GE E GE G E', 'GE G E E GE G E']);
+    expect(pairs('hot-cross-buns')).toEqual(['EC D C EC D C', 'C C C C D D D D', 'EC D C']);
+    for (const song of songs) {
+      const own = new Set(song.phrases.flatMap((p) => p.dots.map((d) => d.midi)));
+      const paired = songWithPairs(song);
+      const unders = paired.phrases.flatMap((p) => p.dots.filter((d) => d.under));
+      expect(unders.length, song.id).toBeGreaterThan(0);
+      for (const { midi, beats, under } of unders) {
+        expect(own.has(under!.midi), song.id).toBe(true);
+        // a third under the tune: in reach of a small hand, never a hollow fourth
+        expect([3, 4], song.id).toContain(midi - under!.midi);
+        expect(beats).toBeGreaterThanOrEqual(1);
+      }
+      // the tune itself is untouched
+      expect(paired.phrases.map((p) => p.dots.map(({ letter, midi, beats }) => ({ letter, midi, beats })))).toEqual(song.phrases.map((p) => p.dots));
+      expect(paired.letters).toEqual(song.letters);
+      // the left hand's has both an octave lower
+      expect(songForHand(paired, 'left').phrases.flatMap((p) => p.dots.map((d) => d.under?.midi))).toEqual(paired.phrases.flatMap((p) => p.dots.map((d) => d.under && d.under.midi - 12)));
+    }
+  });
+
+  it('ft_1_61.AC24 the game plays both notes of a pair together, the under one softer', () => {
+    const { notes, lengthMs } = phraseNotes({ bpm: 60 }, songWithPairs(songs[0]!).phrases[0]!);
+    expect(notes.map((n) => [n.midi, n.startMs, n.noteIndexes[0]])).toEqual([[67, 0, 0], [64, 0, 0], [64, 2000, 1], [67, 4000, 2], [64, 4000, 2], [67, 5000, 3], [64, 6000, 4]]);
+    expect(notes[1]!.velocity).toBeLessThan(notes[0]!.velocity);
+    expect(notes[1]!.endMs).toBe(notes[0]!.endMs);
+    expect(lengthMs).toBe(8000);
   });
 });

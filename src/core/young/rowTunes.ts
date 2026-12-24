@@ -11,7 +11,12 @@ export interface RowDot {
   readonly letter: Letter;
   readonly midi: number;
   readonly beats: number;
+  /** A second note under it, played with it (rule 19). */
+  readonly under?: { readonly letter: Letter; readonly midi: number };
 }
+
+/** Every note of the dots, a pair's two after each other. */
+export const rowNotes = (dots: readonly RowDot[]): { readonly letter: Letter; readonly midi: number }[] => dots.flatMap((dot) => (dot.under ? [dot, dot.under] : [dot]));
 
 export interface RowTune {
   /** `<piece>@<bar>`, 0-based. */
