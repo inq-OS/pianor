@@ -6,7 +6,7 @@ const plot = { x: 40, y: 10, w: 60, h: 40 };
 const chart: ScoreChart = {
   guides: [{ value: 0, y: 49 }], goalY: 14, todayX: 70, deadlineX: 90, firstDay: 0,
   dots: [{ x: 60, y: 30, counted: true }, { x: 50, y: 30, counted: false }],
-  trend: { x1: 50, y1: 40, x2: 90, y2: 20 }, band: [{ x: 80, top: 20, bottom: 30 }],
+  trend: [{ x: 50, y: 40 }, { x: 90, y: 20 }], band: [{ x: 80, top: 20, bottom: 30 }],
 };
 
 describe('the picture of the play scores in ink (ft_1_26.AC5)', () => {

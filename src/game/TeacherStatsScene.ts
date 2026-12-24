@@ -119,7 +119,7 @@ export class TeacherStatsScene extends TeacherPage {
     const { expected, predicted, spread } = stats.status;
     const signs = [
       { what: 'goal', words: t('teacher.stats.goal', { n: expected }) },
-      ...(predicted === null ? [] : [{ what: 'trend', words: t('teacher.stats.trend', { n: Math.round(predicted), spread: Math.round(spread ?? 0) }) } as const]),
+      ...(predicted === null ? [] : [{ what: 'trend', words: t(stats.deadline < stats.today ? 'teacher.stats.trendNow' : 'teacher.stats.trend', { n: Math.round(predicted), spread: Math.round(spread ?? 0) }) } as const]),
       { what: 'counted', words: t('teacher.stats.counted') },
       ...(stats.plays.some((p) => !p.counted) ? [{ what: 'other', words: t('teacher.stats.other') } as const] : []),
     ] as const;
@@ -154,8 +154,9 @@ export class TeacherStatsScene extends TeacherPage {
   /** The middle, the mean and the spread of the plays counted; then how each hand does in them, right the first time and, from Tempo mode, on time. */
   private drawNumbers(stats: PieceStatistics, page: { x: number; w: number }, top: number): void {
     const { count, median, mean, spread } = stats.stats;
-    if (stats.plays.length === 0) {
-      this.note(page, top, t('teacher.stats.none'), C.umberDark);
+    if (count === 0) {
+      // never played whole, or only the choices leave nothing to count
+      this.note(page, top, t(this.read?.plays.length ? 'teacher.stats.noneChosen' : 'teacher.stats.none'), C.umberDark);
       return;
     }
     const n = (value: number | null) => (value === null ? '-' : String(Math.round(value)));
@@ -171,8 +172,9 @@ export class TeacherStatsScene extends TeacherPage {
   private drawHistogram(stats: PieceStatistics, x: number, top: number): void {
     const small = SMALLEST_BUTTON_SCALE;
     const base = top + HISTOGRAM.h;
-    // room over the tallest for its number
-    const height = HISTOGRAM.h * 2 - 16;
+    // room over the tallest for its number, and for what the bars are
+    const height = HISTOGRAM.h * 2 - 22;
+    this.scaled(x, top - 5, t('teacher.stats.histogram'), C.umberDark, small);
     const bars = histogramBars(stats.stats.histogram, HISTOGRAM.w * 2, height, HISTOGRAM.gap);
     this.fineImage(x * 2, base * 2 - height, paintHistogram(bars, height), SCORE_CHART_PALETTE);
     bars.forEach((bar, i) => {

@@ -12,7 +12,8 @@ export interface ScoreChart {
   readonly goalY: number;
   readonly todayX: number;
   readonly deadlineX: number;
-  readonly trend: { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number } | null;
+  /** The trend's line, point to point: flat along 0 or 100 from where it reaches it, as the predicted level stays there. */
+  readonly trend: readonly { readonly x: number; readonly y: number }[];
   /** The band's column at each x from its first: the rows it covers, both ends counted. */
   readonly band: readonly { readonly x: number; readonly top: number; readonly bottom: number }[];
   /** The first day on the picture. */
@@ -58,10 +59,17 @@ export function scoreChart(s: PieceStatistics, goal: number, plot: Rect): ScoreC
     goalY: yOf(goal),
     todayX: xOf(s.today),
     deadlineX: xOf(s.deadline),
-    trend: trend === null ? null : { x1: xOf(trend.from), y1: yOf(trend.start), x2: xOf(trend.to), y2: yOf(trend.end) },
+    trend: trend === null ? [] : [trend.from, ...bounds(trend), trend.to].map((day) => ({ x: xOf(day), y: yOf(lineAt(day)) })),
     band,
     firstDay: first,
   };
+}
+
+/** The days (in parts) at which the trend reaches 0 or 100 on its way, in order. */
+function bounds(trend: NonNullable<PieceStatistics['trend']>): number[] {
+  const { from, to, start, end } = trend;
+  if (start === end) return [];
+  return [0, 100].map((level) => from + ((level - start) / (end - start)) * (to - from)).filter((day) => day > from && day < to).sort((a, b) => a - b);
 }
 
 export interface HistogramBar {

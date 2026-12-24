@@ -48,6 +48,10 @@ test.describe('the statistics of a curriculum piece (ft_1_26.AC5)', () => {
     // it opens on the mode the student plays now, the one the list's level is measured in
     expect(await sceneTexts(page, 'teacherStats')).toEqual(expect.arrayContaining(['goal 90', 'today', 'last 10', '75%+']));
     await shoot(page, 'stats-2-tempo');
+    // played whole, only never at the written tempo: that is said, not that the piece was never played
+    await clickButton(page, 'teacherStats', await sceneButton(page, 'teacherStats', '100%+'));
+    await expect.poll(async () => (await sceneTexts(page, 'teacherStats')).join(' ')).toContain('No play in this mode');
+    await clickButton(page, 'teacherStats', await sceneButton(page, 'teacherStats', 'any tempo'));
     await clickButton(page, 'teacherStats', await sceneButton(page, 'teacherStats', 'any mode'));
     await expect.poll(async () => (await shown(page))?.stats.count).toBe(10);
     expect((await shown(page))!.plays).toHaveLength(12);

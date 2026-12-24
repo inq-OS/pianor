@@ -55,6 +55,7 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 - ft_1_26's queries: `curriculumStatuses(curriculum, plays, today, rules, window?)` gives every curriculum piece's `PieceStatus` (colour, medal, level, prediction, urgency), most urgent first; `pieceStatus` gives one; `playResultsFromLog(log, piece, barCount, dayOf, rules)` turns a player's practice log into the plays they read; `DEFAULT_EVALUATION_RULES` or `parseEvaluationRules(content/curriculum/evaluation.json)` the numbers. All in `src/core/curriculum/`.
 - Under the register's list the right page has the key of the status dots (d139): few plays (purple), learning (green), learned (strong green).
 - TODO(R2): the calendar (AC4) and requests (AC6).
+- TODO(painter, R4): the look of the statistics' chart.
 - AX-3 provisional (ft_1_26.AC8): the bar beside a curriculum piece's hat shows the measured level over the expected level, not the trend's predicted level at the deadline; and a piece not yet finished keeps the hat's usual colours (no purple or scaled green on the hat).
 - TODO(R2): on the Plans page the headings Given and Plans to give start on one line (moving the right one down takes a row or two from the teacher's own lessons under it, so the page needs its room dealt out anew).
 - TODO(R3): from the ergonomics review of the register's key: "learning" and "learned" are two near-equal greens; a tick or a ring on the learned one, in the dots too.

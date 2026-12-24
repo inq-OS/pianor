@@ -29,11 +29,11 @@ export function paintScoreChart(chart: ScoreChart, plot: Rect): Bitmap {
     put(chart.deadlineX, y, SCORE_INK.today);
   }
   for (let x = plot.x; x <= right; x++) if ((x - plot.x) % (2 * DASH) < DASH) for (const dy of [0, 1]) put(x, chart.goalY + dy, SCORE_INK.goal);
-  if (chart.trend !== null) {
-    const { x1, y1, x2, y2 } = chart.trend;
-    const steps = Math.max(1, Math.abs(x2 - x1), Math.abs(y2 - y1));
-    for (let i = 0; i <= steps; i++) for (const dy of [0, 1]) put(x1 + ((x2 - x1) * i) / steps, y1 + ((y2 - y1) * i) / steps + dy, SCORE_INK.trend);
-  }
+  chart.trend.slice(1).forEach((to, i) => {
+    const from = chart.trend[i]!;
+    const steps = Math.max(1, Math.abs(to.x - from.x), Math.abs(to.y - from.y));
+    for (let n = 0; n <= steps; n++) for (const dy of [0, 1]) put(from.x + ((to.x - from.x) * n) / steps, from.y + ((to.y - from.y) * n) / steps + dy, SCORE_INK.trend);
+  });
   // the plays counted last, over everything
   for (const counted of [false, true]) for (const dot of chart.dots) {
     if (dot.counted !== counted) continue;
@@ -57,9 +57,9 @@ export function paintHistogram(bars: readonly HistogramBar[], height: number): B
 /** What a line or a dot of the picture means, drawn small beside its word: `width` by 7 fine pixels. */
 export function paintChartKey(what: 'goal' | 'trend' | 'counted' | 'other', width: number): Bitmap {
   const plot = { x: 0, y: 0, w: width, h: 7 };
-  const none: ScoreChart = { guides: [], dots: [], goalY: -99, todayX: -99, deadlineX: -99, trend: null, band: [], firstDay: 0 };
+  const none: ScoreChart = { guides: [], dots: [], goalY: -99, todayX: -99, deadlineX: -99, trend: [], band: [], firstDay: 0 };
   const mid = Math.floor(width / 2);
   if (what === 'goal') return paintScoreChart({ ...none, goalY: 3 }, plot);
-  if (what === 'trend') return paintScoreChart({ ...none, trend: { x1: 0, y1: 3, x2: width - 1, y2: 3 } }, plot);
+  if (what === 'trend') return paintScoreChart({ ...none, trend: [{ x: 0, y: 3 }, { x: width - 1, y: 3 }] }, plot);
   return paintScoreChart({ ...none, dots: [{ x: mid, y: 3, counted: what === 'counted' }] }, plot);
 }

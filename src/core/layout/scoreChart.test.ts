@@ -27,9 +27,21 @@ describe('the picture of the play scores (ft_1_26.AC5)', () => {
 
   it('draws the band round the trend from the last play to the deadline, inside the picture', () => {
     const chart = scoreChart(of({ plays: [at(90, 50)], trend: { from: 90, to: 109, start: 50, end: 120, bandFrom: 100, spread: 10 } }), 90, plot);
-    expect(chart.trend).toMatchObject({ x1: 15, y1: 70, x2: 205, y2: 20 });
+    expect(chart.trend).toHaveLength(3);
+    // the line and the band's last day agree
+    expect(chart.trend.at(-1)).toEqual({ x: 205, y: 20 });
     expect(chart.band[0]!.x).toBe(115);
     expect(chart.band.at(-1)).toEqual({ x: 205, top: 20, bottom: 30 });
+  });
+
+  it('ft_1_26.AC5 a trend that reaches 100 before the deadline keeps its slope to there and runs flat after', () => {
+    // two points a day from 80: 100 on day 100, half way
+    const chart = scoreChart(of({ plays: [at(90, 80)], today: 90, deadline: 110, trend: { from: 90, to: 110, start: 80, end: 120, bandFrom: 90, spread: 0 } }), 90, plot);
+    const [from, turn, to] = chart.trend;
+    expect([from!.y, turn!.y, to!.y]).toEqual([40, 20, 20]);
+    expect(Math.abs(turn!.x - (from!.x + to!.x) / 2)).toBeLessThanOrEqual(1);
+    const flat = scoreChart(of({ trend: { from: 90, to: 109, start: 50, end: 50, bandFrom: 100, spread: 0 } }), 90, plot);
+    expect(flat.trend.map((p) => p.y)).toEqual([70, 70]);
   });
 
   it('keeps a bin with one play visible beside a tall one', () => {
