@@ -246,7 +246,7 @@ export class TeacherScene extends TeacherPage {
     const chart = contextOf(this).pieces.find(row.piece)?.chart;
     const room = at.bars - x - WEEK.gap;
     // a long name in smaller letters before it is cut: a book piece's number stands at its end
-    const name = names.fit(row.piece, room / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
+    const name = names.fit(row.piece, (room - 1) / SMALLEST_BUTTON_SCALE, (v) => this.textWidth(v));
     this.button({
       // the whole line, bars and all
       x: (x - INK_INDENT + at.end) / 2, y: y + 4, width: at.end - x + INK_INDENT, height: REGISTER.row, look: 'ink', align: 'left', label: name, labelWidth: room, disabled: !chart,
@@ -366,7 +366,7 @@ export class TeacherScene extends TeacherPage {
       const y = first + i * REGISTER.row;
       this.fineImage((left.x - 1) * 2, y * 2, inkDot(SWATCH_COLOUR[status.colour], DOT.fine));
       const room = at.deadline - at.piece - NAME_ROOM - (status.medal ? MEDAL.cells : 0);
-      const name = names.fit(status.piece, room, (v) => this.textWidth(v));
+      const name = names.fit(status.piece, room - 1, (v) => this.textWidth(v));
       // the piece's name opens it for setting (ft_1_26.AC3)
       this.button({
         x: at.piece - INK_INDENT + (room + INK_INDENT) / 2, y: y + 4, width: room + INK_INDENT, height: REGISTER.row + 2, look: 'ink', align: 'left',
