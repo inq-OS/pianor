@@ -448,6 +448,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'glass-bead': glassBead,
   'brass-button': brassButton,
   'pearl-button': pearlButton,
+  'pencil-stub': pencilStub,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -466,6 +467,20 @@ function glassBead(): Bitmap {
 function pearlButton(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 21 }, { x: 12, y: 12 }, C.orangeDark, (u, v) => (Math.hypot(u, v) > 0.8 ? (u + v < -0.3 ? C.goldLight : C.gold) : u + v < -0.75 ? C.white : u - v > 0.65 ? C.pinkLight : v - u > 0.65 ? C.blueLight : C.moonLight));
+  return out;
+}
+
+/** The Tartu student's pencil (`pencil-stub`), short from a summer of notes: a yellow stick lying aslant, its point to the left, a brass ring and a rubber at its end. */
+function pencilStub(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height), length = 30, half = 4;
+  for (let along = 0; along < length; along++) {
+    // the cone of the point: lead, then bare wood
+    const wide = along < 9 ? Math.ceil((along / 9) * half) : half;
+    for (let side = -wide; side <= wide; side++) {
+      const colour = Math.abs(side) === wide ? C.ink : along < 3 ? C.ink : along < 9 ? C.skin : along > 25 ? C.pinkLight : along > 22 ? C.gold : side < -1 ? C.goldLight : side < 2 ? C.gold : C.orangeDark;
+      out.pixels[(30 - Math.round(along / 2) + side) * out.width + 13 + along] = colour;
+    }
+  }
   return out;
 }
 

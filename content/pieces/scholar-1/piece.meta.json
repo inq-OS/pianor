@@ -1,0 +1,41 @@
+{
+  "id": "scholar-1",
+  "title": "Gaudeamus igitur",
+  "titles": {
+    "et": "Gaudeamus igitur"
+  },
+  "level": 5,
+  "status": "approved",
+  "difficulty": 3,
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "First time",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Once more",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "scholar"
+  ],
+  "source": "Old student song, the tune published 1788, public domain; its opening line, sung twice, the dotted notes written even",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

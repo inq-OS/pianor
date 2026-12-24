@@ -10,8 +10,8 @@ import type { WorldState } from '../island/worldState';
 import { VOICE_SAMPLES, type VoiceInstrument } from '../sound/sceneVoices';
 import { JOBS, partPieceId, type Job } from './tune.ts';
 
-/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`. */
-export const ASKINGS = ['beat', 'dance'] as const;
+/** What a character may ask before it shows its part, each music of another kind: a `beat` steady enough to work to; the chords kept going under its `dance`; new pages read at `sight`. */
+export const ASKINGS = ['beat', 'dance', 'sight'] as const;
 export type Asking = (typeof ASKINGS)[number];
 
 /** A character who can be won, and what it brings. */
