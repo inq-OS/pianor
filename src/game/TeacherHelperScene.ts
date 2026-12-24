@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { defaultPlan } from '../core/plans/assignment';
 import { firstPrintedBar } from '../core/chart';
 import { printedSpan } from '../core/errands/printedBars';
-import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, sendHelperAgain, type Helper, type HelperAsk } from '../core/plans/helper';
+import { HELPER_RULES, canSendHelper, helperMark, helperProposals, helperState, helpersOf, missedPieces, openHelpers, type Helper, type HelperAsk } from '../core/plans/helper';
 import { barAtPoint } from '../core/layout/barPick';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { pageOf } from '../core/layout/paging';
@@ -17,7 +17,7 @@ import { contextOf } from './context';
 import { pieceNames, type PieceNames } from './pieceNames';
 import { goTo, startScene, type ReturnTo } from './scenes';
 import { HELPER_FIELDS, draftFromProposal, helperAskOf, newHelperDraft, pickHelperBar, stepHelper, type HelperDraft, type HelperField } from './teacher/helperForm';
-import { sendHomework } from './teacher/sendHomework';
+import { sendAgain, sendHomework, type Sending } from './teacher/sendHomework';
 import { handChoices } from './teacher/snippetForm';
 import { C } from './ui/pixel/palette';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
@@ -107,24 +107,19 @@ export class TeacherHelperScene extends PixelScene {
     this.redraw();
   }
 
-  /** Sends a helper that went home again (`sendHelperAgain`): a new due day, the plays made kept. */
+  /** Sends a helper that went home again (`sendAgain`). */
   private async again(id: string): Promise<void> {
     if (this.sending) return;
-    const { profiles } = contextOf(this);
-    const player = this.start.player;
     this.sending = true;
-    try {
-      const curriculum = await profiles.curriculumOf(player);
-      const today = dayString(new Date());
-      if (curriculum === null) this.status = t('admin.failed');
-      else if (!canSendHelper(curriculum, player, today)) this.status = t('teacher.helper.full', { name: this.playerName });
-      else if (await profiles.saveCurriculum(player, sendHelperAgain(curriculum, player, id, today))) this.status = t('teacher.helper.again', { name: this.playerName });
-      else this.status = t('admin.failed');
-    } catch {
-      this.status = t('admin.failed');
-    }
+    const outcome = await sendAgain(contextOf(this).profiles, this.start.player, id, dayString(new Date()));
     this.sending = false;
+    this.status = outcome === 'sent' ? t('teacher.helper.again', { name: this.playerName }) : this.refused(outcome);
     if (this.scene.isActive()) void this.read();
+  }
+
+  /** Why a helper was not sent, as the page says it. */
+  private refused(outcome: Exclude<Sending, 'sent'>): string {
+    return outcome === 'same' ? t('homework.same') : outcome === 'full' ? t('teacher.helper.full', { name: this.playerName }) : t('admin.failed');
   }
 
   protected override back(): void {
@@ -370,7 +365,7 @@ export class TeacherHelperScene extends PixelScene {
       this.status = t('teacher.helper.sent', { name: this.playerName, ...printedSpan(ask, this.firstOf(ask.piece)) });
     } else {
       this.stage = 'form';
-      this.status = outcome === 'full' ? t('teacher.helper.full', { name: this.playerName }) : t('admin.failed');
+      this.status = this.refused(outcome);
     }
     this.redraw();
   }

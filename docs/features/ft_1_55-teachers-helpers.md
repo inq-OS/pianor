@@ -43,7 +43,7 @@ All AX-3 provisional until tried.
 - **ft_1_55.AC1** A helper with its piece, 2 to 4 bars inside the piece, a hand, plays asked (1 to 10) and a due day validates; bars outside the piece or too many are refused; an old plan reads unchanged.
 - **ft_1_55.AC2** A clean play adds one to the count; a play that is not clean changes nothing; a count never goes down.
 - **ft_1_55.AC3** At most two helpers are open for a player and one arrives a day; a third is held until a place is free.
-- **ft_1_55.AC4** A helper past its due day is home with its fact (plays made of plays asked); sending it again gives a new due day and keeps the count.
+- **ft_1_55.AC4** A helper past its due day is home with its fact (plays made of plays asked); sending it again gives a new due day and keeps the count, and is refused while an open helper asks for one of its bars with the same hand, from the laptop and the phone alike.
 - **ft_1_55.AC5** The proposals are at most three: the two to four bars in a row missed most in the most urgent piece, with the hand when most misses are in one hand; bars an open helper already asks for are left out, and the open helpers stand listed over the proposals; none is sent by the game.
 - **ft_1_55.AC6** A helper sent for a day is a note in an open scene of Keri, never the room (d354); a press opens the practice on its bars (end-to-end).
 - **ft_1_55.AC11** While a helper is open Kiur says in the room that the teacher asked him to check on its piece, once a day, and each visit where the note lies (unit test).

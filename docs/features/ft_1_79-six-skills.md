@@ -42,12 +42,11 @@ One total hides what was trained. AX-2: six bars of their own give the student s
 - **ft_1_79.AC3** An older save's XP is shared out whole, once, and no skill ever loses any.
 - **ft_1_79.AC4** A skill that rises is reported with the level it came from and the one it reached.
 - **ft_1_79.AC5** The player's card shows the rank, and each skill with its level, a bar and the XP toward the next (`tests/e2e/skills.spec.ts`).
-- **ft_1_79.AC6** A pressed skill shows its concept ladders and counts, and its button opens what trains it.
+- **ft_1_79.AC6** A pressed skill shows its concept ladders and counts, and its button opens what trains it; by keyboard the right arrow goes from a row to that button.
 - **ft_1_79.AC7** A skill that rises in a trainer is shown there at once, in a lesson, Kiur's questions, his tunes and the test at the end; the session's summary shows the skill's level and bar, and a piece's results show what the play raised.
 
 ## TODO
 
-- TODO(R2): on the card the right arrow goes from a skill's row to its train button (today it reaches Close).
 - TODO(painter, R2): Kiur's head on the train button when it opens his questions.
 - TODO(painter, R2): the six symbols, large enough to tell apart at a glance on the card and in a level reached (reading's is a note, as is rhythm's).
 - NEEDS-HUMAN: whether the first levels come at a good pace for a student who plays most days, once some weeks of play are kept.

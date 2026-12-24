@@ -251,6 +251,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** The skill whose detail the player's card shows (ft_1_79). */
   private cardSkill: Skill = 'reading';
   private cardButtons: PixelButton[] = [];
+  /** Of them, the skills' rows and the open skill's train button, null while nothing trains it. */
+  private cardRows: readonly PixelButton[] = [];
+  private cardTrain: PixelButton | null = null;
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
   private standButtons: PixelButton[] = [];
@@ -442,6 +445,14 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // the list sheet, the carrier's ask, a cash-in and the desk too: the door the student knows closes what they look at
     if (this.tug || this.talk || this.introStage || this.cardOpen || this.standOpen || this.kiurOpen || this.tunesOpen || this.sheetOpen || this.carrierLine?.ask || this.cashIn || this.deskBoard) return this.back();
     if (!this.leaveOpen) this.showLeave(true);
+  }
+
+  /** On the card the right arrow goes from a skill's row to the button that trains the open skill, not up to Close; another row's own button shows once the row is pressed. */
+  protected override screenKey(e: KeyboardEvent): boolean {
+    const { cardTrain, focusedButton } = this;
+    if (e.key !== 'ArrowRight' || !this.cardOpen || !cardTrain || !focusedButton || !this.cardRows.includes(focusedButton)) return false;
+    this.focusOn(cardTrain);
+    return true;
   }
 
   private showLeave(open: boolean): void {
@@ -2734,6 +2745,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const skillsTop = y + CARD_PAD + CARD_LINE + barBlock + CARD_GAP;
     const skills = SKILL_AXES.map((skill, i) => this.skillRow(skill, x, skillsTop + CARD_SKILL.row * i));
     const feeders = this.skillDetail(this.cardSkill, x, skillsTop + skillsBlock + CARD_GAP);
+    this.cardRows = skills;
+    this.cardTrain = feeders.at(-1) ?? null;
     // left of the backpack, which stays over the card's corner and may be opened from here
     const close = this.button({ x: x + CARD_WIDTH - CARD_PAD - CLOSE.width / 2 + 2 - CARD_CORNER, y: y + CARD_PAD + 2, ...CLOSE, label: t('card.close'), sharp: true, icon: TOOL_ICONS.close, iconOnly: true, tooltip: t('card.close'), onClick: () => this.showCard(false) });
     return [close, ...skills, ...feeders];
