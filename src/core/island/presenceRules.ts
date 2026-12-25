@@ -212,6 +212,14 @@ export function memoriesTold(world: WorldState, character: CharacterId, at: stri
   return met ? { ...world, met: { ...world.met, [character]: { ...met, toldAt: at, said: [...(met.said ?? []).filter((said) => said !== line), line] } } } : world;
 }
 
+/** The world with `character`'s last lost tug as `lost`: the one it had before, when what was lost starts no cool-down. */
+export function withLostTug(world: WorldState, character: CharacterId, lost: MetRecord['lastLostTug']): WorldState {
+  const met = { ...world.met[character]! };
+  if (lost) met.lastLostTug = lost;
+  else delete met.lastLostTug;
+  return { ...world, met: { ...world.met, [character]: met } };
+}
+
 /**
  * A finished tug in the world (A.8 `tugs`): a won one raises the best level; a lost one starts the cool-down from its piece
  * and time (`lastLostTug`). A left tug changes nothing. The character must have been met.

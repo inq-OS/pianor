@@ -8,6 +8,7 @@ import {
   idSchema, pieceIdSchema, stringKeySchema, styleTagSchema,
   type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type PlaceId, type SceneId, type StringKey, type StyleTag,
 } from '../contracts';
+import { MOVES, type Move } from '../exchange/moveIds';
 import { habitSchema, type Habit } from '../island/habits';
 import { likesSchema, type Likes } from '../island/haunts';
 
@@ -50,6 +51,8 @@ export interface CharacterDef {
   readonly ailments?: readonly Ailment[];
   /** The voice its made phrases are drawn in (ft_1_70), by the id of a pack in `content/voices`; none draws as the books do. */
   readonly voice?: string;
+  /** Its own move in the exchange (ft_1_21.AC37, d351); absent, it always asks plainly. */
+  readonly move?: Move;
   /** The only scenes it may be present in; absent, any scene of Keri (d376). */
   readonly scenes?: readonly SceneId[];
   /** The kinds of place that draw it, each with how much more than one not named (d376). */
@@ -84,6 +87,7 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   meet: z.strictObject({ practiceMinutes: minutes, cooldownCleanPlays: z.int().min(0), evening: z.exactOptional(idSchema) }),
   ailments: z.exactOptional(ailmentsSchema),
   voice: z.exactOptional(idSchema),
+  move: z.exactOptional(z.enum(MOVES)),
   scenes: z.exactOptional(z.array(idSchema)),
   likes: z.exactOptional(likesSchema),
   habits: z.exactOptional(z.array(habitSchema).min(1)),

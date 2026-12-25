@@ -7,6 +7,7 @@
   "musicTie": "character.birdwatcher.music",
   "actor": "birdwatcher",
   "conversation": "birdwatcher",
+  "move": "heard",
   "phrases": { "1": ["birdwatcher-1", "birdwatcher-2", "birdwatcher-3"] },
   "prizes": ["blue-eggshell"],
   "lessons": ["talk.birdwatcher.who"],
