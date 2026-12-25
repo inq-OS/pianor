@@ -1,0 +1,50 @@
+{
+  "id": "wet-street",
+  "title": "Wet Street",
+  "titles": {
+    "et": "Märg tänav"
+  },
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "Dm7 | Eb7 | Dm7 | Bb7 | Gm7 | Dm7 | Em7b5 A7 | Dm7",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "noir",
+    "slow"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "one lamp on a wet street",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

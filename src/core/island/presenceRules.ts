@@ -145,19 +145,22 @@ export function headsUps(characters: Presence['characters'], boat: Presence['tea
   return out;
 }
 
+/** Whether the student may meet `def` by now, whose hours the outing falls in, in `scene`, wherever its own draw would have it. */
+export function mayPlayIn(def: CharacterDef, scene: SceneId, { day, curriculum, world }: Pick<PresenceInput, 'day' | 'curriculum' | 'world'>, outing: Outing, rules: PresenceRules): boolean {
+  const cast = castSettingOf(curriculum, def.id, rules);
+  return cast.chance > 0 && mayComeOn(cast, day) && (outing.minute === undefined || presentAt(cast, def.id, day, outing.minute))
+    && mayStandIn(def, scene) && eligible(def, undefined, outing.minutes, 0, hostsWon(world, day));
+}
+
 /**
  * The evening by the fire (ft_1_82 rule 22) with those the student may meet by now and whose hours it falls in; none on the day of the
  * fair, whose band is on the plaza. All of it as it stood when the student set out, so nobody moves while they are out
  * (ft_1_25.AC8); a lost tug keeps nobody from it, for the tug has its own wait.
  */
 function fireOf(input: PresenceInput, outing: Outing, rules: PresenceRules): FireEvening | null {
-  const { day, fireBook, openScenes, curriculum, world } = input;
+  const { day, fireBook, openScenes } = input;
   if (!fireBook || (openScenes && !openScenes.some(({ id }) => id === FIRE_RULES.scene))) return null;
-  const free = input.characters.filter((def) => {
-    const cast = castSettingOf(curriculum, def.id, rules);
-    return cast.chance > 0 && mayComeOn(cast, day) && (outing.minute === undefined || presentAt(cast, def.id, day, outing.minute))
-      && mayStandIn(def, FIRE_RULES.scene) && eligible(def, undefined, outing.minutes, 0, hostsWon(world, day));
-  });
+  const free = input.characters.filter((def) => mayPlayIn(def, FIRE_RULES.scene, input, outing, rules));
   return fireEvening(day, outing.moment, fireBook, free.map(({ id }) => id));
 }
 
@@ -170,9 +173,10 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
   const n = dayNumber(input.day), outing = input.outing ?? PLAIN_OUTING, fair = fairGoers(input, rules);
   const fire = fair.length > 0 ? null : fireOf(input, outing, rules);
   /** Where the music has it today, whatever its own draw says. */
-  const called = (id: CharacterId): SceneId | undefined => (fair.includes(id) ? FAIR_RULES.scene : fire?.who.includes(id) ? FIRE_RULES.scene : undefined);
+  const called = (id: CharacterId): SceneId | undefined => (fair.includes(id) ? FAIR_RULES.scene : fire?.who.includes(id) ? FIRE_RULES.scene : input.partner?.id === id ? input.partner.scene : undefined);
   const characters: Record<CharacterId, { where: Whereabouts; phase: 'arriving' | 'present' | 'leaving' }> = {};
   const guests: CharacterId[] = [];
+  let partnerGuest = false;
   for (const def of input.characters) {
     let where: Whereabouts = { at: 'away' };
     // the teacher's cast (ft_1_37.AC1 to AC3): off, not one of its weekdays, or its own chance
@@ -183,13 +187,14 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const comes = eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(input.world, input.day))
       && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome);
     if (!comes && fire?.who.includes(def.id)) guests.push(def.id);
+    if (!comes && input.partner?.id === def.id) partnerGuest = true;
     if (scene !== undefined && (called(def.id) !== undefined || comes)) {
       where = { at: 'scene', scene, place: scene };
     }
     characters[def.id] = { where, phase: 'present' };
   }
   const boat = teacherBoat(input.day, teacherDays(input.curriculum, input.day), rules);
-  return { day: input.day, characters, teacherBoat: boat, fire: fire && { ...fire, guests }, headsUps: headsUps(characters, boat) };
+  return { day: input.day, characters, teacherBoat: boat, fire: fire && { ...fire, guests }, partnerGuest, headsUps: headsUps(characters, boat) };
 }
 
 /** The first time a character is seen, and every later day (A.8 `firstDay`, `lastDay`). */

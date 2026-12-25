@@ -1,6 +1,7 @@
+import { TRAINER_LIVES } from '../core/trainer/lives';
 import chordsJson from '../../content/trainer/chords.json';
 import { keyFor } from '../core/piano/standIn';
-import { CHORD_LIVES, ChordRound, chordLabel, chordWorth, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
+import { ChordRound, chordLabel, chordWorth, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
 import { AskByNeed } from '../core/trainer/askByNeed';
 import { QUICK_MS } from '../core/progression/exercisePay';
 import { createQueue, drillItems, dueCount, ItemTally, type PracticeRecord } from '../core/trainer/practiceRecord';
@@ -171,8 +172,8 @@ export class ChordTrainerScene extends PixelScene {
     // a drill has no lives: the chords still to play stand where the hearts are (ft_1_51 rule 5)
     const left = this.round.drillLeft();
     if (left === null) {
-      for (const heart of heartRow(this, width, state.lives, CHORD_LIVES)) this.root.add(heart);
-      this.takeTop((width - heartRowWidth(CHORD_LIVES)) / 2, heartRowWidth(CHORD_LIVES));
+      for (const heart of heartRow(this, width, state.lives, TRAINER_LIVES.chord)) this.root.add(heart);
+      this.takeTop((width - heartRowWidth(TRAINER_LIVES.chord)) / 2, heartRowWidth(TRAINER_LIVES.chord));
     } else {
       this.markLine(width / 2, 8, [TOOL_ICONS.drill, String(left)], C.white);
       this.takeTop((width - DRILL_MARK_WIDTH) / 2, DRILL_MARK_WIDTH);

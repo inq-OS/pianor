@@ -250,7 +250,7 @@ test('ft_1_89.AC3 an answer, and the arrow back, wait until the notes sent have 
   expectNoErrors(errors);
 });
 
-test('ft_1_89.AC8 the tap test: a key starts it, taps along with the clicks give the delay, and it can be done again alone', async ({ page }) => {
+test('ft_1_89.AC8 the tap test: a key starts it, taps along with the clicks give the delay, and it can be done again alone', { tag: '@alone' }, async ({ page }) => {
   test.slow();
   await attachPiano(page, 'Some Synth');
   const errors = await openGame(page, '?', 'en', 'profiles');

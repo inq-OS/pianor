@@ -41,7 +41,7 @@ const GRID = { row: 12, head: 7, after: 4, every: 3 } as const;
 /** A day's hours on the piano's notes: eight a page, the page that is set most first. */
 const PIANO_HOURS = 8, HOURS_BY_PIANO = [8, 16, 0] as const;
 
-export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, tugShares: TUG_RULES.levels.map((l) => l.share) };
+export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, get tugShares() { return TUG_RULES.levels.map((l) => l.share); } };
 
 /** Every character the cast holds (never the teacher herself), then the wanderers. */
 export function castMembers(): CastMember[] {

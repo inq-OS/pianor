@@ -10,7 +10,7 @@ import {
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 
 const rules = { ...EXCHANGE_RULES };
-const concept: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2 };
+const concept: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2, aheadQuestions: 1 };
 const askable = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, piece: `p-${id}` }));
 const fakePair = (id: string) => ({ id }) as unknown as Pair;
 const fakeChart = {} as Chart;
@@ -110,6 +110,16 @@ describe('the concept character (ft_1_52)', () => {
     const { made, asked } = source();
     expect(madeLevels(conceptQuestions({ concept: { ...concept, madeQuestions: 1 }, level: 4, top: 15, askable, rules, seed: 's', made })!)).toEqual([5]);
     expect(asked.map((r) => r.level)).toEqual([5]);
+  });
+
+  it('ft_1_52.AC2 a concept that asks ahead has all its made questions at the next level, at the top the top\'s, and leaves the first turn to the book', () => {
+    const ahead = { ...concept, aheadQuestions: 2 };
+    const levelsAt = (level: number, fail: number[] = []) => madeLevels(conceptQuestions({ concept: ahead, level, top: 15, askable, rules, seed: 's', made: source(fail).made })!);
+    expect([0, 1, 4, 14, 15].map((level) => levelsAt(level))).toEqual([[2, 2], [2, 2], [5, 5], [15, 15], [15, 15]]);
+    expect(conceptQuestions({ concept: ahead, level: 4, top: 15, askable, rules, seed: 's', made: source().made })![0]!.kind).toBe('book');
+    // the next level's not held to it: the book's pairs, never more made ones than asked for
+    expect(levelsAt(4, [5])).toEqual([]);
+    expect(madeRequests({ concept: { ...ahead, madeQuestions: 1 }, level: 4, top: 15, rules, seed: 's' }).map((r) => [r.level, r.count])).toEqual([[5, 1]]);
   });
 
   it('core_22.AC24 each made question is kept with the ladder and level it was made at, the book\'s pairs with none', () => {

@@ -28,7 +28,7 @@ const openEar = async (page: Page) => {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
   await waitForScene(page, 'profile');
-  await page.evaluate(() => window.__game.scene.start('earTrainer'));
+  await page.evaluate(() => { window.__game.scene.start('earTrainer'); });
   await waitForScene(page, 'earTrainer');
   return errors;
 };

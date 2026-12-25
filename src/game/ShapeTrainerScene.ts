@@ -1,9 +1,10 @@
+import { TRAINER_LIVES } from '../core/trainer/lives';
 import { awaitedKeys, keyPlanOf, octavesOff, plannedKey } from '../core/piano/standIn';
 import { keyName } from '../core/editor/key';
 import type { WrongReason } from '../core/judge/types';
 import { layoutForSettings } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
-import { SHAPE_LIVES, ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
+import { ShapeRound, shapeChart, type ShapeChoice } from '../core/trainer/shapeTrainer';
 import { playedMark } from '../core/layout/playedMark';
 import { noteLabel } from '../core/text/noteName';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -159,8 +160,8 @@ export class ShapeTrainerScene extends PixelScene {
     const { profiles } = contextOf(this);
     this.sky();
     const state = this.round.state();
-    for (const heart of heartRow(this, width, state.lives, SHAPE_LIVES)) this.root.add(heart);
-    this.takeTop((width - heartRowWidth(SHAPE_LIVES)) / 2, heartRowWidth(SHAPE_LIVES));
+    for (const heart of heartRow(this, width, state.lives, TRAINER_LIVES.shape)) this.root.add(heart);
+    this.takeTop((width - heartRowWidth(TRAINER_LIVES.shape)) / 2, heartRowWidth(TRAINER_LIVES.shape));
     this.drawPot(this.drillRound ? null : this.round.worth);
     const play = this.round.play();
     // the keys awaited, for the power user's auto-player (ft_1_57.AC5)
