@@ -94,7 +94,7 @@ function feelFor(chart: Chart): Feel {
   return chart.swing ? 'pompe' : 'turns';
 }
 
-/** The written bar the song's round begins with, after a pick-up, or null for a piece with no whole bar one whose meter changes or one in groups of its own. */
+/** The written bar the song's round begins with, after a pick-up, or null for a piece with no whole bar, one whose meter changes or one in groups of its own. */
 export function firstBar(chart: Chart): number | null {
   // a nine in uneven groups has no feel that fits it (core_09.AC99)
   if (chart.meterMap.length > 1 || chart.meterMap[0]!.groups) return null;

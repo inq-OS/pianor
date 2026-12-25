@@ -8,6 +8,8 @@ import { chartToAbc } from '../import/toAbc';
 import { laneDots } from '../layout/beatLane';
 import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
+import { Random } from '../random';
+import { hasRhythms, pieceQuestions } from '../rhythm/piece';
 import { songChart } from '../song/songChart';
 import { Transport } from '../transport';
 import { chartSchema, type Chart } from './schema';
@@ -97,6 +99,16 @@ describe('odd meters (core_09.AC99)', () => {
     const nine = chartOf('2+2+2+3/8', 'cdefgfedc | c6 c3 |]');
     expect(JSON.stringify(fromChart(nine))).toContain('(2+2+2+3)/8: the piece maker writes no groups');
     expect(hasBacking(nine)).toBe(false);
+  });
+
+  it('ask no rhythm from bars in groups of their own', () => {
+    const bars = 'c3 d3 e3 | c2d e2f g3 | c3 d2e f3 | cde f3 g3 |', grouped = 'c2 d2 e2 f3 | cd ef g2 a3 | c4 d2 e3 | c2 de f2 g3';
+    expect(hasRhythms(chartOf('9/8', `${bars} c9 |]`.replace('c9', 'c6 c3')))).toBe(true);
+    expect(hasRhythms(chartOf('2+2+2+3/8', `${grouped} |]`))).toBe(false);
+    const mixed = chartOf('9/8', `${bars} cde fga g3 |\nM:2+2+2+3/8\n${grouped} |]`);
+    const asked = pieceQuestions(mixed, { hands: 'RH', bpm: 60, bars: 2, places: { RH: [[60, 62, 64, 65, 67]], LH: [[48, 50, 52, 53, 55]] } }, new Random(1));
+    // the fifth bar stands beside a grouped one, so only the first two pairs are asked
+    expect(new Set(asked.map((q) => q.bar.id)).size).toBe(2);
   });
 
   it('are judged right when played in time', () => {
