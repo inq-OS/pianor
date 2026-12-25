@@ -125,6 +125,13 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
     ]);
   });
 
+  it('ft_1_02f.AC14 strikes a softer click softer', () => {
+    const { piano, out } = setup();
+    out.sent.length = 0;
+    piano.click(true, 1100, 0.25);
+    expect(out.sent[0]).toEqual({ data: [0x99, KEYBOARD_CLICK.accentNote, KEYBOARD_CLICK.accentVelocity / 4], at: 50_100 });
+  });
+
   it('ft_0_07.AC7 does not click without a keyboard, or on one whose drums are not known', () => {
     const { piano, out } = setup();
     piano.attach(out, UNKNOWN_PROFILE);

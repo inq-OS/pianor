@@ -65,14 +65,15 @@ test.describe('tempo mode (slice c)', () => {
           const frame = () => {
             const now = clock.nowMs();
             if (down && now >= down.upAt) {
-              window.__virtualDevice!.release(down.midi);
+              window.__virtualDevice!.release(down.midi, clock.toDomTime(down.upAt));
               down = null;
             }
             const note = scene.chart.notes[next];
             if (!note && !down) return resolve();
             if (note && now >= scene.transport.timeOfTick(note.tick)) {
               if (down) window.__virtualDevice!.release(down.midi); // the same key again: up first
-              window.__virtualDevice!.press(midis[next]!);
+              // stamped with its beat: a frame that comes late on a busy machine makes no key late
+              window.__virtualDevice!.press(midis[next]!, 80, clock.toDomTime(scene.transport.timeOfTick(note.tick)));
               down = { midi: midis[next]!, upAt: scene.transport.timeOfTick(note.tick + note.dur) - 40 };
               next++;
             }

@@ -51,7 +51,7 @@ describe('the editor staff stays put while notes are written', () => {
           const at = { hand: add.hand, bar: add.bar, start: add.slot * 120 };
           const { step, octave } = naturalAtPosition(add.position, add.hand === 'RH' ? 'treble' : 'bass');
           const edit = add.rest === 0
-            ? placeRest(piece, { ...at, length: restLengthFor(add.length) })
+            ? placeRest(piece, { ...at, length: restLengthFor(add.length, add.length) })
             : placeNote(piece, { ...at, length: add.length, step, octave });
           // a chord wider than an octave may move the staff (d078)
           if (!edit.ok || widestChord(edit.piece) > RESERVE_CHORD) continue;
