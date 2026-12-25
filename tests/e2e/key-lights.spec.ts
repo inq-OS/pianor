@@ -307,6 +307,8 @@ test.describe("the teacher's key-light page (ft_Y_06 slice 4)", () => {
     const labels = await page.evaluate(() => (window.__game.scene.getScene('teacherKeyLights').buttons as { options: { label: string } }[]).map((b) => b.options.label));
     const others = labels.slice(labels.indexOf('No') + 1, labels.indexOf('-1')).filter((name) => name !== 'Oak spirit');
     expect(others).toContain('Fisherman');
+    // every name is whole on its box, none cut short
+    expect(await sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(others));
     for (const name of others) await press(name);
     await press('-1');
     await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(['yes', 'Oak spirit', '1, now 1', 'Not saved yet']));

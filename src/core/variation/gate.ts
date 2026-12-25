@@ -3,6 +3,7 @@
  * that holds, in the order of the rule. Pure.
  */
 import type { Chart, ChartNote, ChartTrack } from '../chart';
+import { clefsOf } from '../chart/clefs.ts';
 import { ledgerLinePositions, staffPosition } from '../chart/pitch.ts';
 import { passageChart, profileOf } from '../difficulty/index.ts';
 import { chartToAbc } from '../import/toAbc.ts';
@@ -89,9 +90,9 @@ function handProblem(phrase: KnownPhrase, notes: readonly ChartNote[]): Refusal 
 }
 
 function tooManyLedgers(phrase: KnownPhrase, notes: readonly ChartNote[], maxLedger: number): Refusal | null {
-  const clefOf = new Map(phrase.chart.tracks.map((t) => [t.id, t.clef]));
+  const clefOf = clefsOf(phrase.chart);
   for (const n of notes) {
-    const clef = clefOf.get(n.track) ?? 'treble';
+    const clef = clefOf(n.track, n.tick);
     const lines = ledgerLinePositions(staffPosition(n.spelling, clef)).length;
     if (lines > maxLedger) return refuse('ledger', `${at(n)}: ${lines} ledger lines on the ${clef} staff, at most ${maxLedger}`);
   }

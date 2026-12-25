@@ -69,7 +69,9 @@ function checkMeterHandsClefs({ chart, level, playTracks, error }: LintContext):
     if (track.hand && !level.hands.includes(track.hand)) {
       error('hand', `the ${track.hand === 'RH' ? 'right' : 'left'} hand is not played at level ${level.level} (hands: ${level.hands.join(', ')})`);
     }
-    if (!level.clefs.includes(track.clef)) error('clef', `the ${track.clef} clef is not used at level ${level.level} (clefs: ${level.clefs.join(', ')})`);
+    for (const clef of new Set([track.clef, ...(chart.clefChanges ?? []).filter((c) => c.track === track.id).map((c) => c.clef)])) {
+      if (!level.clefs.includes(clef)) error('clef', `the ${clef} clef is not used at level ${level.level} (clefs: ${level.clefs.join(', ')})`);
+    }
   }
 }
 

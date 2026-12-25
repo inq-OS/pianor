@@ -114,6 +114,7 @@ export function openPiece(pick: OpenPick, read: MusicXmlResult): OpenPiece {
   // every printed bar once (rule 19): the repeat signs are named in the meta, both endings stay in the bars
   const once: Chart = { ...chart, id, title, level: CORPUS_LEVEL };
   delete once.repeats;
+  delete once.roadMap;
   delete once.titles;
   const pickup = pickupTicks(chart.bars, chart.meterMap) > 0 ? 1 : 0;
   const repeats = repeatsOf(chart, pickup);

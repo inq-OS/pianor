@@ -105,8 +105,8 @@ describe('the sky switches (ft_1_14 AC6, dev only)', () => {
   // ft_1_14.AC6
   it('reads ?sky= (a known phase only) and ?now= (an ISO instant) in a dev build', () => {
     expect(createConfig('?sky=dusk&now=1998-11-01T14:00:00Z', true).flags.sky)
-      .toEqual({ phase: 'dusk', now: Date.UTC(1998, 10, 1, 14, 0), wind: null });
-    expect(createConfig('?sky=noon&now=yesterday', true).flags.sky).toEqual({ phase: null, now: null, wind: null });
+      .toEqual({ phase: 'dusk', now: Date.UTC(1998, 10, 1, 14, 0), wind: null, weather: null });
+    expect(createConfig('?sky=noon&now=yesterday', true).flags.sky).toEqual({ phase: null, now: null, wind: null, weather: null });
   });
 
   it('ft_1_14.AC9 reads ?wind= as a number or a sea state in a dev build, and never in a production build', () => {
@@ -117,7 +117,7 @@ describe('the sky switches (ft_1_14 AC6, dev only)', () => {
   });
 
   it('ignores both in a production build', () => {
-    expect(createConfig('?sky=night&now=1998-11-01T14:00:00Z', false).flags.sky).toEqual({ phase: null, now: null, wind: null });
+    expect(createConfig('?sky=night&now=1998-11-01T14:00:00Z', false).flags.sky).toEqual({ phase: null, now: null, wind: null, weather: null });
   });
 });
 
