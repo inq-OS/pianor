@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addErrands,
+  addErrands, changeList,
   confirmErrand, emptyBook, errandBookSchema, lineSaid, openListOf, prizeGiven, sendBack, sendList, setPlayers, takeBack, tickErrand, type ErrandBook, type Step,
 } from './errands';
 import { DELIVERERS, GRACE_PRESETS, callDeliverer, clockOf, lapseLists, offersFor, removeOffer, setOffer, type Offer } from './offers';
@@ -172,6 +172,16 @@ describe('a list sent back once its time is up', () => {
   it('ft_Y_17.AC26 an errand added after the time is up, to a list all ticked, is there to be done', () => {
     const late = T0 + 60 * MIN, ticked = ok(tickErrand(called(), 'l1', 'e1'));
     expect(openListOf(lapseLists(ok(addErrands(ticked, 'l1', [{ words: 'one more' }], late)), late), 'p1')?.errands).toHaveLength(2);
+  });
+
+  it('ft_Y_17.AC26 an errand put in by changing the list after its time is up waits too; a change to a list left undone does not hold it open', () => {
+    const late = T0 + 60 * MIN;
+    const more = (book: ErrandBook) => {
+      const { carrier, prize } = openListOf(book, 'p1')!;
+      return lapseLists(ok(changeList(book, 'l1', { carrier, prize, errands: [{ words: 'tidy up', keep: 'e1' }, { words: 'one more' }] }, late)), late);
+    };
+    expect(openListOf(more(ok(tickErrand(called(), 'l1', 'e1'))), 'p1')?.errands).toHaveLength(2);
+    expect(openListOf(more(called()), 'p1')).toBeUndefined();
   });
 
   it('ft_Y_17.AC26 sent back while time or grace is left, it still closes when that is up', () => {

@@ -709,7 +709,7 @@ export interface ListChange {
  * The parent changes a list not yet complete: kept errands keep their id and state and take the new picture and words, new
  * ones come open with the next ids, the rest are dropped. A delivered list whose errands are all confirmed is then complete.
  */
-export function changeList(book: ErrandBook, listId: string, change: ListChange): Step {
+export function changeList(book: ErrandBook, listId: string, change: ListChange, now?: number): Step {
   return withList(book, listId, (list) => {
     if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
     const kept = change.errands.flatMap((e) => (e.keep === undefined ? [] : [e.keep]));
@@ -750,7 +750,9 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
     // a dropped errand's number stays given (ft_Y_17.AC39)
     const given = next > Math.max(0, ...errands.map((e) => Number(e.id.slice(1)) || 0)) ? { lastId: next } : {};
     const parsed = errandListSchema.safeParse({ ...plain, carrier: change.carrier, prize: change.prize, errands, state, ...given, ...(change.takeover ? { takeover: true } : {}) });
-    return parsed.success ? parsed.data : 'bad-list';
+    if (!parsed.success) return 'bad-list';
+    // the student had done their part: what the change adds is still theirs to do
+    return now !== undefined && list.errands.every((e) => e.state === 'ticked' || e.state === 'confirmed') ? waiting(parsed.data, now) : parsed.data;
   });
 }
 
