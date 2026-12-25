@@ -20,7 +20,7 @@ export interface StyleRules {
   readonly colours?: Readonly<Partial<Record<Family, readonly number[]>>>;
   /** Half steps over the home note that belong to the style beside the key's own notes. */
   readonly own?: Readonly<Partial<Record<KeyMode, readonly number[]>>>;
-  /** Its tunes come to rest on the fourth or the fifth step as well: modes written with the signature of a minor key. */
+  /** In a minor key's signature its tunes come to rest on the fourth or the fifth step as well: old modes written that way. */
   readonly restsOffHome?: boolean;
 }
 
@@ -56,10 +56,13 @@ export const rulesOf = (style = 'book'): StyleRules => (Object.hasOwn(STYLES, st
 
 /**
  * The colours of a chord, as half steps over its root. A dominant takes its flat ninth and flat thirteenth too where they are
- * notes of the key, as in a minor one: `inKey` tells it of half steps over the root.
+ * notes of the key, as in a minor one, and a plain major chord its flat seventh, for a lead sheet writes G where G7 is played:
+ * `inKey` tells it of half steps over the root.
  */
 export function coloursOf(rules: StyleRules, suffix: ChordSuffix, inKey: (half: number) => boolean): readonly number[] {
   const family = FAMILIES[suffix];
   const own = rules.colours?.[family] ?? [];
-  return rules.colours && family === 'dominant' ? [...own, ...[1, 8].filter(inKey)] : own;
+  if (!rules.colours) return own;
+  if (suffix === '') return [...own, ...[10].filter(inKey)];
+  return family === 'dominant' ? [...own, ...[1, 8].filter(inKey)] : own;
 }

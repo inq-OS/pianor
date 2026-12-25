@@ -149,17 +149,15 @@ function end(chart: Chart, random: Random, style: string): Chart | null {
   return open.length === 0 ? null : replaced(chart, new Map([[last, random.pick(open)]]));
 }
 
-function drift(chart: Chart, random: Random): Chart | null {
+function drift(chart: Chart, random: Random, style: string): Chart | null {
   const tune = line(chart);
   if (!tune || tune.length < 14) return null;
   const inner = tune.slice(2, -2).filter((n) => !bound(chart, n));
   const third = Math.floor(inner.length / 3);
   if (third < 1) return null;
-  const to = new Map([0, 1, 2].map((k) => {
-    const n = inner[k * third + random.int(0, third - 1)]!;
-    return [n, moveInKey(n, random.pick([2, 3, -2, -3]), fifthsOf(chart))] as const;
-  }));
-  return replaced(chart, to);
+  const home = homeIn(chart, style);
+  const open = [0, 1, 2].map((k) => inner.slice(k * third, (k + 1) * third).flatMap((n) => [2, 3, -2, -3].map((s) => [n, moveInKey(n, s, fifthsOf(chart))] as const)).filter(([, to]) => !home(to)));
+  return open.some((o) => o.length === 0) ? null : replaced(chart, new Map(open.map((o) => random.pick(o))));
 }
 
 function shuffle(chart: Chart, random: Random): Chart | null {
@@ -227,7 +225,7 @@ export function spoil(kind: SpoilKind, chart: Chart, random: Random, style = 'bo
     case 'sign': return sign(chart, random, style);
     case 'chord': return chord(chart, random);
     case 'end': return end(chart, random, style);
-    case 'drift': return drift(chart, random);
+    case 'drift': return drift(chart, random, style);
     case 'leap': return line(chart) ? breakLeap(chart, 'RH', random) : null;
     case 'shuffle': return shuffle(chart, random);
     case 'late': return line(chart) ? breakMeter({ ...chart, slurs: undefined, ornaments: undefined, graces: undefined }, 'RH') : null;

@@ -32,6 +32,23 @@ describe('chords written with a piece (core_25 rule 10)', () => {
 
   it('core_25.AC11 hold a note that comes in ahead of its chord', () => {
     expect(roles(tune('e2 g/ f3/2- | f4 |]', undefined, 'C | F'), 'jazz')).toEqual(['chord', 'chord', 'chord']);
+    // F7's seventh, outside the key
+    expect(kinds(tune('c2 g/ _e3/2- | _e4 | f4 |]', '[C,E,]4 | [F,A,]4 | [_B,,F,]4 |]', 'C | F7 | Bb'), 'jazz')).not.toContain('foreign');
+    // struck again once its chord is there
+    expect(kinds(tune('g2 f2 | f2 a2 |]', '[C,E,]4 | [F,A,]4 |]', 'C | F'), 'jazz')).not.toContain('stray');
+  });
+
+  it('core_25.AC11 a chord outside the key explains its own notes', () => {
+    const over = (chords?: string) => kinds(tune('c4 | ^g2 e2 | a4 |]', '[C,G,]4 | E,4 | [F,C]4 |]', chords)).filter((k) => k === 'foreign');
+    expect(over('C | E | F')).toEqual([]);
+    expect(over()).toEqual(['foreign']);
+  });
+
+  it('core_25.AC11 a last note tied into the home chord ends at home, one tied out of it does not', () => {
+    const end = (rh: string, chords: string) => kinds(tune(`e2 d2 | ${rh} |]`, '[C,E,]4 | [G,,F,]4 | [C,E,]4 |]', chords), 'jazz').filter((k) => k === 'stray' || k.endsWith('-end'));
+    expect(end('c4- | c4', 'C | G7 | C6')).toEqual([]);
+    expect(end('d2 c2- | c2 z2', 'C | G7 | C6')).toEqual([]);
+    expect(end('c4- | c4', 'C | C | G7')).toEqual(['open-end']);
   });
 
   it('core_25.AC11 are never called out for where they go', () => {
@@ -45,8 +62,9 @@ describe('chords written with a piece (core_25 rule 10)', () => {
 
 describe('a bar against its written chords (core_25 rule 10)', () => {
   it('core_25.AC11 passing notes are no word against a written chord, a left hand of another chord is', () => {
-    const under = (lh: string) => kinds(tune('e d c d | e4 |]', `${lh} | [C,E,G,]4 |]`, 'C | C'));
-    expect(under('C,4')).not.toContain('misfit');
+    const under = (lh: string) => kinds(tune('f d f d | e4 |]', `${lh} | [C,E,G,]4 |]`, 'C | C'));
+    expect(kinds(tune('d e/ f/ d e/ f/ | e4 |]', undefined, 'C | C'))).not.toContain('misfit');
+    expect(under('[C,E,G,]4')).not.toContain('misfit');
     expect(under('[D,F,A,]4')).toContain('misfit');
   });
 });
@@ -90,9 +108,23 @@ describe("a style's own notes (core_25 rule 10)", () => {
     expect(kinds(riff)).toContain('foreign');
   });
 
-  it('core_25.AC12 a klezmer tune in a minor signature is at home on its fifth', () => {
-    const end = tune('e f ^g a | e4 |]', undefined, undefined, 'Am');
-    expect(kinds(end, 'klezmer').filter((k) => k.endsWith('-end'))).toEqual([]);
+  it("core_25.AC12 klezmer's raised fourth belongs to its minor key, with no chord to explain it", () => {
+    const raised = tune('A ^d2 A | A4 |]', '[A,,C,E,]4 | [A,,C,E,]4 |]', 'Am | Am', 'Am');
+    expect(kinds(raised, 'klezmer')).not.toContain('foreign');
+    expect(kinds(raised)).toContain('foreign');
+  });
+
+  it('core_25.AC12 a plain major chord on the fifth step takes its seventh, for lead sheets write G for G7; the home chord does not', () => {
+    const seventh = (rh: string, chord: string) => kinds(tune(`${rh} | c4 |]`, '[C,G,]4 | [C,G,]4 |]', `${chord} | C`), 'jazz');
+    expect(seventh('d f2 A', 'G')).not.toContain('stray');
+    expect(seventh('g _b2 e', 'C')).toContain('stray');
+  });
+
+  it('core_25.AC12 a klezmer tune in a minor signature is at home on its fifth and its fourth, in a major one not', () => {
+    const end = (last: string, key: string) => kinds(tune(`e f g a | ${last}4 |]`, undefined, undefined, key), 'klezmer').filter((k) => k.endsWith('-end'));
+    expect(end('e', 'Am')).toEqual([]);
+    expect(end('d', 'Am')).toEqual([]);
+    expect(end('f', 'C')).toEqual(['open-end']);
     expect(kinds(tune('e f ^g a | f4 |]', undefined, undefined, 'Am'), 'klezmer')).toContain('open-end');
   });
 
@@ -109,8 +141,19 @@ describe('the rates of a style (core_25 rules 5 and 10)', () => {
   it("core_25.AC4 a style with no count of its own is held against the one that stands for it, by that one's name", () => {
     const rates = parseRates({ schemaVersion: 1, styles: { book: { passages: 9, share: {} }, jazz: { passages: 10, share: { 'open-end': 0.6 } } } });
     const open = tune('g2 a2 | f4 |]', '[G,,B,,F,]4 | [C,E,]4 |]', 'G7 | C6');
-    expect(findingLines(open, readMusic(open, 'manouche').findings, rates, 'manouche').join()).toContain('60 in 100 real jazz passages');
+    expect(findingLines(readMusic(open), readMusic(open, 'manouche').findings, rates, 'manouche').join()).toContain('60 in 100 real jazz passages');
     for (const [style, { rates: stands }] of Object.entries(STYLES)) expect(STYLES[stands]?.rates, style).toBe(stands);
+  });
+
+  it('core_25.AC4 rates counted over written chords say nothing of a tune whose chords are guessed', () => {
+    const jazz = (chords?: string) => tune('c4 | _e4 | ^f4 | c4 |]', '[C,E,G,]4 | [_A,,C,_E,]4 | [D,^F,A,]4 | [C,E,G,]4 |]', chords);
+    const share = ratesOf([{ chart: jazz('C | Ab | D | C') }], 'jazz');
+    expect(share).toMatchObject({ passages: 1, written: true, share: { 'odd-chord': 0 } });
+    const rates = parseRates({ schemaVersion: 1, styles: { book: { passages: 9, share: {} }, jazz: share } });
+    const lines = (style: string, chart = jazz()) => findingLines(readMusic(chart, style), readMusic(chart, style).findings, rates, style);
+    expect(lines('jazz').join()).toContain('odd-chord');
+    expect(lines('jazz').join()).not.toMatch(/RARE|in 100/);
+    expect(ratesOf([{ chart: jazz() }], 'jazz')).not.toHaveProperty('written');
   });
 
   it('core_25.AC4 a cut passage says nothing of how a style ends, and too few whole ones say nothing either', () => {

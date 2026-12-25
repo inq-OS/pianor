@@ -57,6 +57,10 @@ describe('spoiling a passage with written chords (core_25 rules 7 and 10)', () =
     });
     expect(planted.length).toBeGreaterThan(0);
     for (const t of planted) expect(['chord', 'colour']).not.toContain(t.role);
+    const long = written('c G c G | c e c e | c G c G | c G c2', '[C,E,]4 | [C,E,]4 | [C,E,]4 | [C,E,]4', 'C6 | % | % | %');
+    const roles = seeds.flatMap((random) => { const made = spoil('drift', long, random, 'jazz')!; const was = readMusic(long, 'jazz').tune; return readMusic(made, 'jazz').tune.filter((t, i) => t.note.midi !== was[i]!.note.midi).map((t) => t.role); });
+    expect(roles.length).toBeGreaterThan(seeds.length);
+    for (const role of roles) expect(['chord', 'colour']).not.toContain(role);
     const home = { ...lead, chords: 'C6 | Dm7 | G7 | C6' };
     const ends = seeds.flatMap((random) => { const made = spoil('end', home, random, 'jazz'); return made ? [readMusic(made).tune.at(-1)!.note.midi % 12] : []; });
     // over C6 the seventh and the ninth are colours; of the notes an end may move to only the fourth is wrong

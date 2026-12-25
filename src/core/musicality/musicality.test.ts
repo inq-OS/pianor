@@ -103,7 +103,7 @@ describe('the lines a reviewer reads (core_25 rules 5 and 6)', () => {
 
   it('core_25.AC4 says how many real passages of the style hold a finding, and marks a rare one', () => {
     const rates = parseRates({ schemaVersion: 1, styles: { book: { passages: 100, share: { grind: 0.03 } }, jazz: { passages: 10, share: { grind: 0.6 } } } });
-    const lines = (style?: string) => findingLines(clash, readMusic(clash).findings, rates, style).filter((l) => l.includes('grind'));
+    const lines = (style?: string) => findingLines(readMusic(clash), readMusic(clash).findings, rates, style).filter((l) => l.includes('grind'));
     expect(lines()[0]).toMatch(/^RARE bar 1: grind: F5 against E3 .*\[3 in 100 real book passages have one\]$/);
     expect(lines('jazz')[0]).toMatch(/^bar 1: grind: .*\[60 in 100 real jazz passages have one\]$/);
     expect(lines('waltz')[0]).toMatch(/book/);

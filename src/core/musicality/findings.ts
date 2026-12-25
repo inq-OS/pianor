@@ -7,7 +7,7 @@ import { noteName } from '../chart/pitch.ts';
 import { homeClasses, romanOf, type Harmony } from './harmony.ts';
 import { barStart, lastBy, pitchClass, together, type Heard, type Pulse, type Sounding } from './sounding.ts';
 import type { StyleRules } from './styles.ts';
-import { atHome, STEP, type TuneNote } from './tune.ts';
+import { atHome, harmonyUnder, STEP, type Role, type TuneNote } from './tune.ts';
 
 export const FINDING_KINDS = ['grind', 'hanging', 'stray', 'foreign', 'misfit', 'odd-chord', 'leap', 'parallel', 'off-beat', 'same-bar', 'open-end', 'half-end', 'short-end'] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
@@ -94,8 +94,10 @@ function strays(read: Read): Finding[] {
   if (!read.rules.colours) return [];
   return read.tune.flatMap(({ note, role, harmony }, i): Finding[] => {
     if (!harmony.given || atHome(role) || note.end - note.tick < long(harmony.pulse)) return [];
-    // struck again and again, it is its last stroke that must lead on
-    const last = read.tune.slice(i).find((t, k, rest) => t.to !== 0 || k === rest.length - 1)!;
+    // struck again and again, it is its last stroke that must lead on; struck or held on into a chord it belongs to, it came early
+    const strokes = read.tune.slice(i, read.tune.findIndex((t, k) => k >= i && t.to !== 0) + 1 || undefined);
+    if (strokes.some((t) => atHome(t.role)) || atHome(roleAtEnd(read, strokes.at(-1)!))) return [];
+    const last = strokes.at(-1)!;
     if (last.to !== null && last.to !== 0 && Math.abs(last.to) <= STEP) return [];
     return [{ kind: 'stray', bar: note.bar, tick: note.tick, says: `${nameOf(note)} stands ${round((note.end - note.tick) / long(harmony.pulse))} beats over ${romanOf(read.chart, note.tick, harmony.chord!)}, neither a note of the chord nor a colour of the style, and no step leads away` }];
   });
@@ -122,7 +124,7 @@ function foreign(read: Read): Finding[] {
     if (own.has(pitchClass(n.midi)) || also?.[mode]?.includes(pitchClass(n.midi - tonic))) return [];
     if (stepsTo(n, neighbour(read, n, 'before'), 1) || stepsTo(n, neighbour(read, n, 'after'), 1)) return [];
     if (read.sounding.notes.some((o) => o.tick !== n.tick && Math.abs(o.bar - n.bar) <= LIMITS.movedKeyBars && pitchClass(o.midi) === pitchClass(n.midi))) return [];
-    const at = lastBy(read.harmony, (h) => h.pulse.tick, n.tick);
+    const at = harmonyUnder(read.harmony, n);
     if (at.heard && (at.given || at.fit > 0.9) && [...(at.chord?.tones ?? []), ...(at.chord?.colours ?? [])].includes(pitchClass(n.midi))) return [];
     return [{ kind: 'foreign', bar: n.bar, tick: n.tick, says: `${nameOf(n)} is outside the key, with no half step into it or out of it and no chord that explains it` }];
   });
@@ -236,26 +238,41 @@ function sameBars(read: Read): Finding[] {
 function endings(read: Read): Finding[] {
   const last = read.tune.at(-1);
   if (!last) return [];
-  const under = read.sounding.notes.filter((n) => n.end > last.note.tick);
+  // tied over a bar line, it rests on what sounds in the last bar it reaches
+  const rests = Math.max(last.note.tick, barAt(read.chart, last.note.end - 1).startTick);
+  const under = read.sounding.notes.filter((n) => n.end > rests);
   const low = under.reduce((a, b) => (b.midi < a.midi ? b : a), last.note);
   const at = { bar: last.note.bar, tick: last.note.tick };
   const where = `${nameOf(last.note)}${low === last.note ? '' : ` over ${nameOf(low)}`}`;
   const found: Finding[] = [];
-  const rests = restOf(read, last, low);
-  if (rests === 'fifth') found.push({ kind: 'half-end', ...at, says: `it ends on ${where}, open on the fifth's chord` });
-  if (rests === 'open') found.push({ kind: 'open-end', ...at, says: `it ends on ${where}, on neither the home chord nor the fifth's` });
+  const place = restOf(read, last, low);
+  if (place === 'fifth') found.push({ kind: 'half-end', ...at, says: `it ends on ${where}, open on the fifth's chord` });
+  if (place === 'open') found.push({ kind: 'open-end', ...at, says: `it ends on ${where}, on neither the home chord nor the fifth's` });
   const lengths = read.tune.map(({ note }) => note.end - note.tick).sort((a, b) => a - b);
   if (last.note.end - last.note.tick < lengths[Math.floor(lengths.length / 2)]!) found.push({ kind: 'short-end', ...at, says: 'the last note is shorter than most of the tune' });
   return found;
+}
+
+const barAt = (chart: Chart, tick: number) => lastBy(chart.bars, (b) => b.startTick, tick);
+
+/** The chord a tune note stops over: of written ones the last it sounds over. */
+const harmonyAtEnd = (read: Read, { note, harmony }: TuneNote): Harmony => (harmony.given ? lastBy(read.harmony, (h) => h.pulse.tick, note.end - 1) : harmony);
+
+/** What a note is to the chord it stops over. */
+function roleAtEnd(read: Read, t: TuneNote): Role {
+  const { chord } = harmonyAtEnd(read, t);
+  const pc = pitchClass(t.note.midi);
+  return chord === null || chord.tones.includes(pc) ? 'chord' : chord.colours.includes(pc) ? 'colour' : atHome(t.role) ? 'hanging' : t.role;
 }
 
 /** Where the last note of the tune, over the lowest one under it, comes to rest. */
 function restOf(read: Read, last: TuneNote, low: Heard): 'home' | 'fifth' | 'open' {
   const { tonic, mode } = homeClasses(read.chart, last.note.tick);
   const [top, bottom] = [last.note, low].map((n) => pitchClass(n.midi - tonic)) as [number, number];
-  const root = last.harmony.chord ? pitchClass(last.harmony.chord.root - tonic) : null;
-  if (read.rules.restsOffHome && [0, 5, 7].includes(top)) return 'home';
-  if (last.harmony.given) return !atHome(last.role) ? 'open' : root === 0 ? 'home' : root === 7 ? 'fifth' : 'open';
+  const { chord, given } = harmonyAtEnd(read, last);
+  const root = chord ? pitchClass(chord.root - tonic) : null;
+  if (read.rules.restsOffHome && mode === 'minor' && [0, 5, 7].includes(top)) return 'home';
+  if (given) return !atHome(roleAtEnd(read, last)) ? 'open' : root === 0 ? 'home' : root === 7 ? 'fifth' : 'open';
   // the fifth in both hands is home inside the home chord only
   const fifthsOwn = low !== last.note && bottom === 7 && root === 7;
   const home = [0, mode === 'minor' ? 3 : 4, 7];
