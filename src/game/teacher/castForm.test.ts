@@ -19,7 +19,7 @@ describe("the teacher's cast page (ft_1_37)", () => {
       on: true, days: [1, 2, 3, 4, 5, 6, 0], hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[0, 24]]])), jitter: 0,
       often: 50, piece: undefined, needy: 3, needs: '✗2', sent: false,
     });
-    expect(castValues(plain, 'traveller', 'wanderer', today, rules).needs).toBe('80%');
+    expect(castValues(plain, 'sailor', 'wanderer', today, rules).needs).toBe('80%');
   });
 
   it('ft_1_37.AC1 ft_1_37.AC2 ft_1_37.AC3 a press turns it on or off, a weekday on or off, and steps how often by 10 within 10 to 100', () => {
@@ -44,25 +44,25 @@ describe("the teacher's cast page (ft_1_37)", () => {
     for (let i = 0; i < 4; i++) needy = stepNeediness(needy, 'puuvaim', 1);
     expect(castValues(needy, 'puuvaim', 'character', today, rules)).toMatchObject({ needy: 5, needs: '✗1' });
     let easy = plain;
-    for (let i = 0; i < 4; i++) easy = stepNeediness(easy, 'traveller', -1);
-    expect(castValues(easy, 'traveller', 'wanderer', today, rules)).toMatchObject({ needy: 1, needs: '60%' });
+    for (let i = 0; i < 4; i++) easy = stepNeediness(easy, 'sailor', -1);
+    expect(castValues(easy, 'sailor', 'wanderer', today, rules)).toMatchObject({ needy: 1, needs: '60%' });
   });
 
   it('ft_1_37.AC6 sends a wanderer for today with its piece, and a second press takes it back', () => {
-    const sent = toggleSend(withPiece(plain, 'traveller', 'twinkle'), 'traveller', today);
-    expect(sentToday(sent, 'traveller', today)).toBe(true);
-    expect(sent.cast?.sent).toEqual([{ wanderer: 'traveller', day: today }]);
-    expect(castValues(sent, 'traveller', 'wanderer', today, rules).sent).toBe(true);
-    expect(sentToday(toggleSend(sent, 'traveller', today), 'traveller', today)).toBe(false);
-    expect(sentToday(sent, 'traveller', '1998-11-19')).toBe(false);
+    const sent = toggleSend(withPiece(plain, 'sailor', 'twinkle'), 'sailor', today);
+    expect(sentToday(sent, 'sailor', today)).toBe(true);
+    expect(sent.cast?.sent).toEqual([{ wanderer: 'sailor', day: today }]);
+    expect(castValues(sent, 'sailor', 'wanderer', today, rules).sent).toBe(true);
+    expect(sentToday(toggleSend(sent, 'sailor', today), 'sailor', today)).toBe(false);
+    expect(sentToday(sent, 'sailor', '1998-11-19')).toBe(false);
   });
 
   it('ft_1_37.AC10 knows what is not saved yet by its contents: a press undone again leaves nothing to save', () => {
     expect(castChanged(plain, toggleOn(toggleOn(plain, 'puuvaim'), 'puuvaim'))).toBe(false);
     expect(castChanged(plain, stepNeediness(stepNeediness(plain, 'puuvaim', 1), 'puuvaim', -1))).toBe(false);
-    const changed = toggleSend(toggleOn(plain, 'puuvaim'), 'traveller', today);
+    const changed = toggleSend(toggleOn(plain, 'puuvaim'), 'sailor', today);
     expect(castChanged(plain, changed)).toBe(true);
-    expect(changedMembers(plain, changed)).toEqual(['puuvaim', 'traveller']);
+    expect(changedMembers(plain, changed)).toEqual(['puuvaim', 'sailor']);
     expect(changedMembers(changed, changed)).toEqual([]);
   });
 });

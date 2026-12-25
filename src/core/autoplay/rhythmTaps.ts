@@ -89,7 +89,7 @@ const length = ({ sounds }: Heard, i: number): number => sounds[i]!.to - sounds[
 export const RIGHT_WAYS: Readonly<Record<string, (heard: Heard) => Tapping>> = {
   exact: () => ({}),
   'all 90 ms late': (h) => ({ late: (i) => within(h, i, 90) }),
-  'all 90 ms early': (h) => ({ late: (i) => within(h, i, -90), held: () => 0.95 }),
+  'all 90 ms early': (h) => ({ late: (i) => within(h, i, -90), held: (i) => Math.max(0.95, 1 - (0.4 * h.beat) / length(h, i)) }),
   'each up to 80 ms off': (h) => ({ late: (i) => within(h, i, (h.random() * 2 - 1) * 80) }),
   'one key for every tap, each up to 80 ms off': (h) => ({ ...(h.played ? {} : { keys: () => [60] }), late: (i) => within(h, i, (h.random() * 2 - 1) * 80) }),
   'two keys at once': (h) => (h.played ? {} : { keys: () => [60, 64] }),

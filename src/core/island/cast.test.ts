@@ -141,7 +141,7 @@ describe("the admin's defaults under the teacher's cast (ft_1_50)", () => {
   });
 
   it("ft_1_50.AC4 the teacher's setting for a player goes over the admin's field by field, and her sendings stay hers", () => {
-    const teacher = setCast(sendWanderer(plain, 'traveller', '1998-11-02'), 'puuvaim', { on: true, chance: 1 });
+    const teacher = setCast(sendWanderer(plain, 'sailor', '1998-11-02'), 'puuvaim', { on: true, chance: 1 });
     const played = withCastDefaults(teacher, defaults({ puuvaim: { on: false, weekdays: [0], neediness: 4 } }));
     expect(castSettingOf(played, 'puuvaim', rules)).toEqual({ on: true, weekdays: [0], chance: 1, neediness: 4, hours: {}, jitter: 0 });
     expect(played.cast?.sent).toEqual(teacher.cast?.sent);

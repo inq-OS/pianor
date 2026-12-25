@@ -1,0 +1,748 @@
+{
+  "schemaVersion": 1,
+  "id": "traveller",
+  "start": "tune-whole",
+  "recalls": {
+    "mine": [
+      "talk.traveller.recall.mine"
+    ],
+    "learned": [
+      "talk.traveller.recall.learned"
+    ],
+    "newTune": [
+      "talk.traveller.recall.newTune"
+    ],
+    "answers": [
+      "talk.traveller.recall.answers",
+      "talk.traveller.recall.answers3"
+    ],
+    "unfinished": [
+      "talk.traveller.recall.unfinished",
+      "talk.traveller.recall.unfinished3"
+    ],
+    "away": [
+      "talk.traveller.recall.away"
+    ],
+    "hummed": [
+      "talk.traveller.recall.hummed"
+    ],
+    "hummedBook": [
+      "talk.traveller.recall.hummedBook"
+    ],
+    "hummedYours": [
+      "talk.traveller.recall.hummedYours"
+    ],
+    "again": [
+      "talk.traveller.recall.again"
+    ],
+    "storm": [
+      "talk.traveller.recall.storm"
+    ],
+    "calm": [
+      "talk.traveller.recall.calm"
+    ],
+    "night": [
+      "talk.traveller.recall.night"
+    ],
+    "dawn": [
+      "talk.traveller.recall.dawn"
+    ],
+    "dusk": [
+      "talk.traveller.recall.dusk"
+    ],
+    "plain": [
+      "talk.traveller.recall.plain",
+      "talk.traveller.menu"
+    ]
+  },
+  "nodes": {
+    "tune-whole": {
+      "speaker": "character",
+      "line": "talk.traveller.tuneWhole",
+      "when": {
+        "tunePlayed": "whole"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-slips"
+    },
+    "tune-slips": {
+      "speaker": "character",
+      "line": "talk.traveller.tuneSlips",
+      "when": {
+        "tunePlayed": "slips"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "band-joins"
+    },
+    "band-joins": {
+      "speaker": "character",
+      "line": "talk.traveller.band.joins",
+      "when": {
+        "band": "joins"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-full"
+    },
+    "wish-full": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.full",
+      "when": {
+        "band": "wishFull"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-played"
+    },
+    "wish-played": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.played",
+      "when": {
+        "band": "wishPlayed"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "wish-apart"
+    },
+    "wish-apart": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.apart",
+      "when": {
+        "band": "wishApart"
+      },
+      "choices": [
+        {
+          "text": "talk.wish.again",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-again"
+    },
+    "band-again": {
+      "speaker": "character",
+      "line": "talk.traveller.band.again",
+      "when": {
+        "all": [
+          {
+            "band": "again"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.traveller.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "taught"
+    },
+    "taught": {
+      "speaker": "character",
+      "line": "talk.traveller.taught",
+      "when": {
+        "all": [
+          {
+            "taught": "traveller-1"
+          },
+          {
+            "notFlag": "traveller-taught-said"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "setFlag": "traveller-taught-said"
+        },
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune"
+    },
+    "tune": {
+      "speaker": "character",
+      "line": "talk.traveller.tuneAgain",
+      "when": {
+        "tuneMissed": true
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.playTune",
+          "next": "play-tune"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-answer"
+    },
+    "band-answer": {
+      "speaker": "character",
+      "line": "talk.traveller.band.answer",
+      "when": {
+        "all": [
+          {
+            "band": "answer"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.band.askAnswer",
+          "next": "band-starts"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-part"
+    },
+    "band-part": {
+      "speaker": "character",
+      "line": "talk.traveller.band.part",
+      "when": {
+        "all": [
+          {
+            "band": "part"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.band.askChords",
+          "next": "band-chords"
+        },
+        {
+          "text": "talk.traveller.band.askBass",
+          "next": "band-bass"
+        },
+        {
+          "text": "talk.traveller.band.askTune",
+          "next": "band-tune"
+        }
+      ],
+      "next": "band-begun"
+    },
+    "band-begun": {
+      "speaker": "character",
+      "line": "talk.traveller.band.begun",
+      "when": {
+        "all": [
+          {
+            "band": "begun"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.band.askResume",
+          "next": "band-resumes"
+        },
+        {
+          "text": "talk.traveller.band.askChoose",
+          "next": "band-choose"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-waits"
+    },
+    "band-waits": {
+      "speaker": "character",
+      "line": "talk.traveller.band.waits",
+      "when": {
+        "all": [
+          {
+            "band": "waits"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "band-play"
+    },
+    "band-play": {
+      "speaker": "character",
+      "line": "talk.traveller.band.play",
+      "when": {
+        "all": [
+          {
+            "band": "play"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.band.askPlay",
+          "next": "band-hears"
+        },
+        {
+          "text": "talk.traveller.band.askPractice",
+          "next": "band-practices"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        }
+      ],
+      "next": "band-member"
+    },
+    "band-member": {
+      "speaker": "character",
+      "line": "talk.traveller.band.member",
+      "when": {
+        "all": [
+          {
+            "band": "member"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wishes"
+    },
+    "wishes": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.asks",
+      "when": {
+        "all": [
+          {
+            "band": "wishes"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.yes",
+          "next": "wish-agreed"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-nears"
+    },
+    "wish-nears": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.nears",
+      "when": {
+        "all": [
+          {
+            "band": "wishNears"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "wish-else"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "wish-ready"
+    },
+    "wish-ready": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.ready",
+      "when": {
+        "all": [
+          {
+            "band": "wishReady"
+          },
+          {
+            "flag": "met-traveller"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.wish.play",
+          "next": "wish-plays"
+        },
+        {
+          "text": "talk.wish.room",
+          "next": "wish-room"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "wish-else"
+        }
+      ],
+      "next": "hello"
+    },
+    "hello": {
+      "speaker": "character",
+      "line": "talk.traveller.hello",
+      "when": {
+        "notFlag": "met-traveller"
+      },
+      "next": "tie"
+    },
+    "tie": {
+      "speaker": "character",
+      "line": "character.traveller.music",
+      "when": {
+        "notFlag": "met-traveller"
+      },
+      "effects": [
+        {
+          "setFlag": "met-traveller"
+        }
+      ],
+      "next": "ask"
+    },
+    "ask": {
+      "speaker": "character",
+      "line": "talk.traveller.menu",
+      "when": {
+        "notFlag": "known-traveller"
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.askWho",
+          "next": "who"
+        },
+        {
+          "text": "talk.traveller.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "menu",
+      "recall": true
+    },
+    "who": {
+      "speaker": "character",
+      "line": "talk.traveller.who",
+      "effects": [
+        {
+          "setFlag": "known-traveller"
+        }
+      ],
+      "choices": [
+        {
+          "text": "talk.traveller.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.traveller.askExchange",
+          "next": "exchange",
+          "when": {
+            "exchange": true
+          }
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ]
+    },
+    "menu": {
+      "speaker": "character",
+      "line": "talk.traveller.menu",
+      "choices": [
+        {
+          "text": "talk.traveller.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.traveller.askExchange",
+          "next": "exchange",
+          "when": {
+            "exchange": true
+          }
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "teach": {
+      "speaker": "character",
+      "line": "piece.traveller-1.about",
+      "effects": [
+        {
+          "teach": "traveller-1"
+        }
+      ]
+    },
+    "exchange": {
+      "speaker": "character",
+      "line": "talk.traveller.exchange",
+      "effects": [
+        {
+          "exchange": true
+        }
+      ]
+    },
+    "bye": {
+      "speaker": "character",
+      "line": "talk.traveller.bye",
+      "effects": [
+        {
+          "leave": true
+        }
+      ]
+    },
+    "together": {
+      "speaker": "character",
+      "line": "talk.traveller.together",
+      "effects": [
+        {
+          "band": "rehearse"
+        }
+      ]
+    },
+    "band-starts": {
+      "speaker": "character",
+      "line": "talk.traveller.band.starts",
+      "effects": [
+        {
+          "band": "answer"
+        }
+      ]
+    },
+    "band-tune": {
+      "speaker": "character",
+      "line": "talk.traveller.band.tune",
+      "effects": [
+        {
+          "band": "tune"
+        }
+      ]
+    },
+    "band-chords": {
+      "speaker": "character",
+      "line": "talk.traveller.band.chords",
+      "effects": [
+        {
+          "band": "chords"
+        }
+      ]
+    },
+    "band-bass": {
+      "speaker": "character",
+      "line": "talk.traveller.band.bass",
+      "effects": [
+        {
+          "band": "bass"
+        }
+      ]
+    },
+    "band-choose": {
+      "speaker": "character",
+      "line": "talk.traveller.band.choose",
+      "choices": [
+        {
+          "text": "talk.traveller.band.askChords",
+          "next": "band-chords"
+        },
+        {
+          "text": "talk.traveller.band.askBass",
+          "next": "band-bass"
+        },
+        {
+          "text": "talk.traveller.band.askTune",
+          "next": "band-tune"
+        }
+      ]
+    },
+    "band-resumes": {
+      "speaker": "character",
+      "line": "talk.traveller.band.resumes",
+      "effects": [
+        {
+          "band": "resume"
+        }
+      ]
+    },
+    "band-practices": {
+      "speaker": "character",
+      "line": "talk.traveller.band.practices",
+      "effects": [
+        {
+          "band": "practice"
+        }
+      ]
+    },
+    "band-hears": {
+      "speaker": "character",
+      "line": "talk.traveller.band.hears",
+      "effects": [
+        {
+          "band": "play"
+        }
+      ]
+    },
+    "play-tune": {
+      "speaker": "character",
+      "line": "talk.traveller.listening",
+      "effects": [
+        {
+          "playTune": true
+        }
+      ]
+    },
+    "wish-agreed": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.agreed",
+      "effects": [
+        {
+          "band": "agree"
+        }
+      ]
+    },
+    "wish-room": {
+      "speaker": "character",
+      "line": "talk.traveller.wish.agreed",
+      "effects": [
+        {
+          "band": "room"
+        }
+      ]
+    },
+    "wish-plays": {
+      "speaker": "character",
+      "line": "talk.wish.plays",
+      "effects": [
+        {
+          "band": "evening"
+        }
+      ]
+    },
+    "wish-else": {
+      "speaker": "character",
+      "line": "talk.traveller.band.member",
+      "choices": [
+        {
+          "text": "talk.traveller.askTogether",
+          "next": "together"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ]
+    }
+  },
+  "sees": {
+    "fisherman": [
+      "talk.traveller.sees.fisherman"
+    ],
+    "puuvaim": [
+      "talk.traveller.sees.puuvaim"
+    ],
+    "accordionist": [
+      "talk.traveller.sees.accordionist"
+    ]
+  }
+}

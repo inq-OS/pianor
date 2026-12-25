@@ -1,0 +1,56 @@
+{
+  "id": "burgmuller-op100-08-la-gracieuse",
+  "title": "La gracieuse, Op. 100 No. 8",
+  "titles": {
+    "et": "Graatsiline, op. 100 nr 8"
+  },
+  "composer": "Friedrich Burgmüller",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Turns",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Turns below",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Turns again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "three-four",
+    "ornaments",
+    "chords",
+    "two-hands"
+  ],
+  "source": "Friedrich Burgmüller (1806-1874), 25 Études faciles et progressives Op. 100 (1851), No. 8, public domain; from the public-domain typesetting of the Mutopia Project (BurgmullerJFF/O100/25EF-08, after the Collection Litolff), converted by our own script and equal note for note to its MIDI file; the first part written out again at the end, as the print asks; the last turn of bars 8 and 24 written downwards, because the piano has 61 keys; without the repeats",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "burgmuller-op100-08-la-gracieuse.xml"
+    }
+  }
+}

@@ -6,7 +6,9 @@ import { characterDefSchema } from '../../src/core/character/character';
 import { DEFAULT_PRESENCE_RULES, presence } from '../../src/core/island/presenceRules';
 import { danceRound } from '../../src/core/band/danceRound';
 import { duetRound } from '../../src/core/band/duetRound';
+import { memoryRound } from '../../src/core/band/memoryRound';
 import { softRound } from '../../src/core/band/softRound';
+import { mayStandIn } from '../../src/core/island/haunts';
 import { haulRound } from '../../src/core/band/haul';
 import { BAND_MOMENTS, EVENING_STAGES, WISH_MOMENTS, type BandMoment } from '../../src/core/band/evening';
 import { ASKINGS, PERSUADE_RULES, isUnderTune, parseMusicians, musicianPart } from '../../src/core/band/persuade';
@@ -64,10 +66,12 @@ describe('the musicians of the island', () => {
     for (const node of ['wishes', 'wish-nears', 'wish-ready']) expect(leads(node), node).toBe(true);
   });
 
-  it.each(musicians.flatMap((m) => (m.evening ? [[m.character, m.evening.at, m.evening.hour] as const] : [])))('ft_1_83.AC4 the evening of %s is at %s, where every musician of the band has a place to stand', (_, at) => {
-    const spots = musicians.map(({ character }) => (read(`content/characters/${character}.json`) as { places: Record<string, string> }).places[at]);
+  it.each(musicians.flatMap((m) => (m.evening ? [[m.character, m.evening.at, m.evening.hour] as const] : [])))('ft_1_83.AC4 the evening of %s is at %s, where every musician of the band who may come has a place to stand', (_, at) => {
+    // who never leaves another scene is heard, not seen (the oak spirit)
+    const come = musicians.map(({ character }) => characterDefSchema.parse(read(`content/characters/${character}.json`))).filter((def) => mayStandIn(def, at));
     const { places } = read(`content/scenes/${at}.json`) as { places: { id: string }[] };
-    expect(new Set(spots).size).toBe(musicians.length);
+    const spots = come.map((def) => def.places?.[at] ?? places.at(-1)!.id);
+    expect(new Set(spots).size).toBe(come.length);
     for (const spot of spots) expect(places.map(({ id }) => id)).toContain(spot);
   });
 
@@ -131,5 +135,16 @@ describe('the musicians of the island', () => {
     expect(new Set(rounds.slice(0, 2).map((r) => r.tune.notes.map((n) => n.midi).join())).size).toBe(2);
     // no note is tied over from the student's own touch into the soft part
     for (const { tune: asked, softFrom } of rounds) expect(asked.notes[softFrom - 1]!.tieNext).toBeUndefined();
+  });
+
+  it.each(musicians.filter((m) => m.asks === 'memory').map((m) => [m.character, m] as const))('ft_1_83.AC1 the tune %s asks for from memory comes in lines, more of it gone each round, and half of its first line stands at first', (_, { tune }) => {
+    const chart = chartsOf(tune).get(`${tune}-tune`)!;
+    const rounds = Array.from({ length: PERSUADE_RULES.rounds }, (_, i) => memoryRound(chart, i)!);
+    for (const { written } of rounds) expect(chartSchema.safeParse(written).error?.issues).toBeUndefined();
+    const [half, line, two] = rounds.map((r) => r.missing.length) as [number, number, number];
+    expect(half).toBeGreaterThan(3);
+    expect(line).toBe(rounds[0]!.written.notes.length);
+    expect(half).toBeLessThan(line);
+    expect(two).toBeGreaterThan(line * 1.5);
   });
 });

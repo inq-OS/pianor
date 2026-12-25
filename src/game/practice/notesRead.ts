@@ -1,8 +1,8 @@
 import type Phaser from 'phaser';
-import type { Chart } from '../../core/chart';
+import { tieLinks, type Chart } from '../../core/chart';
 import type { PieceId } from '../../core/contracts';
-import { handsOf } from '../../core/learn/plan';
-import { barsStillRead, type PracticeLog } from '../../core/progression';
+import { handsIn } from '../../core/learn/plan';
+import { barsStillRead, EMPTY_PRACTICE_LOG, type PracticeLog } from '../../core/progression';
 import type { JudgeEvent } from '../../core/judge/types';
 import { noteAnswerItem, PieceNoteTally } from '../../core/trainer/noteDrill';
 import { PieceLadderTally } from '../../core/trainer/ladderTally';
@@ -13,17 +13,19 @@ import { contextOf } from '../context';
  * the player's practice log as it stands when asked. `inPiece`: the chart's bar as a bar of the piece as written.
  */
 export function barReader(logNow: () => PracticeLog, piece: PieceId, chart: Chart, inPiece: (bar: number) => number): (bar: number) => boolean {
-  const hands = handsOf(chart);
+  // the notes that are struck: a hand that rests in a bar, or only holds a note on, is never logged there
+  const { continuations } = tieLinks(chart, new Set(chart.tracks.filter((track) => track.role === 'play').map((track) => track.id)));
+  const struck = { ...chart, notes: chart.notes.filter((_, i) => !continuations.has(i)) };
   let log: PracticeLog | null = null;
-  let reads: (bar: number) => boolean = () => true;
+  let reads = barsStillRead(EMPTY_PRACTICE_LOG, piece);
   return (bar) => {
     const now = logNow();
     // the log is a new one after every bar kept, so the plays are counted again only then
     if (now !== log) {
       log = now;
-      reads = barsStillRead(now, piece, hands);
+      reads = barsStillRead(now, piece);
     }
-    return reads(inPiece(bar));
+    return reads(inPiece(bar), handsIn(struck, bar, bar));
   };
 }
 

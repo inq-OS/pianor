@@ -79,8 +79,8 @@ describe('the characters\' habits (ft_1_25.AC8, AC9)', () => {
   it('ft_1_25.AC9 the fisherman comes to the village more once he was made well or five pieces are learned, the traveler out into nature once three pieces are learned', () => {
     expect(shares(fisherman, outing({}, { world: helped }))['plaza']!).toBeGreaterThan(2 * shares(fisherman, outing({}))['plaza']!);
     expect(shares(fisherman, outing({}, { learned: 5 }))['plaza']!).toBeGreaterThan(3 * shares(fisherman, outing({}, { learned: 4 }))['plaza']!);
-    const traveller = wanderers.wanderers.find((w) => w.id === 'traveller')!;
-    expect(shares(traveller, outing({}, { learned: 3 }))['plaza']!).toBeLessThan(shares(traveller, outing({}, { learned: 2 }))['plaza']! - 0.1);
+    const sailor = wanderers.wanderers.find((w) => w.id === 'sailor')!;
+    expect(shares(sailor, outing({}, { learned: 3 }))['plaza']!).toBeLessThan(shares(sailor, outing({}, { learned: 2 }))['plaza']! - 0.1);
   });
 
   it('ft_1_25.AC8 a habit only pulls: at every hour, in every wind and with nothing played yet, each open scene it may go to can still be drawn, but for one it keeps away from', () => {
@@ -99,7 +99,7 @@ describe('moving on in a day (ft_1_25.AC8)', () => {
     const at = outing({ move });
     const { characters: now } = presence({ day, practiceMinutes: 60, practiceMinutesToday: move * 10, characters, openScenes: open, outing: at, world, curriculum, statuses: [], }, DEFAULT_PRESENCE_RULES);
     const scenes = Object.fromEntries(Object.entries(now).map(([id, c]) => [id, c.where.at === 'scene' ? c.where.scene : null]));
-    return { ...scenes, ...wanderersToday(sendWanderer(curriculum, 'traveller', day), day, open, wanderers, undefined, at) } as Record<string, string | null>;
+    return { ...scenes, ...wanderersToday(sendWanderer(curriculum, 'sailor', day), day, open, wanderers, undefined, at) } as Record<string, string | null>;
   };
 
   it('ft_1_25.AC8 a move takes the characters to other scenes on many days, the same for the same day and move, and the oak spirit stays', () => {

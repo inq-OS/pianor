@@ -29,7 +29,7 @@ const shot = async (page: Page, name: string) => { if (SHOTS) await page.screens
 async function askTrade(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
-    await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { scholar: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false }, fisherman: { on: false } } } });
+    await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { scholar: { chance: 1 }, puuvaim: { on: false }, sailor: { on: false }, fisherman: { on: false } } } });
     await profiles.saveWorld(id, { ...world, flags: [...world.flags, 'met-scholar', 'scholar-taught-said', 'known-scholar'], met: { ...world.met, scholar: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['scholar-1'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   });
   await clickButton(page, 'menu', await menuButton(page, 'Back'));
@@ -103,7 +103,7 @@ test.describe('bars traded with a character (ft_1_93)', () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
       const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job }), met = (piece: string) => ({ firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [piece], tugs: { won: 0, lost: 0, bestLevel: 0 } });
       await profiles.updateLearnSettings({ modes: false, transpose: false, ending: false });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { accordionist: { chance: 1 }, fisherman: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false }, scholar: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { accordionist: { chance: 1 }, fisherman: { chance: 1 }, puuvaim: { on: false }, sailor: { on: false }, scholar: { on: false } } } });
       await profiles.saveWorld(id, {
         ...world, flags: ['fisherman', 'accordionist'].flatMap((c) => [`met-${c}`, `known-${c}`, `${c}-taught-said`]), met: { fisherman: met('fisherman-1'), accordionist: met('accordionist-1') },
         band: { musicians: { fisherman: won('second'), accordionist: won('chords') }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } },

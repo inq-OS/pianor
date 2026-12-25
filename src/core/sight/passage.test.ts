@@ -17,7 +17,9 @@ import { compilePiece } from '../piece/compile';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, referenceWindows, sharesWindow } from '../generate/similarity';
 import { keyAlters } from '../chart/key';
-import { parseTemplates, type MakingRepository } from '../templates';
+import foundJson from '../../../content/bank/found-loads.json';
+import tonalJson from '../../../content/bank/tonal-model.json';
+import { parseFoundLoads, parseTemplates, parseTonalModel, type MakingRepository } from '../templates';
 import { focusId } from './focus';
 import { composePassage, PassageError, passageLevel, pieceTraits, type PassageContext, type SightFocus } from './passage';
 import type { Frame } from './staircase';
@@ -28,6 +30,10 @@ const read = (json: unknown) => parseTemplates(json).templates;
 const repo = { cells: read(cellsJson), handCells: read(handCellsJson), figures: read(figuresJson), beatFigures: read(beatJson), forms: read(formsJson), cadences: read(cadencesJson) } as unknown as MakingRepository;
 const ladders = shippedLadders('reading', 'values', 'intervals', 'hands');
 const context: PassageContext = { ladders, repo, levels, styles, book: styleBook };
+const found = parseFoundLoads(foundJson), tonal = parseTonalModel(tonalJson);
+if (!found.ok || !tonal.ok) throw new Error('the books\' loads or moves do not read');
+/** What the game makes passages from (`generatorContent.ts`): with the books' loads and moves as well. */
+const gameContext: PassageContext = { ...context, found: found.found, tonal: tonal.model };
 const frame = (level: number, bars = 4, bpm = 60): Frame => ({ level, bars, bpm, climb: 0 });
 
 const piece = compilePiece({
@@ -152,6 +158,13 @@ describe('composing a First sight passage', () => {
         if (chart.tracks.filter((t) => t.role === 'play').length > 1) continue; // two hands' notes are in one list
         for (const n of outside) expect(Math.abs(chart.notes[chart.notes.indexOf(n) + 1]!.midi - n.midi)).toBe(1);
       }
+    }
+  }, 60_000);
+
+  it('ft_1_49.AC1 with the books\' loads, as the game makes it, a key of many signs always gives a passage with a chromatic neighbour', () => {
+    for (const [seed, fifths] of [['b0', 6], ['t4', -5], ['d1', -7], ['d2', -5]] as const) {
+      const { chart } = composePassage({ seed, frame: frame(3), focus: { kind: 'key', fifths, chromatic: true } }, gameContext);
+      expect(chart.notes.some((n) => !inKey(n, fifths)), `${seed} in ${fifths}`).toBe(true);
     }
   }, 60_000);
 
