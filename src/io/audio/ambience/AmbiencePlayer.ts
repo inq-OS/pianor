@@ -1,6 +1,6 @@
 /**
  * Plays the quiet sounds of a place (ft_1_40) on Web Audio: wind, waves and gulls made from the samples of `sounds.ts`,
- * and the fire from one recorded loop (`public/audio/ambience/`, CC0), timed by `plan.ts` a little ahead of the audio
+ * and the fire and the rain each from one recorded loop (`public/audio/ambience/`, CC0), timed by `plan.ts` a little ahead of the audio
  * clock. A change of place fades one set out and the next in.
  */
 import { SILENCE, type AmbienceSet } from '../../../core/sound/ambience';
@@ -15,6 +15,8 @@ const MIX = { wind: 0.45, windIndoors: 0.3, surf: 0.6, foam: 0.1, gull: 0.18, bi
 const FIRE = { stove: 2.6, embers: 1 } as const;
 /** The stove's glass door and the embers' distance: the top of the recording softened. */
 const FIRE_TOP_HZ = { stove: 5000, embers: 3500 } as const;
+/** The recorded rain at full level: falling in the open, and on the roof over one's head, where only its low half comes through. */
+const RAIN = { open: { level: 0.55, topHz: 9000 }, roof: { level: 0.9, topHz: 1100 } } as const;
 /** The loudness of all place sounds at the player's loudest step. */
 const MASTER = 1;
 /** Seconds a change of place takes to fade over, and a change of loudness. */
@@ -77,7 +79,7 @@ class PlaceSound {
 
   private stopped = false;
 
-  constructor(private readonly context: BaseAudioContext, private readonly samples: Samples, readonly set: AmbienceSet, output: AudioNode, private readonly rng: Rng, fire: Promise<AudioBuffer | null>) {
+  constructor(private readonly context: BaseAudioContext, private readonly samples: Samples, readonly set: AmbienceSet, output: AudioNode, private readonly rng: Rng, recordings: Recordings) {
     const now = context.currentTime;
     this.fader = context.createGain();
     this.fader.gain.value = 0;
@@ -111,14 +113,25 @@ class PlaceSound {
     const kind = set.fire;
     if (kind) {
       // the recording joins as soon as it is decoded (the first visit of a session waits a moment for it)
-      void fire.then((recording) => {
-        if (!recording || this.stopped) return;
+      this.recorded(recordings.fire, (recording) => {
         const dull = this.filter('lowpass', FIRE_TOP_HZ[kind], 0.7);
         this.glow = this.gain(FIRE[kind] * 0.8);
         this.loop(recording, dull);
         dull.connect(this.glow).connect(this.fader);
       });
     }
+    for (const [level, how] of [[set.rain, RAIN.open], [set.rainIndoors, RAIN.roof]] as const) {
+      if (level > 0) this.recorded(recordings.rain, (recording) => {
+        const dull = this.filter('lowpass', how.topHz, 0.5);
+        this.loop(recording, dull);
+        dull.connect(this.gain(level * how.level)).connect(this.fader);
+      });
+    }
+  }
+
+  /** Lays a recording as soon as it is there, unless the place was left meanwhile; one that cannot be had stays silent. */
+  private recorded(recording: Promise<AudioBuffer | null> | undefined, lay: (recording: AudioBuffer) => void): void {
+    void recording?.then((there) => { if (there && !this.stopped) lay(there); });
   }
 
   private gain(value: number): GainNode {
@@ -218,6 +231,12 @@ class PlaceSound {
   }
 }
 
+/** The recorded loops a place needs, each there once it is decoded; null when it cannot be had. */
+interface Recordings {
+  readonly fire?: Promise<AudioBuffer | null>;
+  readonly rain?: Promise<AudioBuffer | null>;
+}
+
 export interface AmbiencePlayerOptions {
   /** Where the sounds go; the context's speakers by default (not the piano's bus, so they never press on its notes). */
   output?: AudioNode;
@@ -226,6 +245,8 @@ export interface AmbiencePlayerOptions {
   live?: boolean;
   /** The fire's recording (an encoded audio file), fetched the first time a set with a fire plays; none, no fire. */
   fireRecording?: () => Promise<ArrayBuffer>;
+  /** The rain's, as the fire's. */
+  rainRecording?: () => Promise<ArrayBuffer>;
 }
 
 /** The place sounds of the whole game: one set plays at a time, and `setLevel` is the overall loudness (0 to 1). */
@@ -235,7 +256,7 @@ export class AmbiencePlayer implements AmbienceSound {
   private current: PlaceSound | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private readonly rng: Rng;
-  private fire: Promise<AudioBuffer | null> | null = null;
+  private readonly recordings: { -readonly [name in keyof Recordings]: Recordings[name] } = {};
 
   constructor(private readonly context: BaseAudioContext, private readonly options: AmbiencePlayerOptions = {}) {
     this.rng = options.rng ?? Math.random;
@@ -260,22 +281,23 @@ export class AmbiencePlayer implements AmbienceSound {
     this.current = null;
     if (!sameSet(set, SILENCE)) {
       this.samples ??= new Samples(this.context, this.rng);
-      this.current = new PlaceSound(this.context, this.samples, set, this.master, this.rng, set.fire ? this.fireRecording() : Promise.resolve(null));
+      this.current = new PlaceSound(this.context, this.samples, set, this.master, this.rng, {
+        ...(set.fire ? { fire: this.recording('fire', this.options.fireRecording) } : {}),
+        ...(set.rain > 0 || set.rainIndoors > 0 ? { rain: this.recording('rain', this.options.rainRecording) } : {}),
+      });
       this.current.fadeTo(1, CROSSFADE_S);
       this.current.schedule(this.context.currentTime + AHEAD_S);
     }
     this.follow();
   }
 
-  /** The fire's loop, fetched and decoded once; null when it cannot be had (the place then plays without its fire). */
-  private fireRecording(): Promise<AudioBuffer | null> {
-    const fetchIt = this.options.fireRecording;
-    // a failed fetch is tried again on the next visit to a place with a fire
-    this.fire ??= fetchIt ? fetchIt().then((bytes) => this.context.decodeAudioData(bytes)).catch(() => {
-      this.fire = null;
+  /** A recorded loop, fetched and decoded once; null when it cannot be had (the place then plays without it). */
+  private recording(name: keyof Recordings, fetchIt?: () => Promise<ArrayBuffer>): Promise<AudioBuffer | null> {
+    // a failed fetch is tried again on the next visit to a place that needs it
+    return (this.recordings[name] ??= fetchIt ? fetchIt().then((bytes) => this.context.decodeAudioData(bytes)).catch(() => {
+      delete this.recordings[name];
       return null;
-    }) : Promise.resolve(null);
-    return this.fire;
+    }) : Promise.resolve(null));
   }
 
   /** The overall loudness, 0 to 1, reached smoothly over `seconds`. */
@@ -322,5 +344,5 @@ export class AmbiencePlayer implements AmbienceSound {
 }
 
 function sameSet(a: AmbienceSet, b: AmbienceSet): boolean {
-  return a.wind === b.wind && a.windIndoors === b.windIndoors && a.surf === b.surf && a.gullsPerMinute === b.gullsPerMinute && a.fire === b.fire;
+  return a.wind === b.wind && a.windIndoors === b.windIndoors && a.surf === b.surf && a.gullsPerMinute === b.gullsPerMinute && a.rain === b.rain && a.rainIndoors === b.rainIndoors && a.fire === b.fire;
 }

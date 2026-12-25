@@ -1,3 +1,4 @@
+import { wetPalette } from '../ui/pixel/rain';
 import { bandTitle } from '../band/bandTitle';
 import { partPieceId } from '../../core/band/tune';
 import { playedTogether } from '../band/playedTogether';
@@ -699,15 +700,17 @@ export class AdventureScene extends PixelScene {
     const sky = context.flags.sky;
     const now = sky.now ?? Date.now();
     // an evening has its own hour, whenever it is played
-    this.look ??= currentLook(now, this.bandBack?.evening?.hour ?? sky.phase, sky.wind);
-    const picture = this.loaded(this.life.pictures, this.look.phase);
-    if (!picture) return;
-    const { palette } = picture;
+    this.look ??= currentLook(now, this.bandBack?.evening?.hour ?? sky.phase, sky.wind, sky.weather);
+    const dry = this.loaded(this.life.pictures, this.look.phase);
+    if (!dry) return;
+    const { wind, weather } = this.look, wet = weather === 'rain';
+    const picture = wet ? { ...dry, palette: wetPalette(dry.palette) } : dry, { palette } = picture;
+    // what burns is on the layers over the picture, and goes on glowing
+    const lit = wet ? { ...dry, palette: wetPalette(dry.palette, true) } : dry;
     const { tower } = this.life;
     // the whole picture's corner: a tall one starts far above the screen until one looks up
     const origin = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL - (tower ? tower[this.deep ? 'top' : 'foot'] : 0) };
-    const { wind } = this.look;
-    const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, palette));
+    const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }, colours = palette) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, colours));
     const dive = this.life.dive;
 
     if (this.deep && dive) {
@@ -737,15 +740,20 @@ export class AdventureScene extends PixelScene {
     this.liveWater(picture.water, origin, palette, GUST_MS[wind]!, seed, air);
     // each cloud on its own course; one higher in the sky is nearer and goes faster
     const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / this.life.horizon) }));
-    const courses = cloudCourses(painted, width, wind, daySky(now, wind), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
+    const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
     this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, palette, air);
     this.flight(picture, origin, air, seed);
+    // from under a roof the rain is out there, over the sea and behind the posts
+    const { phase } = this.look, whole = { ...origin, w: width, h: picture.frames[0]!.height }, { horizon, roofed } = this.life;
+    if (wet && roofed) this.rain('far', { ...whole, h: horizon }, air, phase, seed);
     this.beyond = this.add.container();
     this.root.add(this.beyond);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
-    const behind = this.layers(this.life.layers(picture, this.look, seed), laid, origin, palette, air);
-    this.living(picture, origin, air, seed);
+    const behind = this.layers(this.life.layers(lit, this.look, seed), (o) => laid(o, lit.palette), origin, lit.palette, air);
+    this.living(lit, origin, air, seed);
+    if (wet && !roofed) this.rain('far', whole, air, phase, seed, { ...whole, y: origin.y + horizon, h: whole.h - horizon });
     if (tower) {
+      if (wet) this.rain('near', whole, air, phase, seed);
       this.standBefore(root, tower, at, strip);
       this.drawOverScene();
       return;
@@ -757,6 +765,7 @@ export class AdventureScene extends PixelScene {
     if (this.scripted) this.stage(this.scripted, origin, at, { figures: this.life.figures?.(picture) ?? {}, palette, behind });
     else if (context.flags.actors) this.cast(origin);
     if (!this.scripted) this.standing(origin, at);
+    if (wet && !roofed) this.rain('near', whole, air, phase, seed);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
     this.drawOverScene();
@@ -1687,7 +1696,7 @@ export class AdventureScene extends PixelScene {
   /** The hour and the wind the scene shows. */
   private lookNow(): Pick<SceneLook, 'phase' | 'wind'> {
     const { sky } = contextOf(this).flags;
-    return this.look ?? currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
+    return this.look ?? currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
   }
 
   /** How a character plays its written music now, by the dials the admin turned for it too (ft_1_82 rule 11). */
