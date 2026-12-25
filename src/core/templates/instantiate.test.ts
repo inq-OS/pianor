@@ -262,7 +262,7 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const only = (id: string) => ({ ...repo.cells.find((c) => c.id === id)! });
     const [halves, quarters] = [only('4-4-h-h'), only('4-4-q-q-q-q')].map((c) => ({ ...c, from: { ...c.from, pieces: 5 } }));
     // the weights themselves: a share of drawn bars moves with the seeds by more than the rule does (that a heavier rhythm fills more bars: AC41)
-    expect(insideWeight(quarters!)).toBeGreaterThanOrEqual(4 * insideWeight(halves!));
+    expect(insideWeight(quarters!) / insideWeight(halves!)).toBe(16); // 4 for its notes, 4 for running on; without the notes 4
     expect(closingWeight(halves!)).toBeGreaterThan(closingWeight(quarters!));
     const small = { ...context, selfBand: false, repo: { ...repo, cells: [halves!, quarters!], handCells: [] } };
     const pairs = [...'abcdefgh'].flatMap((seed) => poolFor({ ladder: 'values', level: 2, count: 20, seed }, small).pairs);

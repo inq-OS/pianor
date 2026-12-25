@@ -1472,7 +1472,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const fitting = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar % half !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
     const settled = taste && closing ? fitting.filter(([, c]) => settles(c)) : [];
     const options = settled.length > 0 ? settled : fitting;
-    const weights = options.map(([i, c]) => [i, closing ? piecesOf(c) * (endsLong(c) ? FIT_WEIGHT * (taste?.rest ?? 1) : 1) : cellWeight(c) * (flowsOn(c) ? FIT_WEIGHT : 1)] as const);
+    const weights = options.map(([i, c]) => [i, closing ? closingWeight(c, taste?.rest) : insideWeight(c)] as const);
     const total = weights.reduce((sum, [, w]) => sum + w, 0);
     return [0, 1].map((tied) => {
       const each = weights.map(([i, w]) => [2 * i + tied, w / total] as const);
@@ -1641,7 +1641,7 @@ const IDEA_MISSES = 40;
 /** What the tunes from ideas (rule 40) are made of in one key, meter and new thing. */
 type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove' | 'asks' | 'jars'>;
 
-/** How often a rhythm is drawn for a bar inside a phrase of an idea (rule 35), and for its last bar. */
+/** How often a rhythm is drawn for a bar inside a phrase (rule 35), and for its last bar. */
 export const insideWeight = (cell: Cell): number => cellWeight(cell) * (flowsOn(cell) ? FIT_WEIGHT : 1);
 export const closingWeight = (cell: Cell, rest = 1): number => piecesOf(cell) * (endsLong(cell) ? FIT_WEIGHT * rest : 1);
 
