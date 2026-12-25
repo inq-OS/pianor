@@ -13,7 +13,7 @@ import { holdOn, type Round } from './holdOn';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
-const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, accordion: 0.6, clarinet: 0.6, flute: 0.6, fiddle: 0.55, trumpet: 0.55, saxophone: 1.4, harp: 0.64, nylon: 1.75 };
+const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.76, accordion: 0.6, clarinet: 0.6, flute: 0.6, fiddle: 0.66, trumpet: 0.55, saxophone: 1.4, harp: 0.64, nylon: 1.75 };
 /** A place's own hall; players who stand in a room already (the backing's band) have none. */
 const HALL = { decay: 1.3, wet: 0.5 } as const;
 /** What a player does on an instrument that holds its notes, by ear like the levels. */
