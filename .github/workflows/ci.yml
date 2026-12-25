@@ -10,8 +10,8 @@ name: CI
 #     check job, and so the merge, waits for them; a failed part runs a second time on a new machine (rerun-browser.yml),
 #     and with the label taken off the check passes without them
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
-#   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
-#   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
+#   Adding a label and editing the description are handled by pr-events.yml, so this workflow runs for a push alone: on the
+#   pull request, "CI / check" is always the result of the last push, skipped when everything it needs passed.
 #   - nightly on main and a manual run: everything, every area (no push to main runs CI; pull requests run the browser
 #     tests only with a label, so the nightly run is what catches a merge that broke one; a red one is fixed first)
 on:
