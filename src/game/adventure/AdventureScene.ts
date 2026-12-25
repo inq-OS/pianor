@@ -22,6 +22,8 @@ import { watchKeyBash } from '../practice/bashDoor';
 import { askedOn, askedToday } from '../room/kiurDay';
 import { kiurComesInScene } from '../../core/recall/shoulder';
 import type { ShoulderBack } from '../KiurAsksScene';
+import { offerDue, SHOULDER_FLIGHT, shoulderFlight, shoulderPerch, type ShoulderOffer } from './shoulderOffer';
+import { KIUR_FLIGHT, KIUR_PERCHED } from '../ui/pixel/kiur/kiurFrames';
 import { castSceneHere, SCENE_SCREENS, watchVisit, type KeriScreen, type VisitData } from '../visit/islandVisit';
 import { blit, createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { stripArt } from '../ui/pixel/keri/stripArt';
@@ -234,7 +236,15 @@ export class AdventureScene extends PixelScene {
   };
   /** Nothing is chosen with the keys while the view glides, as nothing shows to be pressed. */
   protected override focusables(): PixelButton[] {
-    return this.glidingUp === null ? super.focusables() : [];
+    if (this.glidingUp !== null) return [];
+    const all = super.focusables();
+    if (!this.boardAsks) return all;
+    const board = all.filter(({ labelText }) => this.boardWords.includes(labelText));
+    return board.length > 0 ? board : all;
+  }
+  /** A wanderer's, the helper's or Kiur's board waits for an answer, and nothing lies over it. */
+  private get boardAsks(): boolean {
+    return !this.talk && !this.menuOpen && Boolean(this.wandererLine?.ask || this.helperAsking || this.offer?.landed);
   }
   protected override asStudentWaits(): boolean {
     return !this.free || this.menuOpen;
@@ -406,7 +416,7 @@ export class AdventureScene extends PixelScene {
     if (this.playedHere()) return this.pianoWayOut();
     if (this.book) return this.book.places();
     const all = super.pianoTargets();
-    if (this.menuOpen || !(this.wandererLine?.ask || this.helperAsking)) return all;
+    if (!this.boardAsks) return all;
     const board = all.filter(({ name }) => this.boardWords.includes(name));
     return board.length > 0 ? board : all;
   }
@@ -419,6 +429,7 @@ export class AdventureScene extends PixelScene {
     if (this.book) return this.book.back();
     // Esc while a wanderer asks is Not now, as a press beside its board
     if (this.wandererLine?.ask) return this.closeWanderer();
+    if (this.offer?.landed) return this.closeOffer();
     // Esc skips a script that may be skipped; once it is done, Back leaves as always
     if (this.scripted?.skip()) return;
     if (this.panning) return;
@@ -491,6 +502,7 @@ export class AdventureScene extends PixelScene {
     this.unwell = null;
     this.wandererLine = null;
     this.helperAsking = false;
+    this.offer = null;
     this.wandererTimer = null;
     this.wandererLineImage = null;
     this.talkVisit += 1;
@@ -549,7 +561,7 @@ export class AdventureScene extends PixelScene {
     this.hintWays();
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
-    const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
+    const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.offer || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
       // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and on their evenings the one in the shelter (rule 23) or whoever plays in a style (rule 24)
       (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined, lone: this.castScene === this.castNow.lone?.scene ? this.castNow.lone : undefined }, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
@@ -631,9 +643,86 @@ export class AdventureScene extends PixelScene {
       || this.panning || isLeaving(this);
     const player = profiles.profile.id;
     const day = this.todayString();
-    if (!kiurComesInScene({ askedInSceneToday: askedToday(player, 'scene', day), due: due.length, busy })) return;
+    // back from his cards he does not come straight on with an offer: that waits for the next scene
+    const { cardsAsked } = this;
+    this.cardsAsked = kiurComesInScene({ askedInSceneToday: askedToday(player, 'scene', day), due: due.length, busy });
+    if (!this.cardsAsked) return cardsAsked ? undefined : this.offerPiano(visit, player, day);
     askedOn(player, 'scene', day);
     startScene(this, 'kiurAsks', { cards: due, back: this.sceneData.id as ShoulderBack });
+  }
+
+  /** Kiur asked his cards on the visit before this one. */
+  private cardsAsked = false;
+  /** Kiur's offer of the piano (ft_1_27.AC4): flying in from `since` (the scene's clock), then sitting there until it is answered. */
+  private offer: (ShoulderOffer & { readonly since: number; landed: boolean }) | null = null;
+
+  /**
+   * Kiur flies to the shoulder with the piece that is clearly out of reach and offers the piano (ft_1_27.AC4), once a day and
+   * only while nothing goes on here; something begun before he lands sends him off, and he comes in another scene.
+   */
+  private async offerPiano(visit: number, player: string, day: string): Promise<void> {
+    const due = this.free && this.world ? await offerDue(this, player, day, this.world) : null;
+    if (due === null || visit !== this.talkVisit || !this.sys.isActive() || !this.free) return;
+    this.offer = { ...due, since: this.time.now, landed: false };
+    const land = (): void => {
+      if (visit !== this.talkVisit || !this.offer) return;
+      const { offer } = this;
+      this.offer = null;
+      if (this.free && !this.menuOpen) {
+        askedOn(player, 'offer', day);
+        this.castOpen = false;
+        this.offer = { ...offer, landed: true };
+        this.wandererAskedAt = this.time.now;
+      }
+      this.redraw();
+    };
+    if (!motionAllowed()) return land();
+    this.redraw();
+    this.time.delayedCall(SHOULDER_FLIGHT.ms, land);
+  }
+
+  /** Kiur on his way to the shoulder, or there with his words and the board to answer him. */
+  private drawOffer(): void {
+    const { offer } = this;
+    if (!offer) return;
+    const at = this.life.view({ w: this.px.width, h: this.px.height }, this.bandShown ? 0 : STRIP_ROWS).picture, perch = shoulderPerch(at);
+    if (!offer.landed) {
+      const looks = KIUR_FLIGHT.map((look) => this.fineImage(0, 0, look).setFlipX(true).setName('kiurFlies'));
+      const fly = (time: number): void => {
+        const gone = time - offer.since, { x, y } = shoulderFlight(at, perch, gone / SHOULDER_FLIGHT.ms), beat = Math.floor(gone / SHOULDER_FLIGHT.beat) % looks.length;
+        looks.forEach((look, i) => look.setVisible(i === beat).setPosition(Math.round(x * ART_DETAIL) / ART_DETAIL, Math.round(y * ART_DETAIL) / ART_DETAIL));
+      };
+      fly(this.time.now);
+      this.animators.push(fly);
+      return;
+    }
+    const chart = contextOf(this).pieces.find(offer.piece)?.chart;
+    const text = t(offer.line.line as StringKey, { ...offer.line.params, piece: chart ? pieceTitle(chart) : offer.piece });
+    const words = spokenLine(spokenPages(text).flat(), talkColour('kiur'));
+    const placed = lineSpot({ head: { x: perch.x - at.x + perch.w / 2, y: perch.y - at.y }, size: { w: words.width, h: words.height }, area: this.lineArea(at) });
+    const said = { x: at.x + placed.x, y: at.y + placed.y, w: words.width, h: words.height };
+    this.wandererBoard(at, () => this.playOffered(), { said, close: () => this.closeOffer() });
+    this.fineImage(perch.x * ART_DETAIL, perch.y * ART_DETAIL, KIUR_PERCHED).setName('kiurShoulder');
+    this.root.add(new PixelImage(this, said.x, said.y, words).setName('kiurOffer'));
+  }
+
+  /** Not now: Kiur is off, and does not offer again today. */
+  private closeOffer(): void {
+    this.offer = null;
+    if (this.sys.isActive()) this.redraw();
+  }
+
+  /** Play it: the piano with the piece open; Back there returns to this place (ft_1_27.AC4). */
+  playOffered(): boolean {
+    const screen = SCENE_SCREENS[this.sceneData.id]?.scene;
+    if (!screen || !this.offer?.landed) return false;
+    startScene(this, 'practice', { chartId: this.offer.piece, fromSong: { place: screen } });
+    return true;
+  }
+
+  /** What Kiur offers from the shoulder now, for the tests. */
+  get offered(): { readonly piece: string; readonly landed: boolean } | null {
+    return this.offer && { piece: this.offer.piece, landed: this.offer.landed };
   }
 
   /** Today on Keri: the real day, or the one `?now=` sets in a dev build, as the room reads it, so who stands here follows the switch too. */
@@ -784,6 +873,7 @@ export class AdventureScene extends PixelScene {
 
   /** Draws again, over every view of the scene, what plays or talks over it: the phrase book opens anywhere, high up a tower too. */
   private drawOverScene(): void {
+    this.drawOffer();
     if (this.overScene.length === 0) return;
     this.talkLayer = this.overlayLayer();
     for (const view of this.overScene) view.redrawIn(this.talkLayer);
@@ -2140,7 +2230,7 @@ export class AdventureScene extends PixelScene {
 
   /** Whether nothing is open over the scene nor moving it. */
   private get free(): boolean {
-    return !(this.overScene.length > 0 || this.opening || this.panning || this.scripted || this.wandererLine || this.helperAsking || isLeaving(this));
+    return !(this.overScene.length > 0 || this.opening || this.panning || this.scripted || this.wandererLine || this.helperAsking || this.offer?.landed || isLeaving(this));
   }
 
   /** The wanderers standing here today (ft_1_37.AC6), each on the scene's first place, pressable; the line one says over its head. */
@@ -2399,7 +2489,7 @@ export class AdventureScene extends PixelScene {
 
   /** The save read half a second after the student arrived draws the place again: a backpack opened before that stays open. */
   protected override keepsBackpack(): boolean {
-    return !(this.overScene.length > 0 || this.wandererLine?.ask || this.helperAsking);
+    return !(this.overScene.length > 0 || this.wandererLine?.ask || this.helperAsking || this.offer?.landed);
   }
 
   /** The items in the band now, by id: for the tests and the self-playing demo. */

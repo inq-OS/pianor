@@ -80,6 +80,8 @@ export interface AppConfig {
     readonly worksetFill: boolean;
     /** `?kiur=abed` (dev only): Kiur keeps to his bed in the living room (ft_1_66); the end-to-end tests set it, so he is where a test presses. */
     readonly kiurAbed: boolean;
+    /** `?landing=0` (dev only): the teacher's landing (ft_1_27.AC2) is not shown on the map; the end-to-end tests set it, so she is in the room at once. */
+    readonly landing: boolean;
   };
   readonly theme: {
     readonly uiScale: number;
@@ -177,6 +179,7 @@ export function createConfig(search: string = '', dev: boolean = import.meta.env
       newPieceCard: !(dev && params.get('newcard') === '0'),
       worksetFill: !(dev && params.get('fill') === '0'),
       kiurAbed: dev && params.get('kiur') === 'abed',
+      landing: !(dev && params.get('landing') === '0'),
     },
     // the scenery moves unless asked not to; the operating system's setting is not read (d127)
     theme: { uiScale: 1, reducedMotion: params.get('motion') === 'still' },

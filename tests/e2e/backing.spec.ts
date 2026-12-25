@@ -320,10 +320,13 @@ test.describe('backing tracks (ft_1_81)', () => {
   test('ft_1_81.AC15 a song over its band: switched on in Wait it brings Tempo, plays under the marked bars lap after lap on the beat, and is gone without a trace when it is switched off', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Jingle Bells');
-    // every note of the band as it is handed over, on the song clock
+    // every note of the band as it is handed over, on the song clock, and the times the page stood still
     await page.evaluate(() => {
-      const { band } = window.__game.registry.get('context').audio as { band: { bass: { noteOn(midi: number, velocity: number, at: number): void } } };
-      const heard: number[] = [];
+      const { band, clock } = window.__game.registry.get('context').audio as { band: { bass: { noteOn(midi: number, velocity: number, at: number): void } }; clock: { nowMs(): number } };
+      const heard: number[] = [], stood: { from: number; to: number }[] = [];
+      let looked = clock.nowMs();
+      setInterval(() => { const now = clock.nowMs(); if (now - looked > 200) stood.push({ from: looked, to: now }); looked = now; }, 20);
+      (window as unknown as { stood: typeof stood }).stood = stood;
       const play = band.bass.noteOn.bind(band.bass);
       band.bass.noteOn = (midi, velocity, at) => { heard.push(at); play(midi, velocity, at); };
       (window as unknown as { heard: number[] }).heard = heard;
@@ -332,7 +335,8 @@ test.describe('backing tracks (ft_1_81)', () => {
     interface Practice { transport: { evenTimeOfTick(tick: number): number | null } | null; clickOn: boolean; startData: { lap?: number } }
     const practice = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('practice') as unknown as Practice;
-      return { tempo: scene.transport !== null, click: scene.clickOn, lap: scene.startData.lap ?? 0, begins: scene.transport?.evenTimeOfTick(0) ?? null };
+      const begins = scene.transport?.evenTimeOfTick(0) ?? null, half = scene.transport?.evenTimeOfTick(960) ?? null;
+      return { tempo: scene.transport !== null, click: scene.clickOn, lap: scene.startData.lap ?? 0, begins, step: half! - begins! };
     });
     expect((await practice()).tempo).toBe(false);
     await pickChoice(page, 'practice', 'Beat', 'Band');
@@ -348,15 +352,19 @@ test.describe('backing tracks (ft_1_81)', () => {
     // any key begins the count, and the band comes in with the first bar
     await page.evaluate(() => { window.__virtualDevice!.press(64, 80); window.__virtualDevice!.release(64); });
     await expect.poll(async () => (await practice()).begins).not.toBeNull();
-    const { begins } = await practice();
+    const { begins, step } = await practice();
     await expect.poll(async () => (await practice()).lap, { timeout: 20_000 }).toBe(2);
     // a lap is told with its last judged note, before its bars end: the next downbeat is handed over a moment later
     await expect.poll(async () => (await heard()).length).toBeGreaterThan(8);
     const times = await heard();
-    expect(times[0]).toBeCloseTo(begins!, 0);
-    // the same step from note to note, over the ends of the laps too
-    const steps = times.slice(1).map((at, i) => at - times[i]!);
-    for (const step of steps) expect(step).toBeCloseTo(steps[0]!, 0);
+    // one on each half of a bar, over the ends of the laps too; the band hands its notes over 300 ms ahead (`LOOKAHEAD_MS`), so only
+    // one that fell due while the test machine held the page up as long may come late or stay out
+    const stood = await page.evaluate(() => (window as unknown as { stood: { from: number; to: number }[] }).stood);
+    const due = Array.from({ length: Math.round((times.at(-1)! - begins!) / step) + 1 }, (_, i) => begins! + i * step);
+    const missed = due.filter((at) => !times.some((t) => Math.abs(t - at) < 0.5));
+    expect(missed.filter((at) => !stood.some(({ from, to }) => from < at && at < to + 1))).toEqual([]);
+    expect(times.length).toBeLessThanOrEqual(due.length);
+    expect(due.length - missed.length).toBeGreaterThan(4);
     // the student's own way to play was never changed, and is there again without the band
     const mode = () => page.evaluate(() => window.__game.registry.get('context').profiles.playSettings.mode as string);
     expect(await mode()).toBe('wait');

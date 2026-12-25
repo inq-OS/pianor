@@ -49,6 +49,10 @@ export const strings = {
   'map.scene.terrace': 'The terrace',
   // a place on the map the player's level has not opened yet: its name bubble says when it opens
   'map.notOpenYet': '{place}: not open yet',
+  'map.boat': "The teacher's boat: {days} days",
+  'map.boat.oneDay': "The teacher's boat: tomorrow",
+  'map.boat.today': "The teacher's boat: today",
+  'map.boat.landed': "The teacher's boat has landed",
   // the harbour's two views (ft_1_19): a press on the water dives under it, a press near the top rises again
   'scene.dive': 'Dive in',
   'scene.rise': 'Back up',

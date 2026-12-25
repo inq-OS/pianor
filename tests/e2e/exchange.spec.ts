@@ -584,6 +584,11 @@ test.describe('the exchange in the knoll (ft_1_21)', () => {
     // the student starts on a pair of their own; of the five, two are made, both at the next level
     expect(seen.slice(0, 3)).toEqual(seen.slice(3, 6));
     expect([seen[3], seen.slice(3).filter((m) => m !== null)]).toEqual([null, ['next', 'next']]);
+    // the world is kept after the profile, so the prize is in it a moment later
+    await expect.poll(() => page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      return (await profiles.worldOf(profiles.profile.id)).items as string[];
+    })).toEqual(['acorn']);
     const kept = await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       const world = await profiles.worldOf(profiles.profile.id);

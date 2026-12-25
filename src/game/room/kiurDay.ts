@@ -41,14 +41,17 @@ export function toldOfOn(player: string, day: DayString, tellsOf: { readonly id:
   days.set(player, { ...today, told: { ...today.told, [tellsOf.id]: tellsOf.scene } });
 }
 
-/** Where Kiur comes with due cards (ft_1_46 rule 1): each place at most once a day. */
-export type AskPlace = 'room' | 'scene';
+/**
+ * What comes at most once a day: Kiur with due cards to the room and to a scene (ft_1_46 rule 1), his offer of the piano in a
+ * scene (ft_1_27.AC4), and the teacher's landing on the map (ft_1_27.AC2).
+ */
+export type AskPlace = 'room' | 'scene' | 'offer' | 'landing';
 
 /** The days he came, by player and place, for a browser that keeps nothing. */
 const asked = new Map<string, DayString>();
 const askedKey = (player: string, place: AskPlace): string => `pianor.kiurAsked.${place}.${player}`;
 
-/** Whether Kiur already came to `place` with due cards on `day`. */
+/** Whether that was already on `day`. */
 export function askedToday(player: string, place: AskPlace, day: DayString): boolean {
   const key = askedKey(player, place);
   if (asked.get(key) === day) return true;
@@ -59,7 +62,7 @@ export function askedToday(player: string, place: AskPlace, day: DayString): boo
   }
 }
 
-/** Kiur came to `place` with due cards on `day`: not again that day, answered or sent off. */
+/** It was on `day`: not again that day, answered or sent off. */
 export function askedOn(player: string, place: AskPlace, day: DayString): void {
   const key = askedKey(player, place);
   asked.set(key, day);

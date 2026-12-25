@@ -14,7 +14,7 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${SHOTS}/${name}.png` });
 };
 
-type Note = { midi: number; tick: number };
+type Note = { midi: number; tick: number; dur: number; tieNext?: boolean };
 type View = {
   phase: string; sounds: string; step: { id: string }; percent: number;
   round: { tune: { notes: Note[]; tempoMap: { bpm: number }[] } };
@@ -25,9 +25,11 @@ type View = {
 };
 const snap = (page: Page) => page.evaluate((key) => {
   const v = window.__game.scene.getScene(key) as unknown as View;
+  // the tune is drawn by chance, and some hold a note over by a tie: that is no second key
+  const { notes } = v.round.tune, struck = notes.filter((n) => !notes.some((m) => m.tieNext && m.midi === n.midi && m.tick + m.dur === n.tick));
   return {
     phase: v.phase, step: v.step.id, playing: v.listenAlong?.isPlaying === true ? v.sounds : null, ended: v.ended, off: v.run.off, lateTick: v.run.notes.find((n) => n.side === 'late')?.tick, sides: v.run.notes.map((n) => n.side),
-    pace: Math.round((v.percent / 100) * v.round.tune.tempoMap[0]!.bpm), notes: v.round.tune.notes.map(({ midi, tick }) => ({ midi, tick })),
+    pace: Math.round((v.percent / 100) * v.round.tune.tempoMap[0]!.bpm), notes: struck.map((n) => ({ midi: n.midi, tick: n.tick, place: notes.indexOf(n) })),
     marks: v.children.getByName('roundMarks')?.list.map((o) => o.name).filter((n) => /^(gap|roundMark)/.test(n)) ?? [],
   };
 }, SCENE);
@@ -90,7 +92,7 @@ test.describe('A steady beat (ft_1_77)', () => {
     expect(over.marks).toEqual([]);
     expect(await kept(page)).toMatchObject({ cleared: [], row: 0, rounds: 3 });
     // the note that came late is told on the staff too, once it is over
-    const lateAt = notes.findIndex((n) => n.tick === over.lateTick);
+    const lateAt = notes.find((n) => n.tick === over.lateTick)!.place;
     expect(await page.evaluate(([key, i]) => (window.__game.scene.getScene(key) as unknown as { session: { staffView: { noteColourOf(i: number): number } } }).session.staffView.noteColourOf(i), [SCENE, lateAt] as const)).toBe(PACE_COLOURS.far);
     const steps = new Set(notes.map((n) => n.tick)).size;
     expect(await roundsKept(page)).toEqual([{ kind: 'steady', step: 'beats', of: steps, right: steps - over.off, wrong: 0, counted: false }]);

@@ -103,6 +103,7 @@ import { DEFAULT_KIUR_RULES } from '../core/island/kiur';
 import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
 import { checkupPlay, holdCheckup, remindsIn, roomTalk } from '../core/island/roomTalk';
 import type { TeacherLine } from '../core/island/teacher';
+import { landingDue, teacherToday } from '../core/island/teacherToday';
 import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -162,8 +163,6 @@ const DESK_ASK_MS = 3000;
 const CARRIER_WORD_ROWS = 11;
 /** A second press this soon after the carrier's ask showed is a double tap, never an answer (d293). */
 const DOUBLE_TAP_MS = 600;
-
-/** The teacher's place while she is in the room (ft_1_27.AC2): in the doorway she came through, a placeholder box until her look is painted. */
 
 /** What each object in the room opens, and its name (ft_1_08.AC6): a scene, or the stand's panel of trainers (ft_1_08.AC11). */
 const OBJECTS: Record<RoomObject, { target: 'menu' | 'keriMap' | 'stand'; label: () => string }> = {
@@ -1040,28 +1039,16 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.dueNow = due;
       this.bringsTunes = tunes;
     }
-    if (!late && this.introDue(log ?? EMPTY_PRACTICE_LOG)) {
-      const stage = this.introNext ?? 'tour';
-      this.introNext = null;
-      if (stage !== 'skip') {
-        this.worldLeft = null;
-        void this.runIntro(player, stage, visit);
-        return;
-      }
-      this.endIntro(player);
-    }
+    if (!late && this.introStarts(player, log ?? EMPTY_PRACTICE_LOG, visit)) return;
     // who stands where now: the lighthouse window and Kiur both tell of it (ft_1_66, ft_1_25.AC5)
     const cast = curriculum === null ? null : await this.castNow(player, curriculum, log ?? EMPTY_PRACTICE_LOG);
     if (visit !== this.worldVisit || !this.sys.isActive()) return;
     // the telephone rings once the curriculum is read (ft_1_34)
     const changed = this.takeCurriculum(curriculum);
+    if (!late && this.showsLanding(player, curriculum, log ?? EMPTY_PRACTICE_LOG)) return;
     this.showAvailable(cast);
     if (curriculum !== null) this.speak(player, curriculum, log ?? EMPTY_PRACTICE_LOG, cast, late);
-    if (this.bookBack !== null) {
-      const at = this.bookBack;
-      this.bookBack = null;
-      this.openPhraseBook(at);
-    }
+    this.openBookAgain();
     if (!late) void this.askOnShoulder(visit);
     // the telephone's ring, heard once as it starts ringing (ft_1_42, ft_1_34)
     if (changed && this.call()?.ringing) contextOf(this).soundEffects?.play('phoneRings');
@@ -1069,6 +1056,50 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // drawn again only when the read changed the room: someone speaks (a redraw under the pointer drops its hover)
     // or the card was opened meanwhile: its axes with cards due open Kiur's asking (ft_1_47 rule 4)
     if ((this.talk || (this.cardOpen && this.dueNow.length > 0)) && this.sys.isActive()) this.redraw();
+  }
+
+  /** Back from a tune of the phrase book: the book lies open where it did (ft_1_22.AC20). */
+  private openBookAgain(): void {
+    const at = this.bookBack;
+    this.bookBack = null;
+    if (at !== null) this.openPhraseBook(at);
+  }
+
+  /** The first-run intro when it is due (ft_1_31): true when a stage of it starts, false when there is none or it was skipped. */
+  private introStarts(player: string, log: PracticeLog, visit: number): boolean {
+    if (!this.introDue(log)) return false;
+    const stage = this.introNext ?? 'tour';
+    this.introNext = null;
+    if (stage === 'skip') {
+      this.endIntro(player);
+      return false;
+    }
+    this.worldLeft = null;
+    void this.runIntro(player, stage, visit);
+    return true;
+  }
+
+  /** The curriculum's statuses today, most urgent first, as the teacher measures them. */
+  private statusesOf(curriculum: Curriculum, log: PracticeLog): PieceStatus[] {
+    const { pieces } = contextOf(this);
+    return teacherStatuses(curriculum, log, (id) => pieces.find(id)?.chart.bars.length, this.day, (iso) => dayString(new Date(iso)));
+  }
+
+  /**
+   * On the day the teacher comes, the first visit once she has landed shows it first (ft_1_27.AC2): the map, where her boat
+   * sails in and she walks to the house; then this room again, with her in the doorway. Once a day, and never over something
+   * the student has begun here or come back with. True when the map opens.
+   */
+  private showsLanding(player: string, curriculum: Curriculum | null, log: PracticeLog): boolean {
+    const { flags } = contextOf(this);
+    if (curriculum === null || flags.landing === false || flags.autoplay || !motionAllowed()) return false;
+    const now = this.now(), minutes = now.getHours() * 60 + now.getMinutes();
+    const today = teacherToday({ day: this.day, minutes, curriculum, statuses: this.statusesOf(curriculum, log), world: this.world! }, DEFAULT_PRESENCE_RULES);
+    const busy = Boolean(this.heard || this.errandBack || this.kiurPiece || this.menuOpen) || !this.roomFree;
+    if (!landingDue(today, { seenToday: askedToday(player, 'landing', this.day), busy })) return false;
+    askedOn(player, 'landing', this.day);
+    startScene(this, 'keriMap', { landing: true });
+    return true;
   }
 
   /** Takes the curriculum just read; true when the telephone starts or stops ringing by it, or what the room was left with goes. */
@@ -1125,9 +1156,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
    * is that moment, when only her arrival is said (Kiur's heads-up that she landed, then her line).
    */
   private speak(player: string, curriculum: Curriculum, log: PracticeLog, cast: CastToday | null, late = false): void {
-    const { pieces } = contextOf(this);
-    const barsOf = (id: string) => pieces.find(id)?.chart.bars.length;
-    const statuses = teacherStatuses(curriculum, log, barsOf, this.day, (iso) => dayString(new Date(iso)));
+    const statuses = this.statusesOf(curriculum, log);
     const heard = this.heard;
     this.heard = null;
     if (heard && this.verdict(player, heard, log, statuses)) return;
@@ -1142,6 +1171,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
     toldOfOn(player, this.day, talk.tellsOf);
+    // she is seen in the room now, so her boat does not sail in after this
+    if (talk.checkup !== null) askedOn(player, 'landing', this.day);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
@@ -1299,6 +1330,19 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** Turns the page of what is said now (a press), for the tests. */
   pressTalk(): void {
     this.talk?.press();
+  }
+
+  /** The teacher's line showing now and when she has said it, on the game's clock. */
+  private teacherSays: { readonly line: string; readonly until: number } | null = null;
+
+  protected override teacherSpeaks(): number {
+    const now = this.game.loop.time, said = this.talk?.state;
+    if (said?.who !== 'teacher') this.teacherSays = null;
+    else {
+      const line = `${said.index}:${said.page}:${said.text}`;
+      if (this.teacherSays?.line !== line) this.teacherSays = { line, until: now + readingMs(said.text) };
+    }
+    return Math.max(0, (this.teacherSays?.until ?? 0) - now);
   }
 
   /** The teacher in the doorway (ft_1_27.AC2), standing at `r` as the room painted her. Returns her head, where her lines are said. */
