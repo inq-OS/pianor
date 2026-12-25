@@ -1,7 +1,8 @@
 import type { DayString } from '../../core/contracts';
 import type { Assignment, Grading } from '../../core/plans/assignment';
 import type { Curriculum } from '../../core/curriculum/curriculum';
-import { giveAssignment, shiftDay } from '../../core/plans/give';
+import { giveAssignment, keepOwnPlan, shiftDay } from '../../core/plans/give';
+import type { Plan } from '../../core/plans/plan';
 import { giveOwnLesson, OWN_LESSONS_PLAN } from '../../core/plans/ownLessons';
 
 /**
@@ -12,6 +13,8 @@ export interface PlanDraft {
   readonly plan: string;
   /** A teacher's own lesson given alone (ft_1_43.AC7): `plan` is then the plan of the teacher's lessons. */
   readonly lesson?: string;
+  /** A plan the teacher wrote in the studio (ft_1_43 rule 5): the student is given it as it now is. */
+  readonly own?: Plan;
   readonly opens: DayString;
   readonly due: DayString | null;
   readonly priority: number;
@@ -35,6 +38,17 @@ export const PRIORITY_STEPS: readonly number[] = [-1, 1];
 /** A draft giving the teacher's own lesson `lesson` alone (ft_1_43.AC7), with the same first values as a plan's. */
 export function newLessonDraft(lesson: string, today: DayString): PlanDraft {
   return { ...newPlanDraft(OWN_LESSONS_PLAN, today), lesson };
+}
+
+/** A draft giving the plan `own` the teacher wrote, with the same first values as a shipped plan's. */
+export function newOwnPlanDraft(own: Plan, today: DayString): PlanDraft {
+  return { ...newPlanDraft(own.id, today), own };
+}
+
+/** How a plan of the teacher's stands to what the player was given: not given, given as it is, or changed in the studio since. */
+export function ownPlanGiven(curriculum: Pick<Curriculum, 'plans'>, own: Plan): 'no' | 'same' | 'changed' {
+  const kept = curriculum.plans?.find((p) => p.plan === own.id)?.own;
+  return kept === undefined ? 'no' : JSON.stringify(kept) === JSON.stringify(own) ? 'same' : 'changed';
 }
 
 /** `AX-3 provisional:` a new assignment opens today, with no due day, priority 5 (the middle of 1 to 10) and graded by medal. */
@@ -70,8 +84,8 @@ export function draftAssignment(draft: PlanDraft, player: string): Assignment {
   };
 }
 
-/** The curriculum with the draft given to `player`: its plan's assignment, or its lesson put on the plan of the teacher's lessons. */
+/** The curriculum with the draft given to `player`: its plan's assignment (with a copy of the plan, when the teacher wrote it), or its lesson put on the plan of the teacher's lessons. */
 export function giveDraft(curriculum: Curriculum, draft: PlanDraft, player: string): Curriculum {
-  if (draft.lesson === undefined) return giveAssignment(curriculum, draftAssignment(draft, player));
+  if (draft.lesson === undefined) return giveAssignment(draft.own ? keepOwnPlan(curriculum, draft.own) : curriculum, draftAssignment(draft, player));
   return giveOwnLesson(curriculum, draft.lesson, { players: [player], opens: draft.opens, ...(draft.due !== null ? { due: draft.due } : {}), priority: draft.priority, grading: draft.grading });
 }

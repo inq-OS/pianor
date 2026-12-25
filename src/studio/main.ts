@@ -6,18 +6,23 @@
 import './page.css';
 import type { LessonSource } from '../core/lessons/source';
 import { changedStep } from '../core/studio/edit';
+import type { Plan } from '../core/plans/plan';
 import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
 import { ProfileRepository } from '../core/progression/repository';
 import { staleTexts } from '../core/lessons/variant';
 import { editMaster, editVersion, giveVersion, keepWords, lacks, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf } from '../core/studio/variants';
 import { lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
+import { editPlan, namePlan, studioPlan } from '../core/studio/planBoard';
 import { drawDesk } from './desk';
+import { drawPlanDesk, newPlanState, type PlanParts, type PlanState } from './planDesk';
+import { PLAN_PRIZE, readPieces } from './planParts';
 import { h } from './dom';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
 import { setLanguage } from '../core/text/language';
-import { t } from '../core/text/strings';
-import { LESSON_CATALOG, LESSON_SOURCES } from '../game/lessonContent';
+import { t, type StringKey } from '../core/text/strings';
+import { LESSON_CATALOG, LESSON_SOURCES, TEST_SPECS } from '../game/lessonContent';
+import { OFFERED_PLANS } from '../game/road/shippedPlans';
 import { loadStaffFont } from '../game/ui/staff/staffFont';
 import { chooseStore, progressionConfig } from '../profileSetup';
 import { KNOWN_KEYBOARD_NAME } from '../io/midi/keyboardProfiles';
@@ -86,6 +91,9 @@ async function start(): Promise<void> {
     open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...then };
     keep(made.studio);
   };
+  /** The plan open on the plans desk (rule 5) and what is chosen there; its own way back when a lesson was opened from it. */
+  let plan: { id: string; state: PlanState } | null = null;
+  let pieces: PlanParts['pieces'] = null;
   const look: StartPage['look'] = { find: '', open: new Set() };
   let saving: Promise<void> = Promise.resolve();
   /** Edits not yet in the store: "Saved" shows only when none is left (rule 8: nothing shown as saved is lost on a closed tab). */
@@ -167,6 +175,11 @@ async function start(): Promise<void> {
     if (piano.on && !piano.asked) void listen();
     draw();
   };
+  const openPlan = (id: string) => {
+    plan = { id, state: newPlanState() };
+    if (pieces === null) void readPieces().then((read) => { pieces = read; if (plan) draw(); });
+    draw();
+  };
   const step = (back: boolean) => {
     const before = history.current;
     if (back) history.undo(); else history.redo();
@@ -175,6 +188,7 @@ async function start(): Promise<void> {
     const was = shownIn(before), is = shownIn(history.current);
     const at = was && is ? changedStep(was, is) : null;
     if (open) open.refused = null;
+    if (plan) plan.state = { ...plan.state, way: null, loop: null };
     if (open) open.desk = at !== null && at !== open.desk.step ? { step: at, chosen: null } : { ...open.desk, upTo: null };
     keep(null);
   };
@@ -229,6 +243,33 @@ async function start(): Promise<void> {
     const alike = () => [...page.querySelectorAll<HTMLElement>(now.tagName)].filter((e) => e.getAttribute('aria-label') === name);
     const at = alike().indexOf(now as HTMLElement);
     return () => alike()[at]?.focus({ preventScroll: true });
+  }
+
+  /** The plans desk: what is chosen is kept in sight and in focus, so the arrows go on from it. */
+  function drawPlan(at: { id: string; state: PlanState }, board: Plan): void {
+    const back = focused(), wrap = page.querySelector('.boardWrap'), seen = { left: wrap?.scrollLeft ?? 0, top: wrap?.scrollTop ?? 0, parts: page.querySelector('.parts')?.scrollTop ?? 0 };
+    const onBoard = document.activeElement?.closest('.board') != null;
+    const go = (next: Partial<PlanState>) => { at.state = { ...at.state, loop: null, ...next }; };
+    page.replaceChildren(drawPlanDesk({
+      plan: board, state: at.state,
+      parts: { shipped: SHIPPED, mine: history.current.lessons.map((l) => l.source), catalog: LESSON_CATALOG, tests: TEST_SPECS, prize: PLAN_PRIZE, pieces },
+      edit: (change, then) => {
+        const next = editPlan(history.current, at.id, change);
+        go(typeof then === 'function' ? then() : then ?? {});
+        keep(next);
+      },
+      choose: (next) => { go(next); draw(); },
+      rename: (name) => keep(namePlan(history.current, at.id, name)),
+      leave: () => { plan = null; draw(); },
+      openLesson,
+    }));
+    back();
+    const now = page.querySelector('.boardWrap'), parts = page.querySelector('.parts');
+    if (now) { now.scrollLeft = seen.left; now.scrollTop = seen.top; }
+    if (parts) parts.scrollTop = seen.parts;
+    const chosen = page.querySelector<SVGElement>('.board .on');
+    chosen?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (onBoard) chosen?.focus({ preventScroll: true });
   }
 
   /** The versions of the lesson open, for its bar and tools (rule 4). */
@@ -289,7 +330,10 @@ async function start(): Promise<void> {
       return;
     }
     open = null;
-    page.replaceChildren(...drawStartPage({ studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, removed, undo, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson }));
+    const board = plan && studioPlan(history.current, plan.id);
+    if (plan && board) return drawPlan(plan, board);
+    plan = null;
+    page.replaceChildren(...drawStartPage({ studio: history.current, shipped: SHIPPED, catalog: LESSON_CATALOG, added, removed, undo, look, edit: (change) => { const next = change(history.current); keep(next); return next; }, open: openLesson, plans: [...OFFERED_PLANS.values()].map((p) => ({ plan: p, name: t(`plan.${p.id}` as StringKey) })), openPlan }));
     if (added) page.querySelector('.row.new')?.scrollIntoView({ block: 'nearest' });
   }
   keepStart();

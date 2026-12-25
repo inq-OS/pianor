@@ -5,6 +5,8 @@ import { CONTACT_KEY, parseContact, serializeContact } from '../../core/report/c
 import { createPasswordLock, type RenewableLock } from '../admin/passwordLock';
 import { createHomeClient, type Fetch, type HomeClient } from '../home/homeClient';
 import type { LessonSource } from '../../core/lessons/source';
+import type { Plan, PlanRefs } from '../../core/plans/plan';
+import { canGive } from '../../core/studio/planBoard';
 import { readStudio } from '../../core/studio/studioStore';
 import { lessonFor } from '../../core/studio/variants';
 
@@ -25,6 +27,11 @@ export interface TeacherDesk {
    * For `player`, each as that player gets it (core_17 rule 4): their version, nothing in it that is the teacher's alone.
    */
   lessons(player?: string): Promise<readonly LessonSource[]>;
+  /**
+   * The plans the teacher wrote on the studio's plans desk (ft_1_43 rule 5) that can be given, read fresh as the lessons are:
+   * one still missing something, or naming a lesson, a piece or a test not in `known`, is left out.
+   */
+  plans(known: PlanRefs): Promise<readonly Plan[]>;
   /** The developer's mail address typed on this device (ft_1_26.AC6), never in the repository (d140); null when none is kept. */
   contact(): Promise<string | null>;
   /** Keeps the address, or forgets it when null; false when the store refused. */
@@ -41,6 +48,12 @@ export function createTeacherDesk(store: KeyValueStore, now?: () => number, fetc
       const read = await readStudio(store).catch(() => null);
       if (!read?.ok) return [];
       return read.studio.lessons.map((l) => (player === undefined ? l.source : lessonFor(read.studio, l.source.id, player) ?? l.source));
+    },
+    plans: async (known) => {
+      const read = await readStudio(store).catch(() => null);
+      if (!read?.ok) return [];
+      const lessons = known.lessons && new Set([...known.lessons, ...read.studio.lessons.map((l) => l.source.id)]);
+      return (read.studio.plans ?? []).filter((plan) => canGive(plan, { ...known, ...(lessons ? { lessons } : {}) }));
     },
     contact: () => store.get(CONTACT_KEY).catch(() => null).then(parseContact),
     keepContact: (address) => (address === null ? store.remove(CONTACT_KEY) : store.set(CONTACT_KEY, serializeContact(address))).then(() => true).catch(() => false),

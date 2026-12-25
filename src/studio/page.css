@@ -125,3 +125,40 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .desk.seen { grid-template-columns: minmax(0, 1fr); }
 .desk.seen .deskHead, .desk.seen .stageWrap, .desk.seen .strip { grid-column: 1; }
 .desk.seen .stage { pointer-events: none; }
+
+/* the plans desk (rule 5): what to add at the left, the board, and the tools of what is chosen */
+#page:has(.planDesk) { max-width: none; padding: 12px 14px; }
+.planDesk { display: grid; grid-template-columns: 290px minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; gap: 12px; height: calc(100vh - 90px); }
+.planDesk .deskHead .note { margin: 0; }
+.deskHead .ready { color: var(--cloth2); font-weight: 700; }
+.palette { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px 12px; }
+.palette .goes { margin: 0; font-weight: 700; color: #5a1a7a; }
+.parts { overflow-y: auto; flex: 1 1 0; }
+.part { display: block; width: 100%; text-align: left; font: 15px system-ui, sans-serif; min-height: 40px; margin: 4px 0; background: var(--card); border-width: 1px; }
+.choices .part { width: auto; margin: 0; }
+.part:hover { background: #ffe39a; }
+.there { color: var(--cloth4); }
+.boardWrap { overflow: auto; background: var(--card); border: 2px solid var(--ink2); border-radius: 8px; }
+.boardWrap .empty { padding: 40px; text-align: center; }
+.planDesk .side { grid-column: 3; grid-row: 2; overflow-y: auto; min-height: 0; }
+.board { display: block; margin: 0 auto; user-select: none; touch-action: pan-x pan-y; }
+.board text { font: 700 14px system-ui, sans-serif; fill: var(--ink); pointer-events: none; }
+.box, .way { cursor: pointer; outline: none; }
+.boxBack { fill: var(--paper); stroke: var(--ink2); stroke-width: 2; }
+.box.unit > .boxBack { fill: #f7ecd2; stroke-dasharray: 6 4; }
+.box.piece > .boxBack { fill: #dce8f6; }
+.box.trainer > .boxBack, .box.review > .boxBack, .box.test > .boxBack { fill: #e2f0dc; }
+.box.milestone > .boxBack { fill: #ffe39a; }
+.box.on > .boxBack { stroke: #7a1fa2; stroke-width: 4; }
+.box:focus-visible > .boxBack { stroke: #7a1fa2; stroke-width: 4; }
+.box.loop > .boxBack { stroke: var(--margin); stroke-width: 4; }
+.box.aim > .boxBack { stroke: var(--cloth4); stroke-width: 4; }
+.dot { cursor: grab; touch-action: none; }
+.dotInk { fill: var(--card); stroke: var(--ink2); stroke-width: 2; }
+.dot:hover .dotInk { fill: var(--brass); }
+.wayInk { fill: none; stroke: var(--ink2); stroke-width: 2; }
+.way.soft .wayInk { stroke-dasharray: 5 4; }
+.wayHit { fill: none; stroke: transparent; stroke-width: 18; }
+.way.on .wayInk, .way:hover .wayInk, .way:focus-visible .wayInk { stroke: #7a1fa2; stroke-width: 4; }
+.dragged { fill: none; stroke: var(--cloth4); stroke-width: 3; stroke-dasharray: 6 4; pointer-events: none; }
+.dragged.refused { stroke: var(--margin); }

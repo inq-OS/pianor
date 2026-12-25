@@ -75,10 +75,15 @@ const templateFitSchema = z
 
 export type TemplateFit = z.infer<typeof templateFitSchema>;
 
+/** The most characters of a plan's own name: what a row of the register's Plans page holds beside its count. */
+export const PLAN_TITLE_MAX = 32;
+
 export const planSchema = z
   .object({
     schemaVersion: z.literal(1),
     id: z.string().regex(/^[a-z0-9-]+$/),
+    /** The name the teacher gave their own plan; a shipped plan is named by a string key. */
+    title: z.string().trim().min(1).max(PLAN_TITLE_MAX).exactOptional(),
     nodes: z.array(planNodeSchema).readonly(),
     links: z.array(planLinkSchema).readonly(),
     /** The template a teacher's copy came from. */

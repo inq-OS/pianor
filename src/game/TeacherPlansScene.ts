@@ -61,6 +61,7 @@ export function planName(id: string, curriculum?: Pick<Curriculum, 'plans'> | nu
   const key = `plan.${id}`;
   if (isStringKey(key)) return t(key);
   const own = curriculum?.plans?.find((p) => p.plan === id)?.own;
+  if (own?.title !== undefined) return own.title;
   if (own?.template !== undefined) {
     const n = id.startsWith(`${own.template}-own-`) ? ` ${id.slice(own.template.length + 5)}` : '';
     return `${t('teacher.plans.own', { plan: planName(own.template) })}${n}`;
@@ -85,7 +86,9 @@ export class TeacherPlansScene extends TeacherPage {
   private roadIn: RoadInput | null = null;
   /** The lessons the teacher wrote in the studio (ft_1_43.AC7), each one to give alone. */
   private lessons: readonly LessonSource[] = [];
-  /** The page of the teacher's lessons to give, when they are more than the right page holds. */
+  /** The plans the teacher wrote in the studio (ft_1_43 rule 5) that can be given. */
+  private ownPlans: readonly Plan[] = [];
+  /** The page of the teacher's plans and lessons to give, when they are more than the right page holds. */
   private lessonPage = 0;
   private stage: Stage = 'list';
   private draft: PlanDraft | null = null;
@@ -106,6 +109,7 @@ export class TeacherPlansScene extends TeacherPage {
     this.player = data.player;
     this.roadIn = null;
     this.lessons = [];
+    this.ownPlans = [];
     this.lessonPage = 0;
     this.stage = 'list';
     this.draft = null;
@@ -124,10 +128,13 @@ export class TeacherPlansScene extends TeacherPage {
 
   private async read(): Promise<void> {
     const player = this.player;
-    const [input, lessons] = await Promise.all([readRoadInput(contextOf(this), player), contextOf(this).teacher.lessons().catch(() => [])]);
+    const { teacher, pieces } = contextOf(this);
+    const known = { ...PLAN_REFS, pieces: new Set(pieces.list().map((p) => p.chart.id)) };
+    const [input, lessons, ownPlans] = await Promise.all([readRoadInput(contextOf(this), player), teacher.lessons().catch(() => []), teacher.plans(known).catch(() => [])]);
     if (!this.scene.isActive() || this.player !== player) return;
     this.roadIn = input;
     this.lessons = lessons;
+    this.ownPlans = ownPlans;
     if (input.curriculum === null) this.status = t('admin.failed');
     this.redraw();
   }
@@ -306,25 +313,31 @@ export class TeacherPlansScene extends TeacherPage {
   }
 
   /**
-   * The teacher's own lessons to give (ft_1_43.AC7), under the plans: each a press that opens the same form for that lesson
-   * alone, its steps counted, ticked once given to the player; a page at a time when they are more than the page holds. None yet says where they come from.
+   * The teacher's own plans and lessons to give (ft_1_43 rule 5 and AC7), under the shipped plans: each a press that opens the
+   * same form for that plan, or that lesson alone, its steps counted, ticked once given to the player; a plan changed in the
+   * studio since it was given wears ↻ instead, and giving it again gives it as it now is; a page at a time when they are more than the page holds. None yet says where they come from.
    */
   private drawLessons(book: RegisterLayout, top: number): void {
     const { right } = book;
     this.heading(right.x, top, t('teacher.plans.mine'));
-    if (this.lessons.length === 0) {
+    if (this.lessons.length === 0 && this.ownPlans.length === 0) {
       this.note(right, top + REGISTER.row, t('teacher.plans.mine.none'), C.umber);
       return;
     }
     // the status line keeps the foot's last two rows
-    const { rows, page, pages } = listPage(this.lessons, this.lessonPage, (book.bottom - top - 3 * REGISTER.row) / REGISTER.row);
+    const curriculum = this.roadIn?.curriculum ?? {};
+    const given = new Set(ownLessonsGiven(curriculum, this.player).map((a) => a.node));
+    const all: { name: string; steps: number; open: () => void }[] = [
+      ...this.ownPlans.map((plan) => ({ name: `${{ no: '', same: '✓ ', changed: '↻ ' }[ownPlanGiven(curriculum, plan)]}${plan.title ?? plan.id}`, steps: plan.nodes.filter((n) => n.kind !== 'group').length, open: () => this.writeOwn(plan) })),
+      // a lesson given to the player already is ticked, as the grading chosen is (giving it again changes its dates)
+      ...this.lessons.map((lesson) => ({ name: `${given.has(lesson.id) ? '✓ ' : ''}${ownLessonName(this.lessons, lesson.id)}`, steps: lesson.steps.length, open: () => this.writeLesson(lesson.id) })),
+    ];
+    const { rows, page, pages } = listPage(all, this.lessonPage, (book.bottom - top - 3 * REGISTER.row) / REGISTER.row);
     this.lessonPage = page;
-    // a lesson given to the player already is ticked, as the grading chosen is (giving it again changes its dates)
-    const given = new Set(ownLessonsGiven(this.roadIn?.curriculum ?? {}, this.player).map((a) => a.node));
     let y = top;
-    for (const lesson of rows) {
+    for (const { name, steps, open } of rows) {
       y += REGISTER.row;
-      this.countedRow(right, y, `${given.has(lesson.id) ? '✓ ' : ''}${ownLessonName(this.lessons, lesson.id)}`, lesson.steps.length, () => this.writeLesson(lesson.id));
+      this.countedRow(right, y, name, steps, open);
     }
     if (pages > 1) {
       y += REGISTER.row;
@@ -348,6 +361,17 @@ export class TeacherPlansScene extends TeacherPage {
     this.go('form');
   }
 
+  private writeOwn(plan: Plan): void {
+    if (!this.roadIn) return;
+    this.draft = newOwnPlanDraft(plan, this.roadIn.today);
+    this.go('form');
+  }
+
+  /** What the draft gives, by its name. */
+  private draftName(draft: PlanDraft): string {
+    return draft.lesson !== undefined ? ownLessonName(this.lessons, draft.lesson) : draft.own?.title ?? planName(draft.plan);
+  }
+
   private write(plan: string): void {
     if (!this.roadIn) return;
     this.draft = newPlanDraft(plan, this.roadIn.today);
@@ -356,7 +380,7 @@ export class TeacherPlansScene extends TeacherPage {
 
   private drawForm(book: RegisterLayout, draft: PlanDraft): void {
     const { left, right } = book;
-    const first = this.registerTitle(left, book.top, draft.lesson !== undefined ? ownLessonName(this.lessons, draft.lesson) : planName(draft.plan)) + 4;
+    const first = this.registerTitle(left, book.top, this.draftName(draft)) + 4;
     this.drawPreview(book, first);
     // the fields: a ruled line each with its value, its step buttons under it
     const today = this.roadIn?.today ?? '';
@@ -471,7 +495,7 @@ export class TeacherPlansScene extends TeacherPage {
     const saved = await this.save(giveDraft(curriculum, draft, this.player));
     if (!saved) return;
     this.go('list');
-    const plan = draft.lesson !== undefined ? ownLessonName(this.lessons, draft.lesson) : planName(draft.plan);
+    const plan = this.draftName(draft);
     this.status = t('teacher.plans.given.saved', { plan, name: this.playerName() });
     this.redraw();
   }
