@@ -75,9 +75,9 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 - **ft_1_86.AC6** The fisherman is seen above the sheet, and the rings stand clear of the staff.
 - **ft_1_86.AC7** From the menu, by the room, the map, the jetty and the fisherman's talk, the student gets to the round.
 - **ft_1_86.AC8** The page is played alone and the round to its end: a wrong key and a wait cost their phrase its coin, the boat stands still in the wait, and the round is kept with its count and pays; then its page comes once more, and goes by itself.
-- **ft_1_86.AC9** Escape leaves at any moment, what was played is paid, and the place is as before.
+- **ft_1_86.AC9** Escape leaves at any moment, what was played is paid, and the place is as before; who has played all of theirs and only hears the others end has not left the round.
 - **ft_1_86.AC10** Once the boat sails on, a student who stops is not waited for: the notes are missed, and the round ends by itself.
-- **ft_1_86.AC11** After the three steps, who reads both staves and whose hands move apart plays both voices, the right hand leading on one page and the left on the other; nobody else is asked for it.
+- **ft_1_86.AC11** After the boat that sails first, and the round in three voices where somebody is there for it, who reads both staves and whose hands move apart plays both voices, the right hand leading on one page and the left on the other; nobody else is asked for it.
 - **ft_1_86.AC12** After a made tune comes a round people sing, for who reads all its notes, else another made one; it is counted in its own meter, and its name is shown at its end only.
 - **ft_1_86.AC13** The accordionist offers the round from their talk, with one people sing each time, the first time too.
 - **ft_1_86.AC14** The Tartu student offers the round to everyone, on a made tune each time, also where one people sing would come next.

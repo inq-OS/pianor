@@ -262,7 +262,7 @@ test.describe('the boat round (ft_1_86)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_86.AC15 with a musician standing by, a third voice joins in two phrases behind, on its own instrument, and ends the round', async ({ page }) => {
+  test('ft_1_86.AC15 with a musician standing by, a third voice joins in two phrases behind, on its own instrument, and plays the end alone', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     const counted = (step: string) => ({ kind: 'boat-round', step, of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked: 'fisherman|1' });
     await walkToKnoll(page, ['waits', 'sails', 'behind'].map(counted), 'scholar');
@@ -290,10 +290,18 @@ test.describe('the boat round (ft_1_86)', () => {
     // two phrases, sixteen beats, behind the student
     const now = (await state(page, KNOLL))!;
     expect(now.third).toBe(now.tick - 16 * 480);
+    // near the end: the student and the Tartu student are through, the third voice ends the round alone
+    await page.evaluate((k) => {
+      const { transport } = (window.__game.scene.getScene(k) as unknown as Hut).exchange!;
+      transport!.follow(73 * 480, window.__game.registry.get('context').audio.clock.nowMs());
+    }, KNOLL);
+    await expect.poll(() => state(page, KNOLL)).toMatchObject({ phase: 'round', boat: null, third: expect.any(Number) });
+    // who leaves now has played the whole round
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page, KNOLL)).toBeNull();
     expect((await third()).at(-1)).toBe('stop');
-    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'three', left: true, by: 'scholar' });
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'three', of: 8, by: 'scholar' });
+    expect((await rounds(page)).at(-1)).not.toHaveProperty('left');
     expectNoErrors(errors);
   });
 });

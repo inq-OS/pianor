@@ -142,7 +142,15 @@ export class BoatRoundView extends SheetGame {
   }
 
   leave(): void {
-    this.finish(this.phase !== 'over', false);
+    // who has played all of theirs and only hears the others end it has not left it
+    const through = this.phase === 'round' && this.state?.awaiting.length === 0;
+    this.finish(this.phase !== 'over' && !through, false);
+  }
+
+  /** The scene was drawn again, its figures at rest: those that play are told again. */
+  override redrawIn(layer: Phaser.GameObjects.Container): void {
+    this.sounded = this.thirdSounds = false;
+    super.redrawIn(layer);
   }
 
   /** Kiur comes to the door after key bashing (ft_1_15 rule 6): all falls silent, and the page or the round is begun again after. */
@@ -152,7 +160,7 @@ export class BoatRoundView extends SheetGame {
     this.before.alone = Math.max(this.before.alone, this.alone);
     this.before.inRound = Math.max(this.before.inRound, this.inRound);
     this.halt();
-    this.handlers.playing(false);
+    this.rest();
   }
 
   goOn(): void {
@@ -174,7 +182,6 @@ export class BoatRoundView extends SheetGame {
     if (this.voice) {
       this.input.devices.piano.allNotesOff();
       this.input.third?.musicians.stop();
-      this.tellThird(false);
     }
     this.voice = null;
     this.transport = null;
@@ -283,7 +290,7 @@ export class BoatRoundView extends SheetGame {
   private roundOver(): void {
     this.halt();
     this.phase = 'over';
-    this.handlers.playing(false);
+    this.rest();
     const all = roundPhrases(this.input.tune);
     // the count only (d312): the phrases with nothing amiss of all of them
     this.fact = `${all - this.amiss.size}/${all}`;
@@ -299,7 +306,7 @@ export class BoatRoundView extends SheetGame {
     const played = this.phase === 'over' ? all : this.phase === 'round' ? (first === undefined ? all : phraseOf(tune, step, first)) : 0;
     this.halt();
     this.clear();
-    this.handlers.playing(false);
+    this.rest();
     this.handlers.ended({ round: boatRoundOf(step, played, this.amiss, this.wrong, left), firstTry: Math.max(this.before.alone, this.alone) + Math.max(this.before.inRound, this.inRound), again });
   }
 
@@ -374,9 +381,15 @@ export class BoatRoundView extends SheetGame {
     boats.lies.setVisible(seen && this.stands);
     if (at !== null) for (const boat of [boats.goes, boats.lies]) this.place(boat, at, this.sets);
     this.moveThird();
-    if (at === null) return;
-    const sounds = this.sets && this.voice!.sounding;
+    const sounds = this.sets && this.voice?.sounding === true;
     if (sounds !== this.sounded) this.handlers.playing((this.sounded = sounds));
+  }
+
+  /** The figures of both stop playing. */
+  private rest(): void {
+    this.sounded = false;
+    this.handlers.playing(false);
+    this.tellThird(false);
   }
 
   /** A boat under the note at `at` of the page; before its turn left of the first note. */
