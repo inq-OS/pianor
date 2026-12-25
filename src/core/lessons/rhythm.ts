@@ -51,6 +51,9 @@ function measureLengths(text: string, measure: string, meter: Meter, from = 0): 
   return lengths;
 }
 
+/** What a bar with a pick-up cannot have too: a silent click, or a feel to tell, as the swing would start off the beat and the judge counts from the bar's start. */
+const besidePickup = (silent: boolean, feel: WrittenBar['feel']): string | null => (silent ? 'a silent click' : feel ? 'a feel to tell' : null);
+
 /** The bars of a rhythm as written; throws, naming it, for a length it does not know, a measure that does not fill its meter, or a bar with nothing to strike. */
 export function parseRhythm(text: string): WrittenBar[] {
   let meter = COMMON_TIME, feel: WrittenBar['feel'];
@@ -81,9 +84,8 @@ export function parseRhythm(text: string): WrittenBar[] {
     const lengths = [...lead, ...measures.flatMap((m) => m.lengths)], clicked = measures.filter((m) => !m.silent).length;
     // the click is what the student goes on from: it comes first, and does not come back
     if (clicked === 0 || measures.some((m, i) => m.silent !== i >= clicked)) throw wrong('is silent before its click');
-    if (pickup > 0 && clicked < measures.length) throw wrong('has a pick-up and a silent click');
-    // a pick-up would start the swing off the beat, and the judge counts from the bar's start
-    if (pickup > 0 && feel) throw wrong('has a pick-up in a bar asked for its feel');
+    const besides = pickup > 0 ? besidePickup(clicked < measures.length, feel) : null;
+    if (besides) throw wrong(`has a pick-up and ${besides}`);
     if (lengths.at(-1)!.tie || lengths.some((l, i) => l.tie && lengths[i + 1]!.rest) || !lengths.some((_, i) => isStruck(lengths, i))) throw wrong('cannot be asked');
     return { lengths, ...(meterName(meter) === meterName(COMMON_TIME) ? {} : { meter }), ...(pickup > 0 ? { pickup } : {}), ...(clicked === measures.length ? {} : { clicked }), ...(feel ? { feel } : {}), ...(under ? { left: under } : {}) };
   });
