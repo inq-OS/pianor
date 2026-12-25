@@ -1,6 +1,6 @@
 // Covers ft_1_62.AC5, ft_1_62.AC12, ft_1_62.AC14, ft_1_68.AC1, ft_1_67.AC6 (the pins' places).
 import { describe, expect, it } from 'vitest';
-import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
+import { barMeter, barPips, mapLayout, MAP, MAX_BAR_PIPS, MISTAKE_PIN, pinPlace, QUEST, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, TRINKET, TUCKED, tuckedLayout, tuckedPin } from './pieceMap';
 import type { Rect } from './rect';
 import { offTable, onTable, paperOnTable, tableOf } from './table';
 import { roomPlan, roomView } from './room';
@@ -180,6 +180,23 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
     }
   });
 
+  it('ft_1_62.AC15 the trinkets of the side quests won stand on the screen, also with the settings bar shown, clear of each other, the days, the stages, their side quests and the legend', () => {
+    for (const screen of [SCREEN, { w: 320, h: 166 }, { w: 400, h: 225 }]) {
+      const paper = roomMapPaper(screen), table = tableOf(paper);
+      const { days, gates, legend, trinkets } = roomMapLayout(paper, 4, 0, screen.w);
+      const taken = [legend!.box, days!.leaf, days!.count, ...gates.flatMap((g, i) => [g.gate, g.under, ...Object.values(questPlace(g, i % 2 === 0, 0))])];
+      expect(trinkets).toHaveLength(TRINKET.places);
+      trinkets!.forEach((box, i) => {
+        for (const other of [...taken, ...trinkets!.slice(i + 1)]) expect(overlap(box, other)).toBe(false);
+        // each stands square on, as painted, on its place's foot
+        const foot = onTable(table, box.x + box.w / 2, box.y + box.h);
+        expect(foot.y).toBeLessThanOrEqual(screen.h);
+        expect(foot.x - box.w / 2).toBeGreaterThanOrEqual(0);
+        expect(foot.x + box.w / 2).toBeLessThanOrEqual(screen.w);
+      });
+    }
+  });
+
   it('ft_1_62.AC8 the map\'s legend lies in its top right corner, on the screen, clear of the title and the stages; its first row is the swap', () => {
     for (const screen of [SCREEN, { w: 400, h: 225 }])
     for (let n = 1; n <= 3; n++) {
@@ -220,7 +237,7 @@ describe('the one map in the room: tucked and pulled out (ft_1_62, the maintaine
 });
 
 describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
-  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under or beside it, clear of every stage, the words under them and the title', () => {
+  it('ft_1_68.AC1 lies off the path beside its stage, smaller than a gate, its count under it, clear of every stage, the words under them and the title', () => {
     const paper = roomMapPaper(SCREEN);
     const layout = roomMapLayout(paper, 4);
     expect(QUEST.size).toBeLessThan(MAP.gate);
@@ -242,13 +259,12 @@ describe('a side quest on the room\'s map (ft_1_68 rule 1)', () => {
     // two quests beside one stage stand side by side
     const [one, two] = [0, 1].map((k) => questPlace(layout.gates[0]!, true, k));
     expect(overlap(one!.mark, two!.mark) || overlap(one!.count, two!.count)).toBe(false);
-    // the count sits under its own seal, as wide as the seal or wider
-    expect(one!.count.y).toBeGreaterThan(one!.mark.y + one!.mark.h - 1);
-    expect(one!.count.x).toBeLessThanOrEqual(one!.mark.x);
-    // at a high stage it stands right beside the seal
-    const high = questPlace(layout.gates[1]!, false, 0);
-    expect(high.count.x).toBe(high.mark.x + high.mark.w);
-    expect(overlap({ ...high.count, x: high.mark.x }, high.mark)).toBe(true);
+    // the count sits under its own counter, as wide as the counter or wider, at a low stage and at a high one
+    for (const { mark, count } of [one!, questPlace(layout.gates[1]!, false, 0)]) {
+      expect(count.y).toBe(mark.y + mark.h);
+      expect(count.x + count.w / 2).toBe(mark.x + mark.w / 2);
+      expect(count.w).toBeGreaterThanOrEqual(mark.w);
+    }
   });
 });
 

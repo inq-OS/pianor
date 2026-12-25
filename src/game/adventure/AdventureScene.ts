@@ -48,7 +48,7 @@ import { lineSpot, TALK, thoughtSpot, type LineArea } from '../../core/layout/ta
 import { readingMs } from '../../core/scene/scriptRunner';
 import { scriptInk, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { ScriptView } from '../../core/scene/scriptRunner';
-import { ACTORS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, MUSICIANS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
+import { ACTORS, BIRD_CALLS, CHARACTERS, CONCEPTS, CONVERSATIONS, EXCHANGE_RULES, ITEMS, MUSICIANS, SCRIPTS, TUG_RULES, WANDERER_RULES } from './scenesData';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { castCharacter, castSettingOf, castTeachPiece, taughtInTalk, teachablePieces, tugRulesFor } from '../../core/island/cast';
 import { tunesAwaited } from '../../core/island/habits';
@@ -99,8 +99,8 @@ import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberSte
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
 import roundsJson from '../../../content/music/rounds.json';
-import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundPage, type RoundTune } from '../../core/boatround';
-import { askedSong, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
+import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
+import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
 import { BoatRoundView } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
@@ -146,7 +146,7 @@ import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
 import type { Plays } from '../../core/voices';
-import { playsLike, toldOf } from '../humming';
+import { movesOf, playsLike, SCENE_VOICES, toldOf } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
 import type { Conversation } from '../../core/dialogue/conversation';
 import { Random } from '../../core/random';
@@ -1651,7 +1651,7 @@ export class AdventureScene extends PixelScene {
     if ('teach' in outcome) return this.openTeach(def, head, outcome.teach);
     if ('exchange' in outcome) return this.openExchange(def, head);
     if ('lastWord' in outcome) return this.openLastWord(def, head);
-    if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound === 'sung');
+    if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound);
     if ('ember' in outcome) return this.openEmber(def, head);
     if ('halves' in outcome) return this.openHalves(def, head);
     if ('trade' in outcome) return this.openTrade(def, head);
@@ -2741,13 +2741,17 @@ export class AdventureScene extends PixelScene {
   private prepareSong(conversation: Conversation, def: CharacterDef): void {
     this.songMaker?.song.stop();
     this.songMaker = null;
-    const voice = def.voice === undefined ? undefined : SHIPPED_VOICES.get(def.voice);
-    if (!voice || !Object.values(conversation.nodes).some((node) => node.effects?.some((e) => 'lastWord' in e))) return;
+    const asked = Object.values(conversation.nodes).flatMap((node) => node.effects ?? []).find((e) => 'lastWord' in e);
+    if (!asked) return;
+    // one who asks in a voice of its own sings in its moves (ft_1_70), another in those of the tunes it hums
+    const voice = SCENE_VOICES.find((v) => v.character === def.id)?.tunes;
+    const moves = (def.voice === undefined ? undefined : SHIPPED_VOICES.get(def.voice)?.moves) ?? (voice === undefined ? null : movesOf(voice));
+    if (!moves) return;
     const { profiles } = contextOf(this);
     // another song every time; the round log keeps the seed
     const seed = `${def.id}|${new Date().toISOString()}`;
     const left = leftHand(GENERATOR_LADDERS, profiles.ladderLevels).alone && leftsTurn(profiles.profile.rounds ?? []);
-    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, voice.moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'), left);
+    const ask = songRequest(GENERATOR_LADDERS, profiles.ladderLevels, moves, LAST_WORD_RULES.lines, Random.derive(seed, 'ask'), { left, ...(asked.lastWord === 'calls' ? { calls: callsOf(BIRD_CALLS) } : {}) });
     this.songMaker = { ask, seed, song: new MadeInSteps(this, songInSteps(ask, Random.derive(seed, 'song'))) };
   }
 
@@ -2800,10 +2804,10 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
-  private openBoatRound(def: CharacterDef, head: { x: number; y: number }, always: boolean): boolean {
+  private openBoatRound(def: CharacterDef, head: { x: number; y: number }, kind: RoundKind): boolean {
     const { roundMaker: maker } = this, step = this.boatAsk(), { profiles } = contextOf(this);
     if (!maker) return false;
-    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, always);
+    const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, kind);
     return sung ? this.playBoatRound(def, head, { tune: sung, step }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), step }, maker.seed);
   }
 

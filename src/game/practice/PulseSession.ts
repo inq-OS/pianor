@@ -259,6 +259,7 @@ export class PulseSession {
     const next = withSpots({ ...kept, pulse: this.progress }, spots);
     this.nextLayer = layerAfterRun('pulse', this.piece, kept, next, this.profile.learnSettings, this.today);
     if (this.nextLayer === 'notes') this.leftAt = step;
+    this.gaveWay = this.nextLayer === 'notes' && this.progress.step === (kept.pulse?.step ?? 0);
     return this.profile.saveLearnProgress(this.piece.id, next).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;
@@ -267,6 +268,9 @@ export class PulseSession {
 
   /** The layer the sitting goes on in once the run ended (`finish`): Notes when the Pulse steps that were due are done or gave way (rule 17). */
   nextLayer: 'notes' | 'pulse' = 'pulse';
+
+  /** The sitting goes back to Notes with the Pulse step not done: it is due again the next day (rule 17). */
+  gaveWay = false;
 
   /** The step played last before the sitting goes back to Notes; null while Pulse goes on. */
   private leftAt: LearnStep | null = null;

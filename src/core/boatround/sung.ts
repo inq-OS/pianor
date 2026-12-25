@@ -67,10 +67,13 @@ const SUNG = 'sung:';
 /** What the round log keeps as asked. */
 export const sungAsked = ({ id }: SungRound): string => `${SUNG}${id}`;
 
-/** The round people sing that comes now, the one played longest ago of those that suit: after each made tune, or `always`, with a character who knows no other; null: a made tune. */
-export function sungNext(rounds: readonly { readonly kind: string; readonly asked?: string }[], sung: readonly SungRound[], step: BoatStep, ladders: readonly Ladder[], levels: Levels, always = false): SungRound | null {
+/** Which tunes a character plays the round with: made ones and those people sing by turns, or only `sung` or only `made` ones. */
+export type RoundKind = true | 'sung' | 'made';
+
+/** The round people sing that comes now, the one played longest ago of those that suit; null: a made tune. */
+export function sungNext(rounds: readonly { readonly kind: string; readonly asked?: string }[], sung: readonly SungRound[], step: BoatStep, ladders: readonly Ladder[], levels: Levels, kind: RoundKind = true): SungRound | null {
   const asked = rounds.filter(({ kind }) => kind === BOAT_ROUND).map((round) => round.asked ?? ''), last = asked.at(-1);
-  if (!always && (last === undefined || last.startsWith(SUNG))) return null;
+  if (kind === 'made' || (kind === true && (last === undefined || last.startsWith(SUNG)))) return null;
   const suits = sung.filter((page) => suitsStudent(page, step, ladders, levels)).map((page) => ({ page, at: asked.lastIndexOf(sungAsked(page)) }));
   return suits.sort((a, b) => a.at - b.at)[0]?.page ?? null;
 }

@@ -150,7 +150,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Songs of the colour row', where: '`content/young/songs.json`', file: 'content/young/songs.json', ...fromSchema('songsFileSchema', songsFileSchema), source: 'src/core/young/songs.ts' },
   { format: 'Backing progressions', where: '`content/backing/progressions.json`', file: 'content/backing/progressions.json', ...fromSchema('progressionsSchema', progressionsSchema), source: 'src/core/backing/track.ts' },
   { format: 'Solo phrases', where: '`content/solo/jazz-cells.json`', file: 'content/solo/jazz-cells.json', ...fromSchema('cellsSchema', cellsSchema), source: 'src/core/solo/cells.ts' },
-  { format: 'Phrases of a style', where: '`content/solo/manouche-cells.json`, `cool-cells.json`, `blues-cells.json`', file: 'content/solo/manouche-cells.json', ...fromSchema('cellsSchema', cellsSchema), source: 'src/core/solo/cells.ts' },
+  { format: 'Phrases of a style', where: '`content/solo/manouche-cells.json`, `cool-cells.json`, `blues-cells.json`, `waltz-cells.json`', file: 'content/solo/manouche-cells.json', ...fromSchema('cellsSchema', cellsSchema), source: 'src/core/solo/cells.ts' },
   { format: "Chords of a style's tunes", where: '`content/solo/style-forms.json`', file: 'content/solo/style-forms.json', ...fromSchema('chorusFormsSchema', chorusFormsSchema), source: 'src/core/solo/chorus.ts' },
   { format: 'Backing track', where: "the player's profile (`backings`)", ...fromSchema('backingTrackSchema', backingTrackSchema), source: 'src/core/backing/track.ts' },
   { format: 'Band tune meta', where: '`content/band/*/tune.meta.json`', ...fromSchema('bandTuneMetaSchema', bandTuneMetaSchema), source: 'src/core/band/tune.ts' },
