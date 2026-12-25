@@ -366,7 +366,8 @@ export async function openFromStand(page: Page, name: string): Promise<void> {
  */
 export async function pressInPanel(page: Page, sceneKey: string, opener: string, name: string): Promise<void> {
   await expect(async () => {
-    if ((await sceneButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
+    // a first look, which does not wait: the panel is shut nearly every time
+    if ((await lastButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
     await expect.poll(() => sceneButton(page, sceneKey, name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
   }).toPass();
   await clickButton(page, sceneKey, await sceneButton(page, sceneKey, name));
@@ -383,7 +384,7 @@ export async function goToMainMenu(page: Page): Promise<void> {
 export async function leaveRoom(page: Page): Promise<void> {
   // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
   // read the corner shows no Back: Escape closes it, then Back asks
-  for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
+  for (let tries = 0; tries < 4 && (await lastButton(page, 'profile', 'Yes')) < 0; tries++) {
     const back = await sceneButton(page, 'profile', 'Change player');
     if (back >= 0) await clickButton(page, 'profile', back);
     else await page.keyboard.press('Escape');
