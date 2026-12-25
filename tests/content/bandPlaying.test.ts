@@ -1,7 +1,7 @@
 // Covers ft_1_82.AC15 and ft_1_83.AC2: a musician plays its part in time, where its instrument sounds like itself, with a player's breaths and slurs.
 import { describe, expect, it } from 'vitest';
 import { meetingTune } from '../../src/core/band/meeting';
-import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
+import { breathsOf, moveOf, octaveFor, phraseEndsIn, phraseEndsOf, playedPart } from '../../src/core/band/playing';
 import { fullBarTicks, meterAt, pickupTicks, playbackLengthMs, playbackNotes, pulseTicks, sliceChart, tickToMs, type Chart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
@@ -63,6 +63,23 @@ describe('a musician breathing between phrases', () => {
     const breathed = notes.filter((n) => n.length * 1000 < n.held - 100).map((n) => n.from + n.held / msPerTick);
     expect(breathed.length).toBeGreaterThan(3);
     for (const end of breathed) expect(Math.abs(((end + pickup + bar) % (2 * bar)) - bar)).toBeLessThan(1);
+  });
+
+  it.each(['greensleeves', 'the-black-nag', 'blow-the-man-down', 'the-water-is-wide'])('ft_1_82.AC15 a few bars of %s are breathed where the whole tune is', (tune) => {
+    const chart = new Map(tunes).get(tune)!.get(`${tune}-tune`)!, ends = phraseEndsOf(chart);
+    const breathed = (part: Chart, from: number, own?: readonly number[]) => {
+      const msPerTick = playbackLengthMs(part) / part.bars.at(-1)!.endTick, played = playbackNotes(part).filter((n) => n.noteIndexes.length > 0);
+      return playedPart(part, 'harmonica', 100, moveOf(chart, 'harmonica'), NATURE, 'tune', own).flatMap((n, i) => {
+        const held = played[i]!.endMs - played[i]!.startMs;
+        return n.length * 1000 < held - 100 ? [Math.round(from + played[i]!.endMs / msPerTick)] : [];
+      });
+    };
+    const whole = breathed(chart, 0);
+    for (const [first, last] of [[2, 5], [1, 4], [3, 8]] as const) {
+      const from = chart.bars[first]!.startTick, to = chart.bars[last]!.endTick;
+      const inside = (ticks: number[]) => ticks.filter((tick) => tick < to - 1);
+      expect(inside(breathed(sliceChart(chart, first, last), from, phraseEndsIn(ends, chart, { first, last })))).toEqual(inside(whole).filter((tick) => tick > from));
+    }
   });
 
   it('ft_1_82.AC15 no breath is taken within the last bar of a tune, which a pick-up may leave short', () => {

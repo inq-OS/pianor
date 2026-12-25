@@ -212,6 +212,8 @@ const day = storedDaySchema;
 const worldStateSchema = z.object({
   flags: z.array(z.string().min(1)),
   items: z.array(z.string().min(1)),
+  // ft_1_52 rule 5: added without a version step (d069.3)
+  glowing: z.array(z.string().min(1)).exactOptional(),
   met: z.record(z.string().min(1), z.object({
     firstDay: day,
     lastDay: day,

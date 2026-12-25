@@ -120,7 +120,7 @@ export const laddersOf = (concept: Pick<ConceptDef, 'ladder'>, ladders: readonly
  * the reading levels the student holds; at the top of every branch it asks the last ones. Null for a ladder there is not.
  */
 export function conceptClimbs(concept: Pick<ConceptDef, 'ladder' | 'madeQuestions'>, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>): { readonly level: number; readonly top: number; readonly climbs: readonly Climb[] } | null {
-  const levelOn = (l: Ladder) => levels[l.id] ?? 0;
+  const levelOn = (l: Ladder) => Math.min(levels[l.id] ?? 0, l.levels.length);
   if (concept.ladder !== READING) {
     const ladder = ladders.find((l) => l.id === concept.ladder);
     if (!ladder) return null;
@@ -145,12 +145,15 @@ export type DotState = 'reached' | 'next' | 'ahead';
 export const levelDots = (level: number, top: number): DotState[] =>
   Array.from({ length: top }, (_, i) => (i < level ? 'reached' : i === Math.max(0, Math.floor(level)) ? 'next' : 'ahead'));
 
-/** The dots of a concept's plate for a student at these levels: a dot a level, of reading a dot a hand position in teaching order. */
-export function conceptDots(concept: Pick<ConceptDef, 'ladder' | 'madeQuestions'>, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>): DotState[] {
+/**
+ * The dots of a concept's plate for a student at these levels: a dot a level, of reading a dot a hand position in teaching
+ * order, ringed where `climbs`, those an exchange began with, are; without them the ones it would ask now.
+ */
+export function conceptDots(concept: Pick<ConceptDef, 'ladder' | 'madeQuestions'>, ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, climbs?: readonly Climb[]): DotState[] {
   const asked = conceptClimbs(concept, ladders, levels);
   if (!asked) return [];
   if (concept.ladder !== READING) return levelDots(asked.level, asked.top);
-  return readingBranches(ladders).map((l) => ((levels[l.id] ?? 0) >= l.levels.length ? 'reached' : asked.climbs.some((c) => c.ladder === l.id) ? 'next' : 'ahead'));
+  return readingBranches(ladders).map((l) => ((levels[l.id] ?? 0) >= l.levels.length ? 'reached' : (climbs ?? asked.climbs).some((c) => c.ladder === l.id) ? 'next' : 'ahead'));
 }
 
 /** What the made questions of an exchange are asked for: the concept, the student's level on its ladder, and the draw's seed. */

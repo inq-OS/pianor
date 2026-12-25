@@ -1,5 +1,4 @@
 import { pickupTicks, sectionHasNotes, type Chart } from '../chart/index.ts';
-import { chartSchema } from '../chart/schema.ts';
 import { songIdOfChart } from '../song/chartId.ts';
 
 /**
@@ -75,8 +74,14 @@ export function learnUnits(chart: Chart): LearnUnit[] {
  */
 export function handChart(chart: Chart, hand: Hand | undefined): Chart {
   if (hand === undefined) return chart;
-  return chartSchema.parse({ ...chart, tracks: chart.tracks.map((t) => (t.role === 'play' && t.hand !== hand ? { ...t, role: 'accompaniment' } : t)) });
+  const known = byHand.get(chart) ?? {};
+  byHand.set(chart, known);
+  // not checked again: the check says nothing about a track's role, and it is most of the work on a long piece
+  return known[hand] ??= { ...chart, tracks: chart.tracks.map((t) => (t.role === 'play' && t.hand !== hand ? { ...t, role: 'accompaniment' } : t)) };
 }
+
+/** The charts of one hand made from each chart, kept while it is, as its sections are (`sliceChart`). */
+const byHand = new WeakMap<Chart, Partial<Record<Hand, Chart>>>();
 
 /** The hands with notes to play in chart bars `first` to `last`. */
 export function handsIn(chart: Chart, first: number, last: number): Hand[] {

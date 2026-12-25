@@ -1,6 +1,6 @@
 import type { Lead } from '../../core/band/following';
 import { chordPlaces, givenChords, movedPart, type ChordPlace, type GivenChord } from '../../core/band/ownChords';
-import { breathsOf, moveOf, type Touch } from '../../core/band/playing';
+import { breathsOf, moveOf, phraseEndsIn, phraseEndsOf, type Touch } from '../../core/band/playing';
 import type { BandNote, BandScore } from '../../core/band/score';
 import { STUDENT, type Seats } from '../../core/band/seats';
 import { jobOf, JOBS, partPieceId, type PartId } from '../../core/band/tune';
@@ -96,7 +96,7 @@ const atPace = (notes: readonly VoiceNote[], rate: number): readonly VoiceNote[]
 
 /** What `parts` play together, in the order it begins. */
 export function scoreOf({ parts, section, percent, own, lead }: Pick<Together, 'parts' | 'section' | 'percent' | 'own' | 'lead'>): BandScore {
-  const breaths = parts.flatMap(({ part, chart, instrument, touch, move }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, move ?? moveOf(chart, instrument), touch, jobOf(part), lead?.ticks));
+  const breaths = parts.flatMap(({ part, chart, instrument, touch, move }) => breathsOf(section ? sliceChart(chart, section.first, section.last) : chart, instrument, percent, move ?? moveOf(chart, instrument), touch, jobOf(part), lead?.ticks, section && phraseEndsIn(phraseEndsOf(chart), chart, section)));
   return [...breaths, ...(own ? pianoNotes(own) : [])].sort((a, b) => a.tick - b.tick);
 }
 

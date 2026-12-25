@@ -119,11 +119,11 @@ export function pairBarPlays(events: readonly JudgeEvent[], turn: TurnCharts, at
  * A finished exchange kept in the world: every pair asked is heard, one answered clean on a later day is mine (ft_1_22.AC12);
  * a won one counts with the character and gives the rung of its ladder (`item`, AC18). A lost or left one takes nothing away
  * (AX-1.1): it is only counted. `heardOn` gives the book's heard day of a pair already in it (a taught piece). A `made` pair
- * was read at sight and is not kept in the book (ft_1_52 rule 2).
+ * was read at sight and is not kept in the book (ft_1_52 rule 2). `glow`: the rung was won with no token lost (ft_1_52 rule 5).
  */
 export function exchangeAfter(
   world: WorldState,
-  input: { character: CharacterId; state: ExchangeState; item: ItemId | undefined; day: DayString; heardOn?: (pair: string) => DayString | undefined; made?: ReadonlySet<string> },
+  input: { character: CharacterId; state: ExchangeState; item: ItemId | undefined; glow?: boolean; day: DayString; heardOn?: (pair: string) => DayString | undefined; made?: ReadonlySet<string> },
 ): WorldState {
   const { state } = input;
   // the pairs answered; a question left before its answer ended is not kept (the harder reading, AX-1)
@@ -136,5 +136,7 @@ export function exchangeAfter(
   let next = recordAnswers(world, answered, input.day);
   if (state.done !== 'won' && state.done !== 'lost') return next;
   next = recordExchange(next, input.character, state.done);
-  return state.done === 'won' && input.item !== undefined ? applyTalkEffects(next, [{ give: input.item }]) : next;
+  if (state.done !== 'won' || input.item === undefined) return next;
+  next = applyTalkEffects(next, [{ give: input.item }]);
+  return input.glow && !next.glowing?.includes(input.item) ? { ...next, glowing: [...(next.glowing ?? []), input.item] } : next;
 }

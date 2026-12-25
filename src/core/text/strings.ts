@@ -2184,6 +2184,7 @@ export const strings = {
   'item.singingBranch': 'Singing branch',
   'item.seedOfLife': 'Seed of life',
   'item.rung': '{name} ({at}/{of})',
+  'item.glows': '{name}: every token yours',
   // Kiur's heads-ups and reminders (ft_1_25.AC5, ft_1_27.AC3, AC4). {piece} is the piece's title.
   'kiur.headsUp.puuvaim.knoll': "Something is rustling by the old tree. Shall we go and look?",
   // the Prangli fisherman

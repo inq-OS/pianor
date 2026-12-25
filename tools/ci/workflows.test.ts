@@ -166,7 +166,7 @@ describe('the CI workflows (d042, d090)', () => {
 
   it('ft_0_00.AC2 runs typecheck, lint, tests, piece build and lint, build and end-to-end in CI', () => {
     const check = job('ci.yml', 'static');
-    for (const step of ['npm run typecheck', 'npm run lint', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
+    for (const step of ['npm run typecheck', 'npm run lint', 'npm run analyze', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
     expect(job('ci.yml', 'unit')).toContain("npm run ${{ github.event_name == 'pull_request' && 'test:unit' || 'test:coverage' }}");
     const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
     // the coverage gate counts what the long tests moved out of the unit tests cover, so it runs those too
@@ -186,6 +186,16 @@ describe('the CI workflows (d042, d090)', () => {
     const left = [...`${scripts['test:most']} ${scripts['test:unit']}`.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
     expect(left.sort()).toEqual(long.sort());
     expect(scripts['check:ci']).toContain('npm run test:long');
+  });
+
+  it('commands run side by side all run to their end, and one that fails, whichever, fails the step and is named', () => {
+    const run = (...commands: string[]) => {
+      const { status, stdout } = spawnSync('bash', ['tools/ci/side-by-side.sh', ...commands], { encoding: 'utf8' });
+      return { status, lines: stdout.trim().split('\n') };
+    };
+    expect(run('echo one', 'sleep 0.2; echo two')).toEqual({ status: 0, lines: ['one', '== sleep 0.2; echo two', 'two'] });
+    expect(run('echo one; exit 3', 'echo two')).toEqual({ status: 1, lines: ['one', '== echo two', 'two', '::error::failed: echo one; exit 3'] });
+    expect(run('echo one', 'echo two >&2; exit 3')).toEqual({ status: 1, lines: ['one', '== echo two >&2; exit 3', 'two', '::error::failed: echo two >&2; exit 3'] });
   });
 
   it('ft_1_57 the auto-player job plays the whole check', () => {

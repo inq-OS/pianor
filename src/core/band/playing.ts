@@ -56,18 +56,30 @@ export function octaveFor(instrument: VoiceInstrument, midis: readonly number[])
 /** By how many half steps `instrument` moves a part: asked of the whole part, so a few bars of it sound where they do in the whole. */
 export const moveOf = (whole: Chart, instrument: VoiceInstrument): number => octaveFor(instrument, whole.notes.map((n) => n.midi));
 
-/** The part as `instrument` plays it at `percent` of the tune's tempo: times in seconds from the first beat. `move` is the whole part's when `chart` is only some bars of it, `touch` the nature of who plays, `job` what the part is in the band. The notes of a chord share the loudness of one. */
-export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), { pace, firm }: Touch = NO_NATURE, job: Job = 'tune'): VoiceNote[] {
+/**
+ * Where the phrases of a tune end, in ticks: every `PHRASE_BARS` counted from the first whole bar, and its end. A tune with a
+ * pick-up has one before each of its phrases, so there they end that much earlier.
+ */
+export function phraseEndsOf(chart: Chart): number[] {
+  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+  // no phrase ends within the last bar, which may be shorter by the pick-up
+  return [...(pickup > 0 ? chart.bars.slice(1) : chart.bars).slice(0, -1).filter((_, i) => (i + 1) % PHRASE_BARS === 0).map((b) => b.endTick - pickup), chart.bars.at(-1)!.endTick];
+}
+
+/** The same for the bars `first` to `last` of `chart` by themselves, in their own ticks, and their end. */
+export function phraseEndsIn(ends: readonly number[], chart: Chart, { first, last }: { readonly first: number; readonly last: number }): number[] {
+  const from = chart.bars[first]!.startTick, to = chart.bars[last]!.endTick;
+  return [...ends.filter((tick) => tick > from && tick < to), to].map((tick) => tick - from);
+}
+
+/** The part as `instrument` plays it at `percent` of the tune's tempo: times in seconds from the first beat. `move` is the whole part's when `chart` is only some bars of it, `touch` the nature of who plays, `job` what the part is in the band, `phraseEnds` the whole part's as `move` is. The notes of a chord share the loudness of one. */
+export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), { pace, firm }: Touch = NO_NATURE, job: Job = 'tune', phraseEnds: readonly number[] = phraseEndsOf(chart)): VoiceNote[] {
   const joined = Math.round(between(TOUCH.joined, pace)), share = between(TOUCH.held, pace), breath = between(TOUCH.breath, pace);
   // under the tune a firm one holds back, or it would cover a soft one's tune
   const loud = Math.min(job === 'tune' ? Infinity : 1, between(TOUCH.loud, firm)), apart = between(TOUCH.apart, firm), swell = between(TOUCH.swell, firm);
   const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0);
   const written = notes.map((note) => chart.notes[note.noteIndexes[0]!]!);
-  // phrases are counted from the first whole bar, and a tune with a pick-up has one before each of them
   const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
-  const whole = pickup > 0 ? chart.bars.slice(1) : chart.bars, end = chart.bars.at(-1)!.endTick;
-  // no phrase ends within the last bar, which may be shorter by the pick-up
-  const phraseEnds = [...whole.slice(0, -1).filter((_, i) => (i + 1) % PHRASE_BARS === 0).map((b) => b.endTick - pickup), end];
   // in a chord no note is joined to another: they sound together
   const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
   /** Beats are the meter's, counted from the bar line; a pick-up's from the one after it. */
@@ -100,13 +112,13 @@ export interface Breath {
 }
 
 /** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. No breath goes on over one of the ticks of `anew`, where a student who gives the beat plays a note it has to wait for. */
-export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune', anew?: readonly number[]): Breath[] {
+export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune', anew?: readonly number[], phraseEnds?: readonly number[]): Breath[] {
   const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
   const heard = swingMaps(chart)?.heard ?? ((tick: number) => tick);
   const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
   /** Whether one of `anew` falls after the note before `i` has begun, up to where `i` begins. */
   const parted = (i: number) => anew?.some((tick) => tick > written[i - 1]!.first.tick && tick <= written[i]!.first.tick) ?? false;
-  playedPart(chart, instrument, percent, move, touch, job).forEach((note, i) => {
+  playedPart(chart, instrument, percent, move, touch, job, phraseEnds).forEach((note, i) => {
     const { first, last } = written[i]!, end = heard(last.tick + last.dur), open = breaths.at(-1);
     if (note.slur && open && !parted(i)) {
       open.notes.push(note);

@@ -7,6 +7,7 @@ import {
   askedLevel, CONCEPT_RULES, conceptClimbs, conceptDots, conceptFormOn, conceptPrize, conceptQuestions, conceptRung, conceptSchema, madeLevelsOf, madeRequests, parseConcept,
   type ConceptDef,
 } from './concept';
+import { readingBranches } from '../concepts';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 import type { MadeQuestion, MadeRequest, MadeSource } from '../templates/index.ts';
 
@@ -191,6 +192,26 @@ describe('the concept character (ft_1_52)', () => {
       expect(dots({})).toBe('○·······');
       expect(dots({ 'reading-c4': 10, 'reading-c3': 2, 'reading-g4': 3 })).toBe('●○●○····');
       expect(conceptDots(concept, ladders, { intervals: 2 })).toHaveLength(15);
+    });
+
+    it('ft_1_52.AC10 the rings stay on the positions this exchange asks when another opens meanwhile, and one read to its top fills', () => {
+      const before = { 'reading-c4': 10, 'reading-g4': 1, 'reading-c3': 4 }, asked = conceptClimbs(reading, ladders, before)!.climbs;
+      const ringed = (levels: Record<string, number>, climbs?: typeof asked) => conceptDots(reading, ladders, levels, climbs).flatMap((d, i) => (d === 'next' ? [readingBranches(ladders)[i]!.id] : []));
+      const own = [...asked.map((c) => c.ladder)].sort();
+      expect(ringed(before).sort()).toEqual(own);
+      const after = { ...before, 'reading-c3': 5 };
+      expect(ringed(after).sort()).not.toEqual(own);
+      expect(ringed(after, asked).sort()).toEqual(own);
+      const top = ladders.find((l) => l.id === asked[0]!.ladder)!;
+      expect(ringed({ ...before, [top.id]: top.levels.length }, asked)).not.toContain(top.id);
+    });
+
+    it('ft_1_52.AC10 a level kept above the top of its position asks and counts as the top', () => {
+      const top = ladders.find((l) => l.id === 'reading-c4')!.levels.length;
+      const over = conceptClimbs(reading, ladders, { 'reading-c4': top + 3 })!;
+      expect(over.level).toBe(top);
+      const all = Object.fromEntries(ladders.map((l) => [l.id, l.levels.length + 2]));
+      for (const { level, top: highest } of conceptClimbs(reading, ladders, all)!.climbs) expect(level).toBe(highest);
     });
 
     it('ft_1_52.AC10 each made question is kept with its own position\'s ladder, and its place for the pay', () => {
