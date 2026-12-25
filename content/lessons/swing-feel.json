@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "swing-feel",
+  "version": 1,
+  "topic": "C16",
+  "needs": ["C14"],
+  "encompasses": [{"from": "C16", "to": "C14", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "names": "B4 B4 B4 B4 B4 B4 B4 B4 B4 B4 B4 B4", "rhythm": "even: 8 8 8 8 4 4 | swing: 8 8 8 8 4 4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71], "marks": [], "names": "B4 B4 B4 B4 B4 B4", "rhythm": "swing: 8 8 4 8 8 4"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["swing: 8 8 8 8 2", "even: 8 8 8 8 2", "swing: 4 8 8 4 8 8", "even: 4 8 8 4 8 8", "swing: 8 8 4 8 8 4"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 62, 64, 67, 69, 67, 64, 65, 64, 62, 60, 62, 64, 67, 64, 62, 60], "marks": [], "names": "C4 D4 E4 G4 A4 G4 E4 F4 E4 D4 C4 D4 E4 G4 E4 D4 C4", "rhythm": "swing: 8 8 8 8 4 4 | 4 8 8 2 | 8 8 8 8 4 4 | 1"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["swing: 8 8 8 8 2", "even: 8 8 8 8 2", "swing: 4 8 8 4 8 8", "even: 4 8 8 4 8 8", "swing: 8 8 4 8 8 4"]}, "count": 5}
+    ] }
+  ]
+}
