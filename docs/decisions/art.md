@@ -25,9 +25,9 @@ Check: `src/game/ui/pixel/estonianFont.test.ts` "an uppercase letter is a full c
 
 **The sky follows the sun over Keri, computed offline; looks are layers.** Features: ft_1_14, ft_Y_14.
 
-The core computes the sun's elevation from the UTC instant at Keri's lighthouse (`KERI` in `src/core/sky/skyPhase.ts`) with the NOAA low-precision formulas, no dependency and no network: night below -6 degrees, dawn or dusk -6 to +3, day above +3 (options with these defaults). A phase swaps the sky, cloud, moon and halo palette slots (`skyLooks.ts`), is decided when the picture opens and never swapped while viewed, and the room's window follows it; nothing is saved. `sceneLook(instant, options)` returns `{ phase, season, weather, holidays }` in layers (base, phase, season, weather, holiday props at named anchors), season and weather null and holidays empty until ft_Y_14 adds their data.
+The core computes the sun's elevation from the UTC instant at Keri's lighthouse (`KERI` in `src/core/sky/skyPhase.ts`) with the NOAA low-precision formulas, no dependency and no network: night below -6 degrees, dawn or dusk -6 to +3, day above +3 (options with these defaults). A phase swaps the sky, cloud, moon and halo palette slots (`skyLooks.ts`), is decided when the picture opens and never swapped while viewed, and the room's window follows it; nothing is saved. `sceneLook(instant, options)` returns `{ phase, season, weather, holidays }` in layers (base, phase, season, weather, holiday props at named anchors), season null and holidays empty until ft_Y_14 adds their data, weather `clear` or `rain` by the day's number.
 
-Check: `src/core/sky/skyPhase.test.ts` "is night, dawn, day, dusk, night through 1998-11-01 on Keri"; `src/core/sky/skyPhase.test.ts` "returns the phase and no season, weather or holidays yet"
+Check: `src/core/sky/skyPhase.test.ts` "is night, dawn, day, dusk, night through 1998-11-01 on Keri"; `src/core/sky/skyPhase.test.ts` "returns the phase, the weather and no season or holidays yet"
 
 ## d107
 
