@@ -5,7 +5,7 @@ import type { NoteEvent } from '../judge/types';
 import { lessonChart } from './chart';
 import { spelledNotes, type StaffWriting } from './parts';
 import { performed, wrongOrnamentKeys } from './ornament';
-import { doneHeads, wrongPhrase } from './phrase';
+import { doneHeads, untoldTouch, wrongPhrase } from './phrase';
 import { LessonRun, staffItem } from './run';
 import type { LessonSource } from './source';
 import { BEAT_MS, soundsOf } from './sounds';
@@ -42,6 +42,9 @@ describe('the keys an ornamented staff is played by', () => {
     expect(wrong(4, { signs: [[0, 'turn']], repeats: [{ from: 0, to: 0 }] })).toMatch(/written once/);
     expect(wrongOrnamentKeys(spelledNotes('C4 D4'), { signs: [[0, 'trill']] })).toMatch(/own notes/);
     expect(wrongOrnamentKeys(spelledNotes('C4 D4'), { signs: [[0, 'gliss']] })).toMatch(/white keys/);
+    expect(wrongOrnamentKeys(spelledNotes('D4 F4'), { signs: [[0, 'trill']], graces: [[1, 'E4']] })).toMatch(/own notes/);
+    expect(wrongOrnamentKeys(spelledNotes('C7 A6'), { signs: [[0, 'trill']] })).toMatch(/off the keyboard/);
+    expect(untoldTouch(8, { words: [[4, 'rit.']], graces: [[1, 'C4']] })).toMatch(/beside a change of pace/);
   });
 
   it('ft_1_39.AC15 draws them as a chart the staff can read', () => {
@@ -72,6 +75,46 @@ describe('a trill of the player\'s own length', () => {
     expect(played([67, 62, 64, 62, 64, 62, 64, 62, 64, 62, 64, 62, 60]).every((verdict) => verdict === 'right')).toBe(true);
     expect(played([67, 62, 60]).at(-1)).toBe('wrong');
     expect(played([67, 62, 64, 62, 65]).at(-1)).toBe('wrong');
+  });
+});
+
+describe('ornaments beside the other signs', () => {
+  const told = (staff: ReturnType<typeof staffOf>, on: readonly number[], loud?: readonly number[], last = 600) => {
+    const item = staffItem(staff);
+    return touchedAs(item, item.answer.map((midi, i) => ({ midi, onMs: on[i]!, offMs: on[i + 1] ?? on[i]! + last, slipped: false, ...(loud ? { loudness: loud[i]! } : {}) })), true);
+  };
+
+  it('ft_1_39.AC14 takes the last key of a trill left early as held, and still hears the accent after it', () => {
+    const staff = staffOf('C4 E4 G4 F4 D4 C4', { signs: [[4, 'trill']], beats: [1, 1, 1, 1, 2, 2] }), source = lesson(staff);
+    source.steps.push({ kind: 'try', blocks: [{ type: 'task', items: { kind: 'read', touch: true, of: [{ notes: 'C4 D4 E4 F4' }, { notes: 'E4 D4 C4 E4' }] } }] });
+    const run = new LessonRun(source, 'a'), keys: [number, number][] = [[60, 0], [64, 600], [67, 1200], [65, 1800], [62, 2400], [64, 2500], [62, 2600], [60, 3600]];
+    expect(keys.map(([midi, at]) => run.press({ ...key(midi, at), loudness: 0.5 + at / 1e5 })).at(-1)).toMatchObject({ verdict: 'right', itemDone: true });
+  });
+
+  it('ft_1_39.AC14 tells the loudness of an ornamented note by the note itself, and shows a miss at it', () => {
+    const staff = staffOf('C4 E4 D4 F4', { signs: [[1, 'accent'], [1, 'upperMordent']] }), on = [0, 600, 675, 750, 1200, 1800], item = staffItem(staff);
+    expect(told(staff, on, [0.5, 0.75, 0.5, 0.5, 0.5, 0.5]).right).toBe(true);
+    const missed = told(staff, on, [0.5, 0.45, 0.5, 0.5, 0.5, 0.52]);
+    expect(missed.right).toBe(false);
+    expect(onHeads(item, missed.notes).map((n) => n.loudRight)).toEqual([true, false, true, true]);
+    // a hairpin by its places on the staff, not by the keys played before it
+    const swell = staffOf('C4 E4 D4 F4 G4 A4', { signs: [[0, 'upperMordent']], hairpins: [[2, 5, 'crescendo']], beats: [1, 1, 2, 1, 1, 2] });
+    expect(told(swell, [0, 75, 150, 600, 1200, 2400, 3000, 3600], [0.7, 0.7, 0.7, 0.7, 0.4, 0.42, 0.6, 0.62]).right).toBe(true);
+  });
+
+  it('ft_1_39.AC14 measures the holds by the plain notes alone', () => {
+    const staff = staffOf('C4 E4 D4 F4 E4 C4', { signs: [[2, 'trill'], [5, 'fermata']], beats: [1, 1, 2, 1, 1, 2] }), item = staffItem(staff), trill = item.answer.length - 5;
+    let at = 0;
+    const on = item.answer.map((_, i) => { const now = at; at += i < 2 || i >= 2 + trill ? 600 : 180; return now; });
+    expect(told(staff, on, undefined, 2000).notes.at(-1)!.heldRight).toBe(true);
+  });
+
+  it('turns the head of the chord\'s own key green, whichever goes down first, and holds a rolled chord beside a plain one', () => {
+    const run = new LessonRun(lesson(staffOf('C4 E4 G4 F4', { chords: [2, 1, 1], signs: [[2, 'upperMordent']] })), 'a');
+    run.press(key(64, 0));
+    expect([...doneHeads(run.current()!, 1)]).toEqual([1]);
+    const { sounds } = soundsOf(staffItem(staffOf('C4 E4 G4 F4 A4', { chords: [3, 2], signs: [[0, 'rolled']] })));
+    expect(sounds.slice(0, 3).map((s) => s.to)).toEqual([sounds[2]!.to, sounds[2]!.to, sounds[2]!.to]);
   });
 });
 

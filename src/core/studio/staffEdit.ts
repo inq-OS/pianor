@@ -8,7 +8,7 @@ import { keyAlters } from '../chart/key';
 import { diatonicIndex, midiToSpelling, noteName, spellingToMidi, STEPS, type Spelling } from '../chart/pitch';
 import { fifthsAt, spellingsOf } from '../lessons/lesson';
 import { KEY_RANGE, wrongArcs, wrongChange } from '../lessons/parts';
-import { wrongOrnamentKeys } from '../lessons/ornament';
+import { keptOrnaments, wrongOrnamentKeys, wrongOrnaments } from '../lessons/ornament';
 import { PHRASE_FIELDS, wrongPhrase } from '../lessons/phrase';
 import type { Block } from '../lessons/source';
 import { strikesOf } from '../lessons/strikes';
@@ -69,7 +69,9 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   const placed = <T>(signs: readonly (readonly [number, T])[]) => signs.flatMap(([was, sign]): [number, T][] => (now(was) < 0 ? [] : [[now(was), sign]]));
   if (block.hairpins) next.hairpins = along(block.hairpins);
   if (block.octaves) next.octaves = along(block.octaves);
-  if (block.signs) next.signs = placed(block.signs);
+  // a chord is still rolled when its lowest note, which has the sign, is taken off
+  const rolls = strikesOf(block.notes.length, block.chords), left = (was: number) => (rolls.find((strike) => strike[0] === was) ?? []).find((i) => now(i) >= 0) ?? was;
+  if (block.signs) next.signs = placed(block.signs.map(([was, sign]) => [sign === 'rolled' ? left(was) : was, sign]));
   if (block.graces) next.graces = placed(block.graces);
   const moved = <T>(signs: readonly (readonly [number, T])[]) => [...new Map(signs.flatMap(([was, sign]): [number, T][] => {
     const to = flat.findIndex((note) => note.was !== null && note.was >= was);
@@ -102,9 +104,9 @@ function writable(block: StaffBlock): StaffBlock {
   if (wrongChange(count, next) !== null) delete next.change;
   for (const field of PHRASE_FIELDS) if (next[field]?.length === 0) delete next[field];
   const spelled = spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi));
-  // an ornament the notes no longer go with goes alone, or takes nothing else with it
-  if (next.signs && wrongOrnamentKeys(spelled, next) !== null) next.signs = next.signs.filter(([, sign]) => sign !== 'gliss' && sign !== 'trill');
-  if (next.signs?.length === 0) delete next.signs;
+  // an ornament the notes no longer go with goes alone
+  if (wrongOrnaments(count, next) !== null || wrongOrnamentKeys(spelled, next) !== null) Object.assign(next, keptOrnaments(spelled, next));
+  for (const field of ['signs', 'graces'] as const) if (next[field]?.length === 0) delete next[field];
   if (wrongPhrase(count, next) !== null) for (const field of PHRASE_FIELDS) delete next[field];
   return next;
 }

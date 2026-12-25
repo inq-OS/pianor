@@ -86,6 +86,6 @@ export function soundsOf(item: Heard): { sounds: LessonSound[]; beats: number } 
     return { notes: strike, from, to: from + hold, velocity: markedVelocity(Math.min(LOUDEST, Math.round(base * levels[Math.max(...heads)]!)), has('marcato') ? ['marcato'] : has('accent') ? ['accent'] : undefined) };
   });
   // the keys of a rolled chord stay down until all of it is over
-  const rolled = (sound: LessonSound, i: number): LessonSound => { const chord = lengths && !chords ? ornamentOf(item, i) : null; return chord?.sign === 'rolled' ? { ...sound, to: sounds[Math.min(chord.to, sounds.length - 1)]!.to } : sound; };
+  const rolled = (sound: LessonSound): LessonSound => { const chord = lengths ? ornamentOf(item, sound.notes[0]!) : null; return chord?.sign === 'rolled' ? { ...sound, to: (sounds.find((s) => s.notes.includes(chord.to)) ?? sounds.at(-1)!).to } : sound; };
   return { sounds: sounds.map(rolled), beats: at };
 }

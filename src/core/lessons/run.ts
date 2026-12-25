@@ -575,11 +575,12 @@ export class LessonRun {
   private trillOn(item: LessonItem, { midi, timeMs }: NoteEvent): void {
     const to = trillGoesTo(item, this.played, midi);
     if (to === null) return;
-    // nothing is told of the keys left out, nor of the one before those taken back
+    // nothing is told of the keys left out, nor of the one before them: the last key of a trill left early is held as its last
     if (item.touch) {
       this.keys.length = Math.min(this.keys.length, to);
-      if (to < this.played) this.keys.at(-1)!.slipped = true;
-      for (let i = this.keys.length; i < to; i++) this.keys.push({ midi: item.answer[i]!, onMs: timeMs, offMs: timeMs, slipped: true });
+      const last = this.keys.at(-1)!;
+      last.slipped = true;
+      for (let i = this.keys.length; i < to; i++) this.keys.push({ ...last, midi: item.answer[i]!, onMs: timeMs, offMs: timeMs });
     }
     this.played = to;
   }

@@ -134,4 +134,13 @@ describe('the notes of a lesson\'s staff (ft_1_43 rule 3)', () => {
     // a sign the new key does not have stays as it was written
     expect(setSignature(staff({ notes: [63], names: 'Eb4' }), 1).block.names).toBe('Eb4');
   });
+
+  it('an ornament the edited notes no longer go with goes alone, and a chord stays rolled from its new lowest note', () => {
+    const rolled = staff({ notes: [60, 64, 67, 72], chords: [3, 1], signs: [[0, 'rolled'], [3, 'accent']], beats: [2, 2] });
+    expect(block(removeNote(rolled, 0))).toMatchObject({ notes: [64, 67, 72], signs: [[0, 'rolled'], [2, 'accent']] });
+    expect(block(addNote(rolled, { with: 0 }, { step: 'A', alter: 0, octave: 3 })).signs).toEqual([[0, 'rolled'], [4, 'accent']]);
+    const trill = staff({ notes: [60, 64, 62, 65], signs: [[0, 'accent'], [2, 'trill']] });
+    expect(block(removeNote(trill, 3)).signs).toEqual([[0, 'accent']]);
+    expect(block(addNote(trill, { with: 2 }, { step: 'A', alter: 0, octave: 4 })).signs).toEqual([[0, 'accent']]);
+  });
 });

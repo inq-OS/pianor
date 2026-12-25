@@ -7,6 +7,7 @@ import { keyAlters } from '../chart/key';
 import { neighbourLetter, ornamentNotes, ORNAMENT_KINDS, ORNAMENT_QUICK_TICKS, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments';
 import { isWhiteKey, midiToSpelling, noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
+import { KEY_RANGE } from './keyRange';
 import type { LessonItem } from './lesson';
 import type { StaffWriting } from './parts';
 import { beatsInBar, startBars, strikesOf } from './strikes';
@@ -56,11 +57,12 @@ export function wrongOrnaments(count: number, staff: Staff): string | null {
   return null;
 }
 
-/** What is wrong with the notes themselves for the ornaments over them, or null: a slide between two white keys with some between them, a trill whose next note is none of its own. */
+/** What is wrong with the notes themselves for the ornaments over them, or null: a slide between two white keys with some between them, a trill whose next key is none of its own, all of it on the keyboard. */
 export function wrongOrnamentKeys(written: readonly Spelling[], staff: Staff): string | null {
   const keys = written.map(spellingToMidi);
+  if (performed(written, staff)?.written.map(spellingToMidi).some((key) => key < KEY_RANGE.low || key > KEY_RANGE.high)) return 'an ornament off the keyboard';
   for (const [at, sign] of staff.signs ?? []) {
-    const from = keys[at]!, to = keys[at + 1]!;
+    const from = keys[at]!, [grace] = gracesAt(staff, at + 1), to = sign === 'trill' && grace ? spellingToMidi(grace) : keys[at + 1]!;
     if (sign === 'gliss' && !(isWhiteKey(from) && isWhiteKey(to) && keysBetween(from, to).length > 1)) return 'a slide that is not over the white keys';
     // it could not be told from the trill going on
     if (sign === 'trill' && (to === from || to === spellingToMidi(neighbourOf(written[at]!, 1, staff.fifths)))) return 'a trill before one of its own notes';
@@ -106,6 +108,14 @@ export function performed(written: readonly Spelling[], staff: Staff): Performed
   const held = out.some((key) => key.with > 1), sizes: number[] = [], lengths: number[] = [];
   for (let i = 0; i < out.length; i += out[i]!.with) { sizes.push(out[i]!.with); lengths.push(out[i]!.length); }
   return { path: out.map((key) => key.at), written: out.map((key) => key.note), lengths, ...(held ? { chords: sizes } : {}) };
+}
+
+/** The ornament signs and grace notes that can still be played over `count` notes: a roll goes to the lowest note of its chord, one that no longer fits goes alone. */
+export function keptOrnaments<S extends string>(written: readonly Spelling[], staff: Omit<Staff, 'signs' | 'graces'> & { signs?: [number, S][]; graces?: [number, string][] }): { signs: [number, S][]; graces: [number, string][] } {
+  const strikes = strikesOf(written.length, staff.chords), { signs = [], graces = [], ...rest } = staff;
+  const fits = (one: Staff) => wrongOrnaments(written.length, one) === null && wrongOrnamentKeys(written, one) === null;
+  const placed = signs.map(([at, sign]): [number, S] => [sign === 'rolled' ? strikes.find((strike) => strike.includes(at))?.[0] ?? at : at, sign]);
+  return { signs: placed.filter((said) => !isOrnamentSign(said[1]) || fits({ ...rest, signs: [said] })), graces: graces.filter((said) => fits({ ...rest, signs: placed.filter(([at]) => at === said[0]), graces: [said] })) };
 }
 
 type Played = Pick<LessonItem, 'path' | 'lengths' | 'signs' | 'given'>;

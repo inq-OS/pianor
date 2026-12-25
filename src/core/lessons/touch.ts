@@ -94,7 +94,7 @@ const lengthIn = (item: Written) => (i: number): number => item.lengths?.[i] ?? 
 function holdsOf(item: Written, keys: readonly KeyHeld[]): Pick<NoteTouched, 'ask' | 'held' | 'heldRight'>[] {
   const asks = holdAsks(item), length = lengthIn(item);
   // a fermata stretches its own time, so the pace is the other notes'
-  const steady = keys.flatMap((key, i) => (asks[i] === 'long' || key.slipped || !keys[i + 1] ? [] : [(keys[i + 1]!.onMs - key.onMs) / length(i)])).filter((ms) => ms > TOUCH_RULES.slipMs);
+  const steady = keys.flatMap((key, i) => (asks[i] === 'long' || ornamentOf(item, i) || key.slipped || !keys[i + 1] ? [] : [(keys[i + 1]!.onMs - key.onMs) / length(i)])).filter((ms) => ms > TOUCH_RULES.slipMs);
   const pace = steady.length > 0 ? middle(steady) : null;
   return keys.map((key, i) => {
     const ask = asks[i]!, next = keys[i + 1], free = { ask, held: null, heldRight: true };
@@ -107,6 +107,12 @@ function holdsOf(item: Written, keys: readonly KeyHeld[]): Pick<NoteTouched, 'as
   });
 }
 
+/** Whether a key tells how loud its note is: of an ornament the main note's own, the first, or the last after grace notes. */
+function tellsLoudness(item: Written, at: number): boolean {
+  const ornament = ornamentOf(item, at);
+  return ornament === null || ornament.sign === 'rolled' || at === (ornament.sign === 'grace' ? ornament.to : ornament.from);
+}
+
 const SOFT: readonly StaffSign[] = ['pp', 'p', 'mp'];
 /** How loud the notes were: `right` where one is as asked, `louder` whether it was to be louder where it is not. */
 interface Loud { loudness: number | null; loudRight: boolean; louder: boolean }
@@ -114,16 +120,16 @@ interface Loud { loudness: number | null; loudRight: boolean; louder: boolean }
 function loudOf(item: Written, keys: readonly KeyHeld[]): Loud[] {
   const strong = item.answer.map((_, i) => (item.signs ?? []).some(([at, sign]) => at === headOf(item, i) && isStrong(sign))), loud = keys.map((key) => key.loudness ?? null);
   // keys with no touch are all as loud as each other to the last step
-  const felt = !loud.includes(null) && new Set(loud).size > 1;
-  const louds = (is: (i: number) => boolean) => loud.filter((_, i) => is(i) && !keys[i]!.slipped).map(Number);
+  const felt = !loud.includes(null) && new Set(loud).size > 1, untold = keys.map((key, i) => key.slipped || !tellsLoudness(item, i));
+  const louds = (is: (i: number) => boolean) => loud.filter((_, i) => is(i) && !untold[i]).map(Number);
   const plains = louds((i) => !strong[i]), accented = louds((i) => strong[i]!), heard = felt && plains.length > 0 && accented.length > 0;
   const from = heard ? middle(plains) + LESSON_TOUCH.louder : 0, softest = Math.min(...accented);
   // a hairpin is told by its two halves, never step by step; the note in the middle of an odd number is in neither
   const missed = new Map<number, boolean>(), along = new Set<number>();
   for (const [first, last, kind] of felt ? item.hairpins ?? [] : []) {
-    const half = Math.floor((last - first + 1) / 2), before = louds((i) => i >= first && i < first + half), after = louds((i) => i > last - half && i <= last), up = kind === 'crescendo';
-    for (let i = first; i <= last; i++) along.add(i);
-    if (before.length > 0 && after.length > 0 && (middle(after) - middle(before)) * (up ? 1 : -1) < LESSON_TOUCH.louder) for (let i = last - half + 1; i <= last; i++) missed.set(i, up);
+    const at = (i: number) => headOf(item, i), half = Math.floor((last - first + 1) / 2), before = louds((i) => at(i) >= first && at(i) < first + half), after = louds((i) => at(i) > last - half && at(i) <= last), up = kind === 'crescendo';
+    keys.forEach((_, i) => { if (at(i) >= first && at(i) <= last) along.add(i); });
+    if (before.length > 0 && after.length > 0 && (middle(after) - middle(before)) * (up ? 1 : -1) < LESSON_TOUCH.louder) keys.forEach((_, i) => { if (at(i) > last - half && at(i) <= last) missed.set(i, up); });
   }
   // *fp* is soft after its note: the notes up to the next loudness against those since the last one, where there are any
   const signs = item.signs ?? [], turns = signs.filter(([, sign]) => isLoudness(sign) || sign === 'fp').map(([at]) => at);
@@ -134,9 +140,9 @@ function loudOf(item: Written, keys: readonly KeyHeld[]): Loud[] {
     if (signs.some(([turn, sign]) => turn === since && (sign === 'fp' || SOFT.includes(sign)))) continue;
     if (before.length > 0 && after.length > 0 && middle(before) - middle(after) < LESSON_TOUCH.louder) keys.forEach((_, i) => { if (isAfter(i)) missed.set(i, false); });
   }
-  return keys.map((key, i) => {
-    const accentRight = !heard || key.slipped || (strong[i] ? loud[i]! >= from : loud[i]! < Math.max(softest, from));
-    return { loudness: !key.slipped && (heard || along.has(i)) ? loud[i]! : null, loudRight: accentRight && !missed.has(i), louder: accentRight ? missed.get(i) === true : strong[i]! };
+  return keys.map((_, i) => {
+    const accentRight = !heard || untold[i] || (strong[i] ? loud[i]! >= from : loud[i]! < Math.max(softest, from));
+    return { loudness: !untold[i] && (heard || along.has(i)) ? loud[i]! : null, loudRight: accentRight && !missed.has(i), louder: accentRight ? missed.get(i) === true : strong[i]! };
   });
 }
 
@@ -205,10 +211,11 @@ export function onHeads(item: Pick<LessonItem, 'shown'> & Written, notes: readon
     if (!ornament) { heads[head] = note; return; }
     if (i > ornament.from) return;
     const own = notes.slice(ornament.from, ornament.to + 1), timed = own.filter((n) => n.pace !== null).sort((a, b) => Number(a.paceRight) - Number(b.paceRight) || b.pace! - a.pace!)[0];
-    if (!timed) return;
     // a rolled chord went wrong as a whole, under one line
-    for (let k = ornament.from; k <= ornament.to; k++) heads[item.path![k]!] = { ...none, paceRight: timed.paceRight };
-    heads[head] = { ...none, pace: timed.pace, paceRight: timed.paceRight, slower: timed.slower };
+    for (let k = ornament.from; k <= ornament.to; k++) if (tellsLoudness(item, k)) {
+      const { loudness, loudRight, louder } = notes[k]!, at = item.path![k]!;
+      heads[at] = { ...none, loudness, loudRight, louder, paceRight: timed?.paceRight ?? true, ...(at === head && timed ? { pace: timed.pace, slower: timed.slower } : {}) };
+    }
   });
   return heads;
 }

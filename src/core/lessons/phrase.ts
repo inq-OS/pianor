@@ -130,7 +130,8 @@ const TEMPO_KINDS: readonly (WordKind | undefined)[] = ['tempo', 'slower', 'fast
 /** `AX-3 provisional:` the fewest notes a change of loudness or of pace is told by, and a pace before it. */
 const FEWEST_TOLD = 3;
 /** What of the writing over `count` notes a judge of touch could not tell, or null: a hairpin, a change of pace, the pace before it or one a metronome mark says over too few notes. */
-export function untoldTouch(count: number, { hairpins = [], words = [] }: Pick<Written, 'hairpins' | 'words'>): string | null {
+export function untoldTouch(count: number, { hairpins = [], words = [], signs = [], graces }: Pick<Written, 'hairpins' | 'words' | 'signs' | 'graces'>): string | null {
+  if (words.length > 0 && (graces || signs.some(([, sign]) => isOrnamentSign(sign) && sign !== 'courtesy'))) return 'an ornament beside a change of pace, by which it is told';
   if (hairpins.some(([from, to]) => to - from < FEWEST_TOLD)) return 'a hairpin over too few notes to be heard';
   if (words.length === 0) return null;
   const from = [0, ...words.map(([at]) => at), count];

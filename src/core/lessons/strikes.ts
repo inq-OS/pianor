@@ -118,6 +118,8 @@ export function takeKey(item: LessonItem, played: number, midi: number): LessonI
   return {
     ...item,
     answer: turn(item.answer),
+    // beside an ornament each key says its own place on the staff
+    ...(item.path && item.lengths ? { path: turn(item.path) } : {}),
     ...(own ? { shown: turn(item.shown) } : {}),
     ...(spelled ? { spelled: { shown: own ? turn(spelled.shown) : spelled.shown, answer: turn(spelled.answer) } } : {}),
     ...(fingers ? { fingers: { shown: own ? turn(fingers.shown) : fingers.shown, answer: turn(fingers.answer) } } : {}),
