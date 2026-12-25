@@ -135,6 +135,9 @@ const pageDown = (): Parts => [rect(3, 0, 3, 4, W), polygon([pt(0, 3.2), pt(9, 3
 /** The three voices of a chord from column `x`, `w` long, in a picture of how a backing is played. */
 const chordAt = (x: number, w: number): Parts => [0, 2.5, 5].map((y) => rect(x, y, w, 1.3, W, 0.5));
 
+/** The open ring of the letter C, from its lower end round the left to its upper end. */
+const NAME_ARC = [0.25 * Math.PI, 1.75 * Math.PI] as const;
+
 export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the play modes (core_01): Wait's hourglass, Tempo's running note, the note under a fermata that waits, the gold first note
   'tool.wait': () => icon(7, 7, hourglass(7, 7, W)),
@@ -166,6 +169,13 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
     ellipse(3, 5.8, 1.5, 1.1, { fill: W }),
   ]),
   'tool.noteNamesOn': () => icon(10, 10, [...quarterNote(2.1, 8.4, 0), letter('C', 8.25, 5.2, 4.2)]),
+  // how strong the reading helps stand: the name's stroke thick, thin or in dots
+  'tool.helpFull': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), arc(8.5, 5.9, 1.7, ...NAME_ARC, 1.6, W)]),
+  'tool.helpSoft': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), arc(8.5, 5.9, 1.9, ...NAME_ARC, 0.7, W)]),
+  'tool.helpFaint': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), ...[0, 1, 2, 3, 4].map((i) => {
+    const at = NAME_ARC[0] + ((NAME_ARC[1] - NAME_ARC[0]) * i) / 4;
+    return ellipse(8.5 + 1.95 * Math.cos(at), 5.9 + 1.95 * Math.sin(at), 0.42, 0.42, { fill: W });
+  })]),
   // three fingers in skin with their numbers, outlined in ink
   'tool.fingers': () => icon(13, 10, [
     rect(0, 0.2, 13, 9.8, K, 1.6),

@@ -41,7 +41,7 @@ import chordsJson from '../../content/trainer/chords.json';
 import { nameChord } from '../core/trainer/chordNamer';
 import { chordLabel, loadChordContent } from '../core/trainer/chordTrainer';
 import {
-  BARS_DEFAULT, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
+  BARS_DEFAULT, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, stepped, placeBeside, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
 } from '../core/editor/model';
@@ -77,6 +77,7 @@ import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { NAV_TAG, NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
 import { PixelScene, type MenuItem, type StripFree, type ToolbarItem } from './ui/pixel/PixelScene';
 import { itemPicture, type ItemSign } from './ui/pixel/itemArt';
+import { hasMouse } from '../io/pointer';
 import { TOOL_ICONS, valueIcon, type ToolIconId } from './ui/pixel/toolArt';
 import type { Bitmap } from './ui/pixel/bitmap';
 import { DEFAULT_THEME, StaffView } from './ui/staff/StaffView';
@@ -4084,7 +4085,7 @@ export class EditorScene extends PixelScene {
 
   /**
    * The bubble on a note or the selected bars: what is done to them, each option only where it applies (ft_1_02d.AC35). On a
-   * note: 0 length, 1 accidental, 2 delete, 3 tie or slur, 4 dynamic, 5 fingers, 6 grace note, 7 copy; with bars selected
+   * note: 0 length, 1 accidental, 2 delete, 3 tie or slur, 4 dynamic, 5 fingers, 6 another note beside it (a second or a grace note, ft_1_02d.AC64), 7 copy; with bars selected
    * slot 6 is paste instead, so the eight fit one page and Copy never moves to a second. With bars selected and no note under the pointer the note's options are gone,
    * 1 is paste and 5 empty bars before them (their slots on an empty place) and 6 the repeat round the selected bars, so all fit one page. A repeat is never
    * offered on a note.
@@ -4108,21 +4109,55 @@ export class EditorScene extends PixelScene {
       note
         ? { label: t('editor.finger.menu'), icon: TOOL_ICONS.fingers, shortcut: EDITOR_KEYS.fingers.label, onClick: () => undefined, menu: { items: () => this.fingerItems(), cell: FINGER_MENU_CELL, columns: 6 } }
         : sel ? this.insertOption(sel.from, sel.to - sel.from + 1) : null,
-      // with bars selected slot 6 is the bars' (paste on a note, the repeat off one); a grace note is set on a note alone
-      note ? (sel ? paste : this.graceOption(note.grace !== undefined)) : sel ? this.repeatOption() : null,
+      // with bars selected slot 6 is the bars' (paste on a note, the repeat off one); another note goes beside a note alone
+      note ? (sel ? paste : note.grace !== undefined ? this.graceRemoveOption() : this.besideOption()) : sel ? this.repeatOption() : null,
       note || sel ? { label: t('editor.copy'), icon: TOOL_ICONS.copy, shortcut: EDITOR_KEYS.copy.label, onClick: () => this.copyBar() } : null,
     ];
   }
 
+  /** "Remove grace note" on a note that has one (ft_1_02d.AC39). */
+  private graceRemoveOption(): ToolbarItem {
+    return { label: t('editor.grace.remove'), icon: TOOL_ICONS.grace, tooltip: t('editor.grace.remove'), onClick: () => this.pressGrace(), ...(this.selected ? { preview: this.graceRemovePreview(this.selected) } : {}) };
+  }
+
+  /** Another note beside the selected one (ft_1_02d.AC64); none where none can go. */
+  private besideOption(): ToolbarItem | null {
+    const items = this.besideItems();
+    if (items.length === 0) return null;
+    return { label: t('editor.beside'), icon: TOOL_ICONS.noteBeside, tooltip: t('editor.beside.tip'), onClick: () => undefined, menu: { items: () => this.besideItems(), cell: ITEM_MENU_CELL, columns: items.length } };
+  }
+
   /**
-   * The grace note item on the selected note (ft_1_02d.AC39): "remove grace note" on a note that has one, none where a grace
-   * note cannot go (`graceItem` refuses it).
+   * What goes beside the selected note: the note a step above or below, sounding with it (a second, which a finger on the
+   * staff cannot aim at, ft_1_02d.AC58), or a grace note before it (core_09.AC35); each only where it can go.
    */
-  private graceOption(has: boolean): ToolbarItem | null {
-    if (!has && this.selected && graceItem(this.piece, this.selected).kind === 'edit') return null;
-    return {
-      label: t(has ? 'editor.grace.remove' : 'editor.grace'), icon: TOOL_ICONS.grace, tooltip: t(has ? 'editor.grace.remove' : 'editor.grace.tip'), onClick: () => this.pressGrace(),
-      ...(has && this.selected ? { preview: this.graceRemovePreview(this.selected) } : {}),
+  private besideItems(): MenuItem[] {
+    const ref = this.selected;
+    if (!ref) return [];
+    const second = (direction: 1 | -1): MenuItem[] => {
+      const edit = placeBeside(this.piece, ref, direction);
+      const label = t(direction === 1 ? 'editor.beside.above' : 'editor.beside.below');
+      // the new note is selected, so a sharp or a flat goes on it next
+      return edit.ok ? [{ label, icon: TOOL_ICONS[direction === 1 ? 'secondAbove' : 'secondBelow'], tooltip: label, preview: this.besidePreview(ref, direction), onPick: () => this.apply(edit, { ...ref, ...stepped(ref, direction) }) }] : [];
+    };
+    const grace = graceItem(this.piece, ref).kind === 'arm';
+    return [...second(1), ...second(-1), ...(grace ? [{ label: t('editor.grace'), icon: TOOL_ICONS.grace, tooltip: t('editor.grace.tip'), onPick: () => this.pressGrace() }] : [])];
+  }
+
+  /** The head of the note a step above or below, faint where it will stand, while the pointer rests on its choice (d286). */
+  private besidePreview(ref: NoteRef, direction: 1 | -1): (on: boolean) => void {
+    return (on) => {
+      const g = this.itemGhostGraphics();
+      g.clear();
+      const layout = this.layout;
+      const head = layout?.notes.find((n) => {
+        const at = this.refOf(n.index);
+        return at !== null && sameRef(at, ref);
+      });
+      if (!on || !layout || !head || layout.systems[head.system]?.page !== this.page) return;
+      // heads a step apart stand side by side, the higher one on the right
+      const S = layout.staffSpace;
+      g.fillStyle(DEFAULT_THEME.cursor, 0.7).fillEllipse(head.x + direction * 1.2 * S, this.staffTop + head.y - (direction * S) / 2, 1.3 * S, S);
     };
   }
 
@@ -4213,7 +4248,7 @@ export class EditorScene extends PixelScene {
    */
   private insertOption(at: number, count: number): ToolbarItem {
     const label = t('editor.insert.bars', { count });
-    return { label, icon: TOOL_ICONS.insertBars, tooltip: label, shortcut: 'Insert', preview: this.barLinePreview(at), onClick: () => this.insertBlank(at), ...(at >= takeStartBar(this.piece) ? { disabled: true } : {}) };
+    return { label, icon: valueIcon(TOOL_ICONS.insertBars, String(count)), tooltip: label, shortcut: 'Insert', preview: this.barLinePreview(at), onClick: () => this.insertBlank(at), ...(at >= takeStartBar(this.piece) ? { disabled: true } : {}) };
   }
 
   /** The line bar `at` starts on, drawn heavy while the pointer rests on an option that puts bars in there (d286). */
@@ -4245,11 +4280,11 @@ export class EditorScene extends PixelScene {
     } }));
   }
 
-  /** The mouse's settings: the cursor follows it or stays put (ft_1_02d.AC34), and what its wheel changes on a note, as pictures, the ones in use lit. */
+  /** The mouse's settings: the cursor follows it or stays put (ft_1_02d.AC34), and what its wheel changes on a note, as pictures, the ones in use lit; with no mouse there is no wheel to set. */
   private followItems(): MenuItem[] {
     return ([true, false] as const).map((on) => ({ label: t(on ? 'editor.follow.on' : 'editor.follow.off'), icon: on ? TOOL_ICONS.pointerFollow : TOOL_ICONS.pointerStill, active: on === this.followOn, onPick: () => this.setFollow(on) })).concat(
       // what the wheel changes on a note stands apart from the follow choice (ft_1_02d.AC60)
-      (['pitch', 'length'] as const).map((changes, i) => ({ apart: i === 0, label: t(`editor.wheel.${changes}`), icon: TOOL_ICONS[changes === 'pitch' ? 'wheelPitch' : 'wheelLength'], active: changes === this.wheelChanges, stay: true, onPick: () => this.setWheel(changes) })),
+      (hasMouse() ? (['pitch', 'length'] as const) : []).map((changes, i) => ({ apart: i === 0, label: t(`editor.wheel.${changes}`), icon: TOOL_ICONS[changes === 'pitch' ? 'wheelPitch' : 'wheelLength'], active: changes === this.wheelChanges, stay: true, onPick: () => this.setWheel(changes) })),
     );
   }
 

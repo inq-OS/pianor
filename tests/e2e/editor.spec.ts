@@ -1432,6 +1432,28 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     expectNoErrors(errors);
   });
 
+  test('ft_1_02d.AC64 the bubble of a note writes the note a step above or below as a chord, shown faint first', async ({ page }) => {
+    const errors = await openGame(page, EDITOR);
+    await openEditor(page);
+    await selectNote(page, 0, 0, 'G');
+    const beside = async (step: string, choice: string) => {
+      await rightClick(page, { bar: 0, start: 0, step });
+      await clickButton(page, 'editor', await lastButton(page, 'editor', 'Another note here'));
+      return lastButton(page, 'editor', choice);
+    };
+    const above = await buttonPoint(page, 'editor', await beside('G', 'A step up, together'));
+    await page.mouse.move(above.x, above.y, { steps: 3 });
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { itemGhost: { commandBuffer: unknown[] } | null }).itemGhost?.commandBuffer.length ?? 0)).toBeGreaterThan(0);
+    expect(await notes(page)).toEqual(['0:0:G:quarter']);
+    await page.mouse.click(above.x, above.y);
+    await expect.poll(async () => (await notes(page)).sort()).toEqual(['0:0:A:quarter', '0:0:G:quarter']);
+    // the new note is the one selected, and what stands there already is not offered again
+    expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { selected: { step: string } | null }).selected?.step)).toBe('A');
+    const words = await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { besideItems(): { label: string }[] }).besideItems().map((i) => i.label));
+    expect(words).toEqual(['A step up, together']);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_02d.AC53 the bubble on a placed rest has Delete, which removes the rest', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
@@ -2073,7 +2095,11 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) min = Math.min(min, await pixelSum(page, x + dx, y + dy));
     return min;
   };
-  const graceButton = (page: Page) => bubbleButton(page, 'GRACE NOTE');
+  /** The grace note stands with the other notes that go beside one (ft_1_02d.AC64). */
+  const graceButton = async (page: Page) => {
+    await clickButton(page, 'editor', await bubbleButton(page, 'Another note here'));
+    return lastButton(page, 'editor', 'GRACE NOTE');
+  };
 
   test('(core_09.AC35) (core_09.AC36) place a note, select it, press GRACE NOTE, play a key: the small head is drawn where the layout put it; a staff click works too; it survives save, reopen and play', async ({ page }) => {
     const errors = await openGame(page, EDITOR);
@@ -2082,8 +2108,9 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     // the author's flow: place E and G, select E (a left click on it), press the item, play D on the keyboard
     await eAndGQuarters(page);
     await selectNote(page, 0, 0, 'E');
-    expect(await graceButton(page)).toBeGreaterThanOrEqual(0);
-    await clickButton(page, 'editor', await graceButton(page));
+    const grace = await graceButton(page);
+    expect(grace).toBeGreaterThanOrEqual(0);
+    await clickButton(page, 'editor', grace);
     expect(await status(page)).toContain('Now play or click the key of the grace note.');
     await tap(page, 62);
     await expect.poll(() => graces(page)).toEqual(['E:D40/', 'G:-']);

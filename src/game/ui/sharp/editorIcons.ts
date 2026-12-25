@@ -88,6 +88,10 @@ export const EDITOR_ICONS: Readonly<Record<string, () => SharpIcon>> = {
   'tool.wheelLength': () => icon(15, 10, [...wheelMouse(), line([pt(9.5, 5.5), pt(13.5, 5.5)], LINE, W, 'butt'), polygon([pt(8, 5.5), pt(10.4, 3.2), pt(10.4, 7.8)], W), polygon([pt(15, 5.5), pt(12.6, 3.2), pt(12.6, 7.8)], W)]),
   // empty bars put in: a bar with a plus in it
   'tool.insertBars': () => icon(11, 9, [box(0, 0, 10, 8), line([pt(5.5, 2), pt(5.5, 7)], LINE, W, 'butt'), line([pt(3, 4.5), pt(8, 4.5)], LINE, W, 'butt')]),
+  // a second beside a note: a note and a plus; the note an outline and the new one full, above it or below it
+  'tool.noteBeside': () => icon(11, 9, [...quarterNote(2.1, 7.5, 0), line([pt(8.5, 2), pt(8.5, 7)], LINE, W, 'butt'), line([pt(6, 4.5), pt(11, 4.5)], LINE, W, 'butt')]),
+  'tool.secondAbove': () => icon(11, 5, [ellipse(2.5, 3.5, 2, 1.05, { stroke: W, width: THIN }), head(7.6, 1.6, 2.3, 1.3)]),
+  'tool.secondBelow': () => icon(11, 5, [head(2.6, 3.4, 2.3, 1.3), ellipse(7.6, 1.5, 2, 1.05, { stroke: W, width: THIN })]),
   // the circle of fifths: a ring round a sharp sign
   'tool.circle': () => icon(11, 10, [
     ellipse(5.5, 5, 4.9, 4.4, { stroke: W, width: 1 }),

@@ -486,6 +486,16 @@ export function stepped(note: Pick<EditorNote, 'step' | 'octave'>, direction: 1 
   return { step: STEPS[(index + STEPS.length) % STEPS.length]!, octave: note.octave + Math.floor(index / STEPS.length) };
 }
 
+/**
+ * The note a step above or below the note at `ref`, sounding with it as a chord (ft_1_02d.AC64): as long as it is, in the
+ * key's spelling. Refused where that note already stands or the keyboard ends.
+ */
+export function placeBeside(piece: EditorPiece, ref: NoteRef, direction: 1 | -1): Edit {
+  const note = findNote(piece, ref);
+  if (!note) return refuse('no-note');
+  return placeNote(piece, { hand: note.hand, bar: note.bar, start: note.start, length: note.length, ...stepped(note, direction) });
+}
+
 /** The notes of the chord at `ref`: the notes of its hand and bar that start there, lowest first (one note is a chord of one). */
 export function chordOf(piece: EditorPiece, ref: Pick<NoteRef, 'hand' | 'bar' | 'start'>): EditorNote[] {
   return piece.notes.filter((n) => sameChord(n, ref));

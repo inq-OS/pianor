@@ -1,6 +1,7 @@
 import { C } from '../pixel/palette';
 import { QUARTER_REST_STROKE, smoothPath, type Pt } from '../staff/glyphs';
 import { BUTTON_ICONS } from './buttonIcons';
+import { EDITOR_ICONS } from './editorIcons';
 import { handRight, mirrored, PRACTICE_ICON_SHAPES, quarterNote } from './practiceIcons';
 import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
@@ -202,8 +203,8 @@ function valueGlyph(value: string, cx: number, y: number): Parts {
 }
 
 /** The settings of the practice bubble that `valueIcon` writes a value under, and every glyph it may write. */
-const VALUED = ['tool.handsPair', 'tool.staff', 'tool.barNumbers', 'tool.scoreNumber', 'tool.follow', 'tool.steps', 'tool.markers', 'tool.speed', 'tool.click', 'tool.noteNames', 'tool.clickSound'] as const;
-const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '-', 'x', 'v', '#', 'A', '100', '75', '50'] as const;
+const VALUED = ['tool.handsPair', 'tool.staff', 'tool.barNumbers', 'tool.scoreNumber', 'tool.follow', 'tool.steps', 'tool.markers', 'tool.speed', 'tool.click', 'tool.insertBars', 'tool.clickSound'] as const;
+const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', 'x', 'v', '#', 'A', '100', '75', '50'] as const;
 
 function valued(base: SharpIcon, value: string): SharpIcon {
   const width = Math.max(base.width, 4 * value.length - 1);
@@ -233,5 +234,5 @@ export const TRAINER_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   ...Object.fromEntries(Object.entries(REST).map(([id, shape]) => [`rest.${id}`, shape])),
   'resume.continue': () => resumeShape('continue'),
   'resume.over': () => resumeShape('over'),
-  ...Object.fromEntries(VALUED.flatMap((id) => VALUE_GLYPHS.map((value) => [`${id}.value.${value}`, () => valued((PRACTICE_ICON_SHAPES[id] ?? BUTTON_ICONS[id])!(), value)]))),
+  ...Object.fromEntries(VALUED.flatMap((id) => VALUE_GLYPHS.map((value) => [`${id}.value.${value}`, () => valued((PRACTICE_ICON_SHAPES[id] ?? BUTTON_ICONS[id] ?? EDITOR_ICONS[id])!(), value)]))),
 };

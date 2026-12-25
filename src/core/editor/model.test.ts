@@ -2,7 +2,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
-  BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepChord, stepPitch,
+  chordOf, BPM_DEFAULT, BPM_MAX, BPM_MIN, BPM_STEP, bpmOf, setBpm, stepBpm, findNote, BARS_MIN, LENGTHS, LENGTH_TICKS, autoLength, pieceProblem, MAX_BARS, WHEEL_LENGTHS, barTicks, cycleLength, emptyPiece, lengthen, lengthsFor, noteAt, placeBeside, placeNote, playedPiece, removeNote, restsFor, onBothStaves, setBars, setMeter, setLength, setPitch, shorten, stepChord, stepPitch,
   type EditorLength, type EditorNote, type EditorPiece, type Edit, type NoteRef, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setKey, placeRest, removeRest, lengthenRest, shortenRest, slotsFor, editorPieceSchema, type PlacedRest,
   setFinger, restLengthFor, fitBars, trimBars,
 } from './model';
@@ -849,5 +849,28 @@ describe('a piece is kept without its free bars (ft_1_02a.AC18)', () => {
     const short = ok(placeNote(piece({ bars: 6, pickup: 1 }), note({ bar: 3, length: 'quarter' })));
     expect(trimBars(short).bars).toBe(4);
     expect(trimBars(short).notes).toEqual(short.notes);
+  });
+});
+
+describe('a second written beside a note (ft_1_02d.AC64)', () => {
+  const G = { hand: 'RH', bar: 0, start: 480, step: 'G', octave: 4 } as const;
+  const withG = () => {
+    const made = placeNote(emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 4 }), { ...G, length: 'half' });
+    if (!made.ok) throw new Error(made.reason);
+    return made.piece;
+  };
+
+  it('ft_1_02d.AC64 goes a step above or below, as long as the note and in the key', () => {
+    const above = placeBeside({ ...withG(), fifths: 2 }, G, 1), below = placeBeside({ ...withG(), fifths: 2 }, G, -1);
+    expect(above.ok && chordOf(above.piece, G).map((n) => [n.step, n.octave, n.alter, n.length])).toEqual([['G', 4, 0, 'half'], ['A', 4, 0, 'half']]);
+    expect(below.ok && chordOf(below.piece, G).map((n) => [n.step, n.octave, n.alter, n.length])).toEqual([['F', 4, 1, 'half'], ['G', 4, 0, 'half']]);
+  });
+
+  it('ft_1_02d.AC64 is refused where that note already stands, and past the end of the keyboard', () => {
+    const once = placeBeside(withG(), G, 1);
+    expect(once.ok && placeBeside(once.piece, G, 1)).toEqual({ ok: false, reason: 'duplicate' });
+    const top = { ...G, step: 'C', octave: 7 } as const;
+    const made = placeNote(emptyPiece({ title: 'T', hands: 'both', beats: 4, bars: 4 }), { ...top, length: 'quarter' });
+    expect(made.ok && placeBeside(made.piece, top, 1)).toEqual({ ok: false, reason: 'range' });
   });
 });

@@ -495,7 +495,7 @@ function withoutTurns(data: PracticeData): PracticeData {
 /** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
 const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
 /** The strength of the reading helps as the number under their picture: 3 full, 1 faint. */
-const HELPER_INK_GLYPH: Readonly<Record<HelperInk, string>> = { full: '3', soft: '2', faint: '1' };
+const HELPER_INK_ICON = { full: 'helpFull', soft: 'helpSoft', faint: 'helpFaint' } as const satisfies Record<HelperInk, ToolIconId>;
 const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
 
 /**
@@ -3428,7 +3428,7 @@ export class PracticeScene extends PixelScene {
       { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers && fingered, disabled: !fingered, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
       ...(this.chordLineOffered ? [{ label: t('ui.hint.chords'), icon: TOOL_ICONS.chordLine, active: chords, stay: true, tooltip: t('ui.hint.chordsTip'), onPick: () => { void profiles.updateStaffSettings({ chords: !chords }).then(() => this.redraw()); } }] : []),
       // how strong they stand, with the bar numbers: they fade as the student reads more (ft_1_02d.AC61)
-      this.settingStep(t('settings.helperInk'), HELPER_INKS.map((value) => ({ value, icon: valueIcon(TOOL_ICONS.noteNames, HELPER_INK_GLYPH[value]), tip: t(`settings.helperInk.${value}`) })), profiles.helperInk, (value) => profiles.updateHelperInk(value)),
+      this.settingStep(t('settings.helperInk'), HELPER_INKS.map((value) => ({ value, icon: TOOL_ICONS[HELPER_INK_ICON[value]], tip: t(`settings.helperInk.${value}`) })), profiles.helperInk, (value) => profiles.updateHelperInk(value)),
     ];
     const on = this.hints.noteNames || (this.hints.fingers && fingered) || (chords && this.chordLineOffered);
     return { ...this.groupItem(t('practice.hintsGroup'), TOOL_ICONS.noteNames, items), ...(on ? { active: true } : {}) };
