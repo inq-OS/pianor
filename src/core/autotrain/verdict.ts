@@ -84,18 +84,21 @@ export function offSteps(chart: Chart, notes: readonly PulseNote[]): { off: Set<
       away = [];
     } else away.push({ at: k, ms: place });
   });
+  // a pass still going: the last note is off, and only the next one tells whether the tempo went with it
+  const [only, second] = away;
+  if (only && !second && only.at === notes.length - 1) read[only.at]!.timeMs -= only.ms;
   return { off, back, read };
 }
 
-/** A bar's pace by its gaps in time alone, `bpm` the chart's first tempo mark; null with none. */
-function paceInTime(notes: readonly PulseNote[], bar: number, bpm: number): number | null {
+/** The gaps in time of the bars `bars` alone, their length as written and as played (ms); null with none. */
+function gapsInTime(notes: readonly PulseNote[], ...bars: number[]): { written: number; played: number } | null {
   let written = 0, played = 0;
   notes.forEach((n, k) => {
-    if (k === 0 || n.bar !== bar || n.writtenMs <= 0 || (n.band !== 'gold' && n.band !== 'silver' && n.band !== 'bronze')) return;
+    if (k === 0 || !bars.includes(n.bar) || n.writtenMs <= 0 || (n.band !== 'gold' && n.band !== 'silver' && n.band !== 'bronze')) return;
     written += n.writtenMs;
     played += n.timeMs - notes[k - 1]!.timeMs;
   });
-  return played > 0 ? (bpm * written) / played : null;
+  return played > 0 ? { written, played } : null;
 }
 
 /** A run's error tally (rules 5 and 9, d372): steps played, those with a wrong key, those off the beat, and whether it stopped. */
@@ -126,12 +129,21 @@ export function playedBars(chart: Chart, run: PulseRun, percent: number, written
   for (let bar = 0; bar <= last; bar++) {
     const b = bars[bar] ?? null;
     const notes = run.notes.filter((n) => n.bar === bar);
-    // a bar is off the beat as a whole when it was played at another pace, not when one pause made it long (rule 9)
-    const inTime = paceInTime(read, bar, chart.tempoMap[0]!.bpm);
-    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules) && inTime !== null && !atTempo(inTime, passBpm, rules);
+    // a bar is off the beat as a whole when it was played at another pace, not when one pause made it long (rule 9), nor when one
+    // note in time at its edge gave the next or the last bar its share: then the two bars together are at tempo
+    const bpm = chart.tempoMap[0]!.bpm;
+    const inTime = gapsInTime(read, bar);
+    const fits = (gaps: { written: number; played: number }) => atTempo((bpm * gaps.written) / gaps.played, passBpm, rules);
+    const oneShare = (gaps: { written: number; played: number }) => {
+      const beat = (writtenBeatMs(chart, chart.bars[bar]!.startTick) * bpm) / passBpm;
+      return bandOf((gaps.played - (gaps.written * bpm) / passBpm) / beat, beat) !== 'out';
+    };
+    const atEdge = inTime !== null && oneShare(inTime) && [bar - 1, bar + 1].some((next) => gapsInTime(read, next) !== null && fits(gapsInTime(read, bar, next)!));
+    const otherPace = inTime === null || !(fits(inTime) || atEdge);
+    const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules) && inTime !== null && otherPace;
     const returned = slow ? [] : notes.filter((n) => back.has(n.step)).map((n) => n.step);
     out.push({
-      bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
+      bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(otherPace ? b : { ...b, paceBpm: null }, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
       notes: notes.length, wrongNotes: run.wrongSteps.filter((w) => w.bar === bar).length,
       offNotes: slow ? notes.length : notes.filter((n) => off.has(n.step)).length, stopped: b?.stopped ?? false,
       ...(returned.length > 0 ? { back: returned } : {}),

@@ -104,6 +104,23 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     }
   });
 
+  it('ft_1_35.AC6 an early last note of a short bar is no rush while the pass goes on, nor after the next note', () => {
+    const chart = chartFromAbc('C D | E F | G A | B c |', { meter: '2/4' });
+    const events = played(chart, at(chart, 600, (i) => (i === 3 ? -180 : 0)));
+    const upTo = (steps: number, awaited: number | null) => playedBars(chart, pulseRun(chart, events.filter((e) => e.type !== 'NoteJudged' || e.stepIndex < steps), null, { fixedBpm: 100 }), 100 / (chart.tempoMap[0]!.bpm / 100), [0, 1, 2, 3], rules, awaited);
+    expect(upTo(4, 2).at(-1)).toMatchObject({ verdict: 'uneven', offNotes: 1, done: true });
+    expect(upTo(5, 2)[1]).toMatchObject({ verdict: 'uneven', offNotes: 1 });
+  });
+
+  it('ft_1_35.AC6 a last note a little late or early, inside the band, makes no short bar slow; a steady slowness does', () => {
+    const chart = chartFromAbc('C D E | F G A | B c B | A G F |', { meter: '3/4' });
+    const bpm = chart.tempoMap[0]!.bpm;
+    const read = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), (100 * 100) / bpm, [0, 1, 2, 3], rules, null).map((b) => [b.verdict, b.offNotes]);
+    const fine = Array.from({ length: 4 }, () => ['clean', 0]);
+    for (const late of [0.18, -0.18]) expect(read((i) => (i === 5 ? late * 600 : 0)), String(late)).toEqual(fine);
+    expect(read((i) => i * 48).slice(1)).toEqual([['slow', 3], ['slow', 3], ['slow', 3]]);
+  });
+
   it('ft_1_35.AC6 counts one pause as the one step it held back, not as every step of its bar', () => {
     const chart = quarters(3);
     const counted = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2], rules, null).map((b) => b.offNotes);
