@@ -174,13 +174,17 @@ export function toolbarLayout(input: ToolbarInput): ToolbarLayout {
     if (layout.fits) return layout;
   }
   let last = place(input, false, true, true);
+  // a crowded bar without a gear: the beetle takes the gear's free place
+  const atEdge = input.report === true && !input.settings;
+  if (atEdge) last = place(input, false, true, true, atEdge);
+  if (last.fits) return last;
   // items that are a word and no icon share what is missing, each at most `WORD_SHAVED`: its letters are drawn a little smaller
   const words = input.items.filter((item) => item.iconWidth > ICON_WIDTH).length;
   if (words > 0) {
     const missing = (last.name ? rectRight(last.xpBar!) : last.back ? rectRight(last.back) + GAP + 1 : EDGE) + SPLIT - rightStart(last, input.width);
     const shave = Math.min(WORD_SHAVED, Math.ceil(missing / words));
     input = { ...input, items: input.items.map((item) => (item.iconWidth > ICON_WIDTH ? { width: Math.max(ICON_WIDTH, item.width - shave), iconWidth: Math.max(ICON_WIDTH + 1, item.iconWidth - shave) } : item)) };
-    last = place(input, false, true, true);
+    last = place(input, false, true, true, atEdge);
     if (last.fits) return last;
   }
   if (!input.player || !last.name) return last;
@@ -188,15 +192,15 @@ export function toolbarLayout(input: ToolbarInput): ToolbarLayout {
   // the scene cuts its text to `name.w`
   const over = rectRight(last.xpBar!) + SPLIT - rightStart(last, input.width);
   const nameWidth = Math.max(MIN_NAME_WIDTH, last.name.w - over);
-  return place({ ...input, player: { ...input.player, nameWidth } }, false, true, true);
+  return place({ ...input, player: { ...input.player, nameWidth } }, false, true, true, atEdge);
 }
 
-/** Where the right group starts: the first item, or settings, or the keyboard switch, or the right edge. */
+/** Where the right group starts: the first item, or the beetle, or settings, or the keyboard switch, or the right edge. */
 function rightStart(layout: ToolbarLayout, width: number): number {
-  return layout.items[0]?.rect.x ?? layout.settings?.x ?? layout.keys?.x ?? width - EDGE;
+  return layout.items[0]?.rect.x ?? layout.report?.x ?? layout.settings?.x ?? layout.keys?.x ?? width - EDGE;
 }
 
-function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narrow: boolean): ToolbarLayout {
+function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narrow: boolean, reportAtEdge = false): ToolbarLayout {
   const button = (x: number, w: number): Rect => ({ x, y: BUTTON_Y, w, h: BUTTON_HEIGHT });
   const text = (x: number, w: number): Rect => ({ x, y: TEXT_Y, w, h: TEXT_HEIGHT });
 
@@ -233,7 +237,7 @@ function place(input: ToolbarInput, xpNumbers: boolean, iconsOnly: boolean, narr
   if (input.report) {
     // one place on every screen, where a gear would be stays free on one without it; apart from the gear, so a press meant for
     // that does not stop the play
-    report = button(Math.min(right, input.width - EDGE - ICON_WIDTH - GAP) - REPORT_APART - REPORT_WIDTH, REPORT_WIDTH);
+    report = button((reportAtEdge ? right : Math.min(right, input.width - EDGE - ICON_WIDTH - GAP) - REPORT_APART) - REPORT_WIDTH, REPORT_WIDTH);
     right = report.x - GAP;
   }
   // an item without an icon keeps its word (its icon width is its whole width, wider than an icon), so it never narrows

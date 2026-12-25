@@ -9,7 +9,7 @@ const base: ToolbarInput = { width: 342, back: true, settings: true, keys: false
 
 /** Every box the bar draws, left to right. */
 function boxes(l: ToolbarLayout): Rect[] {
-  const all: (Rect | null)[] = [l.back, l.name, l.rank, l.xpBar, l.xpText, ...l.items.map((i) => i.rect), l.settings, l.keys];
+  const all: (Rect | null)[] = [l.back, l.name, l.rank, l.xpBar, l.xpText, ...l.items.map((i) => i.rect), l.report, l.settings, l.keys];
   return all.filter((r): r is Rect => r !== null).sort((a, b) => a.x - b.x);
 }
 
@@ -95,6 +95,11 @@ describe('the frame of every screen (d088)', () => {
     expect(without.report).toEqual(withGear.report);
     expectInsideAndApart(withGear, base.width);
     expect(toolbarLayout(base).report).toBeNull();
+    // a bar too full for that without a gear gives it the gear's free place
+    const crowded = toolbarLayout({ ...base, report: true, settings: false, player: null, items: Array.from({ length: 4 }, () => ({ width: 70, iconWidth: 70 })) });
+    expect(crowded.fits).toBe(true);
+    expect(rectRight(crowded.report!)).toBe(base.width - 4);
+    expectInsideAndApart(crowded, base.width);
   });
 
   it('puts the on-screen keyboard switch at the right end of the settings screen only, after its own items (d099)', () => {
