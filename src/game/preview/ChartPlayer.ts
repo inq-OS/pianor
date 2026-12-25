@@ -34,6 +34,7 @@ export class ChartPlayer {
   private notes: readonly PlaybackNote[] = [];
   private next = 0;
   private onEnd: (() => void) | undefined;
+  private inTime = false;
 
   constructor(
     private readonly piano: TuneSound,
@@ -50,13 +51,17 @@ export class ChartPlayer {
     return this.isPlaying ? this.clock.nowMs() - this.startAtMs : null;
   }
 
-  /** Start playing `notes` (times from 0). Anything already playing stops without calling its `onEnd`. */
-  start(notes: readonly PlaybackNote[], lengthMs: number, onEnd?: () => void): void {
+  /**
+   * Start playing `notes` (times from 0). Anything already playing stops without calling its `onEnd`. `inTime`: others play or
+   * click on the same clock, so the piece never waits after a long frame.
+   */
+  start(notes: readonly PlaybackNote[], lengthMs: number, onEnd?: () => void, inTime = false): void {
     this.halt();
     this.notes = notes;
     this.lengthMs = lengthMs;
     this.next = 0;
     this.onEnd = onEnd;
+    this.inTime = inTime;
     this.startAtMs = this.clock.nowMs() + LEAD_IN_MS;
     this.handle = this.timers.setInterval(() => this.tick(), TICK_MS);
     this.tick();
@@ -80,7 +85,7 @@ export class ChartPlayer {
     // since a note handed over after its time (a fast run's notes after their own end) would start and stop unheard
     const due = this.notes[this.next];
     const late = due ? this.clock.nowMs() + SEND_MARGIN_MS - (this.startAtMs + due.startMs) : 0;
-    if (late > 0) this.startAtMs += late;
+    if (late > 0 && !this.inTime) this.startAtMs += late;
     const elapsed = this.clock.nowMs() - this.startAtMs;
     while (this.next < this.notes.length && this.notes[this.next]!.startMs <= elapsed + LOOKAHEAD_MS) {
       const note = this.notes[this.next++]!;
@@ -88,7 +93,10 @@ export class ChartPlayer {
       const endMs = note.ringMs ?? note.endMs, length = endMs - note.startMs;
       // Let go a little before the end (at most 60 ms, a tenth of a short note) so the same key can sound again.
       const release = endMs - Math.min(60, length * 0.1);
-      this.piano.noteOn(note.midi, note.velocity, this.startAtMs + note.startMs);
+      // in time, a note whose moment passed in a long frame sounds for what is left of it
+      const from = Math.max(note.startMs, this.inTime ? elapsed + SEND_MARGIN_MS : note.startMs);
+      if (this.inTime && from >= release) continue;
+      this.piano.noteOn(note.midi, note.velocity, this.startAtMs + from);
       this.piano.noteOff(note.midi, this.startAtMs + release);
     }
     if (elapsed >= this.lengthMs && this.next >= this.notes.length) {

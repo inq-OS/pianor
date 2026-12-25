@@ -374,7 +374,7 @@ export class TugView {
     const characterMs = who === 'character' ? playbackLengthMs(phrase) : 0;
     const notes = who === 'character' ? playedLater(this.plays(phrase).notes, countInMs) : [];
     // the player starts its lead-in now: its time 0 is the count-in's first beat
-    this.player.start(notes, countInMs + characterMs, () => (who === 'character' ? this.afterCharacter() : undefined));
+    this.player.start(notes, countInMs + characterMs, () => (who === 'character' ? this.afterCharacter() : undefined), true);
     const startMs = this.devices.clock.nowMs() - (this.player.elapsedMs() ?? 0);
     const studentMs = studentPhrase ? playbackLengthMs(studentPhrase) : 0;
     const plan = clickPlan(phrase, 100, 0);
@@ -474,6 +474,7 @@ export class TugView {
   }
 
   private afterCharacter(): void {
+    if (this.playingNow !== 'character') return;
     this.follow?.remove();
     this.follow = null;
     this.staff?.view.setCursor(null);
@@ -491,6 +492,8 @@ export class TugView {
   }
 
   private afterStudent(played: PieceResult, reasons: readonly string[], miss?: Miss): void {
+    // Tempo mode, after a long frame: the student's phrase is over before the player has told the end of the character's
+    this.afterCharacter();
     // a lit note was shown, not read: it goes on but does not pull the rag (ft_1_61 rule 20)
     const result = withoutLit(played, this.litNotes);
     // the phrase is over: stop listening (the controller ignores its own callbacks once disposed)

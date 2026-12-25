@@ -8,7 +8,7 @@ The ft_1_22 part of the [programme](program-characters-teacher.md). It follows t
 
 Every sheet: who it is, the name the student sees (`named`, `generic` or `generated`, A.5 of the programme's appendix), where it is met, how it ties to music, its phrases' style, how it invites the tug, the item a won tug gives, and what the painter needs. Walking figures are built on the template character ([d142](../decisions/art.md#d142)).
 
-**Prize ladders (ft_1_21.AC18):** every level of a character beaten gives a better prize than the one before, a plain thing at level 1 and the character's treasure for the final level (the whole song). Five rungs each (AX-3 provisional: four song levels and the final boss); only Puuvaim's are in the game so far (`content/characters/puuvaim.json`, `content/items/items.json`), the fisherman's and the border guard's go in with their characters (ft_1_22). The band shows each ladder as its best rung.
+**Prize ladders (ft_1_21.AC18):** every level of a character beaten gives a better prize than the one before, a plain thing at level 1 and the character's treasure for the final level (the whole song). Five rungs each (AX-3 provisional: four song levels and the final boss); only Puuvaim's are in the game so far (`content/characters/puuvaim.json`, `content/items/items.json`), the fisherman's and the border guard's go in with their characters. The band shows each ladder as its best rung.
 
 ### Folk: the oak spirit (built first, ft_1_22)
 
@@ -22,7 +22,9 @@ Every sheet: who it is, the name the student sees (`named`, `generic` or `genera
 
 ### Jazz: the border guard on his break (ft_1_22)
 
-**A border guard** who visits the island on patrol and plays the saxophone on the slipway during his coffee break. Generated name. Met at the docks by day. Music tie: trading fours, two players taking turns with the bars of one tune, which is the tug. Phrases: short riffs with a rest and a syncopated note, a flat third at level 3. Invites: "Mul on kakskümmend minutit pausi. Mängime kordamööda, neli takti mina, neli sina!" Prizes, one per level beaten: a sax reed (*saksofonikeel*), his whistle (*vile*), a compass (*kompass*), a golden reed (*kuldne keel*), the golden saxophone (*kuldne saksofon*). Look: on the template: a uniform with an open jacket, a saxophone; states play and talk.
+**A border guard** who visits the island on patrol and plays the saxophone on the slipway during his coffee break. Generated name. Met at the docks by day. Music tie: trading fours, two players taking turns with the bars of one tune, which is the tug. Phrases: short riffs with a rest and a syncopated note, a flat third at level 3. Invites: "Mul on kakskümmend minutit pausi. Mängime kordamööda, neli takti mina, neli sina!" Prizes, one per level beaten: his whistle (*vile*), a sax reed (*saksofonikeel*), a compass (*kompass*), a golden reed (*kuldne keel*), the golden saxophone (*kuldne saksofon*). Look: on the template: a uniform with an open jacket, a saxophone; states play and talk.
+
+**Built, not on the island until the maintainer says so** (ft_1_25.AC11): `content/characters/border-guard.json`, generic *Piirivalvur* until then, with his talk, his whistle and one riff: lines from the refrain of *The Japanese Sandman* (1920), each waiting a beat before it comes in (level 1). Bars traded win him for the band (ft_1_83, "The ninth musician, as built").
 
 ### The teacher
 
@@ -73,7 +75,7 @@ Nine phrases for the MVP, three per character, **public-domain tunes** or origin
 |---|---|---|---|
 | Folk (the oak spirit: old songs by ear) | a runo song line, 4 bars of quarters and halves, right hand, C to F | Frère Jacques, its first half, steps and thirds | Greensleeves, its opening in E minor, 3/4, with a pick-up |
 | Folk (the fisherman: hauling song) | 4 bars in 2/4, right hand, C to G, stepwise, the line's last note repeated | 4 bars, two lines answering each other, a third | 4 bars, hands taking turns (the crew in the left hand an octave lower), eighth pairs |
-| Jazz (the border guard: riff, trading fours) | 4 bars, three notes, a rest on beat 1 | 4 bars, a syncopated note held across the beat (a tie inside the bar) | 4 bars with the flat third (E♭ in C), the riff and its answer |
+| Jazz (the border guard: riff, trading fours) | 8 bars, four notes, a rest on beat 1 (built) | 4 bars, a syncopated note held across the beat (a tie inside the bar) | 4 bars with the flat third (E♭ in C), the riff and its answer |
 
 ## 4. Who is met where
 
