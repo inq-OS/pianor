@@ -65,11 +65,11 @@ Every feature file carries `completeness: N` (an integer, 0 to 100) in its front
 |---|---|---|---|
 | [core_01](core_01-tempo-mode.md) | Tempo mode | The cursor follows the beat; timing windows by level; per-note scoring in three views; how long each note is held (slice f); **core to the game**, seven slices (see its file) | large |
 | [core_02](core_02-metronome.md) | Metronome in practice | A switchable click with count-in; asks whether the EZ-220's own metronome can be used | trivial |
-| [core_03](core_03-section-repeat-and-tempo-percent.md) | Section repeat and tempo percent | Loop from A to B; start tempo as percent of the original | medium |
+| [core_03](core_03-section-repeat-and-tempo-percent.md) | Section repeat and tempo percent | Loop from A to B; start tempo as percent of the original | done |
 | [core_04](core_04-piece-stats.md) | Piece stats and history | Per player and piece: history, speed, accuracy, proficiency | medium |
-| [core_05](core_05-piece-properties.md) | Piece properties | Hover card: styles, stars, derived features | simple |
+| [core_05](core_05-piece-properties.md) | Piece properties | Hover card: styles, stars, derived features | done |
 | [core_06](core_06-piece-decomposition.md) | Piece decomposition | A piece in logical parts, each practised and levelled; the whole levels up with them | medium |
-| [core_07](core_07-difficulty-modifiers.md) | Difficulty modifiers | Turn helps off for an XP and damage bonus | simple |
+| [core_07](core_07-difficulty-modifiers.md) | Difficulty modifiers | Aids that stand in for reading lower the XP of a play | done |
 | [core_08](core_08-difficulty-estimator.md) | Difficulty estimator | Per-bar and per-piece difficulty on the 1 to 10 scale of d138, from the notes; later from how players do | medium |
 | [core_09](core_09-notation-growth.md) | Notation growth | Accidentals, key signatures, pick-up bars, ties, slurs, grace notes and groups, ornament signs, dynamic marks, repeats, chords, dotted notes, triplets, meters (2/2, 3/8 and the compound 6/8, 9/8, 12/8) | large |
 | [core_10](core_10-practice-analysis.md) | Practice analysis | A per-bar practice log, the Analyze screen: bar heat gradient, progress graph, the 3 weakest sections with a start tempo and ramp | large |
