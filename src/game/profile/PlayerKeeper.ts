@@ -44,6 +44,8 @@ export class PlayerKeeper {
   private readonly worlds = new Map<string, string | null>();
   /** Each player's world as it was last read or saved here. */
   private readonly seen = new Map<string, WorldState>();
+  /** Each player's curriculum as it was last read or saved here. */
+  private readonly plans = new Map<string, Curriculum>();
   /** Each player's curriculum as this window last read or wrote it. */
   private readonly curricula = new Map<string, string | null>();
   private turns: Promise<unknown> = Promise.resolve();
@@ -244,9 +246,17 @@ export class PlayerKeeper {
     return this.inTurn(async () => {
       const text = await this.options.repository.documentText(id, 'curriculum').catch(() => undefined);
       const curriculum = text === undefined ? null : await this.loadDocument(id, 'curriculum');
-      if (text !== undefined && curriculum !== null) this.curricula.set(id, text);
+      if (text !== undefined && curriculum !== null) {
+        this.curricula.set(id, text);
+        this.plans.set(id, curriculum);
+      }
       return curriculum;
     });
+  }
+
+  /** A player's curriculum as last read or saved here, as `worldSeen`. */
+  curriculumSeen(id: string): Curriculum | null {
+    return this.plans.get(id) ?? null;
   }
 
   private async loadDocument<N extends 'world' | 'curriculum'>(id: string, name: N): Promise<PlayerDocuments[N] | null> {
@@ -286,6 +296,7 @@ export class PlayerKeeper {
       const read = this.curricula.get(id);
       if (read !== undefined && read !== (await now())) return false;
       const saved = await this.saveDocument(id, 'curriculum', curriculum);
+      if (saved) this.plans.set(id, curriculum);
       const text = saved ? await now() : undefined;
       if (text !== undefined) this.curricula.set(id, text);
       return saved;

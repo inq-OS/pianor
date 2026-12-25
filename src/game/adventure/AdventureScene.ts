@@ -36,7 +36,7 @@ import { SCHOOL, bubblesAt, fishAt, jellyAt, schoolAt, type SwimPlace } from '..
 import type { CornerSymbol } from '../ui/pixel/cornerArt';
 import { PixelScene } from '../ui/pixel/PixelScene';
 import type { PianoPlay, PianoTarget } from '../ui/piano/PianoNavigator';
-import { lookNow, noteEvening } from '../visit/lookNow';
+import { lookNow } from '../visit/lookNow';
 import { GUST_MS, cloudCourses, daySky, lookMs } from '../ui/pixel/windMotion';
 import { blownAt, blownBox } from '../ui/pixel/sway';
 import { STILL_AIR, airOf, type Air } from '../ui/pixel/windField';
@@ -459,7 +459,6 @@ export class AdventureScene extends PixelScene {
     this.listener = data?.wanderer && CHARACTERS.has(data.wanderer.id) ? data.wanderer.id : null;
     this.solved = data?.solved ?? null;
     this.bandBack = data?.band ?? null;
-    noteEvening(this.bandBack?.evening !== undefined);
     this.bookBack = data?.book ?? null;
     this.bandTold = false;
   }
@@ -576,7 +575,7 @@ export class AdventureScene extends PixelScene {
       (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined, lone: this.castScene === this.castNow.lone?.scene ? this.castNow.lone : undefined }, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // what still plays when the scene closes is silenced and not kept
-    this.events.once('shutdown', () => { noteEvening(false); this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
+    this.events.once('shutdown', () => { this.teach?.stop(); this.teach = null; this.exchange?.stop(); this.exchange = null; this.book?.stop(); this.book = null; this.evening?.stop(); this.evening = null; });
     this.scripted = null;
     if (this.scriptId !== null) {
       const script = SCRIPTS.get(this.scriptId);
@@ -800,7 +799,7 @@ export class AdventureScene extends PixelScene {
     const sky = context.flags.sky;
     const now = sky.now ?? Date.now();
     // an evening has its own hour, whenever it is played
-    this.look ??= lookNow(context, this.bandBack?.evening?.hour);
+    this.look ??= lookNow(this);
     const dry = this.loaded(this.life.pictures, this.look.phase);
     if (!dry) return;
     // what burns is on the layers over the picture (`lit`), and goes on glowing in the rain
@@ -1830,7 +1829,7 @@ export class AdventureScene extends PixelScene {
 
   /** The hour, the wind and the weather the scene shows. */
   private lookNow(): Pick<SceneLook, 'phase' | 'wind' | 'weather'> {
-    return this.look ?? lookNow(contextOf(this));
+    return this.look ?? lookNow(this);
   }
 
   /** How a character plays its written music now, by the dials the admin turned for it too (ft_1_82 rule 11). */

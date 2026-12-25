@@ -3,7 +3,6 @@ import { contextOf } from './context';
 import { PasswordGateScene } from './PasswordGateScene';
 import type { PracticeData } from './PracticeScene';
 import { startScene } from './scenes';
-import { readPlans } from './visit/lookNow';
 
 /** Which player's password the gate asks. */
 export interface ProfileGateData {
@@ -43,8 +42,7 @@ export class ProfileGateScene extends PasswordGateScene {
   }
 
   protected open(): void {
-    void contextOf(this).profiles.switchTo(this.id).catch(() => 'unreadable' as const).then(async (result) => {
-      if (result === 'ok') await readPlans(this);
+    void contextOf(this).profiles.switchTo(this.id).catch(() => 'unreadable' as const).then((result) => {
       if (result === 'ok' && this.practice) startScene(this, 'practice', this.practice);
       else if (result === 'ok') startScene(this, 'profile');
       else startScene(this, 'profiles', { busy: result === 'busy' });

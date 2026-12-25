@@ -5,55 +5,32 @@ import { eventOn } from '../../core/island/eventDay';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import type { WorldState } from '../../core/island/worldState';
 import type { SceneLook } from '../../core/sky/sceneLook';
-import type { SkyPhase } from '../../core/sky/skyPhase';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { CHARACTERS } from '../adventure/scenesData';
-import { contextOf, type GameContext } from '../context';
+import { contextOf } from '../context';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
-import { openHaunts } from './islandVisit';
+import { openHaunts, type VisitData } from './islandVisit';
 
-/** What decides a player's event days, as last read, and the answer for the day last asked. */
-interface Plans {
-  readonly player: string;
-  readonly world: WorldState;
-  /** With the admin's cast defaults under it. */
-  readonly curriculum: Curriculum;
-  readonly openScenes: ReturnType<typeof openHaunts>;
-  asked?: { readonly day: string; readonly event: boolean };
-}
-let plans: Plans | null = null;
+/** The answer last given and what it was given for: the look is asked for many times a minute. */
+let last: { readonly world: WorldState; readonly curriculum: Curriculum; readonly day: string; readonly event: boolean } | null = null;
 
-/** A player's plans as a screen has just read them. */
-export function notePlans(next: Plans): void {
-  plans = next;
-}
-
-/** Reads the active player's plans as they come in, so that the first room they see has the right weather; any trouble leaves the day its own. */
-export async function readPlans(scene: Phaser.Scene): Promise<void> {
-  const { profiles, castDefaults } = contextOf(scene), player = profiles.profile.id;
-  const [world, curriculum, defaults] = await Promise.all([profiles.worldOf(player).catch(() => null), profiles.curriculumOf(player).catch(() => null), castDefaults.read().catch(() => null)]);
-  if (world && curriculum && defaults) notePlans({ player, world, curriculum: withCastDefaults(curriculum, defaults.cast), openScenes: openHaunts(scene) });
-}
-
-let eveningOn = false;
-/** The scene opened for an evening with the band, on its day or a later one (true), or for anything else. */
-export function noteEvening(on: boolean): void {
-  eveningOn = on;
-}
-
-function eventToday(player: string, instant: number): boolean {
-  if (eveningOn) return true;
-  if (plans?.player !== player) return false;
-  const day = dayString(new Date(instant));
-  if (plans.asked?.day !== day) plans.asked = { day, event: eventOn({ ...plans, day, characters: CHARACTERS.values() }, DEFAULT_PRESENCE_RULES) };
-  return plans.asked.event;
+/** Whether an event is planned for the active player on the day of `instant`, by their documents as last read or saved; not before they are read. */
+function eventToday(scene: Phaser.Scene, instant: number): boolean {
+  const { profiles, castDefaults } = contextOf(scene), { worldSeen: world, curriculumSeen: curriculum } = profiles, day = dayString(new Date(instant));
+  if (!world || !curriculum) return false;
+  if (last?.world !== world || last.curriculum !== curriculum || last.day !== day) {
+    const input = { world, curriculum: withCastDefaults(curriculum, castDefaults.latest().cast), day, openScenes: openHaunts(scene), characters: CHARACTERS.values() };
+    last = { world, curriculum, day, event: eventOn(input, DEFAULT_PRESENCE_RULES) };
+  }
+  return last.event;
 }
 
 /**
- * The look of the island now, for every screen and for the sounds: the hour (or `hour`, an evening's own), the wind and the weather, fine
- * on a day with an event (ft_1_14.AC13); the dev switches go before all of it.
+ * The look of the island now, as `scene` shows it and its sounds are heard: the hour, the wind and the weather, fine on a day with an event
+ * (ft_1_14.AC13). A scene opened for an evening with the band has that evening's hour and is fine on any day. The dev switches go before all of it,
+ * but for the evening's hour.
  */
-export function lookNow({ flags: { sky }, profiles }: Pick<GameContext, 'flags' | 'profiles'>, hour?: SkyPhase): SceneLook {
-  const instant = sky.now ?? Date.now();
-  return currentLook(instant, hour ?? sky.phase, sky.wind, sky.weather, eventToday(profiles.profile.id, instant));
+export function lookNow(scene: Phaser.Scene): SceneLook {
+  const { sky } = contextOf(scene).flags, instant = sky.now ?? Date.now(), evening = (scene.sys.settings.data as VisitData | undefined)?.band?.evening;
+  return currentLook(instant, evening?.hour ?? sky.phase, sky.wind, sky.weather, evening !== undefined || eventToday(scene, instant));
 }

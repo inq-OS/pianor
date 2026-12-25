@@ -1251,6 +1251,17 @@ export class ProfileService {
     return this.keeper.worldSeen(this.active.id);
   }
 
+  /** The active player's curriculum as last read or saved here, as `worldSeen`. */
+  get curriculumSeen(): Curriculum | null {
+    return this.keeper.curriculumSeen(this.active.id);
+  }
+
+  /** Reads what the first picture of a player's visit needs at once (`worldSeen`, `curriculumSeen`): the weather of their day (ft_1_14.AC13). */
+  private async readSeen(): Promise<void> {
+    const { id } = this.active;
+    await Promise.all([this.worldOf(id).catch(() => null), this.curriculumOf(id).catch(() => null)]);
+  }
+
   /** Saves a player's world alone, the other documents untouched (core_11.AC4); false when the save failed. */
   saveWorld(id: string, world: WorldState): Promise<boolean> {
     return this.keeper.writeWorld(id, world);
@@ -1521,8 +1532,10 @@ export class ProfileService {
   }
 
   /** Opens a player; `busy` when another window has them. */
-  switchTo(id: string): Promise<SwitchResult> {
-    return this.keeper.open(id);
+  async switchTo(id: string): Promise<SwitchResult> {
+    const result = await this.keeper.open(id);
+    if (result === 'ok') await this.readSeen();
+    return result;
   }
 
   /** The next player after the active one, wrapping round. The game uses the profiles screen (ft_1_07); this stays for tests and the on-screen keyboard spec. */
@@ -1570,7 +1583,9 @@ export class ProfileService {
   async importPlayer(text: string, mode: 'new' | 'replace'): Promise<{ ok: true } | { ok: false; errors: string[]; full?: true }> {
     // a new player needs room on the device (ft_1_07.AC10); replacing one does not
     if (mode === 'new' && !this.canAddPlayer) return { ok: false, errors: [`At most ${MAX_PLAYERS} players.`], full: true };
-    return this.keeper.importPlayer(text, mode);
+    const result = await this.keeper.importPlayer(text, mode);
+    if (result.ok) await this.readSeen();
+    return result;
   }
 
   /** The keeper has put `profile` in memory: what the screens show follows. */

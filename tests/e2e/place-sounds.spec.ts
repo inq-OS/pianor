@@ -205,7 +205,7 @@ test.describe('place sounds (ft_1_40)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, joined = { rounds: 3, provenOn: '1999-11-01', joinedOn: '1999-11-02' };
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, band: { musicians: { fisherman: { ...joined, job: 'second' }, accordionist: { ...joined, job: 'chords' } } } });
-      window.__game.scene.getScene('profile').scene.start('profiles');
+      (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('profiles');
     });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
@@ -220,6 +220,24 @@ test.describe('place sounds (ft_1_40)', () => {
       await expect.poll(() => look(to)).toEqual([1, 'clear']);
       expect(await rain()).toBe(0);
     }
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_14.AC13 an evening with the band put off to a stormy day is fine to see and to hear, and the storm goes on after it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&sky=day&now=1999-11-20T12:00:00&wind=day&weather=day', 'en', 'profiles');
+    const at = (key: string) => page.evaluate((k) => {
+      const { look } = window.__game.scene.getScene(k) as unknown as { look: { wind: number; weather: string; phase: string } }, set = window.__game.registry.get('context').audio.ambience.set as { rain: number; rainIndoors: number };
+      return [look.phase, look.wind, look.weather, set.rain + set.rainIndoors > 0];
+    }, key);
+    const start = (from: string, key: string, data: object) => page.evaluate(([f, k, d]) => { (window.__game.scene.getScene(f) as unknown as { scene: { start(key: string, data: object): void } }).scene.start(k, d); }, [from, key, data] as const);
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await start('profile', 'knoll', { band: { character: 'fisherman', evening: { hour: 'night', with: [] } } });
+    await waitForScene(page, 'knoll');
+    await expect.poll(() => at('knoll')).toEqual(['night', 1, 'clear', false]);
+    await start('knoll', 'keriMap', {});
+    await waitForScene(page, 'keriMap');
+    await expect.poll(() => at('keriMap')).toEqual(['day', 3, 'rain', true]);
     expectNoErrors(errors);
   });
 

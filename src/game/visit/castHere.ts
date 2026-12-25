@@ -27,7 +27,7 @@ import { tunePieces } from '../pieceList';
 import { BALLADS } from '../band/ballads';
 import { STYLE_TUNES } from '../band/styleTunes';
 import { openHaunts } from './islandVisit';
-import { lookNow, notePlans } from './lookNow';
+import { lookNow } from './lookNow';
 import { fullAccess } from '../fullAccess';
 import type { CastChanges } from '../../core/island/sceneCast';
 
@@ -90,7 +90,7 @@ export function comingTo(scene: string): Map<string, string> {
 
 /** What the outing is settled by, as it stands now. */
 function outingNow(scene: Phaser.Scene, { day, log, world, minute }: CastHereInput, learned: number): Outing {
-  const { phase, wind, weather } = lookNow(contextOf(scene));
+  const { phase, wind, weather } = lookNow(scene);
   const played = practiceMinutes(log, day, (iso) => dayString(new Date(iso)));
   return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind, weather }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }) };
 }
@@ -141,12 +141,11 @@ async function standing(scene: Phaser.Scene, input: CastHereInput): Promise<{ re
   const settled = outings.read();
   const { profiles, pieces, castDefaults } = contextOf(scene);
   const defaults = await castDefaults.read();
-  const curriculum = withCastDefaults(input.curriculum, defaults.cast), open = openHaunts(scene);
-  notePlans({ player: input.player, world: input.world, curriculum, openScenes: open });
+  const curriculum = withCastDefaults(input.curriculum, defaults.cast);
   const learned = tunePieces(pieces.list()).map((p) => p.chart).filter((chart) => pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings)).map((c) => c.id);
   const at = (outing: Outing): CastToday => castToday({
     day: input.day, log: input.log, dayOf: (iso) => dayString(new Date(iso)), characters: [...CHARACTERS.values()], world: input.world,
-    curriculum, openScenes: open, learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
+    curriculum, openScenes: openHaunts(scene), learned, minute: input.minute, outing, player: input.player, answers: needsAnswered(scene),
     ballads: BALLADS.map(({ tune }) => tune), styles: STYLE_TUNES.map(({ id }) => id),
     fireBook: { musicians: MUSICIANS, tunes: bandTuneKinds(scene) },
   }, { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES });

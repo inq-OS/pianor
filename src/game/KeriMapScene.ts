@@ -387,7 +387,7 @@ export class KeriMapScene extends PixelScene {
   protected draw(): void {
     const { width, height } = this.px;
     const sky = contextOf(this).flags.sky;
-    this.look ??= lookNow(contextOf(this));
+    this.look ??= lookNow(this);
     const dry = this.loaded(PAINTED.map, this.look.phase);
     if (!dry) return;
     // a day of rain dulls the island and lets the lighthouse's lamp glow, as in every place (ft_1_14.AC10)
