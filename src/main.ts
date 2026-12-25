@@ -459,7 +459,7 @@ async function startGame(): Promise<void> {
     volume: () => profiles.ambienceVolume,
     music: audio.music,
     musicVolume: () => profiles.musicVolume,
-    look: () => currentLook(sky.now ?? Date.now(), sky.phase, sky.wind),
+    look: () => currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather),
   });
   context.placeSounds = placeSounds;
   context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });

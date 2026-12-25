@@ -30,7 +30,7 @@ import { PALETTE, C } from './palette';
 import { NAV_TAG_SMALL } from '../sharp/pianoNavShapes';
 import { createBitmap, flipX, fromAscii, recolor, type Bitmap } from './bitmap';
 import { MARK } from '../../../core/text/marks';
-import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
+import { LiveImage, PixelBar, PixelButton, PixelImage, PixelText, TiledImage, type PixelButtonOptions, type RgbaArt } from './PixelObjects';
 import { BACKPACK, bagPaper, bagSide, BAG_CELL, BAG_PAD, BUBBLE_ALPHA, choicePatch, choicesSausage, CHOICE_SIZE, plateColours, stripBitmap, wornChip } from './bubbleArt';
 import { LiveWaterPlayer } from './liveWater';
 import type { LiveWater } from './paint/live';
@@ -63,6 +63,7 @@ import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
+import { BURSTS, burstsAt, RAIN_SHEETS, rainSlide, rainTile } from './rain';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
 import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
@@ -1033,6 +1034,18 @@ export abstract class PixelScene extends Phaser.Scene {
     place(0);
     if (motionAllowed()) this.animators.push(place);
     return image;
+  }
+
+  /**
+   * Rain (`rain.ts`) over `area` (fine pixels) on the place's wind: its `far` sheet with the drops that burst on `ground`, for behind
+   * the people, or its `near` one, for before them. With reduced motion the streaks hang where they are.
+   */
+  protected rain(which: 'far' | 'near', area: Rect, air: Air, phase: SkyPhase, seed: number, ground?: Rect): void {
+    const sheet = RAIN_SHEETS[which], { wind, way } = air;
+    const image = new TiledImage(this, area.x / ART_DETAIL, area.y / ART_DETAIL, area.w, area.h, rainTile(sheet, wind, way, phase)).setScale(1 / ART_DETAIL).setName(`rain:${which}`);
+    this.root.add(image);
+    if (motionAllowed()) this.animators.push((time) => { const { x, y } = rainSlide(sheet, wind, way, time); image.slideTo(x, y); });
+    if (ground) this.motes((time) => burstsAt(time, ground, wind, phase, seed), { x: 0, y: 0 }, BURSTS[wind]!);
   }
 
   /**
