@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { fireMusic } from '../../core/band/fireMusic';
 import { balladTune } from '../../core/band/ballad';
-import { sharedHere, sharedTune, type SharedPair } from '../../core/band/sharedTune';
+import { bandOrShared, sharedHere, sharedTune, type SharedPair } from '../../core/band/sharedTune';
 import { meetingPlan, meetingTune, nextMeetingTune, type MeetingPart, type MeetingTune } from '../../core/band/meeting';
 import type { Seats } from '../../core/band/seats';
 import { jobOf, type Job } from '../../core/band/tune';
@@ -43,9 +43,7 @@ export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, f
   }
   const plan = meetingPlan(world, present, { musicians: MUSICIANS, tunes: pieces.bandTunes(), learned: (part) => profiles.learnProgressOf(part).learnedAt !== undefined }, heard, rng);
   const band = plan && music(plan.tune, plan.seats, partsOf(plan.tune, plan.seats, plan.rests), fair ? FAIR_RULES : undefined);
-  // a fair is the band's own; elsewhere the two have their turn after each tune of the band's
-  if (fair || (band && heard.at(-1)?.startsWith(FROM))) return band;
-  return sharedByTwo(scene, world, present, now, heard) ?? band;
+  return bandOrShared(band, () => sharedByTwo(scene, world, present, now, heard), { fair, heard, isShared: (id) => id.startsWith(FROM) });
 }
 
 /** The tune that two of those `present` share, heard here longest ago, as the two play it; null where nobody shares one that is still in the student's book. */
@@ -55,8 +53,8 @@ function sharedByTwo(scene: Phaser.Scene, world: WorldState, present: readonly s
     const voice = SCENE_VOICES.find((v) => v.character === character);
     return voice && { character, instrument: voice.instrument, touch: touchOf(scene, character, now), habits: habitsOf(character) };
   };
-  for (const pair of sharedHere(world, present, heard, idOf)) {
-    const chart = profiles.hiddenPieces.includes(pair.piece) ? undefined : pieces.find(pair.piece)?.chart, from = player(pair.from), to = player(pair.to);
+  for (const pair of sharedHere(world, present, { heard, hidden: profiles.hiddenPieces }, idOf)) {
+    const chart = pieces.find(pair.piece)?.chart, from = player(pair.from), to = player(pair.to);
     const tune = chart && from && to ? sharedTune(idOf(pair), chart, from, to) : null;
     if (tune) return tune;
   }

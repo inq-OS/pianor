@@ -23,12 +23,21 @@ export const SHARED_RULES = {
 
 export interface SharedPair { readonly piece: string; readonly from: CharacterId; readonly to: CharacterId }
 
-/** The tunes sent of which both the sender and the friend are `present`, those not heard here for the longest first; `idOf` is what one is known by among the `heard`. */
-export function sharedHere(world: Pick<WorldState, 'carried'>, present: readonly CharacterId[], heard: readonly string[], idOf: (pair: SharedPair) => string): SharedPair[] {
-  return (world.carried ?? [])
-    .filter((c) => c.heardAt !== undefined && present.includes(c.from) && present.includes(c.to))
-    .map(({ piece, from, to }) => ({ pair: { piece, from, to }, last: heard.lastIndexOf(idOf({ piece, from, to })) }))
-    .sort((a, b) => a.last - b.last).map(({ pair }) => pair);
+/** The tunes sent of which both the sender and the friend are `present`, none of `hidden`, those not heard for the longest first; `idOf` is what one is known by among the `heard`. Two friends who have the same one from the same sender play it turn about. */
+export function sharedHere(world: Pick<WorldState, 'carried'>, present: readonly CharacterId[], { heard, hidden }: { readonly heard: readonly string[]; readonly hidden: readonly string[] }, idOf: (pair: SharedPair) => string): SharedPair[] {
+  const pairs = (world.carried ?? [])
+    .filter((c) => c.heardAt !== undefined && present.includes(c.from) && present.includes(c.to) && !hidden.includes(c.piece))
+    .map(({ piece, from, to }) => ({ pair: { piece, from, to }, id: idOf({ piece, from, to }) }));
+  return pairs.map(({ pair, id }) => {
+    const friends = pairs.filter((p) => p.id === id), times = heard.filter((h) => h === id).length;
+    return { pair, last: heard.lastIndexOf(id), turn: (friends.findIndex((p) => p.pair === pair) + friends.length - (times % friends.length)) % friends.length };
+  }).sort((a, b) => a.last - b.last || a.turn - b.turn).map(({ pair }) => pair);
+}
+
+/** Of what the `band` would play here and what two who share a tune would, the one whose turn it is: a `fair` is the band's own, elsewhere the band has its turn after each shared tune (`isShared`, of the last `heard`). */
+export function bandOrShared<T>(band: T | null, shared: () => T | null, { fair, heard, isShared }: { readonly fair: boolean; readonly heard: readonly string[]; readonly isShared: (id: string) => boolean }): T | null {
+  const last = heard.at(-1);
+  return fair || (band !== null && last !== undefined && isShared(last)) ? band : (shared() ?? band);
 }
 
 /** The tune and what goes under it: the two hands as they are written, or for one hand a second voice of the chords written for it. Null where there are neither. */
@@ -88,7 +97,7 @@ function octavesFor(tune: Chart, second: Chart, lead: SharedPlayer, under: Share
   return ways.reduce((best, way) => (way.cost < best.cost ? way : best));
 }
 
-/** `id` as `from` and `to` play it, in rounds: one hand's tune first by its sender alone; then each has the tune in turn with the other under it. Null where there is nothing to play under it. */
+/** `id` as `from` and `to` play it, in rounds: one hand's tune first by its sender alone, as it is written; then each has the tune in turn with the other under it. Null where there is nothing to play under it. */
 export function sharedTune(id: string, chart: Chart, from: SharedPlayer, to: SharedPlayer): MeetingTune | null {
   const parts = sharedParts(chart);
   if (!parts) return null;
@@ -98,7 +107,7 @@ export function sharedTune(id: string, chart: Chart, from: SharedPlayer, to: Sha
     const written = parts.both ? ({ habits: [], loudAs: 'tune' } as const) : {};
     return [{ ...lead, ...written, job: 'tune', chart: parts.tune, move: move.tune }, { ...under, ...written, job: 'second', chart: parts.second, move: move.second }];
   };
-  const sent = pair(from, to), brought = pair(to, from);
-  const rounds = [parts.both ? sent : sent.slice(0, 1), brought, sent].slice(0, roundsFor(chart));
-  return { id, named: true, leads: from.character, who: [from.character, to.character], stretches: stretchesOf(id, rounds, [...sent, ...brought], SHARED_RULES.level).flat() };
+  const sent = pair(from, to), brought = pair(to, from), alone = sent.slice(0, 1).map((part): MeetingPart => ({ ...part, habits: [] }));
+  const rounds = [parts.both ? sent : alone, brought, sent].slice(0, roundsFor(chart));
+  return { id, named: true, leads: from.character, who: [from.character, to.character], stretches: stretchesOf(id, rounds, [...sent, ...brought, ...alone], SHARED_RULES.level).flat() };
 }

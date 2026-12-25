@@ -28,18 +28,19 @@ describe('the tunes characters send each other, played by two', () => {
     const wrong: string[] = [];
     for (const chart of charts) for (const from of teachers.filter((c) => Object.values(c.phrases).flat().includes(chart.id))) for (const to of teachers) {
       if (to === from) continue;
-      const players = [player(from.id), player(to.id)] as const, name = `${chart.id} by ${from.id} and ${to.id}`, tune = sharedTune('x', chart, { ...players[0], habits: [] }, { ...players[1], habits: [] })!;
+      const players = [player(from.id), player(to.id)] as const, name = `${chart.id} by ${from.id} and ${to.id}`, tune = sharedTune('x', chart, ...players)!, written = sharedTune('x', chart, { ...players[0], habits: [] }, { ...players[1], habits: [] })!;
       const seconds = tune.stretches.reduce((sum, s) => sum + s.seconds, 0), { both } = sharedParts(chart)!;
       if (seconds > 100) wrong.push(`${name}: ${Math.round(seconds)} s`);
       for (const [i, { plays }] of tune.stretches.entries()) {
         for (const { instrument, notes } of plays) if (outOfReach(instrument, notes.map((n) => n.midi), 0) > 0) wrong.push(`${name} ${i}: ${instrument} is out of its reach`);
-        const [lead, second] = plays;
+        const [lead, second] = plays, under = written.stretches[i]!.plays;
         if (both || !lead || !second) continue;
-        for (const [k, n] of second.notes.entries()) for (const m of lead.notes) {
+        for (const n of second.notes) for (const m of lead.notes) if (Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at) > 0.5 && [1, 11].includes(pitchClass(n.midi - m.midi))) wrong.push(`${name} ${i}: ${n.midi} rubs against ${m.midi}`);
+        // the second as it is written; a habit may answer over the tune
+        for (const [k, n] of under[1]!.notes.entries()) for (const m of under[0]!.notes) {
           const together = Math.min(n.at + n.length, m.at + m.length) - Math.max(n.at, m.at);
-          const risen = m.midi === n.midi && second.notes[k - 1]?.midi === n.midi - 1; // home from the note under it
+          const risen = m.midi === n.midi && under[1]!.notes[k - 1]?.midi === n.midi - 1; // home from the note under it
           if (together > 0.01 && m.midi <= n.midi && !risen) wrong.push(`${name} ${i}: ${n.midi} is not under ${m.midi}`);
-          if (together > 0.5 && [1, 11].includes(pitchClass(n.midi - m.midi))) wrong.push(`${name} ${i}: ${n.midi} rubs against ${m.midi}`);
         }
       }
     }

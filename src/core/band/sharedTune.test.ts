@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { secondUnder, sharedHere, sharedParts, sharedTune, type SharedPair, type SharedPlayer } from './sharedTune';
+import { bandOrShared, secondUnder, sharedHere, sharedParts, sharedTune, type SharedPair, type SharedPlayer } from './sharedTune';
 
 const row = { ...chartFromAbc('C C C D | E2 E D | E F G2 | C4 |]'), chords: 'C | C | C | C' };
 const round = chartFromAbc('V:RH\nC D E C | C D E C |]\nV:LH\nz4 | C, D, E, C, |]');
@@ -13,12 +13,32 @@ describe('two who share a tune play it together (ft_1_95.AC7)', () => {
   const world = { carried: [sent('a', 'oak', 'fisherman', '2000-01-02T10:00:00Z'), sent('b', 'fisherman', 'oak', '2000-01-04T10:00:00Z'), sent('c', 'oak', 'scholar', '2000-01-06T10:00:00Z'), sent('d', 'oak', 'fisherman')] };
 
   it('ft_1_95.AC7 only a tune that has arrived, and only where the one who sent it and the friend both are, the one not heard for the longest first', () => {
-    const pieces = (present: string[], heard: string[] = []) => sharedHere(world, present, heard, idOf).map(({ piece }) => piece);
+    const pieces = (present: string[], heard: string[] = [], hidden: string[] = []) => sharedHere(world, present, { heard, hidden }, idOf).map(({ piece }) => piece);
     expect(pieces(['oak', 'fisherman', 'fiddler'])).toEqual(['a', 'b']);
     expect(pieces(['oak', 'fisherman'], ['oak:a'])).toEqual(['b', 'a']);
     expect(pieces(['oak', 'fisherman'], ['oak:a', 'fisherman:b'])).toEqual(['a', 'b']);
     expect(pieces(['fisherman', 'scholar'])).toEqual([]);
-    expect(sharedHere({}, ['oak', 'fisherman'], [], idOf)).toEqual([]);
+    expect(sharedHere({}, ['oak', 'fisherman'], { heard: [], hidden: [] }, idOf)).toEqual([]);
+    // a grown-up turned its piece off
+    expect(pieces(['oak', 'fisherman'], [], ['a'])).toEqual(['b']);
+  });
+
+  it('ft_1_95.AC7 two friends who have the same tune from the same one play it with them turn about', () => {
+    const both = { carried: [sent('a', 'oak', 'fisherman', '2000-01-02T10:00:00Z'), sent('a', 'oak', 'scholar', '2000-01-04T10:00:00Z')] };
+    const next = (times: number) => sharedHere(both, ['oak', 'fisherman', 'scholar'], { heard: Array.from({ length: times }, () => 'oak:a'), hidden: [] }, idOf)[0]!.to;
+    expect([0, 1, 2, 3].map(next)).toEqual(['fisherman', 'scholar', 'fisherman', 'scholar']);
+  });
+
+  it('ft_1_95.AC7 the two and the student\'s band take turns, the two first; a fair is the band\'s alone, and without a band the two play each time', () => {
+    const turns = (band: string | null, shared: string | null, fair = false) => {
+      const heard: string[] = [];
+      for (let i = 0; i < 4; i++) { const next = bandOrShared(band, () => shared, { fair, heard, isShared: (id) => id === 'shared' }); if (next) heard.push(next); }
+      return heard;
+    };
+    expect(turns('band', 'shared')).toEqual(['shared', 'band', 'shared', 'band']);
+    expect(turns('band', 'shared', true)).toEqual(['band', 'band', 'band', 'band']);
+    expect(turns(null, 'shared')).toEqual(['shared', 'shared', 'shared', 'shared']);
+    expect(turns('band', null)).toEqual(['band', 'band', 'band', 'band']);
   });
 
   it('ft_1_95.AC7 the sender has the tune alone first; the friend takes it over with the sender under it; then the other way round, and nobody else is in it', () => {
@@ -27,6 +47,10 @@ describe('two who share a tune play it together (ft_1_95.AC7)', () => {
     expect(tune.stretches.map((s) => s.plays.map((p) => p.character))).toEqual([['puuvaim'], ['fisherman', 'puuvaim'], ['puuvaim', 'fisherman']]);
     // whoever has the tune has all of it
     for (const { plays } of tune.stretches) expect(plays[0]!.notes).toHaveLength(row.notes.length);
+    // as the student brought it the first time, whatever the sender likes to add
+    const long = { ...chartFromAbc('C C C D | E2 E D | E F G2 | C4 | C C C D | E2 E D | E F G2 | C4 |]'), chords: 'C | C | C | C | C | C | C | C' };
+    const lively = sharedTune('x', long, { ...oak, habits: ['turn', 'fill', 'call'] as never }, fisherman)!;
+    expect(lively.stretches.slice(0, 2).flatMap((s) => s.plays.flatMap((p) => p.notes))).toHaveLength(long.notes.length);
   });
 
   it('ft_1_95.AC7 a tune for two hands gives each a hand as it is written, both from the start', () => {
