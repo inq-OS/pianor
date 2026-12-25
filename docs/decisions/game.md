@@ -571,7 +571,7 @@ Check: untestable: a rule of look; the book's end-to-end tests reach the tools t
 
 No two characters hold the same contest: beside the shared base each character has at least one move of its own (the fisherman's repeated run, the oak spirit's note found by ear), announced without words and made of what the game already teaches (the note, ear, scale and chord trainers, first sight, section loops), so each character trains something different (AX-0) and none is a copy of another.
 
-Check: untestable: no signature move is built yet; the character rules test takes it with the first one
+Check: `src/core/character/content.test.ts`
 
 ## d352
 

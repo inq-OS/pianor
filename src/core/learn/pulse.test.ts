@@ -54,7 +54,8 @@ describe('a note in time (ft_1_64 rule 5)', () => {
     expect(bandOf(0.21, 600)).toBe('out');
     // at a fast beat of 120 ms, 25% of a beat is 30 ms: within the floor, so gold
     expect(bandOf(0.25, 120)).toBe('gold');
-    expect(bandOf(0.3, 120)).toBe('out');
+    // on a quick beat two hands a little apart are still in time: bronze is never narrower than its own floor
+    expect([bandOf(0.24, 250), bandOf(0.25, 250)]).toEqual(['bronze', 'out']);
   });
 });
 

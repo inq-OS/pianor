@@ -6,7 +6,7 @@ import type { Curriculum } from '../curriculum/curriculum';
 import { sceneDataSchema } from '../scene/scene';
 import { setCast } from './cast';
 import { daysBetween } from './presenceRules';
-import { atShelter, shelterIn, STORM_RULES, stormEvening } from './stormEvening';
+import { placeAlone, shelterIn, STORM_RULES, stormEvening } from './stormEvening';
 
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const ballads = ['air', 'lament', 'song'], open = [{ id: 'knoll' }, { id: 'docks' }];
@@ -49,8 +49,9 @@ describe('a stormy evening with one who plays alone (ft_1_82 rule 23)', () => {
 
   it('ft_1_82.AC30 one place holds the player in every view of the shelter, and nowhere else', () => {
     for (const json of [docks, hut, inside]) expect(shelterIn(sceneDataSchema.parse(json))?.seat).toBe('ledge');
-    const cast = { lone: { ...on(year[0]!)!, guest: true }, wanderers: { traveller: { scene: 'docks' } } };
-    expect(atShelter(cast, { own: 'docks-hut', characters: 'docks' }).wanderers).toEqual({ traveller: { scene: 'docks-hut' } });
-    expect(atShelter(cast, { own: 'knoll', characters: 'knoll' })).toBe(cast);
+    const lone = on(year[0]!)!, view = sceneDataSchema.parse(hut);
+    expect([...placeAlone(view, 'docks', lone)]).toEqual([['traveller', shelterIn(view)]]);
+    expect(placeAlone(view, 'knoll', lone).size).toBe(0);
+    expect(placeAlone(view, 'docks', undefined).size).toBe(0);
   });
 });

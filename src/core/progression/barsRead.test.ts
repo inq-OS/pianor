@@ -8,7 +8,7 @@ const play = (bar: number, more: Partial<BarPlay> = {}): BarPlay => ({
 });
 const hand = { notes: 4, firstTry: 4 };
 const cold = (bar: number, plays?: number): ColdBar => ({ at: '2000-01-01T10:00:00.000Z', pieceId: 'p', bar, notes: 4, firstTry: 4, ...(plays === undefined ? {} : { plays }) });
-const reads = (log: PracticeLog, bar: number, hands: readonly ('LH' | 'RH')[] = ['RH']) => barsStillRead(log, 'p', hands)(bar);
+const reads = (log: PracticeLog, bar: number, hands: readonly ('LH' | 'RH')[] = ['RH']) => barsStillRead(log, 'p')(bar, hands);
 
 describe('which bars are still read (ft_1_51.AC12)', () => {
   it('ft_1_51.AC12 a bar is read the first two times it is played, each bar and each piece by its own count', () => {

@@ -732,7 +732,7 @@ test('ft_1_62.AC10 the room behind the map stays as it was left and moves on, an
     const { profiles } = window.__game.registry.get('context');
     const d = new Date();
     const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'traveller', day, piece: 'little-steps' }] } });
+    await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [], calendar: [], cast: { sent: [{ wanderer: 'sailor', day, piece: 'little-steps' }] } });
   });
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');

@@ -26,7 +26,7 @@ export function newListId(): string {
 /** AX-3 provisional: system emoji stand in for the painter's pictures of errands, tokens, carriers and coins. */
 const PLACEHOLDERS: Record<string, string> = {
   bed: '🛏️', dishes: '🍽️', teeth: '🪥', 'tidy-room': '🧸', trash: '🗑️', homework: '📚', pet: '🐾', shoes: '👟', laundry: '🧺', clothes: '👕',
-  table: '🍴', plants: '🪴', other: '⭐', 'movie-cassette': '📼', 'ice-cream': '🍦', ticket: '🎟️', kiur: '🐦', traveller: '🎒',
+  table: '🍴', plants: '🪴', other: '⭐', 'movie-cassette': '📼', 'ice-cream': '🍦', ticket: '🎟️', kiur: '🐦', traveller: '🎒', sailor: '⚓',
   'cinema-operator': '🎞️', 'ice-cream-seller': '🍨', 'pizza-courier': '🛵', pizza: '🍕', snippet: '🎹', 'game-coins': '🪙', 'errand-coins': '💰', none: '🏠',
 };
 

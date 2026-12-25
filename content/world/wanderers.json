@@ -4,14 +4,14 @@
   "share": 0.8,
   "keepsakes": ["copper-coin", "silver-coin", "glass-bead", "brass-button"],
   "wanderers": [
-    { "id": "traveller", "name": "wanderer.traveller.name", "actor": "traveller", "likes": { "village": 4 },
+    { "id": "sailor", "name": "wanderer.sailor.name", "actor": "sailor", "likes": { "village": 4 },
       "habits": [{ "after": { "learned": 3 }, "likes": { "nature": 2 } }, { "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 6 } }, { "when": { "winds": [3] }, "likes": { "fire": 1, "village": 10 } }],
-      "waits": "wanderer.traveller.waits",
+      "waits": "wanderer.sailor.waits",
       "unwell": {
         "chance": 0.25,
         "ailments": [
-          { "ailment": { "need": "home", "picture": "far-home" }, "ask": "wanderer.traveller.unwell", "pleasure": "wanderer.traveller.homeAgain", "well": "wanderer.traveller.well" },
-          { "ailment": { "need": "pulse", "picture": "rough-sea" }, "ask": "wanderer.traveller.seasick", "pleasure": "wanderer.traveller.walkAlong", "well": "wanderer.traveller.steady" }
+          { "ailment": { "need": "home", "picture": "far-home" }, "ask": "wanderer.sailor.unwell", "pleasure": "wanderer.sailor.homeAgain", "well": "wanderer.sailor.well" },
+          { "ailment": { "need": "pulse", "picture": "rough-sea" }, "ask": "wanderer.sailor.seasick", "pleasure": "wanderer.sailor.walkAlong", "well": "wanderer.sailor.steady" }
         ]
       } }
   ]
