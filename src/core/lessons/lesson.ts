@@ -322,6 +322,10 @@ export function standingMarks(staff: StaffWriting & { notes: readonly number[]; 
   return staff.marks.filter((mark) => written[mark.from] !== undefined && written[mark.to] !== undefined && markRight(mark, staff.notes, written, staff));
 }
 
+/** What is wrong with what is written over a step's notes, or null. */
+const wrongWriting = (written: readonly Spelling[], step: StaffWriting): string | null =>
+  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step) ?? wrongOrnamentKeys(written, step);
+
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
  * every line a known string key (`isKey`), every mark between two of its step's notes, and the topic graph they make with
@@ -349,10 +353,8 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       if (fingers !== undefined && fingers.length !== step.notes.length) throw new Error(`lesson ${lesson.id}: ${fingers.length} fingers for ${step.notes.length} notes`);
       if (chords !== undefined && chords.reduce((sum, n) => sum + n, 0) !== step.notes.length) throw new Error(`lesson ${lesson.id}: its chords hold other than its ${step.notes.length} notes`);
       if (step.rhythm !== undefined && !strikes(step.rhythm, step.notes)) throw new Error(`lesson ${lesson.id}: the rhythm ${step.rhythm} does not strike its ${step.notes.length} notes`);
-      const arcs = wrongArcs(step.notes.length, step);
-      if (arcs) throw new Error(`lesson ${lesson.id}: ${arcs}`);
-      const moved = wrongChange(step.notes.length, step) ?? wrongPhrase(step.notes.length, step) ?? wrongOrnamentKeys(written, step);
-      if (moved) throw new Error(`lesson ${lesson.id}: ${moved}`);
+      const wrong = wrongWriting(written, step);
+      if (wrong) throw new Error(`lesson ${lesson.id}: ${wrong}`);
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);

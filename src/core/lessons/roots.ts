@@ -113,7 +113,8 @@ function movedStaff(block: StaffBlock, by: number): StaffBlock {
     return plain;
   }
   const more = signsMore(by, letters), graces = block.graces?.flatMap(([at, names]): [number, string][] => { const up = movedGraces(names, (note) => movedNote(note, by, letters)); return up === null ? [] : [[at, up]]; });
-  const { graces: _, ...plain } = block;
+  const plain = { ...block };
+  delete plain.graces;
   return {
     ...plain, notes, names: written.map((n) => noteName(movedNote(n, by, letters)!)).join(' '),
     ...(graces && graces.length > 0 ? { graces } : {}),

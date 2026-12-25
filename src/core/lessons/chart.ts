@@ -49,13 +49,19 @@ function signedAs(i: number, signs: LessonItem['signs'] = []): Pick<ChartNote, '
   return { ...(touches.length > 0 ? { articulations: sortedMarks(touches) } : {}), ...(dynamic ? { dynamic } : {}), ...(sudden ? { sudden } : {}), ...(own.includes('courtesy') ? { courtesy: true } : {}), ...(own.includes('leaning') ? { leaning: true } : {}) };
 }
 
+/** The bows over the notes: the slurs, and one from each note that leans on the next, unless a slur goes over both. */
+function bowsOf(slurs: readonly (readonly [number, number])[], signs: LessonItem['signs'] = []): (readonly [number, number])[] {
+  const leans = signs.flatMap(([at, sign]): (readonly [number, number])[] => (sign === 'leaning' && !slurs.some(([first, end]) => first <= at && end > at) ? [[at, at + 1]] : []));
+  return [...slurs, ...leans].sort((a, b) => a[0] - b[0]);
+}
+
 type Pitched = NonNullable<Chart['ornaments']>[number]['upper'];
 /** The ornaments over the notes `heads` and the grace notes before them, as a chart has them; a rolled chord's sign and a slide's on their notes. */
-function ornamentsOf({ signs = [], graces, fifths, chords }: Partial<LessonItem>, heads: ChartNote[]): Pick<Chart, 'ornaments' | 'graces'> {
+function ornamentsOf({ signs = [], graces, fifths, given, chords }: Partial<LessonItem>, heads: ChartNote[]): Pick<Chart, 'ornaments' | 'graces'> {
   const pitch = (spelling: Spelling): NonNullable<Pitched> => ({ midi: spellingToMidi(spelling), spelling }), on = (at: number) => { const { track, voice, tick } = heads[at]!; return { track, voice, tick }; };
   for (const [at, sign] of signs) {
     if (sign === 'gliss' && heads[at + 1]) heads[at] = { ...heads[at]!, gliss: heads[at + 1]!.midi - heads[at]!.midi };
-    if (sign === 'rolled') for (const i of strikesOf(heads.length, chords).find((strike) => strike.includes(at)) ?? []) heads[i] = { ...heads[i]!, rolled: true };
+    if (sign === 'rolled') for (const i of strikesOf(heads.length, given ?? chords).find((strike) => strike.includes(at)) ?? []) heads[i] = { ...heads[i]!, rolled: true };
   }
   const ornaments = signs.filter((said): said is [number, OrnamentKind] => (ORNAMENT_KINDS as readonly string[]).includes(said[1])).map(([at, kind]) => {
     const near = (dir: 1 | -1) => pitch(neighbourOf(heads[at]!.spelling, dir, fifths));
@@ -113,16 +119,14 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
     ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), ...signedAs(i, own.signs), tick: k * STRIKE, dur: lengths ? lengths[beats[i]!]! * PPQ : STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
   }));
-  const small = ornamentsOf({ ...own, ...(own.given ?? own.chords ? { chords: (own.given ?? own.chords)! } : {}) }, heads);
+  const small = ornamentsOf(own, heads);
   // the second heads of the tied notes come after all the others, so a note keeps its place in the lesson's list
   const held = ties.map((i): ChartNote => {
     const { dur, midi, spelling, track, voice } = heads[i]!, tick = heads[i]!.tick + STRIKE;
     return { tick, dur, midi, spelling, track, voice, bar: Math.floor(tick / BAR) };
   });
   const notes = [...heads, ...held];
-  // a note that leans on the next is bowed to it, unless a longer bow goes over both
-  const leans = (own.signs ?? []).flatMap(([at, sign]): (readonly [number, number])[] => (sign === 'leaning' && !slurs.some(([first, end]) => first <= at && end > at) ? [[at, at + 1]] : []));
-  const bows = [...slurs, ...leans].sort((a, b) => a[0] - b[0]);
+  const bows = bowsOf(slurs, own.signs);
   return {
     schemaVersion: 2,
     id: 'lesson',
