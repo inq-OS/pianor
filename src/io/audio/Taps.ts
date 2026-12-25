@@ -7,7 +7,7 @@ import { velocityToGain } from './mapping';
 export const TAKES: Readonly<Record<TapSound, number>> = { clap: 6, shaker: 6, box: 6, sticks: 4 };
 /** How loud each is beside the guitar. `AX-3 provisional:` */
 const VOLUME: Readonly<Record<TapSound, number>> = { clap: 0.32, shaker: 0.16, box: 0.6, sticks: 0.16 };
-/** A stroke is heard where it first comes to this share of its loudest: a shaker takes 40 to 80 ms to get there, a clap 3. */
+/** A stroke is heard where it first comes to this share of its loudest: a shaker takes about 30 to 45 ms to get there, a clap 3. */
 const HEARD_SHARE = 0.7;
 /** Seconds the loudness is taken over, and a stop's fade. */
 const WINDOW_S = 0.004;

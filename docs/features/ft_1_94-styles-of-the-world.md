@@ -1,7 +1,7 @@
 ---
 id: "ft_1_94"
 title: "Styles: flamenco, bossa nova, tango, musette and others"
-scope: "Twelve styles of music the band can play in: flamenco rumba and soleá, bossa nova, tango, klezmer, valse musette, French chanson, labajalg, choro, blues, ragtime and noir jazz, each with its rhythm, bass, meter, tempo and chords; chosen in the backing tracks, later with hand percussion, in the island's evenings, and in passages and pieces the student reads"
+scope: "Twelve styles of music the band can play in: flamenco rumba and soleá, bossa nova, tango, klezmer, valse musette, French chanson, labajalg, choro, blues, ragtime and noir jazz, each with its rhythm, bass, meter, tempo and chords; chosen in the backing tracks, with hand percussion; later in the island's evenings and in passages and pieces the student reads"
 effort: "large"
 status: "built: the twelve styles as ways of playing in the backing tracks, over their own chords, the player's or a song's; the maintainer liked a clip of each; hand claps, shaker, box drum and sticks beat with seven of them; left: brushes for noir, the styles on the island, passages and pieces to read"
 completeness: 30
@@ -22,7 +22,7 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 5. **A song keeps its meter, tempo and chords,** so it is offered only the styles in its meter: a waltz can be a musette, no rumba.
 6. **The style's own chords** stand in the menu of progressions while the track is played in it.
 7. **The title names the way of playing and the meter,** "My tracks: Tango, 4/4": the styles share one picture on the settings bar. In the menu they stand apart from the plain ways. Soleá is written "Soleares" there, its other name, for the pixel font has no "á".
-8. **Hands beat beside the band** in the styles that have them (`taps` in `FIGURES`; `src/io/audio/Taps.ts`): claps and a box drum in the rumba, claps on the soleares' five accents, shaker and sticks in the bossa, a shaker in choro and blues, the box drum in klezmer and as the foot on the floor in the labajalg. Tango, musette, chanson and ragtime are played without. A beat is placed by the moment it is loudest, for a shaker takes 40 to 80 ms to get there. While the attached keyboard plays the band they are silent (ft_1_81 rule 22), and under a song's page in practice there are none: the student counts there.
+8. **Hands beat beside the band** in the styles that have them (`taps` in `FIGURES`; `src/io/audio/Taps.ts`): claps and a box drum in the rumba, claps in the soleares, hard on its five accents, shaker and sticks in the bossa, a shaker in choro and blues, the box drum in klezmer and as the foot on the floor in the labajalg. Tango, musette, chanson and ragtime are played without. A beat is placed by the moment it first comes near its loudest, for a shaker takes about 30 to 45 ms to get there. While the attached keyboard plays the band they are silent (ft_1_81 rule 22), and under a song's page in practice there are none: the student counts there.
 
 `AX-3 provisional:` the rows, tempos, instruments and hands of `FIGURES`; that the labajalg leans on one and three.
 
