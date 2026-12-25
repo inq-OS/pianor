@@ -2172,10 +2172,13 @@ export abstract class PixelScene extends Phaser.Scene {
     return true;
   }
 
-  /** The beetle as the last of the piano's notes, on a whole screen with no menu open: a small question keeps to its answers. */
+  /**
+   * The beetle as the last of the piano's notes, on a whole screen with no menu open and no line of a form chosen: a small
+   * question keeps to its answers, a line to its buttons.
+   */
   private pianoReport(): PianoTarget[] {
     const beetle = this.reportButton;
-    if (!beetle || !this.framed || this.menuOpen) return [];
+    if (!beetle || !this.framed || this.menuOpen || this.pianoLine) return [];
     return [{ ...this.pianoTargetOf(beetle), point: (on) => beetle.setFocused(on) }];
   }
 
