@@ -24,7 +24,7 @@ const config = parseProgressionConfig(progressionJson);
 const piece = (id: string, difficulty: number, over: Partial<Piece> = {}): Piece => ({
   chart: chartWith([0, 1, 2, 3].map((i) => ({ tick: 480 * i, dur: 480, midi: 60 })), { id, title: id }), status: 'approved', level: 1, unlockLevel: 1, source: 'test', difficulty, ...over,
 });
-const PIECES = [piece('phrase', 1, { tags: ['phrase'] }), piece('song-page', 2, { tags: ['song-part'] }), piece('mine', 3, { own: true }), piece('draft', 3, { status: 'draft' }), piece('easy', 4), piece('middle', 8), piece('hard', 12)];
+const PIECES = [piece('phrase', 1, { tags: ['phrase'] }), piece('song-page', 2, { tags: ['song-part'] }), piece('hard-page', 12, { tags: ['song-part'] }), piece('mine', 3, { own: true }), piece('hard-mine', 12, { own: true }), piece('draft', 3, { status: 'draft' }), piece('easy', 4), piece('middle', 8), piece('hard', 12)];
 /** Middle C to G on the treble staff: several levels of reading above a new student. */
 const ACROSS: Piece = { ...piece('across', 14), chart: chartWith([0, 1, 2, 3, 4].map((i) => ({ tick: 480 * i, dur: 480, midi: [60, 62, 64, 65, 67][i]! })), { id: 'across', title: 'across' }) };
 /** The scale of C in the right hand. */
@@ -59,6 +59,15 @@ describe('the piece suggested to play next', () => {
     await other.setPieceOn('hard', false);
     expect((await later()).held).toBe(before);
     expect(before).not.toBe('easy');
+  });
+
+  it.each(['hard-page', 'hard-mine'])('core_26.AC1 a part of a song and a piece of their own the student knows (%s) tell as much of what they can play as a whole piece', async (id) => {
+    const learned = { ...START_PROGRESS, learnedAt: '1998-10-01T12:00:00.000Z' };
+    const [fresh, whole, beside] = [await game(), await game(), await game()];
+    await whole.profiles.saveLearnProgress('hard', learned);
+    await beside.profiles.saveLearnProgress(id, learned);
+    expect((await fresh.hand()).held).toBe('easy');
+    expect([(await whole.hand()).held, (await beside.hand()).held]).toEqual(['across', 'across']);
   });
 
   it('core_26.AC2 a teacher\'s plan with a next step silences it, homework past its day too; a plan all done does not', async () => {
