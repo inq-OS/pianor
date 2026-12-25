@@ -31,7 +31,7 @@ AX-0: the pairs are the student's own repertoire, so every question asks reading
 - **core_18.AC4** Every pair carries `sure` or `unsure` and the reasons of its cuts (rule 4); a function that lists the pairs for play returns sure pairs only.
 - **core_18.AC5** (built: `checkPairs` in src/core/piece/compile.ts, the override in `pairsOf`; tests in src/core/phrases/phrases.test.ts) A piece meta `pairs` field overrides the found pairs (rule 5), checked by the meta schema; an override that names bars outside the piece fails `piece:lint`.
 - **core_18.AC6** Every shipped piece is cut without error, in a unit test over `content/`.
-- **core_18.AC7** The sheet tool prints every pair of a piece on the staff with letters, reasons and confidence (rule 7), listed in `docs/commands.md`.
+- **core_18.AC7** The sheet tool prints every pair of a piece on the staff with letters, reasons and confidence (rule 7), listed in `docs/commands-music.md`.
 - **core_18.AC8** [human] The maintainer looks over the sheets of the pieces the student knows; the sure pairs are used, the unsure ones not.
 
 ## TODO
