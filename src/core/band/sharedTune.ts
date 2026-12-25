@@ -16,9 +16,9 @@ import { OCTAVE_MOVES, outOfReach } from './playing.ts';
 export const SHARED_RULES = {
   level: 0.65, furthest: 21,
   /** What each distance from the tune costs, by the half steps within an octave: thirds and sixths nothing. */
-  apart: { 3: 0, 4: 0, 8: 0, 9: 0, 7: 1, 6: 1, 5: 2, 0: 2.5 } as Readonly<Record<number, number>>,
-  /** More than an octave under it, each half step it moves, staying where it was, the tune a step or a half step away for all of the chord, and the note under the home note that does not rise to it. */
-  wide: 1.5, moves: 0.25, stays: 0.5, against: 4, leaves: 6,
+  apart: { 3: 0, 4: 0, 8: 0, 9: 0, 7: 1, 6: 1, 5: 3, 0: 2.5 } as Readonly<Record<number, number>>,
+  /** More than an octave under it, each half step it moves, staying where it was, the tune a step or a half step away for all of the chord (twice that a half step right over it), the note under the home note that does not rise to it, and a chord's seventh that does not step down. */
+  wide: 1.5, moves: 0.25, stays: 0.5, against: 4, leaves: 6, hangs: 2,
 } as const;
 
 export interface SharedPair { readonly piece: string; readonly from: CharacterId; readonly to: CharacterId }
@@ -52,11 +52,12 @@ export function sharedParts(chart: Chart): { readonly tune: Chart; readonly seco
 export function secondUnder(chart: Chart): Chart | null {
   const spans = chart.chords === undefined ? null : chordSpans(chart, chart.chords), tune = sounding(chart);
   if (!spans) return null;
-  const { apart, furthest, wide, moves, stays, against, leaves } = SHARED_RULES;
+  const { apart, furthest, wide, moves, stays, against, leaves, hangs } = SHARED_RULES;
   const home = chordInKey(chart.keyMap[0]!, { degree: 1, alter: 0, suffix: '' }).tones[0]!, end = Math.max(...tune.map((n) => n.to));
   interface Way { readonly midis: readonly number[]; readonly cost: number }
   let ways: readonly Way[] = [{ midis: [], cost: 0 }];
-  for (const { chord, from, to } of spans) {
+  for (const [i, { chord, from, to }] of spans.entries()) {
+    const seventh = spans[i - 1]?.chord.tones[3];
     const over = tune.filter((n) => n.from < to && n.to > from);
     const low = Math.min(...over.map((n) => n.midi)), first = over[0];
     if (!first) return null;
@@ -66,7 +67,7 @@ export function secondUnder(chart: Chart): Chart | null {
       const shared = (n: (typeof over)[number]) => Math.min(n.to, to) - Math.max(n.from, from);
       // a half step from a note of a beat or more is a wrong note; from a passing one it costs, as a whole step does
       if (over.some((n) => [1, 11].includes(pitchClass(n.midi - midi)) && shared(n) >= chart.ppq)) return [];
-      const beside = over.filter((n) => [1, 2, 10, 11].includes(pitchClass(n.midi - midi))).reduce((sum, n) => sum + shared(n) / (to - from), 0);
+      const beside = over.filter((n) => [1, 2, 10, 11].includes(pitchClass(n.midi - midi))).reduce((sum, n) => sum + (n.midi - midi === 1 ? 2 : 1) * (shared(n) / (to - from)), 0);
       return [{ midi, cost: far + (first.midi - midi > 12 ? wide : 0) + against * beside }];
     });
     ways = fits.flatMap(({ midi, cost }): Way[] => {
@@ -74,7 +75,7 @@ export function secondUnder(chart: Chart): Chart | null {
         const before = w.midis.at(-1), step = before === undefined ? 0 : midi - before;
         const leading = before !== undefined && pitchClass(home - before) === 1 && chord.tones.includes(home), rises = leading && step === 1;
         if (midi === low && !rises) return [];
-        return [{ midis: [...w.midis, midi], cost: w.cost + cost + Math.abs(step) * moves + (before !== undefined && step === 0 ? stays : 0) + (leading && !rises ? leaves : 0) }];
+        return [{ midis: [...w.midis, midi], cost: w.cost + cost + Math.abs(step) * moves + (before !== undefined && step === 0 ? stays : 0) + (leading && !rises ? leaves : 0) + (before !== undefined && pitchClass(before) === seventh && step !== 0 && step !== -1 && step !== -2 ? hangs : 0) }];
       }).sort((a, b) => a.cost - b.cost)[0];
       return best ? [best] : [];
     });
