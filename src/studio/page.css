@@ -83,6 +83,11 @@ details .row { padding: 4px 0 4px 18px; }
 .choices button { font-size: 13px; padding: 4px 8px; }
 button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass)); }
 .choices input { width: 70px; }
+.pickRow { display: flex; gap: 6px; }
+.pickRow .right { flex: none; width: 44px; padding: 0; color: #1f7a3a; font-size: 20px; }
+.pickRow .right[aria-pressed='false'] { color: #381a0a55; }
+.pickRow input, .pickRow .notes { flex: 1; min-width: 0; }
+.stage .pickRight { font: 700 9px system-ui, sans-serif; fill: #1f7a3a; }
 .noteTools { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #c9a46a; padding-top: 8px; }
 .noteTools .choices button { min-width: 44px; font-size: 20px; padding: 2px 6px; }
 .noteTools strong { min-width: 3.5em; text-align: center; }
@@ -103,3 +108,176 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .side .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .side .pair select { width: 100%; }
 .tools h3, .tools .note { margin: 0; }
+
+/* the versions of a lesson (rule 4): the bar over it, a ◆ on what a version changed, struck through what it leaves out */
+.deskHead { flex-wrap: wrap; }
+.versionBar { flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.versionBar .choices { align-items: center; }
+.versionBar .choices button { font-size: 15px; }
+.versionBar .note, .versionBar .trouble { margin: 0; }
+.seeAs { display: flex; align-items: center; gap: 8px; margin-left: 24px; }
+.seeAs select { min-height: 44px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); }
+.stage .changedTag { font: 700 9px system-ui, sans-serif; fill: #00707a; }
+.standing { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #c9a46a; }
+.masterStaff { display: block; width: 100%; background: #f3e2b8; border: 1px solid #c9a46a; }
+.strip .trouble { margin: 0; flex: 1 1 0; }
+[data-standing-is] { color: #00606a; }
+.stepCard.struck { opacity: 0.75; border-style: dashed; background: transparent; }
+.hiddenRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stale p { margin: 4px 0; }
+.stale { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; border-top: 1px solid var(--paper3); padding-top: 8px; }
+/* looked at as a player: only the picture and the steps */
+.desk.seen { grid-template-columns: minmax(0, 1fr); }
+.desk.seen .deskHead, .desk.seen .stageWrap, .desk.seen .strip { grid-column: 1; }
+.desk.seen .stage { pointer-events: none; }
+
+/* the plans desk (rule 5): what to add at the left, the board, and the tools of what is chosen */
+#page:has(.planDesk) { max-width: none; padding: 12px 14px; }
+.planDesk { display: grid; grid-template-columns: 290px minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; gap: 12px; height: calc(100vh - 90px); }
+.planDesk .deskHead .note { margin: 0; }
+.deskHead .ready { color: var(--cloth2); font-weight: 700; }
+.palette { display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 10px 12px; }
+.palette .goes { margin: 0; font-weight: 700; color: #5a1a7a; }
+.parts { overflow-y: auto; flex: 1 1 0; }
+.part { display: block; width: 100%; text-align: left; font: 15px system-ui, sans-serif; min-height: 40px; margin: 4px 0; background: var(--card); border-width: 1px; }
+.choices .part { width: auto; margin: 0; }
+.part:hover { background: #ffe39a; }
+.there { color: var(--cloth4); }
+.boardWrap { overflow: auto; background: var(--card); border: 2px solid var(--ink2); border-radius: 8px; }
+.boardWrap .empty { padding: 40px; text-align: center; }
+.planDesk .side { grid-column: 3; grid-row: 2; overflow-y: auto; min-height: 0; }
+.board { display: block; margin: 0 auto; user-select: none; touch-action: pan-x pan-y; }
+.board text { font: 700 14px system-ui, sans-serif; fill: var(--ink); pointer-events: none; }
+.box, .way { cursor: pointer; outline: none; }
+.boxBack { fill: var(--paper); stroke: var(--ink2); stroke-width: 2; }
+.box.unit > .boxBack { fill: #f7ecd2; stroke-dasharray: 6 4; }
+.box.piece > .boxBack { fill: #dce8f6; }
+.box.trainer > .boxBack, .box.review > .boxBack, .box.test > .boxBack { fill: #e2f0dc; }
+.box.milestone > .boxBack { fill: #ffe39a; }
+.box.on > .boxBack { stroke: #7a1fa2; stroke-width: 4; }
+.box:focus-visible > .boxBack { stroke: #7a1fa2; stroke-width: 4; }
+.box.loop > .boxBack { stroke: var(--margin); stroke-width: 4; }
+.box.aim > .boxBack { stroke: var(--cloth4); stroke-width: 4; }
+.dot { cursor: grab; touch-action: none; }
+.dotInk { fill: var(--card); stroke: var(--ink2); stroke-width: 2; }
+.dot:hover .dotInk { fill: var(--brass); }
+.wayInk { fill: none; stroke: var(--ink2); stroke-width: 2; }
+.way.soft .wayInk { stroke-dasharray: 5 4; }
+.wayHit { fill: none; stroke: transparent; stroke-width: 18; }
+.way.on .wayInk, .way:hover .wayInk, .way:focus-visible .wayInk { stroke: #7a1fa2; stroke-width: 4; }
+.dragged { fill: none; stroke: var(--cloth4); stroke-width: 3; stroke-dasharray: 6 4; pointer-events: none; }
+.dragged.refused { stroke: var(--margin); }
+.plus { fill: var(--card); stroke: var(--ink2); stroke-width: 1.5; }
+.board .plusSign { font-size: 15px; }
+.way:hover .plus, .way:focus-visible .plus, .way.on .plus { fill: var(--brass); stroke: #7a1fa2; }
+.part[aria-pressed='true'] { background: #ffe39a; border-width: 2px; }
+.hint { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; }
+.hint .sign { font-size: 20px; min-width: 22px; text-align: center; color: #7a1fa2; }
+
+/* the students desk (rule 6) */
+.planLines { flex: 1 1 320px; min-width: 0; }
+.planLine { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 3px 0; }
+.count { font-variant-numeric: tabular-nums; }
+.stepRow { display: inline-flex; flex-wrap: wrap; gap: 3px; }
+.stepSquare { width: 12px; height: 12px; border: 1.5px solid var(--ink2); border-radius: 3px; background: var(--card); }
+.stepSquare.done { background: var(--cloth4); border-color: var(--cloth2); }
+.stepSquare.next { background: var(--brass); }
+.stepSquare.late { background: var(--margin); border-color: var(--margin); }
+.nextStep { color: #5a1a7a; font-weight: 700; }
+.lateSign { color: var(--margin); font-weight: 700; }
+#page:has(.studentPage) { max-width: 1500px; padding: 12px 14px; }
+.studentPage { display: grid; grid-template-columns: 350px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.studentPage .deskHead { flex-wrap: wrap; }
+.studentPage .deskHead p { margin: 0; }
+.studentPage .deskHead .part { width: auto; margin: 0; }
+.giveForm { display: flex; flex-direction: column; gap: 10px; }
+.giveForm select, .giveForm input[type='date'], .giveForm input[type='number'] { font: inherit; min-height: 40px; width: 100%; min-width: 0; padding: 4px 6px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); }
+.giveForm fieldset { border: 1px solid var(--paper3); border-radius: 6px; padding: 4px 10px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.tick { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.tick input { width: 20px; height: 20px; }
+.days { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.givePreview { background: var(--paper2); border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+.givePreview ol { margin: 4px 0 0; padding-left: 24px; columns: 2; column-gap: 28px; }
+.givePreview .done { color: var(--cloth4); }
+.givePreview .next { color: #5a1a7a; font-weight: 700; }
+.givenPlan { padding: 8px 0; border-top: 1px dashed var(--paper3); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.givenPlan .danger { min-height: 36px; font-size: 13px; }
+.givenPlan .hiddenRow { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; }
+.topics { border-collapse: collapse; width: 100%; font-size: 15px; }
+.topics th { text-align: left; }
+.topics th, .topics td { padding: 6px 8px 6px 0; border-top: 1px dashed var(--paper3); vertical-align: top; }
+.topics .down .results { color: var(--margin); font-weight: 700; }
+.givenDays { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; }
+.givenDays input { font: inherit; min-height: 36px; padding: 2px 6px; border: 1.5px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); }
+.givenLesson { display: flex; flex-direction: column; gap: 4px; width: 100%; padding-left: 14px; }
+.topics thead th { border-top: 0; font-size: 13px; color: var(--ink2); }
+
+/* live mode (rule 7): the student's screen in a frame, the pen's tools under it, the teacher's own notes at the side */
+#page:has(.live) { max-width: none; padding: 12px 14px; }
+.live { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 26vw); gap: 12px; }
+.live .strip { flex-wrap: nowrap; width: min(100%, calc((100vh - 300px) * 1.78)); }
+.live .strip > button { flex: none; min-height: 56px; }
+.live .stepCards { flex: 1; min-width: 0; }
+.live .deskHead { grid-column: 1 / 3; }
+.live .side { grid-column: 2; grid-row: 2; }
+.liveMain { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.liveFrame { position: relative; width: min(100%, calc((100vh - 300px) * 1.78)); border: 4px solid var(--ink); border-radius: 6px; background: #2b1d12; overflow: hidden; }
+.liveFrame[data-screen='there'] { border-color: var(--margin); }
+.liveFrame img { display: block; width: 100%; height: 100%; }
+.liveFrame img:not([data-picture]) { visibility: hidden; }
+.liveFrame:not([data-screen='there']) img { opacity: 0.35; }
+.glass { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.glass.writes { cursor: crosshair; }
+.liveState { margin: 0 0 0 auto; }
+.liveState .on { color: var(--margin); font-weight: 700; }
+.penTools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.penTools button { min-width: 48px; font-size: 20px; }
+.penTools [data-action='pen-clear'] { margin-left: 16px; }
+.penTools .ink i { display: block; width: 22px; height: 22px; margin: 0 auto; border-radius: 50%; }
+.live .now p { margin: 0 0 8px; font-size: 20px; white-space: pre-wrap; }
+.live .teacherOnly p { white-space: pre-wrap; }
+.top.teaching .saved, .top.teaching button:not(:last-child) { display: none; }
+
+/* print (rule 9): only the sheet, on white paper */
+.printSheet { display: none; }
+@media print {
+  body { background: #fff; }
+  body:has(.printSheet) > :not(.printSheet) { display: none !important; }
+  .printSheet { display: block; font-size: 11pt; print-color-adjust: exact; }
+  .printSheet h1 { margin: 0 0 8pt; font-size: 18pt; }
+  .printSheet h2 { margin: 0 0 4pt; font-size: 12pt; }
+  .printStep { break-inside: avoid; margin-bottom: 14pt; }
+  .printPicture .stage { width: 130mm; max-height: none; }
+  .printStep p { margin: 3pt 0; white-space: pre-wrap; }
+  .printNote { padding-left: 6pt; border-left: 2pt solid var(--cloth3); }
+  .printBoard .board { width: auto; max-width: 100%; height: auto; max-height: 230mm; }
+  .printBoard .dot, .printBoard .plus, .printBoard .plusSign { display: none; }
+  .printSheet ol { break-before: page; }
+  .printSheet ol ol { break-before: auto; }
+}
+
+/* the flow of a lesson (rule 10): its steps in a row, right ways over it and wrong ones under */
+.desk.flowing { grid-template-columns: minmax(0, 1fr) 300px; }
+.desk.flowing .deskHead { grid-column: 1 / 3; }
+.desk.flowing .strip { grid-column: 1; }
+.desk.flowing .side { grid-column: 2; }
+.desk.flowing.seen { grid-template-columns: minmax(0, 1fr); }
+.flowSide { min-width: 0; align-self: start; }
+.flowSide .note { margin: 8px 0 0; }
+.flow { display: block; width: 100%; user-select: none; touch-action: pan-x pan-y; }
+.flow > g > text { font: 700 14px system-ui, sans-serif; fill: var(--ink); pointer-events: none; }
+.flow .stage.small { max-height: none; pointer-events: none; }
+.box.unseen { opacity: 0.6; }
+.box.unseen > .boxBack { stroke-dasharray: 6 4; }
+.diamond { fill: #ffe39a; stroke: var(--ink2); stroke-width: 2; }
+.flowWay { pointer-events: none; }
+.flowWay.right .wayInk { stroke: #1f7a3a; }
+.flowWay.wrong .wayInk { stroke: var(--margin); }
+.flow > g > text.right { fill: #1f7a3a; }
+.flow > g > text.wrong { fill: var(--margin); }
+.flowWay.refused .wayInk { stroke: var(--margin); stroke-dasharray: 7 5; }
+.flow .box.loop > .boxBack { fill: #f3bdb2; }
+.flow .box.loop.on > .boxBack { stroke: #7a1fa2; }
+.flow .dragged { stroke: var(--margin); }
+.wrongDot .dotInk { fill: var(--margin); stroke: var(--card); }
+.wrongDot .dotSign { fill: none; stroke: var(--card); stroke-width: 2; pointer-events: none; }

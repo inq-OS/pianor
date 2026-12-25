@@ -13,6 +13,7 @@ import { LESSON_TITLE_MAX, lessonSourceSchema, type LessonSource, type StepKind 
 const DEFAULT_STEPS: readonly StepKind[] = ['show', 'copy', 'pitfall', 'try', 'playAlong', 'check'];
 import { ownLessonName } from './names';
 import { variantSchema } from '../lessons/variant';
+import { planSchema } from '../plans/plan';
 
 const fromSchema = z.object({ lesson: z.string().min(1), version: z.number().int().min(1) }).strict();
 
@@ -28,7 +29,9 @@ export type StudioLesson = z.infer<typeof studioLessonSchema>;
 export const studioSchema = z.object({
   lessons: z.array(studioLessonSchema),
   variants: z.array(variantSchema),
-  /** The ids of lessons no longer held: a student may have been given one or hold its medal, so no other lesson takes it (optional, d069.3). */
+  /** The teacher's own plans, as the plans desk writes them (ft_1_43 rule 5): one still being written may not pass `checkPlan` yet (optional, d069.3). */
+  plans: z.array(planSchema).exactOptional(),
+  /** The ids of lessons and plans no longer held: a student may have been given one or hold its medal, so no other lesson takes it (optional, d069.3). */
   gone: z.array(z.string().min(1)).exactOptional(),
 }).strict();
 export type Studio = z.infer<typeof studioSchema>;
@@ -40,9 +43,9 @@ export function studioLesson(studio: Studio, id: string): StudioLesson | null {
   return studio.lessons.find((l) => l.source.id === id) ?? null;
 }
 
-/** `base`, else `base-2`, `base-3`, ...: the first id no lesson of the studio has or had. */
-function freeId(studio: Studio, base: string): string {
-  const taken = new Set([...studio.lessons.map((l) => l.source.id), ...(studio.gone ?? [])]);
+/** `base`, else `base-2`, `base-3`, ...: the first id no lesson or plan of the studio has or had. */
+export function freeId(studio: Studio, base: string): string {
+  const taken = new Set([...studio.lessons.map((l) => l.source.id), ...(studio.plans ?? []).map((p) => p.id), ...(studio.gone ?? [])]);
   if (!taken.has(base)) return base;
   let n = 2;
   while (taken.has(`${base}-${n}`)) n++;
@@ -94,10 +97,11 @@ export function duplicateLesson(studio: Studio, id: string, mark: string): Studi
   return { ...studio, lessons: [...studio.lessons.slice(0, at + 1), ...named, ...studio.lessons.slice(at + 1)] };
 }
 
-/** `after` remembering the ids of the lessons `before` held and it does not: what a removal or an undone new lesson leaves. */
+/** `after` remembering the ids of the lessons and plans `before` held and it does not: what a removal or an undone new lesson leaves. */
 export function rememberGone(before: Studio, after: Studio): Studio {
-  const held = new Set(after.lessons.map((l) => l.source.id));
-  const gone = new Set([...(before.gone ?? []), ...(after.gone ?? []), ...before.lessons.map((l) => l.source.id)].filter((id) => !held.has(id)));
+  const idsOf = (studio: Studio) => [...studio.lessons.map((l) => l.source.id), ...(studio.plans ?? []).map((p) => p.id)];
+  const held = new Set(idsOf(after));
+  const gone = new Set([...(before.gone ?? []), ...(after.gone ?? []), ...idsOf(before)].filter((id) => !held.has(id)));
   const next = { ...after };
   delete next.gone;
   return gone.size === 0 ? next : { ...next, gone: [...gone] };

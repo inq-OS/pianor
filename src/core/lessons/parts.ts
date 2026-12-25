@@ -175,7 +175,7 @@ export function wrongChange(count: number, { change, fifths = 0, chords, ties, r
 }
 /** Bars of rhythm as text (`rhythm.ts`): "4 4 2 | r4 4 2.". */
 const rhythmSchema = z.string().refine(isRhythm, { message: 'not whole bars of rhythm' });
-/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, `chords`, how many of the notes each strike holds, `rhythm`, the bars its notes are struck in: then a step is tapped or played in time, and `measure`, how the strikes fill the bars where they are no quarters in 4/4: `three` in 3/4, `whole` a strike a bar. `firstBar`, the number of its first bar, where the bars are counted: then each has its number over it. `ties`, the notes held on into a second one, and `slurs`, the first and last note under each. `change`, the note a new key signature stands before, and that signature. `beats`, how long each strike lasts (`phrase.ts`), `signs`, the dots, accents, fermatas and loudness on its notes, and `repeats`, the bars played twice. */
+/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, `chords`, how many of the notes each strike holds, `rhythm`, the bars its notes are struck in: then a step is tapped or played in time, and `measure`, how the strikes fill the bars where they are no quarters in 4/4: `three` in 3/4, `whole` a strike a bar. `firstBar`, the number of its first bar, where the bars are counted: then each has its number over it. `ties`, the notes held on into a second one, and `slurs`, the first and last note under each. `change`, the note a new key signature stands before, and that signature. `clefs`, the staff its notes stand on: the treble or the bass one alone, or both; without it the notes decide. `beats`, how long each strike lasts (`phrase.ts`), `signs`, the dots, accents, fermatas and loudness on its notes, and `repeats`, the bars played twice. */
 export const staffWriting = {
   names: namesSchema.exactOptional(),
   fifths: fifthsSchema.exactOptional(),
@@ -187,6 +187,7 @@ export const staffWriting = {
   ties: tiesSchema.exactOptional(),
   slurs: slursSchema.exactOptional(),
   change: changeSchema.exactOptional(),
+  clefs: z.enum(['treble', 'bass', 'both']).exactOptional(),
   beats: beatsSchema.exactOptional(),
   signs: signsSchema.exactOptional(),
   repeats: repeatsSchema.exactOptional(),
@@ -203,6 +204,7 @@ export interface StaffWriting {
   ties?: number[];
   slurs?: [number, number][];
   change?: [number, number];
+  clefs?: 'treble' | 'bass' | 'both';
   beats?: number[];
   signs?: [number, StaffSign][];
   repeats?: BarsTwice[];

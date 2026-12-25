@@ -1,12 +1,14 @@
 import { MS_PER_MINUTE, type Chart } from '../../core/chart';
+import { unrollRepeats } from '../../core/chart/repeats';
 import { sliceChart } from '../../core/chart/section';
 import type { JudgeEvent } from '../../core/judge';
 import { learnPace, type LearnPace } from '../../core/learn/livePace';
-import { learnPulseHelp, type LearnRewards, type LearnRun, type RunOutcome } from '../../core/learn/progress';
+import { learnPulseHelp, learnPulseLoop, type LearnProgress, type LearnRewards, type LearnRun, type RunOutcome } from '../../core/learn/progress';
 import {
-  afterPulseRun, currentPulseRun, measuredPaces, PULSE_RULES, pulseHelpDue, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
+  afterPulseRun, currentPulseRun, measuredPaces, PULSE_RULES, pulseHelpDue, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseRunAsWritten, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
   type PulseFocus, type PulseProgress, type PulseRewards, type PulseRun,
 } from '../../core/learn/pulse';
+import { afterPulseLap, afterUnevenRun, evenLap, loopedPulseRun, PULSE_LOOP_RULES, withoutPulseLoop } from '../../core/learn/pulseLoop';
 import { PRIZE } from '../../core/layout/learnPrizes';
 import { afterStageRun, measuredOutcomes, withSpots } from '../../core/learn/spots';
 import { layerAfterRun } from '../../core/learn/stageOrder';
@@ -72,11 +74,17 @@ export class PulseSession {
   static open(profile: LearnProfile, piece: Chart, today: string): PulseSession | null {
     const plan = pulsePlan(piece);
     if (plan.length === 0) return null;
-    return new PulseSession(profile, piece, plan, pulseSitDown(plan, profile.learnProgressOf(piece.id).pulse ?? START_PULSE, today), today);
+    const kept = pulseSitDown(plan, profile.learnProgressOf(piece.id).pulse ?? START_PULSE, today);
+    return new PulseSession(profile, piece, plan, learnPulseLoop(profile.learnSettings) ? kept : withoutPulseLoop(kept), today);
   }
 
   get run(): LearnRun {
-    const at = currentPulseRun(this.plan, this.progress);
+    const at = loopedPulseRun(currentPulseRun(this.plan, this.progress), this.progress.loop);
+    if (at.loop) {
+      const { clean, laps, firstBar, lastBar } = at.loop;
+      const from = this.piece.bars[firstBar]!.startTick, to = this.piece.bars[lastBar]!.endTick - 1;
+      return { kind: 'loop', firstBar, lastBar, step: at.step, noteNames: 'allowed', loop: { tick: from, from, to, clean, laps, bar: firstBar } };
+    }
     return { kind: at.kind, firstBar: at.firstBar, lastBar: at.lastBar, step: at.step, noteNames: 'allowed' };
   }
 
@@ -87,7 +95,8 @@ export class PulseSession {
 
   /** The whole piece with the bars outside the run faint (rule 3, ft_1_32 rule 20). */
   get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number } {
-    return shownWithPiece(this.piece, this.run.step);
+    const { step, firstBar, lastBar } = this.run;
+    return shownWithPiece(this.piece, { ...step, firstBar, lastBar });
   }
 
   /** The staff leaves the prize column's room at the right, as for Notes (rule 9). */
@@ -104,7 +113,9 @@ export class PulseSession {
   pulseFocus(rewards: PulseRewards): PulseFocus {
     // back to Notes next (rule 17): the chunk just played keeps its rests in view, nothing is lit
     if (this.leftAt) return { chunk: Math.floor(this.leftAt.lastUnit / LEARN_RULES.chunkUnits), units: [], chunks: [], signature: false };
-    return pulsePrizeFocus(this.plan, currentPulseRun(this.plan, this.progress).step, rewards);
+    const focus = pulsePrizeFocus(this.plan, currentPulseRun(this.plan, this.progress).step, rewards);
+    // a lap of the hardest bars paints nothing (rule 19)
+    return this.run.loop ? { ...focus, units: [], chunks: [], signature: false } : focus;
   }
 
   rewards(): LearnRewards {
@@ -236,7 +247,8 @@ export class PulseSession {
   outcomeOf(played: Chart, noteNames: boolean): { outcome: RunOutcome; bpm?: number } {
     this.played = played;
     this.measuredAt = null;
-    this.ended = this.pulse;
+    // a repeat is played out: its bars are read where they are written
+    this.ended = this.pulse && pulseRunAsWritten(this.pulse, unrollRepeats(this.chart).writtenBar);
     this.endedFrom = this.run.firstBar;
     if (noteNames || this.namesWereShown) return { outcome: 'hinted' };
     return { outcome: this.verdict.state === 'flawed' ? 'flawed' : 'perfect' };
@@ -248,10 +260,12 @@ export class PulseSession {
     this.ended = outcome === 'hinted' ? null : run;
     this.hidesNamesNext = outcome === 'hinted';
     if (!run || outcome === 'hinted') return Promise.resolve(true);
+    if (this.run.loop) return this.finishLap(run);
     // the bars played, before the run moves the progress on
     const section = this.chart, firstBar = this.endedFrom, { step } = this.run;
-    const wasWon = pulseWon(this.plan, this.progress);
-    this.progress = afterPulseRun(this.plan, this.progress, run, this.today, { helped: this.helped });
+    const wasWon = pulseWon(this.plan, this.progress), before = this.progress, at = currentPulseRun(this.plan, before);
+    this.progress = afterPulseRun(this.plan, before, run, this.today, { helped: this.helped });
+    if (learnPulseLoop(this.profile.learnSettings)) this.progress = afterUnevenRun(this.plan, at, before, this.progress, run);
     this.won = !wasWon && pulseWon(this.plan, this.progress);
     const kept = this.profile.learnProgressOf(this.piece.id);
     // a wrong key counted under Notes and an uneven one under Pulse, each spot played right cleared (ft_1_67 rule 9)
@@ -260,6 +274,21 @@ export class PulseSession {
     this.nextLayer = layerAfterRun('pulse', this.piece, kept, next, this.profile.learnSettings, this.today);
     if (this.nextLayer === 'notes') this.leftAt = step;
     this.gaveWay = this.nextLayer === 'notes' && this.progress.step === (kept.pulse?.step ?? 0);
+    return this.save(next);
+  }
+
+  /** A lap of the step's hardest bars ended (rule 19): it moves nothing but its loop, whose end leaves one record for real play to be read by (core_24 rule 6). */
+  private finishLap(run: PulseRun): Promise<boolean> {
+    const loop = this.progress.loop!;
+    this.progress = afterPulseLap(this.progress, run, this.today);
+    if (!this.progress.loop && run.complete) {
+      const laps = loop.laps + 1, right = evenLap(run) ? loop.clean + 1 : 0;
+      void this.profile.logRound?.({ kind: 'pulse-loop', step: this.run.step.kind, piece: this.piece.id, asked: String(loop.firstBar), of: laps, right, wrong: laps - right, counted: right >= PULSE_LOOP_RULES.clean });
+    }
+    return this.save({ ...this.profile.learnProgressOf(this.piece.id), pulse: this.progress });
+  }
+
+  private save(next: LearnProgress): Promise<boolean> {
     return this.profile.saveLearnProgress(this.piece.id, next).catch((error: unknown) => {
       console.error('saveLearnProgress failed', error);
       return false;

@@ -22,7 +22,7 @@ import { songIdOfChart } from '../song/chartId.ts';
  */
 export const LEARN_RULES = { chunkUnits: 4, wholeRuns: 3 } as const;
 
-/** Units a step adds: 1 bar (the beginner's step), or 2. Slice 5 takes it from a difficulty budget. */
+/** Units a step adds: 1 bar (the beginner's step), or 2, the player's setting: it changes neither the days nor what stays (ft_1_32 rule 7). */
 export type LearnStepSize = 1 | 2;
 
 /** One unit: chart bars `first` to `last`, 0-based and inclusive (two bars only for a pick-up and its full bar). */

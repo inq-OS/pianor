@@ -343,6 +343,14 @@ describe('a lesson a teacher wrote plays as written (ft_1_43.AC2)', () => {
     expect(new LessonRun(mine, 's').playing()!.say).not.toContain('slowly');
   });
 
+  it('ft_1_43 rule 7: sent back to an earlier step by the teacher, the lesson goes on to the step after it, not to where it had been', () => {
+    const run = new LessonRun(source, 'seed');
+    run.startAt(5);
+    run.startAt(1);
+    while (run.at() === 1) playRight(run);
+    expect(run.at()).toBe(2);
+  });
+
   it('ft_1_43 rule 3: Play this step starts the lesson at the chosen step', () => {
     const run = new LessonRun(mine, 's');
     run.startAt(4);

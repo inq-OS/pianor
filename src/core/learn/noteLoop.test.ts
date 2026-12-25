@@ -20,7 +20,7 @@ const DAY = '1998-11-22';
 /** A run of the current step that did not count, with a wrong key at the written ticks `missed` and the notes at `right` right. */
 const ended = (progress: LearnProgress, missed: number[], right: number[] = []): LearnProgress =>
   afterMisses(piece, currentRun(plan, progress)!, progress, afterRun(plan, progress, 'stopped', DAY), [
-    ...missed.map((tick) => ({ bar: 0, tick, slip: 'notes' as const })), ...right.map((tick) => ({ bar: 0, tick, slip: null })),
+    ...missed.map((tick) => ({ bar: Math.floor(tick / (4 * Q)), tick, slip: 'notes' as const })), ...right.map((tick) => ({ bar: Math.floor(tick / (4 * Q)), tick, slip: null })),
   ]);
 const stopped = (progress: LearnProgress, ...missed: number[]): LearnProgress => ended(progress, missed);
 /** On the second step, bars 1 to 2. */
@@ -112,6 +112,78 @@ describe('afterMisses', () => {
   });
 });
 
+describe('ft_1_32.AC33 the hardest bar of a step that will not come', () => {
+  /** Runs stopped one after the other, each at another note, so no note is missed twice in a row. */
+  const wander = (from: LearnProgress, ticks: number[]) => ticks.reduce((p, tick, i) => ended(p, [tick], ticks.slice(0, i).filter((t) => t !== tick)), from);
+
+  it('is asked alone after five runs in a row that did not count, up to the note it lands on', () => {
+    const four = wander(second, [Q, 5 * Q, 2 * Q, 6 * Q]);
+    expect(four.loop).toBeUndefined();
+    expect(four.failed).toEqual({ runs: 4, bars: [{ bar: 0, runs: 2 }, { bar: 1, runs: 2 }] });
+    const bar1 = ended(four, [3 * Q], [6 * Q]);
+    expect(bar1.loop).toEqual({ tick: 0, from: 0, to: 4 * Q, clean: 0, laps: 0, bar: 0 });
+    expect(bar1.failed).toBeUndefined();
+    // the last bar of the run has nothing to land on
+    expect(ended(four, [7 * Q], [2 * Q]).loop).toEqual({ tick: 4 * Q, from: 4 * Q, to: 7 * Q, clean: 0, laps: 0, bar: 1 });
+    expect(learnProgressSchema.parse(JSON.parse(JSON.stringify(four)))).toEqual(four);
+    expect(learnProgressSchema.parse(JSON.parse(JSON.stringify(bar1)))).toEqual(bar1);
+  });
+
+  it('a note missed twice is looped first, and the bar comes at the next run that does not count', () => {
+    const due = ended(wander(second, [Q, 5 * Q, 2 * Q, 6 * Q]), [6 * Q]);
+    expect(due.loop).toMatchObject({ tick: 6 * Q });
+    expect(due.loop?.bar).toBeUndefined();
+    const rest = { ...due };
+    delete rest.loop;
+    expect(ended(rest, [7 * Q], [2 * Q]).loop?.bar).toBe(1);
+  });
+
+  it('is asked after three failed plays where chunks are joined, for a play there is long', () => {
+    const long = chartWith(Array.from({ length: 48 }, (_, i) => ({ tick: i * Q, dur: Q, midi: 60 + (i % 5) })));
+    const steps = learnPlan(long), join = steps.findIndex((s) => s.kind === 'join');
+    let progress: LearnProgress = { ...START_PROGRESS, step: join, lastDay: DAY };
+    const play = (outcome: 'stopped' | 'unsteady', ...missed: number[]) => {
+      progress = afterMisses(long, currentRun(steps, progress)!, progress, afterRun(steps, progress, outcome, DAY), Array.from({ length: 32 }, (_, i) => ({ bar: Math.floor(i / 4), tick: i * Q, slip: missed.includes(i) ? 'notes' as const : null })));
+    };
+    const fail = (...missed: number[]) => play('stopped', ...missed);
+    fail(4, 21);
+    fail(5, 12);
+    expect(progress.loop).toBeUndefined();
+    const two = progress;
+    fail(6, 30);
+    expect(progress.loop).toMatchObject({ bar: 1, from: 4 * Q, to: 8 * Q });
+    // a play within its accuracy line that is asked again for its uneven pace moved nothing on either
+    progress = two;
+    play('unsteady', 6, 30);
+    expect(progress.loop).toMatchObject({ bar: 1 });
+  });
+
+  it('is none for a run of one bar, nor for a play that counted, and is forgotten when the step is done or on a new day', () => {
+    const one = wander(START_PROGRESS, [0, Q, 2 * Q, 0, Q, 2 * Q, 0]);
+    expect(one.loop).toBeUndefined();
+    const four = wander(second, [Q, 5 * Q, 2 * Q, 6 * Q]);
+    expect(afterMisses(piece, currentRun(plan, four)!, four, afterRun(plan, four, 'perfect', DAY), []).failed).toBeUndefined();
+    expect(sitDown(plan, four, '1998-11-23').failed).toBeUndefined();
+    // a run asked again for its pace alone had no wrong key
+    expect(afterMisses(piece, currentRun(plan, four)!, four, afterRun(plan, four, 'unsteady', DAY), []).failed).toEqual(four.failed);
+    // the first plays of the whole piece count with their mistakes: none of them failed
+    const whole = { ...START_PROGRESS, step: plan.length - 1, lastDay: DAY };
+    expect(afterMisses(piece, currentRun(plan, whole)!, whole, afterRun(plan, whole, 'flawed', DAY), [{ bar: 0, tick: 0, slip: 'notes' }]).failed).toBeUndefined();
+  });
+
+  it('ends as a note\'s loop does, and leaves no note behind that would keep its own loop away', () => {
+    let progress = ended(wander(second, [Q, 5 * Q, 2 * Q, 6 * Q]), [3 * Q], [6 * Q]);
+    const missed = progress.missed;
+    for (let lap = 0; lap < NOTE_LOOP_RULES.most; lap++) {
+      expect(loopedRun(piece, currentRun(plan, progress)!, progress.loop)).toMatchObject({ kind: 'loop', firstBar: 0, lastBar: 1 });
+      progress = afterLap(progress, 'stopped', DAY);
+    }
+    expect(progress.loop).toBeUndefined();
+    expect(progress.missed).toEqual(missed);
+    expect(progress.step).toBe(1);
+  });
+});
+
 describe('afterLap', () => {
   const looping = stopped(stopped(second, 3 * Q), 3 * Q);
 
@@ -147,7 +219,9 @@ describe('afterLap', () => {
     expect(learnProgressSchema.parse(JSON.parse(JSON.stringify(progress)))).toEqual(progress);
     for (let run = 0; run < 5; run++) {
       progress = stopped(progress, 3 * Q);
-      expect(progress.loop).toBeUndefined();
+      // the bar around it comes in its turn (AC33), never the note again
+      expect(progress.loop && progress.loop.bar === undefined).toBeFalsy();
+      delete progress.loop;
     }
     // another note still gets its loop
     expect(stopped(stopped(progress, 3 * Q, 5 * Q), 3 * Q, 5 * Q).loop?.tick).toBe(5 * Q);

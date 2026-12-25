@@ -180,6 +180,12 @@ function sectionSpots(piece: Chart, section: Chart, firstBar: number): (WrittenS
   });
 }
 
+/** How a layer read a played bar: every step off the beat (`slow`), or those of its steps that came back on the click after one that was off (`back`), which are right. */
+export interface BarRead {
+  slow: boolean;
+  back?: readonly number[];
+}
+
 /**
  * Each step of a run measured on the Pulse clock (a Pulse run, a Tempo run) at its written spot (rule 9): `section` the bars
  * of `piece` it played, as written, from its bar `firstBar`, and `pulse` the run measured on them with the repeats unrolled. A
@@ -188,12 +194,12 @@ function sectionSpots(piece: Chart, section: Chart, firstBar: number): (WrittenS
  * all, `slow` every step of it off the beat (a Tempo bar not at its tempo).
  */
 export function measuredOutcomes(
-  piece: Chart, section: Chart, firstBar: number, pulse: PulseRun, options: { timed?: boolean; barOf?: (playedBar: number) => { slow: boolean } | null } = {},
+  piece: Chart, section: Chart, firstBar: number, pulse: PulseRun, options: { timed?: boolean; barOf?: (playedBar: number) => BarRead | null } = {},
 ): StepOutcome[] {
   const wrong = new Set(pulse.wrongSteps.map((w) => w.step));
   const byStep = new Map(pulse.notes.map((n) => [n.step, n]));
   return sectionSpots(piece, section, firstBar).flatMap(({ step, playedBar, bar, tick }): StepOutcome[] => {
-    const read = options.barOf ? options.barOf(playedBar) : { slow: false };
+    const read: BarRead | null = options.barOf ? options.barOf(playedBar) : { slow: false };
     if (!read) return [];
     if (wrong.has(step)) return [{ bar, tick, slip: 'notes' }];
     const band = byStep.get(step)?.band;
@@ -202,6 +208,7 @@ export function measuredOutcomes(
     // a step not judged for time (the run's first, no gap before it): no Pulse mistake, but played right in a bar at tempo it
     // clears its spot, so a spot on the piece's first step can clear
     if (band === null) return read.slow ? [] : [{ bar, tick, slip: null }];
+    if (!read.slow && read.back?.includes(step)) return [{ bar, tick, slip: null }];
     if (read.slow || band === 'out' || band === 'stop') return [{ bar, tick, slip: 'pulse' }];
     return band === 'pending' ? [] : [{ bar, tick, slip: null }];
   });

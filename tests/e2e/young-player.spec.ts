@@ -291,6 +291,8 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
     await waitForScene(page, 'teacherYoung');
+    // the page stands once the player's save is read
+    await expect.poll(() => sceneButton(page, 'teacherYoung', 'Next')).toBeGreaterThan(-1);
     for (const heading of ['Songs', 'Notes', 'Key light']) {
       await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Next'));
       await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain(heading);
@@ -953,7 +955,8 @@ test.describe('young player (ft_1_61)', () => {
     await turn('play', 0);
     await play();
     await turn('over', 0);
-    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'todo']);
+    // a clean phrase whose keys happened to fall evenly is steady too
+    expect(await rowView(page, (v) => v.turn!.beads)).toEqual([expect.stringMatching(/^(clean|steady)$/), 'todo']);
     await turn('listen', 1);
     await turn('play', 1);
     await play();

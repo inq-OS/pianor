@@ -18,7 +18,7 @@ import { startScene } from './scenes';
 import { dayAndMonth } from './teacher/dayAndMonth';
 import { WEEK_ORDER } from './teacher/testsForm';
 import { TeacherPage } from './TeacherPage';
-import { planName } from './TeacherPlansScene';
+import { planName } from './road/planName';
 import { ownLessonName } from '../core/studio/names';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';

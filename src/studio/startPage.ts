@@ -7,6 +7,8 @@ import { areaNameKey, type Catalog } from '../core/lessons/catalog';
 import { LESSON_TITLE_MAX, type LessonSource } from '../core/lessons/source';
 import { copyShippedLesson, duplicateLesson, newLesson, removeLesson, renameLesson, type Studio } from '../core/studio/studio';
 import { topicName } from '../core/studio/names';
+import { PLAN_TITLE_MAX, type Plan } from '../core/plans/plan';
+import { namePlan, newPlan, removePlan } from '../core/studio/planBoard';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { h } from './dom';
 import { STEP_SYMBOL, foundAreas, myRows, shippedRows, type LessonRow } from './view';
@@ -25,6 +27,11 @@ export interface StartPage {
   /** Keeps the studio as `change` makes it from the one kept now: text just typed may be newer than what is drawn. */
   edit: (change: (studio: Studio) => Studio) => Studio;
   open: (id: string) => void;
+  /** The shipped plans one of the teacher's may start from, each with its name. */
+  plans: readonly { plan: Plan; name: string }[];
+  openPlan: (id: string) => void;
+  /** The students' rows (rule 6). */
+  students: HTMLElement | null;
 }
 
 const areaName = (area: string) => t(areaNameKey(area) as StringKey);
@@ -33,7 +40,25 @@ const stepWord = (kind: LessonRow['steps'][number]) => t(`studio.step.${kind}` a
 const signs = (row: LessonRow) => h('span', { class: 'signs', title: row.steps.map(stepWord).join(', ') }, row.steps.map((kind) => STEP_SYMBOL[kind]).join(' '));
 
 export function drawStartPage(page: StartPage): HTMLElement[] {
-  return [myLessons(page), shippedLessons(page)];
+  return [...(page.students ? [page.students] : []), myLessons(page), myPlans(page), shippedLessons(page)];
+}
+
+/** The teacher's plans (rule 5): a new one from an empty board or a shipped plan, and each opened, renamed or removed on its row. */
+function myPlans({ studio, plans, edit, openPlan }: StartPage): HTMLElement {
+  const from = h('select', { 'aria-label': t('studio.plans.from'), id: 'plan-from' }, h('option', { value: '' }, t('studio.plans.empty')), ...plans.map(({ plan, name }) => h('option', { value: plan.id }, name)));
+  const mine = studio.plans ?? [];
+  return h('section', { class: 'card', 'data-part': 'plans' },
+    h('h2', {}, '⇣ ', t('studio.plans')),
+    h('div', { class: 'row newLesson' }, h('span', {}, `${t('studio.plans.from')}:`), from,
+      h('button', { class: 'primary', 'data-action': 'new-plan', onclick: () => {
+        const start = plans.find(({ plan }) => plan.id === from.value);
+        openPlan(edit((s) => newPlan(s, start?.name ?? t('studio.plans.untitled'), start?.plan)).plans!.at(-1)!.id);
+      } }, '＋ ', t('studio.plans.new'))),
+    ...(mine.length === 0 ? [h('p', { class: 'note' }, t('studio.plans.none'))] : mine.map((plan) => h('div', { class: 'row', 'data-plan': plan.id },
+      h('span', { class: 'name' }, h('input', { class: 'title', type: 'text', maxlength: String(PLAN_TITLE_MAX), value: plan.title ?? '', 'aria-label': t('studio.plan.name'), title: t('studio.plan.name'), onchange: (e) => { const typed = (e.target as HTMLInputElement).value; edit((s) => namePlan(s, plan.id, typed)); } })),
+      h('span', { class: 'signs note' }, t('studio.plans.boxes', { n: plan.nodes.filter((n) => n.kind !== 'group').length })),
+      h('button', { class: 'primary', onclick: () => openPlan(plan.id) }, '✎ ', t('studio.open')),
+      h('button', { class: 'danger', title: t('studio.undoBrings'), 'aria-label': t('studio.plans.remove'), 'data-action': 'remove-plan', onclick: () => edit((s) => removePlan(s, plan.id)) }, '🗑')))));
 }
 
 function myLessons({ studio, shipped, catalog, added, removed, undo, edit, open }: StartPage): HTMLElement {

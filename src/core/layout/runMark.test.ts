@@ -1,4 +1,4 @@
-// Covers ft_1_35.AC2, ft_1_35.AC3: a fix's and a walk's mark stands over the looped bars, clear of the lane's dots and the notes.
+// Covers ft_1_35.AC2, ft_1_35.AC3, ft_1_32.AC28: a fix's and a walk's mark stands over the looped bars, clear of the lane's dots and the notes.
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartSchema } from '../chart';
@@ -43,5 +43,18 @@ describe('the Tempo run\'s mark (ft_1_35 rule 15)', () => {
     const place = runMarkPlace(layout, [], lastOfFirst, second.index, markBox)!;
     const bar = layout.bars.find((b) => b.index === lastOfFirst)!;
     expect(place.x + place.w).toBeCloseTo(bar.x + bar.width - RUN_MARK.inset * S, 6);
+  });
+
+  it('ft_1_32.AC28 a loop\'s pill stands past its frame, before it where the line ends, and at its end when the frame fills the line: never on the clef', () => {
+    const line = layout.bars.filter((b) => b.system === 1);
+    const first = line[0]!, last = line.at(-1)!;
+    const lineEnd = last.x + last.width;
+    const at = (left: number, right: number) => runMarkPlace(layout, [], first.index, last.index, markBox, { left, right })!;
+    const half = (first.x + lineEnd) / 2;
+    expect(at(first.x, half).x).toBeGreaterThan(half);
+    expect(at(half, lineEnd).x + at(half, lineEnd).w).toBeLessThan(half);
+    const whole = at(first.x, lineEnd);
+    expect(whole.x).toBeGreaterThan(first.x);
+    expect(whole.x + whole.w).toBeLessThan(lineEnd);
   });
 });

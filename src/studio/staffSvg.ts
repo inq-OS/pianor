@@ -15,6 +15,13 @@ import { hex, svg } from './dom';
 export const INK = '#1d1b2a';
 /** The note chosen on the staff. */
 export const CHOSEN = '#7a1fa2';
+/** A dashed outline and a ✎ tag round the chosen block on the picture. */
+export function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement {
+  return svg('g', { class: 'chosenMark', 'data-chosen': 'yes' },
+    svg('rect', { x, y, width: w, height: hgt, fill: 'none', stroke: CHOSEN, 'stroke-dasharray': '3 2', 'pointer-events': 'none' }),
+    svg('rect', { x: x + w - 12, y: y - 6, width: 12, height: 10, rx: 2, fill: CHOSEN, 'pointer-events': 'none' }),
+    svg('text', { x: x + w - 6, y: y + 2, 'text-anchor': 'middle', class: 'chosenTag', 'pointer-events': 'none' }, '✎'));
+}
 
 const line = (x1: number, y1: number, x2: number, y2: number, width: number, ink = INK) => svg('line', { x1, y1, x2, y2, stroke: ink, 'stroke-width': width });
 const stroke = (points: readonly Pt[], x: number, y: number, sx: number, sy: number, width: number, ink = INK) =>
