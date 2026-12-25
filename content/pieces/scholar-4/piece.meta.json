@@ -1,0 +1,42 @@
+{
+  "id": "scholar-4",
+  "title": "Gaudeamus, the Close",
+  "titles": {
+    "et": "Gaudeamuse lõpp"
+  },
+  "level": 6,
+  "status": "approved",
+  "difficulty": 2,
+  "chords": "C7 | C7 | C7 | C7 | Bb | F | Bb | F",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Middle line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Close",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "scholar"
+  ],
+  "source": "Old student song, the tune published 1788, public domain; its middle line and its close, the dotted notes written even",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

@@ -36,6 +36,8 @@ export interface TalkFacts {
   readonly half?: HalfHeld;
   /** A tune the character taught that has not been played for some days (ft_1_22.AC17); absent: none. */
   readonly tuneMissed?: PieceId;
+  /** The character's whole song can be asked now; absent: it cannot. */
+  readonly wholeSong?: boolean;
   /** The student comes back from playing it: the notes right first try of its notes. */
   readonly tunePlayed?: { readonly right: number; readonly total: number };
   /** A tune sent from one character to another (ft_1_95): where this one stands with it, and the words for the tune, the other one and its place; absent: none. */
@@ -53,7 +55,7 @@ export interface TalkFacts {
 }
 
 /** The effects that start playing (`teach`, `exchange`, `lastWord`, `trade`, `help`, `playTune`, `carry`, `band`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { exchange: true } | { lastWord: true | 'calls' } | { boatRound: true | 'sung' | 'made' } | { ember: true } | { halves: true } | { trade: true } | { help: true } | { playTune: true } | { carry: 'take' | 'play' } | { band: string } | { checkup: PieceId } | { leave: true }>;
+export type Outcome = Extract<Effect, { teach: PieceId } | { exchange: true | 'song' } | { lastWord: true | 'calls' } | { boatRound: true | 'sung' | 'made' } | { ember: true } | { halves: true } | { trade: true } | { help: true } | { playTune: true } | { carry: 'take' | 'play' } | { band: string } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -89,6 +91,7 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('helped' in c) return (f.helped ?? false) === c.helped;
   if ('ails' in c) return f.ails === c.ails;
   if ('half' in c) return (f.half ?? 'none') === c.half;
+  if ('wholeSong' in c) return (f.wholeSong ?? false) === c.wholeSong;
   if ('tuneMissed' in c) return (f.tuneMissed !== undefined) === c.tuneMissed;
   if ('tunePlayed' in c) return f.tunePlayed !== undefined && (f.tunePlayed.right === f.tunePlayed.total) === (c.tunePlayed === 'whole');
   if ('carry' in c) return f.carry?.moment === c.carry;

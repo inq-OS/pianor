@@ -232,3 +232,28 @@ describe('a guitar on the lap of one who sits', () => {
     }
   });
 });
+
+describe('an accordion worn before the chest', () => {
+  const RED = lookFromFeatures({ held: 'accordion', heldColour: 'scarlet' });
+  const widest = (f: FigureFrame): number => box(f).maxX;
+
+  it('ft_1_82.AC28 stays inside its frame at every size and from every side, standing, playing, walking and talking', () => {
+    expect(RED.held).toBe('accordion');
+    for (const scale of [0.5, 1, 1.5])
+      for (const facing of ['side', 'toward', 'away'] as const)
+        for (const state of ['idle', 'play', 'walk', 'talk'] as const satisfies readonly ActorState[])
+          figureFrames({ held: 'accordion', heldColour: 'scarlet' }, state, { scale, ...(facing === 'side' ? {} : { facing }) }).forEach((f, i) => {
+            const b = box(f), name = `${facing} ${state} ${scale} ${i}`;
+            expect(b.minX, name).toBeGreaterThanOrEqual(1);
+            expect(b.maxX, name).toBeLessThan(f.w - 1);
+          });
+  });
+
+  it('ft_1_82.AC28 is drawn out and pressed in again as it plays', () => {
+    const frames = figureFrames({ held: 'accordion', heldColour: 'scarlet' }, 'play'), wide = frames.map(widest);
+    expect(frames.length).toBe(4);
+    expect(wide[2]! - wide[0]!).toBeGreaterThanOrEqual(3);
+    expect(wide[1]).toBeLessThan(wide[2]!);
+    expect(wide[3]).toBeLessThan(wide[2]!);
+  });
+});

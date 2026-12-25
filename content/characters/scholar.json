@@ -8,7 +8,7 @@
   "actor": "scholar",
   "conversation": "scholar",
   "move": "ahead",
-  "phrases": { "1": ["scholar-1", "scholar-2", "scholar-3"] },
+  "phrases": { "1": ["scholar-1", "scholar-2", "scholar-3", "scholar-4", "song:gaudeamus"] },
   "prizes": ["pencil-stub"],
   "lessons": ["talk.scholar.who"],
   "meet": { "practiceMinutes": 60 },

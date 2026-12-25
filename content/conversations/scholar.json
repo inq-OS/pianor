@@ -718,7 +718,7 @@
           "next": "bye"
         }
       ],
-      "next": "menu",
+      "next": "menu-song",
       "recall": true
     },
     "who": {
@@ -746,6 +746,29 @@
           "next": "round"
         }
       ]
+    },
+    "menu-song": {
+      "speaker": "character",
+      "line": "talk.scholar.menu",
+      "when": {
+        "wholeSong": true
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.askTeach",
+          "next": "teach"
+        },
+        {
+          "text": "talk.scholar.askWhole",
+          "next": "whole"
+        },
+        {
+          "text": "talk.scholar.askPlay",
+          "next": "games"
+        }
+      ],
+      "recall": true,
+      "next": "menu"
     },
     "menu": {
       "speaker": "character",
@@ -845,6 +868,15 @@
       "effects": [
         {
           "exchange": true
+        }
+      ]
+    },
+    "whole": {
+      "speaker": "character",
+      "line": "talk.scholar.whole",
+      "effects": [
+        {
+          "exchange": "song"
         }
       ]
     },

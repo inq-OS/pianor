@@ -149,6 +149,9 @@ test.describe('place sounds (ft_1_40)', () => {
     await waitForScene(page, 'knoll');
     await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)?.length)).toBeGreaterThanOrEqual(3);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/fire.png` });
+    // the smoked herrings hang by the fire, and it burns high with people around it (ft_1_19.AC16)
+    expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { feast: boolean }).feast)).toBe(true);
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { bonfire: { high: number } }).bonfire.high)).toBe(1);
     // the fisherman sits on a log, over his herring
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { walkers: { stance(id: string): { seat?: string; walking: boolean } | null } }).walkers.stance('fisherman'))).toMatchObject({ seat: 'log', walking: false });
     await expect.poll(() => page.evaluate(() => {
@@ -182,6 +185,8 @@ test.describe('place sounds (ft_1_40)', () => {
       await clickButton(page, from, await sceneButton(page, from, way));
       await waitForScene(page, to);
       await expect.poll(() => sheets(to)).toEqual(drawn);
+      // the sky is closed, deck before deck
+      expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { root: { list: { name: string }[] } }).root.list.filter(({ name }) => name === 'overcast').length, to)).toBe(4);
       const { rain, rainIndoors } = await set();
       expect([rain > 0, rainIndoors > 0]).toEqual(to === 'docks-hut-inside' ? [false, true] : [true, false]);
       await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(['traveller']);

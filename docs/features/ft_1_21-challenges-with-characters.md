@@ -23,6 +23,7 @@ Stage 1 of the [concepts programme](../architect/program-concepts.md) (section 3
 - A token sits by the cursor: the first wrong key cracks it, the second sends it to the visitor; an answer with at most one wrong key gives it to the student, cracked if one. The answer is always played to its end. First to three tokens; at most five turns; no pair asked twice in one exchange.
 - Kept on a loss: every pair heard, the XP of AC28, and no wait before trying again. Nothing is taken away (AX-1.1).
 - AX-0: at least half the questions come from the week's piece, and every answered note writes evidence like any play. AX-1: a wrong key cracks a token and never shifts the keys after it. AX-2.1: the token, the cursor and a count are the only feedback (d312).
+- **A whole song** ([ft_1_36](ft_1_36-songs.md) rule 15; `songRound.ts`). A character that taught a song piece by piece asks the learned whole in the same way, with the same tokens but no warm-up and no move: its phrases in order, played to the last one (`toEnd`).
 - **Each character's own move** ([d351](../decisions/game.md#d351), AC37; `src/core/exchange/moves.ts`, `move` in the character's file). The first question is always asked plainly. After an answer with no wrong key the character asks the next one by its move; after a wrong key, plainly again, so the harder question comes to a student who is reading well (AX-1) and never twice to one who is lost. The tokens and their rules are the same in every move.
 
   | Move | Character | What the student does |

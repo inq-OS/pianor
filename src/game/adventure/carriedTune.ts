@@ -11,6 +11,7 @@ import { carryToAsk, tuneUnderWay, type CarryMoment } from '../../core/island/ca
 import { castSettingOf } from '../../core/island/cast';
 import { DEFAULT_PRESENCE_RULES } from '../../core/island/presenceRules';
 import type { CarriedTune, WorldState } from '../../core/island/worldState';
+import { songIdOfChart } from '../../core/song/chartId';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { contextOf } from '../context';
@@ -73,7 +74,7 @@ export function carryFacts(scene: Phaser.Scene, id: CharacterId, { world, curric
   if (under) return under.to === id ? told('arrives', under, under.from) : {};
   if (!mayAsk || !characterKnown(world.flags, id)) return {};
   const { profiles: { profile }, pieces } = contextOf(scene);
-  const mine = phraseBook(world, cleanDaysOf(scene, profile.practice)).filter((p) => p.character === id && p.state === 'mine' && titleOf(scene, p.piece) !== null)
+  const mine = phraseBook(world, cleanDaysOf(scene, profile.practice)).filter((p) => p.character === id && p.state === 'mine' && songIdOfChart(p.piece) === null && titleOf(scene, p.piece) !== null)
     .map(({ piece }) => ({ piece, playedOn: lastPlayDay(profile.practice, piece, pieces.find(piece)!.chart.bars.length, dayOf) }));
   const listeners = standing.flatMap((who) => {
     const def = CHARACTERS.get(who.id);

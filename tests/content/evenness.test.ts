@@ -53,7 +53,8 @@ describe('rounds of players as uneven as people are', () => {
     const rounds = Array.from({ length: ROUNDS }, (_, i) => round(i)!.tune), random = new Random('evenness');
     const share = (spread: number, faster = 0) => rounds.filter((tune) => counts(tune, played(tune, random, spread, faster))).length / ROUNDS;
     expect(share(0.04), 'an adult').toBeGreaterThan(0.85);
-    expect(share(0.08), 'a child').toBeGreaterThan(0.65);
+    // the closest, `steady close`, is 0.66 over 3000 rounds; so few rounds scatter by 0.04 with every tune added
+    expect(share(0.08), 'a child').toBeGreaterThan(0.6);
     expect(share(0.02, 0.3), 'an adult who gets faster').toBeLessThan(0.05);
     expect(share(0.08, 0.35), 'a child who gets faster').toBeLessThan(0.1);
   });

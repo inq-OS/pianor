@@ -5,6 +5,7 @@
 import type { CharacterId, DayString } from '../contracts';
 import { dayNumber } from '../curriculum/evaluate';
 import type { MetRecord } from '../island/worldState';
+import { songIdOfChart } from '../song/chartId';
 import type { SkyPhase } from '../sky/skyPhase';
 import type { Wind } from '../sky/wind';
 
@@ -45,7 +46,7 @@ export interface RecallInput {
   readonly phase: SkyPhase;
   readonly wind: Wind;
   /** The student's finished exchanges, oldest first. */
-  readonly exchanges: readonly { readonly at: string; readonly visitor: string; readonly outcome: 'won' | 'lost' | 'left'; readonly turns: readonly { readonly token: 'student' | 'visitor' }[] }[];
+  readonly exchanges: readonly { readonly at: string; readonly visitor: string; readonly outcome: 'won' | 'lost' | 'left'; readonly turns: readonly { readonly token: 'student' | 'visitor'; readonly pair?: string }[] }[];
   /** The pieces the student has learned, but the character's own, and the ISO time of each. */
   readonly learned: readonly { readonly title: string; readonly at: string }[];
   /** Its tunes the student has taken to others, and the ISO time each was heard (ft_1_95). */
@@ -95,7 +96,8 @@ function memories(input: RecallInput, met: MetRecord): Recall[] {
   if (!input.unwell && sinceDay(input.wellOn)) found.push({ kind: 'healed' });
   const played = input.exchanges.filter((e) => e.visitor === input.character && e.outcome !== 'left' && since(e.at)).at(-1);
   if (played?.outcome === 'won') found.push({ kind: 'answers', words: { right: played.turns.filter((t) => t.token === 'student').length, total: played.turns.length } });
-  else if (played?.outcome === 'lost') found.push({ kind: 'unfinished' });
+  // a whole song is played to its last bar even when lost (ft_1_36.AC19): nothing was left in the middle
+  else if (played?.outcome === 'lost' && !played.turns.every((t) => t.pair !== undefined && songIdOfChart(t.pair.split('@')[0]!) !== null)) found.push({ kind: 'unfinished' });
   const days = dayNumber(today) - dayNumber(met.lastDay);
   if (days >= AWAY_DAYS) found.push({ kind: 'away', words: { days } });
   return found;
