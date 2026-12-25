@@ -48,7 +48,7 @@ for (const lang of ['en', 'et'] as const) {
       scene.redraw();
     });
     await shoot(page, `list-${lang}`);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('teacher', { player: window.__game.registry.get('context').profiles.profile.id, view: 'setup' }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('teacher', { player: window.__game.registry.get('context').profiles.profile.id, view: 'setup' }); });
     await waitForScene(page, 'teacher');
     await page.waitForTimeout(500);
     await shoot(page, `setup-${lang}`);
@@ -80,7 +80,7 @@ test('ft_1_49.AC11 ft_1_49.AC12 the teacher asks intervals up to 3 once a day; t
   await waitForScene(page, 'teacher');
 
   // the student: the count on the stand's picture, the trainer at the teacher's focus
-  await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('profile'));
+  await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('profile'); });
   await waitForScene(page, 'profile');
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { curriculum: { sight?: unknown } | null }).curriculum?.sight !== undefined)).toBe(true);
   if (process.env.SIGHT_PREVIEW) {
@@ -137,7 +137,7 @@ test('ft_1_49.AC11 a task taken back leaves no count and no focus of it in the t
   await ask(3);
   await expect.poll(() => sceneTexts(page, 'firstSight')).toContain('0/3');
   expect((await trainer(page)).kind).toBe('intervals');
-  await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('profile'));
+  await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as Starts).scene.start('profile'); });
   await waitForScene(page, 'profile');
   await ask(null);
   await waitForScene(page, 'firstSight');

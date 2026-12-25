@@ -27,13 +27,14 @@ function wrench(): SharpIcon {
 /** A play triangle against a bar: on to the next. */
 const skip = (): SharpIcon => icon(7, 9, [polygon([pt(0.2, 0.3), pt(5.2, 4.5), pt(0.2, 8.7)], W), rect(5.7, 0.2, 1.2, 8.6, W)]);
 
-/** A figure in white clothes, its arms out. */
+/** A child in white clothes, a red and a gold note bubble held up. */
 function young(): SharpIcon {
   return icon(10, 9, [
-    line([pt(1.6, 5.3), pt(3.4, 4.5), pt(6.6, 4.5), pt(8.4, 5.3)], 1.1, W),
-    polygon([pt(3.4, 4), pt(6.6, 4), pt(7, 7), pt(3, 7)], W),
-    line([pt(4, 7), pt(4, 8.5)], 1, W), line([pt(6, 7), pt(6, 8.5)], 1, W),
-    disc(5, 2, 2, K), disc(5, 2, 1.25, C.skin),
+    line([pt(1.7, 5), pt(3.7, 6.3), pt(6.3, 6.3), pt(8.3, 5)], 1, W),
+    polygon([pt(3.7, 5.4), pt(6.3, 5.4), pt(7, 8.1), pt(3, 8.1)], W), line([pt(4.1, 8), pt(4.1, 8.5)], 0.9, W), line([pt(5.9, 8), pt(5.9, 8.5)], 0.9, W),
+    disc(5, 2.9, 2.8, K), disc(5, 2.9, 2.2, C.brown), ellipse(5, 3.6, 1.75, 1.4, { fill: C.skin }),
+    disc(4.3, 3.5, 0.3, K), disc(5.7, 3.5, 0.3, K),
+    disc(1.4, 3.6, 1.35, C.red), disc(8.6, 3.6, 1.35, C.gold),
   ]);
 }
 

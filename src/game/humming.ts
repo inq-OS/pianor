@@ -13,6 +13,7 @@ import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVo
 import { pieceTitle } from '../core/text/pieceTitle';
 import { TITLE_FITS, type Hummed } from '../core/dialogue/recall';
 import { humFrom, linesHeard, mannerNow, movesIn, parseManner, parseSayings, playsAs, playsPlainly, type HeardLine, type Plays, type Repertoire } from '../core/voices';
+import { STYLE_TUNES } from './band/styleTunes';
 import { piecesThatAreOn, tunePieces, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
@@ -135,19 +136,22 @@ export function movesOf(voice: string): number[][] | null {
   return own ? movesIn(own.sayings) : null;
 }
 
+/** The title of a tune in a style, by its id (ft_1_94 rule 9). */
+const styleTitle = (tune: string) => STYLE_TUNES.find(({ id }) => id === tune)?.title;
+
 /** The title of a tune a character hums, by its id. */
 function tuneTitle(tune: string): string | null {
   for (const { sayings } of repertoires.values()) {
     const title = sayings.titles?.[tune];
     if (title !== undefined) return title;
   }
-  return null;
+  return styleTitle(tune) ?? null;
 }
 
 /** What a character says of a tune it hummed, by its id: one it has from the student, one another sent it by them (`nameOf` that one) or it sent itself (`by`, who says it), one the student's book shows too (none of `hidden`), by the title written there, one it played with others of the band (`bandTitleOf` its id), or one of its own. */
 export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly string[], { bandTitleOf, nameOf, by }: { by?: string; bandTitleOf?: (tune: string) => string | undefined; nameOf?: (character: string) => string } = {}): Hummed | null {
   if (tune.startsWith(BAND_TUNE)) {
-    const title = bandTitleOf?.(tune.slice(BAND_TUNE.length));
+    const id = tune.slice(BAND_TUNE.length), title = bandTitleOf?.(id) ?? styleTitle(id);
     return title === undefined || title.length > TITLE_FITS ? null : { title, as: 'hummed' };
   }
   const yours = tune.startsWith(YOURS) ? pieces.find(({ chart }) => chart.id === tune.slice(YOURS.length)) : undefined;
