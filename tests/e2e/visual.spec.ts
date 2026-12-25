@@ -1,7 +1,7 @@
 // Covers ft_0_05.AC1, ft_0_09.AC2, ft_0_16.AC5, ft_Y_13.AC3.
 import { existsSync } from 'node:fs';
 import { type Page, type TestInfo } from '@playwright/test';
-import { paintNow } from './drawLess';
+import { paintAll } from './drawLess';
 import { expect, test } from './fixtures';
 import { E2E_FIXED_TIME, LITTLE_STEPS, expectE2EPlayer, expectNoErrors, openGame, openPiece, playWithKeys, toScoreScreen, useOneLine, waitForScene, type PageErrors } from './helpers';
 
@@ -27,10 +27,9 @@ async function openForPicture(page: Page, query?: string): Promise<PageErrors> {
   return errors;
 }
 
-/** The screen as it is now against its baseline: the tests paint only now and then (`drawLess.ts`), so the game paints first. */
+/** The screen as it is now against its baseline: the tests paint only now and then (`drawLess.ts`), so the game paints every frame meanwhile. */
 async function matchesPicture(page: Page, name: string): Promise<void> {
-  await paintNow(page);
-  await expect(page).toHaveScreenshot(name);
+  await paintAll(page, () => expect(page).toHaveScreenshot(name));
 }
 
 // One size (d105): the laptop's full screen, 1920x1080 at Windows 125% scaling (playwright.config.ts).

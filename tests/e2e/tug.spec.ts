@@ -96,9 +96,10 @@ async function pickTug(page: Page): Promise<void> {
 
 /**
  * Tempo mode: once the student's phrase is on the tug's clock, its keys are pressed at their times (`phrase`, or none to
- * miss them all); the tug after the fact on it.
+ * miss them all); the tug after the fact on it. `standStill`: the game stands still from the character's last notes to 1.5 s
+ * after the student's first is due, as on a slow machine.
  */
-async function roundInTime(page: Page, notes: 'phrase' | 'none'): Promise<TugView> {
+async function roundInTime(page: Page, notes: 'phrase' | 'none', standStill = false): Promise<TugView> {
   const before = (await tug(page))!.turn;
   await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { tugTransport: unknown }).tugTransport !== null, knoll)).toBe(true);
   if (notes === 'phrase') {
@@ -114,6 +115,18 @@ async function roundInTime(page: Page, notes: 'phrase' | 'none'): Promise<TugVie
         setTimeout(() => { window.__virtualDevice!.press(note.midi, 80, stamp); setTimeout(() => window.__virtualDevice!.release(note.midi), 400); }, Math.max(0, due - 40));
       }
     }, knoll);
+  }
+  if (standStill) {
+    await page.evaluate((k) => new Promise<void>((done) => {
+      const scene = window.__game.scene.getScene(k) as unknown as { tugTransport: { timeOfTick(t: number): number } };
+      const { clock } = window.__game.registry.get('context').audio, at = scene.tugTransport.timeOfTick(0);
+      const look = () => {
+        if (clock.nowMs() < at - 1500) return void setTimeout(look, 10);
+        while (clock.nowMs() < at + 1500);
+        done();
+      };
+      look();
+    }), knoll);
   }
   // the fact after the student's phrase
   await expect.poll(async () => { const v = await tug(page); return v !== null && v.turn > before && v.saying !== null; }, { timeout: 30_000 }).toBe(true);
@@ -274,19 +287,8 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     const won = await roundInTime(page, 'phrase');
     expect(won).toMatchObject({ standing: 1, saying: '♩5/5' });
     // Greensleeves has seven bars after its pick-up: his bars 5 and 6, then the short last phrase alone, the student's last bar
-    // the game stands still from his last notes to the end of the student's one note, as on a slow machine: the tug goes on all the same
-    await page.evaluate((k) => new Promise<void>((done) => {
-      const scene = window.__game.scene.getScene(k) as unknown as { tugTransport: { timeOfTick(t: number): number } | null };
-      const { clock } = window.__game.registry.get('context').audio;
-      const look = () => {
-        const at = scene.tugTransport?.timeOfTick(0);
-        if (at === undefined || clock.nowMs() < at - 1500) return void setTimeout(look, 10);
-        while (clock.nowMs() < at + 1500);
-        done();
-      };
-      look();
-    }), knoll);
-    const missed = await roundInTime(page, 'none');
+    // the game stands still while he ends and the student's one note goes by: the tug goes on all the same
+    const missed = await roundInTime(page, 'none', true);
     expect(missed).toMatchObject({ standing: 0, saying: '♩0/1' });
     await page.keyboard.press('Escape');
     await expect.poll(() => tug(page)).toBeNull();
