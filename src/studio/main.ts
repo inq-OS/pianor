@@ -12,7 +12,7 @@ import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
 import { ProfileRepository } from '../core/progression/repository';
 import { resolveLesson, staleTexts } from '../core/lessons/variant';
-import { editMaster, editVersion, giveVersion, keepWords, lacks, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf } from '../core/studio/variants';
+import { editMaster, chainOf, editVersion, giveVersion, keepWords, lacksNow, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf, writtenOn } from '../core/studio/variants';
 import { lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { editPlan, namePlan, studioPlan } from '../core/studio/planBoard';
 import { drawDesk } from './desk';
@@ -281,7 +281,7 @@ async function start(): Promise<void> {
     const open = () => markStudioOpen(sessionStorage, Date.now());
     open();
     const desk = startLiveDesk({
-      lesson: resolveLesson(held, made ? [made] : [], { role: 'teacher' }), name: ownLessonName(history.current.lessons.map((l) => l.source), held.id), run, start: step,
+      lesson: resolveLesson(held, made ? chainOf(history.current, made) : [], { role: 'teacher' }), name: ownLessonName(history.current.lessons.map((l) => l.source), held.id), run, start: step,
       openScreen: (at) => window.open(previewAddress(held.id, at, lang, version, run), '_blank', `popup,width=${screen.availWidth},height=${screen.availHeight}`),
       keep: (at, strokes) => {
         const change = (l: LessonSource) => keepDrawing(l, at, strokes);
@@ -402,14 +402,15 @@ async function start(): Promise<void> {
     const go = (to: { version?: string | null; seenAs?: string | null }) => { if (open) open = { ...open, seenAs: null, ...to, refused: null, desk: { step: open.desk.step, chosen: null, flow: open.desk.flow ?? false } }; };
     const change = (make: (studio: Studio, id: string) => Studio) => { if (version) keep(make(history.current, version.id)); };
     return {
-      all, players, open: version, view: version && seenAs === null ? versionView(master, version) : null, seenAs, readOnly: seenAs !== null,
-      stale: new Map(all.map((v) => [v.id, staleTexts(master, v)])),
-      lacking: new Map(all.flatMap((v) => { const lack = lacks(master, v); return lack === null ? [] : [[v.id, lack] as const]; })),
+      all, players, open: version, view: version && seenAs === null ? versionView(writtenOn(history.current, version) ?? master, version) : null, seenAs, readOnly: seenAs !== null,
+      stale: new Map(all.map((v) => [v.id, staleTexts(writtenOn(history.current, v) ?? master, v)])),
+      lacking: new Map(all.flatMap((v) => { const lack = lacksNow(history.current, v); return lack === null ? [] : [[v.id, lack] as const]; })),
       refused: open?.refused ?? null,
       choose: (id) => { go({ version: id }); draw(); },
       seeAs: (player) => { go({ seenAs: player }); draw(); },
       add: () => {
-        const next = newVersion(history.current, master.id);
+        // on a version open, the new one is built on it
+        const next = newVersion(history.current, master.id, version?.id ?? null);
         go({ version: next.variants.at(-1)!.id });
         keep(next);
       },

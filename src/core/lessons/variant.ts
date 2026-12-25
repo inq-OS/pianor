@@ -136,13 +136,15 @@ function meets(when: BlockWhen | undefined, who: LessonViewer): boolean {
  * then the conditions; for a student, teacher-only blocks and the teacher's notes are dropped.
  */
 export function resolveLesson(master: LessonSource, chain: readonly Variant[], who: LessonViewer): LessonSource {
+  // a variant names the steps and blocks of the lesson its base makes, so the bases are made first, whole
+  if (chain.length > 1) return resolveLesson(resolveLesson(master, chain.slice(0, -1), { role: 'teacher' }), chain.slice(-1), who);
   const shown = overlay(master, chain).filter((s) => !s.hidden);
   const steps = shown.map((s) => ({
-      ...(chain.length === 0 ? s.step : namedByKind(master, s.step)),
-      blocks: s.blocks
-        .filter((b) => !b.hidden && meets(b.block.when, who) && (who.role === 'teacher' || (!b.block.teacherOnly && b.block.type !== 'note')))
-        .map((b) => b.block),
-    }));
+    ...(chain.length === 0 ? s.step : namedByKind(master, s.step)),
+    blocks: s.blocks
+      .filter((b) => !b.hidden && meets(b.block.when, who) && (who.role === 'teacher' || (!b.block.teacherOnly && b.block.type !== 'note')))
+      .map((b) => b.block),
+  }));
   return { ...master, steps: chain.length === 0 ? steps : regroupedAs(master, steps, shown.map((s) => s.step)) };
 }
 
