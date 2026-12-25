@@ -113,18 +113,20 @@ describe('a rolled chord (core_09.AC95)', () => {
 
   it('leaves a clock that follows the student on the beat, wherever the roll stands against it', () => {
     const chart = chartOf('C !arpeggio![CEG] F G |]');
-    for (const roll of [[600, 680, 760], [440, 520, 600]]) {
+    // struck together 150 ms late, the chord sets the beat of what follows, as a plain chord does
+    for (const [roll, next, late] of [[[600, 680, 760], 1200, 0], [[440, 520, 600], 1200, 0], [[750, 750, 750], 1350, 40]] as const) {
       const transport = new Transport(chart, { countInBars: 0 });
       transport.start(0);
       const mode = new TempoMode(chart, transport, { follow: DEFAULT_FOLLOW_RULES });
-      const keys: [number, number][] = [[60, 0], [60, roll[0]!], [64, roll[1]!], [67, roll[2]!], [65, 1200], [67, 1800]];
+      const keys: [number, number][] = [[60, 0], [60, roll[0]!], [64, roll[1]!], [67, roll[2]!], [65, next], [67, next + 600]];
       const errors = keys.flatMap(([midi, at]) => {
         mode.advance(at);
         const events = press(mode, midi, at);
         mode.handle({ kind: 'off', midi, velocity: 0, timeMs: at + 70, source: 'virtual' });
         return events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'correct' ? [Math.round(Math.abs(e.timing!.errorMs))] : []));
       });
-      expect(errors).toEqual([0, 0, 0, 0, 0, 0]);
+      expect(Math.max(...errors.slice(4))).toBeLessThanOrEqual(late);
+      if (late === 0) expect(errors).toEqual([0, 0, 0, 0, 0, 0]);
     }
   });
 

@@ -271,8 +271,9 @@ export class TempoMode implements PlayMode {
 
   /** The following clock: `step` is played, so the clock is on its first press, at the tempo its gap asks for. */
   private followStep(step: PlayStep): void {
-    // a step waited for has no beat to stand against: its first press is the beat
-    const pressMs = Math.min(...(this.waited ? this.pressTimes : this.beatTimes));
+    const first = Math.min(...this.pressTimes);
+    // a roll begun early keeps its beat, one begun late sets it; a step waited for has no beat to stand against, so its first press is the beat
+    const pressMs = this.waited ? first : Math.max(first, Math.min(...this.beatTimes));
     let rate = this.transport.rate;
     const last = this.lastPlayed;
     if (last && !this.waited && pressMs > last.pressMs) {

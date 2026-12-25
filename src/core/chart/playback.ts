@@ -124,7 +124,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     const endMs = ms(chart.notes[to]!.tick), step = Math.min(GLISS_KEY_MS, (endMs - start.startMs) / (keys.length + 1));
     const runMs = endMs - keys.length * step;
     start.endMs = runMs;
-    return keys.map((midi, k) => ({ midi, startMs: runMs + k * step, endMs: runMs + (k + 1) * step, velocity: start.velocity, noteIndexes: [], ornament: true }));
+    return keys.map((midi, k) => ({ midi, startMs: runMs + k * step, endMs: runMs + (k + 1) * step, velocity: loudAs(chart.notes[from]), noteIndexes: [], ornament: true }));
   });
   return [...notes, ...graces, ...runs].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);
 }

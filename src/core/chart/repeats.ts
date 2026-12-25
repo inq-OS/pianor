@@ -98,7 +98,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const ornaments: NonNullable<Chart['ornaments']> = [];
   const tuplets: NonNullable<Chart['tuplets']> = [];
   let playStart = 0;
-  for (const [firstBar, lastBar] of ranges) {
+  for (const [r, [firstBar, lastBar]] of ranges.entries()) {
+    const goesOn = ranges[r + 1]?.[0] === lastBar + 1;
     const writtenStart = chart.bars[firstBar]!.startTick;
     const writtenEnd = chart.bars[lastBar]!.endTick;
     const shift = playStart - writtenStart;
@@ -111,9 +112,11 @@ export function unrollRepeats(chart: Chart): PlayChart {
     }
     chart.notes.forEach((n, i) => {
       if (n.bar < firstBar || n.bar > lastBar) return;
-      const { tieNext, ...rest } = n;
+      const { tieNext, gliss, ...rest } = n;
       const keepTie = tieNext === true && n.tick + n.dur < writtenEnd;
-      notes.push({ ...rest, tick: n.tick + shift, bar: n.bar + barShift, ...(keepTie ? { tieNext } : {}) });
+      // a glissando goes to the note written after it, which a jump leaves out (core_09.AC98)
+      const keepGliss = gliss !== undefined && (goesOn || n.tick + n.dur < writtenEnd);
+      notes.push({ ...rest, tick: n.tick + shift, bar: n.bar + barShift, ...(keepTie ? { tieNext } : {}), ...(keepGliss ? { gliss } : {}) });
       writtenNote.push(i);
     });
     for (const r of chart.rests) if (r.bar >= firstBar && r.bar <= lastBar) rests.push({ ...r, tick: r.tick + shift, bar: r.bar + barShift });

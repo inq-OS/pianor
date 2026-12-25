@@ -198,14 +198,16 @@ describe('a glissando (core_09.AC98)', () => {
 
   it('forgives nothing when the computer plays it', () => {
     const chart = both('G2 G2 |]', '!~(!C2 !~)!c2 |]');
-    const mode = new WaitMode({ ...chart, tracks: chart.tracks.map((t) => (t.id === 'LH' ? { ...t, role: 'accompaniment' as const } : t)) });
+    const mode = new WaitMode({ ...chart, tracks: chart.tracks.map((t) => (t.hand === 'LH' ? { ...t, role: 'accompaniment' as const } : t)) });
     press(mode, 67, 0);
     expect(wrongs(press(mode, 64, 200))).toBe(1);
   });
 
   it('is left out of the pass that a repeat sends elsewhere', () => {
-    const { chart } = unrollRepeats(chartOf('|: E2 D2 | A2 !~(!C2 :| !~)!c4 |]'));
-    expect(glissandosOf(chart).map(({ from, to }) => [chart.notes[from]!.bar, chart.notes[to]!.midi])).toEqual([[3, 72]]);
+    for (const first of ['E2', 'B2', 'c2', 'd2']) {
+      const { chart } = unrollRepeats(chartOf(`|: ${first} D2 | A2 !~(!C2 :| !~)!c4 |]`));
+      expect(glissandosOf(chart).map(({ from, to }) => [chart.notes[from]!.bar, chart.notes[to]!.midi])).toEqual([[3, 72]]);
+    }
   });
 
   it('is played plain under an ornament sign', () => {
