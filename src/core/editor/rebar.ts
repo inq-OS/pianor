@@ -5,8 +5,8 @@
  * is lost. The change is always made, however messy: fixing a re-barred piece is quicker than writing it again. Pure.
  */
 import {
-  barLength, BARS_MIN, pickupTicks, sameMeter, unitTicks, withMeter, type EditorMeter, EDITOR_LENGTHS, LENGTH_TICKS, MAX_BARS, placedRests, REST_LENGTHS, settleSlurs, tickOf, withRests,
-  type EditorLength, type EditorNote, type EditorPiece, type PlacedRest, type RestLength,
+  barLength, BARS_MIN, pickupTicks, sameMeter, unitTicks, withMeter, type EditorMeter, EDITOR_LENGTHS, LENGTH_TICKS, MAX_BARS, placedRests, PLAIN_RESTS, settleSlurs, tickOf, withRests,
+  type EditorLength, type EditorNote, type EditorPiece, type PlacedRest,
 } from './model.ts';
 import { repeatsOf } from './repeats.ts';
 
@@ -116,7 +116,8 @@ export function rebar(piece: EditorPiece, meter: EditorMeter): Rebarred {
     });
   }
   const rests: PlacedRest[] = placedRests(piece).flatMap((rest) =>
-    cut(shape, at(rest), at(rest) + LENGTH_TICKS[rest.length], REST_LENGTHS, (l: RestLength) => LENGTH_TICKS[l]).map((part) => ({ hand: rest.hand, ...part })),
+    // a rest a new bar line cuts is written in plain rests; one that is not keeps its length, dotted ones too
+    cut(shape, at(rest), at(rest) + LENGTH_TICKS[rest.length], [rest.length, ...PLAIN_RESTS], (l: EditorLength) => LENGTH_TICKS[l]).map((part) => ({ hand: rest.hand, ...part })),
   );
 
   // in time order, as the edits keep them (a chord's split heads were added head by head)

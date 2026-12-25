@@ -532,7 +532,7 @@ export function passageBars(ranges: readonly BarRange[]): number[] {
 }
 
 /**
- * Difficulty of any passage: written bar ranges played one after the other, in the order given (a part, the tug's turn,
+ * Difficulty of any passage: written bar ranges played one after the other, in the order given (a part, a trainer's question,
  * a section the loop repeats, or part A straight into part C). The jumps and hand shifts across each seam count, and the
  * bars come back with their written index and printed number; a bar given twice (a loop) is listed once in `hardest`.
  * A note tied into a range from a bar outside it counts as pressed: the passage starts there, so the player presses it.

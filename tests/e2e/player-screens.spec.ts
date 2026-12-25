@@ -990,7 +990,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const press = async (label: string) => clickButton(page, 'adminCast', await sceneButton(page, 'adminCast', label));
     const stored = () => page.evaluate(async () => ((await window.__game.registry.get('context').castDefaults.read()) as { cast: unknown }).cast);
     // the table: a row each, with what it is set to for every player
-    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'When', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: 60 80 95%', 'when sent']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['Character', 'When', 'How often', 'Piece', 'How hard', 'Neediness', 'Oak spirit', 'every day', '50%', '3: ✗2', 'when sent']));
     await page.screenshot({ path: 'test-results/admin-cast-table.png' });
     // a name opens its settings, where it stands and its own pieces over them
     await press('Oak spirit');
@@ -998,7 +998,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await press('Off');
     await press('+1');
     await press('Harder');
-    await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: 70 90 100%', 'Not saved yet']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['no', '4: ✗1', 'Not saved yet']));
     // the week's grid (ft_1_50.AC8, AC9): a drag over Monday's first eight hours turns them off, + steps the variance
     await press('Hours');
     await expect.poll(texts).toEqual(expect.arrayContaining(['When Oak spirit comes', 'How often', '±0 min']));
@@ -1016,7 +1016,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     // Back returns to the table, which shows the change
     await clickToolbar(page, 'back');
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('adminCast') as unknown as { showsTable: boolean }).showsTable)).toBe(true);
-    await expect.poll(texts).toEqual(expect.arrayContaining(['off', '4: 70 90 100%']));
+    await expect.poll(texts).toEqual(expect.arrayContaining(['off', '4: ✗1']));
     // something not saved: Back from the table says so first, then leaves without saving
     await press('Oak spirit');
     await press('-1');
@@ -1040,7 +1040,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await waitForScene(page, 'teacherCast');
     await expect.poll(() => sceneButton(page, 'teacherCast', 'Oak spirit')).toBeGreaterThan(-1);
     await clickButton(page, 'teacherCast', await sceneButton(page, 'teacherCast', 'Oak spirit'));
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', '4: 70 90 100%']));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', '4: ✗1']));
     expectNoErrors(errors);
   });
 
@@ -1123,8 +1123,8 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Characters')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Characters'));
     await waitForScene(page, 'teacherCast');
-    // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the tug's level shares
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 50%, ±0 min', 'its own', '3: 60 80 95%']));
+    // the defaults: on, every day, 50 per cent, its own piece, neediness 3 with the wrong keys that lose a question
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['Comes', 'yes', 'days 7/7, 50%, ±0 min', 'its own', '3: ✗2']));
     const saved = () => page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.curriculumOf(profiles.profile.id)) as { cast?: unknown }).cast;
@@ -1138,7 +1138,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await clickToolbar(page, 'back');
     await press('+1');
     // shown on the page, and nothing kept until Save (d286)
-    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', 'days 6/7, 60%, ±0 min', '4: 70 90 100%', 'Not saved yet']));
+    await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['no', 'days 6/7, 60%, ±0 min', '4: ✗1', 'Not saved yet']));
     expect(await saved()).toBeUndefined();
     await press('Save');
     await page.screenshot({ path: 'test-results/teacher-cast-character.png' });
@@ -1340,6 +1340,21 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_12.AC11 the press after the pointer drew the tools bookmark out leaves it out also when the page was drawn anew in between', async ({ page }) => {
+    const errors = await openGame(page);
+    const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
+    const pressHere = async () => { await page.mouse.down(); await page.mouse.up(); };
+    await bookTool(page, 'Songs');
+    await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
+    await letGameRun(page, 2);
+    await pressHere();
+    await letGameRun(page, 5, 300);
+    expect(await out()).toBe(true);
+    await pressHere();
+    await expect.poll(out).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_12.AC11 a press on the tools bookmark that the pointer has just drawn out leaves it out; the next press shuts it', async ({ page }) => {
     const errors = await openGame(page);
     const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
@@ -1360,6 +1375,15 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const everyPiece = await shown();
     expect(everyPiece.filter((c) => c === 'Carl Czerny').length).toBeGreaterThan(0);
     await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    // every choice is on the screen, however many composers there are
+    const cut = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { composers: string[]; buttons: { labelText: string; rect: { x: number; y: number; width: number; height: number } }[]; px: { width: number; height: number } };
+      const names = new Set(menu.composers.flatMap((c) => [c, c.split(' ').at(-1)!, c.split(' ').slice(-2).join(' ')]));
+      const choices = menu.buttons.filter((b) => names.has(b.labelText));
+      return { all: choices.length >= menu.composers.length, off: choices.filter(({ rect: r }) => r.x < 0 || r.x + r.width > menu.px.width || r.y + r.height > menu.px.height).map((b) => b.labelText) };
+    });
+    expect(cut).toEqual({ all: true, off: [] });
+    await page.screenshot({ path: test.info().outputPath('composers.png') });
     // the choices: every composer (a picture), then the composers by surname, the whole name in the tooltip
     await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
     await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);

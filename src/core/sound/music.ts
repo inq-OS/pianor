@@ -144,14 +144,14 @@ const VOLUME_GAIN: readonly number[] = [0, 0.4, 0.7, 1];
 
 export interface MusicMoment {
   volume: MusicVolume;
-  /** True while something is played over the place (a tug, a teaching). */
+  /** True while something is played over the place (an exchange, a teaching). */
   playing: boolean;
   /** Ms since the last note on the piano, or null if none was played on this screen. */
   sinceNoteMs: number | null;
 }
 
 /**
- * How loud the music is now, 0 to 1: the player's step, and silent while the student plays or a tug or a teaching is on,
+ * How loud the music is now, 0 to 1: the player's step, and silent while the student plays or an exchange or a teaching is on,
  * since a tune on the same piano would blur the notes the student hears (AX-0). It comes back once the playing stops.
  */
 export function musicGain(moment: MusicMoment): number {

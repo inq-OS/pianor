@@ -20,6 +20,7 @@
     { "id": "pencil-stub", "kind": "kept", "name": "item.pencilStub", "picture": "pencil-stub" },
     { "id": "blue-eggshell", "kind": "kept", "name": "item.blueEggshell", "picture": "blue-eggshell" },
     { "id": "tuning-fork", "kind": "kept", "name": "item.tuning-fork", "picture": "tuning-fork" },
+    { "id": "signal-whistle", "kind": "kept", "name": "item.signal-whistle", "picture": "signal-whistle" },
     { "id": "lamp-prism", "kind": "kept", "name": "item.lamp-prism", "picture": "lamp-prism" },
     { "id": "rosin", "kind": "kept", "name": "item.rosin", "picture": "rosin" },
     { "id": "road-compass", "kind": "kept", "name": "item.roadCompass" },

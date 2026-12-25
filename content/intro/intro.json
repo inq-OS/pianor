@@ -28,8 +28,8 @@
     "practise": [
       { "who": "teacher", "line": "intro.teacher.practise" }
     ],
-    "tug": [
-      { "who": "teacher", "line": "intro.teacher.tug" }
+    "turns": [
+      { "who": "teacher", "line": "intro.teacher.turns" }
     ],
     "end": [
       { "who": "teacher", "line": "intro.teacher.end" },

@@ -60,7 +60,7 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 ### others: Other people of the island, Kiur and the traveler
 
 - Where: every place, and the room
-- Keys: `talk.*`, `character.*`, `kiur.*`, `wanderer.*`, `tug.*`, `piece.*.about`
+- Keys: `talk.*`, `character.*`, `kiur.*`, `wanderer.*`, `piece.*.about`
 - Doubt: `kiur.headsUp.fisherman` "Kalamees seisab {place}. Kas keegi Pranglilt?" Everywhere else this person is "Kalamees".
 
 ### piano: Setting up a piano
@@ -137,7 +137,7 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 - Doubt: `feature.fastest.thirtySecond` "Kiireim: kolmekümnekahendiknoodid" The usual term.
 - Doubt: `tag.scale` "helirida" The screens say "helirida", "heliredel" and "gamma"; one word for all would be best.
 - Doubt: `room.shapes` "Heliredelid ja akordid" As above.
-- Doubt: `card.tugsWon` "Võite tegelaste üle" Counted with a number after it.
+- Doubt: `card.wins` "Võite tegelaste üle" Counted with a number after it.
 - Doubt: `homework.same` "Need taktid on juba kodutööks antud" "Koduseks tööks" is stiff.
 
 ### rest: Only if you have time: the older screens

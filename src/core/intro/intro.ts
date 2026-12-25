@@ -1,6 +1,6 @@
 /**
  * The first-run intro (ft_1_31): Kiur shows a new player the room and the practice screen, one thing at a time under a
- * spotlight, then the teacher visits and walks the student through learn, practise and tug on the first bars of a piece.
+ * spotlight, then the teacher visits and walks the student through learn, practise and turns on the first bars of a piece.
  * What is said and pointed at is content (`content/intro/intro.json`), so a change in how a piece is learned is a content
  * change; the order of the stages and when the intro is due are these pure rules.
  */
@@ -22,7 +22,7 @@ export type RoomSpot = (typeof ROOM_SPOTS)[number];
 export type PracticeSpot = (typeof PRACTICE_SPOTS)[number];
 
 /** The stages said in the room, in order, and the plays on the practice screen. */
-export const ROOM_STAGES = ['tour', 'knock', 'learn', 'practise', 'tug', 'end'] as const;
+export const ROOM_STAGES = ['tour', 'knock', 'learn', 'practise', 'turns', 'end'] as const;
 export type RoomStage = (typeof ROOM_STAGES)[number];
 export type PlayStage = 'learn' | 'practise';
 
@@ -69,13 +69,13 @@ export type AfterRoom =
   | { readonly kind: 'room'; readonly stage: RoomStage }
   | { readonly kind: 'map' }
   | { readonly kind: 'play'; readonly stage: PlayStage; readonly passes: number }
-  | { readonly kind: 'tug' }
+  | { readonly kind: 'turns' }
   | { readonly kind: 'done' };
 
 /**
  * The stage after room stage `stage` (ft_1_31.AC4): the tour goes out to the map (`AFTER_MAP` brings it back), the knock
  * runs on into learn; learn and practise open the piano with the lesson's bars (one pass to learn it, `practisePasses` to
- * practise it); the tug is played over the room; the end closes the intro. Without the lesson's piece (a build without it)
+ * practise it); the teacher's questions come over the room; the end closes the intro. Without the lesson's piece (a build without it)
  * the knock goes straight to the end.
  */
 export function afterRoom(intro: Intro, stage: RoomStage, hasPiece: boolean): AfterRoom {
@@ -84,7 +84,7 @@ export function afterRoom(intro: Intro, stage: RoomStage, hasPiece: boolean): Af
     case 'knock': return { kind: 'room', stage: hasPiece ? 'learn' : 'end' };
     case 'learn': return { kind: 'play', stage: 'learn', passes: 1 };
     case 'practise': return { kind: 'play', stage: 'practise', passes: intro.practisePasses };
-    case 'tug': return { kind: 'tug' };
+    case 'turns': return { kind: 'turns' };
     case 'end': return { kind: 'done' };
   }
 }
@@ -95,7 +95,7 @@ export const AFTER_MAP: RoomStage = 'knock';
 /** The room stage a play goes back to: when its passes are played, the next one; when left with Back, its own again. */
 export function afterPlay(stage: PlayStage, finished: boolean): RoomStage {
   if (!finished) return stage;
-  return stage === 'learn' ? 'practise' : 'tug';
+  return stage === 'learn' ? 'practise' : 'turns';
 }
 
 /** The steps of a room stage that can be said: without the lesson's piece the teacher does not come (`afterRoom`). */

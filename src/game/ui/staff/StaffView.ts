@@ -6,11 +6,12 @@ import type { NoteProgress, NoteTiming } from '../../../core/judge/types';
 import type { PlaySettings } from '../../../core/judge/playSettings';
 import { partBracket } from '../../../core/layout/partBracket';
 import { SHIFT_ARROW, shiftPlaces } from '../../../core/layout/staffGap';
+import { HELPER_INK_SHARE, type HelperInk } from '../../../core/layout/helperInk';
 import { BAR_NUMBER, barNumberPlaces, type BarNumber } from '../../../core/layout/barNumbers';
 import type { Playhead } from '../../../core/layout/playhead';
 import type { DurationMarks } from '../../../core/layout/durationHelp';
 import type { TouchMark } from '../../../core/layout/touchMarks';
-import { SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
+import { mixColour, SCORE_COLOURS, STAFF_INK, scoreColour } from '../../../core/layout/scoreColour';
 import { unevenBarMarks } from '../../../core/layout/unevenBars';
 import { rowUnderSystem } from '../../../core/layout/passScore';
 import { MARKER_RING, markerRingY } from '../../../core/learn/markers';
@@ -190,6 +191,8 @@ export interface StaffHints {
   fingers: boolean;
   /** Show the finger of every head of a chord, each beside its head (the per-player setting); off shows the top head's only. */
   chordFingers?: boolean;
+  /** How strong the names, the fingers and the bar numbers stand, set as the staff is made; full when absent. */
+  ink?: HelperInk;
 }
 
 type NoteSelection = number | readonly number[] | null;
@@ -250,7 +253,7 @@ const VEIL_PAPER = PARCHMENT_PAPER;
 const PALE_STRIPE = 0.12;
 /** The parts a stripe is painted in: a finer change is not drawn. */
 const STRIPE_STEPS = 60;
-/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on a tug's low sheet. */
+/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on an exchange's low sheet. */
 const RING = { centre: 0.45, radius: 0.95 } as const;
 
 /** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
@@ -322,6 +325,8 @@ export class StaffView {
   private readonly labels: LazyTexts;
   /** The second label line of a chord named under its notes (core_09.AC59), by the same slot as `labels`; null where there is none. */
   private readonly nameLabels: LazyTexts;
+  /** The share of the ink the names, the fingers and the bar numbers have (`core/layout/helperInk`). */
+  private helperShare = 1;
   /** The note-name hint of each grace note (core_09.AC32), small, under its head; in the order of `layout.graces`. */
   private readonly graceLabels: Phaser.GameObjects.Text[] = [];
   /** The graces drawn on the page shown, with the head centre each was drawn at (for tests: what is drawn, not only the layout). */
@@ -565,15 +570,20 @@ export class StaffView {
     const fits = wordFits(marked.map((n) => ({ system: n.system, staff: n.staff, column: n.column, word: wordOf(n.dynamic!.text) })), layout.staffSpace);
     let markIndex = 0;
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize, color: theme.hint };
+    // the reading helps fade into the paper by the student's own step, the music's own marks never
+    const share = HELPER_INK_SHARE[hints.ink ?? 'full'];
+    this.helperShare = share;
+    const faded = (css: string) => (share === 1 ? css : `#${mixColour(theme.paper, Number.parseInt(css.slice(1), 16), share).toString(16).padStart(6, '0')}`);
+    const helpStyle = { ...style, color: faded(theme.hint) };
     const at = (slot: number) => layout.notes[slot]!;
     // a chord's name stands on a second line under its notes (core_09.AC59), one text per line so each sits on its own line
-    this.labels = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY, at(slot).label.split('\n')[0] ?? '', style).setOrigin(0.5)));
+    this.labels = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY, at(slot).label.split('\n')[0] ?? '', helpStyle).setOrigin(0.5)));
     this.nameLabels = new LazyTexts((slot) => {
       const name = at(slot).label.split('\n')[1];
-      return name === undefined ? null : this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: theme.chordName }).setOrigin(0.5));
+      return name === undefined ? null : this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).labelY + LABEL_LINE * layout.staffSpace, name, { ...style, color: faded(theme.chordName) }).setOrigin(0.5));
     });
     // a finger sits beside its head, level with it; the text is set by setHints
-    this.fingerTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).fingerX, origin.y + at(slot).y, '', style).setOrigin(0.5)));
+    this.fingerTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).fingerX, origin.y + at(slot).y, '', helpStyle).setOrigin(0.5)));
     this.scoreTexts = new LazyTexts((slot) => this.own(scene.add.text(origin.x + at(slot).column, origin.y + at(slot).scoreY, '', { ...style, color: '#1b1b2f' }).setOrigin(0.5).setVisible(false)));
     for (const n of layout.notes) {
       if (n.dynamic) {
@@ -594,7 +604,7 @@ export class StaffView {
       this.wordTexts.push({ text: text.setScale(Math.min(1, (w.width - (w.glyph ? ROAD_SIGN_WIDTH * layout.staffSpace : 0)) / text.width)), system: w.system });
     }
     for (const g of layout.graces) {
-      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: theme.hint };
+      const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.max(8, Math.round(layout.staffSpace * 1.1 * g.scale))}px`, color: faded(theme.hint) };
       this.graceLabels.push(this.own(scene.add.text(origin.x + g.x, origin.y + g.labelY, g.label, style).setOrigin(0.5)));
     }
     // one word per slur, above the half that starts it (a slur across a line break has its word on the first line)
@@ -1979,8 +1989,9 @@ export class StaffView {
    */
   private drawBarNumbers(g: Phaser.GameObjects.Graphics): void {
     const S = this.layout.staffSpace;
+    const ink = mixColour(this.theme.paper, this.theme.ink, this.helperShare);
     for (const at of barNumberPlaces(this.layout, this.barNumbers)) {
-      if (this.onPage(at.system)) this.drawNumber(g, at.number, at.x + at.width / 2, at.y, BAR_NUMBER.height * S);
+      if (this.onPage(at.system)) this.drawNumber(g, at.number, at.x + at.width / 2, at.y, BAR_NUMBER.height * S, ink);
     }
   }
 

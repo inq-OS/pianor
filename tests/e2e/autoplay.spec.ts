@@ -127,14 +127,14 @@ test.describe('autoplay (ft_Y_09, dev only)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_21.AC10 the challenge scenario practises Puuvaim\'s phrase, meets him on the knoll and wins his tug with the virtual player', async ({ page }) => {
-    test.slow(); // three runs in the room, then six phrases of the tug, his at his own tempo
+  test('ft_1_21.AC10 the challenge scenario practises Puuvaim\'s phrase, meets him on the knoll and wins his exchange with the virtual player', async ({ page }) => {
+    test.slow(); // a run in the room, his phrase taught, then his questions at his own tempo
     const errors = await openGame(page, '?autoplay=1&scenario=challenge&speed=4');
     await page.waitForFunction(() => '__autoplay' in window);
     // The whole scenario takes about 2.5 minutes on a CI runner, so the wait leaves room under the slow test's 270 s.
     await expect.poll(async () => (await autoplayStatus(page)).phase, { timeout: 240_000 }).toBe('finished');
     expect(await autoplayStatus(page)).toMatchObject({ scenario: 'challenge', run: 1, error: null });
-    expect((await autoplayStatus(page)).log.some((line) => line.startsWith('The tug is won'))).toBe(true);
+    expect((await autoplayStatus(page)).log.some((line) => line.startsWith('The exchange is won'))).toBe(true);
     const items = await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context');
       return ((await profiles.worldOf(profiles.profile.id)) as { items: string[] }).items;

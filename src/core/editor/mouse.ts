@@ -15,6 +15,15 @@ export function mouseAction(event: { button: number; altKey: boolean; shiftKey: 
   return event.shiftKey ? 'extend' : 'select';
 }
 
+/** What the plain wheel changes on a note; Ctrl + wheel changes the other (ft_1_02d.AC60). */
+export type WheelChanges = 'pitch' | 'length';
+
+/** What a turn of the wheel over a note changes, for the setting and whether Ctrl is held. */
+export function wheelAction(setting: WheelChanges, ctrl: boolean): WheelChanges {
+  if (!ctrl) return setting;
+  return setting === 'pitch' ? 'length' : 'pitch';
+}
+
 /** What a click (pressed and let go without a drag) does on an empty place or on a note head. */
 export type ClickOutcome = 'write' | 'lengthen' | 'select' | 'extend' | 'none';
 
