@@ -184,7 +184,7 @@ export const TUNABLES: readonly Tunable[] = [
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
     chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
-    longOff: { feature: 'ft_1_64', note: 'Pulse: the share of a long run\'s notes that may be off the beat, where it is more than the silver line allows (0: the silver line alone, 0.05: one note in 20)', unit: 'share', min: 0, max: 0.2, step: 0.01 },
+    longOff: { feature: 'ft_1_64', note: 'Pulse and Tempo: the share of a long run\'s or a pass\'s notes that may be off the beat, where it is more than the accuracy line allows (0: the line alone, 0.05: one note in 20)', unit: 'share', min: 0, max: 0.2, step: 0.01 },
   }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
   ...fieldsOf('learn', 'PULSE_LOOP_RULES', 'pulseLoop', PULSE_LOOP_RULES, {
     after: { feature: 'ft_1_64', note: 'Pulse: runs of a step in a row that did not count before its hardest bars are looped', unit: 'count', min: 2, max: 30, step: 1 },
