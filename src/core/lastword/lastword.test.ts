@@ -62,6 +62,42 @@ describe('the song (ft_1_85.AC1)', () => {
   });
 });
 
+describe('the song is worth singing (ft_1_85.AC13)', () => {
+  const many = RHYTHMS.flatMap((rhythm, i) => [0, 1, 2].map((k) => { const ask = { ...first, rhythm, high: k % 2 ? 8 : 5 }; return { ask, lines: makeSong(ask, Random.derive('worth', i, k)).lines }; }));
+  const share = (good: (typeof many)[number][]) => good.length / many.length;
+
+  it('comes back to how it began in its second half', () => {
+    expect(share(many.filter(({ lines }) => lines.slice(4).some((l) => String(l.slice(0, 5)) === String(lines[0]!.slice(0, 5)))))).toBeGreaterThan(0.75);
+  });
+
+  it('lands on its highest note, held or first in a bar', () => {
+    const lands = ({ ask, lines }: (typeof many)[number]) => {
+      const top = Math.max(...lines.flat()), { num, den } = ask.rhythm.meter;
+      return lines.some((line, i) => {
+        const lengths = lengthsOf(ask.rhythm, i);
+        return line.some((step, k) => step === top && (lengths[k]! >= 960 || lengths.slice(0, k).reduce((sum, n) => sum + n, 0) % ((num * 1920) / den) === 0));
+      });
+    };
+    expect(share(many.filter(lands))).toBeGreaterThan(0.9);
+  });
+
+  it('has one rhythm on every line only in quarters and halves; else no two lines running have the same, and the opening\'s comes back', () => {
+    for (const rhythm of RHYTHMS) {
+      const lines = Array.from({ length: 8 }, (_, i) => String(lengthsOf(rhythm, i))), bar = (rhythm.meter.num * 1920) / rhythm.meter.den;
+      for (const line of rhythm.lines) {
+        expect(line.length).toBeGreaterThanOrEqual(2 * WORD);
+        // whole bars, and no note over a bar line
+        const ends = line.map((_, k) => line.slice(0, k + 1).reduce((sum, n) => sum + n, 0));
+        expect(ends.filter((end) => end % bar === 0)).toEqual(Array.from({ length: ends.at(-1)! / bar }, (_, k) => (k + 1) * bar));
+      }
+      if (rhythm.id === 'walk') continue;
+      expect(new Set(lines).size).toBe(4);
+      expect(lines.some((line, i) => line === lines[i + 1])).toBe(false);
+      expect(lines.slice(4)).toContain(lines[0]);
+    }
+  });
+});
+
 describe('the song suits the student (ft_1_85.AC2)', () => {
   const ask = (levels: Record<string, number>, seed: number) => songRequest(LADDERS, levels, moves, 8, Random.derive('ask', seed));
   const seeds = Array.from({ length: 12 }, (_, i) => i);
@@ -75,6 +111,7 @@ describe('the song suits the student (ft_1_85.AC2)', () => {
     expect(values(2)).toEqual(new Set(['walk']));
     expect(values(6)).toEqual(new Set(['walk', 'waltz']));
     expect(values(8).size).toBeGreaterThan(3);
+    expect(RHYTHMS.map((r) => r.id).filter((id) => !new Set(Array.from({ length: 80 }, (_, k) => ask({ values: 20 }, k).rhythm.id)).has(id))).toEqual([]);
     expect(ask({ 'reading-c4': 4, 'reading-g4': 2 }, 1).high).toBe(6);
     const far = seeds.map((s) => ask({ 'reading-c4': 9, 'reading-g4': 3, 'reading-c5': 8, intervals: 12 }, s));
     expect(far.every((a) => a.high === 9 && a.widest === 4)).toBe(true);

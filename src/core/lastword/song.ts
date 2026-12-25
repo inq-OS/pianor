@@ -51,7 +51,7 @@ const RULES = {
   repeat: -0.7, thrice: -6, rocking: -2.5,
   fourth: -0.6, fifth: -0.8, wider: -4, tooWide: -20, leapOn: -2.5, leapAfterRun: -0.8,
   /** A line that turns at nearly every note; a run from the fourth degree of the white keys' scale to its seventh (F to B), or back. */
-  zigzag: -1.2, tritone: -2,
+  zigzag: -2.5, tritone: -2,
   /** The same two notes as one step, in a line or from its last note to the next line's first. */
   tritoneStep: -5,
   /** At home on C: the seventh degree, which pulls up to it, left by a leap down. */
@@ -60,12 +60,16 @@ const RULES = {
   chord: 3, stepHome: 0.5, leapHome: -1.5,
   poorWord: -5, thinWord: -2.5, wordAgain: -6,
   /** The line ends: off the plan, off it at the half, off it at the end, the same end twice running. */
-  offPlan: -1.2, offHalf: -3, offHome: -20, /** The same at the half where the call past it leaves less room. */ offHalfCalled: -7, sameEnd: -1.5,
+  offPlan: -1.2, offHalf: -5, offHome: -20, /** The same at the half where the call past it leaves less room. */ offHalfCalled: -11, sameEnd: -1.5,
   figure: 1.6, figuresEnough: 4, tooMany: -2, rhyme: 0.6, twin: -1.5,
   /** The first line's opening heard again late, the last line's close heard at the half. */
-  opening: 5, openingMoved: 2, close: 2.5,
+  opening: 10, openingMoved: 2, close: 4,
   /** One high point, past the first quarter and before the last. */
-  climax: 2.5, climaxAgain: -0.8, span: 1.5,
+  climax: 2.5, climaxAgain: -1.6, span: 1.5,
+  /** The high point is held or begins a bar; it is only ever passed. */
+  landed: 1.5, passed: -3,
+  /** `STALL` notes running on three keys next to each other. */
+  stall: -2,
 } as const;
 
 /** What a song stands on, by its home note: how its lines end, and its chords. */
@@ -91,6 +95,8 @@ const shapeOf = (line: Line, from: number, to: number) => {
 };
 /** F and B, the white keys three whole steps apart. */
 const tritone = (a: number, b: number) => { const [low, high] = [Math.min(a, b), Math.max(a, b)]; return high - low === 3 && ((low % 7) + 7) % 7 === 3; };
+const STALL = 6;
+const HALF_NOTE = 960;
 const highest = (notes: Line) => Math.max(...notes);
 
 /** What a line is worth by itself, whatever stands around it. */
@@ -142,6 +148,10 @@ class LineJudge {
       if (next !== undefined && Math.sign(next - line[i]!) === Math.sign(by)) score += RULES.leapOn;
       if (before !== undefined && Math.sign(line[i - 1]! - before) === Math.sign(by)) score += RULES.leapAfterRun;
     }
+    for (let i = 0; i + STALL <= line.length; i++) {
+      const six = line.slice(i, i + STALL);
+      if (highest(six) - Math.min(...six) < 3) score += RULES.stall;
+    }
     if (turns > (line.length - 2) * 0.6) score += RULES.zigzag;
     const top = highest(line), span = top - Math.min(...line);
     if (span < 3) score += RULES.narrow;
@@ -175,6 +185,16 @@ class LineJudge {
 export const lengthsOf = (rhythm: Rhythm, i: number): readonly number[] => rhythm.lines[rhythm.order[i % rhythm.order.length]!]!;
 export const wordOf = (line: Line): Line => line.slice(-WORD);
 export const startOf = (line: Line): Line => line.slice(0, WORD);
+
+/** Whether line `i` holds the note `top` or begins a bar with it. */
+function landsOn(top: number, line: Line, i: number, rhythm: Rhythm): boolean {
+  const bar = (rhythm.meter.num * 1920) / rhythm.meter.den;
+  let at = 0;
+  return lengthsOf(rhythm, i).some((length, k) => {
+    at += length;
+    return line[k] === top && (length >= HALF_NOTE || (at - length) % bar === 0);
+  });
+}
 
 /** How often the commonest of `all` comes. */
 function commonest(all: readonly string[]): number {
@@ -213,6 +233,7 @@ function wholeScore(lines: readonly Line[], ask: SongRequest, plan: readonly num
   const tops = lines.map(highest), top = highest(tops), where = tops.indexOf(top);
   if (where >= n / 4 && where < (n * 3) / 4) score += RULES.climax;
   score += RULES.climaxAgain * (tops.filter((t) => t === top).length - 1);
+  score += lines.some((line, i) => landsOn(top, line, i, ask.rhythm)) ? RULES.landed : RULES.passed;
   const span = top - Math.min(...lines.flat());
   return score + (span >= Math.min(6, ask.high - ask.low) ? RULES.span : -RULES.span);
 }
