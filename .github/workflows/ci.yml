@@ -120,9 +120,9 @@ jobs:
       - name: Static analysis (type-aware lint, unused code, duplication; docs/architecture/static-analysis.md)
         if: env.CODE == 'true'
         run: npm run analyze
-      # The longest tests: the scan cleaner on whole pages, simulated players over every level, the generator and the characters'
-      # voices over their whole range. Under coverage they take two to fifteen times as long and add next to nothing to it, and
-      # the unit tests, with a third of their time in these few files, were what every pull request waited for.
+      # The longest tests: the scan cleaner on whole pages, simulated players over every level, the generator, the characters'
+      # voices over their whole range, and the sweeps of the note loop, the auto-player and the exchanges over the book. The unit
+      # tests, with a third of their time in these few files, were what every pull request waited for.
       - name: The longest tests (without coverage)
         if: env.CODE == 'true'
         run: npm run test:long

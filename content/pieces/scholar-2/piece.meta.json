@@ -1,0 +1,42 @@
+{
+  "id": "scholar-2",
+  "title": "Freut euch des Lebens",
+  "titles": {
+    "et": "Freut euch des Lebens"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Question",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Answer",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk",
+    "classical"
+  ],
+  "tags": [
+    "phrase",
+    "scholar"
+  ],
+  "chords": "C | C | C | C G | C | C | C G | C",
+  "source": "Hans Georg Nägeli (died 1836), \"Freut euch des Lebens\", published 1795, public domain; its first strain, moved from F to C major",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

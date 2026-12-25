@@ -65,7 +65,7 @@ One scale for phrases and pieces. Since [d157](../decisions/game.md#d157) these 
 | 9 | A section of a real classic in its own texture | both | a section | the real thing |
 | 10 | A whole piece in its full complexity | both | the whole piece | everything |
 
-The MVP's phrases are 1 to 3, one per level. Changed (from a question in ft_1_22): steps 1 and 2 were 1 to 2 and 2 to 4 bars, but every curriculum level asks at least 4 bars of a piece (`bars.min` in `content/curriculum/levels.json`), so a phrase is never shorter than 4 bars and the linter stays as it is (AX-1: more correct bars for the same reward; AX-3: no special case). Curriculum levels (`content/curriculum/levels.json`) stay what the player has met; difficulty is how hard a phrase or piece is.
+The MVP's phrases are 1 to 3, one per level: the first tune of each level. A later tune may be harder, and keeps the number the estimator gives it (d169, ft_1_22.AC23). Changed (from a question in ft_1_22): steps 1 and 2 were 1 to 2 and 2 to 4 bars, but every curriculum level asks at least 4 bars of a piece (`bars.min` in `content/curriculum/levels.json`), so a phrase is never shorter than 4 bars and the linter stays as it is (AX-1: more correct bars for the same reward; AX-3: no special case). Curriculum levels (`content/curriculum/levels.json`) stay what the player has met; difficulty is how hard a phrase or piece is.
 
 ## 3. The phrase plan: 3 styles × 3 levels
 
