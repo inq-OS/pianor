@@ -169,7 +169,9 @@ describe('the CI workflows (d042, d090)', () => {
     for (const step of ['npm run typecheck', 'npm run lint', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
     expect(job('ci.yml', 'unit')).toContain("npm run ${{ github.event_name == 'pull_request' && 'test:unit' || 'test:coverage' }}");
     const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
-    expect(scripts['test:coverage'], 'the same tests, counted').toBe('npm run test:unit -- --coverage');
+    // the coverage gate counts what the long tests moved out of the unit tests cover, so it runs those too
+    expect(scripts['test:coverage'], 'the same tests and those, counted').toBe('npm run test:most -- --coverage');
+    expect(scripts['test:unit']).toMatch(/^npm run test:most -- --exclude /);
     expect(job('ci.yml', 'art')).toContain('npm run test:art');
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
@@ -181,7 +183,7 @@ describe('the CI workflows (d042, d090)', () => {
     expect(long).toEqual(expect.arrayContaining(['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']));
     for (const file of long) expect(existsSync(file), file).toBe(true);
     // left out of the one run and not in the other, a test would run nowhere; the painted pictures' tests are the art rules job's
-    const left = [...scripts['test:unit']!.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
+    const left = [...`${scripts['test:most']} ${scripts['test:unit']}`.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
     expect(left.sort()).toEqual(long.sort());
     expect(scripts['check:ci']).toContain('npm run test:long');
   });
