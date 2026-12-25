@@ -66,7 +66,7 @@ export default defineConfig(({ command, mode }) => ({
     projects: [
       // `include` lives in each project, not above: a project that extends the root adds its list to the root's. The
       // isolated files leave the unit project by negated include patterns, not by its own `exclude`, which would replace
-      // the `--exclude` options of the npm scripts (test:coverage); for that reason there is no `exclude` above either.
+      // the `--exclude` options of the npm scripts (test:unit); for that reason there is no `exclude` above either.
       { extends: true, test: { name: 'unit', isolate: false, include: [...UNIT_TESTS, ...ISOLATED_TESTS.map((f) => `!${f}`)] } },
       { extends: true, test: { name: 'isolated', include: ISOLATED_TESTS } },
     ],
