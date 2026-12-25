@@ -2595,6 +2595,7 @@ export const stringsEt: Record<StringKey, string> = {
   'plan.first-weeks': 'Esimesed nädalad',
   'plan.first-month': 'Esimene kuu',
   'plan.manouche': 'Manouche-džäss',
+  'plan.styles': 'Kaksteist stiili',
   'plan.my-lessons': 'Õpetaja tunnid',
   'item.glassBead': 'Klaashelmes',
   'item.brassButton': 'Messingnööp',
