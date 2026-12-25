@@ -15,8 +15,15 @@ describe('the traveler\'s questions as content', () => {
     // a pick-up is left out
     const first = bars.find((b, i) => b.endTick - b.startTick === (bars[i + 1]!.endTick - bars[i + 1]!.startTick))!;
     const opening = notes.filter((n) => n.tick >= first.startTick && n.tick < first.startTick + 2 * (first.endTick - first.startTick));
-    const shape = (all: typeof notes) => all.map((n) => [n.tick - all[0]!.tick, n.dur, n.midi - all[0]!.midi]);
-    expect(shape(chart.notes)).toEqual(shape(opening));
+    const shape = (all: typeof notes) => all.map((n) => [n.tick - all[0]!.tick, n.midi - all[0]!.midi, n.dur]);
+    // the last note may be held where the ballad already runs on to its next line
+    const asks = shape(chart.notes), sung = shape(opening).slice(0, asks.length), held = asks.pop()!, end = sung.pop()!;
+    expect(asks).toEqual(sung);
+    expect(held.slice(0, 2)).toEqual(end.slice(0, 2));
+    expect(held[2]).toBeGreaterThanOrEqual(end[2]!);
+    // home sounds in it, or nobody could tell where it is
+    expect(chart.notes.map((n) => (n.midi - question.fifths * 7 + 120) % 12)).toContain(0);
+    expect(new Set(chart.notes.map((n) => n.midi)).size).toBeGreaterThan(2);
     expect(chart.bars).toHaveLength(2);
     expect((chart.notes.at(-1)!.midi - question.fifths * 7 + 120) % 12).not.toBe(0);
     expect(chart.range.low).toBeGreaterThanOrEqual(60);

@@ -1,7 +1,7 @@
 // Covers ft_1_83.AC1: the oak spirit asks for an old tune from memory, a line read first and then played with its notes gone, before offering a part.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, openGame, pressOf, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, openGame, pressOf, sceneButton, waitForScene } from './helpers';
 
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
@@ -83,6 +83,12 @@ test.describe('The oak spirit (ft_1_83)', () => {
     });
     await waitForScene(page, 'knoll');
     await answerIt(page);
+    // forgotten in the middle, the line is read again, and all of it is gone once more after that
+    await expect.poll(() => old(page).then((c) => c.playing), { timeout: 20_000 }).toBe('asked');
+    await play(page, (c) => !c.reading);
+    await press(page, (await old(page)).midi!);
+    await expect.poll(async () => { const c = await old(page); return c.all - c.gone; }).toBe(1);
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, 'Listen to the old tune'));
     await playThrough(page, () => true, 'memory-2-first');
     expect(await old(page)).toMatchObject({ step: 'first', right: 0, counts: false, row: 0 });
     expect(await musician(page)).toBeNull();

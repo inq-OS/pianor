@@ -104,7 +104,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected missed = new Set<number>();
   private miss: { readonly mark: MissMark; readonly note: number } | null = null;
   /** The wrong keys of the round, for its pay and the round log. */
-  private wrongKeys = 0;
+  protected wrongKeys = 0;
   /** What sounds now: what is asked, or the whole tune at the end. */
   private sounds: 'asked' | 'whole' = 'asked';
   private pay!: ExercisePay;
@@ -177,8 +177,8 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   protected get allCame(): boolean {
     return true;
   }
-  /** A round that counts by a share of its notes: how many came right, told at the end; null where it is all or nothing. */
-  protected get tally(): { readonly of: number; readonly right: number } | null {
+  /** A round that counts by a share of its notes: how many came right, told at the end, with how many it takes where that is not a page's share; null where it is all or nothing. */
+  protected get tally(): { readonly of: number; readonly right: number; readonly need?: number } | null {
     return null;
   }
   /** Where the foot of the end's tick stands, in the staff's own pixels; over the last note's place where not told. */
@@ -193,6 +193,12 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   }
   /** Nothing may sound that would tell the notes asked now, as those played from memory. */
   protected get silent(): boolean {
+    return false;
+  }
+  /** While nothing may sound, the ear's button begins the round again from what is read, for one who forgot it. */
+  protected readAgain?(): void;
+  /** Whether even a right key played along with what sounds first only ends the listening: where most keys are right it would answer by chance. */
+  protected get listensFirst(): boolean {
     return false;
   }
   /** A key that is no answer now, as a note given: it sounds, and no judge hears of it. */
@@ -247,7 +253,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private playKey(event: NoteEvent): void {
     if (event.kind === 'on' && event.velocity > 0 && !this.heard) {
       this.heard = true;
-      if (!this.isRight(event.midi)) {
+      if (this.listensFirst || !this.isRight(event.midi)) {
         this.stopSound(event.midi);
         this.remind();
         return;
@@ -525,7 +531,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
     this.takeTop(x, row.width);
     const { ended, tally } = this;
     if (ended && (ended.xp > 0 || tally)) {
-      const came = tally ? [displayText(shareMark(tally.right, tally.of, this.counts())), ...(ended.xp > 0 ? ['  '] : [])] : [];
+      const came = tally ? [displayText(shareMark(tally.right, tally.of, this.counts(), tally.need)), ...(ended.xp > 0 ? ['  '] : [])] : [];
       const paid = [...came, ...(ended.xp > 0 ? [displayText(t('sight.xp', { xp: ended.xp }))] : []), ...ended.rose];
       this.markLine(x + row.width + 10 + this.markWidth(paid) / 2, COUNT_Y, paid, C.white);
     }
@@ -573,10 +579,16 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
       menu: { items: () => all.map((step, i) => ({ label: String(i + 1), active: step === this.step, tooltip: t('transpose.stepTip'), onPick: () => pick(step) })), cell: STEP_CELL, columns: all.length },
     };
     const label = t(listening ? 'slip.stop' : over ? this.kind.whole : this.kind.asked);
-    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime || (this.silent && !over), onClick: () => (listening ? this.stopSound() : this.playLine(over ? 'whole' : 'asked')) };
+    const listen: ToolbarItem = { label: displayText(label), icon: listening ? TOOL_ICONS.stop : ICONS.ear, iconOnly: true, tooltip: label, disabled: this.inTime || (this.silent && !over && !this.readAgain), onClick: () => this.listenPressed(over) };
     const next: ToolbarItem = { label: displayText(t('slip.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('slip.next'), disabled: !over, main: true, onClick: () => this.next() };
     // a character asks at the student's own step
     return this.ask ? [listen, next] : [steps, listen, next];
+  }
+
+  private listenPressed(over: boolean): void {
+    if (this.listenAlong?.isPlaying) return this.stopSound();
+    if (this.silent && !over) this.readAgain?.();
+    this.playLine(over ? 'whole' : 'asked');
   }
 
   /** Back to the stand; or, once the help is kept, to the character who asked. */

@@ -110,13 +110,13 @@ function homeAway(written: Chart, index: number, places = readablePlaces(written
 export function openPlaces(round: EndingRound, placed: readonly Spelling[]): number[] {
   const { written, missing, move } = round, places = readablePlaces(written);
   const from = diatonicIndex(placed.at(-1) ?? beforeEnd(round).spelling), left = missing.length - placed.length - 1;
-  const near = places.filter((i) => (move === null || Math.abs(i - from) <= move) && homeAway(written, i, places) <= left * (move ?? 0));
-  return round.varied ? near.filter((i) => !tooOften(round, placed, i, left)) : near;
+  return places.filter((i) => (move === null || Math.abs(i - from) <= move) && homeAway(written, i, places) <= left * (move ?? 0) && !tooOften(round, placed, i));
 }
 
-/** Whether a note at `i` would stand a third time running, or, with one note left, would leave only a third home note to end on. */
-function tooOften({ written, missing }: EndingRound, placed: readonly Spelling[], i: number, left: number): boolean {
-  const before = [...melodyIn(written).slice(0, -missing.length).map((n) => n.spelling), ...placed].slice(-2).map(diatonicIndex);
+/** Whether a note at `i` would stand a third time running in a round where none may, or, with one note left, would leave only a third home note to end on. */
+export function tooOften({ written, missing, varied }: EndingRound, placed: readonly Spelling[], i: number): boolean {
+  if (!varied) return false;
+  const left = missing.length - placed.length - 1, before = [...melodyIn(written).slice(0, -missing.length).map((n) => n.spelling), ...placed].slice(-2).map(diatonicIndex);
   return before.at(-1) === i && ((before.length === 2 && before[0] === i) || (left === 1 && homeAway(written, i) === 0));
 }
 

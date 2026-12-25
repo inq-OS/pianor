@@ -48,6 +48,11 @@ async function goAlong(page: Page, name?: string): Promise<void> {
 async function answer(page: Page, wrong: boolean, name?: string): Promise<number[]> {
   await expect.poll(() => asked(page).then((c) => c.playing), { timeout: 20_000 }).toBe('asked');
   if (name) await shot(page, `${name}-question`);
+  // a key played along only ends the listening: nearly every key would be right
+  const { left } = await asked(page);
+  await press(page, 60);
+  await expect.poll(() => asked(page).then((c) => c.playing)).toBeNull();
+  expect((await asked(page)).left).toBe(left);
   const played: number[] = [];
   for (let now = await asked(page); now.phase === 'play'; now = await asked(page)) {
     const own = now.right[played.length % 2 === 0 ? now.right.length - 1 : 0]!;

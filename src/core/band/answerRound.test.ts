@@ -33,6 +33,8 @@ describe('the traveler\'s questions (ft_1_83)', () => {
     expect(play(round, [{ ...at('F'), alter: 1 }])).toBe(false);
     expect(play(round, [at('E'), at('E')])).toBe(true);
     expect(play(round, [at('E'), at('E'), at('E')])).toBe(false);
+    // any other way is right, so no arrow could say where to go
+    expect(endingAnswer(round, [at('E'), at('E')], 64)).toEqual({ right: false, miss: 'again' });
     const walk = ['E', 'F', 'G', 'F', 'E', 'D', 'E', 'D'].map((s) => at(s as 'E'));
     expect(play(round, [...walk, at('C')])).toBe(true);
     expect(play(round, [...walk, at('E')])).toBe(false);

@@ -60,19 +60,31 @@ export class MemoryScene extends TuneRoundsScene<AskingStepId, AskingStep, Memor
   protected showRound(): void {
     this.reading = true;
     this.gone = new Set();
+    this.beginAnew();
     this.open(() => {
       const { round } = this;
       this.time.delayedCall(GONE_AFTER_MS, () => { if (this.round === round && this.phase === 'play') this.fromMemory(); });
     });
   }
 
+  /** What was forgotten is read again, and all of it is to be played from memory after that. */
+  protected override readAgain(): void {
+    this.showRound();
+  }
+
+  /** Only what is played from memory counts, for the round and for its pay. */
+  private beginAnew(): void {
+    this.put = 0;
+    this.missed = new Set();
+    this.slipped = new Set();
+    this.wrongKeys = 0;
+  }
+
   /** The line was read: its notes go, and nothing sounds that would tell them. */
   private fromMemory(): void {
     this.reading = false;
     this.gone = new Set(this.round.missing);
-    this.put = 0;
-    this.missed = new Set();
-    this.slipped = new Set();
+    this.beginAnew();
     this.hush(-1);
     this.open(() => this.finish());
     this.redraw();

@@ -45,7 +45,7 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), player = profiles.profiles[0].id;
       // he comes today for sure, and nobody else does
-      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, sailor: { on: false } } } }))) throw new Error('the curriculum was not saved');
+      if (!(await profiles.saveCurriculum(player, { base: 85, pieces: [], calendar: [], cast: { characters: { fisherman: { chance: 1 }, puuvaim: { on: false }, scholar: { on: false }, sailor: { on: false } } } }))) throw new Error('the curriculum was not saved');
     });
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');

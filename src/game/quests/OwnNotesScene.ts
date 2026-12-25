@@ -109,6 +109,7 @@ export abstract class OwnNotesScene<S extends string, Step extends { readonly id
   protected missOf(played: number): MissMark | null {
     const answer = endingAnswer(this.round, this.placed, played);
     if (answer.right) return null;
+    if (answer.miss === 'again') return { miss: 'again' };
     return answer.miss === 'outside' ? { miss: 'sign', alter: answer.alter } : { miss: 'direction', up: answer.up, far: answer.letters > 1 };
   }
 }
