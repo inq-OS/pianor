@@ -129,7 +129,7 @@ export class ExerciseSitting {
     now.run = Math.min(run.length - 1, now.run + counts);
     now.quick = (quickMs === undefined ? part >= quickShare : ms !== null && ms < quickMs) ? now.quick + 1 : 0;
     if (now.quick >= (now.missed ? quickAfterMiss : quick)) return 1;
-    return part * (run[now.run]! + day * Math.min(days, now.days));
+    return part * Math.min(1, run[now.run]! + day * Math.min(days, now.days));
   }
 
   private first(item: string, right: boolean, record: PracticeRecord | null): Asked {

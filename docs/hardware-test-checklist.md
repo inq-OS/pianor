@@ -184,6 +184,15 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Do they lie well under the hands? [yes / no]
 - Covers: ft_1_58 "how the ten arrangements sound"
 
+### system-values: The delay and the touch range by hand (4 min)
+
+- Press: "Haldus", the gear on the bottom row ("Süsteemi seaded"), type "delay" in the filter. If a button "Try N ms" stands by the delay, press it. Play a piece in Tempo mode in the other window. Back on the page, under "Players' touch", press "Measure" by a player and follow it.
+- Expect: Notes played on the beat count as on the beat. The page asks for soft presses, then hard ones, and shows the range.
+- Ask: Does Tempo mode feel fair with it? [yes / counts me early / counts me late]
+- Ask: The two numbers of the range?
+- Frees: the delay and the loudness range every student starts with.
+- Covers: ft_1_63 "the delay and the velocity range on the real EZ-220"
+
 ### other-piano: Any other piano (5 min, only if there is one)
 
 - Press: Another piano or keyboard on the cable: the first screen offers to set it up. One without MIDI: no cable at all, "Seadista klaver", "Kaablit pole: kasuta mikrofoni".

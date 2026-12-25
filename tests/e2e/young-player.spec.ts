@@ -214,7 +214,7 @@ test.describe('young player (ft_1_61)', () => {
   test('ft_1_61.AC25 a young player\'s keys light in chord from its name and in scales, and for any other player they stay dark', async ({ page }) => {
     test.slow();
     const errors = await openGame(page);
-    const start = (key: string) => page.evaluate((k) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data?: unknown): void } }).scene.start(k), key);
+    const start = (key: string) => page.evaluate((k) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data?: unknown): void } }).scene.start(k); }, key);
     const awaited = (key: string) => page.evaluate((k) => {
       const { round } = window.__game.scene.getScene(k) as unknown as { round: { awaitedKeys?(): number[]; chart?: { notes: { midi: number }[] }; play?(): { awaiting: number[] } } };
       return round.awaitedKeys ? round.awaitedKeys() : round.play!().awaiting.map((i) => round.chart!.notes[i]!.midi);
@@ -253,7 +253,7 @@ test.describe('young player (ft_1_61)', () => {
     test.slow();
     const errors = await openGame(page);
     await makeYoung(page, 3);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profile'));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string): void } }).scene.start('profile'); });
     await waitForScene(page, 'profile');
     await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { openPractice(head: { x: number; y: number }, piece: string): void }).openPractice({ x: 60, y: 40 }, 'little-steps'));
     const tug = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tugState: { who: string | null; live: { right: number } } | null }).tugState);
@@ -277,7 +277,7 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(async () => (await ring())?.split(':')[0]).toBe(String(Number(first!.split(':')[0]) + 2));
     await page.screenshot({ path: 'test-results/young-tug-next.png' });
     // ft_1_61.AC26 the note after the light and the one read at once both count for the wait once the tug is left
-    await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('noteTrainer'));
+    await page.evaluate(() => { (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('noteTrainer'); });
     await expect.poll(() => keptWait(page)).toBe('01');
     expectNoErrors(errors);
   });
@@ -307,7 +307,7 @@ test.describe('young player (ft_1_61)', () => {
     test.slow();
     const errors = await openGame(page, '?learn=1');
     await makeYoung(page, 3);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     // no wrong key and no policy: only the young wait can light it
     await expect.poll(() => litKeys(page), { timeout: 8000 }).toEqual([LITTLE_STEPS[0]]);
@@ -318,7 +318,7 @@ test.describe('young player (ft_1_61)', () => {
     test.slow();
     const errors = await openGame(page, '?device=virtual&learn=1');
     await makeYoung(page, 8);
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     const run = () => page.evaluate(() => {
       const scene = window.__game.scene.getScene('practice') as unknown as { afterLearnRun: boolean; leaving: boolean; lightWait?: unknown; learn: { run: { kind: string; loop?: { clean: number } } } };

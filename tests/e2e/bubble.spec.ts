@@ -7,7 +7,7 @@ import { activeScene, bubbleOpen, buttonPoint, clickButton, expectNoErrors, last
  * used actions and More, the bubble the rest; a right click, More or Shift + F10 opens it, and closing it hits nothing under it.
  */
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 /** The canvas point of art cell (x, y) of scene `key`'s main area. */
 const artPoint = (page: Page, key: string, x: number, y: number) =>
