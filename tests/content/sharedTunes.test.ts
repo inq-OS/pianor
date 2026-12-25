@@ -6,6 +6,7 @@ import { characterDefSchema } from '../../src/core/character/character';
 import { outOfReach } from '../../src/core/band/playing';
 import { sharedParts, sharedTune } from '../../src/core/band/sharedTune';
 import { pitchClass } from '../../src/core/chart/pitch';
+import { songIdOfChart } from '../../src/core/song/chartId';
 import { SCENE_VOICES } from '../../src/game/humming';
 import { checkPieceFolder, listPieceFolders } from '../../tools/piece/folder';
 import { loadLevelsFile } from '../../tools/piece/levels';
@@ -13,7 +14,9 @@ import { loadLevelsFile } from '../../tools/piece/levels';
 const content = join(__dirname, '../../content'), piecesDir = join(content, 'pieces');
 const { levels } = loadLevelsFile(join(content, 'curriculum/levels.json'));
 const characters = readdirSync(join(content, 'characters')).filter((f) => f.endsWith('.json')).map((f) => characterDefSchema.parse(JSON.parse(readFileSync(join(content, 'characters', f), 'utf8'))));
-const taught = new Set(characters.flatMap((c) => Object.values(c.phrases).flat()));
+/** The tunes a character may send on: a whole song stays with the one who teaches it (`carryFacts`). */
+const tunesOf = (c: (typeof characters)[number]) => Object.values(c.phrases).flat().filter((id) => songIdOfChart(id) === null);
+const taught = new Set(characters.flatMap(tunesOf));
 const charts = listPieceFolders(piecesDir).filter((f) => taught.has((JSON.parse(readFileSync(join(piecesDir, f, 'piece.meta.json'), 'utf8')) as { id: string }).id)).map((f) => checkPieceFolder(piecesDir, f, levels).compiled!.chart!);
 const teachers = characters.filter((c) => Object.values(c.phrases).flat().length > 0);
 const player = (id: string) => { const { instrument, habits } = SCENE_VOICES.find((v) => v.character === id)!; return { character: id, instrument, habits: habits?.map(({ is }) => is) ?? [] }; };
@@ -26,7 +29,7 @@ describe('the tunes characters send each other, played by two', () => {
 
   it('ft_1_95.AC7 any two play any of them on their own instruments: in reach, not too long, the made second under the tune and never rubbing against it', () => {
     const wrong: string[] = [];
-    for (const chart of charts) for (const from of teachers.filter((c) => Object.values(c.phrases).flat().includes(chart.id))) for (const to of teachers) {
+    for (const chart of charts) for (const from of teachers.filter((c) => tunesOf(c).includes(chart.id))) for (const to of teachers) {
       if (to === from) continue;
       const players = [player(from.id), player(to.id)] as const, name = `${chart.id} by ${from.id} and ${to.id}`, tune = sharedTune('x', chart, ...players)!, written = sharedTune('x', chart, { ...players[0], habits: [] }, { ...players[1], habits: [] })!;
       const seconds = tune.stretches.reduce((sum, s) => sum + s.seconds, 0), { both } = sharedParts(chart)!;

@@ -10,6 +10,8 @@ import { conversationSchema } from '../../src/core/dialogue/conversation';
 import { RECALL_KINDS, RECALL_WORDS, TITLE_FITS, type RecallKind } from '../../src/core/dialogue/recall';
 import { tunesAwaited } from '../../src/core/island/habits';
 import { parseWandererRules } from '../../src/core/island/wanderer';
+import { songIdOfChart } from '../../src/core/song/chartId';
+import { songSchema, walkSong } from '../../src/core/song/schema';
 import { voicesFileSchema } from '../../src/core/sound/sceneVoices';
 import { parseItems } from '../../src/core/item/item';
 import { strings, type StringKey } from '../../src/core/text/strings';
@@ -43,7 +45,16 @@ const items = parseItems(read('content/items/items.json'));
 const characters = readdirSync(join(root, 'content/characters')).filter((f) => f.endsWith('.json'))
   .map((f) => characterDefSchema.parse(read(`content/characters/${f}`)));
 
+/** The pieces each song is made of, in song order. */
+const songs = new Map(readdirSync(join(root, 'content/songs'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => {
+  const song = songSchema.parse(read(`content/songs/${d.name}/song.json`));
+  return [song.id, walkSong(song.nodes).flatMap(({ node }) => (node.kind === 'piece' ? [node.piece] : []))] as const;
+}));
+/** The tunes with a piece of their own that a character teaches. */
+const tunesOf = (c: CharacterDef) => Object.values(c.phrases).flat().filter((id) => songIdOfChart(id) === null);
+
 const facts: CharacterFacts = {
+  song: (id) => songs.get(id),
   piece: (id) => pieces.get(id),
   conversation: (id) => conversations.get(id),
   item: (id) => items.get(id),
@@ -95,7 +106,7 @@ describe('every character keeps the character rules (content/characters)', () =>
     const teachers = characters.filter((c) => Object.values(c.phrases).flat().length > 0);
     expect(teachers.filter((c) => Object.values(c.phrases).flat().length < 3).map((c) => c.id).sort()).toEqual(ONE_TUNE);
     for (const def of teachers.filter((c) => !ONE_TUNE.includes(c.id))) {
-      const taught = Object.values(def.phrases).flat(), hands = taught.map((id) => (read(`content/pieces/${id}/piece.meta.json`) as { hands: string[] }).hands.length);
+      const taught = tunesOf(def), hands = taught.map((id) => (read(`content/pieces/${id}/piece.meta.json`) as { hands: string[] }).hands.length);
       expect(taught.length, def.id).toBeGreaterThanOrEqual(3);
       expect(hands, def.id).toContain(2);
     }
@@ -142,7 +153,7 @@ describe('every character keeps the character rules (content/characters)', () =>
   });
 
   it('ft_1_95.AC2 what a character says of a tune sent to another or to it names both for every tune and friend, with letters the font has: what it remembers on one page, the rest on two at most', () => {
-    const taught = [...new Set(characters.flatMap((c) => Object.values(c.phrases).flat()))].flatMap((id) => { const { title, titles: other } = read(`content/pieces/${id}/piece.meta.json`) as { title: string; titles?: { et?: string } }; return [[title, other?.et ?? title] as const]; });
+    const taught = [...new Set(characters.flatMap(tunesOf))].flatMap((id) => { const { title, titles: other } = read(`content/pieces/${id}/piece.meta.json`) as { title: string; titles?: { et?: string } }; return [[title, other?.et ?? title] as const]; });
     const long: string[] = [];
     for (const def of characters) for (const [key, words] of [[`talk.${def.id}.carry.asks`, ['name', 'tune']], [`talk.${def.id}.carry.arrives`, ['name', 'tune']], [`talk.${def.id}.recall.carried`, ['name', 'tune']], [`talk.${def.id}.carry.heard`, []], ['talk.carry.hummed', ['name', 'tune']], ['talk.carry.place', ['name', 'place']], ['talk.carry.waits', ['name', 'place']]] as const) {
       for (const [language, lines] of [strings, stringsEt].entries()) {

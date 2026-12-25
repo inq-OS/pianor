@@ -63,6 +63,8 @@ export type Condition =
   | { readonly ails: AilmentPicture }
   /** Which half of a tune the student carries (ft_1_88): none, this character's own, or the other one's. */
   | { readonly half: HalfHeld }
+  /** The character's whole song can be asked now: learned, every part of it on, and no teacher's pick in its place (ft_1_36.AC19). */
+  | { readonly wholeSong: boolean }
   /** A tune the character taught has not been played for some days (ft_1_22.AC17). */
   | { readonly tuneMissed: boolean }
   /** The student comes back from playing it: every note right the first time, or not. */
@@ -79,7 +81,8 @@ export type Effect =
   /** Starts a teaching exchange (A.10). */
   | { readonly teach: PieceId }
   /** Starts the exchange of question and answer (ft_1_21.AC26). */
-  | { readonly exchange: true }
+  /** `song`: the character's whole song, to its end (ft_1_36.AC19). */
+  | { readonly exchange: true | 'song' }
   /** Starts the last word, a song sung line by line in turns (ft_1_85); `calls`: it opens on a bird's call. */
   | { readonly lastWord: true | 'calls' }
   /** Starts the round both play from one page (ft_1_86); `sung`: one people sing, whenever one suits; `made`: one nobody has seen before, every time. */
@@ -121,6 +124,7 @@ const conditionSchema: z.ZodType<Condition> = z.lazy(() =>
     z.strictObject({ ails: ailmentPictureSchema }),
     z.strictObject({ half: z.enum(HALF_HELD) }),
     z.strictObject({ tuneMissed: z.boolean() }),
+    z.strictObject({ wholeSong: z.boolean() }),
     z.strictObject({ tunePlayed: z.enum(['whole', 'slips']) }),
     z.strictObject({ carry: z.enum(CARRY_MOMENTS) }),
     z.strictObject({ band: z.enum(BAND_MOMENTS) }),
@@ -135,7 +139,7 @@ const effectSchema = z.union([
   z.strictObject({ give: idSchema }),
   z.strictObject({ take: idSchema }),
   z.strictObject({ teach: pieceIdSchema }),
-  z.strictObject({ exchange: z.literal(true) }),
+  z.strictObject({ exchange: z.union([z.literal(true), z.literal('song')]) }),
   z.strictObject({ lastWord: z.union([z.literal(true), z.literal('calls')]) }),
   z.strictObject({ boatRound: z.union([z.literal(true), z.literal('sung'), z.literal('made')]) }),
   z.strictObject({ ember: z.literal(true) }),

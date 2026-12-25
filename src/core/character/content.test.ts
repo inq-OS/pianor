@@ -10,6 +10,7 @@ import { wholePlaces, type ScenePlace } from '../world/openScenes';
 import itemsJson from '../../../content/items/items.json';
 import { bandInventory, parseItems } from '../item/item';
 import { conceptSchema } from '../exchange/concept';
+import { songIdOfChart } from '../song/chartId';
 import { characterDefSchema, knownFlag, prizeFor } from './character';
 
 const characters = import.meta.glob<unknown>('../../../content/characters/*.json', { eager: true, import: 'default' });
@@ -34,12 +35,13 @@ describe('every character in content/characters (ft_1_22.AC2)', () => {
       for (const key of keys) expect(key in strings, `${c.id}: ${key}`).toBe(true);
       expect(conversationIds.has(c.conversation), `${c.id}: conversation ${c.conversation}`).toBe(true);
       for (const [level, ids] of Object.entries(c.phrases)) {
-        for (const id of ids ?? []) {
+        // a whole song is the pieces taught before it (`characterProblems`)
+        for (const id of (ids ?? []).filter((piece) => songIdOfChart(piece) === null)) {
           const meta = pieces.get(id);
           expect(meta, `${c.id}: phrase ${id}`).toBeDefined();
           // The first tune of a level is of that difficulty, a later one may be harder and keeps the estimator's (d169); its style is the character's,
           // unless it is an original piece the maintainer approved for the game (d169).
-          if (id === ids[0]) expect(meta!.difficulty, `${id} difficulty`).toBe(Number(level));
+          if (id === ids![0]) expect(meta!.difficulty, `${id} difficulty`).toBe(Number(level));
           const approvedOriginal = meta!.status === 'approved' && meta!.styles.includes('original');
           if (!approvedOriginal) expect(meta!.styles.some((s) => (c.styles as readonly string[]).includes(s)), `${id} style`).toBe(true);
         }
@@ -90,7 +92,7 @@ describe('every character keeps the character rules (ft_1_22.AC10)', () => {
   it('plays only pieces with an open licence and a named source, and tells about each one it teaches', () => {
     for (const raw of Object.values(characters)) {
       const c = characterDefSchema.parse(raw);
-      for (const id of Object.values(c.phrases).flat()) {
+      for (const id of Object.values(c.phrases).flat().filter((piece) => songIdOfChart(piece) === null)) {
         const meta = pieces.get(id)!;
         // a draft until it is approved (d262)
         expect(['draft', 'approved'], `${id} status`).toContain(meta.status);

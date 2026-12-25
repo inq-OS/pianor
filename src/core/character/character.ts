@@ -71,6 +71,11 @@ const characterNameSchema = z.discriminatedUnion('kind', [
 
 const minutes = z.number().min(0);
 
+/** The string key of a taught piece's story, one line (d263); a whole song's id has a colon, which no key holds. */
+export function aboutKey(piece: PieceId): string {
+  return `piece.${piece.replace(':', '-')}.about`;
+}
+
 export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   schemaVersion: z.literal(1),
   id: idSchema,

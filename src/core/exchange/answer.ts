@@ -19,6 +19,8 @@ export interface ExchangeRules {
   minPairs: number;
   /** The characters make their own moves after a clean answer (1) or never (0) (ft_1_21.AC37). */
   moves: number;
+  /** Every question is asked, whoever is ahead, and more tokens than the visitor win (a character's whole song, `songRules`). */
+  toEnd?: boolean;
 }
 
 /**
@@ -90,7 +92,7 @@ export function startExchange(input: { visitor: string; seed: string; questions:
     asked.set(q, (asked.get(q) ?? 0) + 1);
     if (asked.get(q)! > 2 || input.questions[i - 1] === q) throw new Error('an exchange asks a pair at most twice, never twice in a row');
   });
-  if (input.questions.length < maxTurns(rules)) throw new Error(`an exchange needs ${maxTurns(rules)} questions`);
+  if (!rules.toEnd && input.questions.length < maxTurns(rules)) throw new Error(`an exchange needs ${maxTurns(rules)} questions`);
   return { visitor: input.visitor, seed: input.seed, questions: [...input.questions], turns: [], student: 0, visitorTokens: 0 };
 }
 
@@ -102,6 +104,9 @@ export function tokenNow(wrong: number, rules: ExchangeRules): Token | 'visitor'
   if (wrong >= rules.wrongToLose) return 'visitor';
   return wrong === 0 ? 'whole' : 'cracked';
 }
+
+/** How an exchange of `turns` questions played to its end stands: over only after the last one; as many tokens each is not won. */
+const atLast = (student: number, visitor: number, turns: number): 'won' | 'lost' | undefined => (student + visitor < turns ? undefined : student > visitor ? 'won' : 'lost');
 
 /** The current turn's answer, played to its end: the token goes, and the exchange ends at `tokensToWin`. */
 export function answer(state: ExchangeState, played: { wrong: number; firstTry: number; notes: number; outOfTurn?: number; echoes?: number; move?: Move | undefined }, rules: ExchangeRules): ExchangeState {
@@ -115,7 +120,8 @@ export function answer(state: ExchangeState, played: { wrong: number; firstTry: 
   };
   const student = state.student + (toVisitor ? 0 : 1);
   const visitorTokens = state.visitorTokens + (toVisitor ? 1 : 0);
-  const done = student >= rules.tokensToWin ? 'won' : visitorTokens >= rules.tokensToWin ? 'lost' : undefined;
+  const done = rules.toEnd ? atLast(student, visitorTokens, state.questions.length)
+    : student >= rules.tokensToWin ? 'won' : visitorTokens >= rules.tokensToWin ? 'lost' : undefined;
   return { ...state, turns: [...state.turns, turn], student, visitorTokens, ...(done ? { done } : {}) };
 }
 

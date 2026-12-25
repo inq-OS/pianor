@@ -145,7 +145,7 @@ import { layoutStaff } from '../../core/layout/staff';
 import { staffSpaceLimits } from '../../core/layout/canvasSize';
 import { talkTeaching, type Outcome } from '../../core/dialogue/talk';
 import type { Chart } from '../../core/chart';
-import { characterKnown, prizeFor, type CharacterDef } from '../../core/character/character';
+import { aboutKey, characterKnown, prizeFor, type CharacterDef } from '../../core/character/character';
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { CarriedTune, WorldState } from '../../core/island/worldState';
@@ -160,6 +160,8 @@ import { agreeToCarry, carriedHeard, tuneUnderWay } from '../../core/island/carr
 import { carriedFrom, carryFacts, characterName, sentTo, tuneOnItsWay } from './carriedTune';
 import { turnAbout, type AskedKind } from '../../core/dialogue/turnAbout';
 import { tuneMissed } from '../../core/exchange/tuneMissed';
+import { songQuestions, songRules } from '../../core/exchange/songRound';
+import { songIdOfChart } from '../../core/song/chartId';
 import { lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
@@ -195,7 +197,7 @@ const DOUBLE_TAP_MS = 600;
 
 /** What a character tells of a tune before it teaches it (d263); a piece the teacher picked from elsewhere may have no story. */
 const storyOf = (piece: PieceId): StringKey => {
-  const story = `piece.${piece}.about`;
+  const story = aboutKey(piece);
   return isStringKey(story) ? story : 'talk.tuneChosen';
 };
 
@@ -1689,7 +1691,7 @@ export class AdventureScene extends PixelScene {
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
     const tune = this.tuneToTeach(def, before);
     const conversation = tune === null ? written : talkTeaching(written, { piece: tune, line: storyOf(tune) });
-    const all = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...this.carryFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
+    const all = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), wholeSong: this.wholeSongOf(def, before) !== null, ...this.carryFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
     const { facts, asked } = turnAbout(all, this.askedLast.get(def.id) ?? []);
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
@@ -1748,7 +1750,7 @@ export class AdventureScene extends PixelScene {
   private openOutcome(def: CharacterDef, head: { x: number; y: number }, facts: TalkFacts, outcome: Outcome | undefined): boolean {
     if (!outcome) return false;
     if ('teach' in outcome) return this.openTeach(def, head, outcome.teach);
-    if ('exchange' in outcome) return this.openExchange(def, head);
+    if ('exchange' in outcome) return this.openExchange(def, head, outcome.exchange === 'song');
     if ('lastWord' in outcome) return this.openLastWord(def, head);
     if ('boatRound' in outcome) return this.openBoatRound(def, head, outcome.boatRound);
     if ('ember' in outcome) return this.openEmber(def, head);
@@ -2079,7 +2081,8 @@ export class AdventureScene extends PixelScene {
     const drafts = context.flags.draftsShown || seesAllOfKeri(this);
     const offer = (piece: string): 'approved' | 'draft' | undefined => {
       const found = context.pieces.find(piece);
-      if (!found) return undefined;
+      // a whole song is taught only whole: not while the student has a part of it off (its chart then has an id of its own)
+      if (!found || found.chart.id !== piece) return undefined;
       return found.status === 'approved' || found.own === true || drafts ? 'approved' : 'draft';
     };
     return teachablePieces(CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined, offer);
@@ -2579,6 +2582,22 @@ export class AdventureScene extends PixelScene {
     return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
+  /** The whole song `def` teaches, once the student has learned it (ft_1_36.AC19); null without one, with a part of it off, or with a teacher's pick in its tunes' place. */
+  private wholeSongOf(def: CharacterDef, world: WorldState): Chart | null {
+    const { profiles, pieces } = contextOf(this);
+    const id = Object.values((CHARACTERS.get(def.id) ?? def).phrases).flatMap((tunes) => tunes ?? []).find((tune) => songIdOfChart(tune) !== null);
+    if (id === undefined || castTeachPiece(this.curriculum ?? undefined, def.id, id) !== id || !this.teachable(def).includes(id)) return null;
+    const chart = pieces.find(id)?.chart;
+    return chart && (world.met[def.id]?.taught.includes(id) === true || pieceLearned(chart, profiles.learnProgressOf(id), profiles.learnSettings)) ? chart : null;
+  }
+
+  /** What `def`'s whole song asks (ft_1_36.AC19): its phrases in order, then once more with the parts swapped. */
+  private songAsked(def: CharacterDef): AskedExchange | null {
+    const chart = this.world && this.wholeSongOf(def, this.world);
+    const questions = chart ? songQuestions(chart, learnedHand(contextOf(this).profiles.profile.learning?.[chart.id])) : [];
+    return chart && questions.length > 0 ? { questions, movePairs: [], piece: chart.id, heardOn: new Map(), song: true } : null;
+  }
+
   /** The pairs of the pieces the student knows, and which of them the phrase book holds. */
   private studentPairs(): StudentBook {
     return studentPairs(this, this.world);
@@ -2666,9 +2685,9 @@ export class AdventureScene extends PixelScene {
    * its result kept in the world (pairs heard and mine, the rung of the visitor's ladder) and the profile (record, XP). False
    * when there are too few pairs to ask.
    */
-  private openExchange(def: CharacterDef, head: { x: number; y: number }): boolean {
+  private openExchange(def: CharacterDef, head: { x: number; y: number }, song = false): boolean {
     const context = contextOf(this);
-    const asked = this.exchangeQuestions(def.id);
+    const asked = song ? this.songAsked(def) : this.exchangeQuestions(def.id);
     if (!asked || !this.talkLayer) return false;
     const player = context.profiles.profile.id;
     const show = this.world ? showWanted(this.world) : false;
@@ -2681,6 +2700,7 @@ export class AdventureScene extends PixelScene {
       kept = true;
       this.keeping = this.keepExchange(def, state, asked, player, Math.round(performance.now() - startedMs));
     };
+    const rules = song ? songRules(asked.questions.length) : EXCHANGE_RULES;
     const { move } = def, seed = this.exchangeSeed(def.id);
     context.placeSounds?.setPlaying(true);
     this.exchange = ExchangeView.open(this, this.talkLayer, {
@@ -2688,7 +2708,7 @@ export class AdventureScene extends PixelScene {
       seed,
       questions: asked.questions,
       // as needy as the teacher set it (ft_1_37.AC8)
-      rules: this.curriculum ? exchangeRulesFor(EXCHANGE_RULES, castSettingOf(this.curriculum, def.id, DEFAULT_PRESENCE_RULES).neediness) : EXCHANGE_RULES,
+      rules: this.curriculum ? exchangeRulesFor(rules, castSettingOf(this.curriculum, def.id, DEFAULT_PRESENCE_RULES).neediness) : rules,
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, naming: context.profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: def.id, piece: asked.piece } }) },
       // the staff under the strip that holds the level and the tally
@@ -2700,7 +2720,7 @@ export class AdventureScene extends PixelScene {
       show,
       ...(warmUp ? { warmUp } : {}),
       // the character's own move after a clean answer (ft_1_21.AC37)
-      ...(move && EXCHANGE_RULES.moves >= 1 ? { move: {
+      ...(move && rules.moves >= 1 ? { move: {
         shown: this.world?.flags.includes(moveFlag(move)) ?? true,
         turnOf: (id: string) => {
           const pair = asked.movePairs.find((p) => p.pair.id === id);
@@ -2736,17 +2756,17 @@ export class AdventureScene extends PixelScene {
         this.talkLayer?.destroy();
         this.talkLayer = null;
         keep(state);
-        if (again) void this.keeping.then(() => this.exchangeAgain(def, head));
+        if (again) void this.keeping.then(() => this.exchangeAgain(def, head, song));
       },
     });
     return true;
   }
 
   /** Another exchange right after a lost one was kept (ft_1_21.AC28), with nothing asked again. */
-  private exchangeAgain(def: CharacterDef, head: { x: number; y: number }): void {
+  private exchangeAgain(def: CharacterDef, head: { x: number; y: number }, song: boolean): void {
     if (!this.sys.isActive() || this.talk || this.exchange || this.teach || this.book) return;
     this.talkLayer = this.overlayLayer();
-    if (this.openExchange(def, head)) return;
+    if (this.openExchange(def, head, song)) return;
     this.talkLayer.destroy();
     this.talkLayer = null;
   }
@@ -3040,9 +3060,11 @@ export class AdventureScene extends PixelScene {
     if (record) await profiles.completeExchange({ ...record, ms, turns: record.turns.map((turn) => ({ ...turn })) });
     if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
     const before = this.world;
-    // a concept character gives the rung of the level it asked at (ft_1_52 rule 5)
-    const prize = asked.concept && record ? conceptPrize(record, asked.concept.level, def.prizes?.length ?? 0) : { rung: 1, glow: false };
-    const made = new Set(asked.questions.filter((q) => q.made).map((q) => q.pair));
+    // a concept character gives the rung of the level it asked at (ft_1_52 rule 5); a whole song its first prize, glowing when
+    // every token was the student's (`AX-3 provisional:` no prize of its own, ft_1_36.AC19)
+    const prize = asked.concept && record ? conceptPrize(record, asked.concept.level, def.prizes?.length ?? 0)
+      : { rung: 1, glow: asked.song === true && state.student === asked.questions.length };
+    const made = new Set(asked.questions.filter((q) => q.made || asked.song).map((q) => q.pair));
     this.world = exchangeAfter(this.world, { character: def.id, state, item: prize ? prizeFor(def, prize.rung) : undefined, glow: prize?.glow === true, made, day: this.todayString(), heardOn: (pair) => asked.heardOn.get(pair) });
     if ((this.world.items.length !== before.items.length || this.world.glowing !== before.glowing) && this.sys.isActive()) this.redraw();
     await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
@@ -3146,6 +3168,8 @@ interface AskedExchange {
   readonly concept?: MadeAsk;
   /** The made questions by their pair, with the ladder and level each was made at. */
   readonly made?: ReadonlyMap<string, MadeAt>;
+  /** The character's whole song (ft_1_36.AC19): its turns are the song's phrases in order, no pairs of the phrase book. */
+  readonly song?: boolean;
   /** The pairs a concept character's warm-up is drawn from. */
   readonly warmUpBook?: readonly WarmUpBook[];
 }
