@@ -259,8 +259,10 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
 
   // --- the island
   ...fieldsOf('island', 'WEATHER_RULES', 'weather', WEATHER_RULES, {
-    online: { feature: 'ft_1_14', note: 'Experimental: 1 takes the wind and rain of Keri from the internet once as the game starts (weather data by Open-Meteo.com, CC BY 4.0; it sees this computer\'s internet address and the lighthouse\'s place, nothing of the players); 0 draws them from the past years\' records, with no internet', unit: 'count', min: 0, max: 1, step: 1 },
-  }, { context: ['WEATHER_CLASSES'] }),
+    source: { feature: 'ft_1_14', note: 'Where the wind and rain of Keri come from. 0: drawn by chance, the same odds all year. 1: drawn as in the records of past years, stormy winters and calm summers. 2, experimental: the real weather, asked from the internet once as the game starts (weather data by Open-Meteo.com, CC BY 4.0; it sees this computer\'s internet address and the place set below, nothing of the players)', unit: 'count', min: 0, max: 2, step: 1 },
+    latitude: { feature: 'ft_1_14', note: 'The place of the real weather (source 2), so that the island can have the weather at home: degrees north, south below 0; Keri\'s lighthouse is 59.7. Sent to a tenth of a degree, about 10 km', unit: 'degrees', min: -90, max: 90, step: 0.1 },
+    longitude: { feature: 'ft_1_14', note: 'The place of the real weather (source 2): degrees east, west below 0; Keri\'s lighthouse is 25', unit: 'degrees', min: -180, max: 180, step: 0.1 },
+  }, { context: ['WEATHER_SOURCES', 'WEATHER_CLASSES'] }),
   ...fieldsOf('island', 'DEFAULT_PRESENCE_RULES', 'presence', DEFAULT_PRESENCE_RULES, {
     appearChance: { feature: 'ft_1_25', note: 'Chance that a character turns up on one of its days (the teacher\'s cast page sets it per character)', unit: 'share', min: 0.05, max: 1, step: 0.05 },
     maxDaysAway: { feature: 'ft_1_25', note: 'Most of its days in a row a character stays away', unit: 'days', min: 0, max: 14, step: 1 },
