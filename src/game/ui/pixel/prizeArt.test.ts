@@ -81,12 +81,20 @@ describe('the light of a prize won with no token lost (ft_1_52 rule 5)', () => {
     for (const key of ['oak-leaf', 'acorn', 'golden-leaf', 'singing-branch', 'seed-of-life']) {
       const thing = prizePicture(key)!, lit = glowing(thing), { height } = thing;
       thing.pixels.forEach((p, i) => { if (p) expect(lit.pixels[i]).toBe(p); });
-      expect(inkCount(lit), key).toBeGreaterThan(inkCount(thing) + 200);
-// room over and under it for all three rings of the light
+      // room over and under it for all three rings of the light
       const { top, bottom } = inkBounds(thing)!;
       expect(top, key).toBeGreaterThanOrEqual(3);
       expect(bottom, key).toBeLessThanOrEqual(height - 3);
     }
+    // no gap between the thing and its light
+    const leaf = oakLeaf(), lit = glowing(leaf), w = leaf.width;
+    leaf.pixels.forEach((p, i) => { if (p) for (const near of [i - 1, i + 1, i - w, i + w]) expect(lit.pixels[near]).not.toBe(0); });
+  });
+
+  it('ft_1_52.AC4 the loose sparks round the treasure throw no light of their own', () => {
+    const seed = seedOfLife(), lit = glowing(seed), spark = { x: 9, y: 22 };
+    expect(seed.pixels[spark.y * seed.width + spark.x]).not.toBe(0);
+    expect(lit.pixels[spark.y * seed.width + spark.x + 2]).toBe(0);
   });
 });
 

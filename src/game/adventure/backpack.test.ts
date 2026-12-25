@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WorldState } from '../../core/island/worldState';
 import { backpackOf, toolsCarried, tunePages } from './backpack';
-import { bundlePicture, prizePicture } from '../ui/pixel/prizeArt';
+import { bagPicture, bundlePicture, glowing, prizePicture } from '../ui/pixel/prizeArt';
 
 const world = (items: string[]) => ({ items }) as unknown as WorldState;
 const same = (a: { pixels: Uint8Array }, b: { pixels: Uint8Array }) => Buffer.from(a.pixels).equals(Buffer.from(b.pixels));
@@ -26,7 +26,7 @@ describe('the things in the backpack', () => {
     expect(same(prizePicture('silver-coin', 9)!, prizePicture('silver-coin')!)).toBe(false);
   });
 
-  it('ft_1_52.AC4 a prize won with no token lost has a rim of light and says so; the thing itself is the same', () => {
+  it('ft_1_52.AC4 a prize won with no token lost lies in its own light and says so; the thing itself is the same', () => {
     const kept = (glowing?: string[]) => backpackOf({ ...world(['oak-leaf', 'glass-bead']), ...(glowing ? { glowing } : {}) });
     const [plain, bead] = kept(), [lit, other] = kept(['oak-leaf']);
     expect(lit!.tooltip).toBe(`${plain!.tooltip}: every token yours`);
@@ -35,6 +35,12 @@ describe('the things in the backpack', () => {
     const was = plain!.icon!.pixels, now = lit!.icon!.pixels;
     expect(was.every((ink, i) => ink === 0 || ink === now[i])).toBe(true);
     expect(now.filter(Boolean).length).toBeGreaterThan(was.filter(Boolean).length);
+  });
+
+  it('ft_1_52.AC4 a thing that lies on a backing lies bare once it shines, so the light goes round the thing and not round a box', () => {
+    const [plain] = backpackOf(world(['singing-branch'])), [lit] = backpackOf({ ...world(['singing-branch']), glowing: ['singing-branch'] });
+    expect(same(plain!.icon!, bagPicture('singing-branch')!)).toBe(true);
+    expect(same(lit!.icon!, glowing(prizePicture('singing-branch')!))).toBe(true);
   });
 
   it('shows a thing with no picture of its own as the tied bundle', () => {
