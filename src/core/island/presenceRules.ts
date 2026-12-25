@@ -201,10 +201,10 @@ export function meetCharacter(world: WorldState, character: CharacterId, day: Da
   return { ...world, met: { ...world.met, [character]: record } };
 }
 
-/** The world once a character it has met told what it remembers of the student (ft_1_22.AC14). */
-export function memoriesTold(world: WorldState, character: CharacterId, at: string): WorldState {
+/** The world once a character it has met told what it remembers of the student (ft_1_22.AC14) in the words of `line`, kept as the latest it said (AC22). */
+export function memoriesTold(world: WorldState, character: CharacterId, at: string, line: StringKey): WorldState {
   const met = world.met[character];
-  return met ? { ...world, met: { ...world.met, [character]: { ...met, toldAt: at } } } : world;
+  return met ? { ...world, met: { ...world.met, [character]: { ...met, toldAt: at, said: [...(met.said ?? []).filter((said) => said !== line), line] } } } : world;
 }
 
 /**

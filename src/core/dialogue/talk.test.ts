@@ -58,6 +58,16 @@ describe('a talk with a student met before (ft_1_22.AC14)', () => {
     for (const seed of seeds) expect(opening(recalls, seed)).toEqual(opening(recalls, seed));
   });
 
+  it('ft_1_22.AC22 says the fitting line not said for the longest, so none comes again before the others were said', () => {
+    const recalls = [{ kind: 'storm' }, { kind: 'plain' }] as const;
+    const said: string[] = [];
+    for (const seed of seeds) said.push(startTalk(c, { ...facts, recalls, recallSeed: seed, said })!.line);
+    expect(new Set(said.slice(0, 3))).toEqual(new Set(['l.storm', 'l.menu', 'l.plain']));
+    said.forEach((line, i) => expect(said.slice(Math.max(0, i - 2), i)).not.toContain(line));
+    // a memory keeps its rank, and changes its words
+    expect(startTalk(c, { ...facts, recalls: [{ kind: 'answers' }, { kind: 'storm' }], said: ['l.a2', 'l.storm', 'l.a1'] })!.line).toBe('l.a2');
+  });
+
   it('ft_1_22.AC15 of who stands elsewhere it says a line written for that one, and nothing of one it has no line for', () => {
     const knows: Conversation = { ...c, sees: { oak: ['l.oak'] } }, words = { place: 'at the docks' };
     const lines = (of: string) => new Set(seeds.map((seed) => startTalk(knows, { ...facts, recalls: [{ kind: 'storm' }, { kind: 'sees', of, words }], recallSeed: seed })!).map((s) => `${s.line} ${s.words?.place ?? ''}`));

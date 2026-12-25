@@ -65,7 +65,7 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
       if (day.mine) mineOn.push(today);
       if (day.won) exchanges.push(at(today, 'won'));
       const said = day.ill ? [] : recallsOf({ ...base, met: world.met.oak, today, exchanges, mineOn, wellOn }).map((r) => r.kind).filter((kind) => !ofTheMoment(kind));
-      if (!day.ill && world.met.oak) world = memoriesTold(world, 'oak', `${today}T12:00:00Z`);
+      if (!day.ill && world.met.oak) world = memoriesTold(world, 'oak', `${today}T12:00:00Z`, 'l.x');
       world = meetCharacter(world, 'oak', today);
       return said;
     });

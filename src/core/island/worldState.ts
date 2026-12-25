@@ -3,7 +3,7 @@
  * can be derived from the practice log is derived, not stored (d092). Only the types are here.
  */
 import type { Job, TuneKind } from '../band/tune';
-import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
+import type { CharacterId, DayString, ItemId, PieceId, StringKey } from '../contracts';
 
 export interface WorldState {
   readonly flags: readonly string[];
@@ -71,6 +71,8 @@ export interface MetRecord {
   readonly lastDay: DayString;
   /** When the character last said what it remembers of the student (ft_1_22.AC14, ISO time). Optional, as saves from before it have none (d069.3). */
   readonly toldAt?: string;
+  /** The lines it said to the student met again, each once, the latest last (ft_1_22.AC22). Optional, as saves from before it have none (d069.3). */
+  readonly said?: readonly StringKey[];
   /** For a `generated` name, drawn once. */
   readonly generatedName?: string;
   /** The phrase book is these, over all characters. */

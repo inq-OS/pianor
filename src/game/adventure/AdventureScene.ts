@@ -1602,10 +1602,10 @@ export class AdventureScene extends PixelScene {
         // asked who it is: its name shows from now on (ft_1_22.AC10)
         if (named && this.sys.isActive()) this.redraw();
       },
-      remembered: () => {
+      remembered: (line) => {
         if (facts.recalls?.[0]?.words?.['tune'] !== undefined) this.tuneSaid.add(def.id);
         if (!this.world) return;
-        this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString());
+        this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString(), line);
         save();
       },
       speaking: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
@@ -1700,7 +1700,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** What `def` remembers of the student and says of the moment (ft_1_22.AC14), read from `world` as it was before this meeting. */
-  private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed'> {
+  private recallFacts(def: CharacterDef, world: WorldState): Pick<TalkFacts, 'recalls' | 'recallSeed' | 'said'> {
     const context = contextOf(this), { profile } = context.profiles, met = world.met[def.id], today = this.todayString();
     const dayOf = (iso: string) => dayString(new Date(iso));
     const learned = Object.entries(profile.learning ?? {}).flatMap(([id, { learnedAt }]) => {
@@ -1712,7 +1712,7 @@ export class AdventureScene extends PixelScene {
     const { phase, wind } = this.lookNow();
     return {
       recalls: recallsOf({ character: def.id, met, today, phase, wind, exchanges: profile.exchanges ?? [], tugs: profile.tugs, learned, carried: carriedFrom(this, world, def.id), sentTo: sentTo(this, def.id, { world, curriculum: this.curriculum, standing: this.standingNow() }), mineOn, wellOn: world.helped?.[def.id]?.wellOn, tunesLeft: this.learnedNow === null ? null : tunesAwaited(def, this.learnedNow), elsewhere: this.elsewhere(), hummed: this.hummedBy(def.id), dayOf }),
-      // the same line for a whole hour, so a talk opened again at once does not change its mind
+      said: met?.said ?? [],
       recallSeed: `${def.id}#${today}#${Math.floor(this.minuteOfDay() / 60)}`,
     };
   }

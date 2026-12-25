@@ -48,6 +48,8 @@ export interface TalkFacts {
   readonly recalls?: readonly Recall[];
   /** Draws which of the fitting lines is said: the same seed, the same line. */
   readonly recallSeed?: string;
+  /** The lines of those it said before, the latest last (`MetRecord.said`); absent, none. */
+  readonly said?: readonly StringKey[];
 }
 
 /** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `trade`, `help`, `playTune`, `carry`, `band`, `checkup`) or leave: a node that has one ends the talk. */
@@ -164,13 +166,14 @@ export function startTalk(conv: Conversation, facts: TalkFacts): TalkStep | null
 
 const linesOf = (conv: Conversation, { kind, of }: Recall) => (kind === 'sees' ? conv.sees?.[of ?? ''] : conv.recalls?.[kind]);
 
-/** The line said to a student met before (ft_1_22.AC14): of the strongest memory the character has a line for, else one of the moment. */
+/** The line said to a student met before (ft_1_22.AC14): of the strongest memory the character has a line for, else one of the moment; the one not said for the longest, drawn among those never said (ft_1_22.AC22). */
 function recalledLine(conv: Conversation, facts: TalkFacts): Pick<TalkStep, 'line' | 'words'> | null {
   const told = (facts.recalls ?? []).flatMap((recall) => (linesOf(conv, recall) ?? []).map((line) => ({ line, recall })));
   const first = told[0];
   if (first === undefined) return null;
   const fitting = ofTheMoment(first.recall.kind) ? told : told.filter((x) => x.recall === first.recall);
-  const { line, recall } = new Random(`recall#${facts.recallSeed ?? ''}`).pick(fitting);
+  const age = ({ line }: { readonly line: StringKey }) => facts.said?.lastIndexOf(line) ?? -1, oldest = Math.min(...fitting.map(age));
+  const { line, recall } = new Random(`recall#${facts.recallSeed ?? ''}`).pick(fitting.filter((x) => age(x) === oldest));
   return { line, ...(recall.words ? { words: recall.words } : {}) };
 }
 
