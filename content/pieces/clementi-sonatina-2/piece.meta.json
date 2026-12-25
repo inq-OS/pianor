@@ -1,0 +1,71 @@
+{
+  "id": "clementi-sonatina-2",
+  "title": "Sonatina in C, second movement",
+  "titles": {
+    "et": "Sonatiin C-duur, II osa"
+  },
+  "composer": "Muzio Clementi",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The song",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Up and over",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "In C",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "A shadow",
+      "bars": [
+        13,
+        18
+      ]
+    },
+    {
+      "name": "The song again",
+      "bars": [
+        19,
+        26
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "three-four",
+    "triplets",
+    "ornaments",
+    "slow",
+    "two-hands"
+  ],
+  "source": "Muzio Clementi (1752-1832), Sonatina in C Op. 36 No. 1 (1797), second movement, public domain; from the public-domain typesetting of the Mutopia Project (ClementiM/O36/sonatina-1, after the Sonatina Album, G. Schirmer 1893), converted by our own script and equal note for note to its MIDI file; without the repeats; the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "clementi-sonatina-2.xml"
+    }
+  }
+}
