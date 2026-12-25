@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MakingRepository } from '../templates/index.ts';
-import { minorShare, parseVoicePack, readVoices, voicedRepository, type VoicePack } from './index.ts';
+import { modeShares, parseVoicePack, readVoices, voicedRepository, type VoicePack } from './index.ts';
 
 const q = { ticks: 480, rest: false };
 const h = { ticks: 960, rest: false };
@@ -48,9 +48,17 @@ describe('a repository in a character\'s voice (ft_1_70 rule 2)', () => {
     expect(voiced.cells.filter((c) => c.id === '2-4-e-e-q')).toHaveLength(1);
   });
 
-  it('counts the colours with a minor third, brightest to darkest, never a major or minor flag', () => {
-    expect(minorShare(pack)).toBe(0.75);
-    expect(minorShare({ colours: { lydian: 1, mixolydian: 1 } })).toBe(0);
+  it('ft_1_70 rule 2 shares its phrases among the seven modes as its tunes are, by the names a key has', () => {
+    expect(modeShares({ colours: { ionian: 2, aeolian: 1, dorian: 1 } })).toEqual({ major: 0.5, dorian: 0.25, minor: 0.25 });
+    expect(modeShares({ colours: {} })).toEqual({});
+  });
+
+  it('ft_1_73.AC16 a mood moves half of a voice\'s music along the modes, never brighter than the major nor to Locrian', () => {
+    const colours = { ionian: 3, phrygian: 1 };
+    expect(modeShares({ colours }, 1)).toEqual({ major: 0.375, mixolydian: 0.375, phrygian: 0.25 });
+    expect(modeShares({ colours }, -1)).toEqual({ major: 0.75, phrygian: 0.125, minor: 0.125 });
+    expect(modeShares({ colours: { lydian: 1 } }, -1)).toEqual({ lydian: 1 });
+    expect(modeShares({ colours: { locrian: 1 } }, 1)).toEqual({ locrian: 1 });
   });
 
   it('refuses a pack of another version or with music in it', () => {

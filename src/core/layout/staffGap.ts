@@ -107,11 +107,14 @@ function clearPlace(n: NoteGlyph, boxes: readonly Box[], near: readonly NoteGlyp
     if (n.column + d <= right) xs.push(n.column + d);
   }
   const at = (x: number, cy: number): Box => ({ x1: x - half, x2: x + half, y1: cy - tall, y2: cy + tall });
+  // only the ink the mark could reach: a line of a big piece holds hundreds of boxes, and some hundred places are tried
+  const from = Math.min(...xs) - half, to = Math.max(...xs) + half;
+  const reached = boxes.filter((b) => b.x2 > from && b.x1 < to && b.y2 > y - reach - tall && b.y1 < y + reach + tall);
   let best = { x: n.column, y, hit: Infinity, far: Infinity };
   for (const x of xs) {
     for (let dy = 0; dy <= reach + 1e-6; dy += MARK_STEP * S) {
       for (const cy of dy === 0 ? [y] : [y - dy, y + dy]) {
-        const hit = boxes.reduce((sum, b) => sum + overlap(at(x, cy), b), 0);
+        const hit = reached.reduce((sum, b) => sum + overlap(at(x, cy), b), 0);
         const far = Math.max(n.column - x, 1.5 * (x - n.column)) + dy;
         if (hit < best.hit - 1e-6 || (hit < best.hit + 1e-6 && far < best.far)) best = { x, y: cy, hit, far };
       }

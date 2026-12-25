@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { chordInKey, parseNumeral, type BackingKey, type DegreeChord, type KeyedChord } from '../backing/degree.ts';
+import { homeClass } from '../chart/key.ts';
 import { pitchClass } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { Random } from '../random.ts';
@@ -185,7 +186,7 @@ class Composer {
     this.bar = r.chords[0]!.ticks;
     this.waltz = this.bar === 3 * PPQ;
     this.centre = (r.range.low + r.range.high) / 2;
-    this.home = pitchClass(r.key.fifths * 7 + (r.key.mode === 'minor' ? 9 : 0));
+    this.home = homeClass(r.key);
     this.keyNotes = (r.style === 'blues' ? COLOUR_SCALES.blue.scale : r.key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + this.home));
   }
 

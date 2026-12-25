@@ -59,12 +59,12 @@ describe('mode (core_19 rule 3)', () => {
     expect(refusal(phraseOf(hands('c B A G | E4 |]', 'z B,, C,2 | C,4 |]')), minor)).toBe('nothing-to-change');
   });
 
-  it('core_19.AC18 refuses a tune with no third, one whose colour is lent already, one that is so already and a colour no key can name', () => {
+  it('core_19.AC18 refuses a tune with no third, one whose colour is lent already, one that is so already and Locrian', () => {
     expect(refusal(phraseOf('C D G D | C4 |]'), minor)).toBe('nothing-to-change');
     expect(refusal(phraseOf('C E _E D | C4 |]'), minor)).toBe('nothing-to-change');
     expect(refusal(phraseOf('C E D ^F | G4 |]'), minor)).toBeNull();
     expect(refusal(phraseOf('C E D C | C4 |]'), major)).toBe('bad-argument');
-    expect(refusal(phraseOf('C E D C | C4 |]'), MODE_COLOURS.dorian)).toBe('bad-argument');
+    expect(refusal(phraseOf('C E D C | C4 |]'), MODE_COLOURS.locrian)).toBe('bad-argument');
     // a minor tune whose third is raised somewhere sounds major there already
     expect(refusal(phraseOf('A B ^c d | e ^G A2 | c4 | A4 |]', 'Am'), major)).toBe('nothing-to-change');
     expect(refusal(phraseOf('A, ^C E A, | A,4 |]', 'Am'), major)).toBe('nothing-to-change');
@@ -111,6 +111,35 @@ describe('mode (core_19 rule 3)', () => {
 
   it('core_19.AC18 is kept as a recipe', () => {
     const recipe = (arg: number) => parseRecipe({ schemaVersion: 1, piece: 'p', bars: { from: 0, to: 1 }, change: { kind: 'mode', arg }, seed: 's' }).ok;
-    expect([recipe(0), recipe(3), recipe(2)]).toEqual([true, true, false]);
+    expect([recipe(0), recipe(3), recipe(2), recipe(5)]).toEqual([true, true, true, false]);
+  });
+});
+
+describe('mode toward an old mode (core_19 rule 3)', () => {
+  const { lydian, mixolydian, dorian, phrygian } = MODE_COLOURS;
+
+  it('core_19.AC19 a major tune takes the low seventh or the high fourth, its home note kept and its key named', () => {
+    const tune = phraseOf('E G A B | c B G F | E D C2 |]');
+    expect(names(turn(tune, mixolydian))).toBe('E G A Bb C Bb G F E D C');
+    expect(turn(tune, mixolydian).keyMap).toEqual([{ tick: 0, fifths: -1, mode: 'major', colour: 'mixolydian' }]);
+    expect(names(turn(phraseOf('E F G E | F D C2 |]'), lydian))).toBe('E F# G E F# D C');
+    expect(turn(phraseOf('E F G E | F D C2 |]'), lydian).keyMap[0]!.fifths).toBe(1);
+  });
+
+  it('core_19.AC19 a minor tune takes the high sixth or the low second, and its raised seventh falls to the mode', () => {
+    expect(names(turn(phraseOf('A c e f | e ^G A2 |]', 'Am'), dorian))).toBe('A C E F# E G A');
+    expect(turn(phraseOf('A c e f | e ^G A2 |]', 'Am'), dorian).keyMap).toEqual([{ tick: 0, fifths: 1, mode: 'minor', colour: 'dorian' }]);
+    expect(names(turn(phraseOf('A B c B | A4 |]', 'Am'), phrygian))).toBe('A Bb C Bb A');
+    expect(names(turn(phraseOf('C E G A | G E C2 |]'), dorian))).toBe('C Eb G A G Eb C');
+  });
+
+  it('core_19.AC19 refuses a tune without the degree that tells the mode, one that does not come home, and a new tritone', () => {
+    expect(refusal(phraseOf('C E G E | C4 |]'), mixolydian)).toBe('nothing-to-change');
+    expect(refusal(phraseOf('C E B c | E D G2 |]'), mixolydian)).toBe('nothing-to-change');
+    expect(refusal(phraseOf('C E B, C | C4 |]'), mixolydian)).toBe('nothing-to-change');
+    expect(refusal(phraseOf('C E B c | E C D2 |]'), mixolydian)).toBe('nothing-to-change');
+    expect(refusal(phraseOf('E G ^F B | C4 |]'), mixolydian)).toBe('nothing-to-change');
+    expect(refusal(phraseOf(hands('E2 B2 | c4 |]', '[C,E,]4 | C,4 |]')), mixolydian)).toBe('nothing-to-change');
+    expect(refusal(phraseOf('D E F B | A F D2 |]', 'Ddor'), minor)).toBe('nothing-to-change');
   });
 });
