@@ -69,6 +69,11 @@ export class NameScene extends PixelScene {
    */
   private field: HTMLInputElement | null = null;
   private typed = '';
+
+  override reportCovers(): readonly string[] {
+    return [this.typed];
+  }
+
   private saving = false;
   /** The name plate as last drawn, in cells, and how far its ink rule runs inside it (read by the tests). */
   plateBox: { x: number; y: number; w: number; h: number; rule: number } | null = null;

@@ -1,7 +1,7 @@
 ---
 id: "ft_Y_15"
 title: "Built-in debug log"
-scope: "`?debug=1` keeps the last few hundred events (screens, keys, presses, notes, piece-maker edits, errors) in memory and offers them as a text file from a small download button; off, it costs one test per call"
+scope: "The last few hundred events (screens, keys, presses, notes, piece-maker edits, errors) kept in memory for a bug report; `?debug=1` adds a small button that saves them as a text file"
 effort: "simple"
 status: "built: the log, its capture and the download button; trying it in `npm run start:local` open (Human)"
 completeness: 90
@@ -14,16 +14,16 @@ to send with a bug, at no cost to the game's speed. A bug that is found and fixe
 
 ## Rules
 
-1. **Off by default.** The page address switch `?debug=1` turns it on (for `npm run start:local` too: it is not dev only, since
-   that is where real bugs happen). Off, every log call is one test of a flag and returns, like a print behind
-   `#ifdef DEBUG`; the browser listeners, the timer and the button do not exist.
+1. **On wherever bugs are reported** (ft_1_16): the dev server and `npm run start:local`, so a report has what happened before
+   it. A release build has it only with the page address switch `?debug=1`; off, every log call is one test of a flag and returns,
+   like a print behind `#ifdef DEBUG`, and the browser listeners and the timer do not exist.
 2. **What it records** (`src/core/debug/debugLog.ts`, `src/io/debug/debugCapture.ts`, wired in `src/main.ts`): the page
    (address, build, window, browser) at start, each screen that starts (its key and the names of the data it was given, never
    their values), computer keys (`Control+z`, `ArrowLeft`), mouse presses (position, button), keys played (note on or off,
    MIDI number, velocity, source), MIDI connects and disconnects, the piece maker's edits, refusals, undo and redo, errors
    nobody caught and promise rejections nobody handled (with their stacks).
-3. **No child data.** No player name, progress or typed text: on the name and password screens and in any text field of the page
-   (the piece maker's title) a typed letter or digit is written `*`. The file stays on the computer; it goes into an issue only when a person attaches it.
+3. **No child data.** No player name, progress or typed text: on the name screen and every gate and password screen (`takesText`) and in any text field of the page
+   (the piece maker's title) a typed letter or digit is written `*`. The log stays on the computer; it goes into an issue only when a person attaches it.
 4. **Bounded.** The last 500 entries in a ring, each cut at 2000 characters: the log never grows.
 5. **Survives a reload.** Every 2 seconds, when anything changed, and at once after an error, the log is copied to the tab's
    session storage (gone when the tab closes); a page that froze and was reloaded in the same tab starts with the earlier

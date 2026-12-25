@@ -1,4 +1,5 @@
 import type { Chart, ChartTuplet } from './schema.ts';
+import { isCompound, PPQ, pulseTicks, type Meter } from './time.ts';
 
 /** A note or rest of a chart, by what places it in a tuplet. */
 interface Placed {
@@ -19,4 +20,13 @@ export function tupletOf(chart: Pick<Chart, 'tuplets'>, e: Placed): ChartTuplet 
 export function writtenDurOf(chart: Pick<Chart, 'tuplets'>, e: Placed & { dur: number }): number {
   const t = tupletOf(chart, e);
   return t ? (e.dur * t.actual) / t.normal : e.dur;
+}
+
+/**
+ * Whether a tuplet `span` ticks long may start `at` ticks into a bar of `meter` (core_09.AC49, AC81, AC101): on a beat, or
+ * half-way through one when it fills half a beat; in a compound meter also on a dotted-quarter beat, and only there when it fills one.
+ */
+export function startsTuplet(at: number, span: number, meter: Meter): boolean {
+  const pulse = pulseTicks(meter), quarters = at % Math.min(PPQ, span) === 0;
+  return isCompound(meter) ? at % pulse === 0 || (span < pulse && quarters) : quarters;
 }

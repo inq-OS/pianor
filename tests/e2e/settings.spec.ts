@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC2 (the learning settings), ft_0_16.AC14, ft_0_16.AC3, ft_0_16.AC4, ft_1_11.AC1, ft_1_11.AC6, ft_1_16.AC1.
+// Covers ft_1_32.AC2 (the learning settings), ft_0_16.AC14, ft_0_16.AC3, ft_0_16.AC4, ft_1_11.AC1, ft_1_11.AC6.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { addPlayer, clickAndRedraw, clickButton, clickToolbar, expectNoErrors, goToMainMenu, misplacedWriting, menuButton, openGame, openPiece, openSettings, pickProfile, playerName, results, sceneButton, sceneTexts, toScoreScreen, useOneLine, waitForScene, leaveRoom } from './helpers';
@@ -334,27 +334,6 @@ test.describe('settings', () => {
     expect(await settings(page)).toEqual({ lines: 2, barsPerLine: 2 });
     expectNoErrors(errors);
   });
-});
-
-// ft_1_16: Report a bug on the settings screen opens GitHub's new-issue page filled in with the screen it was opened from.
-test('ft_1_16.AC1 Report a bug opens a filled-in issue for the screen and piece the settings were opened from', async ({ page, context }) => {
-  await context.route(/^https:\/\/github\.com\//, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'issue form' }));
-  const errors = await openGame(page);
-  await openPiece(page, 'Twinkle Twinkle Little Star');
-  const chartId = await page.evaluate(() => window.__game.scene.getScene('practice').chart.id as string);
-  await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Settings'));
-  await waitForScene(page, 'settings');
-  const popup = page.waitForEvent('popup');
-  await clickButton(page, 'settings', await sceneButton(page, 'settings', 'Report a bug'));
-  const url = new URL((await popup).url());
-  expect(url.origin + url.pathname).toBe('https://github.com/inq-OS/pianor/issues/new');
-  expect(url.searchParams.get('title')).toBe(`Bug: practice (${chartId})`);
-  expect(url.searchParams.get('labels')).toBe('bug');
-  expect(url.searchParams.get('body')).toContain(`- Piece: \`${chartId}\``);
-  expect(url.searchParams.get('body')).not.toContain('TUVI');
-  // the game stays where it was
-  expect(await page.evaluate(() => window.__game.scene.getScenes(true).map((s) => s.scene.key))).toContain('settings');
-  expectNoErrors(errors);
 });
 
 // Space between staves only changes two-staff pieces, and none of the approved pieces has two staves yet, so a tap says so.

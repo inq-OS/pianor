@@ -1749,7 +1749,29 @@ export const strings = {
   'settings.saveFailed': 'Could not save the settings on this device.',
   'settings.diskFailed': 'The game has stopped keeping its copies on disk; ask a grown-up to check that it is running.',
   'settings.pieces': 'Choose pieces',
-  'settings.reportBug': 'Report a bug',
+  'settings.reports': 'Bug reports kept here',
+  'report.button': 'Report a bug (F8)',
+  'report.kind.notes': 'Notes',
+  'report.kind.sound': 'Sound',
+  'report.kind.look': 'Picture',
+  'report.kind.stuck': 'Stuck',
+  'report.words': 'What happened?',
+  'report.keep': 'Go on',
+  'report.older': 'Older report',
+  'report.newer': 'Newer report',
+  'report.undo': 'Take back the last mark',
+  'report.delete': 'Delete this report',
+  'report.deleteSure': 'Press again to delete',
+  'report.github': 'GitHub',
+  'report.send': 'Fill in a GitHub issue with it; you submit it there',
+  'report.none': 'No reports yet.',
+  'report.saving': 'Saving...',
+  'report.saved': 'Saved on this computer, in logs/reports.',
+  'report.failed': 'Not saved: the game\'s server did not answer. It is tried again with the next change.',
+  'report.sent': 'Read it through on GitHub and submit it there. Its pictures are in logs/reports.',
+  'report.deleteAsk': 'Press the bin again to delete it. It cannot be brought back.',
+  'report.hint': 'Drag over it, or press a button in it.',
+  'report.notSaved': 'A bug report was not saved.',
   'settings.durationHelpRH': 'Note length, right hand',
   'settings.helperInk': 'Names and numbers on the staff',
   'settings.helperInk.full': 'strong',
@@ -3861,6 +3883,31 @@ export const strings = {
   'studio.block.sound': 'Sound',
   'studio.block.task': 'Task',
   'studio.block.fingers': 'Fingers',
+  'studio.block.spotlight': 'Spotlight',
+  'studio.block.drawing': 'Drawing',
+  'studio.spot.help.staff': 'Press the first and the last note to light on the picture. All else on the step goes dark. Press inside the light to begin it anew.',
+  'studio.spot.help.keys': 'Press the first and the last key to light on the picture. All else on the step goes dark. Press inside the light to begin it anew.',
+  'studio.spot.all.staff': 'The whole staff',
+  'studio.spot.all.keys': 'The whole keyboard',
+  'studio.spot.noStaff': 'This step has no staff, so nothing is lit.',
+  'studio.drawing.help': 'Drawn with the pen while teaching a student, and kept. It stands by its notes or keys on every screen.',
+  'studio.roots': 'Several root notes',
+  'studio.roots.help': 'Press other notes and the step is played again from each, in the order you press them. The staff, the keys and the answer move along; you write them once.',
+  'studio.roots.master': 'The root notes of this step are changed in the lesson itself, not in a version.',
+  'studio.roots.noRoom': 'The keyboard has no room for this one.',
+  'studio.roots.together': 'Repeated together',
+  'studio.roots.alone': 'this step alone',
+  'studio.roots.steps': 'steps {from} to {to}',
+  'studio.roots.look': 'Look at it from',
+  'studio.roots.looking': 'The step from {root}.',
+  'studio.roots.onlyLook': 'You are only looking at the step from another note. Go back to the step as written to change it.',
+  'studio.roots.written': 'Back to the step as written',
+  'studio.roots.with': 'Repeated together with step {n}.',
+  'studio.roots.open': 'Choose the notes on step {n}',
+  'studio.roots.words': 'Words do not move: a note named in them stays the same each time.',
+  'studio.live.keep': 'Keep the drawing in the lesson',
+  'studio.live.keepAgain': 'Keep the change in the lesson',
+  'studio.live.keptNow': 'The drawing is kept in the lesson',
   'studio.fingers.help': 'Click a key to put the next finger on it; click a mark to move it along its key.',
   'studio.fingers.preset': 'Fingers for the staff\'s notes',
   'studio.fingers.preset.none': 'Put a staff on this step to fill the fingers from its notes.',
@@ -3981,7 +4028,7 @@ export const strings = {
   'studio.print': 'Print',
   // live mode (ft_1_43 rule 7)
   'studio.live.teach': 'Teach with a student',
-  'studio.live.help': 'Opens the lesson screen in a window of its own for the student and follows it here; nothing is saved',
+  'studio.live.help': 'Opens the lesson screen in a window of its own for the student and follows it here; only a drawing you keep is saved',
   'studio.live.end': 'End the lesson',
   'studio.live.on': "The student's window shows this",
   'studio.live.opening': "Opening the student's window",
@@ -4323,3 +4370,11 @@ export const inEveryLanguage = (key: StringKey): readonly string[] => [strings[k
 
 /** True when `key` is a string key (content names its lines by key, checked when it loads). */
 export const isStringKey = (key: string): key is StringKey => key in strings;
+
+let fixed: ReadonlyMap<string, StringKey> | null = null;
+
+/** The key of a fixed text of the game as written in either language, or undefined for any other words (a name, a title, a text with a number in it). */
+export function fixedTextKey(text: string): StringKey | undefined {
+  fixed ??= new Map([strings, stringsEt].flatMap((catalog) => (Object.entries(catalog) as [StringKey, string][]).filter(([, words]) => !words.includes('{')).map(([key, words]) => [words, key] as const)));
+  return fixed.get(text);
+}

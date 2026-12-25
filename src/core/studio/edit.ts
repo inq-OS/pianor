@@ -3,24 +3,28 @@
  * blocks added, changed and removed, notes put on a staff and taken off. Each returns a new lesson (undo keeps the old one,
  * rule 8) and leaves it valid in format 2; an edit that cannot apply returns the lesson as it was. Pure: no DOM.
  */
+import { keepGroups } from '../lessons/roots';
 import { stepWithWay, type Block, type FingerMarkBlock, type LessonSource, type LessonStep, type StepKind } from '../lessons/source';
 
 const withSteps = (lesson: LessonSource, steps: LessonStep[]): LessonSource => ({ ...lesson, steps });
 const withBlocks = (lesson: LessonSource, step: number, blocks: (blocks: readonly Block[]) => Block[]): LessonSource =>
   withSteps(lesson, lesson.steps.map((s, i) => (i === step ? { ...s, blocks: blocks(s.blocks) } : s)));
+/** The lesson with its steps added to, taken from or moved; those that go round roots together stay so. */
+const regrouped = (lesson: LessonSource, steps: readonly LessonStep[]): LessonSource =>
+  withSteps(lesson, keepGroups(lesson.steps, steps, steps.map((step) => { const was = lesson.steps.indexOf(step); return was < 0 ? null : was; })));
 
 /** A new, empty step of `kind` after step `after`. */
 export function addStep(lesson: LessonSource, after: number, kind: StepKind): LessonSource {
   const steps = [...lesson.steps];
   steps.splice(after + 1, 0, { kind, blocks: [] });
-  return withSteps(lesson, steps);
+  return regrouped(lesson, steps);
 }
 
 /** Step `at` taken out, with the ways that led to it; a lesson keeps at least one step. */
 export function removeStep(lesson: LessonSource, at: number): LessonSource {
   if (lesson.steps.length <= 1 || !lesson.steps[at]) return lesson;
   const { id } = lesson.steps[at];
-  return withSteps(lesson, lesson.steps.filter((_, i) => i !== at).map((step): LessonStep => {
+  return withSteps(lesson, regrouped(lesson, lesson.steps.filter((_, i) => i !== at)).steps.map((step): LessonStep => {
     const { right, wrong } = step.way ?? {};
     if (id === undefined || (right !== id && wrong !== id)) return step;
     return stepWithWay(step, { right: right === id ? undefined : right, wrong: wrong === id ? undefined : wrong });
@@ -33,7 +37,7 @@ export function moveStep(lesson: LessonSource, at: number, by: -1 | 1): LessonSo
   if (!lesson.steps[at] || !lesson.steps[to]) return lesson;
   const steps = [...lesson.steps];
   [steps[at], steps[to]] = [steps[to]!, steps[at]!];
-  return withSteps(lesson, steps);
+  return regrouped(lesson, steps);
 }
 
 /** The step where `after` first differs from `before`, or null when no step does: where an undo or a redo has something to show. A step that only got a name for a way to it is not the one that changed. */

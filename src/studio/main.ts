@@ -7,6 +7,7 @@ import './page.css';
 import type { LessonSource } from '../core/lessons/source';
 import { changedStep } from '../core/studio/edit';
 import type { Plan } from '../core/plans/plan';
+import { keepDrawing } from '../core/studio/live';
 import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
 import { ProfileRepository } from '../core/progression/repository';
@@ -97,7 +98,7 @@ async function start(): Promise<void> {
     const made = version ? editVersion(history.current, version.id, change) : { studio: editMaster(history.current, open.id, change), refused: null };
     open.refused = made.refused;
     if (made.refused) return draw();
-    open.desk = { ...open.desk, note: null, upTo: null, fresh: false, refused: null, ...then };
+    open.desk = { ...open.desk, note: null, upTo: null, fresh: false, refused: null, root: null, ...then };
     keep(made.studio);
   };
   /** The plan open on the plans desk (rule 5) and what is chosen there; its own way back when a lesson was opened from it. */
@@ -109,7 +110,10 @@ async function start(): Promise<void> {
   let pending = 0;
   let failed = false;
   const savedSign = h('span', { class: 'saved', 'data-saved': 'yes' });
+  /** Whether words or a number in a box are not kept yet: the sign says so until the box is left, whatever else is stored meanwhile. */
+  let typing: EventTarget | null = null;
   const showSaved = () => {
+    if (typing !== null && typing === document.activeElement && !failed) { savedSign.dataset['saved'] = 'no'; savedSign.replaceChildren('… ', t('studio.saving')); return; }
     savedSign.dataset['saved'] = failed ? 'failed' : pending === 0 ? 'yes' : 'no';
     savedSign.replaceChildren(failed ? '✗ ' : pending === 0 ? '✓ ' : '… ', failed ? t('studio.notSaved') : pending === 0 ? t('studio.saved') : t('studio.saving'));
   };
@@ -279,6 +283,10 @@ async function start(): Promise<void> {
     const desk = startLiveDesk({
       lesson: resolveLesson(held, made ? [made] : [], { role: 'teacher' }), name: ownLessonName(history.current.lessons.map((l) => l.source), held.id), run, start: step,
       openScreen: (at) => window.open(previewAddress(held.id, at, lang, version, run), '_blank', `popup,width=${screen.availWidth},height=${screen.availHeight}`),
+      keep: (at, strokes) => {
+        const change = (l: LessonSource) => keepDrawing(l, at, strokes);
+        keep(version === null ? editMaster(history.current, id, change) : editVersion(history.current, version, change).studio);
+      },
       leave: () => { if (live) clearInterval(live.clock); live = null; open(); draw(); },
     });
     live = { desk, clock: window.setInterval(open, 60_000) };
@@ -318,9 +326,9 @@ async function start(): Promise<void> {
 
   // text being typed is not kept yet, and the sign says so until its box is left
   page.addEventListener('input', (e) => {
-    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'search')) savedSign.replaceChildren('… ', t('studio.saving'));
+    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'search')) { typing = e.target; showSaved(); }
   });
-  page.addEventListener('focusout', () => setTimeout(showSaved));
+  page.addEventListener('focusout', () => { typing = null; setTimeout(showSaved); });
 
   const top = h('header', { class: 'top' });
   document.body.prepend(top);
@@ -470,7 +478,7 @@ async function start(): Promise<void> {
       const name = ownLessonName(history.current.lessons.map((l) => l.source), held.source.id);
       const deskAt = (state: DeskState): HTMLElement => drawDesk(shown, state,
         (change, then) => editOpen(change, then ?? {}),
-        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, option: 0, line: null, fresh: false, refused: null, ...next }; open.refused = null; } draw(); },
+        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, option: 0, line: null, fresh: false, refused: null, root: null, ...next }; open.refused = null; } draw(); },
         leaveLesson, name,
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
         (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null), picture });

@@ -4,7 +4,7 @@
  * confidence, for the maintainer or the teacher to look over (AC8). Plain HTML; abcjs draws the staves on the page.
  */
 import { ABCJS_SRI, ABCJS_URL, scriptJson } from '../board/board';
-import { printedBar, type Chart } from '../../src/core/chart';
+import { printedBar, withoutBarSigns, type Chart } from '../../src/core/chart';
 import { chartToAbc } from '../../src/core/import/toAbc';
 import { pairsOf, phrasesOf, type BarSpan, type Phrase } from '../../src/core/phrases';
 
@@ -16,7 +16,7 @@ export function spanChart(chart: Chart, span: BarSpan): Chart {
   const at = <T extends { tick: number }>(map: readonly T[]) => ({ ...(map.filter((m) => m.tick <= start).at(-1) ?? map[0]!), tick: 0 });
   const shift = <T extends { tick: number; bar: number }>(x: T) => ({ ...x, tick: x.tick - start, bar: x.bar - span.from });
   return {
-    ...chart,
+    ...withoutBarSigns(chart),
     tempoMap: [at(chart.tempoMap)],
     meterMap: [at(chart.meterMap)],
     keyMap: [at(chart.keyMap)],

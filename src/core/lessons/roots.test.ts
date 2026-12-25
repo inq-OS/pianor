@@ -1,7 +1,7 @@
 // Covers core_17 rule 11: a step written once and played on a list of roots.
 import { describe, expect, it } from 'vitest';
 import type { NoteEvent } from '../judge/types';
-import { onRoot, rootGroups, writtenRoot } from './roots';
+import { onRoot, rootGroups, writtenRoot, rootFits, strokesAsWritten } from './roots';
 import { LESSON_RULES, LessonRun } from './run';
 import { lessonSourceSchema, type LessonSource } from './source';
 
@@ -59,6 +59,32 @@ describe('a step on a list of roots', () => {
     expect(moved(lesson({ kind: 'show', blocks: [staff([60, 63, 67], { names: 'C4 Eb4 G4' })] }), 1)).toMatchObject({ names: 'C#4 E4 G#4' });
     expect(moved(lesson({ kind: 'show', blocks: [staff([67, 66], { fifths: 1 })] }), 3)).toMatchObject({ names: 'Bb4 A4', fifths: -2, notes: [70, 69] });
     expect(moved(lesson({ kind: 'show', blocks: [staff([60, 64, 67], { fifths: 0 })] }), -5)).toMatchObject({ names: 'G3 B3 D4', fifths: 1 });
+  });
+
+  it('puts a drawing made on another root back where it stands as written', () => {
+    const drawing = { type: 'drawing', strokes: [{ ink: 'red', on: 'staff', at: 0, points: [[0, 3], [0.5, 4]] }, { ink: 'blue', on: 'keys', points: [[28, 0.5]] }, { ink: 'green', on: 'page', points: [[0.5, 0.5]] }] };
+    const held = lesson({ kind: 'show', roots: [0, 7, 6, -5], blocks: [staff([60, 64, 67]), drawing] }), [group] = rootGroups(held);
+    for (const round of [0, 1, 2, 3]) {
+      const there = onRoot(held, group!, round).steps[0]!.blocks[1]!;
+      expect(strokesAsWritten(held, group!, round, 0, there.type === 'drawing' ? there.strokes : [])).toEqual(drawing.strokes);
+    }
+  });
+
+  it('moves a drawing by the letters its staff moves by, on every root and back', () => {
+    const drawing = { type: 'drawing', strokes: [{ ink: 'red', on: 'staff', at: 0, points: [[0, 5]] }] } as const;
+    for (const by of [1, -4, 6, 7]) {
+      const held = lesson({ kind: 'show', roots: [0, by], blocks: [staff([60, 63, 67], { names: 'C4 Eb4 G4' }), drawing] }), [group] = rootGroups(held);
+      const [there, drawn] = onRoot(held, group!, 1).steps[0]!.blocks;
+      if (there?.type !== 'staff' || drawn?.type !== 'drawing') throw new Error('no staff');
+      const letter = 'CDEFGAB'.indexOf(there.names![0]!) + 7 * (Number(/\d/.exec(there.names!)![0]) - 4);
+      expect(drawn.strokes[0]!.points[0]![1], `${by} half steps`).toBe(5 - letter / 2);
+      expect(strokesAsWritten(held, group!, 1, 0, drawn.strokes)).toEqual(drawing.strokes);
+    }
+  });
+
+  it('says which roots the keyboard has room for', () => {
+    expect(rootFits(lesson({ kind: 'show', blocks: [staff([84, 91])] }), 0, 0, 7)).toBe(true);
+    expect(rootFits(lesson({ kind: 'show', blocks: [staff([36, 96])] }), 0, 0, 7)).toBe(false);
   });
 
   it('turns to another octave where the root would leave the keyboard', () => {

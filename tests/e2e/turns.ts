@@ -23,6 +23,8 @@ export const talkState = (page: Page) => page.evaluate((k) => (window.__game.sce
 /** From an open talk to the game it leads to: each line pressed on, the choice that leads there picked. */
 export async function talkToGame(page: Page, outcome: string): Promise<void> {
   const choose = () => page.evaluate(([k, o]) => (window.__game.scene.getScene(k!) as unknown as TurnsPlace).choose(o!), [KNOLL, outcome]);
+  // the talk opens a moment after the press: looked at before that, there is none to press on
+  await expect.poll(() => talkState(page)).not.toBeNull();
   for (let i = 0; i < 20 && (await talkState(page)) !== null; i++) if (!(await choose())) await page.keyboard.press('Space');
 }
 

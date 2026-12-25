@@ -7,6 +7,7 @@ import type { LessonSource } from '../core/lessons/source';
 import { setBlock, toggleNote } from '../core/studio/edit';
 import { playAnswer } from '../core/studio/ownAnswer';
 import { changeOption } from '../core/studio/pickEdit';
+import { setStaff } from '../core/studio/spotEdit';
 import { playNote } from '../core/studio/staffEdit';
 import type { DeskState } from './tools';
 
@@ -27,7 +28,7 @@ export function playKey(lesson: LessonSource, desk: DeskState, midi: number, sin
     return { lesson: setBlock(lesson, desk.step, chosen, { ...block, pick: changeOption(block.pick, option, (ask) => playAnswer(ask, midi, desk.fresh === true, sinceLastMs <= CHORD_MS)) }), then: { chosen, option } };
   }
   if (block.type !== 'staff') return null;
-  if (desk.fresh) return { lesson: setBlock(lesson, desk.step, chosen, { ...block, notes: [midi], marks: [] }), then: { chosen, note: 0 } };
+  if (desk.fresh) return { lesson: setStaff(lesson, desk.step, chosen, { ...block, notes: [midi], marks: [] }), then: { chosen, note: 0 } };
   const made = playNote(block, midi, desk.note ?? null, sinceLastMs <= CHORD_MS && desk.note != null);
-  return made.block === block ? null : { lesson: setBlock(lesson, desk.step, chosen, made.block), then: { chosen, note: made.at } };
+  return made.block === block ? null : { lesson: setStaff(lesson, desk.step, chosen, made.block), then: { chosen, note: made.at } };
 }

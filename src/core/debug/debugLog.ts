@@ -84,3 +84,9 @@ export function formatEntry(entry: DebugEntry): string {
 
 /** The game's one log: scenes and io write to it, the page's download button reads it. */
 export const debugLog = new DebugLog();
+
+/**
+ * The screens that take typed text by the window's keys: a player's name, or a password (every gate and password screen, by its
+ * key). Typed characters are logged as `*` while one is open.
+ */
+export const takesText = (screen: string): boolean => screen === 'name' || /Gate$|Password$/.test(screen);

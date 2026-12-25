@@ -46,6 +46,21 @@ describe('Metronome', () => {
     expect(beats.slice(0, 4).map((b) => [b.bar, b.beatInBar])).toEqual([[0, 0], [0, 1], [1, 0], [1, 1]]);
   });
 
+  it('core_09.AC99 clicks high where a group starts: 2+2+3 in 7/8, then 3+2 in 5/4', () => {
+    const { ctx, metronome, run } = setup();
+    metronome.start({ bpm: 120, beatsPerBar: 7, beatQuarters: 0.5, groupBeats: [2, 4], startAtMs: 0, changes: [{ beat: 7, beatsPerBar: 5, beatQuarters: 1, groupBeats: [3] }] });
+    run(4000);
+    expect(ctx.oscillators.slice(0, 12).map((o) => o.frequency.value)).toEqual([1600, 1000, 1600, 1000, 1600, 1000, 1000, 1600, 1000, 1000, 1600, 1000]);
+  });
+
+  it('core_09.AC99 tells the keyboard where a group starts too', () => {
+    const { metronome, run } = setup(), clicks: [boolean, boolean][] = [];
+    metronome.keyboardClick = (accent, _at, _share, group) => clicks.push([accent, group]) > 0;
+    metronome.start({ bpm: 120, beatsPerBar: 5, groupBeats: [3], startAtMs: 0, beats: 5 });
+    run(4000);
+    expect(clicks).toEqual([[true, false], [false, false], [false, false], [false, true], [false, false]]);
+  });
+
   describe('core_03.AC4 a click that takes over from the one running', () => {
     /** 120 bpm from 1000; at `toldMs` (the page stood still since `stillFromMs`) the next lap's click is asked for from 3000. */
     function lap(toldMs: number, bpm = 120, stillFromMs = toldMs) {

@@ -4,7 +4,7 @@
  * whether it leans on the bar's first beat or lets the phrase swell. Marks the student reads (staccato, accents, slurs)
  * sound as written. Pure.
  */
-import { pickupTicks, playbackLengthMs, playbackNotes, PLAYBACK_VELOCITY, tickToMs, type Chart, type PlaybackNote } from '../chart/index.ts';
+import { pickupTicks, playbackLengthMs, playbackNotes, PLAYBACK_VELOCITY, retimed, tickToMs, type Chart, type PlaybackNote } from '../chart/index.ts';
 import type { Manner } from './manner.ts';
 
 /** AX-3 provisional, all of them. A pair is a dial's two ends. */
@@ -56,12 +56,10 @@ export function playsAs({ pace, firm }: Pick<Manner, 'pace' | 'firm'>): Plays {
       return between(loud, firm) + between(swell, firm) * (0.5 - (2 * at - 1) ** 2) + (onBeat ? between(beat, firm) : 0);
     };
     return {
-      notes: written.map((n) => ({
+      notes: retimed(written, when).map((n, i) => ({
         ...n,
-        startMs: when(n.startMs),
-        endMs: when(n.endMs),
         // an accent stays the louder one, by less where a firm player nears the loudest there is
-        velocity: Math.min(127, Math.max(1, Math.round((n.velocity * loudness(n)) / PLAYBACK_VELOCITY))),
+        velocity: Math.min(127, Math.max(1, Math.round((n.velocity * loudness(written[i]!)) / PLAYBACK_VELOCITY))),
       })),
       lengthMs: when(length),
     };

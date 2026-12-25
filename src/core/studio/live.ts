@@ -6,7 +6,7 @@
  */
 import { z } from 'zod';
 import { keptStrokeSchema, PEN_INKS, type KeptStroke, type LessonSource } from '../lessons/source';
-import { addBlock, setBlock } from './edit';
+import { addBlock, removeBlock, setBlock } from './edit';
 
 const strokeSchema = z.object({ ink: z.enum(PEN_INKS), points: z.array(z.tuple([z.number(), z.number()])).min(1) }).strict();
 export type PenStroke = z.infer<typeof strokeSchema>;
@@ -59,6 +59,8 @@ export function liveMessage(data: unknown): LiveMessage | null {
 /** What the pen drew over each step. */
 export class LiveBoard {
   private readonly drawings = new Map<number, Drawing>();
+  /** The strokes over each step as last kept in the lesson. */
+  private readonly kept = new Map<number, string>();
 
   on(step: number): Drawing {
     return this.drawings.get(step) ?? NOTHING;
@@ -89,9 +91,52 @@ export class LiveBoard {
     this.drawings.set(step, { strokes: cleared ?? strokes.slice(0, -1), cleared: null });
   }
 
+  /** Whether the drawing over `step` has something the lesson has not: a stroke not kept yet, or one kept and taken back. */
+  canKeep(step: number): boolean {
+    return JSON.stringify(this.on(step).strokes) !== (this.kept.get(step) ?? '[]');
+  }
+
+  /** Whether a drawing over `step` was kept, whatever was done to it since. */
+  wasKept(step: number): boolean {
+    return (this.kept.get(step) ?? '[]') !== '[]';
+  }
+
+  /** The drawing over `step` is in the lesson as it stands. */
+  keep(step: number): void {
+    this.kept.set(step, JSON.stringify(this.on(step).strokes));
+  }
+
   /** The other window's drawing over `step`, in place of this one's. */
   take(step: number, drawing: Drawing): void {
     this.drawings.set(step, drawing);
+  }
+}
+
+/** How strokes are held to the notes and keys of the picture in sight; null while there is none. */
+export type HoldStrokes = (strokes: readonly PenStroke[]) => KeptStroke[] | null;
+
+/**
+ * The strokes over each step as they were held to its notes when they were drawn: by the time the drawing is kept the step may
+ * show another root or another page.
+ */
+export class HeldStrokes {
+  private readonly steps = new Map<number, Map<string, KeptStroke>>();
+
+  /** Holds what was just drawn over the step in sight, and forgets what was taken away for good. */
+  drawn(step: number, { strokes, cleared }: Drawing, hold: HoldStrokes): void {
+    const was = this.steps.get(step), now = new Map<string, KeptStroke>();
+    for (const stroke of [...strokes, ...(cleared ?? [])]) {
+      const name = JSON.stringify(stroke), held = was?.get(name) ?? hold([thinned(stroke)])?.[0];
+      if (held) now.set(name, held);
+    }
+    this.steps.set(step, now);
+  }
+
+  /** The drawing as the lesson keeps it; null when a stroke of it is held to nothing yet. */
+  kept(step: number, drawing: Drawing, hold: HoldStrokes): KeptStroke[] | null {
+    this.drawn(step, drawing, hold);
+    const held = drawing.strokes.flatMap((stroke) => this.steps.get(step)!.get(JSON.stringify(stroke)) ?? []);
+    return held.length === drawing.strokes.length ? held : null;
   }
 }
 
@@ -100,9 +145,13 @@ export function notesFor(lesson: LessonSource, step: number): string[] {
   return (lesson.steps[step]?.blocks ?? []).flatMap((b) => ((b.type === 'note' || (b.type === 'say' && b.teacherOnly)) && b.text !== '…' ? [b.text] : []));
 }
 
-/** The lesson with `strokes` kept in step `step`, after those kept there before. */
+/** The strokes kept in step `step`. */
+export const keptIn = (lesson: LessonSource, step: number): readonly KeptStroke[] => lesson.steps[step]?.blocks.flatMap((b) => (b.type === 'drawing' && !b.teacherOnly ? b.strokes : [])) ?? [];
+
+/** The lesson with `strokes` as the drawing of step `step`; none takes it out. */
 export function keepDrawing(lesson: LessonSource, step: number, strokes: readonly KeptStroke[]): LessonSource {
-  if (!lesson.steps[step] || strokes.length === 0) return lesson;
+  if (!lesson.steps[step]) return lesson;
   const { blocks } = lesson.steps[step], held = blocks.findIndex((b) => b.type === 'drawing' && !b.teacherOnly), block = blocks[held];
-  return block?.type === 'drawing' ? setBlock(lesson, step, held, { ...block, strokes: [...block.strokes, ...strokes] }) : addBlock(lesson, step, { type: 'drawing', strokes: [...strokes] });
+  if (strokes.length === 0) return block ? removeBlock(lesson, step, held) : lesson;
+  return block?.type === 'drawing' ? setBlock(lesson, step, held, { ...block, strokes: [...strokes] }) : addBlock(lesson, step, { type: 'drawing', strokes: [...strokes] });
 }

@@ -11,7 +11,10 @@
  * marks are only warned about.
  */
 import { tempoChanges } from '../chart/words.ts';
-import { PPQ } from '../chart/time.ts';
+import { isChordSymbol } from '../chart/chordSymbols.ts';
+import { isOctaveLine } from '../chart/octaveLines.ts';
+import { isPedal } from '../chart/pedal.ts';
+import { meterText, PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
   barLength, BPM_MAX, isMeter, unitTicks, type EditorMeter, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
@@ -92,6 +95,7 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   const meter = chart.meterMap[0]!;
   const time = { beats: meter.num, ...(meter.den === 4 ? {} : { unit: meter.den }) };
   if (!isMeter(time)) return { reason: `the meter ${meter.num}/${meter.den}: the piece maker writes 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8 or 12/8` };
+  if (meter.groups) return { reason: `the meter ${meterText(meter)}: the piece maker writes no groups` };
   const { beats } = time as EditorMeter;
   const unit = (time as EditorMeter).unit;
   const beat = unitTicks({ unit });
@@ -256,7 +260,19 @@ class Taker {
   loudness(): void {
     const all = this.chart.directions ?? [], words = all.filter((d) => d.kind === 'words').length;
     if (words > 0) this.warnings.push(`${plural(words, 'word', 'words')} along the staff the piece maker cannot write yet left out`);
-    const n = all.length - words + this.chart.notes.filter((x) => x.sudden !== undefined).length;
+    const rolled = new Set(this.chart.notes.filter((x) => x.rolled).map((x) => `${x.track}/${x.tick}`)).size, courtesy = this.chart.notes.filter((x) => x.courtesy).length;
+    if (rolled > 0) this.warnings.push(`${plural(rolled, 'rolled chord', 'rolled chords')} taken without the wavy line, which the piece maker cannot write yet`);
+    const leaning = this.chart.notes.filter((x) => x.leaning).length, slides = this.chart.notes.filter((x) => x.gliss !== undefined).length;
+    if (leaning > 0) this.warnings.push(`${plural(leaning, 'long appoggiatura', 'long appoggiaturas')} taken as two plain notes: the piece maker cannot write the small one yet`);
+    if (slides > 0) this.warnings.push(`${plural(slides, 'glissando', 'glissandos')} the piece maker cannot write yet left out`);
+    if (courtesy > 0) this.warnings.push(`${plural(courtesy, 'courtesy accidental', 'courtesy accidentals')} the piece maker cannot write yet left out`);
+    const pedals = all.filter(isPedal).length;
+    if (pedals > 0) this.warnings.push(`${plural(pedals, 'pedal mark', 'pedal marks')} the piece maker cannot write yet left out`);
+    const octaves = all.filter(isOctaveLine).length;
+    if (octaves > 0) this.warnings.push(`${plural(octaves, 'octave line (8va)', 'octave lines (8va)')} the piece maker cannot write yet left out: the notes stand where they sound`);
+    const symbols = all.filter(isChordSymbol).length;
+    if (symbols > 0) this.warnings.push(`${plural(symbols, 'chord symbol', 'chord symbols')} the piece maker cannot write yet left out`);
+    const n = all.length - words - pedals - octaves - symbols + this.chart.notes.filter((x) => x.sudden !== undefined).length;
     if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }
 
@@ -282,6 +298,7 @@ class Taker {
     const repeats = (this.chart.repeats ?? []).filter((r) => r.endBar < this.frame.bars);
     if (repeats.length > 0) this.piece = { ...this.piece, repeats };
     if (this.chart.roadMap) this.warnings.push('the D.C. or D.S. and its signs the piece maker cannot write yet left out: the bars count once, as written');
+    if (this.chart.barRepeats) this.warnings.push('the bar repeat signs the piece maker cannot write yet written out');
   }
 }
 

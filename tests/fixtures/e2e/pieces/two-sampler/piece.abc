@@ -1,0 +1,21 @@
+X:53
+T:Two Sampler
+M:C|
+L:1/8
+Q:1/4=120
+K:G
+% Cut time, two and four eighths in the time of three, and common time (synthetic, for the tests).
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+G2A2B2c2 | d4 B4 |
+M:6/8
+(2GA Bcd | (4GABc d3 |
+M:C
+B2A2G2A2 | G8 |]
+V:LH
+G,8 | G,4 D,4 |
+M:6/8
+G,3 (2D,F, | G,3 D,3 |
+M:C
+G,4 D,4 | G,8 |]

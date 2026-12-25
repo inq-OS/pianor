@@ -15,6 +15,7 @@ import { lessonChart, remindsOfSigns } from '../core/lessons/chart';
 import { LessonRun, staffItem, type LessonNow, type LessonPress, type LessonStep, type PickNow, type PlayedStep } from '../core/lessons/run';
 import type { KeptStroke, LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
+import type { PenStroke } from '../core/studio/live';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
@@ -22,7 +23,7 @@ import type { Chart } from '../core/chart/schema';
 import { spellingsOf, type Lesson, type LessonItem, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre, type Rect } from '../core/layout/rect';
-import { placeStroke, type DrawnOn } from '../core/layout/keptDrawing';
+import { keepStroke, placeStroke, type DrawnOn } from '../core/layout/keptDrawing';
 import { keysSpot, staffSpot } from '../core/layout/lessonSpot';
 import { pickCards, pickStaffLayout } from '../core/layout/pickCards';
 import { lightIn } from '../core/layout/spotlight';
@@ -84,6 +85,8 @@ export interface LiveLesson {
   entered(step: number, count: number): void;
   /** `go` is called with the step the teacher pressed; the answer ends it. */
   onStep(go: (step: number) => void): () => void;
+  /** `held` says how strokes drawn over the step in sight (in parts of the screen) are kept in the lesson, null when none are; the answer ends it. */
+  onKeep(held: (strokes: readonly PenStroke[]) => KeptStroke[] | null): () => void;
 }
 
 /** The step's line under the frame, and the step track at its right (art pixels from the main area's top). */
@@ -192,6 +195,10 @@ export class LessonScene extends PixelScene {
   /** The finger marks laid out on the keyboard at the foot as last drawn (ft_1_44), for the tests; null with none. */
   private laidFingers: LessonKeys | null = null;
   /** The keys lit on the keyboard under the staff as last drawn and the sizes of the groups numbered over it, for the tests; null with no keyboard. */
+  /** The step's staff, keys and paper as last drawn; null while something else stands there. */
+  private picture: DrawnOn | null = null;
+  /** How many notes of the staff as last drawn are struck, the second heads of tied ones left out. */
+  private struck = 0;
   /** The keyboard's keys as last drawn, and what the spotlight lights, in layout cells. */
   private drawnKeyboard: LessonKeys['keys'] | null = null;
   private shownSpot: Rect | null = null;
@@ -269,7 +276,10 @@ export class LessonScene extends PixelScene {
       if (this.bar) return this.bar.key(event);
       this.answered(this.run.cleanRun(), this.run.press(event));
     });
-    if (this.preview?.live) this.events.once('shutdown', this.preview.live.onStep((step) => this.goToStep(step)));
+    if (this.preview?.live) {
+      this.events.once('shutdown', this.preview.live.onStep((step) => this.goToStep(step)));
+      this.events.once('shutdown', this.preview.live.onKeep((strokes) => this.heldTo(strokes)));
+    }
     this.known = new Set();
     super.create();
     this.enterStep();
@@ -520,16 +530,20 @@ export class LessonScene extends PixelScene {
     const cards = picks ? pickCards(width, this.mainRows - STAFF_TOP, picks.of, playing.ownStaff || keysRows > 0) : [];
     const foot = cards.length > 0 && (playing.ownStaff || keysRows > 0) ? this.mainRows - STAFF_TOP - cards[0]!.y + PICK_GAP : 0;
     this.drawnKeyboard = null;
+    this.picture = null;
     if (keysRows > 0) this.drawKeys(fingers, litKeys, keysRows, foot);
-    if (this.rhythmNow()) return this.drawBar();
-    this.dropBar();
-    const layout = this.drawStaffNow(step, keysRows + foot);
+    const rhythm = this.rhythmNow();
+    if (rhythm) this.drawBar();
+    else this.dropBar();
+    const layout = rhythm ? null : this.drawStaffNow(step, keysRows + foot);
     const picture: DrawnOn = {
-      staff: layout ? { layout, page: this.staff!.currentPage, x: 0, y: STAFF_TOP, k: 1 / scale } : null,
+      staff: layout ? { layout, page: this.staff!.currentPage, x: 0, y: STAFF_TOP, k: 1 / scale, struck: this.struck } : null,
       keys: this.drawnKeyboard, page: { x: 0, y: STAFF_TOP, w: width, h: this.mainRows - STAFF_TOP - foot },
     };
+    this.picture = picture;
     if (playing.spotlight) this.drawSpotlight(playing.spotlight, picture);
     if (playing.drawing.length > 0) this.drawKept(playing.drawing, picture);
+    if (rhythm) return;
     if (picks) this.drawPicks(picks, cards.map((c) => ({ ...c, y: c.y + STAFF_TOP })));
     if (this.playNow() < this.cardUntil) this.drawPitfallCard();
   }
@@ -545,6 +559,7 @@ export class LessonScene extends PixelScene {
     // a step with nothing on the staff (a sound asked back by ear) draws none
     if (!now || now.shown.length === 0) return null;
     const chart = lessonChart(now, asked);
+    this.struck = chart.notes.length - chart.notes.filter((n) => n.tieNext).length;
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - under) * scale);
     const runs = asked && step === 'try', runFloor = this.mainRows - under - 12;
@@ -617,6 +632,13 @@ export class LessonScene extends PixelScene {
     for (const r of shades) g.fillRect(r.x, r.y, r.w, r.h);
     g.lineStyle(1, SPOT.frame, 1).strokeRect(light.x, light.y, light.w, light.h);
     this.overStaff().add(g);
+  }
+
+  /** Strokes drawn over the screen in live mode, held to the notes or the keys they stand by, on the step as written; null where the step's picture is not there. */
+  private heldTo(strokes: readonly PenStroke[]): KeptStroke[] | null {
+    const on = this.picture, { root, scale } = this, k = this.px.scale, round = (n: number) => Math.round(n * 1000) / 1000;
+    if (!on || this.run.playing() === null) return null;
+    return this.run.asWritten(strokes.map(({ ink, points }) => keepStroke(ink, points.map(([x, y]) => [(x * scale.width - root.x) / k, (y * scale.height - root.y) / k]), on)).map((s) => ({ ...s, points: s.points.map(([x, y]) => [round(x), round(y)]) })));
   }
 
   /** What the teacher's pen drew over the step, at the notes or the keys it was drawn by. */

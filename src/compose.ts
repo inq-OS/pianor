@@ -7,6 +7,7 @@ import type { HeardLine } from './core/voices';
 import { SCENE_VOICES, shippedHum } from './game/humming';
 import type { Nature } from './core/character/nature';
 import { createAudio } from './io/audio/createAudio';
+import { timeStop } from './io/audio/freeze';
 import { openBrowserMicrophone } from './io/audio/mic/browserCapture';
 import { monitorKeyboard } from './io/audio/monitor';
 import { RoutedPiano } from './io/audio/RoutedPiano';
@@ -66,7 +67,7 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   }
   const toDomTime = (songMs: number) => clock.toDomTime(songMs);
   const piano = new RoutedPiano(system.piano, new KeyboardPiano({ toDomTime }), { waitForSound: options.waitForSound ?? false });
-  system.metronome.keyboardClick = (accent, atMs, share) => piano.click(accent, atMs, share);
+  system.metronome.keyboardClick = (accent, atMs, share, group) => piano.click(accent, atMs, share, group);
   const band = system.band.keyboard = new KeyboardBand({ toDomTime }, () => piano.playsOnKeyboard);
   piano.leavesKeyboard = () => band.silence();
   const waited = setTimeout(() => piano.stopWaiting(), MIDI_WAIT_MS);
@@ -83,5 +84,5 @@ export function createSoundAndInput(keyboardHost: HTMLElement, options: SoundAnd
   });
   const audio = { ...system, piano, samples: system.piano };
   monitorKeyboard(inputs.keyboard, audio.piano, { monitorMidi: appConfig.flags.monitorMidi });
-  return { audio, inputs, midiLog, touch, cast, pianos };
+  return { audio, inputs, midiLog, touch, cast, pianos, time: timeStop(system.context) };
 }
