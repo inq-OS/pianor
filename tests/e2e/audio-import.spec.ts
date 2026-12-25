@@ -40,8 +40,10 @@ function melodyWav(midis: readonly number[], seconds: number, lead: number): Buf
 
 test.describe('audio import utility', () => {
   let server: ViteDevServer;
+  // a port for each browser side by side: a repeated test has copies running beside it
+  const port = () => 5192 + test.info().parallelIndex;
   test.beforeAll(async () => {
-    server = await createServer({ configFile: 'tools/audio-import/vite.config.ts', logLevel: 'error', server: { port: 5192, strictPort: true } });
+    server = await createServer({ configFile: 'tools/audio-import/vite.config.ts', logLevel: 'error', server: { port: port(), strictPort: true } });
     await server.listen();
   });
   test.afterAll(async () => {
@@ -51,7 +53,7 @@ test.describe('audio import utility', () => {
   test('ft_Y_23.AC6 reads a recording in the browser and downloads the draft as an own piece file', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.goto('http://localhost:5192/');
+    await page.goto(`http://localhost:${port()}/`);
     const tune = [60, 62, 64, 65, 67, 65, 64, 62];
     await page.getByTestId('audio-file').setInputFiles({ name: 'rising tune.wav', mimeType: 'audio/wav', buffer: melodyWav(tune, 0.6, 0.8) });
     await expect(page.getByTestId('audio-summary')).toContainText('notes written', { timeout: 60_000 });
