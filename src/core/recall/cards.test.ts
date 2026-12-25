@@ -7,7 +7,7 @@ import wholeStep from '../../../content/lessons/whole-step.json';
 import { loadCatalog } from '../lessons/catalog.ts';
 import { lessonItems, loadLessons } from '../lessons/lesson.ts';
 import { strings } from '../text/strings.ts';
-import { lessonCards, recallCardSchema, recallItem, recallReviewSchema, type RecallCard } from './cards.ts';
+import { askableCards, lessonCards, recallCardSchema, recallItem, recallReviewSchema, type RecallCard } from './cards.ts';
 
 const lessons = loadLessons([halfStep, wholeStep, majorScale], loadCatalog(catalogJson), (k) => k in strings);
 const medalAt = '1998-11-17T10:06:00.000Z';
@@ -47,6 +47,16 @@ describe('core_15 rule 1: a finished lesson makes its cards', () => {
     const [card] = lessonCards(lessons[0]!, medalAt, 1) as [RecallCard];
     expect(() => recallItem({ ...card, ask: { ...card.ask, generator: 'chordName' } }, 's')).toThrow(/half-step#check/);
     expect(() => recallItem({ ...card, ask: { ...card.ask, args: { semitones: 5 } } }, 's')).toThrow(/half-step#check/);
+  });
+
+  it('a lesson\'s card asks what the lesson asks now, on its own schedule; one no generator draws any more is left out', () => {
+    const [half, whole] = lessons.flatMap((l) => lessonCards(l, medalAt, 1));
+    const old = { ...half!, ask: { ...half!.ask, args: { semitones: 1, direction: 'down' } }, fsrs: { ...half!.fsrs, reps: 4 } };
+    const gone = { ...whole!, id: 'gone#check', ask: { kind: 'name' as const, generator: 'chordName' } };
+    const teachers = { ...old, id: 'teacher#d1-play-half-down' };
+    expect(askableCards([old, gone, teachers, whole!], lessons)).toEqual([{ ...half!, fsrs: old.fsrs }, teachers, whole]);
+    const held = [half!, teachers];
+    expect(askableCards(held, lessons)).toBe(held);
   });
 
   it('the saved card and review shapes refuse what is wrong', () => {
