@@ -102,6 +102,16 @@ describe('BarRecorder (core_10.AC1)', () => {
     expect(recorder.push([correct(0, true), correct(1, true), correct(2, true), correct(3, true), barDone(0, 4, 4)])[0]!.at).toBe(later.toISOString());
   });
 
+  it('ft_1_67.AC11 a run judged again takes the place of its plays as heard: the later judgement, the time each bar was finished', () => {
+    const recorder = new BarRecorder(chart, info, () => at);
+    const early = '1998-10-30T09:59:00.000Z';
+    const heard = recorder.push([correct(0, true), missed(1), correct(2, true), correct(3, true), barDone(0, 4, 3), missed(4), correct(5, true), barDone(1, 2, 1)])
+      .map((p, i) => ({ ...p, at: i === 0 ? early : p.at, ...(i === 1 ? { auto: true as const } : {}) }));
+    const again = [0, 1, 2, 3].map((n) => correct(n, true));
+    const plays = recorder.settled([...again, barDone(0, 4, 4), correct(4, true), correct(5, true), barDone(1, 2, 2)], heard);
+    expect(plays.map((p) => [p.bar, p.at, p.firstTry, p.misses.length, p.auto])).toEqual([[0, early, 4, 0, undefined], [1, at.toISOString(), 2, 0, true]]);
+  });
+
   it('logs the bar a learning run stopped in, and keeps nothing of it for the next push (ft_1_32.AC5)', () => {
     const recorder = new BarRecorder(chart, info, () => new Date('1998-11-22T10:00:00.000Z'));
     expect(recorder.push([correct(0, true), correct(1, true), correct(2, true), correct(3, true), barDone(0, 4, 4), correct(4, true)])).toHaveLength(1);

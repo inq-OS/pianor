@@ -44,7 +44,7 @@ import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
 import type { Press, SpotStage } from '../../core/learn/spots';
-import type { RunPlayed } from '../../core/learn/steadyOffset';
+import type { JudgedRun, RunPlayed } from '../../core/learn/steadyOffset';
 import { MICROPHONE_SOURCE, type AwaitedStep, type KeyboardInput, type KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
@@ -205,6 +205,8 @@ export interface PlaySessionOptions {
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
   answers?: (answers: ItemAnswer[]) => void;
+  /** The run may be judged again once it is over (ft_1_67 rule 14): its answers wait for `settle`. */
+  settles?: boolean;
   /**
    * The screen's clock now (ms): when each note began to be awaited, for a key light after a wait (ft_Y_06 rule 12) and the
    * time to the right key in Wait mode (ft_1_61 rule 3). Left out: neither is kept.
@@ -312,12 +314,12 @@ export class PlaySession {
   }
 
   /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
-  private readonly notesRead = new PieceNoteTally();
+  private notesRead = new PieceNoteTally();
   /** Wait mode: the time from each note awaited to its right key (ft_1_61 rule 3). */
   private readonly reach = new PieceReachTally();
-  private readonly chordsPlayed: PieceChordTally;
+  private chordsPlayed!: PieceChordTally;
   /** The note values and steps played in this run (core_22 rule 16); null when the run keeps no answers. */
-  private readonly ladderPlayed: PieceLadderTally | null;
+  private ladderPlayed: PieceLadderTally | null = null;
   /** `destroy()` ran: nothing may light a key after it (a policy read that came in late). */
   private destroyed = false;
   private wrongTimer: Phaser.Time.TimerEvent | null = null;
@@ -344,8 +346,7 @@ export class PlaySession {
     this.written = options.chart;
     this.play = unrollRepeats(options.chart);
     this.chart = this.play.chart;
-    this.chordsPlayed = new PieceChordTally(options.answers ? pieceChords(this.chart, buildSteps(this.chart), CHORDS.qualities) : new Map());
-    this.ladderPlayed = options.answers ? new PieceLadderTally(this.chart) : null;
+    this.tallyAfresh();
     this.hints = options.hints ?? { noteNames: false, fingers: false };
     this.lastWrong = options.wrongKey ?? null;
     this.unevenBars = options.unevenBars ?? [];
@@ -397,8 +398,37 @@ export class PlaySession {
     return this.settledState ?? this.controllerNow.getState();
   }
 
-  /** The run is over and was judged again (ft_1_67 rule 14): its notes take that judgement's colours, for every staff drawn from now on, and a wrong key it does not have goes. */
-  showSettled(state: PlayState): void {
+  /** The notes read, the chords, note values and steps played are counted from nothing. */
+  private tallyAfresh(): void {
+    const { answers } = this.options;
+    this.notesRead = new PieceNoteTally();
+    this.chordsPlayed = new PieceChordTally(answers ? pieceChords(this.chart, buildSteps(this.chart), CHORDS.qualities) : new Map());
+    this.ladderPlayed = answers ? new PieceLadderTally(this.chart) : null;
+  }
+
+  private tally(events: readonly JudgeEvent[]): void {
+    for (const event of events) {
+      this.notesRead.judged(event);
+      this.chordsPlayed.judged(event);
+      this.ladderPlayed?.judged(event);
+    }
+  }
+
+  /**
+   * A run whose record waited for its end (`settles`) is over: as judged again (ft_1_67 rule 14), its notes show and are kept
+   * as that judgement has them; `null`, it stands as judged live.
+   */
+  settle(run: Pick<JudgedRun, 'state' | 'events'> | null): void {
+    if (run) {
+      this.showSettled(run.state);
+      this.tallyAfresh();
+      this.tally(run.events);
+    }
+    this.keepAnswers();
+  }
+
+  /** Its notes take the later judgement's colours, for every staff drawn from now on, and a wrong key it does not have goes. */
+  private showSettled(state: PlayState): void {
     this.settledState = state;
     this.applyState(state);
     if (state.lastJudged?.verdict === 'wrong') return;
@@ -560,12 +590,8 @@ export class PlaySession {
         this.touchWatch.judged(events);
         this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
-        for (const event of events) {
-          this.notesRead.judged(event);
-          this.chordsPlayed.judged(event);
-          this.ladderPlayed?.judged(event);
-        }
-        if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
+        this.tally(events);
+        if (!this.options.settles && events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
       },
     }, this.hints, mode, false);

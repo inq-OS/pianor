@@ -142,6 +142,15 @@ for (const [side, lag] of [['behind', 75], ['ahead of', -75]] as const) test(`ft
   expect(new Set(last)).toEqual(new Set(['correct']));
   expect(await page.evaluate(() => window.__game.scene.getScene('practice').playSession.wrongKey as unknown)).toBeNull();
   await shot(page, `performance-offset-end-${lag}`);
+  // ft_1_67.AC11: the pass, the bars in the practice log and the notes in the practice record are the settled run's, each once
+  await expect.poll(() => page.evaluate(async (id) => {
+    const { profiles } = window.__game.registry.get('context');
+    const scene = window.__game.scene.getScene('practice');
+    const bars = (profiles.practiceFor(id) as { bar: number; notes: number; firstTry: number; at: string }[]);
+    const pass = (profiles.profile.attempts as { result: { chartId: string; notes: number; firstTryCorrect: number } }[]).filter((a) => a.result.chartId === id);
+    const items = (await profiles.practiceRecordOf()).items as Record<string, { days: Record<string, [asked: number, missed: number]> }>;
+    return { all: scene.playSession.play.chart.bars.length === bars.length, clean: bars.every((b) => b.firstTry === b.notes), passes: pass.map((a) => a.result.firstTryCorrect === a.result.notes), notes: Object.keys(items).some((k) => k.startsWith('note:')), missed: Object.entries(items).filter(([k, item]) => k.startsWith('note:') && Object.values(item.days).some(([, missed]) => missed > 0)).length };
+  }, piece), { timeout: 10_000 }).toEqual({ all: true, clean: true, passes: [true], notes: true, missed: 0 });
   expect((await kept(page, piece))?.tests?.[0]).toMatchObject({ counts: true, medal: 'gold', slips: 0, bars: [] });
   expectNoErrors(errors);
 });

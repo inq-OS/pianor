@@ -612,6 +612,8 @@ export class PracticeScene extends PixelScene {
   private paceClickFrom: number | null = null;
   /** Turns the judge's events into the practice log's bar plays; null for a draft preview. */
   private barRecorder: BarRecorder | null = null;
+  /** The bars of a Performance run so far: they are logged once it is over and settled (ft_1_67 rule 14), or left halfway. */
+  private heldBars: BarPlay[] = [];
   /** The play written for the phone's playing-now line (ft_Y_18 step 10); none for a draft's preview. */
   private nowPlaying: NowPlayingWriter | null = null;
   /** The bars of this play as logged, for its evidence when it ends (core_14.AC3). */
@@ -1281,6 +1283,7 @@ export class PracticeScene extends PixelScene {
         this.keepLightWait();
         this.keepFades();
       },
+      settles: this.learn instanceof PerformanceSession,
       ...(this.startData.sanctuary ? { sanctuaryCount: this.startData.sanctuary } : {}),
       callbacks: {
         onJudged: (event, state) => this.onJudged(event, state),
@@ -1305,6 +1308,7 @@ export class PracticeScene extends PixelScene {
     this.takeLapUp();
     this.wasAway = false;
     this.autoSinceLogged = false;
+    this.heldBars = [];
     // a left hand written from the chords is not the piece's own: its bars say nothing about the piece
     this.barRecorder = this.preview || this.playsPartner ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
     // the space bar: Tempo mode counts in at once (the click starts with the count-in in `update`); a start on the first
@@ -1454,6 +1458,7 @@ export class PracticeScene extends PixelScene {
     }));
     this.nowPlaying = nowWriter;
     this.events.once('shutdown', () => void nowWriter?.end());
+    this.events.once('shutdown', () => this.saveBars(this.heldBars.splice(0)));
     this.events.once('shutdown', () => {
       // a curriculum read still on its way is dropped, so it puts no stickers back after they came off
       this.keyLightRead++;
@@ -2299,7 +2304,29 @@ export class PracticeScene extends PixelScene {
     if (plays.length === 0) return;
     this.playBars.push(...plays);
     this.nowPlaying?.bars(plays);
-    this.barsSaved = contextOf(this).profiles.recordBarPlays(plays).catch((error: unknown) => console.error('recordBarPlays failed', error));
+    if (learn instanceof PerformanceSession) this.heldBars.push(...plays);
+    else this.saveBars(plays);
+  }
+
+  private saveBars(plays: readonly BarPlay[]): void {
+    if (plays.length > 0) this.barsSaved = contextOf(this).profiles.recordBarPlays(plays).catch((error: unknown) => console.error('recordBarPlays failed', error));
+  }
+
+  /**
+   * A Performance run is over and its outcome known (ft_1_67 rule 14): its notes on the staff, its bars in the log, its notes in
+   * the practice record and its result, returned, are those of the run as judged again, when it was.
+   */
+  private settleRun(learn: PerformanceSession, live: PieceResult): PieceResult {
+    const { settled } = learn;
+    this.playSession.settle(settled);
+    const heard = this.heldBars;
+    this.heldBars = [];
+    const plays = settled && this.barRecorder ? this.barRecorder.settled(settled.events, heard) : heard;
+    this.playBars = [...plays];
+    this.saveBars(plays);
+    const result = learn.resultOf(live);
+    this.keepPlayEvidence(result);
+    return result;
   }
 
   /** Whether the power user's auto-player is playing now (ft_1_57). */
@@ -2426,7 +2453,7 @@ export class PracticeScene extends PixelScene {
     this.playSession.stop();
     const stopped = this.looping ? null : this.barRecorder?.stop(wrong);
     const play = stopped ? this.markAuto([stopped])[0] : undefined;
-    if (play) this.barsSaved = contextOf(this).profiles.recordBarPlays([play]).catch((error: unknown) => console.error('recordBarPlays failed', error));
+    if (play) this.saveBars([play]);
     const run = learn.run; // the run that ended, before its end moves the progress on
     void this.watchSave(`learn:${learn.piece.id}`, learn.finish('stopped'));
     this.againAfter(run);
@@ -2456,15 +2483,15 @@ export class PracticeScene extends PixelScene {
    * measured run of the whole piece is also a pass of the piece, saved as one (XP as before). The new prize note says how it
    * went, with no words; then the next run starts, or once the piece is learned the clef grows and waits for a key.
    */
-  private finishLearnRun(result: PieceResult): void {
+  private finishLearnRun(live: PieceResult): void {
     const learn = this.learn!;
     if (learn instanceof PerformanceSession) {
       learn.presses = this.playSession.runPresses;
       learn.keys = this.playSession.runKeys;
     }
     if (learn instanceof TouchSession) learn.notes = this.playSession.playedTouches();
-    const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, result.hints.noteNames > 0);
-    if (learn instanceof PerformanceSession && learn.settled) this.playSession.showSettled(learn.settled.state);
+    const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, live.hints.noteNames > 0);
+    const result = learn instanceof PerformanceSession ? this.settleRun(learn, live) : live;
     this.stopMetronome();
     // a pass of the piece only when the run counts (a play to the end with wrong keys counts, d300): one asked again does not
     if (learn.wholePiece && ['perfect', 'slipped', 'flawed'].includes(outcome) && !this.intro) {
@@ -2591,7 +2618,8 @@ export class PracticeScene extends PixelScene {
   private onCompleted(result: PieceResult): void {
     if (this.leaving) return;
     this.leaving = true;
-    this.keepPlayEvidence(result);
+    // a Performance run's evidence waits until it is settled (`settleRun`)
+    if (!(this.learn instanceof PerformanceSession)) this.keepPlayEvidence(result);
     if (this.learn) {
       this.finishLearnRun(result);
       return;
