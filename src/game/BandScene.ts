@@ -253,6 +253,8 @@ export class BandScene extends PixelScene {
       { label: t(this.heard ? 'band.stop' : 'band.hear'), icon: this.heard ? TOOL_ICONS.stop : TOOL_ICONS.sound, iconOnly: true, active: this.heard !== null, onClick: () => this.toggle() },
       // with nobody on the other parts there is nobody to follow
       ...(this.taken.length > 0 ? [{ label: t('band.leads'), icon: TOOL_ICONS.bandFollows, iconOnly: true, tooltip: t('band.leads'), active: this.leads, onClick: () => this.lead(!this.leads) }] : []),
+      // the student has the chords and somebody the tune: they may be chords of their own (rule 7, step 4)
+      ...(this.job === 'chords' && this.taken.some((part) => jobOf(part.part) === 'tune') ? [{ label: t('ownChords.open'), icon: TOOL_ICONS.chordLine, iconOnly: true, tooltip: t('ownChords.open'), onClick: () => startScene(this, 'ownChords', { tune: this.tune, seats: this.seats, ...(host === undefined ? {} : { host }) }) }] : []),
       ...(contextOf(this).flags.learn ? [{ label: t('band.learn'), icon: TOOL_ICONS.learn, iconOnly: true, offered: !this.learned(own), onClick: () => startScene(this, 'practice', { chartId: own, learn: true, oneOff: true, fromSong }) }] : []),
       { label: t('band.play'), icon: TOOL_ICONS.play, main: true, onClick: () => startScene(this, 'practice', { chartId: own, percent: this.pace, fromSong }) },
     ];

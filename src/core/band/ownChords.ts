@@ -8,6 +8,7 @@ import { CHORD_TONES, chordChoices, chordInKey, degreeIn, type BackingKey, type 
 import { chordSpellings } from '../backing/fittingNotes.ts';
 import { isCompound, meterAt, pulseTicks, type Chart, type ChartNote } from '../chart/index.ts';
 import { pitchClass, spellingToMidi, type Spelling } from '../chart/pitch.ts';
+import type { WorldState } from '../island/worldState.ts';
 import { spellKey } from '../editor/playEntry.ts';
 import { chordSpans, sounding, type Span } from './fit.ts';
 import { JOB_PLACE, jobOf, type PartId } from './tune.ts';
@@ -27,6 +28,17 @@ export interface ChordPlace extends Span {
 /** Whether the tune rests on a chord: on its notes, a half step off one of them, or neither, a color of its own. */
 export type Fit = 'fits' | 'rubs' | 'open';
 
+/** The keys that rub: those of `leans` a half step off a note of the chord they are not in, and those of `keys` they rub against. */
+export function rubsAt({ tones }: Pick<GivenChord, 'tones'>, leans: readonly number[], keys: readonly number[]): number[] {
+  const off = leans.filter((midi) => !tones.includes(pitchClass(midi)) && tones.some((pc) => halfStep(midi, pc)));
+  return [...off, ...keys.filter((key) => off.some((midi) => halfStep(key, midi)))];
+}
+
+/** The world with the student's chords of `tune` kept, the keys of each place. */
+export const keepChords = (world: WorldState, tune: string, keys: readonly (readonly number[])[]): WorldState => ({
+  ...world, band: { ...world.band, musicians: world.band?.musicians ?? {}, chords: { ...world.band?.chords, [tune]: keys.map((k) => [...k]) } },
+});
+
 const SUFFIXES = Object.keys(CHORD_TONES) as ChordSuffix[];
 
 /** Two keys a half step apart, in whatever octave. */
@@ -41,7 +53,7 @@ export function fitOf({ tones }: Pick<GivenChord, 'tones'>, leans: readonly numb
 /**
  * The chord `keys` give in `key` where the tune has `leans`; null without a key. Keys that are a whole chord are that one, named from
  * the lowest that can be its root. Fewer stand for a chord of the key that has them all: over the lowest one if it can be, and of two such
- * (the major and the minor one on a minor key's fifth step) the one the tune fits.
+ * (with and without its seventh, the major and the minor one on a minor key's fifth step) the first the tune fits.
  */
 export function chordOf(key: BackingKey, keys: readonly number[], leans: readonly number[]): GivenChord | null {
   if (keys.length === 0) return null;
@@ -54,8 +66,7 @@ export function chordOf(key: BackingKey, keys: readonly number[], leans: readonl
   // the key's own, then a minor key's minor fifth, then the ones with a seventh
   const [plain, seventh] = chordChoices(key.mode), minorFifth: DegreeChord[] = key.mode === 'minor' ? [{ degree: 5, alter: 0, suffix: 'm' }] : [];
   const has = [...plain!, ...minorFifth, ...seventh!].map(given).filter((c) => pcs.every((pc) => c.tones.includes(pc)));
-  const triads = has.filter((c) => c.tones.length === 3), from = triads.length > 0 ? triads : has;
-  const over = from.filter((c) => c.root === low), open = over.length > 0 ? over : from;
+  const over = has.filter((c) => c.root === low), open = over.length > 0 ? over : has;
   return open.find((c) => fitOf(c, leans) === 'fits') ?? open[0] ?? { root: low, tones: pcs, name: null };
 }
 

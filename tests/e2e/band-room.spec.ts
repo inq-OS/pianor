@@ -213,6 +213,71 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_83.AC9 the student gives the chords: the band waits at each place, goes with the chord played, and what was given is kept and read the next time', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await joined(page);
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = await profiles.worldOf(id);
+      await profiles.saveWorld(id, { ...world, band: { ...world.band, room: { tune: 'ode-to-joy', seats: { tune: 'fisherman', chords: 'student' } } } });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start('band', { tune: 'ode-to-joy' });
+    });
+    await waitForScene(page, 'band');
+    await press(page, 'Your own chords under the tune');
+    await waitForScene(page, 'ownChords');
+    const own = () => page.evaluate(() => (window.__game.scene.getScene('ownChords') as unknown as { page: { keys: number[][]; awaited: number | null; over: boolean; hears: boolean } }).page);
+    await expect.poll(async () => (await own()).awaited).toBe(0);
+    await page.waitForTimeout(500);
+    await shot(page, 'chords-1-waits');
+    await page.evaluate(() => {
+      const { musicians } = (window.__game.registry.get('context') as unknown as { audio: { musicians: { play(instrument: string, notes: readonly object[], atMs: number): void } } }).audio, play = musicians.play.bind(musicians), heard: string[] = [];
+      musicians.play = (instrument, notes, atMs) => { heard.push(instrument); play(instrument, notes, atMs); };
+      Object.assign(window, { __under: heard });
+    });
+    const heard = () => page.evaluate(() => (window as unknown as { __under: string[] }).__under.length);
+    const strike = (keys: number[]) => page.evaluate((midis) => { for (const midi of midis) window.__virtualDevice!.press(midi, 70); window.setTimeout(() => { for (const midi of midis) window.__virtualDevice!.release(midi); }, 200); }, keys);
+    expect(await heard()).toBe(0);
+    await strike([48, 52, 55]);
+    await expect.poll(heard).toBeGreaterThan(0);
+    // no second chord: the tune stops before it, for as long as it takes
+    await page.waitForTimeout(2500);
+    const waits = await heard();
+    await page.waitForTimeout(1500);
+    expect(await heard()).toBe(waits);
+    expect((await own()).awaited).toBe(1);
+    // one key is enough, and a chord that rubs is taken as any other
+    await strike([55]);
+    await expect.poll(async () => (await own()).awaited).toBe(2);
+    await page.waitForTimeout(500);
+    for (const at of [3, 4, 5]) {
+      await strike(at === 4 ? [55, 59, 62] : [53, 57, 60]);
+      await expect.poll(async () => (await own()).awaited).toBe(at);
+      await page.waitForTimeout(500);
+    }
+    await shot(page, 'chords-2-given');
+    for (let at = (await own()).awaited; at !== null; at = (await own()).awaited) {
+      await strike([48, 52, 55]);
+      await expect.poll(async () => (await own()).awaited).not.toBe(at);
+      await page.waitForTimeout(400);
+    }
+    await expect.poll(async () => (await own()).over, { timeout: 15_000 }).toBe(true);
+    await shot(page, 'chords-3-over');
+    const given = (await own()).keys;
+    expect(given.slice(0, 3)).toEqual([[48, 52, 55], [55], [53, 57, 60]]);
+    // heard in time, then left; the next time they stand on the staff
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await own()).hears).toBe(true);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'band');
+    await press(page, 'Your own chords under the tune');
+    await waitForScene(page, 'ownChords');
+    await expect.poll(async () => (await own()).keys).toEqual(given);
+    await shot(page, 'chords-4-again');
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'band');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_83.AC5 Learn my part comes back to the band once the part is learned, and the page keeps its tune through the settings', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&learn=1');
     await joined(page);

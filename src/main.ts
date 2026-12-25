@@ -48,6 +48,7 @@ import { NoteTrainerScene } from './game/NoteTrainerScene';
 import { EarTrainerScene } from './game/EarTrainerScene';
 import { BackingScene } from './game/BackingScene';
 import { BandScene } from './game/BandScene';
+import { OwnChordsScene } from './game/OwnChordsScene';
 import { ShapeTrainerScene } from './game/ShapeTrainerScene';
 import { TouchTrainerScene } from './game/TouchTrainerScene';
 import { ColourRowScene } from './game/ColourRowScene';
@@ -386,6 +387,7 @@ async function startGame(): Promise<void> {
       RhythmScene,
       BackingScene,
       BandScene,
+      OwnChordsScene,
       LessonBookScene,
       RoadScene,
       TestScene,

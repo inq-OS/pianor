@@ -4,7 +4,7 @@ title: "The student's band: musicians won one by one, conducted by the student"
 scope: "The student gathers a band from the characters of the island over the whole game: a musician joins once the student can play that musician's part on the piano, the student decides who and which job each has, so every game ends with another band (a guitar trio, a whole village band); step by step the student leads it, from choosing who plays to setting the beat and the chords"
 effort: "large"
 status: "in work: twelve tunes stand in four parts at two levels (slice 1, and part of 6), the fisherman can be won by one of them and then plays it with the student at his fire (slice 1b); in the student's room the band plays any of the tunes, each on the job the student gives (slice 2) and in the rounds the student sets (slice 3), with eight musicians to win so far: the fisherman, after his evening the accordionist, for the chords kept going under their dance, the Tartu student, for new pages read at sight, the birdwatcher, for calls found by ear, the fiddler, for a second voice held against their tune, the lamp technician, for a lullaby played softly, the oak spirit, for an old tune from memory, and the traveler, for answers made up to the questions of a guitar (slice 4 begun); each of the eight then asks for evenings with a kind of tune and an instrument, played by the band as the student set it up"
-completeness: 55
+completeness: 60
 depends_on: ["ft_1_22", "ft_1_41", "ft_1_81", "ft_1_82"]
 ---
 # ft_1_83: The student's band
@@ -207,6 +207,19 @@ Step 3 of the conducting (rule 7), `AX-3 provisional:` in every number. The rule
 
 Not yet: at an evening with a host the band still keeps the beat; the student does not count the band in; how even the beat was is heard, not shown.
 
+### Who gives the chords, as built
+
+Step 4 of the conducting (rule 7), `AX-3 provisional:` in every number. The rules are `src/core/band/ownChords.ts` and `chordPlay.ts`, the page is `OwnChordsScene`, opened from the band's page where the student has the chords and somebody the tune.
+
+1. **The tune stands on the staff, with an empty place under it for each chord,** where the tune's written chords change. A gold band over both staves shows the place asked for and the notes of the tune it has to carry. A musician plays the tune up to that place and waits; the chord given sets it off to the next one, at a pace that leans toward the student's. A pause to think slows nothing.
+2. **Any keys are a chord.** A whole chord is that one, in any position. One or two keys stand for a chord of the key that has them, over the lowest one, and of several such for the one the tune fits, so a single finger is enough to begin with. Keys that make no chord known are played as they are. Keys pressed within a quarter of a second belong together.
+3. **The bass and the second voice go with it:** the bass has the same step of the chord it has in the written one, the second voice the nearest note under the tune that does not rub. Where the student finds the written chord, the parts are as they were written.
+4. **What is heard is shown,** at once and without a word: the tune's notes that lean on the chord are green where they belong to it and red, with the chord's own note, where the two lie a half step apart; else they stay in ink. A chord is no answer to a question: none is refused, and there are many that fit.
+5. **The student's chords are written** on the lower staff with their names over the tune, and kept for each tune. The next time they are read from there and played again, or others are given. They can be heard in time, with the chords on the piano.
+6. **Choosing pays nothing** (rule 8).
+
+Not yet: the band's page and the evenings play the student's own chords; the student may split a place in two.
+
 ## Slices
 
 | Slice | What | Effort |
@@ -217,7 +230,7 @@ Not yet: at an evening with a host the band still keeps the beat; the student do
 | 3 | Built. Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
 | 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist, the Tartu student, the birdwatcher, the fiddler, the lamp technician, the oak spirit and the traveler can be won | large |
 | 4b | Built but for keepsakes. Evenings with wishes: every musician of the band asks for an instrument and a kind of tune, and the band comes as it is set in the room | large |
-| 5 | Built: the band follows the student's beat (step 3). Left: then their chords (step 4) | large |
+| 5 | Built: the band follows the student's beat (step 3), and their chords on a page of their own (step 4). Left: those chords on the band's page and at evenings, then all of it at once (step 5) | large |
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts; the whole band on the plaza on Saturdays is built ([ft_1_82](ft_1_82-characters-hum.md) rule 19), the student's own part there is not | large |
 
 - TODO(R4): a look at the staff before the count-in of a round under a musician's tune (the chords of a dance, a second voice); now it begins at once.
@@ -244,3 +257,5 @@ Not yet: at an evening with a host the band still keeps the beat; the student do
 - **ft_1_83.AC6** The student sets in which rounds of a tune each musician plays; the band is heard and played with in just those rounds, one leading into the next, and begins anew after the last. Built for the room.
 - **ft_1_83.AC7** The tune is heard over the other parts, whoever plays which: a chord is as loud as one note, the parts under the tune are softer than it, and a firm musician holds back there (`JOB_LEVEL` in `playing.ts`, `AX-3 provisional:` numbers).
 - **ft_1_83.AC8** Where the student gives the beat, a note of the band that falls together with one of theirs sounds with that key, however late or early it comes; the band plays between two keys at the pace just played, leaves out what was gone past, and plays on by itself after the last. The switch is on the band's page and kept.
+- **ft_1_83.AC9** Under a tune of the band the student gives each chord with any keys, one of them at least; the band waits for it, then goes on with the bass and the second voice on that chord, whatever it is, and inside their own keys. The chords given are kept, stand on the staff the next time and can be heard in time.
+- **ft_1_83.AC10** Where the tune rests on the chord given its notes are green, where they rub a half step apart both are red; the chords a tune is written with never rub.

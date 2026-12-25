@@ -31,6 +31,8 @@ describe("the chord a student's left hand gives the band (ft_1_83 rule 7, step 4
   });
 
   it("ft_1_83.AC9 of two chords on one key it is the one the tune's note belongs to", () => {
+    expect(named(cMajor, [55], [65])).toBe('G7');
+    expect(named(cMajor, [55], [67])).toBe('G');
     // the fifth step of a minor key: major where the raised seventh sounds, minor where the scale's own does
     expect(named(aMinor, [52], [68])).toBe('E');
     expect(named(aMinor, [52], [67])).toBe('Em');
