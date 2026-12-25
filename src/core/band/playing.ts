@@ -37,11 +37,19 @@ export type Touch = Pick<Dials, 'pace' | 'firm'>;
 const NO_NATURE: Touch = { pace: 0.5, firm: 0.5 };
 const between = ([from, to]: readonly [number, number], dial: number): number => from + (to - from) * dial;
 
+/** How many of `midis` lie too far from the recorded notes of `instrument` once moved by `move`. */
+export function outOfReach(instrument: VoiceInstrument, midis: readonly number[], move: number): number {
+  const own = VOICE_SAMPLES[instrument], low = Math.min(...own) - REACH, high = Math.max(...own) + REACH;
+  return midis.filter((m) => m + move < low || m + move > high).length;
+}
+
+/** The whole octaves a part may be moved by, the nearest first. */
+export const OCTAVE_MOVES = [0, 12, -12, 24, -24] as const;
+
 /** By how many half steps, whole octaves, `midis` move to lie where `instrument` sounds like itself; the nearest move that leaves the fewest outside. */
 export function octaveFor(instrument: VoiceInstrument, midis: readonly number[]): number {
-  const own = VOICE_SAMPLES[instrument], low = Math.min(...own) - REACH, high = Math.max(...own) + REACH;
-  const outside = (move: number) => midis.filter((m) => m + move < low || m + move > high).length;
-  return [0, 12, -12, 24, -24].reduce((best, move) => (outside(move) < outside(best) ? move : best), 0);
+  const outside = (move: number) => outOfReach(instrument, midis, move);
+  return OCTAVE_MOVES.reduce<number>((best, move) => (outside(move) < outside(best) ? move : best), 0);
 }
 
 /** By how many half steps `instrument` moves a part: asked of the whole part, so a few bars of it sound where they do in the whole. */

@@ -1594,7 +1594,7 @@ export class AdventureScene extends PixelScene {
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: this.lineArea(), head, ...this.wishCardOf(def.id, facts.band) }, {
       effects: (effects) => {
         if (!this.world) return;
-        // the yes is kept as it is given, before the friend's place is read to its end (ft_1_95.AC2)
+        // the yes is kept once it is answered, before the friend's place is read to its end (ft_1_95.AC2)
         if (effects.some((e) => 'carry' in e && e.carry === 'take')) this.takeCarried(facts.carry?.tune);
         const next = applyTalkEffects(this.world, effects);
         if (next === this.world) return;
@@ -1686,7 +1686,7 @@ export class AdventureScene extends PixelScene {
   private hummedBy(id: CharacterId): RecallInput['hummed'] {
     const { placeSounds, pieces, profiles } = contextOf(this), tune = this.tuneSaid.has(id) ? null : placeSounds?.tuneOf(id);
     const bandTitleOf = (id: string) => { const part = pieces.find(partPieceId(id, 'tune')); return part && bandTitle(part.chart); };
-    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, { bandTitleOf, nameOf: characterName }) : null;
+    return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, { bandTitleOf, nameOf: characterName, by: id }) : null;
   }
 
   /** The hour and the wind the scene shows. */

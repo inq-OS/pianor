@@ -1,4 +1,4 @@
-// Covers ft_1_95.AC2, AC3, AC4 and AC6: a character sends its tune to another one by the student, who plays it there.
+// Covers ft_1_95.AC2, AC3, AC4, AC6 and AC7: a character sends its tune to another one by the student, who plays it there.
 import { type Page } from '@playwright/test';
 import { readdirSync } from 'node:fs';
 import { expect, test } from './fixtures';
@@ -18,20 +18,20 @@ const named = (page: Page, place: Place, name: string) => page.evaluate(({ k, na
 }, { k: place, name });
 const shot = async (page: Page, name: string) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };
 
-/** The oak spirit and the fisherman out all day, nobody else and nobody unwell; the oak spirit's tune is the student's own. */
-async function seed(page: Page, today: string): Promise<void> {
+/** The oak spirit and the fisherman out all day, nobody else and nobody unwell; the oak spirit's tune is the student's own, and the fisherman's too if `heardAt`, with the music on. */
+async function seed(page: Page, today: string, heardAt?: string): Promise<void> {
   const others = readdirSync('content/characters').map((f) => f.replace('.json', '')).filter((id) => id !== 'puuvaim' && id !== 'fisherman');
-  await page.evaluate(async ({ others, today }) => {
+  await page.evaluate(async ({ others, today, heardAt }) => {
     const { profiles, pieces } = window.__game.registry.get('context'), id = profiles.profile.id, world = (await profiles.worldOf(id))!;
-    await profiles.updateMusicVolume(0);
+    if (!heardAt) await profiles.updateMusicVolume(0);
     const met = (taughtOn: Record<string, string>) => ({ firstDay: '1998-11-01', lastDay: '1998-11-18', toldAt: '1998-11-19T00:00:00.000Z', taught: Object.keys(taughtOn), taughtOn, tugs: { won: 0, lost: 0, bestLevel: 0 } });
     await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { puuvaim: { chance: 1 }, fisherman: { chance: 1 }, traveller: { on: false }, ...Object.fromEntries(others.map((other) => [other, { on: false }])) } } });
-    await profiles.saveWorld(id, { ...world, flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said', 'met-fisherman', 'known-fisherman'], helped: { puuvaim: { rounds: 0, wellOn: today } }, met: { puuvaim: met({ 'little-steps': '1998-11-10' }), fisherman: met({}) } });
+    await profiles.saveWorld(id, { ...world, ...(heardAt ? { carried: [{ piece: 'puuvaim-3', from: 'puuvaim', to: 'fisherman', askedOn: heardAt.slice(0, 10), heardAt }] } : {}), flags: ['met-puuvaim', 'known-puuvaim', 'puuvaim-taught-said', 'met-fisherman', 'known-fisherman'], helped: { puuvaim: { rounds: 0, wellOn: today } }, met: { puuvaim: met({ 'little-steps': '1998-11-10' }), fisherman: met({}) } });
     const bars = pieces.find('little-steps').chart.bars.length as number;
     const played = (bar: number, at: Date) => ({ at: at.toISOString(), pieceId: 'little-steps', bar, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] });
     // hours of practice some days ago, so that the cast is out, and the tune whole with no wrong key two days ago
     profiles.profile.practice = { bars: [...Array.from({ length: 400 }, (_, i) => played(0, new Date(1998, 10, 15, 9, 0, i * 30))), ...Array.from({ length: bars }, (_, bar) => played(bar, new Date(1998, 10, 18, 11, 0, bar * 3)))] };
-  }, { others, today });
+  }, { others, today, heardAt });
 }
 
 /** From the map to the knoll, and a press on the oak spirit; his first line. */
@@ -55,9 +55,9 @@ async function toTheMap(page: Page): Promise<void> {
 }
 
 /** From the menu through the room to the map of Keri, on `today`: the fisherman stands where that day's draw has him. */
-async function toKeri(page: Page, today: string) {
+async function toKeri(page: Page, today: string, heardAt?: string) {
   const errors = await openGame(page, `?device=virtual&now=${today}T12:00:00&wind=1`);
-  await seed(page, today);
+  await seed(page, today, heardAt);
   await clickButton(page, 'menu', await menuButton(page, 'Back'));
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
@@ -152,6 +152,23 @@ test.describe('a tune sent from one character to another (ft_1_95)', () => {
     await expect.poll(() => named(page, 'knoll', 'waits:fisherman')).toBe(1);
     await shot(page, 'carry-9-beside');
     expect(await press(page, 'knoll', 'Fisherman')).toMatchObject({ node: 'carry-arrives', words: { name: 'Oak spirit' } });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_95.AC7 the one who sent a tune and the friend who has it strike it up where they meet, and the friend says whose it is', async ({ page }) => {
+    const errors = await toKeri(page, '1998-11-20', '1998-11-18T12:00:00.000Z');
+    await toTheKnoll(page);
+    await page.keyboard.press('Escape');
+    // the plan is stepped ahead of the audio clock, from tune to tune, until both have something to play of it
+    await expect.poll(() => page.evaluate(() => {
+      const { music, context } = window.__game.registry.get('context').audio, w = window as unknown as { ahead?: number };
+      w.ahead = (w.ahead ?? (context.currentTime as number)) + 4;
+      music.tick(w.ahead);
+      return ['puuvaim', 'fisherman'].filter((id) => (music.tunes.get(id) as { tune: string | null }[] | undefined)?.some(({ tune }) => tune === 'from:puuvaim:puuvaim-3'));
+    }), { timeout: 60_000 }).toEqual(['puuvaim', 'fisherman']);
+    // pressed just then, the friend tells whose it is
+    await page.evaluate(() => { window.__game.registry.get('context').audio.music.tuneOf = () => 'from:puuvaim:puuvaim-3'; });
+    expect(await press(page, 'knoll', 'Fisherman')).toMatchObject({ line: 'talk.carry.hummed', words: { name: 'Oak spirit', tune: 'Greensleeves' } });
     expectNoErrors(errors);
   });
 });

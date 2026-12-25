@@ -4,7 +4,7 @@ import { setLanguage } from '../core/text/language';
 import { chartWith } from '../../tests/helpers/charts';
 import type { PlaceNow } from '../core/sound/sceneVoices';
 import { playsPlainly } from '../core/voices';
-import { carriedLines, comingLines, linesFromStudent, playsLike, shippedTitles, toldOf, yourLines } from './humming';
+import { carriedLines, comingLines, linesFromStudent, playsLike, shippedTitles, sentTune, toldOf, yourLines } from './humming';
 import type { Piece } from './pieceList';
 
 afterEach(() => setLanguage('en'));
@@ -61,6 +61,8 @@ describe('the tune a character was humming (ft_1_82)', () => {
     const heard = (id: string, hidden: string[] = []) => [...new Set(carriedLines(id, world, pieces, hidden).map((l) => l.tune))];
     const told = heard('fisherman').map((id) => toldOf(id, pieces, [], { nameOf: (who) => `the ${who}` }));
     expect(told).toEqual(['The Boat', 'The Reel'].map((title) => ({ title, as: 'hummedFrom', name: 'the fiddler' })));
+    // the one who sent it plays it with the friend, and says only that it is in the book
+    expect(toldOf(sentTune('fiddler', 'boat'), pieces, [], { by: 'fiddler' })).toEqual({ title: 'The Boat', as: 'hummedBook' });
     expect(heard('fisherman', ['boat'])).toHaveLength(1);
     expect([heard('puuvaim'), heard('scholar'), carriedLines('fisherman', null, pieces, [])]).toEqual([[], [], []]);
     const known = shippedTitles('puuvaim')[0]!, theirs = { carried: [sent('t', 'puuvaim', '2000-01-10T10:00:00Z')] };

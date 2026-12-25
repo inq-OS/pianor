@@ -3,8 +3,8 @@ id: "ft_1_95"
 title: "A tune carried to a friend: characters send each other their tunes by the student"
 scope: "A character asks the student to take one of its tunes, which the student has made their own, to another character who has never heard it. The student goes there and plays it from the staff; heard with every note right, it is that one's too: it hums it, the first one knows, and the phrase book shows who has the tune"
 effort: "medium"
-status: "built: all seven characters who teach a tune, from the asking to the humming; left: two who share a tune play it together, the later characters; nobody has played it on the real keyboard or read the Estonian lines"
-completeness: 75
+status: "built: all seven characters who teach a tune, from the asking to the humming, and the two who share a tune playing it together; left: the later characters; nobody has played it on the real keyboard, listened to the two or read the Estonian lines"
+completeness: 90
 depends_on: ["ft_1_22", "ft_1_25", "ft_1_82"]
 ---
 # ft_1_95: A tune carried to a friend
@@ -24,6 +24,7 @@ Why this and not talk between characters: students work harder for a character t
 5. **Played from the staff,** once through in wait mode, as a tune asked for again. With a wrong key it says how many notes were right and offers to hear it again at once.
 6. **Heard whole, it has the tune:** it says so, hums it from then on beside its own as it does the student's ([ft_1_82](ft_1_82-characters-hum.md) rule 13, the same share for all of them), and says whose it is when pressed. The one who sent it speaks of it first at the next meeting.
 7. **The phrase book** shows small faces beside a taught tune: who has it, and pale who waits for it.
+8. **Where the two meet, they play it together,** at the quiet times when the music asks for a tune of several ([ft_1_82](ft_1_82-characters-hum.md) rule 17): the sender has it alone first, then the friend takes it over with the sender under it, then the other way round, so the student hears the tune they carried three times, plain, on two instruments. A tune written for two hands gives each a hand, as written, from the start. One written for one hand gets a second voice of its written chords: a note held to each chord, in thirds and sixths under the tune, moving little; the note under the home note rises home; it ends with the tune. The two need not be of the student's band; where the band is there too they take turns, and a jolly evening, a storm and the fair go first. Pressed, the friend says whose tune it is, the sender that it is in the book. `SHARED_RULES` in `src/core/band/sharedTune.ts`.
 
 Kept in the world: `carried`, who sent which tune to whom, when asked and when heard. `tunesKnownTo` reads from it what a character has from the student.
 
@@ -32,7 +33,7 @@ Kept in the world: `carried`, who sent which tune to whom, when asked and when h
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) The asking, the playing, the sign, the humming, the phrase book, in seven talks | medium |
-| 2 | Two who share a carried tune strike it up together in a scene, as won musicians do | medium |
+| 2 | (built) Two who share a carried tune strike it up together in a scene | medium |
 | 3 | The oak spirit's and the traveler's talks as musicians, and any later character: the four lines each | simple |
 
 - IDEA: a tune that has reached everybody is the island's own, and is played at the plaza's fair.
@@ -42,8 +43,9 @@ Kept in the world: `carried`, who sent which tune to whom, when asked and when h
 ## Acceptance criteria
 
 - **ft_1_95.AC1** A character asks only with a tune that is the student's own, to one they know by name who is on the island and has not got it: the longest unplayed first, to the friend with the fewest; some days after the last, and never when a grown-up turned it off.
-- **ft_1_95.AC2** From the menu the student is asked, told where the friend stands (the yes counts as it is given), sees who waits, and plays the tune there from the staff. Every character that teaches has its lines, with the names in both languages, each on two pages at most.
+- **ft_1_95.AC2** From the menu the student is asked, told where the friend stands (the yes counts once the character answers it), sees who waits, and plays the tune there from the staff. Every character that teaches has its lines, with the names in both languages, each on two pages at most.
 - **ft_1_95.AC3** Every note right first try brings the tune; with a wrong key the friend says how many were right and hears it again at once, or another day. One tune is on its way at a time.
 - **ft_1_95.AC4** The one who sent it speaks of it first at the next meeting, once.
 - **ft_1_95.AC5** The friend hums the tune from then on as its sender's and says so when pressed; no other character hums it so, though all pick up the student's newest tunes (ft_1_82 rule 13).
 - **ft_1_95.AC6** The phrase book shows who has each taught tune, and who still waits for it.
+- **ft_1_95.AC7** Where a tune's sender and the friend who has it stand in one place they play it together: the sender alone, then each with the tune over the other, or each a hand of a tune for two. Every tune a character sends, by any two of the characters on their own instruments, stays in their reach with the second under the tune and no rub on a long note; pressed, each says what it was.

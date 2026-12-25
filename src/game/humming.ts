@@ -32,7 +32,9 @@ const NEWEST = 5;
 const NEXT = 'next:';
 
 /** A tune another character sent by the student (ft_1_95), before that one's id and the piece's. */
-const FROM = 'from:';
+export const FROM = 'from:';
+/** What `piece` of `from`'s is known by among the tunes heard. */
+export const sentTune = (from: string, piece: string): string => `${FROM}${from}:${piece}`;
 
 /** A piece's lines, cut once: they are asked for at every phrase. */
 const cut = new Map<string, WeakMap<Piece['chart'], readonly HeardLine[]>>();
@@ -142,8 +144,8 @@ function tuneTitle(tune: string): string | null {
   return null;
 }
 
-/** What a character says of a tune it hummed, by its id: one it has from the student, one another sent it by them (`nameOf` that one), one the student's book shows too (none of `hidden`), by the title written there, one it played with others of the band (`bandTitleOf` its id), or one of its own. */
-export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly string[], { bandTitleOf, nameOf }: { bandTitleOf?: (tune: string) => string | undefined; nameOf?: (character: string) => string } = {}): Hummed | null {
+/** What a character says of a tune it hummed, by its id: one it has from the student, one another sent it by them (`nameOf` that one) or it sent itself (`by`, who says it), one the student's book shows too (none of `hidden`), by the title written there, one it played with others of the band (`bandTitleOf` its id), or one of its own. */
+export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly string[], { bandTitleOf, nameOf, by }: { by?: string; bandTitleOf?: (tune: string) => string | undefined; nameOf?: (character: string) => string } = {}): Hummed | null {
   if (tune.startsWith(BAND_TUNE)) {
     const title = bandTitleOf?.(tune.slice(BAND_TUNE.length));
     return title === undefined || title.length > TITLE_FITS ? null : { title, as: 'hummed' };
@@ -152,6 +154,7 @@ export function toldOf(tune: string, pieces: readonly Piece[], hidden: readonly 
   if (yours) return { title: pieceTitle(yours.chart), as: 'hummedYours' };
   if (tune.startsWith(FROM)) {
     const whose = tune.slice(FROM.length), cut = whose.indexOf(':'), from = whose.slice(0, cut), sent = pieces.find(({ chart }) => chart.id === whose.slice(cut + 1));
+    if (sent && from === by) return { title: pieceTitle(sent.chart), as: 'hummedBook' };
     return sent && nameOf ? { title: pieceTitle(sent.chart), as: 'hummedFrom', name: nameOf(from) } : null;
   }
   const next = tune.startsWith(NEXT) ? piecesThatAreOn(pieces, hidden).find(({ chart }) => chart.id === tune.slice(NEXT.length)) : undefined;
