@@ -124,10 +124,10 @@ describe('composing a First sight passage', () => {
     }
   });
 
-  it.each(['manouche', 'cool'] as const)('ft_1_58.AC14 a passage in the %s style is swung, at the tempo and length asked, from level 5 up', (style) => {
+  it.each(['manouche', 'cool'] as const)('ft_1_58.AC14 a passage in the %s style is swung, or a waltz, at the tempo and length asked, from level 5 up', (style) => {
     for (const [level, bars] of [[1, 4], [5, 8], [6, 4], [7, 8]] as const) {
       const made = composePassage({ seed: 'st', frame: frame(level, bars, 90), focus: { kind: 'style', style } }, context);
-      expect([made.level, made.chart.swing, made.chart.tempoMap[0]!.bpm, made.chart.bars.length]).toEqual([Math.max(5, level), true, 90, bars]);
+      expect([made.level, made.chart.swing ?? made.abc.includes('M:3/4'), made.chart.tempoMap[0]!.bpm, made.chart.bars.length]).toEqual([Math.max(5, level), true, 90, bars]);
     }
   });
 

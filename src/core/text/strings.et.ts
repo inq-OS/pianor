@@ -3677,7 +3677,7 @@ export const stringsEt: Record<StringKey, string> = {
   'sight.focus.rhythm': 'Rütmimustrid',
   'sight.focus.key': 'Üks helistik',
   'sight.focus.staves': 'Kaks kätt',
-  'sight.focus.manouche': 'Manouche-džäss, svingis',
+  'sight.focus.manouche': 'Manouche-džäss, svingis või valsina',
   'sight.focus.cool': 'Cool-džäss, svingis',
   'sight.focus.blues': 'Bluus, svingis',
   'sight.chromaticTip': 'Naabernoodid väljaspool helistikku',

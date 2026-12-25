@@ -3707,7 +3707,7 @@ export const strings = {
   'sight.focus.rhythm': 'Rhythm patterns',
   'sight.focus.key': 'One key',
   'sight.focus.staves': 'Both hands',
-  'sight.focus.manouche': 'Jazz manouche, swung',
+  'sight.focus.manouche': 'Jazz manouche, swung or a waltz',
   'sight.focus.cool': 'Cool jazz, swung',
   'sight.focus.blues': 'Blues, swung',
   'sight.chromaticTip': 'Neighbour notes outside the key',
