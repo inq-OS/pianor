@@ -58,7 +58,7 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
   });
 
   it('ft_1_71.AC11 hands unlike the file take its place in the numbers, and a learner plays by them', () => {
-    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=25', 'thinkShareKnown=0.005'], 2);
+    const { tests, things, wrong } = runsOf('fading', ['spreadMsKnown=25', 'thinkShareKnown=0.005'], 6);
     const fits = fitSteady(numbers, steadyRuns({ [PIECE]: tests }, things, pieceChart), wrong), own = withSteadiness(numbers, fits);
     expect(loadLearnerNumbers(JSON.parse(JSON.stringify(own)))).toEqual(own);
     expect(own.numbers).toEqual(numbers.numbers);
