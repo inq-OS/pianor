@@ -6,7 +6,7 @@ import { rectCentre } from '../core/layout/rect';
 import { type StringKey, t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
-import { BOOKMARKS, SUPERUSER_BOOKMARKS, byPlace, composersOf, groupsOf, isStudy, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, SUPERUSER_BOOKMARKS, byPlace, composersOf, groupsOf, isStudy, piecesByComposer, piecesByStyle, stylesIn, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -33,6 +33,8 @@ import { panelBitmap } from './ui/pixel/frames';
 import type { SceneText } from './ui/pixel/SharpText';
 import { FOLD, PixelScene } from './ui/pixel/PixelScene';
 import { complexityOf } from '../core/properties/complexity';
+import { styleNameKeys } from '../core/properties/styles';
+import { pieceStyles } from './menu/pieceStyles';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './ui/sharp/insigniaShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
 import { VERSION_SIGN, versionSign } from './ui/sharp/versionShapes';
@@ -184,7 +186,9 @@ const ORDER_ICON: Readonly<Record<BookOrder, Bitmap>> = {
 const ORDER_CELL = { w: 26, h: 20 } as const;
 /** A choice of the composer filter (ft_1_12.AC15): a line wide enough for a composer's surname. AX-3 provisional. */
 const COMPOSER_CELL = { w: 70, h: 13 } as const;
-/** The chip of the composer the book is filtered to, at the top of the left page (ft_1_12.AC15): its height. */
+/** A choice of the style filter (core_05.AC6): a line wide enough for the longest style name in Estonian. AX-3 provisional. */
+const STYLE_CELL = { w: 80, h: 13 } as const;
+/** The chip of the composer or style the book is filtered to, at the top of the left page (ft_1_12.AC15): its height. */
 const CHIP = { h: 11 } as const;
 /** While an order choice is under the pointer, the cards it would move are drawn this faint (d286). */
 const PREVIEW_FADE = 0.12;
@@ -316,6 +320,10 @@ export class MenuScene extends PixelScene {
   protected composer: string | null = null;
   /** The songs of more than one version (ft_1_80), by each version's id; read again at every drawing. */
   private versions: ReadonlyMap<string, readonly string[]> = new Map();
+  /** The style the book is filtered to, by its id, or null for every style (core_05.AC6): this visit of the game only, as the composer. */
+  protected style: string | null = null;
+  /** The ids of the styles of the pieces that are on, for the style filter's choices. */
+  private styles: string[] = [];
   /** The composers of the pieces that are on, for the composer filter's choices. */
   private composers: string[] = [];
   /** The pieces in the book as drawn (under the bookmark, in the order), and each card on this page with its place among them. */
@@ -596,41 +604,39 @@ export class MenuScene extends PixelScene {
     }));
   }
 
-  /**
-   * The composer the book is filtered to, at the top of the left page (ft_1_12.AC15): the quill, then a chip with a cross and
-   * the surname, drawn in ink; a press on it shows every composer again.
-   */
-  private composerChip(composer: string, x: number, y: number): void {
-    // the quill in the book's ink, as the small signs on the cards
-    const art = recolor(TOOL_ICONS.composer, { [C.white]: C.umberDark });
-    const quill = this.iconImage(x, y + Math.floor((CHIP.h - art.height) / 2), art).setName('composerChipQuill');
-    const name = composer.split(' ').at(-1) ?? composer;
+  /** What the book is filtered to, at the top of the left page: the composer (ft_1_12.AC15), under it the style (core_05.AC6): the page is too narrow for both on one line. */
+  private filterChips(x: number, y: number): void {
+    let top = y;
+    if (this.composer !== null) {
+      this.composerChipButton = this.filterChip(TOOL_ICONS.composer, this.composer.split(' ').at(-1) ?? this.composer, t('menu.composer.all'), { composer: null }, x, top);
+      top += KIUR_TITLE_ROOM;
+    }
+    if (this.style !== null) this.styleChipButton = this.filterChip(TOOL_ICONS.style, this.styleName(this.style), t('menu.style.all'), { style: null }, x, top);
+  }
+
+  /** One chip: the filter's picture, then a cross and what it is set to, drawn in ink; a press on it takes that filter away. */
+  private filterChip(picture: Bitmap, name: string, tooltip: string, clear: { composer: null } | { style: null }, x: number, y: number): PixelButton {
+    // the picture in the book's ink, as the small signs on the cards
+    const art = recolor(picture, { [C.white]: C.umberDark });
+    const sign = this.iconImage(x, y + Math.floor((CHIP.h - art.height) / 2), art).setName('filterChipSign');
     const width = this.textWidth(name) + TOOL_ICONS.close.width + 14;
     const chip = this.own(new PixelButton(this, this.root, {
-      x: x + TOOL_ICONS.composer.width + 3 + width / 2, y: y + CHIP.h / 2, width, height: CHIP.h, label: name, tooltip: t('menu.composer.all'), keepCase: true,
+      x: x + picture.width + 3 + width / 2, y: y + CHIP.h / 2, width, height: CHIP.h, label: name, tooltip, keepCase: true,
       icon: TOOL_ICONS.close, ...SHARP_INK_BOX, align: 'left',
-      onClick: this.orGoOn(() => {
-        this.composer = null;
-        this.page = 0;
-        this.setsOpenFor = null;
-        this.redraw();
-      }),
+      onClick: this.orGoOn(() => this.filterBook(clear)),
     }));
-    chip.attach(quill);
-    this.composerChipButton = chip;
+    chip.attach(sign);
+    return chip;
   }
 
   /** The composer chip on the page while the book is filtered (ft_1_12.AC15), or null; the tests press it. */
   private composerChipButton: PixelButton | null = null;
+  /** The style's chip likewise (core_05.AC6). */
+  private styleChipButton: PixelButton | null = null;
 
   /** The composer filter's choices (ft_1_12.AC15): every composer (the open book's picture), then each composer by name; the one in use lit. */
   private composerItems(): MenuItem[] {
-    const pick = (composer: string | null) => () => {
-      this.composer = composer;
-      this.page = 0;
-      this.setsOpenFor = null;
-      this.redraw();
-    };
+    const pick = (composer: string | null) => () => this.filterBook({ composer });
     return [
       { label: t('menu.composer.all'), tooltip: t('menu.composer.all'), icon: TOOL_ICONS.bookOpen, active: this.composer === null, onPick: pick(null) },
       // by surname, so every name stands at one size; two of one surname keep their whole names; the whole name in the tooltip
@@ -640,6 +646,28 @@ export class MenuScene extends PixelScene {
         return { label: shared ? name : surname, tooltip: name, keepCase: true, active: name === this.composer, onPick: pick(name) };
       }),
     ];
+  }
+
+  /** The style filter's choices (core_05.AC6): every style (the open book's picture), then each style by its name; the one in use lit. */
+  private styleItems(): MenuItem[] {
+    const pick = (style: string | null) => () => this.filterBook({ style });
+    return [
+      { label: t('menu.style.all'), tooltip: t('menu.style.all'), icon: TOOL_ICONS.bookOpen, active: this.style === null, onPick: pick(null) },
+      ...this.styles.map((id) => ({ label: this.styleName(id), tooltip: this.styleName(id), active: id === this.style, onPick: pick(id) })),
+    ];
+  }
+
+  private styleName(id: string): string {
+    return styleNameKeys(pieceStyles, [id]).map((key) => t(key)).join('');
+  }
+
+  /** Filter the book to a composer or a style, or take that filter away (null), the other one kept; it opens at its first page. */
+  private filterBook(change: { composer?: string | null; style?: string | null }): void {
+    if (change.composer !== undefined) this.composer = change.composer;
+    if (change.style !== undefined) this.style = change.style;
+    this.page = 0;
+    this.setsOpenFor = null;
+    this.redraw();
   }
 
   /**
@@ -694,19 +722,22 @@ export class MenuScene extends PixelScene {
   private listed(offered: readonly Piece[]): Piece[] {
     if (this.maker) {
       this.composers = [];
+      this.styles = [];
       return offered.filter((p) => p.own);
     }
     // the drafts are listed whole: a superuser's turned-off pieces are the student's book, not the drafts to approve
     const { profiles } = contextOf(this);
     const shelved = this.bookmark === 'drafts' && this.workset === null ? [...offered] : piecesThatAreOn(offered, profiles.hiddenPieces);
     this.composers = composersOf(shelved);
+    this.styles = stylesIn(shelved, pieceStyles.styles.map((s) => s.id));
     // a composer chosen earlier whose pieces are all gone now (turned off) filters nothing
     if (this.composer !== null && !this.composers.includes(this.composer)) this.composer = null;
+    if (this.style !== null && !this.styles.includes(this.style)) this.style = null;
     // a workset lists its pieces in the order they were put in (ft_1_65 rule 1)
     const marked = this.workset === null
       ? piecesUnderBookmark(shelved, (p) => this.groups(p), this.bookmark)
       : profiles.worksetIds(this.workset).flatMap((id) => shelved.find((p) => p.chart.id === id) ?? []);
-    return piecesByComposer(marked, this.composer);
+    return piecesByStyle(piecesByComposer(marked, this.composer), this.style);
   }
 
   /** The pieces in the order chosen (ft_1_12.AC11). */
@@ -764,7 +795,12 @@ export class MenuScene extends PixelScene {
     const songs: ToolbarItem[] = this.forKiur !== 'tug' && contextOf(this).songs.list().length > 0
       ? [{ label: t('menu.songs'), icon: TOOL_ICONS.songs, iconOnly: true, onClick: () => startScene(this, 'songs', this.book()) }]
       : [];
-    return [order, ...composer, all, ...songs];
+    // the style filter (core_05.AC6) beside it, when the pieces are of more than one style
+    const style: ToolbarItem[] = this.styles.length < 2 ? [] : [{
+      label: t('menu.style'), tooltip: this.style === null ? t('menu.style.all') : this.styleName(this.style), icon: TOOL_ICONS.style, iconOnly: true, onClick: () => undefined,
+      menu: { items: () => this.styleItems(), cell: STYLE_CELL, columns: 1 },
+    }];
+    return [order, ...composer, ...style, all, ...songs];
   }
 
   /** The tools bookmark's drawn things, raised over the cards once these are drawn (the pointer reaches the topmost). */
@@ -838,9 +874,9 @@ export class MenuScene extends PixelScene {
     };
     // the closed ribbon's own picture and press area: the drawer's handle, which stays where it was
     const handle = this.own(new PixelButton(this, this.root, {
-      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: this.composer ?? t('band.more'), tooltipTop: this.cornerStrip.rows,
-      // while the book is filtered to a composer the closed ribbon shows the quill, so the missing pieces are never a mystery (ft_1_12.AC15)
-      ...ribbonSymbol(this.composer === null ? TOOL_ICONS.more : TOOL_ICONS.composer, TAB.shut), onClick: press, onHover: hover('handle'),
+      x: TAB.out + TAB.shut / 2, y: top + TAB.h / 2, width: TAB.shut, height: TAB.h, label: t('band.more'), tooltip: [this.composer, this.style && this.styleName(this.style)].filter(Boolean).join(', ') || t('band.more'), tooltipTop: this.cornerStrip.rows,
+      // while the book is filtered the closed ribbon shows the quill or the style's label, so the missing pieces are never a mystery (ft_1_12.AC15, core_05.AC6)
+      ...ribbonSymbol(this.composer !== null ? TOOL_ICONS.composer : this.style !== null ? TOOL_ICONS.style : TOOL_ICONS.more, TAB.shut), onClick: press, onHover: hover('handle'),
     }));
     handle.attach(silk);
     // the silk first, so the handle's picture lies on it
@@ -955,9 +991,9 @@ export class MenuScene extends PixelScene {
     return this.forKiur === null && (this.maker || (this.workset === null && (this.bookmark === 'all' || this.bookmark === 'own')));
   }
 
-  /** Whether the book is open at a narrower list than All (a bookmark or a workset): it then shows its bookmarks even when empty. */
+  /** Whether the book is open at a narrower list than All (a bookmark, a workset, a composer or a style): it then shows its bookmarks even when empty. */
   private marked(): boolean {
-    return !this.maker && (this.bookmark !== 'all' || this.workset !== null);
+    return !this.maker && (this.bookmark !== 'all' || this.workset !== null || this.composer !== null || this.style !== null);
   }
 
   protected draw(): void {
@@ -976,6 +1012,7 @@ export class MenuScene extends PixelScene {
     this.bookmarkButtons.clear();
     this.worksetButtons.clear();
     this.composerChipButton = null;
+    this.styleChipButton = null;
     this.pieceButtons = [];
     this.slots = [];
     this.shown = [];
@@ -1029,11 +1066,11 @@ export class MenuScene extends PixelScene {
     const shift = this.maker ? 0 : LEFT_SHIFT;
     // Kiur's book: its title at the top of the left page, the pieces under it; under it the composer the book is filtered to (ft_1_12.AC15)
     const kiurTitle = this.forKiur === null ? 0 : KIUR_TITLE_ROOM;
-    const kiurRoom = kiurTitle + (this.composer === null ? 0 : KIUR_TITLE_ROOM);
+    const kiurRoom = kiurTitle + ((this.composer === null ? 0 : 1) + (this.style === null ? 0 : 1)) * KIUR_TITLE_ROOM;
     this.inkWriting = true;
     this.forKiurTitle(margin + shift, bookRows.top - 4 + KIUR_TITLE_TOP, width / 2 - margin - shift - columnGap / 2);
     this.inkWriting = false;
-    if (this.composer !== null) this.composerChip(this.composer, margin + shift + 6, bookRows.top - 4 + KIUR_TITLE_TOP + kiurTitle);
+    this.filterChips(margin + shift + 6, bookRows.top - 4 + KIUR_TITLE_TOP + kiurTitle);
     if (pieces.length === 0) {
       this.emptyPage(margin + shift + 6, top + kiurRoom, width / 2 - margin - shift - columnGap / 2 - 6);
       this.raiseTools();

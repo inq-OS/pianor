@@ -1,23 +1,36 @@
 ---
 id: "core_07"
 title: "Difficulty modifiers"
-scope: "Turn helps off for an XP and damage bonus"
-effort: "simple"
-status: "factor table, XP function and save field built; only the key light (ft_Y_06) wired; no switches yet"
-completeness: 25
+scope: "Aids that stand in for reading lower the XP of a play"
+effort: "done"
+status: "built: note names, finger numbers and lit keys cost XP; every other aid is free"
+completeness: 100
 ---
 # core_07: Difficulty modifiers
 
-Release: after the MVP. Built, not wired: the factor table as validated content (`content/curriculum/modifiers.json`, loader and lookup in `src/core/progression/modifiers.ts`; values are proposals for the maintainer to tune, from the difficulty review: noteNames 0.6, fingerNumbers 0.8, litKey 0.6, onScreenKeyboard and metronome 0.95); the XP function `applyHelpFactors` in `src/core/progression/xp.ts` (XP times the factors, floored, at least 1 when it earned XP; a key lit only after wrong presses costs half of litKey's cost, ft_Y_06); save v13 records the helps in force with every attempt (`helps`, ids not factors, d059). Wired: the game loads the table into the progression config (`modifiers`), and a piece's XP applies the helps of each attempt; the only help the game records so far is `litKey` (ft_Y_06), so a play with none earns what it did before.
+An aid that does some of the reading for the student lowers the XP of the play (AX-1); one that helps them play better, or only changes the view, is free (AX-0). Index: [FEATURES.md](FEATURES.md).
 
-The player can turn helps off (or on) and gets a reward modifier for it.
+## Rules
 
-1. The switches: metronome, note names, finger numbers, the lit-note highlight, the tempo tracking and score view (core_01), whether the staff stays visible, one line or all lines (ft_0_16), the EZ-220's **key lighting** (see below), and more later.
-2. Each help costs or pays a factor on XP: less help, more reward. The factors are content (a JSON file), not code, so they can be tuned.
-3. The modifiers in force are saved with every play (core_04), so a stat is read together with how it was reached.
-4. A help costs reward: its factor is below 1.0 and above 0, so a play with helps still earns XP but less (AX-1; matches `modifiers.json`). Nothing earned is ever taken away (AX-1.1).
-5. **Key lighting:** the EZ-220 can light a key (notes on MIDI channel 0 at velocity 1 light keys with no sound, verified, see `docs/hardware-notes.md`). Playing with the lighting disabled earns a **1.10x** XP modifier (a start value in the table). When it is on, it is the hint of ft_Y_06. The factor applies only when the keyboard is real and lighting would have been available: the chosen device lights keys, and a teaching run offered it (ft_Y_06 rules 5 to 8, d336, d337); a run where the teacher did not offer it earns no bonus for playing without it.
+1. **What costs.**
+
+   | Aid | Cost | Where |
+   |---|---|---|
+   | Note names | up to 40 %, by the share of the notes read with them | `hintDiscount` in `content/curriculum/progression.json` |
+   | Finger numbers | up to 40 %, by the share of the notes read with them; with note names never more than half together | the same |
+   | Lit key ([ft_Y_06](ft_Y_06-key-light-hints.md)) | 40 %; half of that when it came only after wrong presses | `litKey` in `content/curriculum/modifiers.json`, `helpFactor` |
+
+   The piece's XP and the player's both feel it (ft_0_10.AC9). How strong the names or numbers are inked changes nothing: they are read all the same.
+2. **What is free:** the metronome, the on-screen keyboard, bar numbers, the size and lines of the staff, a slower tempo as such (a play is paid at the tempo played, ft_0_10.AC9). `AX-3 provisional:` which aids are free.
+3. **Each aid is switched where it is used,** on the practice screen's settings bar (ft_1_20.AC31); there is no page of modifiers and no bonus for switching one off.
+4. A play with aids still earns at least 1 XP, and nothing earned is taken away (AX-1.1). Every attempt keeps which aids were in force (`result.hints`, `helps`, d059). The results show the XP without a breakdown of why.
 
 ## Acceptance criteria
 
-Every switch changes the XP of a play by the table; the table is validated content. The results screen shows the XP earned without a breakdown of why.
+- **core_07.AC1** Note names and finger numbers lower the XP of a play by the share of notes read with them, up to 40 % each and never more than half together.
+- **core_07.AC2** A lit key lowers it by 40 %, or by half of that when it came only after wrong presses.
+- **core_07.AC3** The costs are validated content (`modifiers.test.ts`), and a play with any aids earns at least 1 XP.
+
+## TODO
+
+- NEEDS-HUMAN: confirm rule 2 (metronome and on-screen keyboard free). Then the four entries of `modifiers.json` that nothing reads (`noteNames`, `fingerNumbers`, `onScreenKeyboard`, `metronome`) go, with the tests that hold them.

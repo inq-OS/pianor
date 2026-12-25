@@ -30,7 +30,7 @@ const MARKS = ['off', 'ghost', 'band', 'both'] as const;
 
 /** The button icons of the practice screen, its bubble and band, the score screens, the trainers and the learning (piece 3). */
 const PRACTICE_TOOLS: readonly ToolIconId[] = [
-  'wait', 'tempo', 'tempoFirstNote', 'follow', 'autoReset', 'repeat', 'click', 'section', 'sectionShort', 'noteNames', 'noteNamesOn', 'fingers',
+  'wait', 'tempo', 'tempoFirstNote', 'follow', 'autoReset', 'repeat', 'click', 'section', 'sectionShort', 'sectionAgain', 'noteNames', 'noteNamesOn', 'fingers',
   'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'handsPair', 'triad', 'scale', 'play', 'stop', 'staff',
   'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'keyLightOn', 'analyse', 'speed', 'wobble', 'spread', 'trash',
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph', 'drill',

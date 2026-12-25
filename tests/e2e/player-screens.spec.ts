@@ -1385,6 +1385,40 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('core_05.AC6 the style button in the tools bookmark filters the book to one style, beside the composer, each with its chip', async ({ page }) => {
+    const errors = await openGame(page);
+    await waitForScene(page, 'menu');
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { shown: { composer?: string; styles?: string[] }[] }).shown.map((p) => ({ composer: p.composer ?? null, styles: p.styles ?? [] })));
+    const every = await shown();
+    await clickButton(page, 'menu', await bookTool(page, 'Style'));
+    await page.screenshot({ path: test.info().outputPath('style-choices.png') });
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Classical'));
+    const classical = every.filter((p) => p.styles.includes('classical'));
+    expect(classical.length).toBeGreaterThan(0);
+    await expect.poll(shown).toEqual(classical);
+    // with a composer too: only the pieces of both, and the two chips one under the other inside the left page
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
+    const both = classical.filter((p) => p.composer === 'Carl Czerny');
+    await expect.poll(shown).toEqual(both);
+    await page.screenshot({ path: test.info().outputPath('style-and-composer.png') });
+    type Chip = { labelText: string; rect: { x: number; y: number; width: number }; screenCenter(): { x: number; y: number } };
+    const chips = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { composerChipButton: Chip; styleChipButton: Chip; px: { width: number } };
+      const canvas = document.querySelector('canvas')!;
+      const r = canvas.getBoundingClientRect();
+      const at = (b: Chip) => { const c = b.screenCenter(); return { label: b.labelText, right: b.rect.x + b.rect.width, y: r.top + (c.y / canvas.height) * r.height, x: r.left + (c.x / canvas.width) * r.width }; };
+      return { composer: at(menu.composerChipButton), style: at(menu.styleChipButton), middle: menu.px.width / 2 };
+    });
+    expect([chips.composer.label, chips.style.label]).toEqual(['Czerny', 'Classical']);
+    expect(chips.style.y).toBeGreaterThan(chips.composer.y);
+    expect(Math.max(chips.style.right, chips.composer.right)).toBeLessThan(chips.middle);
+    // a press on the style's chip takes the style away and keeps the composer
+    await page.mouse.click(chips.style.x, chips.style.y);
+    await expect.poll(shown).toEqual(every.filter((p) => p.composer === 'Carl Czerny'));
+    expectNoErrors(errors);
+  });
+
 });
 
 /** Where the thing named `name` of a scene is on the page, in the browser's pixels. */

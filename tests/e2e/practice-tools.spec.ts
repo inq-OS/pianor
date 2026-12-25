@@ -257,6 +257,44 @@ test.describe('practice tools (core_02 and core_03)', () => {
     expectNoErrors(errors);
   });
 
+  test('core_03.AC8 the bars marked last come back on a later visit from the bubble, with their tempo and ramp', async ({ page }) => {
+    test.slow();
+    const errors = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    expect(await openBubbleFromMore(page, 'practice')).toBe(true);
+    expect((await buttonLabels(page)).filter((l) => /^Bars? \d/.test(l))).toEqual([]); // nothing marked yet
+    await page.keyboard.press('Escape');
+    await press(page, 'Section');
+    await tapBar(page, 1);
+    await expect.poll(() => sceneTexts(page, 'practice')).toContain('Now tap its last bar.');
+    await tapBar(page, 2);
+    await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
+    await press(page, 'Tempo ramp');
+    await press(page, '+0');
+    await expect.poll(() => buttonLabels(page)).toContain('+1');
+    await press(page, 'Tempo ramp');
+    const before = await percent(page);
+    await page.evaluate(() => { const s = window.__game.scene.getScene('practice'); s.setPercent(s.percent - 10); });
+    await expect.poll(() => percent(page)).toBe(before - 10);
+    await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').startData.ramp?.step)).toBe(1);
+
+    // another visit: the piece opens whole, as ever, and the marked bars wait in the bubble
+    await letGameRun(page, 500);
+    const again = await openGame(page);
+    await openPiece(page, 'Little Steps');
+    expect(await chartId(page)).toBe('little-steps');
+    expect(await openBubbleFromMore(page, 'practice')).toBe(true);
+    expect(await buttonNames(page)).toContain('Bars 2 to 3 again');
+    await page.screenshot({ path: test.info().outputPath('bars-again.png') });
+    await press(page, 'Bars 2 to 3 again');
+    await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
+    expect(await percent(page)).toBe(before - 10);
+    await press(page, 'Tempo ramp');
+    expect(await buttonLabels(page)).toContain('+1');
+    expectNoErrors(errors);
+    expectNoErrors(again);
+  });
+
   test('a section with nothing to play is refused and Kiur asks for another last bar', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Little Steps');

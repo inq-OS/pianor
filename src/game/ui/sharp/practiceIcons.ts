@@ -148,6 +148,7 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   ]),
   'tool.autoReset': () => icon(13, 8, [...repeatLoop(), letter('2', 4.6, 2.3, 4.4)]),
   'tool.repeat': () => icon(13, 8, repeatLoop()),
+  'tool.sectionAgain': () => icon(13, 8, [...repeatLoop(), letter('A', 4.6, 2.3, 4.4)]),
   // the metronome: its gold body on a dark foot, the rod across it
   'tool.click': () => icon(9, 10, [
     polygon([pt(3.1, 1), pt(5.3, 1), pt(7.9, 9), pt(1.1, 9)], G),

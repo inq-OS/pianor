@@ -61,9 +61,10 @@ import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '..
 import {
   DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
-  type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
+  markedBars, sameMarkedBars, type MarkedBars, type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
 } from '../../core/progression';
+import type { TempoRamp } from '../../core/transport';
 import { practiceDays } from '../../core/progression/practiceDays';
 import type { TrainerItemSeen } from '../../core/progression/trainerReward';
 import { withDone, withTaken, type Suggested, type SuggestedExercise } from '../../core/suggest';
@@ -1017,6 +1018,19 @@ export class ProfileService {
   /** The tempo percent a piece starts at: where this player last played it (100 when never). */
   startPercent(pieceId: string): number {
     return startPercent(this.active.attempts, pieceId);
+  }
+
+  /** The bars the active player marked last in a piece, with their tempo and ramp (core_03 rule 12); undefined before any. */
+  markedBarsOf(pieceId: string): MarkedBars | undefined {
+    return this.active.markedBars?.[pieceId];
+  }
+
+  /** Keep the bars marked in a piece as they are now and save, when that changes anything; false when the save failed. */
+  async keepMarkedBars(pieceId: string, section: { first: number; last: number }, percent: number, ramp: TempoRamp | undefined): Promise<boolean> {
+    const now = markedBars(section, percent, ramp);
+    if (sameMarkedBars(this.markedBarsOf(pieceId), now)) return true;
+    this.active = { ...this.active, markedBars: { ...this.active.markedBars, [pieceId]: now } };
+    return this.persist();
   }
 
   /**

@@ -48,6 +48,7 @@ import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayCho
 import { barAtPoint } from '../core/layout/barPick';
 import { TAP_SLIP } from '../core/layout/bubble';
 import { WHEEL_IDLE, wheelTurn, type WheelGesture } from '../core/layout/wheelTurn';
+import { marksToOffer } from '../core/progression/markedBars';
 import { DEFAULT_RAMP, RAMP_CHOICES, RAMP_MAX_PERCENT, TEMPO_PERCENT, clampTempoPercent, cleanLap, NO_LAPS, lapRulesFor, lapsAfterBreak, nextChoice, nextTarget, rampAfterLap, scrollRamp, slowerOffered, streakAfterLap, streakMark, toggleUnit, type LapRules, type LapStreak, type TempoRamp, type Transport, type MetronomePlan, clickBpm, clickPlan, nextLapStartMs, stepClickOffset } from '../core/transport';
 import { passGrade } from '../core/scoring/grade';
 import { emptyFreePlay, playedToTheEnd, recordFreePlayNote, recordFreePlayRound, summarizeFreePlay, type FreePlaySession } from '../core/scoring/freePlay';
@@ -169,6 +170,8 @@ const HEADER_GAP = 0;
 /** Heights of the bars below the top bar (`playBars`), in art pixels: the tools strip (click, tempo, section) and the bottom bar. */
 // 18, not 16: its 14-pixel buttons hold a label with tails (Free play) inside their frame
 const TOOLS_BAR = 18;
+/** The name of the save of the marked bars (core_03 rule 12). */
+const MARKS_SAVE = 'marked';
 /** The second strip under the tools while a section is played: its tempo ramp (core_03.AC5). */
 const RAMP_BAR = 16;
 const BOTTOM_BAR = 32;
@@ -416,7 +419,7 @@ export interface PracticeData {
   bandPlaying?: BandPlayer | null;
   /** The pass before ran to its end with no note played right (core_01 rule 22): five empty stars and ↻ over bar 1 show it, once, and nothing is scored. */
   emptyPass?: boolean;
-  /** A section's tempo ramp (core_03.AC5) and the laps counted towards its next step. Not saved: it lasts while the piece is open. */
+  /** A section's tempo ramp (core_03.AC5), kept with the bars the player marked (rule 12), and the laps counted towards its next step. */
   ramp?: TempoRamp;
   rampLaps?: number;
   /** The laps in a row at these bars, hand, mode and tempo (core_03 rule 11): clean ones, or missed ones. Not saved. */
@@ -1257,6 +1260,7 @@ export class PracticeScene extends PixelScene {
     // the click keeps one beat and the following clock does not: no click while the clock follows (core_01.AC13)
     this.clickOn = this.clickWanted(play);
     this.fetchBand();
+    this.keepMarks();
     this.clickOffset = this.startData.clickOffset ?? 0;
     // a learning run is drawn like a section, at the size of the whole piece
     const { section, logged } = this.playedBars();
@@ -3483,7 +3487,7 @@ export class PracticeScene extends PixelScene {
   /**
    * The bubble (ft_1_20, d282), what is done with the piece, the same wherever it opens on this screen, each option in its
    * fixed slot: 0 the section (or the whole piece again), 1 the tempo ramp (a section only), 3 the circle of fifths, 4 the
-   * rare tools (the stats pane, Analyse). The preferences are on the settings bar (ft_1_20.AC31); the intro, learning and
+   * rare tools (the stats pane, Analyse), 5 the bars marked last (core_03 rule 12). The preferences are on the settings bar (ft_1_20.AC31); the intro, learning and
    * the check-up have none here, so no bubble.
    */
   protected override bubbleOptions(): (ToolbarItem | null)[] | null {
@@ -3501,7 +3505,8 @@ export class PracticeScene extends PixelScene {
       this.homeworkItem(),
       { ...circleItem(() => this.openCircle()), disabled: this.listening },
       tools.length === 0 ? null : this.groupItem(t('practice.tools'), TOOL_ICONS.analyse, tools),
-      null, null, null,
+      this.marksAgainItem(),
+      null, null,
     ];
   }
 
@@ -4211,6 +4216,7 @@ export class PracticeScene extends PixelScene {
     const unit = (u: TempoRamp['stepUnit']) => t(u === 'bpm' ? 'practice.unitBpm' : 'practice.unitPercent');
     const set = (next: TempoRamp) => {
       this.startData = { ...this.startData, ramp: next };
+      this.keepMarks();
       this.redraw();
     };
     add(t('practice.rampStep', { n: ramp.step }), t('practice.rampStepHint'), () => set({ ...ramp, step: nextChoice(RAMP_CHOICES.step[ramp.stepUnit], ramp.step) }), ramp.step > 0, 'step');
@@ -4784,8 +4790,39 @@ export class PracticeScene extends PixelScene {
       this.restartGrind(this.learn.withLoop(first, last));
       return;
     }
+    // the ramp set in this piece holds for newly marked bars too, on a later visit as within one (rule 12)
+    this.playMarked({ first, last }, this.percent, this.startData.ramp ?? contextOf(this).profiles.markedBarsOf(this.fullChart.id)?.ramp);
+  }
+
+  /** Play bars the student marked, from their first lap, and keep them with the piece (core_03 rule 12). */
+  private playMarked(section: { first: number; last: number }, percent: number, ramp: TempoRamp | undefined): void {
     this.stopMetronome();
-    restartScene(this, { ...this.startData, section: { first, last }, lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry(), lapStreak: NO_LAPS });
+    if (!this.preview) void this.watchSave(MARKS_SAVE, contextOf(this).profiles.keepMarkedBars(this.fullChart.id, section, percent, ramp));
+    restartScene(this, { ...this.startData, section, percent, ...(ramp ? { ramp } : {}), lap: 0, sectionLog: undefined, rampLaps: 0, ...this.carry(), lapStreak: NO_LAPS });
+  }
+
+  /**
+   * The marked bars being played keep their tempo and ramp with the piece as these change (core_03 rule 12). Only the bars the
+   * student marked: a section opened from Analyse, a song or an ask leaves the ones kept as they are.
+   */
+  private keepMarks(): void {
+    const { section, ramp } = this.startData;
+    if (!section || section.from || !this.rampShown || this.preview || this.locked) return;
+    const { profiles } = contextOf(this);
+    const kept = profiles.markedBarsOf(this.fullChart.id);
+    if (kept?.first !== section.first || kept.last !== section.last) return;
+    void this.watchSave(MARKS_SAVE, profiles.keepMarkedBars(this.fullChart.id, section, this.percent, ramp));
+  }
+
+  /** The bubble's way back to the bars marked last in this piece (core_03 rule 12), while the whole piece plays; the tooltip names them. */
+  private marksAgainItem(): ToolbarItem | null {
+    const { section, snippet, helper, turns } = this.startData;
+    if ((section && !section.from) || snippet || helper || turns || this.preview || this.picking !== null) return null;
+    const kept = marksToOffer(contextOf(this).profiles.markedBarsOf(this.fullChart.id), this.fullChart);
+    if (!kept) return null;
+    const first = kept.first + 1, last = kept.last + 1;
+    const label = first === last ? t('practice.barAgain', { n: first }) : t('practice.barsAgain', { first, last });
+    return { label, icon: TOOL_ICONS.sectionAgain, disabled: this.listening, onClick: () => this.playMarked({ first: kept.first, last: kept.last }, kept.percent, kept.ramp) };
   }
 
   /** Leave the section for the whole piece; chips over the staff then show how the section went (laps, clean laps, tempo from and to). */

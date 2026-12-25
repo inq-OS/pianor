@@ -71,7 +71,7 @@ describe('the bubble, the strip and the backpack (ft_1_20, d282): their look fit
   });
 
   it('the pictures made for the bubble fit inside an option\'s round plate', () => {
-    for (const id of ['more', 'analyse', 'speed', 'scale', 'triad', 'handLeft', 'handRight', 'bug', 'learn', 'sectionShort', 'click', 'circle', 'statsPane', 'tempo'] as const) {
+    for (const id of ['more', 'analyse', 'speed', 'scale', 'triad', 'handLeft', 'handRight', 'bug', 'learn', 'sectionShort', 'sectionAgain', 'click', 'circle', 'statsPane', 'tempo'] as const) {
       expect(TOOL_ICONS[id].width, id).toBeLessThanOrEqual(OPTION_SIZE - 4);
       expect(TOOL_ICONS[id].height, id).toBeLessThanOrEqual(OPTION_SIZE - 4);
     }
