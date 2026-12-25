@@ -48,6 +48,12 @@ const isNoteName = (text: string) => /^[A-H](#|b|♯|♭)?$/.test(text);
 
 const lives = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { round: { lives: number } }).round.lives);
 
+/** Keys stamped at one moment, as a piano sends them: the screen is drawn again between two of them, which takes longer than the window. */
+const playAtOneMoment = (page: Page, midis: number[]) => page.evaluate((keys) => {
+  const at = performance.now();
+  for (const key of keys) window.__virtualDevice!.press(key, 80, at);
+}, midis);
+
 test.describe('note-name trainer (ft_0_17)', () => {
   test('the room opens it, and the note name stays hidden until a wrong press', async ({ page }) => {
     const errors = await openTrainer(page);
@@ -86,7 +92,7 @@ test.describe('note-name trainer (ft_0_17)', () => {
     const errors = await openTrainer(page);
     const before = await totalXp(page);
     const midi = await target(page);
-    await playTogether(page, [wrongKey(midi), midi]);
+    await playAtOneMoment(page, [wrongKey(midi), midi]);
     expect(await lives(page)).toBe(3);
     expect(await totalXp(page)).toBe(before + 1); // the first right name of a run pays 1 XP (ft_0_17.AC13)
     expect(await target(page)).not.toBe(midi);
@@ -96,11 +102,7 @@ test.describe('note-name trainer (ft_0_17)', () => {
   test('two wrong keys together cost one heart (AC8)', async ({ page }) => {
     const errors = await openTrainer(page);
     const midi = await target(page);
-    // stamped at one moment, as a piano sends them: the screen is drawn again between the two, which takes longer than the window
-    await page.evaluate((keys) => {
-      const at = performance.now();
-      for (const key of keys) window.__virtualDevice!.press(key, 80, at);
-    }, [wrongKey(midi), midi + 2 <= 96 ? midi + 2 : midi - 2]);
+    await playAtOneMoment(page, [wrongKey(midi), midi + 2 <= 96 ? midi + 2 : midi - 2]);
     expect(await lives(page)).toBe(2);
     expectNoErrors(errors);
   });
