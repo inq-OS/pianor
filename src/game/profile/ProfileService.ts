@@ -58,6 +58,7 @@ import type { Chart } from '../../core/chart';
 import { withTempoTarget } from '../../core/autotrain/teacher';
 import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
+import { DEFAULT_HELPER_INK, helperInkSchema, type HelperInk } from '../../core/layout/helperInk';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
   DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
@@ -253,6 +254,17 @@ export class ProfileService {
   async updateDurationHelp(change: Partial<DurationHelp>): Promise<boolean> {
     const value = durationHelpSchema.parse({ ...this.durationHelp, ...change });
     this.active = { ...this.active, settings: { ...this.active.settings, durationHelp: value } };
+    return this.persist();
+  }
+
+  /** How strong the note names, finger numbers and bar numbers stand on the staff; full where nothing is saved. */
+  get helperInk(): HelperInk {
+    return this.active.settings.helperInk ?? DEFAULT_HELPER_INK;
+  }
+
+  /** Change how strong the reading helps stand on the staff, and save. */
+  async updateHelperInk(value: HelperInk): Promise<boolean> {
+    this.active = { ...this.active, settings: { ...this.active.settings, helperInk: helperInkSchema.parse(value) } };
     return this.persist();
   }
 

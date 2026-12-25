@@ -12,7 +12,7 @@ import { partBounds, shapeColours, type SharpIcon } from './shapes';
 /** The tools of the piece maker and of the song pages (d338 piece 4) that have a sharp icon here; import and export are the admin set's (`adminIcons.ts`). */
 const EDITOR_TOOLS: readonly ToolIconId[] = [
   'undo', 'redo', 'copy', 'paste', 'tie', 'tieAll', 'slur', 'grace', 'blank', 'timePanel', 'meter', 'shortTap',
-  'pointerStill', 'pointerFollow', 'circle', 'folded', 'unfolded',
+  'pointerStill', 'pointerFollow', 'wheelPitch', 'wheelLength', 'insertBars', 'noteBeside', 'secondAbove', 'secondBelow', 'circle', 'folded', 'unfolded',
 ];
 /** The bubble's and the strip's boxes for an item's sign alone (`PixelScene` `BUBBLE_SIGN`, `STRIP_SIGN`). */
 const CUTS = [24, 22] as const;
