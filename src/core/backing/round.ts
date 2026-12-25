@@ -9,6 +9,7 @@ import { playbackNotes } from '../chart/playback.ts';
 import { PPQ, isCompound, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { BASS_TRACK, CHORD_TRACK, backingChart } from './feel.ts';
+import { FIGURES, STROKES, chordHits, fitsFigure, isFigure, stepsPerBar } from './figures.ts';
 import type { SongBacking } from './songBacking.ts';
 import { strum, type Stroke } from './strum.ts';
 import { guitarOf, playedBars, type PlayedBar, type BackingInstrument, type BackingTrack, type Guitar } from './track.ts';
@@ -20,6 +21,8 @@ const VELOCITY: Readonly<Record<BackingPart, number>> = { chords: 72, bass: 72, 
 
 /** The pump's stroke up between the beats: felt more than heard. */
 const UP_STROKE = 40;
+/** The light steps of a waltz under its bass. `AX-3 provisional:` */
+const LIGHT_STROKE = 56;
 
 export interface RoundNote {
   readonly part: BackingPart;
@@ -86,8 +89,19 @@ export const tuneShift = (tune: BackingTune, track: BackingKey): number => shift
 /** Whether the chords go in the pump's strokes: beats of three have none and take the bass and its chords instead. */
 const pumps = (track: BackingTrack): boolean => track.feel === 'pompe' && !isCompound(track.meter);
 
+/** The stroke a style writes at a moment of the track. */
+function figureStroke(name: keyof typeof FIGURES, track: BackingTrack, tick: number): Stroke {
+  const figure = FIGURES[name];
+  const turn = figure.chords.replaceAll('|', '').length;
+  const step = Math.round((tick * stepsPerBar(figure)) / ticksPerBar(track.meter, PPQ)) % turn;
+  const written = chordHits(figure, turn).find((hit) => hit.step === step);
+  // a chord the row has no stroke for is left to ring (`figured` in feel.ts)
+  return written ? STROKES[written.sign] : 'ring';
+}
+
 /** How the guitar plays a chord: the pump's strokes, else short or left to ring as it is written. */
 function strokeOf(track: BackingTrack, note: Chart['notes'][number]): Stroke {
+  if (isFigure(track.feel) && fitsFigure(track.feel, track.meter)) return figureStroke(track.feel, track, note.tick);
   if (!note.articulations?.includes('staccato')) return 'ring';
   if (!pumps(track)) return 'short';
   return note.articulations.includes('accent') ? 'back' : 'down';
@@ -111,9 +125,10 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null, le
   const written = playbackNotes(chart).map((n): RoundNote => {
     const note = chart.notes[n.noteIndexes[0]!]!;
     const part = note.track as BackingPart;
-    const light = part === 'chords' && pumps(track) && note.tick % pulseTicks(track.meter) !== 0;
-    const played: RoundNote = { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], note.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, lengthMs) };
-    if (part === 'chords') strokes.set(played, light ? 'up' : strokeOf(track, note));
+    const stroke = part === 'chords' ? strokeOf(track, note) : null;
+    const light = stroke === 'up' || (part === 'chords' && pumps(track) && note.tick % pulseTicks(track.meter) !== 0);
+    const played: RoundNote = { part, midi: n.midi, velocity: light ? UP_STROKE : stroke === 'light' ? LIGHT_STROKE : markedVelocity(VELOCITY[part], note.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, lengthMs) };
+    if (stroke) strokes.set(played, light ? 'up' : stroke);
     return played;
   });
   const chords = written.filter((n) => n.part === 'chords');

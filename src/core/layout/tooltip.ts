@@ -26,3 +26,15 @@ export function tooltipBox(anchor: Rect, size: { w: number; h: number }, screen:
   const x = Math.max(SIDE, Math.min(screen.w - SIDE - size.w, centred));
   return { x, y, w: size.w, h: size.h };
 }
+
+/**
+ * Where a tooltip goes for a row of a menu, `anchor` being the row as wide as its panel: beside it, right or else left, so
+ * the name covers no other row; under or over it (`tooltipBox`) when neither side has room.
+ */
+export function rowTooltipBox(anchor: Rect, size: { w: number; h: number }, screen: { w: number; h: number }): Rect {
+  const right = anchor.x + anchor.w + GAP, left = anchor.x - GAP - size.w;
+  const x = right + size.w <= screen.w - SIDE ? right : left >= SIDE ? left : null;
+  if (x === null) return tooltipBox(anchor, size, screen);
+  const middle = Math.round(anchor.y + anchor.h / 2 - size.h / 2);
+  return { x, y: Math.max(GAP, Math.min(screen.h - GAP - size.h, middle)), w: size.w, h: size.h };
+}
