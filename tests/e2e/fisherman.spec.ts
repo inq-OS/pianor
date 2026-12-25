@@ -55,6 +55,13 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
       const bars = Array.from({ length: 121 }, (_, i) => ({ at: new Date(start + i * 30_000).toISOString(), pieceId: 'little-steps', bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }));
       if (!(await window.__game.registry.get('context').profiles.recordBarPlays(bars))) throw new Error('the practice was not kept');
     });
+    // in anew: he moves on with the practice only once the student is in the room again (ft_1_25.AC8), on some days to another place; there Kiur says where he stands
+    await page.evaluate(() => { (window.__game.scene.getScene('profile') as unknown as { scene: { restart(): void } }).scene.restart(); });
+    await letGameRun(page, 3, 50);
+    await waitForScene(page, 'profile');
+    const told = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text ?? '');
+    await expect.poll(told).toMatch(/^A fisherman stands .* Someone from Prangli\?$/);
+    const kiur = await told();
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
     const found: string[] = [];
     for (const [name, scene] of [['Grassy knoll', 'knoll'], ['Crossroads', 'crossroads'], ['Village plaza', 'plaza'], ['The jetty', 'docks']] as const) {
@@ -89,12 +96,9 @@ test.describe('the fisherman on the open island (ft_1_25.AC7)', () => {
       await page.keyboard.press('Escape');
     }
     expect(found).toHaveLength(1);
-    // back in the room Kiur says where he stands
-    await waitForScene(page, 'keriMap');
-    await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', "Warden's house"));
-    await waitForScene(page, 'profile');
+    // and that is where he was
     const where = { knoll: 'by the bonfire place', crossroads: 'at the crossroads', plaza: 'on the village plaza', docks: 'at the docks' }[found[0]!];
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { talkState: { text: string } | null }).talkState?.text)).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
+    expect(kiur).toBe(`A fisherman stands ${where}. Someone from Prangli?`);
     expectNoErrors(errors);
   });
 });
