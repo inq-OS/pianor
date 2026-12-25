@@ -132,7 +132,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 - TODO(painter, R2): the book's picture on the stand (`lessonKeys` in `standArt.ts`) is a first sketch from shapes; paint it in the house manner.
 - TODO(R2): **the rest of the catalog's lessons**, in the path's order: the next ones are those whose sign the staff now draws: tenuto and the other accents (I5, I6), hairpins and sudden accents (K2, K3), tempo words (K4, K6, K9), D.C., D.S. and coda (M3, M4), clef changes (B10); topics whose sign the staff cannot draw yet wait for it (`needs drawing` in the catalog); the lesson on major and minor intervals (F2) has the thirds only.
 - TODO(R3): in a piece on one staff the cursor's arrow can cover a loudness sign under a low note; a lesson keeps the room (`dynamicRoom` in `src/core/layout/staffTypes.ts`), a piece would get a smaller staff for it.
-- TODO(R2): the cut-time sign (¢) in `cut-time` once the staff draws it (core_09).
+- TODO(R2): the cut-time sign (¢) in `cut-time`: the staff draws it now (`sign: "cut"` in the meter map, core_09.AC102).
 - TODO(R2): the letters under the notes in a lesson are small and grey, and a staff line runs through some; dark ink in one row under the staff would read better.
 - NEEDS-HUMAN: the touch limits of the lessons on the real EZ-220 (slurs, dots, accents, the fermata): do they count what is played as written, and nothing else? The limits are on System config.
 - IDEA: suggest the next lesson only from a check with 5 of 8 right or more, since any finished check gives a medal now.

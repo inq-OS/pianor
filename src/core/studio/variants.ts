@@ -7,7 +7,8 @@
  * `AX-3 provisional:` a version is always built on the master; one built on another (`basedOn`) is not made here yet.
  */
 import { LESSON_TITLE_MAX, stepWithWay, type Block, type LessonSource, type LessonStep } from '../lessons/source';
-import { checkVariant, namedByKind, overlay, resolveLesson, textHash, variantSchema, type Variant } from '../lessons/variant';
+import { checkVariant, namedByKind, overlay, regroupedAs, resolveLesson, textHash, variantSchema, type Variant } from '../lessons/variant';
+import { followStaff } from './spotEdit';
 import { draftLesson, studioLesson, type Studio } from './studio';
 
 type Op = Variant['ops'][number];
@@ -135,10 +136,10 @@ function changed(master: LessonStep | null, held: Held, block: Block): Held[] {
   return [{ block: of, origin: held.origin, hidden: true }, { block, origin: null, hidden: false, instead: true }];
 }
 
-const shownLesson = (master: LessonSource, steps: readonly HeldStep[]): LessonSource => ({
-  ...master,
-  steps: steps.filter((s) => !s.hidden).map((s) => ({ ...namedByKind(master, s.step), blocks: s.blocks.filter((b) => !b.hidden).map((b) => b.block) })),
-});
+function shownLesson(master: LessonSource, steps: readonly HeldStep[]): LessonSource {
+  const shown = steps.filter((s) => !s.hidden);
+  return { ...master, steps: regroupedAs(master, shown.map((s) => ({ ...namedByKind(master, s.step), blocks: s.blocks.filter((b) => !b.hidden).map((b) => b.block) })), shown.map((s) => s.step)) };
+}
 
 /** How a block of a version stands to the master: as the master has it, with other words, a changed copy, or the version's own. */
 export type Standing = 'master' | 'words' | 'copy' | 'own';
@@ -350,12 +351,32 @@ export function editMaster(studio: Studio, id: string, change: (lesson: LessonSo
           ? { block: { ...block, text: held.block.text }, origin: b, hidden: held.hidden, was: held.was }
           : { block, origin: b, hidden: held?.hidden ?? false };
       });
-      return { step, origin: i, hidden: was?.hidden ?? false, blocks };
+      return { step, origin: i, hidden: was?.hidden ?? false, blocks: was ? withStaff(before.steps[from[i]!]!, step, blocksFrom[i]!, blocks) : blocks };
     }).map((held) => (held.origin === null && held.step.way ? { ...held, step: withWay(held.step, held.step.way, renamed) } : held));
     // the last step it showed may be gone from the master: then it shows the master's again
     return { ...version, ops: write(source, steps.every((s) => s.hidden) ? steps.map((s) => ({ ...s, hidden: false })) : steps) };
   });
   return moved.reduce(withVersion, draftLesson(studio, source));
+}
+
+/**
+ * A version's lights and drawings (`blocks`) after the master's step `was` became `now`: its own follow the master's staff, and
+ * where the version has a staff of its own the master's stay on the notes of that one, as the version's copies.
+ */
+function withStaff(was: LessonStep, now: LessonStep, blocksFrom: readonly (number | null)[], blocks: readonly Held[]): Held[] {
+  const at = was.blocks.findIndex((b) => b.type === 'staff'), before = was.blocks[at];
+  const after = now.blocks[blocksFrom.indexOf(at)];
+  if (before?.type !== 'staff' || after === before) return [...blocks];
+  const own = blocks.some((b) => b.origin === null && b.block.type === 'staff');
+  return blocks.flatMap((held): Held[] => {
+    if (held.origin === null) {
+      const block = own ? held.block : followStaff(held.block, before, after?.type === 'staff' ? after : null);
+      return block ? [{ ...held, block }] : [];
+    }
+    const old = was.blocks[blocksFrom[held.origin] ?? -1];
+    if (!own || held.hidden || !old || (old.type !== 'spotlight' && old.type !== 'drawing') || same(old, held.block)) return [held];
+    return [{ ...held, hidden: true }, { block: old, origin: null, hidden: false, instead: true }];
+  });
 }
 
 /** `blocks` where a copy whose master block is gone (`from`: the places kept) is one of the version's own. */

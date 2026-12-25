@@ -42,6 +42,8 @@ export class PlayerKeeper {
   private knowledgeCache: Promise<Knowledge> | null = null;
   /** The text of each player's world as this window last read or wrote it: another text in the store is another window's. */
   private readonly worlds = new Map<string, string | null>();
+  /** Each player's world as it was last read or saved here. */
+  private readonly seen = new Map<string, WorldState>();
   /** Each player's curriculum as this window last read or wrote it. */
   private readonly curricula = new Map<string, string | null>();
   private turns: Promise<unknown> = Promise.resolve();
@@ -224,9 +226,17 @@ export class PlayerKeeper {
       const text = await this.options.repository.documentText(id, 'world').catch(() => undefined);
       if (text === undefined) return null; // a world whose text is not known could later be written over a newer one
       const world = await this.loadDocument(id, 'world');
-      if (world !== null) this.worlds.set(id, text);
+      if (world !== null) {
+        this.worlds.set(id, text);
+        this.seen.set(id, world);
+      }
       return world;
     });
+  }
+
+  /** A player's world as last read or saved here, for what cannot wait for the store; null before. */
+  worldSeen(id: string): WorldState | null {
+    return this.seen.get(id) ?? null;
   }
 
   /** A player's curriculum, as every change asked for before leaves it; null when it cannot be read. */
@@ -256,6 +266,7 @@ export class PlayerKeeper {
         const read = this.worlds.get(id);
         if (read !== undefined && read !== (await now())) return false;
         const saved = await this.saveDocument(id, 'world', world);
+        if (saved) this.seen.set(id, world);
         const text = saved ? await now() : undefined;
         if (text !== undefined) this.worlds.set(id, text);
         return saved;

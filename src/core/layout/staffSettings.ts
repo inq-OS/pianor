@@ -86,13 +86,25 @@ export function layoutOnOnePage(chart: Chart, options: StaffLayoutOptions, setti
 }
 
 /**
+ * A few bars whole in a rectangle, all of their lines: on one line, or on lines of as many bars as `perLine` names, tried in its
+ * order: what fits beats what does not, then the bigger notes (ft_1_22.AC20).
+ */
+export function layoutInRect(chart: Chart, options: StaffLayoutOptions, perLine: readonly number[]): StaffLayout {
+  if (perLine.length === 0) return layoutStaff(chart, options);
+  return perLine.map((barsPerLine) => layoutStaff(chart, { ...options, barsPerLine }))
+    .reduce((best, layout) => ((layout.fits && !best.fits) || (layout.fits === best.fits && layout.staffSpace > best.staffSpace) ? layout : best));
+}
+
+/**
  * A section of a piece (`sliceChart`) laid out at the size of the whole piece: the same staff space, so the clef and
  * the notes keep their size, the same bars per line and the same lines per page. Choosing a section changes which bars
  * are shown, not how big they are. `whole` is the whole piece laid out with the same viewport and settings.
  */
 export function layoutSection(section: Chart, whole: StaffLayout, options: StaffLayoutOptions, settings: StaffAsked): StaffLayout {
   const lines = settings.lines === 'all' ? {} : { linesPerPage: settings.lines };
-  return layoutStaff(section, { ...options, ...lines, barsPerLine: whole.systems[0]!.barCount, staffSpace: whole.staffSpace, keepBarWidth: true });
+  // a rest of many bars takes the place of one (core_09.AC94)
+  const inRests = (whole.restRuns ?? []).filter((r) => r.system === 0 && r.staff === 0).reduce((sum, r) => sum + r.count - 1, 0);
+  return layoutStaff(section, { ...options, ...lines, barsPerLine: whole.systems[0]!.barCount - inRests, staffSpace: whole.staffSpace, keepBarWidth: true });
 }
 
 /** A staff that is all on its paper: music too long for it is laid out in pages of two lines, or one, that turn with the cursor. */

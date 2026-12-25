@@ -154,7 +154,7 @@ export class PianoSetupScene extends PixelScene {
     const offNotes = keyboard.onNote((event) => {
       if (event.kind === 'on' && event.source === MICROPHONE_SOURCE) return this.micHeard(event.midi);
       if (event.kind !== 'on' || (event.source !== MIDI_SOURCE && event.source !== VIRTUAL_SOURCE)) return;
-      if (this.ear.heard(event.midi, performance.now())) {
+      if (this.ear.heard(event.midi, this.cameInAt(event))) {
         if (this.ear.proven) this.tell({ kind: 'echo' });
         return;
       }
@@ -299,6 +299,15 @@ export class PianoSetupScene extends PixelScene {
     }
     if (step === 'sound') this.playTune(soundChannels(this.walk)[this.walk.tried]!);
     if (step === 'click') this.playClicks();
+  }
+
+  /**
+   * When a key came in, on the page's clock: not when the game got round to it, or a busy machine would take our own note
+   * for a person's key. Turned back from song time at once, since the audio clock may jump or fall behind from one second to the next.
+   */
+  private cameInAt(event: NoteEvent): number {
+    const now = performance.now();
+    return now + keyArrivedAt(event.timeMs, event.source !== MIDI_SOURCE) - contextOf(this).audio.clock.fromDomTime(now);
   }
 
   private light(keys: readonly { midi: number; channel: number }[], velocity: number): void {

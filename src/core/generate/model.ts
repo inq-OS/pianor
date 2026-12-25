@@ -12,7 +12,7 @@ export interface Meter {
  * quarters, so 2/2, 3/8 and the compound meters (d332) are written by hand or imported.
  */
 export function generatorMeters(level: LevelDefinition): Meter[] {
-  return level.meters.filter((m) => m.den === 4);
+  return level.meters.filter((m) => m.den === 4 && m.num <= 4);
 }
 
 /** One note or rest of a voice. `midi` null is a rest. `beats` counts quarter notes (0.5 is an eighth). */

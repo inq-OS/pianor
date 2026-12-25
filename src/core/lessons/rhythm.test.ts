@@ -48,7 +48,7 @@ describe('rhythm as text', () => {
 
   it('ft_1_39.AC13 reads a meter from its bar on, and measures joined into one bar', () => {
     expect(parseRhythm('2 2 | 3/4: 2 4 | 4 4 4 + 2 4 | 2/4: 2 | 4/4: 1').map((b) => [b.meter?.num, b.lengths.length])).toEqual([[undefined, 2], [3, 2], [3, 5], [2, 1], [undefined, 1]]);
-    for (const text of ['3/4: 4 4 4 4', '2/4: 2 4', '5/4: 1 4', '3/8: 4', '7/8: 2.. 8', '3/4 2 4', '3/4: 2 + 4 4 4 4', '4 4 2 +', '1 + 1 + 1 + 1 + 1']) expect(isRhythm(text), text).toBe(false);
+    for (const text of ['3/4: 4 4 4 4', '2/4: 2 4', '7/4: 1 2 4', '5/4: 1', '3/8: 4', '7/8: 2.. 8', '3/4 2 4', '3/4: 2 + 4 4 4 4', '4 4 2 +', '1 + 1 + 1 + 1 + 1']) expect(isRhythm(text), text).toBe(false);
   });
 
   it('ft_1_39.AC13 takes a tie over the bar line of one bar, but not out of it nor into a rest', () => {

@@ -9,7 +9,7 @@ import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
 import type { BackingTrack } from '../core/backing/track';
 import type { NamedChord } from '../core/layout/chordLine';
-import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { firstPrintedBar, isChordSymbol, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -2161,9 +2161,9 @@ export class PracticeScene extends PixelScene {
     return hasBacking(this.fullChart) && backingOn(contextOf(this).profiles.learnSettings);
   }
 
-  /** Whether the song's chord names can stand over the staff (rule 19): free practice of a piece with a backing. */
+  /** Whether the song's chord names can stand over the staff (rule 19): free practice of a piece with a backing that does not print its own (core_09.AC104). */
   private get chordLineOffered(): boolean {
-    return !this.locked && !this.preview && !this.startData.snippet && this.backingOffered;
+    return !this.locked && !this.preview && !this.startData.snippet && this.backingOffered && !this.fullChart.directions?.some(isChordSymbol);
   }
 
   /** The chord names of the song by the ticks of what is on the staff, which begins with bar `first`; a guess with its "?" as on the backing's screen. */
@@ -2789,6 +2789,20 @@ export class PracticeScene extends PixelScene {
     void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
   }
 
+  /** The staff alone on the screen has nothing beside it (ft_0_09 rule 1). */
+  protected override showsReportButton(): boolean {
+    return !this.staffFocus;
+  }
+
+  override reportFirstBar(): 0 | 1 {
+    return firstPrintedBar(this.fullChart);
+  }
+
+  override reportBar(): number | undefined {
+    const bar = this.playSession?.barNow ?? null;
+    return bar === null ? undefined : bar + (this.startData.section?.first ?? 0) + firstPrintedBar(this.fullChart);
+  }
+
   /** What is wanted most on the first page of notes: the way out, hear it, again, the tempo; the gear and the on-screen keys last. */
   protected override pianoTargets(): PianoTarget[] {
     const all = super.pianoTargets();
@@ -3201,7 +3215,7 @@ export class PracticeScene extends PixelScene {
     const versionButton = versionRoom > 0 && header[0] ? this.drawVersionsButton(versions, layer, Math.ceil(header[0].x + header[0].width) + BAR_GAP, strip.rows / 2) : null;
     // the auto-player's hand keeps off Kiur, the title with its versions button, and what stands right of them
     this.takeTop(0, bubbleLeft);
-    this.takeTop(headerRight, width - headerRight);
+    if (passTempo || paging) this.takeTop(headerRight, width - headerRight);
     for (const line of header) this.takeTop(line.x, line.displayWidth + (versionButton ? versionRoom : 0));
     // the prizes are on the sheet (d287); the piece's title gives way while Kiur says something
     this.playSession.drawBubble(layer, { x: bubbleLeft, y: BAND_STRIP_DROP + 1, width: bubbleRight - bubbleLeft }, (lines) => {

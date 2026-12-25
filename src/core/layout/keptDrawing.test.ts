@@ -10,7 +10,7 @@ const notes = [60, 64, 67, 72];
 function picture(width: number, height: number, range = { low: 48, high: 72 }): DrawnOn {
   const layout = layoutOnOnePage(lessonChart({ shown: notes, answer: notes, played: 0 }, false), { viewport: { width, height }, allPlayTracks: true }, DEFAULT_STAFF_SETTINGS);
   const { keys } = lessonKeys(fingerView([], 0, 'fade'), range, { x: width * 0.05, y: height + 10, w: width * 0.9, h: 60 });
-  return { staff: { layout, page: 0, x: 0, y: 0, k: 1 }, keys, page: { x: 0, y: 0, w: width, h: height + 80 } };
+  return { staff: { layout, page: 0, x: 0, y: 0, k: 1, struck: notes.length }, keys, page: { x: 0, y: 0, w: width, h: height + 80 } };
 }
 const small = picture(900, 260), large = picture(1800, 700, { low: 36, high: 84 });
 const head = (on: DrawnOn, i: number): Point => { const n = on.staff!.layout.notes[i]!; return [n.x, n.y]; };
@@ -46,5 +46,14 @@ describe('a kept drawing', () => {
     expect(kept).toMatchObject({ on: 'page', points: [[0.5, 0.5]] });
     near(placeStroke(kept, { ...bare, page: { x: 10, y: 0, w: 200, h: 100 } })![0]!, [110, 50]);
     expect(placeStroke(keepStroke('red', [head(small, 0)], small), bare)).toBeNull();
+  });
+
+  it('counts a tied note once, its second head being no strike', () => {
+    const tied = { shown: notes, answer: notes, played: 0, ties: [0] }, layout = layoutOnOnePage(lessonChart(tied, false), { viewport: { width: 900, height: 260 }, allPlayTracks: true }, DEFAULT_STAFF_SETTINGS);
+    const on: DrawnOn = { ...small, keys: null, staff: { ...small.staff!, layout } };
+    const kept = keepStroke('red', [head(on, 1)], on);
+    expect(kept.at).toBe(1);
+    near(placeStroke(kept, small)![0]!, head(small, 1));
+    near(placeStroke(kept, on)![0]!, head(on, 1));
   });
 });

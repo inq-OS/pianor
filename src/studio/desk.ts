@@ -29,20 +29,31 @@ import { lessonKeyRange, lessonKeys } from '../core/layout/lessonKeys';
 import { presetFingers } from '../core/fingering/preset';
 import { t, type StringKey } from '../core/text/strings';
 import { h, hex, svg } from './dom';
-import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } from './stage';
+import { onRoot } from '../core/lessons/roots';
+import { groupOf } from '../core/studio/rootsEdit';
+import { newSpot } from '../core/studio/spotEdit';
+import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff, type StagedKey } from './stage';
+import { drawOver, keyBoxes, spotKeys, type KeyBox } from './overPicture';
+import { rootWord, rootsCard } from './rootsTools';
 import { drawFlow, wayTools, type FlowProps } from './flowView';
 import { INK, chosenOutline, drawMarks, drawStaff } from './staffSvg';
 import { editedAnswer, stagedPicks } from './pickPicture';
-import { RAIL, answerWords, blockName, blockTools, editStaff, writtenName, type Desk, type DeskState, type Fingers } from './tools';
+import { DRAWING, RAIL, answerWords, blockName, blockTools, editStaff, writtenName, type Desk, type DeskState, type Fingers } from './tools';
 import { changedTag, drawVersionBar, hiddenHere, standingTools, staleWords, versionCard, type VersionDesk } from './versions';
 import { printButton } from './printSheet';
 import { STEP_SYMBOL } from './view';
 
 const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
+/** Every step's finger marks as chords, those of the steps before `at`, how many there are up to it, and the last of them. */
+function fingersTo({ steps }: LessonSource, at: number): { chords: FingerMarkBlock[][]; chordsBefore: FingerMarkBlock[][]; focus: number; lastFingers: Fingers | undefined } {
+  const placed = steps.map((s) => fingersOf(s.blocks)), upTo = placed.slice(0, at + 1).filter((f) => f !== undefined);
+  const marksOf = (all: typeof placed) => all.flatMap((f) => (f ? [f.marks] : []));
+  return { chords: marksOf(placed), chordsBefore: marksOf(placed.slice(0, at)), focus: upTo.length, lastFingers: upTo.at(-1) };
+}
 const stepName = (kind: StepKind) => t(`studio.step.${kind}` as StringKey);
 
 /** A new block of `type` on a step whose staff holds `notes`; finger marks are filled from the auto-fingering after the chords `before` (ft_1_44 rule 2). */
-function emptyBlock(type: Block['type'], notes: readonly number[], before: readonly (readonly FingerMarkBlock[])[]): Block {
+function emptyBlock(type: Block['type'], blocks: readonly Block[], notes: readonly number[], before: readonly (readonly FingerMarkBlock[])[]): Block {
   switch (type) {
     case 'fingers': return { type, marks: notes.length ? presetFingers(notes, 'R', before) : [{ midi: 60, finger: 1 }] };
     case 'say': return { type, text: '…' };
@@ -51,8 +62,8 @@ function emptyBlock(type: Block['type'], notes: readonly number[], before: reado
     case 'keys': return { type, notes: notes.length ? [...notes] : [60] };
     case 'sound': return { type, notes: notes.length ? [...notes] : [60], shown: false };
     case 'task': return { type };
-    // neither is on the rail yet (core_17 rule 11's TODO)
-    case 'spotlight': return { type, on: 'staff' };
+    case 'spotlight': return newSpot(blocks);
+    // never on the rail: it comes from live mode
     case 'drawing': return { type, strokes: [{ ink: 'green', on: 'page', points: [[0.5, 0.5]] }] };
   }
 }
@@ -65,29 +76,37 @@ const CARD_CHARS = 44;
 /** The steps in a row under the picture, or the lesson's flow (rule 10). */
 const viewSwitch = (state: DeskState, choose: (next: Partial<DeskState>) => void) => h('div', { class: 'choices', 'data-part': 'desk-view' }, ...([[false, '▦', 'studio.flow.steps'], [true, '⑂', 'studio.flow']] as const).map(([to, sign, key]) => h('button', { 'aria-pressed': String((state.flow ?? false) === to), 'data-action': to ? 'show-flow' : 'show-steps', onclick: () => choose({ flow: to, chosen: null }) }, `${sign} ${t(key)}`)));
 
+/** The lesson with the step looked at on the root chosen, and which root that is; as written without one. */
+function onRootSeen(written: LessonSource, { step, root }: DeskState): { lesson: LessonSource; looked: number | null } {
+  const group = root == null ? null : groupOf(written, step);
+  return group && root != null && root < group.roots.length ? { lesson: onRoot(written, group, root), looked: root } : { lesson: written, looked: null };
+}
+
+/** A plain keyboard with no presses of its own. */
+const drawnKeys = (keys: readonly StagedKey[]) => [...keys.filter((k) => !k.black), ...keys.filter((k) => k.black)].map((k) =>
+  svg('rect', { x: k.x, y: KEYS.y, width: k.w, height: k.black ? 26 : 42, fill: k.black ? '#222' : '#fbf6ea', stroke: '#555', 'stroke-width': 0.5 }));
+
 /** The flow, when it is shown; in a version only the version's own steps lead elsewhere than the master's do. */
 const flowOf = (state: DeskState, desk: Omit<FlowProps, 'refused' | 'may'>, { readOnly, view }: VersionDesk): FlowProps | null =>
   (state.flow ? { ...desk, refused: state.refused ?? null, may: (i) => !readOnly && (!view || view.steps[i]?.origin === null) } : null);
 
 /**
- * The desk for `lesson` at `state`; `edit` keeps the lesson as
+ * The desk for `written`, the lesson as kept, at `state`; `edit` keeps the lesson as
  * `change` makes it from the one kept now (text just typed may be newer than what is drawn), `choose` moves to another step or block, `leave` goes back,
  * `picture` draws another step's picture for the flow (rule 10), `play` plays the lesson from a step in the lesson screen, `teach` with a student in live mode (rule 7); `versions` is the layer edited or looked at (rule 4); `exercises` are the questions a task can ask, by the catalog's areas.
  */
-export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog, playing, versions, teach, picture }: { picture: (step: number) => Element | null; teach: (step: number) => void; exercises: readonly Exercise[]; catalog: Catalog; playing: Desk['playing']; versions: VersionDesk }): HTMLElement {
+export function drawDesk(written: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog, playing, versions, teach, picture }: { picture: (step: number) => Element | null; teach: (step: number) => void; exercises: readonly Exercise[]; catalog: Catalog; playing: Desk['playing']; versions: VersionDesk }): HTMLElement {
   const { view, readOnly } = versions;
+  // the step looked at on another of its roots is a picture only: the lesson as written is what is edited
+  const { lesson, looked } = onRootSeen(written, state);
   const medalAt = medalStepOf(lesson);
   const step = lesson.steps[state.step] ?? lesson.steps[0]!;
   const at = lesson.steps.indexOf(step);
   const blocks = step.blocks;
   const notesHere = blocks.find((b): b is Extract<Block, { type: 'staff' }> => b.type === 'staff')?.notes ?? [];
   // the finger marks as the student sees them at this step (ft_1_44): every step's marks a chord, those up to here drawn
-  const placed = lesson.steps.map((s) => fingersOf(s.blocks));
-  const chords = placed.flatMap((f) => (f ? [f.marks] : []));
-  const chordsBefore = placed.slice(0, at).flatMap((f) => (f ? [f.marks] : []));
-  const focus = placed.slice(0, at + 1).filter((f) => f !== undefined).length;
-  const lastFingers = placed.slice(0, at + 1).filter((f) => f !== undefined).at(-1);
-  const chosen = state.chosen === null ? null : blocks[state.chosen] ?? null;
+  const { chords, chordsBefore, focus, lastFingers } = fingersTo(lesson, at);
+  const chosen = state.chosen === null || looked !== null ? null : blocks[state.chosen] ?? null;
   // an undo may have taken the note chosen: then the last one is
   const noteNow = chosen?.type === 'staff' && state.note != null ? Math.min(state.note, chosen.notes.length - 1) : null;
   const keysChosen = chosen?.type === 'keys' || (chosen?.type === 'sound' && chosen.shown);
@@ -100,12 +119,12 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   const picks = stagedPicks(blocks, cardsFoot + 2, state.chosen, option, choose), height = picks?.foot ?? cardsFoot + 6;
 
   // the rail: a block of each kind; a staff or keys block a step holds already is chosen instead of doubled
-  const rail = h('nav', { class: 'rail', 'aria-label': t('studio.blocks') }, ...RAIL.map(({ type, symbol }) => h('button', {
-    class: 'railItem', title: blockName(type), 'data-block-type': type,
+  const rail = h('nav', { class: 'rail', 'aria-label': t('studio.blocks') }, ...[...RAIL, ...(blocks.some((b) => b.type === 'drawing') ? [DRAWING] : [])].map(({ type, symbol }) => h('button', {
+    class: 'railItem', title: blockName(type), 'data-block-type': type, disabled: looked !== null,
     onclick: () => {
       const held = blocks.findIndex((b) => b.type === type);
       if (held >= 0 && type !== 'say' && type !== 'note') return choose({ chosen: held });
-      edit((l) => addBlock(l, at, emptyBlock(type, notesHere, chordsBefore)), { chosen: blocks.length, fresh: type === 'staff' && notesHere.length === 0 });
+      edit((l) => addBlock(l, at, emptyBlock(type, blocks, notesHere, chordsBefore)), { chosen: blocks.length, fresh: type === 'staff' && notesHere.length === 0 });
       // words are typed at once, when the desk is drawn with their box
       if (type === 'say' || type === 'note') setTimeout(() => [...document.querySelectorAll<HTMLTextAreaElement>(`[data-part="${type === 'say' ? 'tools' : 'teacher-notes'}"] textarea`)].at(-1)?.focus());
     },
@@ -117,6 +136,8 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   stage.append(svg('text', { x: STAGE.width / 2, y: 16, 'text-anchor': 'middle', class: 'stageTitle' }, `${STEP_SYMBOL[step.kind]} ${stepName(step.kind)}`));
   stage.append(svg('text', { x: STAGE.width - 8, y: 16, 'text-anchor': 'end', class: 'stageSteps' }, lesson.steps.map((_, i) => String(i + 1)).join(' ')));
   stage.append(svg('rect', { x: 8, y: 30, width: STAGE.width - 16, height: height - 38, rx: 3, fill: '#f3e2b8', stroke: '#c9a46a' }));
+  /** The keyboard as it is drawn, for the light on it. */
+  let keysDrawn: KeyBox[] | null = null;
   let previewMark: (mark: LessonMark | null) => void = () => undefined;
   let says = taskRows;
   blocks.forEach((block, i) => {
@@ -142,6 +163,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     if (block.type === 'keys' || (block.type === 'sound' && block.shown)) {
       const g = svg('g', { class: isChosen ? 'blk chosen' : 'blk', 'data-block': i });
       const keys = stagedKeys(block.notes);
+      keysDrawn = keyBoxes(keys);
       for (const k of [...keys.filter((k) => !k.black), ...keys.filter((k) => k.black)]) {
         const rect = svg('rect', { x: k.x, y: KEYS.y, width: k.w, height: k.black ? 26 : 42, fill: k.lit ? '#e8b848' : k.black ? '#222' : '#fbf6ea', stroke: '#555', 'stroke-width': 0.5, 'data-key': k.midi, class: 'key' });
         rect.addEventListener('click', () => {
@@ -177,12 +199,27 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   if (picks) stage.append(...picks.cards);
   if (answerNow) drawAnswer(answerNow, state.chosen!);
 
-  if (lastFingers && !fingersOf(blocks) && !keysChosen && !answering) {
+  drawFingersBefore();
+  if (!answering) drawLightAndPen();
+
+  /** The finger marks of the steps before, on a step with none of its own. */
+  function drawFingersBefore(): void {
+    if (!lastFingers || fingersOf(blocks) || keysChosen || answering) return;
     const g = svg('g', { class: 'blk', 'data-fingers-before': 'yes' });
     // a press on a key lit here chooses the step's keys, as a press on any block's picture does
     const keysAt = blocks.findIndex((b) => b.type === 'keys' || (b.type === 'sound' && b.shown));
     drawFingers(g, keysAt < 0 ? null : () => choose({ chosen: keysAt }));
     stage.append(g);
+  }
+
+  /** What lies over the picture; a light on the keys brings a keyboard where the step shows none. */
+  function drawLightAndPen(): void {
+    const lone = keysDrawn ? null : spotKeys(blocks);
+    if (lone) {
+      stage.append(...drawnKeys(lone));
+      keysDrawn = keyBoxes(lone);
+    }
+    stage.append(...drawOver({ lesson, at, chosen: chosen && state.chosen, keys: keysDrawn, reminders: remindsOfSigns(lesson), edit, choose }));
   }
 
   /**
@@ -277,6 +314,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     const view = fingerView(chords, focus, lastFingers?.mode ?? 'fade');
     const lit = blocks.flatMap((b) => (b.type === 'keys' || (b.type === 'sound' && b.shown) ? b.notes : []));
     const laid = lessonKeys(view, lessonKeyRange([...chords, lit.map((midi) => ({ midi, finger: 1 }))]), { x: KEYS.x, y: KEYS.y, w: KEYS.w, h: 42 });
+    keysDrawn = laid.keys;
     for (const k of [...laid.keys.filter((k) => !k.black), ...laid.keys.filter((k) => k.black)]) {
       const rect = svg('rect', { x: k.x, y: k.y, width: k.w, height: k.h, fill: lit.includes(k.midi) ? '#e8b848' : k.black ? '#222' : '#fbf6ea', stroke: '#555', 'stroke-width': 0.5, 'data-finger-key': k.midi, class: 'key' });
       if (press) {
@@ -301,15 +339,22 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
-  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, playing, chordsBefore, note: noteNow, upTo: state.upTo ?? null, option, line: state.line, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
+  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, playing, chordsBefore, note: noteNow, upTo: state.upTo ?? null, option, line: state.line, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, looked === null ? t('studio.chooseBlock') : `👁 ${t('studio.roots.onlyLook')}`)];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const asks = asksOf(lesson);
+  /** How many roots a step goes round. */
+  const rounds = (i: number) => { const group = groupOf(written, i); return group ? ` ↻${group.roots.length}` : ''; };
   const flow = flowOf(state, { lesson, at, edit, choose, picture }, versions);
+  const rootsHere = () => state.chosen === null && !flow && rootsCard({ lesson: written, at, looked, edit, choose, may: (i) => !readOnly && (!view || view.steps[i]?.origin === null) });
+  /** The picture; of a step looked at on another root, with the way back to the written one. */
+  const picturePart = () => (looked === null ? h('div', { class: 'stageWrap' }, stage) : h('div', { class: 'stageWrap looking' }, stage,
+    h('p', { class: 'lookNote', role: 'status' }, `👁 ${t('studio.roots.looking', { root: rootWord(written, at, groupOf(written, at)!.roots[looked]!) })} `, h('button', { 'data-action': 'as-written', onclick: () => choose({ chosen: null }) }, '✎ ', t('studio.roots.written')))));
   const side = () => h('aside', { class: 'side' },
     ...(state.chosen === null ? versionCard(versions) : []),
     ...staleWords(versions, (at) => choose({ step: at, chosen: null })),
     flow && h('div', { class: 'card tools', 'data-part': 'step-ways' }, ...wayTools(flow)),
     !flow && h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools.slice(0, 1), ...(state.chosen === null ? [] : standingTools(versions, at, state.chosen)), ...tools.slice(1)),
+    rootsHere(),
     ...hiddenHere(versions, at),
     h('div', { class: 'card teacherOnly', 'data-part': 'teacher-notes' },
       h('h3', {}, '📝 ', t('studio.teacherOnly')),
@@ -341,12 +386,12 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
       const mark = stands?.own || stands?.blocks.some((b) => b.standing !== 'master') || (stands?.hidden.length ?? 0) > 0 ? ' ◆' : '';
       return [...(stands?.origin == null ? [] : struck(stands.origin)),
         h('button', { class: i === at ? 'stepCard on' : 'stepCard', 'data-step': String(i), onclick: () => choose({ step: i, chosen: null }) },
-          h('span', { class: 'num' }, String(i + 1)), ` ${STEP_SYMBOL[s.kind]} ${stepName(s.kind)}`, h('span', { class: 'count', title: t('studio.blockCount', { n: s.blocks.length }) }, ` ▦ ${s.blocks.length}${i === medalAt ? ' 🏅' : ''}${s.way && (s.way.right !== undefined || asks[i] === 'may') ? ' ⑂' : ''}${mark}`))];
+          h('span', { class: 'num' }, String(i + 1)), ` ${STEP_SYMBOL[s.kind]} ${stepName(s.kind)}`, h('span', { class: 'count', title: t('studio.blockCount', { n: s.blocks.length }) }, ` ▦ ${s.blocks.length}${i === medalAt ? ' 🏅' : ''}${rounds(i)}${s.way && (s.way.right !== undefined || asks[i] === 'may') ? ' ⑂' : ''}${mark}`))];
     });
     return h('div', { class: 'stepCards' }, ...cards, ...struck(Infinity));
   }
 
-  const middle = () => (flow ? [drawFlow(flow)] : [!readOnly && rail, h('div', { class: 'stageWrap' }, stage)]);
+  const middle = () => (flow ? [drawFlow(flow)] : [!readOnly && rail, picturePart()]);
   return h('div', { class: `desk${readOnly ? ' seen' : ''}${flow ? ' flowing' : ''}`, 'data-part': 'desk', 'data-lesson-open': lesson.id },
     h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name),
       viewSwitch(state, choose),

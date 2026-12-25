@@ -39,6 +39,16 @@ function clearRow(row: { x: number; width: number }[], left: number, right: numb
   for (let i = row.length - 1, end = right; i >= 0; end = row[i]!.x - gap, i--) row[i]!.x = Math.min(row[i]!.x, end - row[i]!.width);
 }
 
+/** The column of `tick` on any staff, or over a rest its share of the bar, and the line of the page it is on. */
+export function columnOfTick(
+  chart: Chart, layout: { notes: readonly NoteGlyph[]; systems: readonly SystemLayout[]; bars: readonly BarLayout[]; staffSpace: number }, tick: number,
+): { system: SystemLayout; struck: NoteGlyph[]; x: number } | undefined {
+  const S = layout.staffSpace, span = chart.bars.find((b) => tick < b.endTick), bar = layout.bars.find((b) => b.index === span?.index), system = layout.systems[bar?.system ?? -1];
+  if (!span || !bar || !system) return undefined;
+  const struck = layout.notes.filter((n) => n.system === system.index && chart.notes[n.index]!.tick === tick);
+  return { system, struck, x: struck.length > 0 ? Math.min(...struck.map((n) => n.column)) : bar.x + S + ((bar.width - S) * (tick - span.startTick)) / (span.endTick - span.startTick) };
+}
+
 /**
  * The words of the staves (core_09.AC88), each from the column of its tick, moved where its neighbours or the line's end need
  * the room: over the top staff in a row of their own, or under the bottom staff's notes beside a dynamic mark and under a
@@ -54,11 +64,9 @@ export function layoutWords(
     if (!side || seen.has(once)) continue;
     seen.add(once);
     const staff = side === 'over' ? 0 : tracks.length - 1;
-    const span = chart.bars.find((b) => startTick < b.endTick), bar = layout.bars.find((b) => b.index === span?.index), system = layout.systems[bar?.system ?? -1];
-    if (!span || !bar || !system) continue;
-    // the column of its tick on any staff; over a rest, its share of the bar
-    const struck = layout.notes.filter((n) => n.system === system.index && chart.notes[n.index]!.tick === startTick);
-    const column = struck.length > 0 ? Math.min(...struck.map((n) => n.column)) : bar.x + S + ((bar.width - S) * (startTick - span.startTick)) / (span.endTick - span.startTick);
+    const place = columnOfTick(chart, layout, startTick);
+    if (!place) continue;
+    const { system, struck, x: column } = place;
     const mark = struck.find((n) => n.staff === staff && n.dynamic)?.dynamic;
     const x = side === 'under' && mark ? mark.x + ((mark.text.length * LETTER) / 2 + BETWEEN) * S : column - 0.6 * S;
     const row = `${side} ${system.index}`;

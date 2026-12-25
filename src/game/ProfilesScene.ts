@@ -121,9 +121,9 @@ export class ProfilesScene extends PixelScene {
     // a player already open in another window is not opened here too: the two would write over each other's progress (d159)
     const notice = this.busy ? t('menu.playerBusy') : context.savesPersist ? null : t('menu.noSave');
     if (notice) {
-      // in the sky right of the scroll, past the reach of its curl
+      // in the sky right of the scroll, past the reach of its curl, and left of the beetle
       const x = rectRight(layout.sheet) + SCROLL_REACH + NO_SAVE_GAP;
-      this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: this.px.width - x - NO_SAVE_GAP, sharp: true });
+      this.label(x, layout.picture.y + NO_SAVE_GAP, notice, C.gold, { maxWidth: this.cornerStrip.right - x, sharp: true });
     }
     // the scroll, with a flourish of red ink between the two pictures at its head and the names under them
     // the scroll holds the pictures at its head and every line a device may fill, whoever is written on it

@@ -86,6 +86,7 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
     // learned pieces' pairs are mine from the day they were learned (ft_1_22.AC11)
     expect(open.heard).toEqual([]);
     // the pages turn with the arrow keys: every pair of the four pieces is in the book
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/book-pairs.png` });
     const mine = [...open.mine];
     for (let i = 1; i < open.spreads; i++) {
       await page.keyboard.press('ArrowRight');
@@ -98,6 +99,7 @@ test.describe('the phrase book in the backpack (ft_1_22.AC13)', () => {
     const pair = open.mine.find((p) => p.startsWith('au-clair-de-la-lune'))!;
     await page.evaluate(({ k, p }) => (window.__game.scene.getScene(k) as unknown as { openBookPair(p: string): void }).openBookPair(p), { k: knoll, p: pair });
     await expect.poll(async () => (await book(page))?.playing).toBe(pair);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/book-pair-played.png` });
     // the student plays the pair whole: question and answer
     const keys = await page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as { bookPhrase: { notes: { midi: number }[] } | null }).bookPhrase?.notes ?? []).map((n) => n.midi), knoll);
     expect(keys.length).toBeGreaterThan(4);
@@ -194,6 +196,71 @@ test.describe('the tunes the characters taught, in the phrase book (ft_1_22.AC18
     // as the last bar's learning ends (ft_1_32.AC22)
     await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { afterLearned(): void }).afterLearned());
     await waitForScene(page, knoll);
+    expectNoErrors(errors);
+  });
+});
+
+test.describe('the phrase book in the room (ft_1_22.AC20)', () => {
+  const inRoom = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { bookState: { spread: number; spreads: number; heard: string[]; mine: string[]; playing: string | null } | null }).bookState);
+  /** The book's things of one name on the screen, each with its bounds. */
+  const drawn = (page: Page, name: string) => page.evaluate((name) => (window.__game.scene.getScene('profile') as unknown as { children: { list: { name: string; list?: { name: string; getBounds?(): { centerX: number; centerY: number } }[] }[] } }).children.list.flatMap((o) => o.list ?? []).filter((o) => o.name === name).map((o) => { const b = o.getBounds?.() ?? { centerX: 0, centerY: 0 }; return { x: b.centerX, y: b.centerY }; }), name);
+
+  test('ft_1_22.AC20 the book opens from the room\'s backpack: what the pointer is on lights up, a pair is played over the room, and a tune opened at the piano leads back to the book', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&now=1998-11-20T12:00:00&wind=1');
+    await seedTaught(page);
+    await page.evaluate(async (learned) => {
+      const { profiles } = window.__game.registry.get('context');
+      for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+    }, LEARNED);
+    // from the menu to the room, as the student goes
+    await clickButton(page, 'menu', await menuButton(page, 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => sceneButton(page, 'profile', 'Backpack')).toBeGreaterThanOrEqual(0);
+    await letGameRun(page, 5, 100);
+    await pressInPanel(page, 'profile', 'Backpack', 'Phrase book');
+    await expect.poll(() => inRoom(page)).toMatchObject({ spread: 0, mine: ['puuvaim:little-steps'], playing: null });
+    // on to the pairs: each with its button, the question marked by one shape and the answer by another
+    const { spreads } = (await inRoom(page))!;
+    let turned = 0;
+    while (turned < spreads - 1 && (await drawn(page, 'bookPairPlay')).length === 0) {
+      await page.keyboard.press('ArrowRight');
+      turned += 1;
+      await expect.poll(async () => (await inRoom(page))?.spread).toBe(turned);
+    }
+    const plays = await drawn(page, 'bookPairPlay');
+    expect(plays.length).toBeGreaterThan(0);
+    expect(await drawn(page, 'bookQuestion')).toHaveLength(plays.length);
+    expect(await drawn(page, 'bookAnswer')).toHaveLength(plays.length);
+    // what a press would open is lit under the pointer, and nothing beside it
+    const canvas = (await page.locator('canvas').first().boundingBox())!, zoom = canvas.width / (await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { scale: { width: number } }).scale.width));
+    const at = (p: { x: number; y: number }) => [canvas.x + p.x * zoom, canvas.y + p.y * zoom] as const;
+    await page.mouse.move(...at(plays[0]!));
+    await expect.poll(() => drawn(page, 'bookRing')).toHaveLength(1);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/book-in-the-room.png` });
+    await page.mouse.move(canvas.x + 5, canvas.y + canvas.height - 5);
+    await expect.poll(() => drawn(page, 'bookRing')).toHaveLength(0);
+    // its button pressed, the pair is played over the room and kept as practice
+    await page.mouse.click(...at(plays[0]!));
+    await expect.poll(async () => (await inRoom(page))?.playing).not.toBeNull();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/book-played-in-the-room.png` });
+    const keys = await page.evaluate(() => ((window.__game.scene.getScene('profile') as unknown as { bookPhrase: { notes: { midi: number }[] } | null }).bookPhrase?.notes ?? []).map((n) => n.midi));
+    const bars = () => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.practice.bars as unknown[]).length);
+    const before = await bars();
+    await playWithVirtualPiano(page, keys);
+    await expect.poll(bars).toBeGreaterThan(before);
+    await expect.poll(async () => (await inRoom(page))?.playing, { timeout: 5_000 }).toBeNull();
+    // back to the tunes; one pressed opens the piano, and its Back opens the book here again
+    for (let i = turned; i > 0; i--) await page.keyboard.press('ArrowLeft');
+    await expect.poll(async () => (await inRoom(page))?.spread).toBe(0);
+    await page.mouse.click(...at((await drawn(page, 'bookFace'))[0]!));
+    await waitForScene(page, 'practice');
+    await clickButton(page, 'practice', await sceneButton(page, 'practice', 'Back'));
+    await waitForScene(page, 'profile');
+    await expect.poll(() => inRoom(page)).toMatchObject({ spread: 0, mine: ['puuvaim:little-steps'] });
+    // Esc closes it, and the room is the student's again
+    await page.keyboard.press('Escape');
+    await expect.poll(() => inRoom(page)).toBeNull();
+    await expect.poll(() => sceneButton(page, 'profile', 'Backpack')).toBeGreaterThanOrEqual(0);
     expectNoErrors(errors);
   });
 });

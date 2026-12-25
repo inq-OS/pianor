@@ -18,7 +18,8 @@ test('ft_1_90.AC12 an exchange stops under the notes, the lowest key plays the s
   await shot(page, '20-exchange');
   expect(await paused(page, knoll)).toBe(true);
   expect((await exchange(page))!.who).toBeNull();
-  expect(Object.keys((await nav(page, knoll)).on)).toHaveLength(1);
+  // the way out, and the beetle that reports a bug as on every screen
+  expect(Object.keys((await nav(page, knoll)).on)).toHaveLength(2);
   await key(page, LOW);
   await expect.poll(() => paused(page, knoll)).toBe(false);
   await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('visitor');

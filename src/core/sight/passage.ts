@@ -219,8 +219,8 @@ function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Rando
     reading: { treble: hand === 'LH' ? null : treble, bass: hand === 'RH' ? null : bass, blackKeys: row.level >= BLACK_KEYS_FROM, fifths: 0 },
     levels: Object.fromEntries(ladders.filter(isMade).map((l) => [l.id, topLevel(l, row)])),
     ask: { kind: 'any' },
-    // only quarter-beat meters are written for now (d332)
-    meters: new Set(row.meters.filter((m) => m.den === 4).map(meterId)),
+    // only quarter-beat meters of two to four beats are written for now (d332, core_09.AC99)
+    meters: new Set(row.meters.filter((m) => m.den === 4 && m.num <= 4).map(meterId)),
     chromatic: false,
     few: CELLS.any,
   };

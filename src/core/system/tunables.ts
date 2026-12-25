@@ -27,6 +27,7 @@ import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
 import { EXCHANGE_RULES } from '../exchange/answer';
 import { CONCEPT_RULES } from '../exchange/concept';
 import { TUNE_ASK_RULES } from '../exchange/tuneMissed';
+import { CARRY_RULES } from '../island/carriedTunes';
 import { VOICE_RULES } from '../voices/rules';
 import { ENDING_RULES } from '../ending/progress';
 import { RHYTHM_TRAINER } from '../rhythm/progress';
@@ -346,6 +347,10 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('exchange', 'TUNE_ASK_RULES', 'tuneAsk', TUNE_ASK_RULES, {
     asks: { feature: 'ft_1_22', note: 'A character asks for a tune it taught once it has not been played for some days (1) or never (0)', unit: 'count', min: 0, max: 1, step: 1 },
     days: { feature: 'ft_1_22', note: 'The days without the tune, from when it was taught or last played whole, before the character asks', unit: 'days', min: 1, max: 60, step: 1 },
+  }, { context: ['EXCHANGE_RULES'] }),
+  ...fieldsOf('exchange', 'CARRY_RULES', 'carry', CARRY_RULES, {
+    asks: { feature: 'ft_1_95', note: 'A character sends its tune to another one by the student (1) or never (0)', unit: 'count', min: 0, max: 1, step: 1 },
+    rest: { feature: 'ft_1_95', note: 'The days from one tune heard by a friend until the next is sent', unit: 'days', min: 0, max: 60, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),
   ...fieldsOf('exchange', 'VOICE_RULES', 'voice', VOICE_RULES, {
     share: { feature: 'ft_1_70', note: 'How strongly a character\'s own music colours the new music it asks: 0 not at all, 0.95 nearly only its own', unit: 'share', min: 0, max: 0.95, step: 0.05 },

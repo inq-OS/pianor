@@ -15,6 +15,10 @@ import { EarSessionScene } from './game/EarSessionScene';
 import { EarStatsScene } from './game/EarStatsScene';
 import { EditorLeaveScene } from './game/EditorLeaveScene';
 import { IntroScene } from './game/IntroScene';
+import { ReportScene } from './game/ReportScene';
+import { Reports } from './game/report/reports';
+import { createReportDesk } from './io/report/reportDesk';
+import { debugLog } from './core/debug/debugLog';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
@@ -145,7 +149,7 @@ import { frameFits } from './core/layout/frame';
 import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
-import { comingLines, yourLines } from './game/humming';
+import { comingLines, linesFromStudent } from './game/humming';
 import { comingPieces } from './game/pieceMap/hand';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig, keepStepping } from './game/gameLoop';
@@ -167,15 +171,17 @@ function removeSplash(): void {
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;
   const params = new URLSearchParams(window.location.search);
-  // `?debug=1` (ft_Y_15): the debug log starts first, so an error while the game starts is in it; without it nothing runs
-  const debug = appConfig.flags.debug ? startDebug() : null;
+  // the debug log (ft_Y_15) starts first, so an error while the game starts is in it: bug reports carry it (ft_1_16); a release
+  // build, which has no reports, keeps one only with `?debug=1`. Written out here so the bundler drops the reports from it.
+  const reporting = import.meta.env.VITE_PIANOR_RELEASE !== '1';
+  const debug = appConfig.flags.debug || reporting ? startDebug(appConfig.flags.debug) : null;
   setLanguage(appConfig.flags.language);
   // the page says which language it is in, so the browser (a screen reader, its spelling) reads it right
   document.documentElement.lang = appConfig.flags.language;
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog, touch, cast, pianos } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch, cast, pianos, time } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -270,10 +276,10 @@ async function startGame(): Promise<void> {
   cast.natureOf = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
   // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
-  // the characters hum the tunes the active player has learned, and the one they are about to (ft_1_82.AC17, AC20)
-  cast.tunes = () => {
+  // the characters hum the tunes the active player has learned, the one they are about to (ft_1_82.AC17, AC20), and those they brought this one (ft_1_95.AC5)
+  cast.tunes = (character) => {
     const book = [pieces.list(), profiles.hiddenPieces] as const;
-    return [...comingLines(comingPieces(profiles), ...book), ...yourLines(...book, profiles.profile.learning ?? {})];
+    return [...comingLines(comingPieces(profiles), ...book), ...linesFromStudent(character, profiles.worldSeen, ...book, profiles.profile.learning ?? {})];
   };
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
@@ -458,11 +464,21 @@ async function startGame(): Promise<void> {
       EditorLeaveScene,
       IntroScene,
       CircleOfFifthsScene,
+      ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [ReportScene]),
       KeriMapScene,
       ...adventureScenes(),
     ],
   });
   game.registry.set(CONTEXT_KEY, context);
+  // a bug report from any screen (ft_1_16): the beetle, or F8
+  if (import.meta.env.VITE_PIANOR_RELEASE !== '1') {
+    const reports = context.reports = new Reports(game, { desk: createReportDesk(), log: debugLog, time, build: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev' });
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'F8' || e.repeat) return;
+      e.preventDefault();
+      reports.openTop();
+    }, true);
+  }
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
   const placeSounds = new PlaceSounds(audio.ambience, {
     volume: () => profiles.ambienceVolume,
