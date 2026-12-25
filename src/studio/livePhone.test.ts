@@ -6,7 +6,7 @@ import { LivePhone, clearLeftNotes } from './livePhone';
 const at = (step: number) => (time: number): LiveNotes => ({ lesson: 'Half steps', step, of: 3, now: { title: 'Show', notes: ['Slowly.'] }, next: null, at: time });
 
 function home(paired: boolean) {
-  const held = { book: emptyBook() as ErrandBook, writes: 0 };
+  const held = { book: emptyBook(), writes: 0 };
   return {
     held,
     client: {
