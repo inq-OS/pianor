@@ -37,9 +37,9 @@ describe('every character in content/characters (ft_1_22.AC2)', () => {
         for (const id of ids ?? []) {
           const meta = pieces.get(id);
           expect(meta, `${c.id}: phrase ${id}`).toBeDefined();
-          // A phrase's difficulty is its tug level (d138), its style the character's,
+          // The first tune of a level is of that difficulty, a later one may be harder and keeps the estimator's (d169); its style is the character's,
           // unless it is an original piece the maintainer approved for the game (d169).
-          expect(meta!.difficulty, `${id} difficulty`).toBe(Number(level));
+          if (id === ids[0]) expect(meta!.difficulty, `${id} difficulty`).toBe(Number(level));
           const approvedOriginal = meta!.status === 'approved' && meta!.styles.includes('original');
           if (!approvedOriginal) expect(meta!.styles.some((s) => (c.styles as readonly string[]).includes(s)), `${id} style`).toBe(true);
         }

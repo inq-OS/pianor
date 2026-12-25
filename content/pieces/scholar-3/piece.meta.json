@@ -1,0 +1,49 @@
+{
+  "id": "scholar-3",
+  "title": "Die Gedanken sind frei",
+  "titles": {
+    "et": "Mõtted on vabad"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First line",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Up and down",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        9,
+        12
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "scholar",
+    "two-hands"
+  ],
+  "source": "traditional German song \"Die Gedanken sind frei\", collected by August Heinrich Hoffmann von Fallersleben (died 1874) and Ernst Richter (died 1876), published 1842, public domain; its first line once, in C major, the bass ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

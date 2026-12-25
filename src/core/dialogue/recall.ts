@@ -9,17 +9,19 @@ import type { SkyPhase } from '../sky/skyPhase';
 import type { Wind } from '../sky/wind';
 
 /** What the student did, the strongest first: a character opens with the first it has a line for. */
-const MEMORIES = ['mine', 'learned', 'newTune', 'healed', 'answers', 'unfinished', 'away'] as const;
-/** The tune it was humming as the student came (ft_1_82.AC13), told before the moment: `hummedBook` is one the student's own book holds too, `hummedYours` one it has from the student. */
-const HUMMED = ['hummed', 'hummedBook', 'hummedYours'] as const;
-export type Hummed = { readonly title: string; readonly as: (typeof HUMMED)[number] };
+const MEMORIES = ['carried', 'mine', 'learned', 'newTune', 'healed', 'answers', 'unfinished', 'away'] as const;
+/** Its own tune is on its way (ft_1_95): where the one stands who waits for it, told as long as it waits, before all but the memories. */
+const SENT = ['sent'] as const;
+/** The tune it was humming as the student came (ft_1_82.AC13), told before the moment: `hummedBook` is one the student's own book holds too, `hummedYours` one it has from the student, `hummedFrom` one another character sent it by the student (ft_1_95). */
+const HUMMED = ['hummed', 'hummedBook', 'hummedYours', 'hummedFrom'] as const;
+export type Hummed = { readonly title: string; readonly as: (typeof HUMMED)[number]; /** Whose tune it is, for `hummedFrom`. */ readonly name?: string };
 /** The moment of the meeting; which of those that hold is said is drawn. */
 const MOMENTS = ['waits', 'again', 'storm', 'calm', 'night', 'dawn', 'dusk', 'plain'] as const;
-export const RECALL_KINDS = [...MEMORIES, ...HUMMED, ...MOMENTS] as const;
+export const RECALL_KINDS = [...MEMORIES, ...SENT, ...HUMMED, ...MOMENTS] as const;
 export type RecallKind = (typeof RECALL_KINDS)[number];
 
 /** The placeholders a kind's lines may name. */
-export const RECALL_WORDS: Partial<Record<RecallKind, readonly string[]>> = { learned: ['piece'], answers: ['right', 'total'], away: ['days'], waits: ['left'], hummed: ['tune'], hummedBook: ['tune'], hummedYours: ['tune'] };
+export const RECALL_WORDS: Partial<Record<RecallKind, readonly string[]>> = { carried: ['name', 'tune'], sent: ['name', 'place'], hummedFrom: ['name', 'tune'], learned: ['piece'], answers: ['right', 'total'], away: ['days'], waits: ['left'], hummed: ['tune'], hummedBook: ['tune'], hummedYours: ['tune'] };
 
 export interface Recall {
   /** `sees`: another character stands elsewhere on the island now, `of` whom the line is (`Conversation.sees`). */
@@ -46,6 +48,10 @@ export interface RecallInput {
   readonly exchanges: readonly { readonly at: string; readonly visitor: string; readonly outcome: 'won' | 'lost' | 'left'; readonly turns: readonly { readonly token: 'student' | 'visitor' }[] }[];
   /** The pieces the student has learned, but the character's own, and the ISO time of each. */
   readonly learned: readonly { readonly title: string; readonly at: string }[];
+  /** Its tunes the student has taken to others, and the ISO time each was heard (ft_1_95). */
+  readonly carried?: readonly { readonly name: string; readonly title: string; readonly at: string }[];
+  /** Who waits for its tune now, and the words for where (ft_1_95). */
+  readonly sentTo?: { readonly name: string; readonly place: string } | undefined;
   /** The days on which a phrase the character taught became the student's own. */
   readonly mineOn?: readonly DayString[];
   /** The day the student last made the character well (ft_1_73). */
@@ -64,9 +70,9 @@ export interface RecallInput {
 export function recallsOf(input: RecallInput): Recall[] {
   const { met, today } = input;
   if (met === undefined) return [];
-  const { hummed } = input;
-  const tune: Recall[] = hummed ? [{ kind: hummed.as, words: { tune: hummed.title } }] : [];
-  return [...memories(input, met), ...tune, ...moments(input, met.lastDay === today)];
+  const { hummed, sentTo } = input;
+  const tune: Recall[] = hummed ? [{ kind: hummed.as, words: { tune: hummed.title, ...(hummed.name === undefined ? {} : { name: hummed.name }) } }] : [];
+  return [...memories(input, met), ...(sentTo ? [{ kind: 'sent' as const, words: { ...sentTo } }] : []), ...tune, ...moments(input, met.lastDay === today)];
 }
 
 /** From when a character's memories count: when it last told them, or in a save from before that was kept the start of the last meeting's day. */
@@ -81,6 +87,8 @@ function memories(input: RecallInput, met: MetRecord): Recall[] {
   const since = (at: string) => Date.parse(at) > Date.parse(told);
   const sinceDay = (day: DayString | undefined) => day !== undefined && day >= toldDay && day < today;
   const found: Recall[] = [];
+  const carried = input.carried?.filter((c) => since(c.at)).at(-1);
+  if (carried) found.push({ kind: 'carried', words: { name: carried.name, tune: carried.title } });
   if (input.mineOn?.some(sinceDay)) found.push({ kind: 'mine' });
   const learned = input.learned.filter((p) => since(p.at)).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1);
   if (learned) found.push(learned.title.length > TITLE_FITS ? { kind: 'newTune' } : { kind: 'learned', words: { piece: learned.title } });
@@ -100,6 +108,9 @@ function moments({ phase, wind, tunesLeft, elsewhere = [] }: RecallInput, again:
   const said: Recall[] = MOMENTS.filter((kind) => holds[kind]).map((kind) => (kind === 'waits' ? { kind, words: { left: tunesLeft! } } : { kind }));
   return [...said, ...elsewhere.map(({ id, place }): Recall => ({ kind: 'sees', of: id, words: { place } }))];
 }
+
+/** Whether the talk that opens on the first of `recalls` names the tune just hummed (ft_1_82.AC13); a memory may name a tune too. */
+export const tellsHum = (recalls: readonly Recall[] | undefined): boolean => (HUMMED as readonly string[]).includes(recalls?.[0]?.kind ?? '');
 
 /** Whether a kind is of the moment: one of those is drawn, while a memory goes by its rank. */
 export const ofTheMoment = (kind: Recall['kind']): boolean => (['sees', ...MOMENTS] as readonly Recall['kind'][]).includes(kind);

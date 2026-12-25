@@ -92,6 +92,9 @@ export interface Choice {
 
 const byId = (a: OfferedPiece, b: OfferedPiece) => (a.id < b.id ? -1 : 1);
 
+/** `stepTo` as the log keeps it, rounded to a tenth. */
+export const roundedStep = (piece: OfferedPiece, standing: Standing, rules: SuggestRules = SUGGEST_RULES): number => Math.round(stepTo(piece, standing, rules) * 10) / 10;
+
 /**
  * The piece to play next: of the pieces not known the nearest (`distanceTo`); with every piece known, the easiest whose stages
  * are not all won. Null when nothing is left. The piece in hand is passed over, and those `resting` while anything else is left.
@@ -104,7 +107,7 @@ export function choosePiece(input: { readonly offered: readonly OfferedPiece[]; 
   const awake = (p: OfferedPiece) => !resting.has(p.id);
   const piece = fresh.find(awake) ?? again.find(awake) ?? fresh[0] ?? again[0];
   if (piece === undefined) return null;
-  return { piece: piece.id, step: Math.round(stepTo(piece, standing, rules) * 10) / 10, ...(known.has(piece.id) ? { again: true as const } : {}) };
+  return { piece: piece.id, step: roundedStep(piece, standing, rules), ...(known.has(piece.id) ? { again: true as const } : {}) };
 }
 
 /**

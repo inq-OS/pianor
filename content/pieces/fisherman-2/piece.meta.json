@@ -1,0 +1,42 @@
+{
+  "id": "fisherman-2",
+  "title": "My Bonnie",
+  "titles": {
+    "et": "Mu kallim on üle mere"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Bring back",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "To me",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "fisherman",
+    "two-hands"
+  ],
+  "source": "traditional Scottish song \"My Bonnie Lies over the Ocean\" (printed by 1881), public domain; its refrain, moved from D to C major, the left hand ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

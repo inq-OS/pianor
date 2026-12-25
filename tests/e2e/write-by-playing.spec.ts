@@ -48,10 +48,11 @@ test('ft_1_02f.AC2 ft_1_02f.AC4 ft_1_02f.AC5 ft_1_02f.AC6 keys played in time ar
   await newPiece(page);
   // at 80 BPM a quarter is 750 ms: C and C3 together, D, E, then F held a half; times scheduled in the page
   await page.evaluate(() => {
-    const beat = 750;
+    const beat = 750, from = performance.now();
     const play = (keys: number[], at: number, beats: number) => {
-      setTimeout(() => keys.forEach((k) => window.__virtualDevice!.press(k, 80)), at * beat);
-      setTimeout(() => keys.forEach((k) => window.__virtualDevice!.release(k)), (at + beats * 0.9) * beat);
+      const down = at * beat, up = (at + beats * 0.9) * beat;
+      setTimeout(() => keys.forEach((k) => window.__virtualDevice!.press(k, 80, from + down)), down);
+      setTimeout(() => keys.forEach((k) => window.__virtualDevice!.release(k, from + up)), up);
     };
     play([60, 48], 0, 1);
     play([62], 1, 1);
@@ -135,10 +136,11 @@ test('ft_1_02f.AC11 ft_1_02f.AC12 ft_1_02f.AC13 ft_1_02d.AC63 a selected bar is 
   expect(await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { punchArmed(): boolean }).punchArmed())).toBe(true);
   const before = await editor(page, (s) => s.history.past.length);
   await page.evaluate(() => {
-    const beat = 500;
+    const beat = 500, from = performance.now();
     [67, 69, 71, 72, 74].forEach((midi, i) => {
-      setTimeout(() => window.__virtualDevice!.press(midi, 80), i * beat);
-      setTimeout(() => window.__virtualDevice!.release(midi), (i + 0.9) * beat);
+      const down = i * beat, up = (i + 0.9) * beat;
+      setTimeout(() => window.__virtualDevice!.press(midi, 80, from + down), down);
+      setTimeout(() => window.__virtualDevice!.release(midi, from + up), up);
     });
   });
   await expect.poll(() => editor(page, (s) => s.take !== null)).toBe(true);

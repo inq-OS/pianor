@@ -1,8 +1,39 @@
 {
   "schemaVersion": 1,
   "id": "fisherman",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.fisherman.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.fisherman.tuneWhole",
@@ -441,7 +472,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.fisherman.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "other"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.fisherman.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.fisherman.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.fisherman.askOther",
+          "next": "other"
+        },
+        {
+          "text": "talk.fisherman.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-beat"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.fisherman.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "play-tune": {
       "speaker": "character",
@@ -1230,6 +1323,9 @@
     }
   },
   "recalls": {
+    "carried": [
+      "talk.fisherman.recall.carried"
+    ],
     "waits": [
       "talk.fisherman.recall.waits"
     ],
@@ -1281,6 +1377,9 @@
       "talk.fisherman.recall.plain",
       "talk.fisherman.menu"
     ],
+    "sent": [
+      "talk.carry.waits"
+    ],
     "hummed": [
       "talk.fisherman.recall.hummed"
     ],
@@ -1289,6 +1388,9 @@
     ],
     "hummedYours": [
       "talk.fisherman.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ]
   },
   "sees": {

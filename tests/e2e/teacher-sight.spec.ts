@@ -94,7 +94,8 @@ test('ft_1_49.AC11 ft_1_49.AC12 the teacher asks intervals up to 3 once a day; t
   await expect.poll(() => sceneTexts(page, 'firstSight')).toContain('0/1');
   await shoot(page, 'student');
   await page.evaluate(() => (window.__game.scene.getScene('firstSight') as unknown as Trainer).setFrame({ bars: 4, bpm: 144 }));
-  await page.waitForTimeout(600); // the passage is written once the frame settles
+  // the passage is written once the frame settles, on the game's own clock: later on a busy machine
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('firstSight') as unknown as { settle: unknown }).settle)).toBeNull();
   const { notes } = await trainer(page);
   await playWithVirtualPiano(page, [60]);
   await expect.poll(() => trainer(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);

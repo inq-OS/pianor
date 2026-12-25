@@ -24,7 +24,8 @@ describe('the unit test projects (vite.config.ts)', () => {
   });
 
   it('leave out the files the unit test run excludes on its command line', () => {
-    const script = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts['test:unit']!;
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> };
+    const script = `${scripts['test:most']} ${scripts['test:unit']}`;
     const excluded = [...script.matchAll(/--exclude \\?"?([^\s"\\]+)/g)].map((m) => m[1]!);
     expect(excluded.length).toBeGreaterThan(0);
     const files = list(excluded.flatMap((e) => ['--exclude', e]));

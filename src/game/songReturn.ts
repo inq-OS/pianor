@@ -21,10 +21,10 @@ export interface BandReturn {
   readonly host?: string;
 }
 
-/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18): the place, and the book's pages it lay open at. */
+/** A piece opened in a place on Keri or in the room (ft_1_22.AC20): the place, and the phrase book's pages it lay open at when it came from there (ft_1_22.AC18). */
 export interface PlaceReturn {
-  readonly place: KeriScreen;
-  readonly book: number;
+  readonly place: KeriScreen | 'profile';
+  readonly book?: number;
 }
 
 /**
@@ -36,7 +36,7 @@ export type SongReturn = SongData | 'songs' | BandReturn | PlaceReturn;
 /** The band a play belongs to; null for any other play. */
 export const bandOf = (from: SongReturn | undefined): BandReturn | null => (typeof from === 'object' && 'bandTune' in from ? from : null);
 
-/** The place on Keri whose phrase book a play was opened from; null for any other play. */
+/** The place on Keri a play was opened from; null for any other play. */
 export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
 
 type Loose = { -readonly [K in keyof BandReturn]: BandReturn[K] };
@@ -59,6 +59,6 @@ export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): voi
   if (to === undefined) startScene(scene, 'menu');
   else if (to === 'songs') startScene(scene, 'songs');
   else if ('bandTune' in to) startScene(scene, 'band', { tune: to.bandTune, ...(to.host === undefined ? {} : { host: to.host }) });
-  else if ('place' in to) startScene(scene, to.place, { book: to.book });
+  else if ('place' in to) startScene(scene, to.place, to.book === undefined ? {} : { book: to.book });
   else startScene(scene, 'song', to);
 }

@@ -117,6 +117,12 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
   });
 
   // core_12.AC9
+  it('ft_1_22.AC22 the lines a character said and the tunes it sent are kept, and a world without them reads as before', () => {
+    const kept = { ...world, met: { puuvaim: { ...world.met.puuvaim!, said: ['talk.puuvaim.menu'] } }, carried: [{ piece: 'puuvaim-1', from: 'puuvaim', to: 'fisherman', askedOn: '1998-11-18' }] };
+    expect(worldDocument.parse(worldDocument.serialize(kept))).toEqual(kept);
+    expect(worldDocument.parse(worldDocument.serialize(world))).toEqual(world);
+  });
+
   it('a filled world and curriculum go round, and a missing document is its empty value', () => {
     expect(worldDocument.parse(worldDocument.serialize(world))).toEqual(world);
     expect(curriculumDocument.parse(curriculumDocument.serialize(curriculum))).toEqual(curriculum);

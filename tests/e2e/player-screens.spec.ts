@@ -4,7 +4,7 @@
 // buttons and the paths it did not reach.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
+import { activeScene, addPlayer, adminConfirmed, openAdminPlayer, allMenuTitles, firstMenuTitles, showMenuPageWith, bookTool, buttonPoint, clickButton, clickToolbar, expectNoErrors, firstPieceOffered, lastButton, lookDone, goToMainMenu, letGameRun, letteredTexts, letteringPainted, menuButton, nameDone, openAdminPage, openGame, openPiece, pickUnderGear, playerName, profileButton, sceneButton, sceneTexts, typeName, waitForScene, leaveRoom } from './helpers';
 
 /** The main menu: from the piece list, the room's Quit goes there (`goToMainMenu`). */
 const openProfiles = async (page: Page) => {
@@ -840,8 +840,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await waitForScene(page, 'teacher');
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Add a piece'));
     await waitForScene(page, 'teacherPiece');
-    // the first piece offered (the toolbar's Back is button 0 or later; the pieces are written in her register, d145)
-    const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
+    const first = await firstPieceOffered(page);
     await clickButton(page, 'teacherPiece', first);
     await expect.poll(() => sceneTexts(page, 'teacherPiece')).toContain('Priority (1 to 10)');
     const piece: string = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { piece: string } }).draft.piece);
@@ -1406,6 +1405,40 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expect(chip?.label).toBe('Czerny');
     await page.mouse.click(chip!.x, chip!.y);
     await expect.poll(() => shown()).toEqual(everyPiece);
+    expectNoErrors(errors);
+  });
+
+  test('core_05.AC6 the style button in the tools bookmark filters the book to one style, beside the composer, each with its chip', async ({ page }) => {
+    const errors = await openGame(page);
+    await waitForScene(page, 'menu');
+    const shown = () => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { shown: { composer?: string; styles?: string[] }[] }).shown.map((p) => ({ composer: p.composer ?? null, styles: p.styles ?? [] })));
+    const every = await shown();
+    await clickButton(page, 'menu', await bookTool(page, 'Style'));
+    await page.screenshot({ path: test.info().outputPath('style-choices.png') });
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Classical'));
+    const classical = every.filter((p) => p.styles.includes('classical'));
+    expect(classical.length).toBeGreaterThan(0);
+    await expect.poll(shown).toEqual(classical);
+    // with a composer too: only the pieces of both, and the two chips one under the other inside the left page
+    await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
+    const both = classical.filter((p) => p.composer === 'Carl Czerny');
+    await expect.poll(shown).toEqual(both);
+    await page.screenshot({ path: test.info().outputPath('style-and-composer.png') });
+    type Chip = { labelText: string; rect: { x: number; y: number; width: number }; screenCenter(): { x: number; y: number } };
+    const chips = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { composerChipButton: Chip; styleChipButton: Chip; px: { width: number } };
+      const canvas = document.querySelector('canvas')!;
+      const r = canvas.getBoundingClientRect();
+      const at = (b: Chip) => { const c = b.screenCenter(); return { label: b.labelText, right: b.rect.x + b.rect.width, y: r.top + (c.y / canvas.height) * r.height, x: r.left + (c.x / canvas.width) * r.width }; };
+      return { composer: at(menu.composerChipButton), style: at(menu.styleChipButton), middle: menu.px.width / 2 };
+    });
+    expect([chips.composer.label, chips.style.label]).toEqual(['Czerny', 'Classical']);
+    expect(chips.style.y).toBeGreaterThan(chips.composer.y);
+    expect(Math.max(chips.style.right, chips.composer.right)).toBeLessThan(chips.middle);
+    // a press on the style's chip takes the style away and keeps the composer
+    await page.mouse.click(chips.style.x, chips.style.y);
+    await expect.poll(shown).toEqual(every.filter((p) => p.composer === 'Carl Czerny'));
     expectNoErrors(errors);
   });
 

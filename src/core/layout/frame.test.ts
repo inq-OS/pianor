@@ -9,7 +9,7 @@ const base: ToolbarInput = { width: 342, back: true, settings: true, keys: false
 
 /** Every box the bar draws, left to right. */
 function boxes(l: ToolbarLayout): Rect[] {
-  const all: (Rect | null)[] = [l.back, l.name, l.rank, l.xpBar, l.xpText, ...l.items.map((i) => i.rect), l.settings, l.keys];
+  const all: (Rect | null)[] = [l.back, l.name, l.rank, l.xpBar, l.xpText, ...l.items.map((i) => i.rect), l.report, l.settings, l.keys];
   return all.filter((r): r is Rect => r !== null).sort((a, b) => a.x - b.x);
 }
 
@@ -86,6 +86,20 @@ describe('the frame of every screen (d088)', () => {
     const l = toolbarLayout({ ...base, back: false, settings: false, player: null });
     expect([l.back, l.name, l.rank, l.xpBar, l.xpText, l.settings, l.keys]).toEqual([null, null, null, null, null, null, null]);
     expect(l.fits).toBe(true);
+  });
+
+  it('ft_1_16.AC6 the beetle stands left of the gear, in the same place with a gear or without one, and clear of all else', () => {
+    const withGear = toolbarLayout({ ...base, report: true }), without = toolbarLayout({ ...base, report: true, settings: false });
+    expect(withGear.report).toEqual(frameCorners(base.width).report);
+    expect(rectRight(withGear.report!)).toBeLessThan(withGear.settings!.x);
+    expect(without.report).toEqual(withGear.report);
+    expectInsideAndApart(withGear, base.width);
+    expect(toolbarLayout(base).report).toBeNull();
+    // a bar too full for that without a gear gives it the gear's free place
+    const crowded = toolbarLayout({ ...base, report: true, settings: false, player: null, items: Array.from({ length: 4 }, () => ({ width: 70, iconWidth: 70 })) });
+    expect(crowded.fits).toBe(true);
+    expect(rectRight(crowded.report!)).toBe(base.width - 4);
+    expectInsideAndApart(crowded, base.width);
   });
 
   it('puts the on-screen keyboard switch at the right end of the settings screen only, after its own items (d099)', () => {
@@ -182,7 +196,7 @@ describe('the frame with the action and inventory band (ft_1_20, d115)', () => {
 
   it.each([320, 342, 427])('ft_1_20.AC2 at %i wide puts Back and Settings in the top corners where the toolbar had them', (width) => {
     const bar = toolbarLayout({ ...base, width, player: PLAYER });
-    expect(frameCorners(width)).toEqual({ back: bar.back, settings: bar.settings });
+    expect(frameCorners(width)).toMatchObject({ back: bar.back, settings: bar.settings });
     expect(frameCorners(width).back.x).toBe(4);
     expect(rectRight(frameCorners(width).settings)).toBe(width - 4);
   });

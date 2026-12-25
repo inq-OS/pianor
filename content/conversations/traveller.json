@@ -1,8 +1,11 @@
 {
   "schemaVersion": 1,
   "id": "traveller",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "recalls": {
+    "carried": [
+      "talk.traveller.recall.carried"
+    ],
     "mine": [
       "talk.traveller.recall.mine"
     ],
@@ -23,6 +26,9 @@
     "away": [
       "talk.traveller.recall.away"
     ],
+    "sent": [
+      "talk.carry.waits"
+    ],
     "hummed": [
       "talk.traveller.recall.hummed"
     ],
@@ -31,6 +37,9 @@
     ],
     "hummedYours": [
       "talk.traveller.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ],
     "again": [
       "talk.traveller.recall.again"
@@ -56,6 +65,37 @@
     ]
   },
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.traveller.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "carry-slips"
+    },
+    "carry-slips": {
+      "speaker": "character",
+      "line": "talk.carry.slips",
+      "when": {
+        "carry": "slips"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.again",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.traveller.tuneWhole",
@@ -211,7 +251,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.traveller.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.traveller.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.traveller.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.traveller.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.traveller.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "band-answer"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.traveller.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "band-answer": {
       "speaker": "character",

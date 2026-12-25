@@ -224,9 +224,13 @@ test.describe('the last word (ft_1_85)', () => {
     await openSong(page);
     for (let line = 0; line < 7; line += 2) {
       await toCards(page, line);
-      const now = await keys(page), count = line === 6 ? 3 : now.length;
+      const now = await keys(page), rest = now.slice(3);
       expect(Math.max(...now)).toBeLessThanOrEqual(60);
-      for (let i = 0; i < count; i++) await playWithVirtualPiano(page, [await nextKey(page)]);
+      for (let i = 0; i < 3; i++) await playWithVirtualPiano(page, [await nextKey(page)]);
+      if (line === 6) continue;
+      // the rest of a line is moved whole, C4 with it, once one of its notes is not on the piano (ft_1_89 rule 7)
+      const move = 12 * Math.max(0, Math.ceil((60 - Math.min(...rest)) / 12));
+      await playWithVirtualPiano(page, rest.map((midi) => midi + move));
     }
     const rest = await keys(page), word = (await state(page))!.made;
     expect((await state(page))!.phase).toBe('make');

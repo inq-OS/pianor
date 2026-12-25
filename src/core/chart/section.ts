@@ -1,3 +1,5 @@
+import { chordInForce } from './chordSymbols.ts';
+import { barSignsIn } from './barSigns.ts';
 import { clefsIn, withClefs } from './clefs.ts';
 import { directionsIn } from './directions.ts';
 import { dynamicsBefore } from './dynamics.ts';
@@ -61,6 +63,7 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     }),
     // the signs of the road hold for the whole piece: a section is played straight through (core_09.AC92)
     ...(chart.roadMap && (firstBar > 0 || lastBar < chart.bars.length - 1) ? { roadMap: undefined } : {}),
+    ...(chart.barRepeats || chart.restRuns ? { barRepeats: undefined, restRuns: undefined, ...barSignsIn(chart, firstBar, lastBar, -firstBar) } : {}),
     // a slur the section holds whole is kept and moved; one it cuts is left out, as its ends must be notes (core_09.AC26)
     ...(chart.slurs ? { slurs: chart.slurs.filter((s) => s.startTick >= offset && s.endTick < end).map((s) => ({ ...s, startTick: s.startTick - offset, endTick: s.endTick - offset })) } : {}),
     // a grace goes with its main note: kept and moved when that note is in the section (core_09.AC32)
@@ -69,7 +72,7 @@ export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Cha
     ...(chart.ornaments ? { ornaments: chart.ornaments.filter((o) => o.tick >= offset && o.tick < end).map((o) => ({ ...o, tick: o.tick - offset })) } : {}),
     // a tuplet lies inside one bar (core_09.AC49): kept and moved when its bar is in the section
     ...(chart.tuplets ? { tuplets: chart.tuplets.filter((t) => t.startTick >= offset && t.endTick < end).map((t) => ({ ...t, startTick: t.startTick - offset, endTick: t.endTick - offset })) } : {}),
-    ...(chart.directions ? { directions: directionsIn(chart.directions, offset, end, -offset) } : {}),
+    ...(chart.directions ? { directions: directionsIn([...chordInForce(chart.directions, offset), ...chart.directions], offset, end, -offset) } : {}),
     range: midis.length > 0 ? { low: Math.min(...midis), high: Math.max(...midis) } : chart.range,
   });
 }

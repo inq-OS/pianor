@@ -1,5 +1,6 @@
 import { accuracyMedal } from '../learn/accuracy';
 import type { Medal } from '../learn/progress';
+import { PULSE_RULES } from '../learn/pulse';
 import type { AutotrainRules } from './rules';
 
 const RANK: Record<Medal, number> = { bronze: 0, silver: 1, gold: 2 };
@@ -27,10 +28,12 @@ export function shareMedal(targetPercent: number, rules: Pick<AutotrainRules, 'b
 /**
  * A complete pass's accuracy (ft_1_35 rules 5 and 9, d372): the lower of the accuracy medals (`accuracyMedal`, the shared lines of
  * src/core/learn/accuracy.ts) of its steps with a wrong key and of its steps off the beat, each counted apart over its `steps`;
- * null when either is past the bronze line. A pass counts (toward the climb, or as the final pass) only with one.
+ * the steps off the beat earn bronze up to one in 20 of the steps too (`PULSE_RULES.longOff`, as in Pulse's long runs). null when
+ * either is past its bronze line. A pass counts (toward the climb, or as the final pass) only with one.
  */
 export function passAccuracy(steps: number, wrong: number, off: number): Medal | null {
-  return lowerMedal(accuracyMedal(steps, wrong), accuracyMedal(steps, off));
+  const steady = accuracyMedal(steps, off) ?? (off <= Math.floor(PULSE_RULES.longOff * steps) ? 'bronze' : null);
+  return lowerMedal(accuracyMedal(steps, wrong), steady);
 }
 
 /**

@@ -1,10 +1,15 @@
+import { barSignsIn, joinBarSigns } from '../chart/barSigns.ts';
+import { SOME_PARTS, songChartId } from './chartId.ts';
 import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
-import { directionsIn } from '../chart/directions.ts';
+import { chordSymbols, withoutChordSymbols } from '../chart/chordSymbols.ts';
+import { directionsIn, type Direction } from '../chart/directions.ts';
 import { sameKey } from '../chart/key.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
-import { beatQuarters, meterAt, PPQ } from '../chart/time.ts';
+import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
 import type { Song, SongNode } from './schema.ts';
+
+export { songChartId, songIdOfChart } from './chartId.ts';
 
 /** Where a part was left out of the joined chart (rule 7): a thin fold in the staff carries its name and song bars. */
 export interface SongFold {
@@ -24,23 +29,6 @@ export interface SongPart {
   name: string;
   startBar: number;
   endBar: number;
-}
-
-/** The whole song's chart id, where its passes, stars and graph are kept (rule 9). */
-export const songChartId = (songId: string): string => `song:${songId}`;
-
-/**
- * The chart id of the whole song played with a written part off (rule 9, `AX-3 provisional:`): scored and shown like any
- * pass, but kept apart, so the song's own best is only ever a play of every written part.
- */
-const SOME_PARTS = '~some';
-
-/** The song a whole-song chart id belongs to, with every part on or some off; null for a group's chart or any other id. */
-export function songIdOfChart(chartId: string): string | null {
-  if (!chartId.startsWith('song:')) return null;
-  const rest = chartId.slice('song:'.length);
-  const id = rest.endsWith(SOME_PARTS) ? rest.slice(0, -SOME_PARTS.length) : rest;
-  return id === '' || id.includes('/') ? null : id;
 }
 
 /** What the staff writes over a song (rule 7): each part's name over its first bar, outer parts first, and its folds. */
@@ -125,9 +113,12 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     phrases: [] as ChartPhrase[], repeats: [] as NonNullable<Chart['repeats']>, slurs: [] as NonNullable<Chart['slurs']>,
     graces: [] as NonNullable<Chart['graces']>, ornaments: [] as NonNullable<Chart['ornaments']>, tuplets: [] as NonNullable<Chart['tuplets']>,
     directions: [] as NonNullable<Chart['directions']>, clefs: [] as ClefChange[],
+    barSigns: [] as ReturnType<typeof barSignsIn>[],
   };
   // the parts' written chords (ft_1_81 rule 7), a bar for every whole bar; null once a part has none to give
   let chords: string[] | null = [];
+  // `AX-3 provisional:` chord symbols (core_09.AC104) stand where every part has them: a part without would run on under the last chord
+  const symbolsIn: number[] = [];
   const parts: SongPart[] = [];
   const folds: SongFold[] = [];
   const songBars: number[] = [];
@@ -147,7 +138,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     const t0 = tick;
     const b0 = out.bars.length;
     for (const e of chart.tempoMap) pushChange(out.tempoMap, { ...e, tick: e.tick + t0 }, (a, b) => a.bpm === b.bpm);
-    for (const e of chart.meterMap) pushChange(out.meterMap, { ...e, tick: e.tick + t0 }, (a, b) => a.num === b.num && a.den === b.den);
+    for (const e of chart.meterMap) pushChange(out.meterMap, { ...e, tick: e.tick + t0 }, sameMeter);
     for (const e of chart.keyMap) pushChange(out.keyMap, { ...e, tick: e.tick + t0 }, sameKey);
     for (const track of chart.tracks) if (!out.tracks.some((t) => t.id === track.id)) out.tracks.push(track);
     for (const n of chart.notes) out.notes.push({ ...n, tick: n.tick + t0, bar: n.bar + b0 });
@@ -166,11 +157,13 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     }
     // a D.C. goes back to the start of its own part: only a song of one part keeps it (core_09.AC92)
     road = b0 === 0 ? chart.roadMap : undefined;
+    out.barSigns.push(barSignsIn(chart, 0, chart.bars.length - 1, b0));
     for (const s of chart.slurs ?? []) out.slurs.push({ ...s, startTick: s.startTick + t0, endTick: s.endTick + t0 });
     for (const g of chart.graces ?? []) out.graces.push({ ...g, tick: g.tick + t0 });
     for (const o of chart.ornaments ?? []) out.ornaments.push({ ...o, tick: o.tick + t0 });
     for (const u of chart.tuplets ?? []) out.tuplets.push({ ...u, startTick: u.startTick + t0, endTick: u.endTick + t0 });
     out.clefs.push(...clefsIn(chart, 0, Infinity, t0));
+    symbolsIn.push(chordSymbols(chart).length);
     out.directions.push(...directionsIn(chart.directions, 0, Infinity, t0));
     level = Math.max(level, chart.level);
     low = Math.min(low, chart.range.low);
@@ -241,7 +234,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   if (!played) return null;
   parts.sort((a, b) => a.startBar - b.startBar || b.endBar - a.endBar);
 
-  const { repeats, slurs, graces, ornaments, tuplets, directions, clefs, ...rest } = out;
+  const { repeats, slurs, graces, ornaments, tuplets, clefs, barSigns, directions: all, ...rest } = out, directions = symbolsWhereAll(all, symbolsIn);
   const { tracks, clefChanges } = withClefs(rest.tracks, clefs);
   const chart: Chart = {
     schemaVersion: CHART_SCHEMA_VERSION,
@@ -256,16 +249,20 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     ...(clefChanges ? { clefChanges } : {}),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...(road ? { roadMap: road } : {}),
+    ...joinBarSigns(barSigns),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(graces.length > 0 ? { graces } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(tuplets.length > 0 ? { tuplets } : {}),
-    ...(directions.length > 0 ? { directions } : {}),
+    ...(directions.length > 0 ? { directions: [...directions] } : {}),
     ...(chords && out.meterMap.length === 1 ? { chords: chords.join(' | ') } : {}),
     range: { low, high },
   };
   return { chart, parts, folds, songBars };
 }
+
+/** The directions of the parts, with their chord symbols where every part has some (`symbolsIn` counts each part's). */
+const symbolsWhereAll = (all: readonly Direction[], symbolsIn: readonly number[]): readonly Direction[] => (symbolsIn.includes(0) ? withoutChordSymbols(all) : all);
 
 /** The song bar (from 1) where node `id` starts. */
 function startSongBar(nodes: readonly SongNode[], id: string, chartOf: (pieceId: string) => Chart | undefined, pieceOf: Map<string, string>): number | undefined {

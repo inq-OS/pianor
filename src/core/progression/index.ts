@@ -11,5 +11,6 @@ export * from './pieceHistory';
 export * from './barsRead';
 export * from './coldBars';
 export * from './practiceLog';
+export * from './markedBars';
 export * from './recordBars';
 export * from './roundLog';

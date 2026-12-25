@@ -1,13 +1,15 @@
 import { z } from 'zod';
 import { OLD_MODES, type OldMode } from './key.ts';
-import { PPQ, barIndexAtTick } from './time.ts';
+import { METER_SIGNS, PPQ, barIndexAtTick, meterName } from './time.ts';
 import { spellingToMidi } from './pitch.ts';
 import { MIDI_MAX } from './midi.ts';
 import { crossingParts } from './parts.ts';
 import { ARTICULATIONS } from './articulations.ts';
 import { SWING_METERS } from './swing.ts';
 import { DYNAMICS, SUDDENS } from './dynamics.ts';
-import { DIRECTION_KINDS } from './directions.ts';
+import { isOctaveLine } from './octaveLines.ts';
+import { chordNameOf } from './chordSymbols.ts';
+import { DIRECTION_KINDS, isAtPlace } from './directions.ts';
 import { ROAD_SIGNS, roadProblem } from './roadMap.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper } from './ornaments.ts';
 
@@ -53,6 +55,14 @@ export const noteSchema = z.object({
   sudden: z.enum(SUDDENS).optional(),
   /** Staccato, accent and fermata marks on the note (core_09.AC79), each at most once, in `ARTICULATIONS` order. Absent means none. */
   articulations: z.array(z.enum(ARTICULATIONS)).min(1).optional(),
+  /** On every note of a chord with the wavy line before it (core_09.AC95). Absent means struck together. */
+  rolled: z.literal(true).optional(),
+  /** Its accidental is printed, in brackets, though the key and the bar already give it (core_09.AC96). Absent means only when needed. */
+  courtesy: z.literal(true).optional(),
+  /** A long appoggiatura (core_09.AC97): written small, its time taken from the note after it, which is written with the length of both. */
+  leaning: z.literal(true).optional(),
+  /** A glissando to the next note of its voice (core_09.AC98): how many half steps up (or down) it goes, so a chart that puts another note after it has none. */
+  gliss: z.int().refine((n) => n !== 0).optional(),
   text: z.string().optional(),
 });
 
@@ -104,13 +114,13 @@ export const phraseSchema = z.object({
 
 export const slurSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick });
 
-/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`. */
+/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`; or the sustain pedal (core_09.AC100) from where it goes down to where it comes up; or an octave line (core_09.AC103), whose notes keep the pitch they sound; or a chord symbol (core_09.AC104), its name in `text`. */
 export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick, text: z.string().min(1).optional() });
 
 /**
  * A tuplet (core_09.AC49, d163): the notes and rests of one track and voice from the one starting at `startTick` to the one
  * starting at `endTick` (both members) are `actual` notes in the time of `normal` (a triplet: 3 in the time of 2), so each
- * plays `normal / actual` of its written length. Only triplets (3:2) are compiled and drawn so far.
+ * plays `normal / actual` of its written length. Triplets, runs of five and more in a beat group, and two or four in the time of three (core_09.AC101) are compiled and drawn.
  */
 export const tupletSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick, actual: z.int().min(2), normal: z.int().min(1) });
 
@@ -131,7 +141,8 @@ export const chartSchema = z
     level: z.int().positive(),
     ppq: z.literal(PPQ),
     tempoMap: z.array(z.object({ tick, bpm: z.number().positive() })).min(1),
-    meterMap: z.array(z.object({ tick, num: z.int().positive(), den: z.int().positive() })).min(1),
+    /** `groups`: how the bar is grouped where the score writes it otherwise than usual (core_09.AC99); `sign`: printed as C or cut C in place of its numbers (core_09.AC102). */
+    meterMap: z.array(z.object({ tick, num: z.int().positive(), den: z.int().positive(), groups: z.array(z.int().positive()).min(2).optional(), sign: z.enum(['common', 'cut']).optional() })).min(1),
     keyMap: z.array(z.object({ tick, ...keyShape }).refine(...colourFits)).min(1),
     tracks: z.array(trackSchema).min(1),
     notes: z.array(noteSchema),
@@ -160,6 +171,13 @@ export const chartSchema = z
     })).optional(),
     /** The signs that send the player around the piece (core_09.AC91, `roadMap.ts`): D.C. and D.S., *Fine* and *To Coda* at the end of `bar`, the segno and the coda at its start. Absent means none; no schema version change. */
     roadMap: z.array(z.object({ sign: z.enum(ROAD_SIGNS), bar: z.int().nonnegative() })).optional(),
+    /**
+     * Bars of a hand printed as a bar repeat sign (core_09.AC93, `barSigns.ts`): `bar` holds the same notes as the one before,
+     * and they stay in `notes`, to be played and judged. A bar that is not like the one before is drawn written out. Absent means none; no schema version change.
+     */
+    barRepeats: z.array(z.object({ track: z.string(), bar: z.int().positive() })).optional(),
+    /** Bars in which every hand rests, printed as one rest with their number over it (core_09.AC94); their rests stay in `rests`. Absent means none; no schema version change. */
+    restRuns: z.array(barSpanSchema).optional(),
     /** In a section, the dynamic marks written before it that are still in force, one a staff, the last written at the end (core_09.AC85): heard, not drawn. Absent means none; no schema version change. */
     dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
@@ -202,6 +220,8 @@ export const chartSchema = z
     });
     for (const [i, m] of chart.meterMap.entries()) {
       if (!chart.bars.some((b) => b.startTick === m.tick)) issue('meter change must fall on a bar line', ['meterMap', i, 'tick']);
+      if (m.groups && m.groups.reduce((a, b) => a + b, 0) !== m.num) issue('the groups of a meter must fill its bar', ['meterMap', i, 'groups']);
+      if (m.sign && meterName(m) !== meterName(METER_SIGNS.find((s) => s.meter.sign === m.sign)!.meter)) issue('the sign of a meter must be that of its numbers', ['meterMap', i, 'sign']);
       if (chart.swing && !SWING_METERS.includes(m.den)) issue('swing is played in x/4 and 2/2 only', ['meterMap', i, 'den']);
     }
 
@@ -234,6 +254,12 @@ export const chartSchema = z
     });
     const lost = roadProblem(chart.roadMap ?? [], chart.repeats, chart.bars.length);
     if (lost !== undefined) issue(lost, ['roadMap']);
+    (chart.barRepeats ?? []).forEach((r, i) => {
+      if (!trackIds.has(r.track) || r.bar >= chart.bars.length) issue('a bar repeat sign stands outside the piece', ['barRepeats', i]);
+    });
+    (chart.restRuns ?? []).forEach((r, i) => {
+      if (r.endBar <= r.startBar || r.endBar >= chart.bars.length) issue('a rest of many bars stands outside the piece', ['restRuns', i]);
+    });
     const slurs = chart.slurs ?? [];
     slurs.forEach((s, i) => {
       const noteAt = (t: number) => chart.notes.some((n) => n.track === s.track && n.voice === s.voice && n.tick === t);
@@ -273,10 +299,12 @@ export const chartSchema = z
     });
     (chart.directions ?? []).forEach((d, i) => {
       if (!trackIds.has(d.track)) issue(`unknown track "${d.track}"`, ['directions', i, 'track']);
-      if ((d.kind === 'words') !== (d.text !== undefined)) issue('words have a text, a hairpin has none', ['directions', i, 'text']);
-      if (d.kind === 'words') {
-        if (d.endTick !== d.startTick || d.startTick >= total) issue('words stand at one place inside the piece', ['directions', i, 'startTick']);
+      if (isAtPlace(d) !== (d.text !== undefined)) issue('words and chord symbols have a text, no other direction has one', ['directions', i, 'text']);
+      if (d.kind === 'chord' && d.text !== undefined && chordNameOf(d.text) !== d.text) issue(`"${d.text}" is no chord symbol`, ['directions', i, 'text']);
+      if (isAtPlace(d)) {
+        if (d.endTick !== d.startTick || d.startTick >= total) issue('words and chord symbols stand at one place inside the piece', ['directions', i, 'startTick']);
       } else if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);
+      if (isOctaveLine(d) && chart.directions!.some((o, j) => j < i && isOctaveLine(o) && o.track === d.track && o.startTick < d.endTick && d.startTick < o.endTick)) issue('octave lines of one staff must not overlap', ['directions', i]);
     });
     const clefNow = new Map(chart.tracks.map((t) => [t.id, t.clef]));
     const lastChange = new Map<string, number>();

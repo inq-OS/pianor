@@ -1,0 +1,42 @@
+{
+  "id": "accordionist-3",
+  "title": "Santa Lucia",
+  "titles": {
+    "et": "Santa Lucia"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Come to the boat",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Santa Lucia",
+      "bars": [
+        5,
+        8
+      ]
+    }
+  ],
+  "styles": [
+    "folk"
+  ],
+  "tags": [
+    "phrase",
+    "accordionist",
+    "two-hands"
+  ],
+  "source": "traditional song of Naples, set down by Teodoro Cottrau (died 1879), published 1849, public domain; its refrain once, the bass ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

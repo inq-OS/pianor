@@ -10,12 +10,13 @@ import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
 import { lapSettingsSchema } from '../transport/lapStreak';
-import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
+import { failedRunsSchema, missedNotesSchema, noteLoopSchema, withoutLoop, type FailedRuns, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
 import { rowsAfter, stepRowSchema, type StepRow } from './stepRows';
 import { mendProgressSchema, type MendProgress } from './mendProgress';
 import { slipProgressSchema, type SlipProgress } from './slipProgress';
 import { touchProgressSchema, type TouchProgress } from './touchQuest';
+import { CALL_MOST } from '../navigation/pianoNavigation';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
 
 /**
@@ -72,6 +73,8 @@ export interface LearnProgress {
   hands?: LearnHands;
   /** When the piece was learned (ISO 8601): only plays after it raise a bar to gold (`goldenBars`). Absent before, and in progress kept before the field. */
   learnedAt?: string;
+  /** When it was learned the first time, kept once a piece learned again is finished anew (ft_1_36 rule 15). Absent: `learnedAt` is the first. No version bump (d069.3). */
+  firstLearnedAt?: string;
   /**
    * The clef the piece had won when its learning began again (`relearn`, ft_1_32.AC24): the book keeps it while the piece is
    * learned again, and the clef never goes lower than it. Absent: the piece was never learned again.
@@ -105,6 +108,8 @@ export interface LearnProgress {
    * Absent: none; no version bump (d069.3).
    */
   missed?: MissedNote[];
+  /** The runs in a row that did not count, for the loop of the step's hardest bar (rule 26). Absent: none; no version bump (d069.3). */
+  failed?: FailedRuns;
   loop?: NoteLoop;
   /** The runs in a row that did not count, per step that had one, the step missed last at the end (ft_1_64 rule 18). Absent: none; no version bump (d069.3). */
   rows?: StepRow[];
@@ -173,6 +178,7 @@ export const learnProgressSchema = z.object({
   tests: z.array(learnTestSchema).exactOptional(),
   stepBars: z.union([z.literal(1), z.literal(2)]).exactOptional(),
   learnedAt: z.string().min(1).exactOptional(),
+  firstLearnedAt: z.string().min(1).exactOptional(),
   handsApart: z.boolean().exactOptional(),
   hands: z.enum(LEARN_HANDS as [LearnHands, ...LearnHands[]]).exactOptional(),
   clef: medalSchema.exactOptional(),
@@ -187,6 +193,7 @@ export const learnProgressSchema = z.object({
   gold: z.array(z.int().min(0)).exactOptional(),
   paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
+  failed: failedRunsSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
   rows: z.array(stepRowSchema).exactOptional(),
 });
@@ -247,6 +254,8 @@ export const learnSettingsSchema = z.object({
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
   pulseHelp: z.boolean().optional(),
+  /** Pulse's loop of the hardest bars of a step that will not come (ft_1_64 rule 19): the teacher's switch per player. Absent or true: on (d069.3). */
+  pulseLoop: z.boolean().optional(),
   /**
    * The loop of a note missed in two runs of a step (ft_1_32 rule 24): the teacher's switch per player. Absent or true: on. An
    * optional field, no version bump (d069.3).
@@ -315,6 +324,8 @@ export const learnSettingsSchema = z.object({
    */
   pianoKeys: z.boolean().optional(),
   pianoStaves: z.int().min(1).max(4).optional(),
+  /** The player's own keys for calling the notes up, going back and the next notes (ft_1_90 rule 22), as MIDI numbers; each absent: the standard one. An optional field, no version bump (d069.3). */
+  navKeys: z.object({ call: z.array(z.int().min(0).max(127)).min(1).max(CALL_MOST).optional(), back: z.int().min(0).max(127).optional(), next: z.int().min(0).max(127).optional() }).optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */
@@ -361,6 +372,11 @@ export function learnBeatFlash(settings: LearnSettings): boolean {
 /** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */
 export function learnPulseHelp(settings: LearnSettings): boolean {
   return settings.pulseHelp !== false;
+}
+
+/** Whether the hardest bars of a Pulse step that will not come are looped (ft_1_64 rule 19): unless the teacher switched it off for the player. */
+export function learnPulseLoop(settings: LearnSettings): boolean {
+  return settings.pulseLoop !== false;
 }
 
 /** Whether a note missed in two runs of a step is looped (ft_1_32 rule 24): unless the teacher switched it off for the player. */
@@ -621,7 +637,7 @@ function countPlay(plan: readonly LearnStep[], counted: LearnProgress, progress:
   return {
     ...advanced, step, wholeStreak: 0, misses: 0, medals: [...progress.medals, medalOf(progress.misses + (progress.unsteady ?? 0))],
     medalDays: [...days, counted.lastDay],
-    ...(step >= plan.length ? { learnedAt: at } : {}),
+    ...(step >= plan.length ? { learnedAt: at, ...(progress.learnedAt === undefined ? {} : { firstLearnedAt: progress.firstLearnedAt ?? progress.learnedAt }) } : {}),
   };
 }
 
@@ -740,7 +756,9 @@ export function learnRewards(
     return shines(u) ? 'gold' : progress.medals[at] ?? 'bronze';
   };
   const chunks: ChunkReward[] = [];
-  for (let start = 0; start <= whole.lastUnit; start += LEARN_RULES.chunkUnits) {
+  // a whole song is learned from pieces already learned (ft_1_36 rule 15): no bars or chunks to earn, only its clef
+  const byChunks = plan.some((s) => s.kind !== 'whole');
+  for (let start = 0; byChunks && start <= whole.lastUnit; start += LEARN_RULES.chunkUnits) {
     const end = Math.min(start + LEARN_RULES.chunkUnits - 1, whole.lastUnit);
     const quarters: Medal[] = [];
     for (let u = start; u <= end; u++) {
@@ -775,7 +793,7 @@ export function startOver(progress: LearnProgress, settings: LearnSettings, toda
     ...START_PROGRESS, lastDay: today, stepBars: settings.stepBars, hands: settingHands(settings),
     ...(progress.bpm ? { bpm: progress.bpm } : {}), ...(progress.tests ? { tests: progress.tests } : {}),
     // a piece learned before and being learned again stays learned, with its clef (ft_1_32.AC24)
-    ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
+    ...(progress.learnedAt === undefined ? {} : { learnedAt: progress.learnedAt }), ...(progress.firstLearnedAt === undefined ? {} : { firstLearnedAt: progress.firstLearnedAt }), ...(progress.clef ? { clef: progress.clef } : {}),
     // the Pulse, Tempo and Performance stages are their own: starting Notes over keeps them (ft_1_64, ft_1_35 rule 17, ft_1_67)
     ...(progress.pulse ? { pulse: progress.pulse } : {}),
     ...(progress.tempo ? { tempo: progress.tempo } : {}),

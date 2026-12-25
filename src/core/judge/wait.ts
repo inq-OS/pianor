@@ -1,10 +1,10 @@
 import { PRESS_RULES } from './pressRules';
 import type { Chart } from '../chart';
-import { heardMs, nearerGapMs, tickToMs, type TieLinks, tieLinks } from '../chart';
+import { heardMs, nearerGapMs, rollPlaces, rollSlackMs, tickToMs, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
-import { buildSteps, stepGraces, stepOrnaments } from './steps';
+import { buildSteps, stepGraces, stepOrnaments, stepSlides, slidOver, type SlideKeys } from './steps';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
 } from './types';
@@ -119,6 +119,10 @@ export class WaitMode implements PlayMode {
   private lastJudged: NoteJudged | null = null;
   /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
   private pressedAt = new Map<number, number>();
+  /** The places of the notes of rolled chords (core_09.AC95). */
+  private readonly rolls: ReturnType<typeof rollPlaces>;
+  /** Per step, the keys a glissando runs over (core_09.AC98). */
+  private readonly slides: SlideKeys[][];
   /** When each key was last pressed, for a key sent twice. */
   private readonly twice = new SentTwice();
   /** The keys of the last ornament sign played, still open (`openOrnament`, d306): its return to the main note may come after its neighbour moved the cursor on. */
@@ -131,6 +135,8 @@ export class WaitMode implements PlayMode {
     this.graces = stepGraces(chart, this.steps);
     this.ornaments = stepOrnaments(chart, this.steps);
     this.repeatGaps = repeatGapTicks(chart, this.steps);
+    this.rolls = rollPlaces(chart);
+    this.slides = stepSlides(chart, this.steps);
     this.tracker = new ResultTracker(chart, this.steps);
     this.progress = chart.notes.map(() => 'pending');
     this.retried = chart.notes.map(() => false);
@@ -197,7 +203,7 @@ export class WaitMode implements PlayMode {
         return [];
       }
       // The grace note before the awaited note is played or not, as the student likes: never wrong, never needed (d121).
-      if (this.graces[step.index]!.has(event.midi)) return [];
+      if (this.graces[step.index]!.has(event.midi) || slidOver(this.slides[step.index]!, this.pressed, event.midi)) return [];
       // An ornament is played or not, as the student likes (d306): its notes before the main note, and after it until the next step starts.
       if (this.ornaments[step.index]!.has(event.midi)) return [];
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
@@ -237,7 +243,7 @@ export class WaitMode implements PlayMode {
         this.retried[tied] = this.wrongsInStep > 0;
       }
       if (step.hands.length === 2) {
-        const together = this.wrongsInStep === 0 && this.stepLastPressMs - this.stepOnsetMs <= this.togetherWindowMs;
+        const together = this.wrongsInStep === 0 && this.stepLastPressMs - this.stepOnsetMs <= this.togetherWindowMs + rollSlackMs(this.rolls, step.noteIndices);
         this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
       }
       // a repeat kept for the next step: judged there, at the time it was pressed

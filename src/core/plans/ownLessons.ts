@@ -7,7 +7,8 @@
  * TODO(R3) in ft_1_43. Pure: no DOM, no engine.
  */
 import type { Curriculum } from '../curriculum/curriculum';
-import type { Assignment } from './assignment';
+import type { DayString } from '../contracts';
+import { assignsTo, type AssignedPlayer, type Assignment } from './assignment';
 import { dropOwnPlan, giveAssignment, keepOwnPlan, playerAssignments, takeBackAssignment } from './give';
 import type { Plan, PlanLink } from './plan';
 
@@ -43,6 +44,16 @@ export function giveOwnLesson(curriculum: Curriculum, lesson: string, giving: Le
   const ids = (ownLessonsPlan(curriculum)?.nodes ?? []).map((n) => n.id);
   const kept = keepOwnPlan(curriculum, planOf(ids.includes(lesson) ? ids : [...ids, lesson]));
   return giveAssignment(kept, { ...giving, plan: OWN_LESSONS_PLAN, node: lesson });
+}
+
+/** The plan of the teacher's lessons as `who` has it on `today`: without the lessons whose opening day is still to come. */
+export function openLessonsPlan(plan: Plan, curriculum: Pick<Curriculum, 'assignments'>, who: AssignedPlayer, today: DayString): Plan {
+  const mine = (curriculum.assignments ?? []).filter((a) => a.plan === OWN_LESSONS_PLAN && assignsTo(a, who));
+  const open = plan.nodes.map((n) => n.id).filter((id) => {
+    const given = mine.filter((a) => a.node === id);
+    return given.length === 0 || given.some((a) => a.opens === undefined || a.opens <= today);
+  });
+  return open.length === plan.nodes.length ? plan : planOf(open);
 }
 
 /** The teacher's lessons given to `player`, as their assignments, in the plan's order. */

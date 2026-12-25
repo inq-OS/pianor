@@ -2,7 +2,7 @@ import type { Chart } from '../chart';
 import { sliceChart } from '../chart/section';
 import { buildSteps } from '../judge/steps';
 import type { PulseRun } from '../learn/pulse';
-import { measuredOutcomes, type RunStage, type Spot, type StepOutcome } from '../learn/spots';
+import { measuredOutcomes, type BarRead, type RunStage, type Spot, type StepOutcome } from '../learn/spots';
 import type { TempoRun, TempoStop } from './director';
 import type { TempoProgress } from './progress';
 import { lapSection, type PlayedBar } from './verdict';
@@ -19,10 +19,10 @@ export function tempoRunChart(piece: Chart, run: Pick<TempoRun, 'firstBar' | 'la
 }
 
 /** How `measuredOutcomes` reads each played bar of a run at the click's tempo: a bar not at tempo has every step off the beat (`playedBars`' count), a bar the director did not read none. */
-export function barReader(bars: readonly PlayedBar[]): (playedBar: number) => { slow: boolean } | null {
+export function barReader(bars: readonly PlayedBar[]): (playedBar: number) => BarRead | null {
   return (i) => {
     const bar = bars[i];
-    return bar ? { slow: bar.notes > 0 && bar.offNotes === bar.notes } : null;
+    return bar ? { slow: bar.notes > 0 && bar.offNotes === bar.notes, ...(bar.back ? { back: bar.back } : {}) } : null;
   };
 }
 
@@ -30,7 +30,7 @@ export function barReader(bars: readonly PlayedBar[]): (playedBar: number) => { 
  * The outcomes of a finished run of the layer at the piece's written spots (repeats mapped to the bar as written), and the stage
  * the run clears as (`afterStageRun`'s): `pulse` the run measured on the chart played (`tempoRunChart`, repeats unrolled),
  * `bars` the played bars the director read (a stopped pass's up to its stop), `before` and `after` the progress around the
- * director's move. Per judged step: a wrong key is a Notes slip; a step off the beat (out of Pulse's bands, a stop, or any step
+ * director's move. Per judged step: a wrong key is a Notes slip; a step off the beat (`offSteps`, a stop, or any step
  * of a bar not at tempo, as the error rate counts it) a Pulse slip; a right step on the beat clears its spot. A fix's Wait lap
  * is not judged for time: only its keys count, and it clears as a Notes run. At a plateau each bar missed since the last
  * counted pass is a Tempo slip at its first step (rule 10), none on a won piece.

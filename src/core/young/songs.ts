@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { chordInKey, type BackingKey } from '../backing/degree';
 import { writtenBars } from '../backing/chordNames';
-import type { PlaybackNote } from '../chart/playback';
+import { playedLater, type PlaybackNote } from '../chart/playback';
 import { spellingToMidi } from '../chart/pitch';
 import type { Hand } from '../contracts';
 import type { Letter } from './colours';
@@ -225,7 +225,7 @@ export function wholeSong(song: YoungSong): { notes: PlaybackNote[]; lengthMs: n
     const { notes: own, lengthMs } = phraseNotes(song, phrase);
     const shift = at;
     const before = first;
-    notes.push(...own.map((n) => ({ ...n, startMs: n.startMs + shift, endMs: n.endMs + shift, noteIndexes: n.noteIndexes.map((i) => i + before) })));
+    notes.push(...playedLater(own, shift).map((n) => ({ ...n, noteIndexes: n.noteIndexes.map((i) => i + before) })));
     at += lengthMs;
     first += phrase.dots.length;
   }

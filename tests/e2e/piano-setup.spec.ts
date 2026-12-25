@@ -14,8 +14,11 @@ interface FakePiano {
   plug(into: boolean): void;
 }
 
+/** How much later than its stamp a note that comes back is heard, as on a machine that is busy: longer than `ECHO_RULES` waits. */
+const HEARD_LATE_MS = 200;
+
 async function attachPiano(page: Page, name: string, options: { echo?: boolean } = {}): Promise<void> {
-  await page.addInitScript(({ portName, echo }) => {
+  await page.addInitScript(({ portName, echo, HEARD_LATE_MS }) => {
     const port = (type: string) => ({ id: type, type, name: portName, manufacturer: 'Maker', state: 'connected' });
     const input = { ...port('input'), onmidimessage: null as ((e: unknown) => void) | null };
     const sent: number[][] = [];
@@ -25,7 +28,9 @@ async function attachPiano(page: Page, name: string, options: { echo?: boolean }
       send(data: number[], at?: number) {
         sent.push([...data]);
         if (data[0] === 0x99) piano.onDrum?.(at ?? performance.now());
-        if (echo) setTimeout(() => deliver(data), Math.max(0, (at ?? 0) - performance.now()) + 2);
+        // stamped as it reaches the computer; a busy game hears of it only later
+        const back = Math.max(at ?? 0, performance.now()) + 2;
+        if (echo) setTimeout(() => deliver(data, back), back + HEARD_LATE_MS - performance.now());
       },
     };
     const access = { inputs: new Map([['input', input]]), outputs: new Map([['output', output]]), onstatechange: null as (() => void) | null };
@@ -40,7 +45,7 @@ async function attachPiano(page: Page, name: string, options: { echo?: boolean }
     };
     const piano: FakePiano = { sent, plug, press: (midi, at) => { deliver([0x90, midi, 70], at); deliver([0x90, midi, 0], at); } };
     Object.assign(window, { __piano: piano });
-  }, { portName: name, echo: options.echo ?? false });
+  }, { portName: name, echo: options.echo ?? false, HEARD_LATE_MS });
 }
 
 const sent = (page: Page) => page.evaluate(() => (window as unknown as { __piano: FakePiano }).__piano.sent);
@@ -141,6 +146,39 @@ test('ft_1_90.AC18 once its end keys are known, the answers of the setup stand o
   expectNoErrors(errors);
 });
 
+test('ft_1_90.AC18 where the setup hears the keys itself, the highest one says that no light is seen and skips the taps, and the lowest goes back', async ({ page }) => {
+  await attachPiano(page, 'Some Synth');
+  const errors = await openGame(page, '?', 'en', 'profiles');
+  await answer(page, 'Set it up', 'profiles');
+  await waitForScene(page, 'pianoSetup');
+  await play(page, 36);
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('lights');
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/66-setup-lights.png` });
+  await play(page, 36);
+  await expect.poll(() => step(page)).toBe('hasLights');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('lights');
+  // not seen, tried louder, and not seen again
+  await play(page, 96);
+  expect(await step(page)).toBe('lights');
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('sound');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('click');
+  await answer(page, 'Yes');
+  await expect.poll(() => step(page)).toBe('tap');
+  // a key too many of the question before does not skip it
+  await play(page, 96);
+  expect(await step(page)).toBe('tap');
+  await page.waitForTimeout(1500);
+  await play(page, 96);
+  await expect.poll(() => step(page)).toBe('review');
+  expectNoErrors(errors);
+});
+
 test('ft_1_89.AC4 a piano that sends our notes back is found out, and gets nothing', async ({ page }) => {
   await attachPiano(page, 'Echo Piano', { echo: true });
   const errors = await openGame(page, '?', 'en', 'profiles');
@@ -149,6 +187,12 @@ test('ft_1_89.AC4 a piano that sends our notes back is found out, and gets nothi
   await play(page, 21);
   await expect.poll(() => step(page)).toBe('high');
   await play(page, 108);
+  // the sound falls behind, as on a machine too busy to fill it: a note sent and its echo stand further apart on that clock
+  await page.evaluate(() => {
+    const { clock } = window.__game.registry.get('context').audio as { clock: { fromDomTime(domMs: number): number } };
+    const real = clock.fromDomTime.bind(clock), from = performance.now();
+    clock.fromDomTime = (domMs) => real(domMs) - (performance.now() - from) / 2;
+  });
   await answer(page, 'No');
   await expect.poll(() => step(page)).toBe('review');
   await answer(page, 'Save');

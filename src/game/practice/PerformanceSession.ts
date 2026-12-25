@@ -1,6 +1,6 @@
 import type { Chart } from '../../core/chart';
 import { unrollRepeats, type PlayChart } from '../../core/chart/repeats';
-import type { JudgeEvent } from '../../core/judge';
+import type { JudgeEvent, PieceResult } from '../../core/judge';
 import type { LearnPace } from '../../core/learn/livePace';
 import {
   afterPerformanceRun, performancePercent, performanceRewards, performanceRun, runCountsFrom, runMedal, START_PERFORMANCE, type PerformanceProgress, type PerformanceRewards, type PerformanceRun,
@@ -214,10 +214,18 @@ export class PerformanceSession {
   outcomeOf(played: Chart, noteNames: boolean): { outcome: RunOutcome; bpm?: number } {
     this.played = played;
     const live = this.performance;
-    this.settled = live && settledRun({ chart: played, percent: this.percent, ...this.keys }, live, this.presses);
+    const hinted = noteNames || this.namesWereShown;
+    // a run with note names shown counts for nothing, so it stands as it was judged
+    this.settled = hinted || !live ? null : settledRun({ chart: played, percent: this.percent, ...this.keys }, live, this.presses);
     this.ended = this.settled?.run ?? live;
-    if (noteNames || this.namesWereShown) return { outcome: 'hinted' };
+    if (hinted) return { outcome: 'hinted' };
     return { outcome: this.ended && this.ended.slips === 0 ? 'perfect' : 'flawed' };
+  }
+
+  /** The result of the run just ended, a pass of the piece (rule 14): that of the run as judged again, else `live`; the hints shown are the live run's. */
+  resultOf(live: PieceResult): PieceResult {
+    const done = this.settled?.events.find((e) => e.type === 'PieceCompleted');
+    return done ? { ...done.result, hints: live.hints } : live;
   }
 
   /** The run ended: kept with the piece's learning progress (rule 12), and saved. A run with note names shown changes nothing. */

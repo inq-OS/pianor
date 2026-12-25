@@ -98,7 +98,7 @@ export class ChordTrainerScene extends PixelScene {
   notInShown: string | null = null;
   /** The faint bar under a pair's names (its state and how full it is, 0 to 1), for tests; null with none. */
   timerBar: { state: 'idle' | 'running' | 'in' | 'late'; fraction: number } | null = null;
-  /** When the first chord of the pair was completed (`performance.now()`), the start of the bar's run; null before it. */
+  /** When the first chord of the pair was completed (`playNow`), the start of the bar's run; null before it. */
   private barStartedAt: number | null = null;
   private overAtMs: number | null = null;
   /** The level this round's XP took the player up to, shown until the next round; null when it stayed. */
@@ -127,7 +127,7 @@ export class ChordTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'chord');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'chord', () => this.playNow());
     this.light = new ExerciseLight(this, { showWait: (fraction) => this.showWait(fraction) });
     this.events.once('shutdown', () => {
       this.light.stop();
@@ -256,7 +256,7 @@ export class ChordTrainerScene extends PixelScene {
     };
     if (pair.phase === 1 && this.barStartedAt !== null) {
       const started = this.barStartedAt;
-      const run = (): void => show((performance.now() - started) / pair.limitMs, 'running');
+      const run = (): void => show((this.playNow() - started) / pair.limitMs, 'running');
       run();
       if (motionAllowed()) this.animators.push(run);
       return;
@@ -304,12 +304,12 @@ export class ChordTrainerScene extends PixelScene {
     this.keeper.session.nextItem();
     // a right chord is paid by its notes and what the student has shown of it (a pair's quick change also), and saved at once (ft_0_10 reward signals)
     const seed = `${Date.now()}-${this.roundCount}`;
-    const waited = () => this.chords.waited(performance.now());
+    const waited = () => this.chords.waited(this.playNow());
     const pay = this.needs.hears(this.exercisePay(waited), waited);
     this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay, index === this.wantedOn ? this.wanted : [], this.needs);
-    this.chords.show(itemOfChord(content, this.round.target()), performance.now());
+    this.chords.show(itemOfChord(content, this.round.target()), this.playNow());
     // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
-    const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
+    const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id }, () => this.playNow());
     this.evidence = evidence;
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
@@ -321,29 +321,29 @@ export class ChordTrainerScene extends PixelScene {
       const xpBefore = this.round.state().xp;
       const lit = this.light.given;
       if (lit) this.round.giveKeys();
-      const result = this.round.press(event);
+      const result = this.round.press({ ...event, timeMs: this.playTime(event.timeMs) });
       if (result.verdict === 'wrong') {
         this.wrong = result.midi;
         evidence?.miss();
         this.chords.miss();
         this.keeper.session.miss();
         if (this.round.state().over) {
-          this.overAtMs = performance.now();
+          this.overAtMs = this.playNow();
           evidence?.keep();
         }
       } else if (result.verdict === 'correct') {
         this.wrong = null;
         // the first chord of a pair starts the bar's clock; the second ends it (the round's own clock is the keys')
-        this.barStartedAt = this.round.pair()?.phase === 1 ? performance.now() : null;
+        this.barStartedAt = this.round.pair()?.phase === 1 ? this.playNow() : null;
         // a chord whose keys were lit was shown, not known
         evidence?.right(lit ? false : undefined);
         if (lit) this.chords.miss();
-        this.chords.right(performance.now());
+        this.chords.right(this.playNow());
         if (this.round.state().over) {
           // a drill played through: its answers kept, so the cards' count is right for Again
-          this.overAtMs = performance.now();
+          this.overAtMs = this.playNow();
           void this.keepChords();
-        } else this.chords.show(itemOfChord(content, this.round.target()), performance.now());
+        } else this.chords.show(itemOfChord(content, this.round.target()), this.playNow());
         this.keeper.session.right(this.round.state().xp - xpBefore, lit ? false : undefined);
         // the round's pay saved the XP of a right chord at once, so a lost round cannot take it away
         this.level = this.risen(before) ?? this.level;
@@ -356,7 +356,7 @@ export class ChordTrainerScene extends PixelScene {
   }
 
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
+    if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) this.again();
   }
 
   /** The round is the chord drill's (ft_1_51 rule 5), not a step's. */

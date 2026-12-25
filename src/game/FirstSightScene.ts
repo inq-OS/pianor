@@ -183,13 +183,13 @@ export class FirstSightScene extends PixelScene {
     this.result = null;
     this.baseline = null;
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
+    watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.cutShort() });
     // after a passage any key brings the next one (rule 8)
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
-      if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) {
+      if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) {
         this.next();
-        this.lookUntilMs = performance.now() + LOOK_MS;
+        this.lookUntilMs = this.playNow() + LOOK_MS;
       }
     });
     this.events.once('shutdown', () => {
@@ -363,12 +363,22 @@ export class FirstSightScene extends PixelScene {
     this.play(true);
   }
 
+  /**
+   * The screen stops under a passage that runs (the piano's notes, Kiur at the door): its beat cannot be taken up again, and
+   * what was read so far is no longer at first sight. Another passage waits in its place, uncounted (ft_1_90 rule 11).
+   */
+  private cutShort(): void {
+    if (!this.session?.transport?.started || this.result) return;
+    if (this.again) this.samePassage();
+    else this.newPassage();
+  }
+
   /** A fresh Tempo-mode session for the passage on screen: the first key starts the count-in (rule 3). */
   private play(draw: boolean): void {
     this.stopMetronome();
     this.session?.destroy();
     this.judged = [];
-    this.shownMs = performance.now();
+    this.shownMs = this.playNow();
     this.result = null;
     this.overAtMs = null;
     this.lastBeat = null;
@@ -401,7 +411,7 @@ export class FirstSightScene extends PixelScene {
       onStatus: (listener) => keyboard.onStatus(listener),
       dispose: () => keyboard.dispose(),
       onNote: (listener) => keyboard.onNote((event) => {
-        if (performance.now() >= this.lookUntilMs) listener(event);
+        if (this.playNow() >= this.lookUntilMs) listener(event);
       }),
     };
   }
@@ -420,13 +430,13 @@ export class FirstSightScene extends PixelScene {
     const set = this.baseline;
     const counted = this.again ? null : countPassage(profiles.sightLog, {
       at: new Date(), seed: this.passage.seed, frame: this.playFrame, focus: focusId(set ? { kind: 'any' } : this.passageFocus()), level: this.passage.level, chart: session.chart,
-      cover: this.playCover, measures, ms: performance.now() - this.shownMs, noPiece: this.learnedTraits() === null, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
+      cover: this.playCover, measures, ms: this.playNow() - this.shownMs, noPiece: this.learnedTraits() === null, ...(set ? { baseline: { last: set.done + 1 >= RULES.baseline.passages } } : {}),
     }, this.rules, XP_RULES, MAX_LEVEL);
     this.result = { measures, counted, levelUp: null };
     // its evidence (rule 11): the notes right on time, for sight-reading and the focus's topics
     const round = counted && trainerRound(TRAINER_TOPICS, { kind: 'sight', focus: set ? { kind: 'any' } : this.passageFocus() });
     if (round) void profiles.addEvidence([{ at: counted.record.at, topics: round.topics, source: 'trainer', ref: round.ref, items: measures.notes, firstTry: measures.rightOnTime }]);
-    this.overAtMs = performance.now();
+    this.overAtMs = this.playNow();
     this.again = true; // played once: from now on the same passage is practice
     if (counted) {
       this.keepAsked(measures);

@@ -3,7 +3,7 @@ id: "ft_1_31"
 title: "First-run intro: Kiur's tour and the teacher's first lesson"
 scope: "Every new player is shown the game once: Kiur shows the room and the practice screen one thing at a time under a spotlight (the rest darkened, an arrow, his line), then the teacher visits and walks the student through learn, practise and taking turns on the first four bars of Twinkle"
 effort: "medium"
-status: "built: the spotlight, the room's and the map's tour, the practice screen's tour, the teacher's lesson (learn, practise, take turns) and the world flags, with unit and end-to-end tests; open: the maintainer's look and wording, the painter's arrow and the teacher's figure"
+status: "built: the spotlight, the room's and the map's tour, the practice screen's tour, the teacher's lesson (learn, practise, take turns) and the world flags, with unit and end-to-end tests; open: the maintainer's look and wording, the painter's arrow"
 completeness: 80
 depends_on: ["ft_1_27", "ft_1_21", "core_03"]
 ---
