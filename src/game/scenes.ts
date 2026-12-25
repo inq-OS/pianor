@@ -99,6 +99,7 @@ export interface SceneData {
   'modes': AskData | undefined;
   'steady': AskData | undefined;
   'joined': AskData | undefined;
+  'slow': AskData | undefined;
   'byEar': AskData | undefined;
   'rhythm': RhythmData | undefined;
   'backing': BackingData | undefined;

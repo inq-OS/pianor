@@ -781,6 +781,12 @@ export class PlaySession {
     this.view.moveLane(wave, marks, click ? clickWaveTick(bar, click.beat, click.msPerQuarter, nowMs, drawn.ppq, beatQuarters(drawn.meterMap[0]!, drawn.ppq)) : undefined);
   }
 
+  /** Before the first key: the wave runs over the first bar again and again at `msPerQuarter`, from `sinceMs` on, to show a pace that is asked (ft_1_96). */
+  leadLane(nowMs: number, sinceMs: number, msPerQuarter: number): void {
+    const { bars, ppq } = this.drawn, { startTick, endTick } = bars[0]!;
+    this.view?.moveLane(startTick + ((Math.max(0, nowMs - sinceMs) * ppq) / msPerQuarter) % (endTick - startTick), new Map());
+  }
+
   /**
    * The line and the first-beat flash at `nowMs` (core_13 rules 3 and 5): with `line`, the line where Tempo mode's clock is,
    * on the staff as drawn (a repeat goes back with it; none in the count-in and none in Wait mode); `light` is how brightly

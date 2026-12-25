@@ -11,6 +11,7 @@
   "prizes": ["blue-eggshell"],
   "lessons": ["talk.birdwatcher.who"],
   "meet": { "practiceMinutes": 90, "cooldownCleanPlays": 3 },
+  "ailments": [{ "need": "home", "picture": "lost-nestling" }],
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "nature": 6, "water": 4 },
   "habits": [{ "when": { "winds": [3] }, "likes": { "nature": 1, "water": 0, "village": 8 } }],

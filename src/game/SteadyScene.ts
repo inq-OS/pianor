@@ -1,13 +1,12 @@
 import type { Chart } from '../core/chart';
 import { haulRound, type HaulRound } from '../core/band/haul';
 import { partPieceId } from '../core/band/tune';
-import { defaultLaneLook, laneY, paceColour, type LaneMark } from '../core/layout/beatLane';
 import type { StepRow } from '../core/learn/rowQuest';
 import { nextSteadyRound, STEADY_RULES, STEADY_STEPS, steadyRun, type ChosenSteady, type SteadyRun, type SteadyStep, type SteadyStepId } from '../core/steady';
 import type { RoundFor, TransposeTune } from '../core/transpose';
 import { contextOf } from './context';
+import { PacedTuneScene } from './quests/PacedTuneScene';
 import type { TrainerKind } from './quests/TuneRoundsScene';
-import { WholeTuneScene } from './quests/WholeTuneScene';
 
 /**
  * A steady beat (ft_1_77): four bars of a tune the student knows sound with a pace that sways; the student reads and plays them
@@ -15,11 +14,8 @@ import { WholeTuneScene } from './quests/WholeTuneScene';
  * even at that pace. A musician of the student's band (ft_1_83) asks for them on the bass of its own tune, which then sounds over
  * the student's beat. The rules are in `core/steady/`, the clock is Pulse's.
  */
-export class SteadyScene extends WholeTuneScene<SteadyStepId, SteadyStep, ChosenSteady & Partial<HaulRound>> {
+export class SteadyScene extends PacedTuneScene<SteadyStepId, SteadyStep, ChosenSteady & Partial<HaulRound>> {
   protected readonly kind: TrainerKind<SteadyStep> = { pay: 'steady', steps: STEADY_STEPS, row: () => STEADY_RULES.row, asked: 'steady.listen', whole: 'steady.whole' };
-  /** What was played so far, against its beat. */
-  protected run!: SteadyRun;
-  private marks: ReadonlyMap<number, LaneMark> = new Map();
 
   constructor() {
     super('steady');
@@ -43,15 +39,17 @@ export class SteadyScene extends WholeTuneScene<SteadyStepId, SteadyStep, Chosen
     return nextSteadyRound(tunes, who, step, seed);
   }
 
-  protected showRound(): void {
-    this.openStaff().setLanes([defaultLaneLook('above')]);
+  protected runNow(): SteadyRun {
+    return steadyRun(this.round.tune, this.judged, this.step);
   }
 
-  protected measure(): void {
-    this.run = steadyRun(this.round.tune, this.judged, this.step);
-    const { notes } = this.run;
-    // the first note is where the beat begins, told once the clock has found it
-    this.marks = new Map<number, LaneMark>([...(notes.length > 0 ? [[this.round.tune.notes[0]!.tick, { side: 'even', far: false }] as const] : []), ...notes.map(({ tick, side, far }) => [tick, { side, far, arrow: true }] as const)]);
+  /** At the student's own pace. */
+  protected get waves(): boolean {
+    return true;
+  }
+
+  protected override drawUnder(): void {
+    this.colourOff();
   }
 
   /** The student's own pace carries the tune at the end. */
@@ -66,30 +64,5 @@ export class SteadyScene extends WholeTuneScene<SteadyStepId, SteadyStep, Chosen
 
   protected override placeOf(sounds: 'asked' | 'whole', index: number): number {
     return sounds === 'whole' ? (this.round.beatOf?.[index] ?? index) : index;
-  }
-
-  /** Each note played, those on their beat the right ones; the spread, so a step's band can be held against real playing. */
-  protected override answers(): { of: number; right: number; spread?: number } {
-    const { played, off, spread, notes } = this.run;
-    return { of: played, right: Math.max(0, played - off), ...(notes.length > 0 ? { spread: Math.round(spread * 100) } : {}) };
-  }
-
-  /** At the end the notes off their beat stand out on the staff too, in the colour of their dots. */
-  protected override drawUnder(): void {
-    if (this.phase !== 'over') return;
-    const off = new Map(this.run.notes.filter((n) => n.side !== 'even').map((n) => [n.tick, paceColour(n)]));
-    this.session!.staffView?.setPaceColours(new Map(this.round.tune.notes.flatMap((n, i) => { const colour = off.get(n.tick); return colour === undefined ? [] : [[i, colour] as const]; })));
-  }
-
-  /** Clear of the beat lane, whose last dot tells of the last note. */
-  protected override tickFoot(): number {
-    const { layout } = this.session!;
-    return laneY(layout!, 0, 'above') - layout!.staffSpace;
-  }
-
-  /** The wave runs on from the last key at the student's own pace. */
-  override update(): void {
-    super.update();
-    this.session?.moveLane(contextOf(this).audio.clock.nowMs(), this.phase === 'play' ? this.run.quarterMs : null, this.marks);
   }
 }

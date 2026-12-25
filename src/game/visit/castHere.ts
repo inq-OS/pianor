@@ -10,8 +10,9 @@ import { MODE_STEPS } from '../../core/mode';
 import { STEADY_STEPS } from '../../core/steady';
 import { BY_EAR_STEPS } from '../../core/byear';
 import { JOINED_STEPS } from '../../core/joined';
+import { SLOW_STEPS } from '../../core/slow';
 import { TRANSPOSE_STEPS } from '../../core/transpose';
-import { byEarOn, endingOn, joinedOn, modesOn, steadyOn, transposeOn } from '../../core/learn/progress';
+import { byEarOn, endingOn, joinedOn, modesOn, slowOn, steadyOn, transposeOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
 import type { PracticeLog } from '../../core/progression/practiceLog';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -103,6 +104,7 @@ export function needsAnswered(scene: Phaser.Scene): Set<AilmentNeed> {
   if (steadyOn(settings)) can.add('pulse');
   if (joinedOn(settings)) can.add('join');
   if (byEarOn(settings)) can.add('ear');
+  if (slowOn(settings)) can.add('pace');
   return can;
 }
 
@@ -113,6 +115,7 @@ export function needsMastered(scene: Phaser.Scene): Set<AilmentNeed> {
     ['reach', known(TRANSPOSE_STEPS, profiles.transposeProgress)], ['home', known(ENDING_STEPS, profiles.endingProgress)],
     ['colour', known(MODE_STEPS, profiles.modeProgress)], ['pulse', known(STEADY_STEPS, profiles.steadyProgress)],
     ['join', known(JOINED_STEPS, profiles.joinedProgress)], ['ear', known(BY_EAR_STEPS, profiles.byEarProgress)],
+    ['pace', known(SLOW_STEPS, profiles.slowProgress)],
   ];
   return new Set(all.flatMap(([need, mastered]) => (mastered ? [need] : [])));
 }

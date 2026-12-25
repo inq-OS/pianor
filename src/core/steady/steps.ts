@@ -21,20 +21,20 @@ export interface SteadyStep {
   readonly off: number;
 }
 
-/** AX-3 provisional, guesses until real playing is measured: the bands, wide to Pulse's own silver, and the notes let off. */
+/** AX-3 provisional, guesses until real playing is measured: the bands, wide to Pulse's own silver, and the notes let off. One note late puts the next one off too, so with none let off a single hesitation loses the round. */
 const WIDE = 0.3, PULSE_BRONZE = 0.2, PULSE_SILVER = 0.15;
-const FEW = 0.15, NONE = 0;
+const FEW = 0.15;
 
 const FIRST: SteadyStep = { id: 'beats', hands: 'melody', rhythms: ['beats'], band: WIDE, off: FEW };
 const then = (before: SteadyStep, change: Partial<SteadyStep> & { readonly id: SteadyStepId }): SteadyStep => ({ ...before, ...change });
 
 const waits = then(FIRST, { id: 'waits', rhythms: ['waits'] });
 const halves = then(waits, { id: 'halves', rhythms: ['halves'] });
-const even = then(halves, { id: 'even', rhythms: ['beats', 'waits', 'halves'], band: PULSE_BRONZE, off: NONE });
-const hands = then(even, { id: 'hands', hands: 'both', off: FEW });
-const close = then(hands, { id: 'close', band: PULSE_SILVER, off: NONE });
+const even = then(halves, { id: 'even', rhythms: ['beats', 'waits', 'halves'], band: PULSE_BRONZE });
+const hands = then(even, { id: 'hands', hands: 'both' });
+const close = then(hands, { id: 'close', band: PULSE_SILVER });
 // two equal keys where a long and a short one stand come a sixth of a beat off, so the band is narrower than that
-const threes = then(close, { id: 'threes', hands: 'melody', rhythms: ['threes'], off: FEW });
+const threes = then(close, { id: 'threes', hands: 'melody', rhythms: ['threes'] });
 const rows = then(threes, { id: 'rows', hands: 'both' });
 
 /** AX-3 provisional: the order; step 1 is the first entry. */

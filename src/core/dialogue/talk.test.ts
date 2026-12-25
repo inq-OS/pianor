@@ -458,7 +458,7 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
   });
 
   it('ft_1_22.AC17 a character that is unwell asks for help first', () => {
-    for (const { id, conv } of talks.filter((c) => c.ails)) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: ({ puuvaim: 'broken-branch', accordionist: 'leaking-bellows', scholar: 'washed-notebook' } as const)[id as 'puuvaim'] ?? 'grey-sky' })!.node).not.toBe('tune');
+    for (const { id, conv } of talks.filter((c) => c.ails)) expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', unwell: true, ails: ({ puuvaim: 'broken-branch', accordionist: 'leaking-bellows', scholar: 'washed-notebook', technician: 'wide-awake', birdwatcher: 'lost-nestling', fiddler: 'snapped-string' } as const)[id as 'puuvaim'] ?? 'grey-sky' })!.node).not.toBe('tune');
   });
 });
 
@@ -489,6 +489,24 @@ describe('The Tartu student\'s notebook (ft_1_73)', () => {
     expect(startTalk(conv, { ...now, helped: true })!.line).toBe('talk.scholar.notebookWhole');
     // one it has not met yet is greeted first
     expect(startTalk(conv, { ...now, flags: [], met: [], unwell: true })!.line).toBe('talk.scholar.hello');
+  });
+});
+
+describe('The lamp technician, the birdwatcher and the fiddler (ft_1_73)', () => {
+  it.each([
+    { id: 'technician', of: 'wide-awake', asks: ['cannotSleep', 'slowTune'], pleased: 'pleasureSlow', well: 'sleepCame', ac: 'ft_1_73.AC14' },
+    { id: 'birdwatcher', of: 'lost-nestling', asks: ['nestlingLost', 'bringHome'], pleased: 'pleasureNestling', well: 'nestlingHome', ac: 'ft_1_73.AC15' },
+    { id: 'fiddler', of: 'snapped-string', asks: ['stringSnapped', 'otherStrings'], pleased: 'pleasureStrings', well: 'stringNew', ac: 'ft_1_73.AC15' },
+  ])('$ac the $id asks for its rounds in its own words, says when all is well, and asks for the pleasure of it once the student knows every step', async ({ id, of, asks, pleased, well }) => {
+    const conv = conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default);
+    const now: TalkFacts = { ...facts, flags: [`met-${id}`, `known-${id}`], met: [id], ails: of as NonNullable<TalkFacts['ails']> };
+    for (const [how, line, then] of [['unwell', asks[0], asks[1]], ['pleasure', pleased, 'pleasureHelp']] as const) {
+      const first = startTalk(conv, { ...now, [how]: true })!, helps = continueTalk(conv, first, 0)!;
+      expect([first.line, helps.line, helps.outcome]).toEqual([`talk.${id}.${line}`, `talk.${id}.${then}`, { help: true }]);
+    }
+    expect(startTalk(conv, { ...now, helped: true })!.line).toBe(`talk.${id}.${well}`);
+    // one it has not met yet is greeted first
+    expect(startTalk(conv, { ...now, flags: [], met: [], unwell: true })!.line).toBe(`talk.${id}.hello`);
   });
 });
 

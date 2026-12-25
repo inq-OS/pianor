@@ -4,6 +4,7 @@ import { rhythmProgressSchema } from '../rhythm/progress';
 import { steadyProgressSchema } from '../steady/progress';
 import { byEarProgressSchema } from '../byear/progress';
 import { joinedProgressSchema } from '../joined/progress';
+import { slowProgressSchema } from '../slow/progress';
 import { modeProgressSchema } from '../mode/progress';
 import { transposeProgressSchema } from '../transpose/progress';
 import { z } from 'zod';
@@ -315,6 +316,8 @@ export const profileSchema = z
     steady: steadyProgressSchema.optional(),
     /** Joining notes (ft_1_91 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
     joined: joinedProgressSchema.optional(),
+    /** Holding a slow pace (ft_1_96 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
+    slow: slowProgressSchema.optional(),
     /** Notes by ear (ft_1_92 rule 6): the steps cleared and the row toward the next. Optional, no version bump (d069): absent reads as the start. */
     byEar: byEarProgressSchema.optional(),
     /** The rhythm trainer (ft_1_78 rules 7 and 9): its rounds without a miss by level, the tempo and the hand. Optional, no version bump (d069): absent reads as the start. */

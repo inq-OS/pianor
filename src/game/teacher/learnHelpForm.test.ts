@@ -146,6 +146,13 @@ describe('the teacher\'s Learn help page', () => {
     expect(setLearnHelp(off, 'joined', true)).toEqual(DEFAULT_LEARN_SETTINGS);
   });
 
+  it('ft_1_96.AC6 the slow-pace trainer stands among the exercises unless the teacher turns it off for the player', () => {
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'slow', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, slow: false });
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'slow'), helpOn(off, 'slow')]).toEqual([true, false]);
+    expect(setLearnHelp(off, 'slow', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+  });
+
   it('ft_1_78.AC7 the rhythm trainer, and the numbers of its beats, are switched off for the player one by one', () => {
     for (const line of ['rhythm', 'rhythmCount'] as const) {
       const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, line, false);

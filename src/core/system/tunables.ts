@@ -30,6 +30,7 @@ import { RHYTHM_TRAINER } from '../rhythm/progress';
 import { STEADY_RULES } from '../steady/progress';
 import { BY_EAR_RULES } from '../byear/progress';
 import { JOINED_RULES } from '../joined/progress';
+import { SLOW_RULES } from '../slow/progress';
 import { STUCK_RULES } from '../learn/stepRows';
 import { MODE_RULES } from '../mode/progress';
 import { TRANSPOSE_RULES } from '../transpose/judge';
@@ -216,6 +217,7 @@ export const TUNABLES: readonly Tunable[] = [
     bandBronze: { feature: 'ft_1_64', note: 'Pulse: within this share: bronze, and the least for a bar to be even', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
     floorMs: { feature: 'ft_1_64', note: 'Pulse: no band is narrower than this, for the keyboard\'s jitter', unit: 'ms', min: 0, max: 100, step: 1 },
     driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
+    driftNoise: { feature: 'ft_1_64', note: 'Pulse: a larger change counts too while it is less than this many times what the unevenness of the notes makes of itself (0: never)', unit: 'count', min: 0, max: 4, step: 0.1 },
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
     chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
@@ -289,6 +291,9 @@ export const TUNABLES: readonly Tunable[] = [
     firstTry: { feature: 'ft_1_92', note: 'Notes by ear: share of the missing notes right at the first key for a round to count', unit: 'share', min: 0.5, max: 1, step: 0.05 },
     help: { feature: 'ft_1_92', note: 'Notes by ear: wrong keys for one note before an arrow shows the way', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['TRANSPOSE_RULES'] }),
+  ...fieldsOf('learn', 'SLOW_RULES', 'slow', SLOW_RULES, {
+    row: { feature: 'ft_1_96', note: 'A slow pace: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['PULSE_RULES'] }),
   ...fieldsOf('learn', 'JOINED_RULES', 'joined', JOINED_RULES, {
     row: { feature: 'ft_1_91', note: 'Joining notes: counted rounds in a row that clear a step', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['TOUCH_RULES'] }),

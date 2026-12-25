@@ -494,6 +494,30 @@ export function evenBeats(): Bitmap {
   return bitmap;
 }
 
+/**
+ * A slow pace (ft_1_96 rule 7): a long weight hanging from the top, the way it swings to either side, and under it two notes far
+ * apart, one at each end of the swing. AX-3 provisional: a first sketch from shapes; the painter draws the real one
+ * (TODO(painter, R2) in ft_1_96).
+ */
+export function slowSwing(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (let x = 6; x < 58; x++) pen(x, 38, C.dim);
+  for (let x = 28; x <= 35; x++) for (const y of [8, 9]) pen(x, y, C.ink);
+  const reach = 21;
+  // the way of the weight, dashed
+  for (let deg = -50; deg <= 50; deg++) if (Math.abs(deg) % 14 < 8) pen(Math.round(32 + reach * Math.sin((deg * Math.PI) / 180)), Math.round(9 + reach * Math.cos((deg * Math.PI) / 180)), C.blue);
+  const ex = 32 + reach * Math.sin((-38 * Math.PI) / 180), ey = 9 + reach * Math.cos((-38 * Math.PI) / 180);
+  for (let i = 0; i <= 40; i++) for (const d of [0, 1]) pen(Math.round(32 + ((ex - 32) * i) / 40) + d, Math.round(9 + ((ey - 9) * i) / 40), C.brownDark);
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) if (within(x, y, ex, ey, 4.2, 4.2)) pen(x, y, within(x, y, ex - 1.2, ey - 1.2, 1.6, 1.6) ? C.goldLight : C.gold);
+  for (const cx of [13, 50]) {
+    for (let y = 35; y <= 41; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 38, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = 26; y <= 38; y++) pen(cx + 4, y, C.ink);
+  }
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
 /** A thick sheet in light at the top and in shade at the right and the foot, its lower right corner turned up. */
 function curledSheet(pen: Pen): void {
   const colourAt = (x: number, y: number, cut: number): number => {

@@ -17,7 +17,7 @@ describe('what a skill axis opens (ft_1_47 rule 4)', () => {
 });
 
 describe("the stand's pictures for a player", () => {
-  it('ft_1_72.AC10 ft_1_75.AC6 ft_1_76.AC6 ft_1_77.AC6 ft_1_91.AC6 ft_1_92.AC6 ft_1_78.AC7 ft_1_81.AC17 transposing, endings, major and minor, a steady beat, joining notes, notes by ear, rhythms and the backing tracks are among them, and each gone where the teacher switched it off; nothing else changes', () => {
+  it('ft_1_72.AC10 ft_1_75.AC6 ft_1_76.AC6 ft_1_77.AC6 ft_1_91.AC6 ft_1_92.AC6 ft_1_96.AC6 ft_1_78.AC7 ft_1_81.AC17 transposing, endings, major and minor, a steady beat, a slow pace, joining notes, notes by ear, rhythms and the backing tracks are among them, and each gone where the teacher switched it off; nothing else changes', () => {
     const ids = (settings: Parameters<typeof standChoicesFor>[0]) => standChoicesFor(settings, false).map((c) => c.id);
     expect(ids({})).toContain('transpose');
     expect(ids({ transpose: false })).toEqual(ids({}).filter((id) => id !== 'transpose'));
@@ -27,8 +27,9 @@ describe("the stand's pictures for a player", () => {
     expect(ids({ modes: false })).toEqual(ids({}).filter((id) => id !== 'modes'));
     expect(ids({})).toContain('steady');
     expect(ids({ steady: false })).toEqual(ids({}).filter((id) => id !== 'steady'));
-    expect(ids({})).toEqual(expect.arrayContaining(['joined', 'byEar']));
+    expect(ids({})).toEqual(expect.arrayContaining(['joined', 'byEar', 'slow']));
     expect(ids({ byEar: false })).toEqual(ids({}).filter((id) => id !== 'byEar'));
+    expect(ids({ slow: false })).toEqual(ids({}).filter((id) => id !== 'slow'));
     expect(ids({ joined: false })).toEqual(ids({}).filter((id) => id !== 'joined'));
     expect(ids({})).toContain('rhythm');
     expect(ids({ rhythm: false })).toEqual(ids({}).filter((id) => id !== 'rhythm'));

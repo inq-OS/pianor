@@ -136,8 +136,9 @@ test.describe('A steady beat (ft_1_77)', () => {
     const { step, notes } = await snap(page);
     expect(step).toBe('hands');
     await shot(page, '5-hands');
-    // one note a little late, which this step lets off
-    await playAtPace(page, notes, 600, { [notes.length - 1]: 0.22 });
+    // the last place a little late, all its keys together, which this step lets off in every tune
+    const last = notes.at(-1)!.tick;
+    await playAtPace(page, notes, 600, Object.fromEntries(notes.flatMap((n, i) => (n.tick === last ? [[i, 0.22]] : []))));
     await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 3]);
     expect((await kept(page)).cleared).toContain('hands');
     await shot(page, '6-hands-over');
@@ -167,7 +168,7 @@ test.describe('A steady beat (ft_1_77)', () => {
   });
 
   for (const lang of ['en', 'et'] as const) {
-    test(`ft_1_77.AC6 ft_1_91.AC6 the teacher finds its switch and what each switch of the page does, in ${lang}`, async ({ page }) => {
+    test(`ft_1_77.AC6 ft_1_91.AC6 ft_1_96.AC6 the teacher finds its switch and what each switch of the page does, in ${lang}`, async ({ page }) => {
       const errors = await openGame(page, '?device=virtual', lang);
       await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('teacherGate'); });
       await waitForScene(page, 'teacherGate');
@@ -185,7 +186,7 @@ test.describe('A steady beat (ft_1_77)', () => {
       for (const end of ends.slice(0, 3)) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
       // how a tune is played is on a page of its own after them
       await clickButton(page, 'teacherLearnHelp', await sceneButton(page, 'teacherLearnHelp', next));
-      for (const end of [ends[3]!, lang === 'en' ? 'dots ask.' : 'punktid näitavad.']) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
+      for (const end of [ends[3]!, ...(lang === 'en' ? ['holds it slow.', 'dots ask.'] : ['selle aeglasena.', 'punktid näitavad.'])]) await expect.poll(() => sceneTexts(page, 'teacherLearnHelp').then((all) => all.join(' '))).toContain(end);
       await shot(page, `teacher-${lang}`);
       expectNoErrors(errors);
     });

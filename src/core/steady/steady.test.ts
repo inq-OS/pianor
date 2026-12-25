@@ -107,24 +107,27 @@ describe('a round played (ft_1_77 rule 5)', () => {
     for (const s of STEADY_STEPS) expect(steadyRun(beats, played(beats, (i) => offs[i]!), s).counts, s.id).toBe(false);
   });
 
-  it('ft_1_77.AC3 a note early or late is told as such, and one of them is let off in a first step and not in a later one', () => {
+  it('ft_1_77.AC3 a note early or late is told as such, one of them is let off, and a later step holds a note closer', () => {
     const events = played(beats, (i) => (i === 9 ? 0.35 : 0)), first = steadyRun(beats, events, step('beats'));
     // the note after it, back on the beat, came sooner after it than it should
     expect(first.notes.filter((n) => n.side !== 'even').map((n) => [n.side, n.far])).toEqual([['late', false], ['early', false]]);
     expect([first.counts, first.off, first.allowed]).toEqual([true, 2, 2]);
-    expect(steadyRun(beats, events, step('even')).counts).toBe(false);
+    const near = played(beats, (i) => (i === 9 ? 0.25 : 0));
+    expect([step('beats'), step('even')].map((s) => steadyRun(beats, near, s).off)).toEqual([0, 2]);
   });
 
   it('ft_1_77.AC3 a stop never counts, nor a tune that runs away, though each note lies near its beat', () => {
     expect(steadyRun(beats, played(beats, (i) => (i >= 9 ? 2.5 : 0)), step('beats')).counts).toBe(false);
     const running = steadyRun(beats, played(beats, (i) => -0.011 * i * i), step('beats'));
     expect(running.counts).toBe(false);
+    expect(running.notes.filter((n) => n.side === 'early').every((n) => n.tick >= 2 * 1920)).toBe(true);
+    expect(running.notes.some((n) => n.side === 'early')).toBe(true);
   });
 
   it('ft_1_77.AC3 a wrong key put right in time is a note off its beat', () => {
     const events = played(beats, () => 0, 700, [9]);
     expect(steadyRun(beats, events, step('beats'))).toMatchObject({ off: 1, counts: true });
-    expect(steadyRun(beats, events, step('even'))).toMatchObject({ off: 1, counts: false });
+    expect(steadyRun(beats, played(beats, () => 0, 700, [5, 7, 9]), step('beats'))).toMatchObject({ off: 3, counts: false });
   });
 
   it('ft_1_77.AC3 a round not yet over holds as long as it can still count', () => {

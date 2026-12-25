@@ -95,7 +95,7 @@ export abstract class TuneRoundsScene<S extends string, Step extends { readonly 
   private again = false;
   private askedAgain = false;
   protected session: PlaySession | null = null;
-  private listenAlong: ListenAlong | null = null;
+  protected listenAlong: ListenAlong | null = null;
   /** The musician's instrument `listenAlong` sounds on; null: the piano. */
   private playedOn: VoiceInstrument | null = null;
   protected phase: 'play' | 'over' = 'play';

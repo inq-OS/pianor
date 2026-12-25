@@ -2,6 +2,7 @@ import { EMPTY_BOOK, type BackingBook } from '../../core/backing/book';
 import { START_RHYTHM, type RhythmProgress } from '../../core/rhythm/progress';
 import { START_BY_EAR, type ByEarProgress } from '../../core/byear/progress';
 import { START_JOINED, type JoinedProgress } from '../../core/joined/progress';
+import { START_SLOW, type SlowProgress } from '../../core/slow/progress';
 import { START_STEADY, type SteadyProgress } from '../../core/steady/progress';
 import { START_ENDING, type EndingProgress } from '../../core/ending/progress';
 import { START_MODE, type ModeProgress } from '../../core/mode/progress';
@@ -364,6 +365,17 @@ export class ProfileService {
   /** Keep where the active player stands in notes by ear, and save; false when the save failed (it still holds for this session). */
   async saveByEar(progress: ByEarProgress): Promise<boolean> {
     this.active = { ...this.active, byEar: progress };
+    return this.persist();
+  }
+
+  /** Where the active player stands in holding a slow pace (ft_1_96 rule 6); the start for a new player. */
+  get slowProgress(): SlowProgress {
+    return this.active.slow ?? START_SLOW;
+  }
+
+  /** Keep where the active player stands in holding a slow pace, and save; false when the save failed (it still holds for this session). */
+  async saveSlow(progress: SlowProgress): Promise<boolean> {
+    this.active = { ...this.active, slow: progress };
     return this.persist();
   }
 

@@ -12,6 +12,9 @@
     "newTune": [
       "talk.birdwatcher.recall.newTune"
     ],
+    "healed": [
+      "talk.birdwatcher.recall.healed"
+    ],
     "answers": [
       "talk.birdwatcher.recall.answers"
     ],
@@ -170,6 +173,26 @@
           "next": "bye"
         }
       ],
+      "next": "nestling-home"
+    },
+    "nestling-home": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.nestlingHome",
+      "when": {
+        "all": [
+          {
+            "helped": true
+          },
+          {
+            "ails": "lost-nestling"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
       "next": "taught"
     },
     "taught": {
@@ -193,7 +216,89 @@
           "leave": true
         }
       ],
+      "next": "pleasure-nestling"
+    },
+    "pleasure-nestling": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.pleasureNestling",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "lost-nestling"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askPleasure",
+          "next": "pleasure-help"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "nestling-lost"
+    },
+    "nestling-lost": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.nestlingLost",
+      "when": {
+        "all": [
+          {
+            "unwell": true
+          },
+          {
+            "ails": "lost-nestling"
+          },
+          {
+            "flag": "met-birdwatcher"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.birdwatcher.askHelp",
+          "next": "bring-home"
+        },
+        {
+          "text": "talk.birdwatcher.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "tune"
+    },
+    "bring-home": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.bringHome",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.pleasureHelp",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
     },
     "tune": {
       "speaker": "character",
