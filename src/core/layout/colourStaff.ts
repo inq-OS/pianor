@@ -7,6 +7,7 @@
 import type { Chart } from '../chart/schema';
 import { naturalAtPosition, type Clef } from '../chart/pitch';
 import { tieLinks } from '../chart/ties';
+import type { NoteTiming } from '../judge/types';
 import type { Letter } from '../young/colours';
 import { durationMarks } from './durationHelp';
 import { staffClefAt, type StaffLayout } from './staffTypes';
@@ -142,6 +143,12 @@ export function staffStripes(layout: StaffLayout, chart: Chart): Map<number, { x
     const next = bubbles.filter((b) => { const n = layout.notes[b.slot]!; return n.system === own.system && n.staff === own.staff && chart.notes[n.index]!.tick >= until; });
     return [note, { x1, x2: Math.max(x1, Math.min(x2, ...next.map((b) => b.x - b.r - STRIPE_GAP * S))) }];
   }));
+}
+
+/** What a note of a run in time shows on the colour staff (rule 10): which side of the beat its key came, or that it was missed; null in time or not played. */
+export function beatSide(timing: Pick<NoteTiming, 'verdict'> | null | undefined, missed: boolean): 'early' | 'late' | 'missed' | null {
+  if (missed) return 'missed';
+  return timing?.verdict === 'early' || timing?.verdict === 'late' ? timing.verdict : null;
 }
 
 /**
