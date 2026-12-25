@@ -37,16 +37,16 @@ const between = ([from, to]: readonly [number, number], dial: number): number =>
 /** As written, in one loudness: who has no nature of its own. */
 export const playsPlainly: Plays = (chart) => ({ notes: playbackNotes(chart), lengthMs: playbackLengthMs(chart) });
 
-/** `chart` as a character of this nature plays it. `keepsTime`: the student plays on in the same beat, so the tempo stays the piece's. */
-export function playsAs({ pace, firm }: Pick<Manner, 'pace' | 'firm'>, { keepsTime = false }: { keepsTime?: boolean } = {}): Plays {
+/** `chart` as a character of this nature plays it. */
+export function playsAs({ pace, firm }: Pick<Manner, 'pace' | 'firm'>): Plays {
   return (chart) => {
     const { tempo, linger, loud, swell, beat, bars } = PLAYING_RULES;
-    const tempoScale = keepsTime ? 1 : between(tempo, pace);
+    const tempoScale = between(tempo, pace);
     const length = playbackLengthMs(chart, { tempoScale });
     const written = playbackNotes(chart, { tempoScale });
     // the last bar grows slower and slower, the tempo before it untouched
     const from = tickToMs(chart.tempoMap, chart.bars.at(-1)!.startTick, chart.ppq) / tempoScale;
-    const late = keepsTime ? 0 : between(linger, pace);
+    const late = between(linger, pace);
     const when = (ms: number): number => (ms <= from ? ms : ms + (late * (ms - from) ** 2) / (2 * (length - from)));
     const swells = Math.max(1, Math.round(chart.bars.length / bars));
     const downbeats = new Set(chart.bars.slice(pickupTicks(chart.bars, chart.meterMap, chart.ppq) > 0 ? 1 : 0).map((b) => b.startTick));

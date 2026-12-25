@@ -56,7 +56,7 @@ export interface CastRow {
   /** Whether the pieces are a pick in place of its own. */
   readonly picked: boolean;
   readonly needy: number;
-  readonly shares: readonly number[];
+  readonly needs: string;
 }
 
 export function castRow(holder: CastHolder, id: string, kind: CastKind, rules: CastFormRules, def?: Pick<CharacterDef, 'phrases'>): CastRow {
@@ -72,7 +72,7 @@ export function castRow(holder: CastHolder, id: string, kind: CastKind, rules: C
     pieces: picked !== undefined ? [picked] : own,
     picked: picked !== undefined,
     needy: values.needy,
-    shares: values.shares,
+    needs: values.needs,
   };
 }
 

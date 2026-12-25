@@ -91,13 +91,16 @@ export function barNumberBox(layout: StaffLayout, number: BarNumber): { x: numbe
   return at ? { x: at.x, y: at.y - h / 2, w: at.width, h } : null;
 }
 
-/** The bar whose number is at `point` on `page`, with half a space round the small digits so a pointer finds them, or null. */
+/**
+ * The bar whose number is at `point` on `page`, or null. The digits are small, so a pointer finds them half a space round them
+ * and further away from the notes: a space to each side and two spaces up (ft_1_02d.AC62).
+ */
 export function barOfNumberAt(layout: StaffLayout, numbers: readonly BarNumber[], point: { x: number; y: number }, page: number): number | null {
-  const reach = layout.staffSpace / 2;
+  const S = layout.staffSpace;
   for (const n of numbers) {
     const box = barNumberBox(layout, n);
     if (!box || layout.systems[layout.bars[n.index]!.system]!.page !== page) continue;
-    if (point.x >= box.x - reach && point.x <= box.x + box.w + reach && point.y >= box.y - reach && point.y <= box.y + box.h + reach) return n.index;
+    if (point.x >= box.x - S && point.x <= box.x + box.w + S && point.y >= box.y - 2 * S && point.y <= box.y + box.h + S / 2) return n.index;
   }
   return null;
 }

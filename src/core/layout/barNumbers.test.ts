@@ -90,13 +90,17 @@ describe('the bar whose number is under the pointer (ft_1_20.AC19)', () => {
   const layout = editorStaff(piece, chart, { width: 1536, height: 620 });
   const all = barNumbersToShow('every', 12);
 
-  it('ft_1_20.AC19 finds every number on its page and nothing on the staff under it', () => {
+  it('ft_1_20.AC19 ft_1_02d.AC62 finds every number on its page and nothing on the staff under it', () => {
     for (const n of all) {
       const box = barNumberBox(layout, n)!;
       const system = layout.systems[layout.bars[n.index]!.system]!;
       expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, system.page)).toBe(n.index);
       expect(barOfNumberAt(layout, all, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, 99)).toBeNull();
       expect(barOfNumberAt(layout, all, { x: box.x, y: system.topLineY }, system.page)).toBeNull();
+      // ft_1_02d.AC62: a wide press area, away from the staff
+      const S = layout.staffSpace;
+      expect(barOfNumberAt(layout, all, { x: box.x + box.w + 0.9 * S, y: box.y - 1.9 * S }, system.page)).toBe(n.index);
+      expect(barOfNumberAt(layout, all, { x: box.x, y: box.y - 2.1 * S }, system.page)).toBeNull();
     }
     expect(barNumberBox(layout, { index: 99, number: 100 })).toBeNull();
   });

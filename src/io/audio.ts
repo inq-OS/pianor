@@ -76,9 +76,10 @@ export interface MetronomeSound {
    * beat lost or clicked twice (a section's next lap, core_03.AC4); without it the old click stops at once.
    * `onComputer` keeps this click on the computer's speakers even where the keyboard would sound it (ft_0_07.AC7): for a click
    * before or under music that plays from there, so the two are heard together.
+   * `share` makes the click softer than its full loudness, 0 to 1 (ft_1_02f.AC14).
    * `firstBeat` numbers the first click when it joins a bar part-way (default 0, the bar's first beat, which is accented).
    */
-  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; groupBeats?: readonly number[]; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number; groupBeats?: readonly number[] }[]; tempos?: readonly { beat: number; rate: number }[]; takeOverAtMs?: number; onComputer?: boolean }): void;
+  start(options: { bpm: number; beatsPerBar: number; beatQuarters?: number; groupBeats?: readonly number[]; startAtMs?: number; beats?: number; silentAtMs?: readonly number[]; firstBeat?: number; changes?: readonly { beat: number; beatsPerBar: number; beatQuarters: number; groupBeats?: readonly number[] }[]; tempos?: readonly { beat: number; rate: number }[]; takeOverAtMs?: number; onComputer?: boolean; share?: number }): void;
   stop(): void;
   /** Change tempo (quarter beats a minute, the click keeps its `beatQuarters`); it applies from the next beat. */
   setBpm(bpm: number): void;

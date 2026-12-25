@@ -8,7 +8,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'keyLight' | 'keyLightOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert' | 'homework' | 'guitar' | 'band' | 'bandFollows' | 'bandChords' | 'pianoKeys' | 'swing' | 'feelHeld' | 'feelTurns' | 'feelBroken' | 'feelPompe' | 'feelWalk' | 'feelStyle' | 'trade' | 'saxophone' | 'halves' | 'chordLine' | `volume${1 | 2 | 3 | 4 | 5}` | `softer${1 | 2 | 3 | 4 | 5}` | `louder${1 | 2 | 3 | 4 | 5}`;
+export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'keyLight' | 'keyLightOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'wheelPitch' | 'wheelLength' | 'insertBars' | 'noteBeside' | 'secondAbove' | 'secondBelow' | 'helpFull' | 'helpSoft' | 'helpFaint' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert' | 'homework' | 'guitar' | 'band' | 'bandFollows' | 'bandChords' | 'pianoKeys' | 'swing' | 'feelHeld' | 'feelTurns' | 'feelBroken' | 'feelPompe' | 'feelWalk' | 'feelStyle' | 'trade' | 'saxophone' | 'halves' | 'chordLine' | `volume${1 | 2 | 3 | 4 | 5}` | `softer${1 | 2 | 3 | 4 | 5}` | `louder${1 | 2 | 3 | 4 | 5}`;
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -141,6 +141,19 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   pointerFollow: art(['w.........', 'ww........', 'w.w.......', 'w..w......', 'w...w.....', 'w..ww..ww.', 'ww..w.w..w', '.....w...w', '.......ww.']),
   /** The cursor stays where a click or a key put it: the mouse's arrow alone. */
   pointerStill: art(['w.....', 'ww....', 'w.w...', 'w..w..', 'w...w.', 'w..ww.', 'ww..w.']),
+  /** What the wheel changes on a note (ft_1_02d.AC60): a mouse with its wheel, and arrows up and down, or to the sides. */
+  wheelPitch: art(['.wwwww.......', 'w.....w...w..', 'w..w..w..www.', 'w..w..w.wwwww', 'w..w..w......', 'w.....w......', 'w.....w.wwwww', 'w.....w..www.', 'w.....w...w..', '.wwwww.......']),
+  wheelLength: art(['.wwwww.........', 'w.....w........', 'w..w..w........', 'w..w..w..w...w.', 'w..w..w.ww...ww', 'w.....w.wwwwwww', 'w.....w.ww...ww', 'w.....w..w...w.', 'w.....w........', '.wwwww.........']),
+  /** Empty bars put in (ft_1_02d.AC63): a bar of one line's staff with a plus in it. */
+  insertBars: art(['wwwwwwwwwww', 'w.........w', 'w....w....w', 'w....w....w', 'w..wwwww..w', 'w....w....w', 'w....w....w', 'w.........w', 'wwwwwwwwwww']),
+  /** A second beside a note (ft_1_02d.AC64): a note and a plus; the note an outline and the new one full, above it or below it. */
+  noteBeside: art(['....w......', '....w......', '....w...w..', '....w...w..', '....w.wwwww', '....w...w..', '.wwww...w..', 'wwwww......', '.www.......']),
+  secondAbove: art(['......www..', '.....wwwww.', '.www..www..', 'w...w......', '.www.......']),
+  secondBelow: art(['......www..', '.....w...w.', '.www..www..', 'wwwww......', '.www.......']),
+  /** How strong the reading helps stand (ft_1_02d.AC61): a note and its name, the letter's stroke thick, thin or in dots. */
+  helpFull: art(['....w......', '....w......', '....w......', '....w..www.', '....w.wwwww', '....w.ww...', '.wwww.ww...', 'wwwww.wwwww', '.www...www.']),
+  helpSoft: art(['....w......', '....w......', '....w......', '....w..www.', '....w.w...w', '....w.w....', '.wwww.w....', 'wwwww.w...w', '.www...www.']),
+  helpFaint: art(['....w......', '....w......', '....w......', '....w...w..', '....w.w...w', '....w......', '.wwww.w....', 'wwwww.....w', '.www....w..']),
   /** The time panel: a 4 over a 4. */
   timePanel: art(['w..w', 'w..w', 'wwww', '...w', '....', 'w..w', 'w..w', 'wwww', '...w']),
   close: art(['w.....w', '.w...w.', '..w.w..', '...w...', '..w.w..', '.w...w.', 'w.....w']),
@@ -355,7 +368,10 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
 const VALUE_GLYPHS: Readonly<Record<string, readonly string[]>> = {
   '0': ['www', 'w.w', 'w.w', 'w.w', 'www'], '1': ['.w.', 'ww.', '.w.', '.w.', 'www'], '2': ['ww.', '..w', '.w.', 'w..', 'www'],
   '3': ['ww.', '..w', '.w.', '..w', 'ww.'], '4': ['w.w', 'w.w', 'www', '..w', '..w'], '5': ['www', 'w..', 'ww.', '..w', 'ww.'],
+  '6': ['.ww', 'w..', 'www', 'w.w', 'www'], '7': ['www', '..w', '.w.', '.w.', '.w.'], '8': ['www', 'w.w', 'www', 'w.w', 'www'], '9': ['www', 'w.w', 'www', '..w', 'ww.'],
   '-': ['...', '...', 'www', '...', '...'], x: ['w.w', 'w.w', '.w.', 'w.w', 'w.w'], v: ['..w', '..w', 'w.w', '.ww', '.w.'], '#': ['w.w', 'www', 'w.w', 'www', 'w.w'], A: LETTERS['A']!,
+  // the tempo of a take (ft_1_02f.AC12)
+  '100': ['.w..www.www', 'ww..w.w.w.w', '.w..w.w.w.w', '.w..w.w.w.w', 'www.www.www'], '75': ['www.www', '..w.w..', '.w..ww.', '.w....w', '.w..ww.'], '50': ['www.www', 'w...w.w', 'ww..w.w', '..w.w.w', 'ww..www'],
 };
 
 /** The glyphs `valueIcon` writes. */
@@ -363,15 +379,15 @@ export const VALUE_GLYPH_IDS: readonly string[] = Object.keys(VALUE_GLYPHS);
 
 /**
  * A setting's picture with its current value written under it (d282): one plate of a group of settings in the bubble shows
- * which setting it is and what it is set to, a press moves it to the next value. `value` is one glyph of `VALUE_GLYPHS`.
+ * which setting it is and what it is set to, a press moves it to the next value. `value` is one of `VALUE_GLYPHS`.
  * Named `<icon>.value.<glyph>` after a named icon (`iconId.ts`), so a sharp screen draws its sharp picture (d338).
  */
 export function valueIcon(icon: Bitmap, value: string): Bitmap {
   const glyph = VALUE_GLYPHS[value];
   if (!glyph) return icon;
-  const out = createBitmap(Math.max(icon.width, 3), icon.height + 1 + glyph.length);
+  const out = createBitmap(Math.max(icon.width, glyph[0]!.length), icon.height + 1 + glyph.length);
   blit(out, icon, Math.floor((out.width - icon.width) / 2), 0);
-  blit(out, fromAscii(glyph, LEGEND), Math.floor((out.width - 3) / 2), icon.height + 1);
+  blit(out, fromAscii(glyph, LEGEND), Math.floor((out.width - glyph[0]!.length) / 2), icon.height + 1);
   const name = iconNameOf(icon);
   return name && !name.recolour ? nameIcon(out, `${name.id}.value.${value}`) : out;
 }

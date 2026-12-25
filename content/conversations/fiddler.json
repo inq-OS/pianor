@@ -13,16 +13,12 @@
       "talk.fiddler.recall.newTune"
     ],
     "answers": [
-      "talk.fiddler.recall.answers"
+      "talk.fiddler.recall.answers",
+      "talk.fiddler.recall.answers3"
     ],
     "unfinished": [
-      "talk.fiddler.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.fiddler.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.fiddler.recall.tugLost"
+      "talk.fiddler.recall.unfinished",
+      "talk.fiddler.recall.unfinished3"
     ],
     "away": [
       "talk.fiddler.recall.away"
@@ -568,17 +564,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.fiddler.askTug",
+          "text": "talk.fiddler.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fiddler-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -611,17 +600,10 @@
       "line": "talk.fiddler.games",
       "choices": [
         {
-          "text": "talk.fiddler.askTug",
+          "text": "talk.fiddler.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fiddler-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -681,22 +663,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.fiddler.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.fiddler.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },
