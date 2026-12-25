@@ -115,7 +115,13 @@ export const ROOM_MAP = { w: 380, h: 124, right: 32, edge: 5, head: 13, title: {
  * The days practised on the room's map (rule 10): a calendar leaf `leaf` cells across, its number `count` cells wide and `line` high
  * `gap` cells right of it, the leaf's foot `foot` cells over the paper's.
  */
-export const DAYS = { leaf: 11, count: 20, line: 8, gap: 2, foot: 16 } as const;
+export const DAYS = { leaf: 11, count: 20, line: 8, gap: 2, foot: 21 } as const;
+
+/**
+ * The trinkets of the side quests won, on the room's map (rule 11): `places` of them in a row along the paper's foot under the
+ * days' leaf, each `w` x `h` cells and `gap` apart, the first `left` cells left of the leaf, their feet `foot` cells over the paper's.
+ */
+export const TRINKET = { places: 4, w: 17, h: 12, gap: 1, left: 30, foot: 3 } as const;
 
 /** How many places the road shows for layers not built yet, of `layers` in all with `built` of them built: up to `ROOM_MAP.stages`. */
 export function stagesAhead(built: number, layers: number): number {
@@ -144,6 +150,8 @@ export interface MapLayout {
   readonly legend?: { readonly box: Rect; readonly rows: readonly Rect[] };
   /** On the room's map: the days the piece was practised (rule 10), a calendar leaf and its number, right of the last stage. */
   readonly days?: { readonly leaf: Rect; readonly count: Rect };
+  /** On the room's map: the places of the trinkets of the side quests won (rule 11), each standing on its box's foot. */
+  readonly trinkets?: readonly Rect[];
 }
 
 /**
@@ -202,6 +210,7 @@ export function roomMapLayout(paper: Rect, gates: number, ahead = 0, screenW = I
   const leaf = { x: Math.round(box.x - ROOM_MAP.legend.gap), y: paper.y + paper.h - DAYS.foot - DAYS.leaf, w: DAYS.leaf, h: DAYS.leaf };
   return {
     days: { leaf, count: { x: leaf.x + leaf.w + DAYS.gap, y: leaf.y + (leaf.h - DAYS.line) / 2, w: DAYS.count, h: DAYS.line } },
+    trinkets: Array.from({ length: TRINKET.places }, (_, i) => ({ x: leaf.x - TRINKET.left + i * (TRINKET.w + TRINKET.gap), y: paper.y + paper.h - TRINKET.foot - TRINKET.h, w: TRINKET.w, h: TRINKET.h })),
     title, prizes: [], swap, legend: { box, rows },
     gates: Array.from({ length: stages }, (_, i) => {
       const cx = Math.round(from + slot * (i + 0.5));
@@ -212,26 +221,24 @@ export function roomMapLayout(paper: Rect, gates: number, ahead = 0, screenW = I
 }
 
 /**
- * A side quest's mark on the room's map (ft_1_68 rule 1): a seal `size` cells across, smaller than a gate (`MAP.gate`), its
- * count `count` cells wide and `line` high under it, or beside it at a high stage (one object, so the count never reads as a
- * stage's), `gap` cells off a low stage, its foot `reach` cells under a high stage's top, `apart` cells between two quests beside one stage, and at least `clear` cells from every other stage's gate.
+ * A side quest's mark on the room's map (ft_1_68 rule 1): a counter `size` cells across and `tall` rows deep, smaller than a
+ * gate (`MAP.gate`), its count `count` cells wide and `line` high under it (one object, so the count never reads as a
+ * stage's), `gap` cells off a low stage, `off` cells right of a high one with its top `rise` cells over that stage's, `apart`
+ * cells between two quests beside one stage, and at least `clear` cells from every other stage's gate.
  */
-export const QUEST = { size: 16, count: 22, line: 8, gap: 2, reach: 8, apart: 4, clear: 8 } as const;
+export const QUEST = { size: 14, tall: 13, count: 18, line: 8, gap: 1, off: 2, rise: 8, apart: 8, clear: 8 } as const;
 
 /**
  * Where the `k`th side quest beside the stage `stage` (its gate and the words under it) lies, off the path and under the
- * title's letters: over a low stage's gate at its right, clear of its prize, of the totem on the hill's left shoulder and the
- * prize on its top, the count under the seal; at a high stage's gate's upper right, over the path down to the next stage (the
- * zig-zag leaves that room free), the count beside the seal, since the title leaves no room for both rows.
+ * title's letters, the count under the counter: over a low stage's gate at its right, clear of its prize, of the totem on the
+ * hill's left shoulder and the prize on its top; at a high stage's gate's upper right, over the path down to the next stage
+ * (the zig-zag leaves that room free) and clear of that stage's totem.
  */
-export function questPlace(stage: { readonly gate: Rect; readonly under: Rect }, low: boolean, k: number): { mark: Rect; count: Rect } {
-  const { size, count: w, line: h, gap, reach, apart } = QUEST;
-  if (low) {
-    const x = stage.gate.x + stage.gate.w / 2 + MAP.prize / 2 + 2 + k * (w + apart), y = stage.gate.y - gap - h - 1 - size;
-    return { mark: { x: x + (w - size) / 2, y, w: size, h: size }, count: { x, y: y + size + 1, w, h } };
-  }
-  const x = stage.gate.x + stage.gate.w + 1 + k * (size + w + apart), y = stage.gate.y + reach - size;
-  return { mark: { x, y, w: size, h: size }, count: { x: x + size, y: y + (size - h) / 2, w, h } };
+export function questPlace(stage: { readonly gate: Rect }, low: boolean, k: number): { mark: Rect; count: Rect } {
+  const { size, tall, count: w, line: h, gap, off, rise, apart } = QUEST;
+  const x = (low ? stage.gate.x + stage.gate.w / 2 + MAP.prize / 2 + 4 : stage.gate.x + stage.gate.w + off) + k * (w + apart);
+  const y = stage.gate.y - (low ? gap + h + tall : rise);
+  return { mark: { x: x + (w - size) / 2, y, w: size, h: tall }, count: { x, y: y + tall, w, h } };
 }
 
 /**
@@ -241,7 +248,7 @@ export function questPlace(stage: { readonly gate: Rect; readonly under: Rect },
 export const MISTAKE_PIN = { off: -2, head: 7, tall: 12, count: 15, line: 8 } as const;
 
 /**
- * Where a stage's pin stands and its count is written: at the foot of its gate's right side, under a side quest's seal
+ * Where a stage's pin stands and its count is written: at the foot of its gate's right side, under a side quest's counter
  * (`questPlace`), clear of the totem on the hill's left shoulder and of the next stage's gate and name.
  */
 export function pinPlace(stage: { readonly gate: Rect }): { tip: { x: number; y: number }; pin: Rect; count: Rect } {
