@@ -35,6 +35,17 @@ describe('the same bar, the same fingers (ft_1_30.AC15)', () => {
     expect(other[4]!.startsWith('3')).toBe(true);
   });
 
+  it('gives a figure struck again in one bar the same fingers each time, those the author wrote if there are any', () => {
+    const keys = [48, 53, 57, 53, 48, 53, 57, 53];
+    const slices = (fixed: Record<number, 1 | 2 | 3 | 4 | 5> = {}) => keys.map((midi, i): FingerSlice => ({ pitches: [midi], start: i * EIGHTH, end: (i + 1) * EIGHTH, fixed: [fixed[i]] }));
+    const bars = keys.map(() => 0);
+    expect(byBar(bestFingering('LH', slices()).fingers)).toEqual(['5 2 1 2', '5 2 1 3']);
+    expect(byBar(steadyFingering('LH', slices(), bars).fingers)).toEqual(['5 2 1 2', '5 2 1 2']);
+    expect(byBar(steadyFingering('LH', slices({ 4: 5, 5: 3, 6: 1, 7: 3 }), bars).fingers)).toEqual(['5 3 1 3', '5 3 1 3']);
+    // two ways written in one bar are both kept
+    expect(byBar(steadyFingering('LH', slices({ 1: 2, 5: 3 }), bars).fingers).map((f) => f.slice(0, 3))).toEqual(['5 2', '5 3']);
+  });
+
   it('says what the fingering costs the hand, not how far it lies from the other bars', () => {
     const { slices, bars } = part(RETURNS);
     const steady = steadyFingering('RH', slices, bars);
