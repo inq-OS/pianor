@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { observe, WEATHER_RULES } from '../../core/sky/climate';
+import { observe, WEATHER_RULES, WEATHER_SOURCES } from '../../core/sky/climate';
 import { weatherOfDay } from '../../core/sky/weather';
 import { windOfDay } from '../../core/sky/wind';
 import { daysOf, onlineDays, WAIT_MS } from './onlineWeather';
@@ -18,15 +18,20 @@ const FIRST = Date.UTC(1998, 10, 1), DAY = 86_400_000;
 const serve = (body: unknown, ok = true): typeof fetch => () => Promise.resolve(new Response(JSON.stringify(body), { status: ok ? 200 : 429 }));
 
 describe('the real weather over Keri, an experiment (ft_1_14.AC12)', () => {
-  afterEach(() => observe([]));
+  afterEach(() => { observe([]); WEATHER_RULES.source = WEATHER_SOURCES.even; });
 
   it('ft_1_14.AC12 the hours of a day become its one wind and whether it rains, and go before the drawn days', async () => {
     const days = await onlineDays(serve(answer()));
     expect(days).toEqual([[FIRST / DAY, { wind: 3, wet: true }], [FIRST / DAY + 1, { wind: 0, wet: false }]]);
     const after = [windOfDay(FIRST + 2 * DAY), weatherOfDay(FIRST + 2 * DAY, 1)];
+    const drawn = [windOfDay(FIRST), windOfDay(FIRST + DAY)];
     observe(days);
+    WEATHER_RULES.source = WEATHER_SOURCES.online;
     expect([windOfDay(FIRST), weatherOfDay(FIRST, 3), windOfDay(FIRST + DAY), weatherOfDay(FIRST + DAY, 0)]).toEqual([3, 'rain', 0, 'clear']);
     expect([windOfDay(FIRST + 2 * DAY), weatherOfDay(FIRST + 2 * DAY, 1)]).toEqual(after);
+    // another source, tried while the game runs, shows at once
+    WEATHER_RULES.source = WEATHER_SOURCES.even;
+    expect([windOfDay(FIRST), windOfDay(FIRST + DAY)]).toEqual(drawn);
   });
 
   it('ft_1_14.AC12 snow is not rain, and a day with too few hours is left out', () => {

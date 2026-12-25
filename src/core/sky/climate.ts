@@ -43,13 +43,14 @@ export const EVEN_CLIMATE: Climate = {
 /** The table the days are drawn from now. */
 export const climateNow = (): Climate => (WEATHER_RULES.source === WEATHER_SOURCES.records ? KERI_CLIMATE : EVEN_CLIMATE);
 
-/** The days whose real weather is known, by day since 1970: they go before the climate's. */
+/** The days whose real weather is known, by day since 1970: they go before the drawn ones. */
 const observed = new Map<number, ClimateDay>();
 export function observe(days: Iterable<readonly [number, ClimateDay]>): void {
   observed.clear();
   for (const [day, weather] of days) observed.set(day, weather);
 }
-export const observedDay = (day: number): ClimateDay | undefined => observed.get(day);
+/** Only while the internet is the source, so that another one, tried on the System config page, shows at once. */
+export const observedDay = (day: number): ClimateDay | undefined => (WEATHER_RULES.source === WEATHER_SOURCES.online ? observed.get(day) : undefined);
 /** The days are walked from the first of a block of this many, so that any day is reached in a few steps. The seam between two blocks is one day that does not follow from the last. */
 const BLOCK = 512;
 
