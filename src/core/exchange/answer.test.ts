@@ -8,7 +8,7 @@ const turn = (wrong: number, notes = 8) => ({ wrong, firstTry: notes - Math.min(
 
 describe('the exchange rules (ft_1_21.AC23)', () => {
   it('ft_1_21.AC23 its numbers are the System config tunables\' defaults (ft_1_63)', () => {
-    expect(rules).toEqual({ tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3 });
+    expect(rules).toEqual({ tokensToWin: 3, wrongToLose: 2, weekShare: 0.5, minPairs: 3, moves: 1 });
     expect(maxTurns(rules)).toBe(5);
   });
 
