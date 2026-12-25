@@ -79,11 +79,11 @@ Check: `src/core/judge/tempo.hold.test.ts` "core_01.AC6: the press score is mult
 
 ## d100
 
-**The tug is read from the staff, harder at each level.** Features: ft_1_21, core_01.
+**What a character asks is read from the staff, never played from memory.** Features: ft_1_21, core_01.
 
-The tug draws the staff at every level: the character's phrase and the student's next one together, the character's in violet, the student's in blue (ft_1_21.AC33); playing from memory is not a level. Level 1 is Wait mode where the cursor waits on a wrong key, as in Learn (AC34; the share is the notes right first try); each note shows right or wrong on the staff as it is played and the rag leans with it (AC35); level 2 is Tempo at 100 per cent with the click through count-in and piece; level 3 is Tempo at 100 per cent with only the count-in bar heard (`Transport.metronome({ countInOnly: true })`, `beats`). Each level's mode is in `content/challenge/rules.json`; a wrong key costs the exchange (d129).
+An exchange draws the character's question and the student's answer together on the staff, the question in violet, the answer in blue. The student's turn is in Wait mode as in Learn: the cursor waits on a wrong key, and each note shows right or wrong on the staff as it is played. Playing from memory is not asked for, and rhythm is not judged there. In Tempo mode a metronome that sounds only in the count-in bar stops after it (`Transport.metronome({ countInOnly: true })`, `beats`).
 
-Check: `src/core/exchange/tug.test.ts` "ft_1_21.AC33 the staff shows at every level and never from memory, level 1 in Wait mode and levels 2 and 3 in Tempo mode, both hands"; `src/core/exchange/tugPlay.test.ts` "ft_1_21.AC33 the staff chart holds both phrases, the notes of each mapped onto it in order"; `src/core/layout/tug.test.ts` "ft_1_21.AC35 the nudge never reaches the next place: the phrase still decides the step"; `src/core/transport/transport.test.ts` "the plan stops after the count-in beats"
+Check: `src/core/exchange/exchangePlay.test.ts` "ft_1_21.AC26 the staff holds the question and the answer, each with its own notes"; `src/core/transport/transport.test.ts` "the plan stops after the count-in beats"
 
 ## d236
 

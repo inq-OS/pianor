@@ -55,7 +55,7 @@ export interface PianoPlay {
 /** What the navigation needs of the screen it stands on (`PixelScene`). */
 export interface PianoScreen {
   readonly scene: Phaser.Scene;
-  /** False while the piano's keys are music here (a tug, an exchange), or the screen is leaving. */
+  /** False while the piano's keys are music here (an exchange), or the screen is leaving. */
   free(): boolean;
   /** A screen that plays (practice, a trainer; rule 11): it is paused and hears no key while the notes are up. Null on any other. */
   plays(): PianoPlay | null;
