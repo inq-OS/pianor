@@ -110,7 +110,7 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(rights(mode.handle(on(60, 9000)))).toHaveLength(1);
   });
 
-  it('core_01.AC12 the tempo leans toward the pace played, a quarter of the way at each note', () => {
+  it('core_01.AC12 the tempo leans toward the pace played, a share of the way at each note', () => {
     const { transport, mode } = following();
     // 10% slower than set: gaps of 550 ms
     mode.handle(on(62, 1550));
@@ -121,6 +121,17 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(third.timing!.errorMs).toBeGreaterThan(0);
     expect(third.timing!.errorMs).toBeLessThan(50);
     expect(third.timing!.verdict).toBe('on-time');
+  });
+
+  it('core_01.AC12 one sixteenth a little short moves the tempo by its share of a beat, so the long note after it is on time', () => {
+    const sixteenths = chartWith([...[60, 62, 64, 65].map((midi, i) => ({ tick: i * 120, dur: 120, midi })), { tick: 480, dur: 960, midi: 67 }, { tick: 1440, dur: 480, midi: 69 }]);
+    const { transport, mode } = following(DEFAULT_FOLLOW_RULES, sixteenths);
+    [62, 64].forEach((midi, i) => mode.handle(on(midi, 1125 + i * 125)));
+    // 40 ms early, then the long note where it belongs
+    mode.handle(on(65, 1335));
+    expect(transport.rate).toBeLessThan(1.05);
+    mode.handle(on(67, 1500));
+    expect(Math.abs(rights(mode.handle(on(69, 2500)))[0]!.timing!.errorMs)).toBeLessThan(25);
   });
 
   it('core_01.AC12 the tempo stays inside the band, and a gap that was waited in does not move it', () => {

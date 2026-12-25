@@ -99,11 +99,16 @@ export function holdAgainst(heldMs: number, fullMs: number, rules: HoldRules = D
 export interface FollowRules {
   /** The tempo may leave the set one by this share either way (0.15: 85% to 115%); 0 keeps the tempo and only waits. */
   band: number;
-  /** How much of the difference to the pace just played the tempo takes at each note, 0 to 1. */
+  /** How much of the difference to the pace just played the tempo takes at each gap of a beat or longer, 0 to 1 (`weighedGain` for a shorter one). */
   gain: number;
 }
 
 export const DEFAULT_FOLLOW_RULES: FollowRules = { band: 0.15, gain: 0.25 };
+
+/** The rules for a gap written `gapMs` long where a beat is `beatMs`: a gap shorter than a beat takes its share of the gain, since a few ms off are much of a short gap and say little of the pace. */
+export function weighedGain(rules: FollowRules, gapMs: number, beatMs: number): FollowRules {
+  return { ...rules, gain: rules.gain * Math.min(1, gapMs / beatMs) };
+}
 
 /** The rate of the clock after a gap played at `played` times the set tempo, from the rate before it. */
 export function followRate(rate: number, played: number, rules: FollowRules = DEFAULT_FOLLOW_RULES): number {

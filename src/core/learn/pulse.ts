@@ -4,7 +4,7 @@ import { gapsPace, heardMs, meterAt, nearerGapMs, pulseTicks, sliceChart, tickTo
 import { unrollRepeats } from '../chart/repeats';
 import { theilSen } from '../curriculum/evaluate';
 import { buildSteps } from '../judge/steps';
-import { followRate, DEFAULT_FOLLOW_RULES } from '../judge/timing';
+import { followRate, weighedGain, DEFAULT_FOLLOW_RULES } from '../judge/timing';
 import type { JudgeEvent } from '../judge/types';
 import { slipLines } from './accuracy';
 import { isLongStep, LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
@@ -286,9 +286,7 @@ class PulseClock {
       return;
     }
     this.judge(p, this.rate);
-    // a gap shorter than a beat moves the clock by its share of a beat: a few ms off are much of a short gap and say little of the pace
-    const gain = DEFAULT_FOLLOW_RULES.gain * Math.min(1, written / beat);
-    if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, { ...DEFAULT_FOLLOW_RULES, gain });
+    if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, weighedGain(DEFAULT_FOLLOW_RULES, written, beat));
   }
 
   /** The student's pace on the clock, played ms per written ms; 1 before it has one. */
