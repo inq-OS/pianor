@@ -111,11 +111,18 @@ describe('the characters as content (ft_1_25.AC7)', () => {
     }
   });
 
+  it('ft_1_25.AC7 one whose place is outside a part of a place is not seen inside it, and one with no place of its own there still is', () => {
+    const hut = scenes.find(({ id }) => id === 'docks-hut-inside')!, docks = scenes.find(({ id }) => id === 'docks')!, outside = { places: { docks: 'jetty' } };
+    expect(characterPlace(outside, hut, 'docks')).toBeUndefined();
+    expect(characterPlace(outside, docks, 'docks')?.id).toBe('jetty');
+    expect(characterPlace({}, hut, 'docks')?.id).toBe('by-the-opening');
+  });
+
   it('ft_1_25.AC7 no two who may share a scene on a day stand on one place, the wanderer included', () => {
     for (const scene of scenes) {
       // a part of a place (the docks' hut) holds the place's characters, and no wanderer
       const cast = castSceneOf(everyScene, scene.id);
-      const taken = characters.filter((c) => mayStandIn(c, cast)).map((c) => characterPlace(c, scene)?.id).filter((id) => id !== undefined);
+      const taken = characters.filter((c) => mayStandIn(c, cast)).map((c) => characterPlace(c, scene, cast)?.id).filter((id) => id !== undefined);
       if (cast === scene.id && wanderers.wanderers.some((w) => mayStandIn(w, cast))) taken.push(wandererPlace(scene)!.id);
       expect(new Set(taken).size, `${scene.id}: ${taken.join(', ')}`).toBe(taken.length);
     }

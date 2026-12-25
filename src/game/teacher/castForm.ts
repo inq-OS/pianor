@@ -1,9 +1,8 @@
 import type { DayString, PieceId } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { turned, type Dial, type Dials, type Nature } from '../../core/character/nature';
-import { ALL_WEEKDAYS, castSettingOf, DEFAULT_NEEDINESS, NEEDINESS, exchangeRulesFor, neededShare, setCast, type CastHolder, type CastSetting, type HourWindow } from '../../core/island/cast';
+import { ALL_WEEKDAYS, castSettingOf, onAtFirst, DEFAULT_NEEDINESS, NEEDINESS, exchangeRulesFor, neededShare, setCast, type CastDefaults, type CastHolder, type CastSetting, type HourWindow } from '../../core/island/cast';
 import { hoursOn, JITTER_STEPS, setHour } from '../../core/island/castHours';
-import type { PresenceRules } from '../../core/island/presenceRules';
 import { recallWanderer, sendWanderer, type WandererRules } from '../../core/island/wanderer';
 import { WEEK_ORDER } from './testsForm';
 
@@ -32,7 +31,7 @@ export function castLines(kind: CastKind): CastLine[] {
 const OFTEN = { min: 10, max: 100 } as const;
 
 export interface CastFormRules {
-  readonly presence: Pick<PresenceRules, 'appearChance'>;
+  readonly presence: CastDefaults;
   readonly wanderers: Pick<WandererRules, 'share'>;
   /** The wrong key that loses an answer to a character (`EXCHANGE_RULES`). */
   readonly wrongToLose: number;
@@ -56,8 +55,8 @@ export function castValues(curriculum: CastHolder, id: string, kind: CastKind, t
   };
 }
 
-export function toggleOn<T extends CastHolder>(curriculum: T, id: string, base: CastSetting = {}): T {
-  const under = base.on ?? true;
+export function toggleOn<T extends CastHolder>(curriculum: T, id: string, rules: Pick<CastFormRules, 'presence'>, base: CastSetting = {}): T {
+  const under = base.on ?? onAtFirst(rules.presence, id);
   const next = !(curriculum.cast?.characters?.[id]?.on ?? under);
   return setCast(curriculum, id, { on: next === under ? undefined : next });
 }
@@ -104,7 +103,7 @@ export function stepJitter<T extends CastHolder>(curriculum: T, id: string, by: 
   return setCast(curriculum, id, { jitter: next === under ? undefined : next });
 }
 
-export function stepChance<T extends CastHolder>(curriculum: T, id: string, by: number, rules: Pick<PresenceRules, 'appearChance'>, base: CastSetting = {}): T {
+export function stepChance<T extends CastHolder>(curriculum: T, id: string, by: number, rules: CastDefaults, base: CastSetting = {}): T {
   const now = Math.round(castSettingOf(curriculum, id, rules, base).chance * 100);
   const next = Math.min(OFTEN.max, Math.max(OFTEN.min, Math.round((now + by) / 10) * 10));
   return setCast(curriculum, id, { chance: next === Math.round((base.chance ?? rules.appearChance) * 100) ? undefined : next / 100 });

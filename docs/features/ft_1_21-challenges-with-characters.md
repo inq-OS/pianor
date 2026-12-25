@@ -3,8 +3,8 @@ id: "ft_1_21"
 title: "Challenges with characters: the student and a character trade the phrases of a piece in a scene"
 scope: "A character met in a scene of Keri challenges the student with questions and answers in music: it plays a phrase of a piece the student has learned, the student reads the phrase that answers it from the staff and plays it, and a token is won or lost for each, first to three. Kiur asks the same way about any one piece. "
 effort: "large"
-status: "built: the exchange of question and answer with every character (rules, picker, screen, showing, records, pay, tables), each character but the traveler asking by a concept or a move of its own, a lost one tried again with one press, and Kiur asking about any one learned piece; the home trial (AC30) is on the waiting board; left: the move of the traveler, the finer pictures of the oak spirit's prizes and the border guard's ladder (the painter)"
-completeness: 97
+status: "built: the exchange of question and answer with every character (rules, picker, screen, showing, records, pay, tables), each character asking by a concept or a move of its own, a lost one tried again with one press, and Kiur asking about any one learned piece; the home trial (AC30) is on the waiting board; left: the finer pictures of the oak spirit's prizes and the border guard's ladder (the painter)"
+completeness: 98
 depends_on: ["ft_1_19", "core_01", "core_18"]
 ---
 # ft_1_21: Challenges with characters
@@ -32,6 +32,8 @@ Stage 1 of the [concepts programme](../architect/program-concepts.md) (section 3
   | `known` | the lamp technician | hears the question, sees two answers written side by side and plays the one that belongs to it |
   | `heard` | the birdwatcher | hears the question and one of the two written answers, finds it on the staff and plays it |
   | `ahead` | the student from Tartu, who stands for reading too (ft_1_52) | in a pair of the book, reads ahead: the note the cursor waits on is not drawn, only its place |
+  | `onward` | the traveler | hears the question's first bar only, where the character breaks off, and reads on from there to the end of the answer |
+  | `closing` | the border guard | begins and plays question and answer, unheard, up to the last bar; the character plays that one |
 
   The oak spirit and the fisherman ask by their concept instead (ft_1_52), and have no move here.
 - AX-3 provisional: which character has which move; the second answer is another pair of the student's own book, as long, for the same hands, parting from the right one within its first two steps, in the same meter and key where there is one (none: the question is asked plainly); the wrong answer chosen costs one wrong key; a dark note lights after a wrong key or 5 seconds (`RELIGHT_MS`); `moves` on System config turns them all off.
@@ -70,11 +72,10 @@ All AX-3 provisional (d129) until it has been playtested.
 - **ft_1_21.AC30** [human] The home trial: the student plays three exchanges with nobody explaining; whether they wait for their turn, read the answer or echo it, carry on after a wrong key, and come back the next day (the Trial page, AC36, counts it).
 - **ft_1_21.AC32** (built, d362 slice G3: `core/exchange/studentBook.ts`, `TeacherHomeScene.drawExchange`) A power user's errand manager has Exchange: a plain table with a row per player of this laptop (Book: pairs heard + mine; Ask: pairs a visitor can ask; Today: ✓ when a visitor offers the exchange, else ✗ +N pairs short) and a note on where pairs come from; Done closes it. Tested in `tests/e2e/errands-room.spec.ts`.
 - **ft_1_21.AC36** (built: `core/exchange/trial.ts`, the Trial page of `TeacherHomeScene.drawExchange`; tested in `tests/e2e/exchange.spec.ts` and `tests/e2e/errands-room.spec.ts`) The trial readout: each exchange keeps, beside its turns, the keys pressed while the visitor played, the wrong keys that played the question's note at that place (an echo) and whether it was left before its end; the grown-ups' Exchange table (AC32) turns with its Trial tab (Pairs and Trial, the open one filled) to a page that shows each player's last exchanges with those counts and the days they were played (Pairs turns back), so the home trial (AC30) reads from the game what the sheet asks the maintainer to watch. AX-3 provisional: three exchanges and a week (`TRIAL_LAST`, `TRIAL_DAYS`).
-- **ft_1_21.AC37** (d351) Every character asks by something of its own: a concept (ft_1_52), one of the five moves above or both, no two characters the same (`src/core/character/content.test.ts`). The move comes after an answer with no wrong key and never first; the turn is kept with its move; a led pair counts as heard only, since the character played its answer. While two answers are open they show alike, so only reading or hearing tells them apart, and in `known` no second answer belongs to the same question. Over every shipped piece a perfect player finishes every move with no wrong key, and an end-to-end test reaches each of the five (`tests/e2e/exchange.spec.ts`).
+- **ft_1_21.AC37** (d351) Every character asks by something of its own: a concept (ft_1_52), one of the moves above or both, no two characters the same (`src/core/character/content.test.ts`). The move comes after an answer with no wrong key and never first; the turn is kept with its move; a led or closed pair counts as heard only, since the character played its answer or the end of it. While two answers are open they show alike, so only reading or hearing tells them apart, and in `known` no second answer belongs to the same question. Over every shipped piece a perfect player finishes every move with no wrong key, and an end-to-end test reaches each of them but the border guard's, who is not on the island yet (`tests/e2e/exchange.spec.ts`).
 
 ## TODO
 
-- TODO(R2): the traveler asks plainly so far; a move of its own (AC37), one no other character has.
 - TODO(painter, R3): the ✓ and ✗ of the exchange tables drawn with one weight (they are the text font's).
 - NEEDS-HUMAN: the home trial of the exchange (AC30, AC22), with no word of help; then the Trial page.
 - IDEA(Later): two more questions for the exchange: a pair the student never met, taught for free inside it; and an accent from a concept already won.
@@ -83,6 +84,6 @@ All AX-3 provisional (d129) until it has been playtested.
 - TODO(painter, R2): the tree spirit's prize ladder (AC18) in `prizeArt.ts`: the oak leaf, acorn, golden leaf, singing branch and seed of life are plain first pictures; paint each rung a step finer than the last, the seed of life as the top prize.
 - The fisherman's five prizes (net float, net needle, gull feather, holed stone, ship's bell) are drawn in `prizeArt.ts`, each rung a step finer than the last; the plain rungs have no glint, the bell has points of light.
 - TODO(R2): the fisherman's tunes wait for the maintainer's pick. He teaches levels 1 and 2 for now, `fisherman-3` (the sea shanty verse) his level 2; his level 3 waits until a tune that fits is picked.
-- TODO(painter, R3): waits on ft_1_22 "the border guard, the third character": the five rungs of his prize ladder (AC18, [cast-and-phrases.md](../architect/cast-and-phrases.md) section 1) in `prizeArt.ts`.
+- TODO(painter, R3): the border guard: the four rungs of his prize ladder after the whistle (AC18, [cast-and-phrases.md](../architect/cast-and-phrases.md) section 1) in `prizeArt.ts`.
 - IDEA(Later): prize ladders for the five characters with one prize, a rung for every few days on which the student won.
-- TODO(R3): the border guard's ladder from [cast-and-phrases.md](../architect/cast-and-phrases.md) into content; waits on [ft_1_22](ft_1_22-conversations-and-phrase-book.md) "the border guard, the third character".
+- TODO(R3): the border guard's ladder from [cast-and-phrases.md](../architect/cast-and-phrases.md) into content: his first level and its whistle are in, the next need tunes of levels 2 and 3.

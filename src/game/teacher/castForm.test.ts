@@ -23,8 +23,11 @@ describe("the teacher's cast page (ft_1_37)", () => {
   });
 
   it('ft_1_37.AC1 ft_1_37.AC2 ft_1_37.AC3 a press turns it on or off, a weekday on or off, and steps how often by 10 within 10 to 100', () => {
-    expect(castValues(toggleOn(plain, 'puuvaim'), 'puuvaim', 'character', today, rules).on).toBe(false);
-    expect(toggleOn(toggleOn(plain, 'puuvaim'), 'puuvaim').cast?.characters).toEqual({});
+    expect(castValues(toggleOn(plain, 'puuvaim', rules), 'puuvaim', 'character', today, rules).on).toBe(false);
+    expect(toggleOn(toggleOn(plain, 'puuvaim', rules), 'puuvaim', rules).cast?.characters).toEqual({});
+    // one who is not on the island yet starts switched off (ft_1_25.AC11)
+    const placed = toggleOn(plain, 'border-guard', rules);
+    expect([plain, placed, toggleOn(placed, 'border-guard', rules)].map((c) => castValues(c, 'border-guard', 'character', today, rules).on)).toEqual([false, true, false]);
     expect(castValues(toggleCastDay(plain, 'puuvaim', 0), 'puuvaim', 'character', today, rules).days).toEqual([1, 2, 3, 4, 5, 6]);
     expect(castValues(toggleCastDay(toggleCastDay(plain, 'puuvaim', 0), 'puuvaim', 0), 'puuvaim', 'character', today, rules).days).toEqual([1, 2, 3, 4, 5, 6, 0]);
     expect(castValues(stepChance(plain, 'puuvaim', 10, rules.presence), 'puuvaim', 'character', today, rules).often).toBe(60);
@@ -58,9 +61,9 @@ describe("the teacher's cast page (ft_1_37)", () => {
   });
 
   it('ft_1_37.AC10 knows what is not saved yet by its contents: a press undone again leaves nothing to save', () => {
-    expect(castChanged(plain, toggleOn(toggleOn(plain, 'puuvaim'), 'puuvaim'))).toBe(false);
+    expect(castChanged(plain, toggleOn(toggleOn(plain, 'puuvaim', rules), 'puuvaim', rules))).toBe(false);
     expect(castChanged(plain, stepNeediness(stepNeediness(plain, 'puuvaim', 1), 'puuvaim', -1))).toBe(false);
-    const changed = toggleSend(toggleOn(plain, 'puuvaim'), 'sailor', today);
+    const changed = toggleSend(toggleOn(plain, 'puuvaim', rules), 'sailor', today);
     expect(castChanged(plain, changed)).toBe(true);
     expect(changedMembers(plain, changed)).toEqual(['puuvaim', 'sailor']);
     expect(changedMembers(changed, changed)).toEqual([]);
@@ -85,9 +88,9 @@ describe("the same form over the admin's defaults (ft_1_50)", () => {
   it("ft_1_50.AC4 the teacher's page shows the admin's values where she set nothing, and a value turned back to them is dropped", () => {
     expect(castValues(plain, 'puuvaim', 'character', today, rules, base)).toMatchObject({ on: false, days: [1, 3], often: 30, piece: 'twinkle', needy: 4 });
     // on over the admin's off is kept as hers; off again is the admin's and leaves nothing of hers
-    const on = toggleOn(plain, 'puuvaim', base);
+    const on = toggleOn(plain, 'puuvaim', rules, base);
     expect(on.cast?.characters?.['puuvaim']).toEqual({ on: true });
-    expect(toggleOn(on, 'puuvaim', base).cast?.characters).toEqual({});
+    expect(toggleOn(on, 'puuvaim', rules, base).cast?.characters).toEqual({});
     expect(toggleCastDay(toggleCastDay(plain, 'puuvaim', 5, base), 'puuvaim', 5, base).cast?.characters).toEqual({});
     expect(toggleCastDay(plain, 'puuvaim', 5, base).cast?.characters?.['puuvaim']?.weekdays).toEqual([1, 3, 5]);
     expect(stepChance(stepChance(plain, 'puuvaim', 10, rules.presence, base), 'puuvaim', -10, rules.presence, base).cast?.characters).toEqual({});

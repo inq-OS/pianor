@@ -47,7 +47,7 @@ Decisions filed with the contracts: the save as documents (core_11, a futureproo
 
 ## 3. Parts
 
-The parts of the programme are named by their features; what is done is in each feature file's status. Two parts are held, each a tag in its feature file: the border guard, the third character ([ft_1_22](../features/ft_1_22-conversations-and-phrase-book.md)), and the teacher's statistics, calendar and requests ([ft_1_26](../features/ft_1_26-teachers-screen.md)).
+The parts of the programme are named by their features; what is done is in each feature file's status. One part is held, a tag in its feature file: the teacher's statistics, calendar and requests ([ft_1_26](../features/ft_1_26-teachers-screen.md)).
 
 
 ## Appendix: contracts

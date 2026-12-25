@@ -10,12 +10,12 @@ import type { Pair } from '../phrases';
 import { Random } from '../random';
 import type { ExchangeTurn } from './answer';
 import type { Move } from './moveIds';
-import { answerable, spanCharts, turnCharts, type TurnCharts } from './exchangePlay';
+import { answerable, echoesQuestion, spanCharts, turnCharts, type TurnCharts } from './exchangePlay';
 
-export { MOVES, type Move } from './moveIds';
+export { characterEnds, MOVES, type Move } from './moveIds';
 
 /** Whether the student begins the turn and the character plays after them. */
-export const studentFirst = (move: Move | undefined): boolean => move === 'lead' || move === 'whole';
+export const studentFirst = (move: Move | undefined): boolean => move === 'lead' || move === 'whole' || move === 'closing';
 
 /** Whether the character makes its move in the turn after `turns`: the answer before had no wrong key. */
 export const moveDue = (turns: readonly Pick<ExchangeTurn, 'wrong'>[]): boolean => turns.at(-1)?.wrong === 0;
@@ -124,7 +124,19 @@ export function moveTurn(move: Move, asked: MovePair, book: readonly MovePair[],
     // a hand that rests in the question would leave the student nothing to play
     return buildSteps(turn.answer).length > 0 ? { move, turn } : null;
   }
+  if (move === 'closing') {
+    if (span.to - span.from < 2) return null;
+    const turn = spanCharts(chart, { piece: pair.piece, span, heard: { from: span.to, to: span.to }, played: { from: span.from, to: span.to - 1 } }, hand);
+    // a last bar of rests would leave the character nothing to say
+    return buildSteps(turn.answer).length > 0 && buildSteps(turn.question).length > 0 ? { move, turn } : null;
+  }
   if (move === 'whole') return { move, turn: spanCharts(chart, { piece: pair.piece, span, heard: span, played: span }, hand) };
+  if (move === 'onward') {
+    const first = pair.question.bars.from;
+    if (pair.question.bars.to === first) return null;
+    const turn = spanCharts(chart, { piece: pair.piece, span, heard: { from: first, to: first }, played: { from: first + 1, to: span.to } }, hand);
+    return buildSteps(turn.answer).length > 0 && !echoesQuestion(turn) ? { move, turn } : null;
+  }
   if (!answerable(chart, pair, hand)) return null;
   const turn = turnCharts(chart, pair, hand);
   if (move === 'ahead') return { move, turn };

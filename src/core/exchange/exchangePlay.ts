@@ -14,6 +14,7 @@ import type { BarSpan } from '../phrases';
 import type { BarPlay } from '../progression/practiceLog';
 import { barPlaysFromEvents } from '../progression/recordBars';
 import type { ExchangeState } from './answer';
+import { characterEnds } from './moveIds';
 import { recordAnswers } from './pairBook';
 
 export interface TurnCharts {
@@ -128,8 +129,8 @@ export function exchangeAfter(
   // the pairs answered; a question left before its answer ended is not kept (the harder reading, AX-1)
   const answered = state.turns.filter((turn) => !input.made?.has(turn.pair)).map((turn) => {
     const heardOn = input.heardOn?.(turn.pair);
-    // the student who led played its question alone, and a key lit for a young player was shown: heard, not answered clean
-    const wrong = turn.move === 'lead' || turn.firstTry < turn.notes ? Math.max(1, turn.wrong) : turn.wrong;
+    // the character played its answer, or the end of it, or a key lit for a young player was shown: heard, not answered clean
+    const wrong = characterEnds(turn.move) || turn.firstTry < turn.notes ? Math.max(1, turn.wrong) : turn.wrong;
     return { pair: turn.pair, wrong, ...(heardOn ? { heardOn } : {}) };
   });
   let next = recordAnswers(world, answered, input.day);

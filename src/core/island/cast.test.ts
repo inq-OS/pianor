@@ -35,6 +35,14 @@ describe('the teacher sets each character per player (ft_1_37)', () => {
     expect(month.map((d) => where(old, d))).toEqual(month.map((d) => where(plain, d)));
   });
 
+  it('ft_1_25.AC11 one who is ready but not on the island comes on no day until a teacher switches it on, and then as everybody does', () => {
+    const waits = characterDefSchema.parse({ ...puuvaimJson, id: 'border-guard' }), days = (curriculum: Curriculum) => month.filter((day) => presence(input(curriculum, day, [waits]), rules).characters['border-guard']!.where.at === 'scene');
+    expect(castSettingOf(plain, 'border-guard', rules).on).toBe(false);
+    expect(days(plain)).toEqual([]);
+    expect(days(setCast(plain, 'border-guard', { chance: 1 }))).toEqual([]);
+    expect(days(setCast(plain, 'border-guard', { on: true, chance: 1 }))).toEqual(month);
+  });
+
   it('keeps the cast in the curriculum document and reads it back', () => {
     const curriculum = setCast(plain, 'puuvaim', { on: false, weekdays: [0], chance: 0.3, piece: 'twinkle', neediness: 4 });
     expect(curriculumDocument.parse(curriculumDocument.serialize(curriculum))).toEqual(curriculum);
