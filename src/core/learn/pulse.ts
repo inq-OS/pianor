@@ -35,7 +35,7 @@ import { baselineBpm, TEMPO_RULES } from './tempo';
  * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes; `longOff` of a long run's
  * notes may be off the beat where the silver line allows fewer (rule 8).
  */
-export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6, longOff: 0 };
+export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6, longOff: 0.05 };
 
 /**
  * The clock's lock-on (`AX-3 provisional`, ft_1_64 rule 4): for the run's first `lockBars` bars, and its first `lockGaps`
@@ -586,8 +586,9 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
 
 /**
  * A run as the step it was of reads it (rule 8, d300): a join and the whole piece also count with wrong keys and keys off the
- * beat, each kind counted apart and within the silver accuracy line, when the run never stopped and its tempo held. Such a run
- * is silver at most, and no better than the notes that were in time.
+ * beat, each kind counted apart, when the run never stopped and its tempo held: wrong keys within the silver accuracy line,
+ * notes off the beat within that line or `longOff` of the run's notes, whichever is more. Such a run is silver at most, and no
+ * better than the notes that were in time.
  */
 export function pulseByLine(at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
   if (run.counts || at.kind === 'recall' || !isLongStep(at.step) || !run.complete || run.stops + run.searches > 0 || Math.abs(run.drift) >= PULSE_RULES.driftMax) return run;
