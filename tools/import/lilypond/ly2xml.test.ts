@@ -27,6 +27,21 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml).toContain('<sign>F</sign>');
   });
 
+  it('keeps the loudness, a finger and the slurs of a note, and leaves out a sfz and the fingers after a chord', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const marked = SYNTHETIC.replace('c4 d e f |', 'c4-3\\p( d^\\ff e)\\sfz( <f a>-2-4) |');
+    writeFileSync(join(dir, 'in.ly'), marked);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const [first, second, third, chord] = readFileSync(join(dir, 'out.xml'), 'utf-8').match(/<note>.*?<\/note>/g)!;
+    const slurs = (note: string) => [...note.matchAll(/<slur type="(\w+)"/g)].map((m) => m[1]);
+    expect(first).toContain('<dynamics><p/></dynamics>');
+    expect(first).toContain('<fingering>3</fingering>');
+    expect(second).toContain('<dynamics><ff/></dynamics>');
+    expect(third).not.toContain('<dynamics>');
+    expect(chord).not.toContain('<fingering>');
+    expect([first, second, third, chord].map((note) => slurs(note!))).toEqual([['start'], [], ['stop', 'start'], ['stop']]);
+  });
+
   it('reads a repeat whose kind stands in quotes and a number apart from its #, as older files write them', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     const old = SYNTHETIC.replace('Global =', 'beams = \\set stemLeftBeamCount = # 3\nGlobal =').replace('c4 d e f |', '\\repeat "volta" 2 { c4 d e f | }').replace('{ c1 |', '{ \\repeat "volta" 2 { c1 | }');

@@ -1,0 +1,63 @@
+{
+  "id": "mozart-sonata-theme",
+  "title": "Theme from the Sonata in A",
+  "titles": {
+    "et": "Teema sonaadist A-duur"
+  },
+  "composer": "Wolfgang Amadeus Mozart",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The tune",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The tune, and a close",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Higher",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "The tune, and a loud end",
+      "bars": [
+        13,
+        18
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-major",
+    "six-eight",
+    "dotted-eighth",
+    "two-voices",
+    "two-hands"
+  ],
+  "source": "Wolfgang Amadeus Mozart (1756-1791), Piano Sonata in A K. 331 (about 1783), theme of the first movement, public domain; from the public-domain typesetting of the Mutopia Project (MozartWA/KV331/KV331_1_1_tema, after Breitkopf & Härtel), converted by our own script and equal note for note to its MIDI file; without the repeats",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "mozart-sonata-theme.xml"
+    }
+  }
+}
