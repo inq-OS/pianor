@@ -154,7 +154,8 @@ export class PianoSetupScene extends PixelScene {
     const offNotes = keyboard.onNote((event) => {
       if (event.kind === 'on' && event.source === MICROPHONE_SOURCE) return this.micHeard(event.midi);
       if (event.kind !== 'on' || (event.source !== MIDI_SOURCE && event.source !== VIRTUAL_SOURCE)) return;
-      if (this.ear.heard(event.midi, performance.now())) {
+      // by when it came in, not by when the game got round to it: a busy machine would take our own note for a person's key
+      if (this.ear.heard(event.midi, keyArrivedAt(event.timeMs, event.source !== MIDI_SOURCE))) {
         if (this.ear.proven) this.tell({ kind: 'echo' });
         return;
       }
@@ -301,10 +302,15 @@ export class PianoSetupScene extends PixelScene {
     if (step === 'click') this.playClicks();
   }
 
+  /** The ear keeps our notes on the clock the keys carry. */
+  private sentOut(midi: number, domMs: number): void {
+    this.ear.note(midi, contextOf(this).audio.clock.fromDomTime(domMs));
+  }
+
   private light(keys: readonly { midi: number; channel: number }[], velocity: number): void {
     const now = performance.now();
     for (const { midi, channel } of keys) {
-      this.ear.note(midi, now);
+      this.sentOut(midi, now);
       this.send([NOTE_ON | channel, midi, velocity]);
     }
     this.lit = [...keys];
@@ -321,7 +327,7 @@ export class PianoSetupScene extends PixelScene {
     const start = performance.now() + AHEAD_MS;
     TUNE.midis.forEach((midi, i) => {
       const at = start + i * TUNE.everyMs;
-      this.ear.note(midi, at);
+      this.sentOut(midi, at);
       this.send([NOTE_ON | channel, midi, TUNE.velocity], at);
       this.send([NOTE_OFF | channel, midi, 0], at + TUNE.heldMs);
     });
