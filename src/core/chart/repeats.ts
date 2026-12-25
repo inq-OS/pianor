@@ -1,5 +1,7 @@
+import { isAtPlace } from './directions.ts';
 import { clefsIn, withClefs } from './clefs.ts';
 import { directionsIn, type Direction } from './directions.ts';
+import { withoutBarSigns } from './barSigns.ts';
 import { playedRanges } from './roadMap.ts';
 import type { Chart, ChartGrace } from './schema.ts';
 
@@ -66,7 +68,7 @@ function playedDirections(written: readonly Direction[], segments: readonly Play
     let before: Direction | undefined;
     segments.forEach(({ firstBar, writtenStart, writtenEnd, playStart }, s) => {
       const [part] = directionsIn([direction], writtenStart, writtenEnd, playStart - writtenStart);
-      if (part && before && part.kind !== 'words' && segments[s - 1]!.lastBar + 1 === firstBar) before.endTick = part.endTick;
+      if (part && before && !isAtPlace(part) && segments[s - 1]!.lastBar + 1 === firstBar) before.endTick = part.endTick;
       else {
         before = part;
         if (part) out.push(part);
@@ -97,7 +99,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
   const ornaments: NonNullable<Chart['ornaments']> = [];
   const tuplets: NonNullable<Chart['tuplets']> = [];
   let playStart = 0;
-  for (const [firstBar, lastBar] of ranges) {
+  for (const [r, [firstBar, lastBar]] of ranges.entries()) {
+    const goesOn = ranges[r + 1]?.[0] === lastBar + 1;
     const writtenStart = chart.bars[firstBar]!.startTick;
     const writtenEnd = chart.bars[lastBar]!.endTick;
     const shift = playStart - writtenStart;
@@ -110,9 +113,11 @@ export function unrollRepeats(chart: Chart): PlayChart {
     }
     chart.notes.forEach((n, i) => {
       if (n.bar < firstBar || n.bar > lastBar) return;
-      const { tieNext, ...rest } = n;
+      const { tieNext, gliss, ...rest } = n;
       const keepTie = tieNext === true && n.tick + n.dur < writtenEnd;
-      notes.push({ ...rest, tick: n.tick + shift, bar: n.bar + barShift, ...(keepTie ? { tieNext } : {}) });
+      // a glissando goes to the note written after it, which a jump leaves out (core_09.AC98)
+      const keepGliss = gliss !== undefined && (goesOn || n.tick + n.dur < writtenEnd);
+      notes.push({ ...rest, tick: n.tick + shift, bar: n.bar + barShift, ...(keepTie ? { tieNext } : {}), ...(keepGliss ? { gliss } : {}) });
       writtenNote.push(i);
     });
     for (const r of chart.rests) if (r.bar >= firstBar && r.bar <= lastBar) rests.push({ ...r, tick: r.tick + shift, bar: r.bar + barShift });
@@ -140,7 +145,8 @@ export function unrollRepeats(chart: Chart): PlayChart {
   }
   const slurs = joinSlurParts(chart, slurParts, segments);
   const play: Chart = {
-    ...chart,
+    // the bar signs are for the page: the written chart keeps them
+    ...withoutBarSigns(chart),
     repeats: undefined,
     ...(chart.roadMap ? { roadMap: undefined } : {}),
     // the meta's pairs (core_18 rule 5) name written bars: a played-through chart has none, so they are never misread

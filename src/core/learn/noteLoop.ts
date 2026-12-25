@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { pulseTicks, type Chart } from '../chart';
+import { pulseTicks, withoutBarSigns, type Chart } from '../chart';
 import { chartSchema } from '../chart/schema';
 import { sliceChart } from '../chart/section';
 import { buildSteps, type PlayStep } from '../judge/steps';
@@ -197,7 +197,7 @@ export function loopChart(piece: Chart, run: LearnRun): Chart {
   const starts = new Set(notes.map((n) => `${n.track} ${n.voice} ${n.tick}`));
   const onNote = (g: { track: string; voice: number; tick: number }) => starts.has(`${g.track} ${g.voice} ${g.tick}`);
   return chartSchema.parse({
-    ...section,
+    ...withoutBarSigns(section),
     id: `${section.id}#loop`,
     // a tie out of the loop has nothing to go on to
     notes: notes.map((n) => (n.tieNext && n.tick + n.dur > to ? { ...n, tieNext: false } : n)),

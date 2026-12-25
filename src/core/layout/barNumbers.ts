@@ -67,12 +67,13 @@ function noteTop(n: NoteGlyph, S: number): { top: number; left: number } {
  * the first note of the bar stands so high that its head, ledger lines, sign or name meet the digits (a three-digit number
  * reaches past the first note's column), the number stands over that ink and ends at the bar line.
  */
-export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
+export function barNumberPlaces(layout: Pick<StaffLayout, 'bars' | 'systems' | 'notes' | 'staffSpace' | 'restRuns'>, numbers: readonly BarNumber[]): { index: number; number: number; system: number; x: number; y: number; width: number }[] {
   const S = layout.staffSpace;
   const half = (BAR_NUMBER.height * S) / 2;
   return numbers.flatMap(({ index, number }) => {
     const bar = layout.bars[index];
-    if (!bar) return [];
+    // a rest of many bars has the number of its first bar alone (core_09.AC94)
+    if (!bar || layout.restRuns?.some((r) => index > r.firstBar && index < r.firstBar + r.count)) return [];
     const width = barNumberWidth(number, BAR_NUMBER.height * S);
     const x = bar.x + BAR_NUMBER.left * S;
     const y = layout.systems[bar.system]!.topLineY - BAR_NUMBER.rise * S;

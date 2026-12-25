@@ -6,7 +6,7 @@
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
 import { tempoChanges } from '../chart/words.ts';
-import { barIndexAtTick, clefsIn, clefsOf, withClefs, type ClefChange, diatonicIndex, pickupTicks, PPQ, tickToMs, ticksPerBar, type Chart, type ChartNote } from '../chart/index.ts';
+import { barIndexAtTick, clefsIn, clefsOf, withClefs, type ClefChange, diatonicIndex, pickupTicks, PPQ, tickToMs, ticksPerBar, withoutBarSigns, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
 import { tieChain, tieLinks, type TieLinks } from '../chart/ties.ts';
@@ -504,7 +504,7 @@ export interface BarRange {
 export function passageChart(chart: Chart, ranges: readonly BarRange[]): Chart {
   if (ranges.length === 0) throw new Error('a passage needs at least one bar range');
   const slices = ranges.map((r) => sliceChart(chart, r.first, r.last));
-  const joined: Chart = { ...slices[0]!, notes: [], rests: [], bars: [], tempoMap: [], meterMap: [], keyMap: [], graces: [], tuplets: [], repeats: [], phrases: [] };
+  const joined: Chart = { ...withoutBarSigns(slices[0]!), notes: [], rests: [], bars: [], tempoMap: [], meterMap: [], keyMap: [], graces: [], tuplets: [], repeats: [], phrases: [] };
   const sameAsLast = <T extends { tick: number }>(map: T[], entry: T) => map.length > 0 && JSON.stringify({ ...map.at(-1)!, tick: 0 }) === JSON.stringify({ ...entry, tick: 0 });
   const clefs: ClefChange[] = [];
   let tick = 0;

@@ -242,8 +242,8 @@ describe('Guitar Pro tabs as notes (ft_1_58.AC8)', () => {
     const bass = guitar([[beat(0, [note(28)], 'whole')]], { index: 1, name: 'Bass', program: 33, tuning: [43, 38, 33, 28] });
     const row = surveyTab('two.gp5', musicXmlToChart(guitarProToMusicXml(song([guitar([[beat(0, [note(60)], 'whole')]]), bass], [masterBar(0)])).xml, 'two'));
     expect(row.parts.map((p) => p.endsWith('✓'))).toEqual([true, true]);
-    const five = song([guitar([[beat(0, [note(60)], 'whole'), beat(4 * Q, [note(62)])]])], [masterBar(0, { timeSignature: { numerator: 5, denominator: 4 }, durationTicks: 5 * Q })]);
-    const refused = surveyTab('five.gp5', musicXmlToChart(guitarProToMusicXml(five).xml, 'five'));
+    const seven = song([guitar([[beat(0, [note(60)], 'whole'), ...[4, 5, 6].map((k) => beat(k * Q, [note(62)]))]])], [masterBar(0, { timeSignature: { numerator: 7, denominator: 4 }, durationTicks: 7 * Q })]);
+    const refused = surveyTab('seven.gp5', musicXmlToChart(guitarProToMusicXml(seven).xml, 'seven'));
     expect(refused.parts[0]).toMatch(/✗ /);
   });
 

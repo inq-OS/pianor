@@ -44,6 +44,20 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - The segno and the coda stand over the bar line that starts their bar; *Fine*, *To Coda*, D.C. and D.S. end at the bar line that ends theirs. All stand over the top staff.
 - After a D.C. (from the start) or D.S. (from the segno) repeats are not played again, and of two endings the second is taken.
 
+### Bar repeat signs and rests of many bars (core_09.AC93, AC94)
+
+- A slash with two dots in the middle of a bar means: play the bar before once more, that hand alone. It is not used where the reader may come from somewhere else (the start of a repeat or an ending, a segno, a coda).
+- Bars in which every hand rests may be written as one thick rest with their number over it.
+
+### Rolled chords (core_09.AC95)
+
+- A wavy line left of a chord, from its lowest note to its highest, before its accidentals: the notes are played one after another from the lowest up and held. A line on each staff means each hand rolls by itself.
+
+### Long appoggiaturas and glissandos (core_09.AC97, AC98)
+
+- A small note with no slash and a slur to the next takes its written length from that note, on the beat: a small quarter before a half is played as two quarters, leaning on the first. A small note with a slash is short and takes no time.
+- A wavy line from one note to the next: slide over the keys between them, on the piano mostly the white ones, and arrive in time.
+
 ## 4. Accidentals
 
 - Spelling is stored as a step (`C` to `B`) plus an alteration: `-2` double flat, `-1` flat, `0` natural, `+1` sharp, `+2` double sharp (`pitch.ts`). The same pitch can be spelled two ways (C# or Db); the spelling is part of the data.
@@ -51,6 +65,7 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 - An accidental tied over a bar line holds for the tied note alone: the next note at that position in the new bar is written with its own again (`printedAccidentals`, core_09.AC11).
 - An accidental is drawn to the left of its notehead, and the bar gives its note the room the accidental needs, so the spacing grows by the accidental's width and nothing collides (`staff.ts`, `accidentalRoomAt`).
 - Chords (a simplified stacking, after Gould, section 0): the highest accidental of a chord sits in the column nearest the heads, then the lowest in the next, then the others alternately inwards, one column each, each taking the nearest column in which it overlaps none of the accidentals already there (`accidentalColumns` in `accidentals.ts`). A column is 1.2 staff spaces wide. Accidentals of a chord keep to the left of its leftmost head.
+- A courtesy accidental (core_09.AC96) stands in brackets: it reminds of what holds already, mostly in the bar after another accidental on that line, and changes nothing.
 - Sharps, flats, naturals, double sharps (a small x) and double flats (two flats) are drawn. Source of the rule: `core_09.AC5` and `core_09.AC83` (`docs/features/core_09-notation-growth.md`).
 
 ## 5. Key signatures

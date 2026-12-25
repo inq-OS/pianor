@@ -7,7 +7,7 @@ import type { Chart } from '../core/chart';
 import { barIndexAtTick } from '../core/chart/time';
 import type { WorldState } from '../core/island/worldState';
 import { barAtPoint } from '../core/layout/barPick';
-import { tickX } from '../core/layout/beatLane';
+import { tickX } from '../core/layout/tickX';
 import { placeChords } from '../core/layout/chordLine';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import { layoutForSettings } from '../core/layout/staffSettings';
