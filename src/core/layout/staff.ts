@@ -1836,7 +1836,7 @@ function slurControlY(x1: number, y1: number, x2: number, y2: number, points: re
  * one way (above the notes when they point both ways or there are none and the notes lie above the middle line). A slur that
  * crosses a line break becomes two half curves, one per line.
  */
-function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, notes: readonly NoteGlyph[]): SlurGlyph[] {
+function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, notes: readonly NoteGlyph[], overLine: (slur: { startTick: number; endTick: number }) => boolean): SlurGlyph[] {
   const { S, chart } = p;
   const trackSlurs = (chart.slurs ?? []).filter((s) => s.track === staffSpec.track.id);
   if (trackSlurs.length === 0) return [];
@@ -1857,7 +1857,8 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
     const meanPosition = members.reduce((sum, g) => sum + g.position, 0) / members.length;
     // With two voices in the bar the slur goes on the stem side: voice 1's above, voice 2's below (d164).
     const voiced = members.some((g) => staffSpec.twoVoiceBars.has(g.bar));
-    const up = voiced ? slur.voice === 1 : stems.length === 0 ? meanPosition >= 4 : !stems.every((s) => s);
+    // Over an octave line between the staves the top staff's bow up, out of its way (core_09.AC103).
+    const up = voiced ? slur.voice === 1 : (staffIndex === 0 && overLine(slur)) || (stems.length === 0 ? meanPosition >= 4 : !stems.every((s) => s));
     // A chord's slur leaves from the head on its own side: the highest for a slur above, the lowest below.
     const pick = (group: readonly NoteGlyph[]) => group.reduce((best, g) => ((up ? g.y < best.y : g.y > best.y) ? g : best));
     const a = pick(starts);
@@ -2005,12 +2006,12 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const restGlyphs = perStaff.flatMap((st) => st.rests).sort((a, b) => a.index - b.index);
   const beams = perStaff.flatMap((st) => st.beams);
   const ties = perStaff.flatMap((st) => st.ties);
-  const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes));
+  const trackIds = staves.map((s) => s.track.id);
+  const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes, (s) => hasInnerOctave(chart, trackIds, s.startTick, s.endTick)));
   const tuplets = perStaff.flatMap((st) => st.tuplets).sort((a, b) => a.index - b.index);
   const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
   const waves = layoutWaves(chart, noteGlyphs, graceGlyphs, placed.bars, S);
   const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
-  const trackIds = staves.map((s) => s.track.id);
   const octavesOf = (slurs: SlurGlyph[], hairpins: HairpinGlyph[], inner: boolean) =>
     layoutOctaveLines(chart, trackIds, { notes: noteGlyphs, graces: graceGlyphs, beams, tuplets, slurs, hairpins, marks: [...ornaments, ...articulations], systems: placed.systems, staffSpace: S }, inner);
   let between: ReturnType<typeof octavesOf> = { octaves: [], words: [] }, inGap: NonNullable<GapInk['lines']> = [];

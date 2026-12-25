@@ -95,7 +95,7 @@ describe('chord symbols (core_09.AC104)', () => {
     expect(out.chart.chords).toBe('Bbmaj7:1 F#m7b5:1 C/E:2 | C/E:4');
   });
 
-  it('are not printed over a line that moved to another key or mode, and leave no chord over a part without any', () => {
+  it('are not printed over a line that moved to another key or mode', () => {
     const chart = chartOf('"C"c d e f | g f e d | c e d f | "G"e d c2 |]');
     const phrase: KnownPhrase = { chart, bars: { from: 0, to: 3 } };
     for (const change of [{ kind: 'mode', arg: MODE_COLOURS.minor }, { kind: 'key', arg: 2 }] as const) {
@@ -105,9 +105,14 @@ describe('chord symbols (core_09.AC104)', () => {
     }
     const page = transposePage({ written: chart, moved: chart, asked: [], starts: [] });
     expect(drawn(page.chart)).toEqual([]);
-    const parts: Record<string, Chart> = { a: chart, b: chartOf('c d e f | c4 |]') };
-    const song = { schemaVersion: 1 as const, id: 's', title: 'S', nodes: ['a', 'b'].map((id) => ({ kind: 'piece' as const, id, piece: id, name: id })) };
-    expect(names(songChart(song as never, (id) => parts[id])!.chart).at(-1)).toEqual([4 * 1920, 'N.C.']);
+  });
+
+  it('stand over a song whose parts all have them, and over none of it where one has not', () => {
+    const parts: Record<string, Chart> = { a: chartOf('"C"c4 | "G"d4 |]'), b: chartOf('c d e f | c4 |]', { meta: { chords: 'F | C' } }) };
+    const song = (...of: string[]) => songChart({ schemaVersion: 1 as const, id: 's', title: 'S', nodes: of.map((piece, k) => ({ kind: 'piece' as const, id: `n${k}`, piece, name: piece })) } as never, (id) => parts[id])!.chart;
+    expect(names(song('a', 'a'))).toEqual([[0, 'C'], [1920, 'G'], [3840, 'C'], [5760, 'G']]);
+    expect(names(song('a', 'b'))).toEqual([]);
+    expect(song('a', 'b').chords).toBe('C:4 | G:4 | F | C');
   });
 
   it('on a rest a tuplet begins with are written back, and one on a later rest of it is counted as left out', () => {

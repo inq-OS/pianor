@@ -7,6 +7,7 @@ import { musicXmlToChart } from '../import/musicxml';
 import { chartToAbc } from '../import/toAbc';
 import { playedMark } from '../layout/playedMark';
 import { layoutStaff } from '../layout/staff';
+import { shiftPlaces } from '../layout/staffGap';
 import { compilePiece } from '../piece/compile';
 import { asPrinted } from './octaveLines';
 import { unrollRepeats } from './repeats';
@@ -85,6 +86,7 @@ describe('octave lines (core_09.AC103)', () => {
     const charts = [
       two('!8vb(!C, D, E, F,!8vb)! |]', 'C, D, E, F, |]'), two('!p!!8vb(!C, D, !f!E, F,!8vb)! |]', 'F, A, C B, |]'),
       two('!p!c d e f |]', '!8va(!G A B G!8va)! |]'), two('!p!!<(!C D!<)! !mf!E F |]', '!8va(!G A B G!8va)! |]'),
+      two('!p!!8vb(!(C, D, !f!E, F,)!8vb)! |]', 'C, D, E, F, |]'), two('!p!(C D !f!E F) |]', '!8va(!G A B G!8va)! |]'),
     ];
     for (const chart of charts) for (const staffGap of ['short', 'wide'] as const) {
       const layout = staffOf(chart, { staffGap }), S = layout.staffSpace, line = layout.octaves![0]!, from = layout.words!.find((w) => w.text === line.kind)!.x;
@@ -97,6 +99,9 @@ describe('octave lines (core_09.AC103)', () => {
         if (n.staff === 0 && n.label !== '') clear(n.labelY - 0.4 * S, n.labelY + 0.4 * S);
         if (n.staff === 0 && n.dynamic) clear(n.dynamic.y - 0.4 * S, n.dynamic.y + 0.4 * S);
       }
+      for (const s of layout.slurs) expect(s.up && Math.max(s.y1, s.y2) < line.y - 0.5 * S).toBe(true);
+      const under = new Map(layout.notes.filter((n) => n.staff === 1).map((n) => [n.index, 'up' as const]));
+      for (const a of shiftPlaces(layout, under)) expect(Math.abs(a.y - line.y) > 0.5 * S || a.x > line.x2 || a.x < from, `${staffGap}: arrow`).toBe(true);
       for (const p of layout.hairpins ?? []) clear(p.y - 0.4 * S, p.y + 0.4 * S);
     }
   });

@@ -22,8 +22,9 @@ const linesOf = (chart: Pick<Chart, 'directions'>, track: string, over: boolean)
 /** The room a staff keeps for its octave lines on one side: over it for 8va and 15ma, under it for 8vb and 15mb. */
 export const octaveRoom = (chart: Pick<Chart, 'directions'>, track: string, side: 'over' | 'under'): number => (linesOf(chart, track, side === 'over').length > 0 ? OCTAVE_ROOM : 0);
 
-/** Whether an octave line stands between the staves, which then keep the room of all their notes and names. */
-export const hasInnerOctave = (chart: Pick<Chart, 'directions'>, tracks: readonly string[]): boolean => tracks.some((t, i) => [true, false].some((over) => isInner(i, over, tracks.length) && linesOf(chart, t, over).length > 0));
+/** Whether an octave line stands between the staves (from one tick to another), which then keep the room of all their notes and names. */
+export const hasInnerOctave = (chart: Pick<Chart, 'directions'>, tracks: readonly string[], from = 0, to = Infinity): boolean =>
+  tracks.some((t, i) => [true, false].some((over) => isInner(i, over, tracks.length) && linesOf(chart, t, over).some((d) => d.startTick <= to && d.endTick > from)));
 
 interface Ink {
   readonly notes: readonly NoteGlyph[];

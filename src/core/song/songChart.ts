@@ -1,7 +1,7 @@
 import { barSignsIn, joinBarSigns } from '../chart/barSigns.ts';
 import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
-import { isChordSymbol, NO_CHORD } from '../chart/chordSymbols.ts';
-import { directionsIn, type Direction } from '../chart/directions.ts';
+import { chordSymbols, withoutChordSymbols } from '../chart/chordSymbols.ts';
+import { directionsIn } from '../chart/directions.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
 import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
@@ -130,6 +130,8 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   };
   // the parts' written chords (ft_1_81 rule 7), a bar for every whole bar; null once a part has none to give
   let chords: string[] | null = [];
+  // `AX-3 provisional:` chord symbols (core_09.AC104) stand where every part has them: a part without would run on under the last chord
+  let lead = true;
   const parts: SongPart[] = [];
   const folds: SongFold[] = [];
   const songBars: number[] = [];
@@ -174,9 +176,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     for (const o of chart.ornaments ?? []) out.ornaments.push({ ...o, tick: o.tick + t0 });
     for (const u of chart.tuplets ?? []) out.tuplets.push({ ...u, startTick: u.startTick + t0, endTick: u.endTick + t0 });
     out.clefs.push(...clefsIn(chart, 0, Infinity, t0));
-    const symbols = (of: readonly Direction[] | undefined) => of?.some(isChordSymbol) === true;
-    // `AX-3 provisional:` a part with no chord symbols after one that has them says so, or its lines would name the last chord
-    if (symbols(out.directions) && !symbols(chart.directions)) out.directions.push({ track: chart.tracks[0]!.id, kind: 'chord', text: NO_CHORD, startTick: t0, endTick: t0 });
+    lead &&= chordSymbols(chart).length > 0;
     out.directions.push(...directionsIn(chart.directions, 0, Infinity, t0));
     level = Math.max(level, chart.level);
     low = Math.min(low, chart.range.low);
@@ -247,7 +247,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   if (!played) return null;
   parts.sort((a, b) => a.startBar - b.startBar || b.endBar - a.endBar);
 
-  const { repeats, slurs, graces, ornaments, tuplets, directions, clefs, barSigns, ...rest } = out;
+  const { repeats, slurs, graces, ornaments, tuplets, clefs, barSigns, directions: all, ...rest } = out, directions = lead ? all : withoutChordSymbols(all);
   const { tracks, clefChanges } = withClefs(rest.tracks, clefs);
   const chart: Chart = {
     schemaVersion: CHART_SCHEMA_VERSION,

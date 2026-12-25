@@ -243,10 +243,11 @@ const SHIFT_RISE = 1.2;
  * staff's stand between the staves, where the top staff's low notes, names and marks are too, so each goes to the nearest
  * place clear of both hands (`clearPlace`).
  */
-export function shiftPlaces(layout: Pick<StaffLayout, 'notes' | 'beams' | 'bars' | 'systems' | 'staffSpace'>, shifts: ReadonlyMap<number, 'up' | 'down'>): { note: number; system: number; staff: number; column: number; x: number; y: number; direction: 'up' | 'down' }[] {
+export function shiftPlaces(layout: Pick<StaffLayout, 'notes' | 'beams' | 'bars' | 'systems' | 'staffSpace' | 'octaves' | 'words'>, shifts: ReadonlyMap<number, 'up' | 'down'>): { note: number; system: number; staff: number; column: number; x: number; y: number; direction: 'up' | 'down' }[] {
   const S = layout.staffSpace;
   const bars = new Map(layout.bars.map((b) => [b.index, b]));
   const inBar = byBar(layout.notes);
+  const lines = (layout.octaves ?? []).map((o) => ({ system: o.system, x1: layout.words?.find((w) => w.index === o.index && w.system === o.system)?.x ?? o.x1, x2: o.x2, y: o.y }));
   return layout.notes.flatMap((n) => {
     const direction = shifts.get(n.index);
     if (direction === undefined) return [];
@@ -256,7 +257,7 @@ export function shiftPlaces(layout: Pick<StaffLayout, 'notes' | 'beams' | 'bars'
     if (n.staff === 0) return [place];
     const near = nearOf(n, inBar);
     const dynamics = near.flatMap((m) => (m.dynamic ? [{ x1: m.dynamic.x - (m.dynamic.text.length * CHAR * S) / 2, x2: m.dynamic.x + (m.dynamic.text.length * CHAR * S) / 2, y1: m.dynamic.y - LABEL_HALF * S, y2: m.dynamic.y + LABEL_HALF * S }] : []));
-    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...dynamics, ...layout.beams.filter((b) => b.system === n.system).map(beamBox)];
+    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...dynamics, ...layout.beams.filter((b) => b.system === n.system).map(beamBox), ...lineBoxes({ lines, staffSpace: S }, n.system)];
     const { x, y: clear } = clearPlace(n, boxes, near, bars.get(n.bar)!, S, { half: SHIFT_ARROW.half * S, tall: SHIFT_ARROW.tall * S }, y, S);
     return [{ ...place, x, y: clear }];
   });
