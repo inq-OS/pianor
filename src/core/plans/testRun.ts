@@ -8,16 +8,16 @@
  * `AX-3 provisional:` a topic with no generator is passed over; the teacher's written steps wait for core_17's format 2.
  */
 import type { NoteEvent } from '../judge/types';
-import { lessonItems, type Lesson, type LessonItem, type LessonItems } from '../lessons/lesson';
+import { asksTouch, lessonItems, type Lesson, type LessonItem, type LessonItems } from '../lessons/lesson';
 import { takeKey } from '../lessons/strikes';
 import type { TestResult } from '../knowledge/assessment';
 import type { TopicId } from '../knowledge/topics';
 import type { TestSpec } from './plan';
 import type { PlayedLine } from '../progression/playXp';
 
-/** Each topic's item generator: the check items of the lesson that teaches it; a rhythm, tapped in time, has none here. */
+/** Each topic's item generator: the check items of the lesson that teaches it; a rhythm, tapped in time, and a phrase whose touch is judged have none here. */
 export function lessonGenerators(lessons: readonly Lesson[]): Map<TopicId, LessonItems> {
-  return new Map(lessons.filter((l) => l.check.items.kind !== 'rhythm').map((l) => [l.topic, l.check.items]));
+  return new Map(lessons.filter((l) => l.check.items.kind !== 'rhythm' && !asksTouch(l.check.items)).map((l) => [l.topic, l.check.items]));
 }
 
 /** Whether a spec has a topic the game can draw items for. */

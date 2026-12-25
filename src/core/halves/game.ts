@@ -114,6 +114,12 @@ export function heldHalf(rounds: readonly Kept[]): HeldHalf | null {
   return tune && step ? { by: last.by, tune, text: last.asked, step } : null;
 }
 
+/** Who remembers the other half of the tune each of them knows, as they say it. */
+export const OTHER_HALF: Readonly<Record<string, string>> = { puuvaim: 'fisherman', fisherman: 'puuvaim', fiddler: 'puuvaim' };
+
+/** How many tunes the student has made whole with enough coins. */
+export const wholeTunes = (rounds: readonly Kept[]): number => rounds.filter((r) => r.kind === TWO_HALVES && r.counted).length;
+
 /** The step to ask now: the first, and one further after each tune made whole with enough coins; no round moves back. The one for `twoHands` waits until the student plays by turns in both. */
 export function halvesStepAfter(rounds: readonly Kept[], twoHands = false): HalvesStep {
   const done = rounds.filter((r) => r.kind === TWO_HALVES && r.counted).map((r) => HALVES_STEPS.findIndex((s) => s.id === r.step));

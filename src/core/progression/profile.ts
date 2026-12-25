@@ -199,7 +199,7 @@ export const exchangeRecordSchema = z.object({
   turns: z.array(z.object({
     pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
     outOfTurn: count.optional(), echoes: count.optional(),
-    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
+    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), place: z.int().positive().optional(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
     move: z.enum(MOVES).optional(),
   })),
   xp: count,
