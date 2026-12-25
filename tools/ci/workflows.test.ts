@@ -38,6 +38,8 @@ const runStep = (script: string, gh: string, env: Record<string, string>, cwd = 
     rmSync(dir, { recursive: true, force: true });
   }
 };
+/** A job's `if:` on one line, written after it or folded under it. */
+const condition = (jobText: string): string => (/\n {4}if: (?:>-\n((?: {6}.*\n)+)|(.*))/.exec(jobText)?.slice(1).find(Boolean) ?? '').replace(/^\$\{\{ | \}\}$/g, '').replace(/\s+/g, ' ').trim();
 const triggers = (name: string): string => block(`\n${file(name)}`, 'on', 0);
 
 describe('the CI workflows (d042, d090)', () => {
@@ -56,8 +58,28 @@ describe('the CI workflows (d042, d090)', () => {
     expect(check).toContain('name: check');
     expect(check).toContain('needs: [static, unit, browser]');
     // a replaced run's gate ends with it; every other end of the jobs it needs still runs it
-    expect(check).toContain("if: ${{ !cancelled() && !github.event.pull_request.draft }}");
+    expect(condition(check)).toMatch(/^!cancelled\(\) && !github\.event\.pull_request\.draft && /);
     for (const id of ['static', 'unit']) expect(job('ci.yml', id)).not.toContain('needs:');
+  });
+
+  it('the check job takes no machine when everything passed: GitHub counts a skipped job as passed', () => {
+    // the condition as GitHub reads it, with each needed job's result put in
+    const runs = (unit: string, browser: string, checks = 'success', cancelled = false, draft = false): boolean => {
+      const results: Record<string, string> = { 'needs.static.result': checks, 'needs.unit.result': unit, 'needs.browser.result': browser };
+      const text = condition(job('ci.yml', 'check'))
+        .replace(/needs\.\w+\.result/g, (name) => `'${results[name]!}'`)
+        .replace('cancelled()', String(cancelled)).replace('github.event.pull_request.draft', String(draft));
+      return new Function(`return ${text};`)() as boolean;
+    };
+    expect(runs('success', 'skipped')).toBe(false);
+    expect(runs('success', 'success')).toBe(false);
+    for (const bad of ['failure', 'cancelled', 'skipped']) {
+      expect(runs(bad, 'skipped')).toBe(true);
+      expect(runs('success', 'skipped', bad)).toBe(true);
+    }
+    for (const bad of ['failure', 'cancelled']) expect(runs('success', bad)).toBe(true);
+    expect(runs('failure', 'skipped', 'success', true)).toBe(false);
+    expect(runs('failure', 'skipped', 'success', false, true)).toBe(false);
   });
 
   it('the check job is the only gate: a second one in a row would wait for a machine of its own', () => {
