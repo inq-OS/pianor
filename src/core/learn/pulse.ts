@@ -10,6 +10,7 @@ import { slipLines } from './accuracy';
 import { isLongStep, LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
 import type { GateNumber, LayerStatus } from './pieceMap';
 import type { ChunkNote, LearnProgress, Medal } from './progress';
+import { pulseLoopSchema, unevenRunsSchema, withoutPulseLoop, type PulseLoop, type UnevenRuns } from './pulseLoop';
 import { baselineBpm, TEMPO_RULES } from './tempo';
 
 /**
@@ -32,9 +33,10 @@ import { baselineBpm, TEMPO_RULES } from './tempo';
  * bronze within `floorBronzeMs` (on a quick beat two hands 30 ms apart, each key 15 ms off, are that far out and still in time); a run
  * counts with its tempo changed less than `driftMax` from start to end; the whole piece counts `wholeRuns` times; the click
  * helps after `helpAfter` runs of a step that did not count; a step met inside Notes gives way for the day after `chunkTries`
- * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes.
+ * runs in a row that did not count (rule 17), and at 0 Pulse comes only after the whole of Notes; `longOff` of a long run's
+ * notes may be off the beat where the silver line allows fewer (rule 8).
  */
-export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, floorBronzeMs: 60, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6 };
+export const PULSE_RULES = { bandGold: 0.1, bandSilver: 0.15, bandBronze: 0.2, floorMs: 30, floorBronzeMs: 60, driftMax: 0.1, wholeRuns: 2, helpAfter: 3, chunkTries: 6, longOff: 0.05 };
 
 /**
  * The clock's lock-on (`AX-3 provisional`, ft_1_64 rule 4): for the run's first `lockBars` bars, and its first `lockGaps`
@@ -86,6 +88,8 @@ export interface PulseRun {
   notes: PulseNote[];
   /** Per bar of the chart played; null for a bar with nothing judged (nothing to play in it, or a run of one note). */
   bars: (PulseBar | null)[];
+  /** How often each written bar was played, when a repeat played some twice (`pulseRunAsWritten`). */
+  plays?: readonly number[];
   /** Every step was played. */
   complete: boolean;
   /** Every note was right the first time. */
@@ -159,7 +163,7 @@ function writtenGap(chart: Chart, a: PulseNote, b: PulseNote): WrittenGap {
 const nearerAt = (gap: WrittenGap, played: number, pace: number): number => nearerGapMs(gap.heard, gap.even, played / pace);
 
 /** The written beat (ms) at `tick`: the meter's pulse there (d332) at the chart's tempo. */
-function writtenBeatMs(chart: Chart, tick: number): number {
+export function writtenBeatMs(chart: Chart, tick: number): number {
   const pulse = pulseTicks(meterAt(chart.meterMap, tick), chart.ppq);
   return tickToMs(chart.tempoMap, tick + pulse, chart.ppq) - tickToMs(chart.tempoMap, tick, chart.ppq);
 }
@@ -224,6 +228,28 @@ function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<nu
   }
   const times = new Map([...firstByHand].map(([step, hands]) => [step, [...hands.values()].reduce((a, b) => a + b, 0) / hands.size]));
   return { times, wrongBars, wrongSteps };
+}
+
+/**
+ * A run of bars with a repeat, played out bar after bar, read by the bars as written: `writtenBar` is the written bar of each
+ * bar played (`unrollRepeats`). A bar played twice is even only when both plays were, in the lower medal, so each bar paints
+ * its own unit and is marked where it stands.
+ */
+export function pulseRunAsWritten(run: PulseRun, writtenBar: readonly number[]): PulseRun {
+  if (writtenBar.every((bar, i) => bar === i)) return run;
+  const bars: (PulseBar | null)[] = Array.from({ length: Math.max(...writtenBar) + 1 }, () => null);
+  run.bars.forEach((b, i) => {
+    const at = writtenBar[i]!, known = bars[at];
+    bars[at] = !b || !known ? b ?? known ?? null : {
+      even: known.even && b.even, wrong: known.wrong || b.wrong, stopped: known.stopped || b.stopped,
+      medal: known.medal && b.medal ? lowest([known.medal, b.medal]) : null,
+      paceBpm: known.paceBpm !== null && b.paceBpm !== null ? (known.paceBpm + b.paceBpm) / 2 : known.paceBpm ?? b.paceBpm,
+    };
+  });
+  return {
+    ...run, bars, plays: bars.map((_, bar) => Math.max(1, writtenBar.filter((b) => b === bar).length)), notes: run.notes.map((n) => ({ ...n, bar: writtenBar[n.bar]! })),
+    wrongSteps: run.wrongSteps.map((w) => ({ ...w, bar: writtenBar[w.bar]! })),
+  };
 }
 
 /** The middle of these gaps' paces (played ms per written ms), each weighed by its written length and a swing gap read as it was played. */
@@ -498,6 +524,9 @@ export interface PulseProgress {
   bpm?: number;
   spread?: number;
   tests?: PulseTest[];
+  /** The runs of the current step that did not count, and the loop of its hardest bars while it goes on (rule 19, `pulseLoop.ts`). */
+  failed?: UnevenRuns;
+  loop?: PulseLoop;
 }
 
 export const START_PULSE: PulseProgress = { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [] };
@@ -531,6 +560,8 @@ export const pulseProgressSchema = z.object({
     bars: z.array(z.int().nonnegative()),
     helped: z.literal(true).exactOptional(),
   })).exactOptional(),
+  failed: unevenRunsSchema.exactOptional(),
+  loop: pulseLoopSchema.exactOptional(),
 });
 
 export function pulseWon(plan: readonly LearnStep[], progress: PulseProgress): boolean {
@@ -543,6 +574,8 @@ export interface PulseAt {
   step: LearnStep;
   firstBar: number;
   lastBar: number;
+  /** The step's hardest bars alone (rule 19): `firstBar` to `lastBar` are the loop's. */
+  loop?: PulseLoop;
 }
 
 /** As in Notes, a recall of a join plays its last chunk only (`AX-3 provisional`, ft_1_32 rule 4). */
@@ -564,13 +597,14 @@ export function currentPulseRun(plan: readonly LearnStep[], progress: PulseProgr
 function withoutStrayRuns(plan: readonly LearnStep[], progress: PulseProgress): PulseProgress {
   const step = plan[progress.step];
   const tests = progress.tests?.filter((t) => !step || t.step !== progress.step || (t.kind === step.kind && t.firstBar === step.firstBar));
-  return tests === undefined || tests.length === progress.tests?.length ? progress : { ...progress, tests, uneven: 0 };
+  return tests === undefined || tests.length === progress.tests?.length ? progress : { ...withoutPulseLoop(progress), tests, uneven: 0 };
 }
 
 /** The player opens the layer on `today`: on a later day than the last run the recall check is due (rule 11). */
 export function pulseSitDown(plan: readonly LearnStep[], kept: PulseProgress, today: DayString): PulseProgress {
-  const progress = withoutStrayRuns(plan, kept);
-  const later = progress.lastDay !== null && today > progress.lastDay;
+  const known = withoutStrayRuns(plan, kept);
+  const later = known.lastDay !== null && today > known.lastDay;
+  const progress = later ? withoutPulseLoop(known) : known;
   return later && progress.step > 0 && !pulseWon(plan, progress) ? { ...progress, recall: true } : progress;
 }
 
@@ -600,19 +634,21 @@ function unitBars(plan: readonly LearnStep[]): (unit: number) => { first: number
 
 /**
  * A run as the step it was of reads it (rule 8, d300): a join and the whole piece also count with wrong keys and keys off the
- * beat, each kind counted apart and within the silver accuracy line, when the run never stopped and its tempo held. Such a run
- * is silver at most, and no better than the notes that were in time.
+ * beat, each kind counted apart, when the run never stopped and its tempo held: wrong keys within the silver accuracy line,
+ * notes off the beat within that line or `longOff` of the run's notes, whichever is more. Such a run is silver at most, and no
+ * better than the notes that were in time.
  */
 export function pulseByLine(at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): PulseRun {
   if (run.counts || at.kind === 'recall' || !isLongStep(at.step) || !run.complete || run.stops + run.searches > 0 || Math.abs(run.drift) >= PULSE_RULES.driftMax) return run;
   const allowed = slipLines(run.notes.length).silver;
+  const offAllowed = Math.max(allowed, Math.floor(PULSE_RULES.longOff * run.notes.length));
   const off = run.notes.filter((n) => n.band === 'out').length;
   const inTime = run.notes.map((n) => n.band).filter(isMedal);
-  return run.wrongSteps.length > allowed || off > allowed || inTime.length === 0 ? run : { ...run, counts: true, medal: lowest([...inTime, 'silver']) };
+  return run.wrongSteps.length > allowed || off > offAllowed || inTime.length === 0 ? run : { ...run, counts: true, medal: lowest([...inTime, 'silver']) };
 }
 
 /**
- * A Pulse run of the current run (`currentPulseRun`) played to its end. Every bar that was even paints its unit's quarter
+ * A Pulse run of the current run (`currentPulseRun`) played to its end, its bars as written (`pulseRunAsWritten`). Every bar that was even paints its unit's quarter
  * rest or raises it (rule 9); a run that counts moves the step on, paints its chunk's rest when the step is one chunk, and
  * the time signature once the whole piece counted `wholeRuns` times; a run that does not count is asked again. `helped`: the
  * click was on, so every prize of the run is bronze at most (rule 10). `read` is how a step reads its runs, for trying another

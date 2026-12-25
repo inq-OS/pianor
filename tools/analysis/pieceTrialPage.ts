@@ -35,7 +35,7 @@ const beyond = (setup: PieceTrialSetup) => (setup.habits?.givesUpAfter ? 'never'
 const daysOf = (setup: PieceTrialSetup, not: string) => (row: Pick<PieceTrialRow, 'days' | 'slowDays' | 'gaveUp'>) =>
   `${row.gaveUp >= 0.5 ? beyond(setup) : row.days} / ${row.slowDays >= setup.days && row.gaveUp >= 0.1 ? beyond(setup) : row.slowDays}${row.gaveUp > 0 ? ` (${percent(row.gaveUp)} ${not})` : ''}`;
 const crowdLine = (setup: PieceTrialSetup) =>
-  `${setup.learners} learners a theory of memory, ${setup.habits?.stepsADay ?? PIECE_TRIAL_RULES.stepsADay} steps of music a day, the middle learner reads ${percent(setup.firstSight)} of the piece right at first sight, at most ${setup.days} days, seed ${setup.seed}${setup.set.length > 0 ? `, with ${setup.set.join(' and ')}` : ''}${setup.habit ? `, with the habits ${setup.habit}` : ''}${setup.noteLoop === false ? ', with no loop of a note missed again' : ''}.`;
+  `${setup.learners} learners a theory of memory, ${setup.habits?.stepsADay ?? PIECE_TRIAL_RULES.stepsADay} steps of music a day, the middle learner reads ${percent(setup.firstSight)} of the piece right at first sight, at most ${setup.days} days, seed ${setup.seed}${setup.set.length > 0 ? `, with ${setup.set.join(' and ')}` : ''}${setup.habit ? `, with the habits ${setup.habit}` : ''}${setup.noteLoop === false ? ', with no loops of what will not come' : ''}.`;
 /** How the learners came to a stage: what was before it is passed by the gentlest gate, or left after the same number of days. */
 function comingTo(setup: PieceTrialSetup, before: string, came: readonly { readonly piece: string; readonly rows: Readonly<Record<LearnerTheory, Pick<PieceTrialRow, 'unready'>>> }[]): string {
   if (before === '') return '';
@@ -54,7 +54,7 @@ export function renderPieces(setup: PieceTrialSetup, trials: readonly PieceTrial
     .map((h) => [t.piece, GATE_NAME[gate], `${h.kind}, ${barsOf(h)}`, ...each((theory) => `${h.runs[theory]} (${percent(h.share[theory])})`)])));
   return [
     `# Simulated learners through Learn's ${title} stage`, '',
-    `${crowdLine(setup)}${comingTo(setup, before, trials.map((t) => ({ piece: t.piece, rows: t.gates.perfect.rows })))} The line is the silver accuracy line. ${INVENTED}`, '',
+    `${crowdLine(setup)}${comingTo(setup, before, trials.map((t) => ({ piece: t.piece, rows: t.gates.perfect.rows })))} The line is the silver accuracy line, and for notes off the beat one in 20 where that is more. ${INVENTED}`, '',
     `Pieces: ${trials.map((t) => `${t.piece} (${t.bars} bars, ${t.steps} steps)`).join(', ')}.`, '',
     `## Days until ${won}: the middle learner / the slowest tenth`, '',
     ...table(['piece', 'a run counts', ...names, 'do perfect runs cost days for nothing?'], gates((t, gate) => [...each((theory) => days(t.gates[gate].rows[theory])), gate === 'perfect' ? '' : t.costsForNothing[gate] ?? 'too few won it'])),

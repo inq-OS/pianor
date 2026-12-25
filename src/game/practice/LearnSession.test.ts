@@ -96,6 +96,14 @@ describe('LearnSession', () => {
     expect(kept.progress).toMatchObject({ step: 1, medals: ['silver'] });
   });
 
+  it('ft_1_32.AC33 core_24.AC6 the loop of the hardest bar is kept as one of its own kind', async () => {
+    const saved: LearnProgress = { ...START_PROGRESS, lastDay: '1998-11-22', loop: { tick: 0, from: 0, to: 960, clean: 1, laps: 1, bar: 0 } };
+    const { kept, session } = open(saved);
+    await session().finish('perfect');
+    expect(kept.rounds).toEqual([{ kind: 'bar-loop', step: 'grow', piece: piece.id, asked: '0', of: 2, right: 2, wrong: 0, counted: true }]);
+    expect(session().run.kind).toBe('step');
+  });
+
   it('core_24.AC6 the loop of a step for one hand is kept with that hand', async () => {
     const both = midis.flatMap((midi, i) => [{ tick: i * 480, dur: 480, midi }, { tick: i * 480, dur: 480, midi: midi - 12, track: 'lh' }]);
     const twoHands = chartWith(both);

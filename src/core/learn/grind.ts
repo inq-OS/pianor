@@ -119,7 +119,7 @@ export function grindRings(ctx: GrindContext, state: GrindState): { held: number
  */
 export function grindOutcomes(piece: Chart, lap: GrindLap, pulse: PulseRun, bars: readonly PlayedBar[]): StepOutcome[] {
   const read = barReader(bars);
-  const barOf = (i: number) => (lap.clock === 'fixed' && (bars[i]?.bar ?? 0) <= lap.lastBar ? read(i) : { slow: false });
+  const barOf = (i: number) => (lap.clock !== 'fixed' ? { slow: false } : (bars[i]?.bar ?? 0) <= lap.lastBar ? read(i) : { ...read(i), slow: false });
   return measuredOutcomes(piece, tempoRunChart(piece, lap), lap.firstBar, pulse, { timed: lap.timed, barOf });
 }
 
