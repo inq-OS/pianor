@@ -193,7 +193,7 @@ describe('applyHelpFactors (core_07)', () => {
     expect(applyHelpFactors(70, ['noteNames', 'noteNames'], modifiers, false)).toBe(42);
   });
 
-  it('a play that earned XP keeps at least 1 XP, however many helps are on', () => {
+  it('core_07.AC3 a play that earned XP keeps at least 1 XP, however many helps are on', () => {
     const everyHelp = ['noteNames', 'fingerNumbers', 'litKey', 'onScreenKeyboard', 'metronome'] as const;
     expect(applyHelpFactors(1, everyHelp, modifiers, false)).toBe(1);
     expect(applyHelpFactors(2, everyHelp, modifiers, false)).toBe(1);

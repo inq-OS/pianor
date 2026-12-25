@@ -606,6 +606,7 @@ export class MenuScene extends PixelScene {
 
   /** What the book is filtered to, at the top of the left page: the composer (ft_1_12.AC15), under it the style (core_05.AC6): the page is too narrow for both on one line. */
   private filterChips(x: number, y: number): void {
+    if (this.maker) return; // the maker lists every own piece, whatever the book is filtered to
     let top = y;
     if (this.composer !== null) {
       this.composerChipButton = this.filterChip(TOOL_ICONS.composer, this.composer.split(' ').at(-1) ?? this.composer, t('menu.composer.all'), { composer: null }, x, top);
@@ -1066,7 +1067,7 @@ export class MenuScene extends PixelScene {
     const shift = this.maker ? 0 : LEFT_SHIFT;
     // Kiur's book: its title at the top of the left page, the pieces under it; under it the composer the book is filtered to (ft_1_12.AC15)
     const kiurTitle = this.forKiur === null ? 0 : KIUR_TITLE_ROOM;
-    const kiurRoom = kiurTitle + ((this.composer === null ? 0 : 1) + (this.style === null ? 0 : 1)) * KIUR_TITLE_ROOM;
+    const kiurRoom = kiurTitle + (this.maker ? 0 : (this.composer === null ? 0 : 1) + (this.style === null ? 0 : 1)) * KIUR_TITLE_ROOM;
     this.inkWriting = true;
     this.forKiurTitle(margin + shift, bookRows.top - 4 + KIUR_TITLE_TOP, width / 2 - margin - shift - columnGap / 2);
     this.inkWriting = false;

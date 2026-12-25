@@ -8,7 +8,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'keyLight' | 'keyLightOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'sectionAgain' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'style' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert' | 'homework' | 'guitar' | 'band' | 'bandFollows' | 'bandChords' | 'pianoKeys' | 'swing' | 'feelHeld' | 'feelTurns' | 'feelBroken' | 'feelPompe' | 'feelWalk' | 'feelStyle' | 'trade' | 'saxophone' | 'halves' | 'chordLine' | `volume${1 | 2 | 3 | 4 | 5}` | `softer${1 | 2 | 3 | 4 | 5}` | `louder${1 | 2 | 3 | 4 | 5}`;
+export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'keyLight' | 'keyLightOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'learn' | 'sectionShort' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'style' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert' | 'homework' | 'guitar' | 'band' | 'bandFollows' | 'bandChords' | 'pianoKeys' | 'swing' | 'feelHeld' | 'feelTurns' | 'feelBroken' | 'feelPompe' | 'feelWalk' | 'feelStyle' | 'trade' | 'saxophone' | 'halves' | 'chordLine' | `volume${1 | 2 | 3 | 4 | 5}` | `softer${1 | 2 | 3 | 4 | 5}` | `louder${1 | 2 | 3 | 4 | 5}`;
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -54,14 +54,6 @@ function autoReset(): Bitmap {
   const b = createBitmap(13, 8);
   blit(b, art(REPEAT), 0, 0);
   blit(b, fromAscii(['ww.', '..w', '.w.', 'w..', 'www'], LEGEND), 3, 2);
-  return b;
-}
-
-/** The loop of start over with an A inside: the bars marked last, once more (core_03 rule 12). */
-function sectionAgain(): Bitmap {
-  const b = createBitmap(13, 8);
-  blit(b, art(REPEAT), 0, 0);
-  blit(b, art(LETTERS.A!), 3, 2);
   return b;
 }
 
@@ -338,8 +330,6 @@ export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool'
   triad: art(['....w', '....w', '.wwww', 'www.w', '....w', '.wwww', 'www.w', '....w', '.wwww', 'www..']),
   /** A section from A to B, short enough for a plate of the bubble (18 across): the letters and an arrow, no bar lines. */
   sectionShort: sectionShort(),
-  /** The bars marked last again (core_03 rule 12). TODO(painter, R2) in core_03. */
-  sectionAgain: sectionAgain(),
   /** The shape trainer's hands, seen from above, palm down: the right hand's thumb on the left. */
   handRight: art(['...w.w.w..', '...w.w.w.w', '...w.w.w.w', '.w.w.w.w.w', '.w.wwwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww', '...wwwwww.', '...wwwwww.']),
   handLeft: art(mirror(['...w.w.w..', '...w.w.w.w', '...w.w.w.w', '.w.w.w.w.w', '.w.wwwwwww', '.wwwwwwwww', '..wwwwwwww', '...wwwwwww', '...wwwwww.', '...wwwwww.'])),
@@ -386,6 +376,16 @@ export function valueIcon(icon: Bitmap, value: string): Bitmap {
   blit(out, fromAscii(glyph, LEGEND), Math.floor((out.width - 3) / 2), icon.height + 1);
   const name = iconNameOf(icon);
   return name && !name.recolour ? nameIcon(out, `${name.id}.value.${value}`) : out;
+}
+
+/**
+ * The bars marked last, once more (core_03 rule 12): the loop of start over with the bars' numbers under it ("5-8"). Named
+ * `tool.barsAgain.<bars>`, so a sharp screen writes the numbers (`barsAgainPicture`); the pixels alone are the loop. TODO(painter, R2) in core_03.
+ */
+export function barsAgainIcon(bars: string): Bitmap {
+  const out = createBitmap(18, 14);
+  blit(out, TOOL_ICONS.repeat, 3, 0);
+  return nameIcon(out, `tool.barsAgain.${bars}`);
 }
 
 /**

@@ -14,7 +14,7 @@ import {
 } from '../pixel/settingArt';
 import { RHYTHM_ICONS } from '../pixel/rhythmArt';
 import { SIGHT_ICONS } from '../pixel/sightArt';
-import { TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixel/toolArt';
+import { barsAgainIcon, TOOL_ICONS, VALUE_GLYPH_IDS, valueIcon, type ToolIconId } from '../pixel/toolArt';
 import { STAFF_FONT } from '../staff/staffFont';
 import { ADMIN_ICONS } from './adminIcons';
 import { BOOK_ICONS } from './bookIcons';
@@ -30,7 +30,7 @@ const MARKS = ['off', 'ghost', 'band', 'both'] as const;
 
 /** The button icons of the practice screen, its bubble and band, the score screens, the trainers and the learning (piece 3). */
 const PRACTICE_TOOLS: readonly ToolIconId[] = [
-  'wait', 'tempo', 'tempoFirstNote', 'follow', 'autoReset', 'repeat', 'click', 'section', 'sectionShort', 'sectionAgain', 'noteNames', 'noteNamesOn', 'fingers',
+  'wait', 'tempo', 'tempoFirstNote', 'follow', 'autoReset', 'repeat', 'click', 'section', 'sectionShort', 'noteNames', 'noteNamesOn', 'fingers',
   'listenRepeat', 'steps', 'statsPane', 'bookOpen', 'songs', 'handRight', 'handLeft', 'handsBoth', 'handsPair', 'triad', 'scale', 'play', 'stop', 'staff',
   'gapShort', 'gapWide', 'barNumbers', 'scoreColour', 'scoreNumber', 'markers', 'keyLight', 'keyLightOn', 'analyse', 'speed', 'wobble', 'spread', 'trash',
   'slower', 'faster', 'pageDown', 'pageUp', 'focus', 'focusOut', 'orderDeadline', 'link', 'learnGraph', 'drill',
@@ -163,5 +163,22 @@ describe('the colours a button shows an icon in', () => {
     // a copy of a copy carries both changes
     const twice = recolor(locked, { [C.lock]: C.gold });
     expect(iconNameOf(twice)!.recolour!.get(C.white)).toBe(C.gold);
+  });
+});
+
+describe('the picture of the bars marked last (core_03.AC8)', () => {
+  it('writes the bars\' numbers under the loop, inside its box however long they are', () => {
+    for (const bars of ['0', '7', '2-3', '12-16', '100-104']) {
+      const bitmap = barsAgainIcon(bars);
+      const sharp = sharpIcon(iconNameOf(bitmap)!.id)!;
+      expect(sharp.parts.at(-1), bars).toMatchObject({ kind: 'text', text: bars });
+      expect([sharp.width, sharp.height]).toEqual([bitmap.width, bitmap.height]);
+      for (const part of sharp.parts) {
+        const b = partBounds(part);
+        expect(b.x, bars).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w, bars).toBeLessThanOrEqual(sharp.width);
+        expect(b.y + b.h, bars).toBeLessThanOrEqual(sharp.height);
+      }
+    }
   });
 });

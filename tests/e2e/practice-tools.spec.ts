@@ -289,8 +289,22 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await press(page, 'Bars 2 to 3 again');
     await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
     expect(await percent(page)).toBe(before - 10);
-    await press(page, 'Tempo ramp');
-    expect(await buttonLabels(page)).toContain('+1');
+    const ramp = () => page.evaluate(() => window.__game.scene.getScene('practice').startData.ramp?.step as number | undefined);
+    expect(await ramp()).toBe(1);
+
+    // the same bars opened by Analyse with a tempo and ramp of its own change nothing kept, and its ramp stays behind with it
+    await press(page, 'Whole piece');
+    await expect.poll(() => chartId(page)).toBe('little-steps');
+    await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('practice');
+      scene.scene.restart({ chartId: 'little-steps', section: { first: 1, last: 2 }, percent: 50, ramp: { step: 5, stepUnit: 'percent', every: 1, onlyClean: true, target: 100, targetUnit: 'percent' } });
+    });
+    await expect.poll(() => percent(page)).toBe(50);
+    await press(page, 'Whole piece');
+    await expect.poll(() => chartId(page)).toBe('little-steps');
+    await press(page, 'Bars 2 to 3 again');
+    await expect.poll(() => chartId(page)).toBe('little-steps#bars-2-3');
+    expect([await percent(page), await ramp()]).toEqual([before - 10, 1]);
     expectNoErrors(errors);
     expectNoErrors(again);
   });

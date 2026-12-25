@@ -1,6 +1,6 @@
 import { C } from '../pixel/palette';
 import { smoothPath, type Pt } from '../staff/glyphs';
-import { arc, ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
+import { arc, ellipse, line, loop, polygon, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The practice screen's, the score screens' and the trainers' button icons as sharp shapes (d338), in the one flat set of
@@ -135,6 +135,13 @@ const pageDown = (): Parts => [rect(3, 0, 3, 4, W), polygon([pt(0, 3.2), pt(9, 3
 /** The three voices of a chord from column `x`, `w` long, in a picture of how a backing is played. */
 const chordAt = (x: number, w: number): Parts => [0, 2.5, 5].map((y) => rect(x, y, w, 1.3, W, 0.5));
 
+/** The picture of `barsAgainIcon` by its id: the loop, and under it the bars' numbers, smaller when they are long; null for any other id. */
+export function barsAgainPicture(id: string): SharpIcon | null {
+  const bars = /^tool\.barsAgain\.(\d+(?:-\d+)?)$/.exec(id)?.[1];
+  if (bars === undefined) return null;
+  return icon(18, 14, [...scaleParts(repeatLoop(), 1, pt(0, 0), pt(3, 0)), letter(bars, 9, 9, Math.min(4.8, 20 / bars.length))]);
+}
+
 export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   // the play modes (core_01): Wait's hourglass, Tempo's running note, the note under a fermata that waits, the gold first note
   'tool.wait': () => icon(7, 7, hourglass(7, 7, W)),
@@ -148,7 +155,6 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   ]),
   'tool.autoReset': () => icon(13, 8, [...repeatLoop(), letter('2', 4.6, 2.3, 4.4)]),
   'tool.repeat': () => icon(13, 8, repeatLoop()),
-  'tool.sectionAgain': () => icon(13, 8, [...repeatLoop(), letter('A', 4.6, 2.3, 4.4)]),
   // the metronome: its gold body on a dark foot, the rod across it
   'tool.click': () => icon(9, 10, [
     polygon([pt(3.1, 1), pt(5.3, 1), pt(7.9, 9), pt(1.1, 9)], G),
