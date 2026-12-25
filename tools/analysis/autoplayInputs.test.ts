@@ -33,10 +33,10 @@ describe('the auto-player check reads pieces as the game gets them (ft_1_57 rule
     expect(shares.map((s) => s.pieces.length + s.refused.length)).toEqual([2, 2, 2]);
   });
 
-  it('ft_1_57.AC8 reads a tune of the band as the eight pieces its parts are', () => {
+  it('ft_1_57.AC8 reads a tune of the band as the pieces its parts are, and its tune with the chords', () => {
     const read = readCheckInputs(['content/band/up-she-rises']);
     expect(read.refused).toEqual([]);
-    expect(read.pieces.map((p) => p.id)).toEqual(['tune', 'tune-full', 'second', 'second-full', 'chords', 'chords-full', 'bass', 'bass-full'].map((part) => `up-she-rises-${part}`));
+    expect(read.pieces.map((p) => p.id)).toEqual(['tune', 'tune-full', 'second', 'second-full', 'chords', 'chords-full', 'bass', 'bass-full', 'both', 'both-full'].map((part) => `up-she-rises-${part}`));
   });
 
   it('ft_1_57.AC15 finds the piece folders a change touches, for the check in npm run check', () => {

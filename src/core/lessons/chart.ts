@@ -4,13 +4,14 @@
  * staff never gives the answer away. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
-import { sortedMarks } from '../chart/articulations.ts';
-import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
+import { sortedMarks, type Articulation } from '../chart/articulations.ts';
+import { midiToSpelling, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
 import type { LessonSource } from './source.ts';
-import type { Dynamic, Sudden } from '../chart/dynamics.ts';
-import { chartRepeats, isLoudness, isSuddenSign, type StaffSign } from './phrase.ts';
+import { chartRepeats, isLoudness, isSuddenSign } from './phrase.ts';
+import { isOrnamentSign, neighbourOf } from './ornament.ts';
+import { ORNAMENT_KINDS, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import type { Direction } from '../chart/directions.ts';
 import { startsOf, startsShown, strikeBegun, strikesOf } from './strikes.ts';
 
@@ -43,9 +44,31 @@ const tracksOf = (grand: boolean, hand: LessonItem['hand'], bass: boolean): Char
   : [{ id: 'play', role: 'play', hand: hand === 'L' ? 'LH' : 'RH', clef: bass ? 'bass' : 'treble' }]);
 
 /** The signs of the note at `i`, as a chart's note carries them. */
-function signedAs(i: number, signs: LessonItem['signs'] = []): Pick<ChartNote, 'articulations' | 'dynamic' | 'sudden'> {
-  const own = signs.filter(([at]) => at === i).map(([, sign]) => sign), touches = own.filter((sign): sign is Exclude<StaffSign, Dynamic | Sudden> => !isLoudness(sign) && !isSuddenSign(sign)), dynamic = own.find(isLoudness), sudden = own.find(isSuddenSign);
-  return { ...(touches.length > 0 ? { articulations: sortedMarks(touches) } : {}), ...(dynamic ? { dynamic } : {}), ...(sudden ? { sudden } : {}) };
+function signedAs(i: number, signs: LessonItem['signs'] = []): Pick<ChartNote, 'articulations' | 'dynamic' | 'sudden' | 'courtesy' | 'leaning'> {
+  const own = signs.filter(([at]) => at === i).map(([, sign]) => sign), touches = own.filter((sign): sign is Articulation => !isLoudness(sign) && !isSuddenSign(sign) && !isOrnamentSign(sign)), dynamic = own.find(isLoudness), sudden = own.find(isSuddenSign);
+  return { ...(touches.length > 0 ? { articulations: sortedMarks(touches) } : {}), ...(dynamic ? { dynamic } : {}), ...(sudden ? { sudden } : {}), ...(own.includes('courtesy') ? { courtesy: true } : {}), ...(own.includes('leaning') ? { leaning: true } : {}) };
+}
+
+/** The bows over the notes: the slurs, and one from each note that leans on the next, unless a slur goes over both. */
+function bowsOf(slurs: readonly (readonly [number, number])[], signs: LessonItem['signs'] = []): (readonly [number, number])[] {
+  const leans = signs.flatMap(([at, sign]): (readonly [number, number])[] => (sign === 'leaning' && !slurs.some(([first, end]) => first <= at && end > at) ? [[at, at + 1]] : []));
+  return [...slurs, ...leans].sort((a, b) => a[0] - b[0]);
+}
+
+type Pitched = NonNullable<Chart['ornaments']>[number]['upper'];
+/** The ornaments over the notes `heads` and the grace notes before them, as a chart has them; a rolled chord's sign and a slide's on their notes. */
+function ornamentsOf({ signs = [], graces, fifths, given, chords }: Partial<LessonItem>, heads: ChartNote[]): Pick<Chart, 'ornaments' | 'graces'> {
+  const pitch = (spelling: Spelling): NonNullable<Pitched> => ({ midi: spellingToMidi(spelling), spelling }), on = (at: number) => { const { track, voice, tick } = heads[at]!; return { track, voice, tick }; };
+  for (const [at, sign] of signs) {
+    if (sign === 'gliss' && heads[at + 1]) heads[at] = { ...heads[at]!, gliss: heads[at + 1]!.midi - heads[at]!.midi };
+    if (sign === 'rolled') for (const i of strikesOf(heads.length, given ?? chords).find((strike) => strike.includes(at)) ?? []) heads[i] = { ...heads[i]!, rolled: true };
+  }
+  const ornaments = signs.filter((said): said is [number, OrnamentKind] => (ORNAMENT_KINDS as readonly string[]).includes(said[1])).map(([at, kind]) => {
+    const near = (dir: 1 | -1) => pitch(neighbourOf(heads[at]!.spelling, dir, fifths));
+    return { ...on(at), kind, ...(usesUpper(kind) ? { upper: near(1) } : {}), ...(usesLower(kind) ? { lower: near(-1) } : {}) };
+  });
+  const small = (graces ?? []).flatMap(([at, names]) => { const group = names.split(' ').map(parseNoteName); return group.map((note) => ({ ...on(at), pitch: pitch(note), slash: group.length === 1 })); });
+  return { ...(ornaments.length > 0 ? { ornaments } : {}), ...(small.length > 0 ? { graces: small } : {}) };
 }
 
 /** The bars played twice, and their two endings, as a chart has them. */
@@ -75,7 +98,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   // the beat each note is struck on, a chord's notes on one
   const answered = strikesOf(now.answer.length, now.chords);
   const given = strikesOf(shown.length, now.given), over = now.under ? 0 : given.length;
-  const beats = question ? [...given.flatMap((strike, i) => strike.map(() => i)), ...answered.flatMap((strike, i) => strike.map(() => over + i - again)).slice(again)] : strikesOf(shown.length, now.chords).flatMap((strike, i) => strike.map(() => i));
+  const beats = question ? [...given.flatMap((strike, i) => strike.map(() => i)), ...answered.flatMap((strike, i) => strike.map(() => over + i - again)).slice(again)] : strikesOf(shown.length, now.given ?? now.chords).flatMap((strike, i) => strike.map(() => i));
   // a tied note takes two beats, so what comes after it stands a beat later
   // they are told by the answer's notes, which in a question stand after the ones given, only as far as they are drawn
   const from = question ? shown.length - again : 0;
@@ -96,12 +119,14 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
     ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), ...signedAs(i, own.signs), tick: k * STRIKE, dur: lengths ? lengths[beats[i]!]! * PPQ : STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
   }));
+  const small = ornamentsOf(own, heads);
   // the second heads of the tied notes come after all the others, so a note keeps its place in the lesson's list
   const held = ties.map((i): ChartNote => {
     const { dur, midi, spelling, track, voice } = heads[i]!, tick = heads[i]!.tick + STRIKE;
     return { tick, dur, midi, spelling, track, voice, bar: Math.floor(tick / BAR) };
   });
   const notes = [...heads, ...held];
+  const bows = bowsOf(slurs, own.signs);
   return {
     schemaVersion: 2,
     id: 'lesson',
@@ -115,8 +140,9 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     tracks,
     notes,
     rests: [],
-    ...(slurs.length > 0 ? { slurs: slurs.map(([first, end]) => ({ track: heads[first]!.track, voice: 1, startTick: heads[first]!.tick, endTick: heads[end]!.tick })) } : {}),
+    ...(bows.length > 0 ? { slurs: bows.map(([first, end]) => ({ track: heads[first]!.track, voice: 1, startTick: heads[first]!.tick, endTick: heads[end]!.tick })) } : {}),
     ...repeatsOf(own.repeats),
+    ...small,
     ...alongOf(own, heads),
     bars: Array.from({ length: bars }, (_, index) => ({ index, startTick: index * BAR, endTick: (index + 1) * BAR })),
     phrases: [{ name: 'lesson', startBar: 0, endBar: bars - 1 }],

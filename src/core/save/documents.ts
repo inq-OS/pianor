@@ -245,7 +245,7 @@ const worldStateSchema = z.object({
     })).exactOptional(),
     // added without a version step (d069.3)
     chords: z.record(z.string().min(1), z.array(z.array(z.int().min(0).max(127)))).exactOptional(),
-    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional(), rests: z.partialRecord(z.enum(JOBS), z.array(z.int().min(0))).exactOptional(), leads: z.literal(true).exactOptional(), ownChords: z.literal(true).exactOptional() }).exactOptional(),
+    room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional(), rests: z.partialRecord(z.enum(JOBS), z.array(z.int().min(0))).exactOptional(), leads: z.literal(true).exactOptional(), ownChords: z.literal(true).exactOptional(), both: z.literal(true).exactOptional() }).exactOptional(),
   }).exactOptional(),
   // ft_1_95: added without a version step (d069.3)
   carried: z.array(z.object({ piece: z.string().min(1), from: z.string().min(1), to: z.string().min(1), askedOn: day, heardAt: z.string().min(1).exactOptional() })).exactOptional(),

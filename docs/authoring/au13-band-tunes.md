@@ -1,12 +1,12 @@
 ---
 id: "au13"
-summary: "Tunes of the student's band (`content/band/<id>/`): four jobs at two levels in one ABC file, cut into eight one-hand pieces"
+summary: "Tunes of the student's band (`content/band/<id>/`): four jobs at two levels in one ABC file, cut into eight one-hand pieces and two for both hands"
 ---
 # au13: Tunes of the band
 
 Part of [piece authoring](AUTHORING.md). What a band is: [ft_1_83](../features/ft_1_83-students-band.md). The example is `content/band/up-she-rises/`, with a pick-up `content/band/greensleeves/`.
 
-One folder a tune, `content/band/<id>/`, with two files. The compiler cuts it into eight pieces, `<id>-<part>`, which are learned, judged and paid as any piece is; they are found by their ids and stand in no list.
+One folder a tune, `content/band/<id>/`, with two files. The compiler cuts it into eight pieces, `<id>-<part>`, which are learned, judged and paid as any piece is; they are found by their ids and stand in no list. It also puts the tune over its chords as two pieces for both hands, `<id>-both` and `<id>-both-full`, at the lowest level each fits; a tune whose hands fit no level is refused.
 
 `tune.abc`: one file with eight voices, in the [ABC subset](au02-abc-subset.md) of a piece. The game shows one voice at a time, so each reads well alone.
 

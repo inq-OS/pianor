@@ -16,6 +16,7 @@ import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
 import { isPlaced, placedGroups } from './findQuestions';
+import { performed, wrongOrnamentKeys } from './ornament';
 import { phraseWriting, playedPath, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
 import type { Hairpin } from '../chart/directions';
 import type { OctaveLine } from '../chart/octaveLines';
@@ -72,8 +73,12 @@ export interface LessonItem {
   octaves?: readonly (readonly [number, number, OctaveLine])[];
   road?: readonly RoadMark[];
   clefChanges?: readonly (readonly [number, 'treble' | 'bass'])[];
+  /** The small notes before a note, by their names. */
+  graces?: readonly (readonly [number, string])[];
   /** The places of the answer's notes among the ones shown, where they are not played once each from the first to the last. */
   path?: readonly number[];
+  /** How long each strike of the answer lasts, in quarters, where ornaments make more of it than the staff writes (`ornament.ts`); `given` is then how the notes shown stand together. */
+  lengths?: readonly number[];
   /** How the keys are held and struck is judged too (`touch.ts`). */
   touch?: true;
   /** The finger numbers written at the notes. */
@@ -106,6 +111,13 @@ export function spellingsOf(notes: readonly number[], names: string | undefined)
   return notes.map((midi, i) => (written[i] && spellingToMidi(written[i]) === midi ? written[i] : midiToSpelling(midi)));
 }
 
+
+/** What a staff's notes ask to be played, in order: as they stand, or by its repeats and the signs that send the player round it, or by its ornaments. */
+export function playedAs(written: readonly Spelling[], staff: StaffWriting): Pick<LessonItem, 'answer' | 'path' | 'lengths' | 'chords' | 'given'> & { spelled: NonNullable<LessonItem['spelled']> } {
+  const { chords } = staff, more = performed(written, staff), path = more?.path ?? playedPath(written.length, staff), answer = more?.written ?? path?.map((at) => written[at]!) ?? [...written];
+  const struck = more ? more.chords : chords;
+  return { answer: answer.map(spellingToMidi), spelled: { shown: [...written], answer }, ...(path ? { path } : {}), ...(more ? { lengths: more.lengths } : {}), ...(struck ? { chords: struck } : {}), ...(more && chords ? { given: chords } : {}) };
+}
 
 /** The chords of a key asked where a generator names none. */
 const DEFAULT_NUMERALS: readonly NumeralKind[] = ['one', 'four', 'five'];
@@ -310,6 +322,10 @@ export function standingMarks(staff: StaffWriting & { notes: readonly number[]; 
   return staff.marks.filter((mark) => written[mark.from] !== undefined && written[mark.to] !== undefined && markRight(mark, staff.notes, written, staff));
 }
 
+/** What is wrong with what is written over a step's notes, or null. */
+const wrongWriting = (written: readonly Spelling[], step: StaffWriting): string | null =>
+  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step) ?? wrongOrnamentKeys(written, step);
+
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,
  * every line a known string key (`isKey`), every mark between two of its step's notes, and the topic graph they make with
@@ -337,10 +353,8 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       if (fingers !== undefined && fingers.length !== step.notes.length) throw new Error(`lesson ${lesson.id}: ${fingers.length} fingers for ${step.notes.length} notes`);
       if (chords !== undefined && chords.reduce((sum, n) => sum + n, 0) !== step.notes.length) throw new Error(`lesson ${lesson.id}: its chords hold other than its ${step.notes.length} notes`);
       if (step.rhythm !== undefined && !strikes(step.rhythm, step.notes)) throw new Error(`lesson ${lesson.id}: the rhythm ${step.rhythm} does not strike its ${step.notes.length} notes`);
-      const arcs = wrongArcs(step.notes.length, step);
-      if (arcs) throw new Error(`lesson ${lesson.id}: ${arcs}`);
-      const moved = wrongChange(step.notes.length, step) ?? wrongPhrase(step.notes.length, step);
-      if (moved) throw new Error(`lesson ${lesson.id}: ${moved}`);
+      const wrong = wrongWriting(written, step);
+      if (wrong) throw new Error(`lesson ${lesson.id}: ${wrong}`);
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
         if (from === undefined || to === undefined) throw new Error(`lesson ${lesson.id}: a mark past its notes`);
@@ -742,9 +756,8 @@ function questions(items: LessonItems): LessonItem[] {
     case 'read':
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
-        const notes = written.map(spellingToMidi), path = playedPath(notes.length, phrase), played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
-        const { measure } = phrase;
-        return { shown: notes, answer: played(notes), spelled: { shown: written, answer: played(written) }, read: true, ...(path ? { path } : {}), ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(items.touch ? { touch: true } : {}), ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        const notes = written.map(spellingToMidi), { measure } = phrase;
+        return { shown: notes, ...playedAs(written, phrase), read: true, ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(items.touch ? { touch: true } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {

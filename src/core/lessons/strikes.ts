@@ -4,7 +4,8 @@
  * forward, so what is played is always the front of the list. Pure: no DOM, no engine. Never saved.
  */
 import type { LessonItem } from './lesson';
-import { KEY_RANGE } from './parts';
+import { KEY_RANGE } from './keyRange';
+import type { StaffWriting } from './parts';
 
 /** The places of `count` notes by strike, a chord's together; with no `chords`, or ones that do not add up, each note alone. */
 export function strikesOf(count: number, chords?: readonly number[]): number[][] {
@@ -17,6 +18,18 @@ export function strikesOf(count: number, chords?: readonly number[]): number[][]
 export const beatsOf = (strikes: readonly (readonly number[])[], ties: readonly number[] = []): number[] => strikes.map((strike) => (strike.some((at) => ties.includes(at)) ? 2 : 1));
 /** The beat each strike of notes, tied or not, begins on. */
 export const startsOf = (beats: readonly number[]): number[] => beats.map((_, i) => beats.slice(0, i).reduce((sum, n) => sum + n, 0));
+
+/** The quarters in a bar of a lesson's staff. */
+export const beatsInBar = (measure: StaffWriting['measure']): number => (measure === 'three' ? 3 : 4);
+/** The bar each strike stands in, `beats` long one after another, `inBar` of them a bar. */
+export function startBars(beats: readonly number[], inBar: number): number[] {
+  let at = 0;
+  return beats.map((length) => {
+    const bar = Math.floor(at / inBar);
+    at += length;
+    return bar;
+  });
+}
 
 /** The places still to be struck in the strike that place `played` is in; empty once every note is played. */
 export function strikeLeft(count: number, chords: readonly number[] | undefined, played: number): number[] {
@@ -105,6 +118,8 @@ export function takeKey(item: LessonItem, played: number, midi: number): LessonI
   return {
     ...item,
     answer: turn(item.answer),
+    // beside an ornament each key says its own place on the staff
+    ...(item.path && item.lengths ? { path: turn(item.path) } : {}),
     ...(own ? { shown: turn(item.shown) } : {}),
     ...(spelled ? { spelled: { shown: own ? turn(spelled.shown) : spelled.shown, answer: turn(spelled.answer) } } : {}),
     ...(fingers ? { fingers: { shown: own ? turn(fingers.shown) : fingers.shown, answer: turn(fingers.answer) } } : {}),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
 import { allCoins, emberBar, facesOver, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
-import { circleOf, EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, glowAfter, isStudents } from './game';
+import { askerOf, circleOf, EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, glowAfter, isStudents } from './game';
 import { emberTuneInSteps } from './tune';
 
 function made(seed: number, { shared = false }: { readonly shared?: boolean } = {}): RoundTune {
@@ -150,5 +150,11 @@ describe('the pace, the glow and what counts (ft_1_87.AC3)', () => {
     expect(emberStepAfter([])).toBe(whole);
     expect(emberStepAfter([good, { ...good, step: 'own', counted: false }])).toBe(own);
     expect(emberStepAfter([{ ...good, step: 'by-ear' }, { ...good, kind: 'boat-round', step: 'waits' }])).toBe(byEar);
+  });
+
+  it('ft_1_87.AC4 the first one the student has met asks, whoever else is at the fire; among strangers the first', () => {
+    expect(askerOf(['guard', 'fiddler', 'spirit'], ['spirit', 'fiddler', 'scholar'])).toBe('fiddler');
+    expect(askerOf(['guard', 'fiddler'], ['spirit'])).toBe('guard');
+    expect(askerOf([], ['spirit'])).toBeUndefined();
   });
 });

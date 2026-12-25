@@ -48,6 +48,13 @@ export function withoutLead(band: BandReturn): BandReturn {
   return rest;
 }
 
+/** The same, by the chords as they are written. */
+export function withoutChords(band: BandReturn): BandReturn {
+  const rest: Loose = { ...band };
+  delete rest.chords;
+  return rest;
+}
+
 /** The same, the musicians there. */
 export function withoutOut(band: BandReturn): BandReturn {
   const rest: Loose = { ...band };

@@ -134,6 +134,9 @@ export const TUNABLES: readonly Tunable[] = [
     louder: { feature: 'ft_1_39', note: 'Theory lessons: an accented note is at least this much louder than the plain notes\' middle, and the second half of a crescendo than its first (of the loudness from 0 to 1)', unit: 'share', min: 0.01, max: 0.5, step: 0.01 },
     joinedGapMs: { feature: 'ft_1_39', note: 'Theory lessons: notes under a slur count as joined over a gap up to this', unit: 'ms', min: 0, max: 300, step: 5 },
     slower: { feature: 'ft_1_39', note: 'Theory lessons: the last notes of a ritardando take at least this many times the time of the notes before it; those of an accelerando as many times less', unit: 'factor', min: 1.02, max: 1.6, step: 0.01 },
+    quick: { feature: 'ft_1_39', note: 'Theory lessons: the keys of an ornament follow each other within this share of a quarter, by the pace of the plain notes', unit: 'share', min: 0.15, max: 0.9, step: 0.05 },
+    leaning: { feature: 'ft_1_39', note: 'Theory lessons: an appoggiatura lasts at least this share of its length, by the pace of the plain notes', unit: 'share', min: 0.3, max: 0.95, step: 0.05 },
+    metronome: { feature: 'ft_1_39', note: 'Theory lessons: a phrase under a metronome mark goes at its tempo, at most this many times faster or slower', unit: 'factor', min: 1.05, max: 1.6, step: 0.01 },
   }, { context: ['TOUCH_RULES', 'KEYBOARD_VELOCITY'], measured: 'velocity' }),
   ...fieldsOf('playback', 'ARTICULATION_PLAYBACK', 'marks', ARTICULATION_PLAYBACK, {
     staccatoShare: { feature: 'core_09', note: 'Share of its written length a staccato note sounds, and its full hold in Tempo mode', unit: 'share', min: 0.2, max: 0.9, step: 0.05 },
