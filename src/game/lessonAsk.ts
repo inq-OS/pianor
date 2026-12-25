@@ -2,6 +2,7 @@ import type { LessonItem, LessonItems } from '../core/lessons/lesson';
 import { CADENCES, NUMERALS, type CadenceKind, type ScaleKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import { t } from '../core/text/strings';
+import { doneHeads } from '../core/lessons/phrase';
 import { strikeLeft } from '../core/lessons/strikes';
 import { awaitsShown } from '../core/lessons/run';
 import type { Bitmap } from './ui/pixel/bitmap';
@@ -21,7 +22,7 @@ export const cadenceSign = (cadence: CadenceKind): string => CADENCES[cadence].m
 
 /** The icon of what is asked, where it is no single step: a scale or a place in one, notes read from the staff, a chord, a bar tapped with the click. */
 const ASK_ICONS: Readonly<Partial<Record<LessonItems['kind'], keyof typeof TOOL_ICONS>>> = {
-  majorScale: 'scale', minorScale: 'scale', scale: 'scale', place: 'scale', parallel: 'scale', signature: 'scale', resolve: 'scale', read: 'staff',
+  majorScale: 'scale', minorScale: 'scale', scale: 'scale', place: 'scale', parallel: 'scale', signature: 'scale', resolve: 'scale', read: 'staff', dynamics: 'staff', find: 'staff',
   triad: 'triad', seventh: 'triad', numeral: 'triad', cadence: 'triad', progression: 'triad', pattern: 'triad', slash: 'triad', blues: 'triad', tone: 'staff', staffPlace: 'staff', symbol: 'triad', harmony: 'staff', secondary: 'triad', nearest: 'triad', rhythm: 'click',
 };
 
@@ -54,11 +55,24 @@ export function drawGiven(staff: StaffView, count: number, given: number, item: 
 }
 
 /**
+ * Notes played in an order the student is to know (bars repeated, the softest first): the cursor stands on the awaited one while the lesson
+ * `leads`, else on the last one played, and a wrong key flashes every note, for which one was meant is the question.
+ */
+function drawPath(staff: StaffView, { shown, played }: Pick<LessonItem, 'shown'> & { played: number }, path: readonly number[], wrong: boolean, leads: boolean): void {
+  const done = doneHeads({ path }, played), at = path[leads ? played : played - 1];
+  shown.forEach((_, i) => staff.setNoteState(i, done.has(i) ? 'correct' : 'pending'));
+  staff.setCursor(at === undefined ? null : [at]);
+  if (wrong) staff.flashWrong(leads && at !== undefined ? [at] : shown.map((_, i) => i));
+}
+
+/**
  * Notes read whole from the staff: those played are green, the cursor stands on the awaited one, a wrong key flashes it. The second head of a
  * tied note (`lessonChart` writes them last) is held on from the first, and turns green with it only while the lesson `leads`: else the cursor goes to
  * it as to any other head, and whether it is struck again is the student's to know.
  */
-export function drawRead(staff: StaffView, { shown, chords, ties = [], played }: Pick<LessonItem, 'shown' | 'chords' | 'ties'> & { played: number }, wrong: boolean, leads: boolean): void {
+export function drawRead(staff: StaffView, item: Pick<LessonItem, 'shown' | 'chords' | 'ties' | 'path'> & { played: number }, wrong: boolean, leads: boolean): void {
+  const { shown, chords, ties = [], path, played } = item;
+  if (path) return drawPath(staff, item, path, wrong, leads);
   const held = leads ? -1 : ties.indexOf(played - 1);
   const awaited = held >= 0 ? [shown.length + held] : strikeLeft(shown.length, chords, played);
   shown.forEach((_, i) => staff.setNoteState(i, i < played ? 'correct' : 'pending'));
