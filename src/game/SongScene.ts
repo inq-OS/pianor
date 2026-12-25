@@ -487,6 +487,8 @@ export class SongScene extends PixelScene {
     if (this.tickHint) this.notice = null;
     this.tickHint = false;
     this.closeField = null;
+    // an edit or Undo while a place is asked for ends the asking, its notice with it
+    if (this.moving !== null) this.notice = null;
     this.moving = null;
     const { song, pieces } = this.history.present;
     const { ownPieces, ownSongs, profiles } = contextOf(this);
@@ -866,8 +868,10 @@ export class SongScene extends PixelScene {
     ];
     const steps = kinds.map(({ kind, key }) => this.moved(t(key), moveNode(song, node.id, kind), node.id));
     // to anywhere else: the page then asks by which row (AX-3 provisional: in place of dragging the row by its picture)
-    return [...steps, { label: t('song.moveElsewhere'), disabled: steps.every((m) => m.disabled), onPick: () => {
+    return [...steps, { label: t('song.moveElsewhere'), disabled: !walkSong(song.nodes).some(({ node: by }) => moveTo(song, node.id, { after: by.id }) ?? (by.kind === 'group' && moveTo(song, node.id, { inside: by.id }))), onPick: () => {
       this.moving = node.id;
+      // it stands until a place is picked: an earlier notice's end does not take it away
+      this.noticeTimer?.remove();
       this.notice = t('song.placeHint', { name: this.selectedRowName() });
       this.noticeRow = null;
       this.redraw();
@@ -881,7 +885,6 @@ export class SongScene extends PixelScene {
 
   private moveIn(moved: Song, id: string): void {
     this.selected = id;
-    if (this.moving !== null) this.notice = null;
     this.commit(moved);
   }
 

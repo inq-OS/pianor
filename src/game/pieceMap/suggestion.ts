@@ -3,6 +3,7 @@ import type { Chart } from '../../core/chart';
 import { lastPractised, suggestOn } from '../../core/learn/progress';
 import { pieceLearned } from '../../core/learn/route';
 import { pieceAfter, songLearning } from '../../core/song/learning';
+import { songChartId } from '../../core/song/songChart';
 import { SUGGEST_RULES, suggestable, suggestToday, workedOn, type OfferedPiece } from '../../core/suggest';
 import { dayString } from '../../io/teacher/teacherDesk';
 import type { GameContext } from '../context';
@@ -48,15 +49,16 @@ export function idle(context: Pick<GameContext, 'profiles'>, inHand: Chart, now:
 }
 
 /** The part of a song that follows `inHand` once that part is won (ft_1_36 rule 15): the next one in song order with a stage to win; undefined for a piece of no song. */
-function nextPart(context: Context, inHand: Chart | null): Piece | undefined {
+function nextPart(context: Context, inHand: Chart | null, offered: readonly Piece[]): Piece | undefined {
   const song = inHand && allWon(context, inHand) ? context.songs.holding(inHand.id) : undefined;
-  if (!inHand || !song) return undefined;
+  // a song turned off, and a part that is not offered on its own, are not suggested either
+  if (!inHand || !song || !context.profiles.isPieceOn(songChartId(song.id))) return undefined;
   const won = (id: string) => {
     const chart = context.pieces.find(id)?.chart;
     return chart === undefined || allWon(context, chart);
   };
   const next = pieceAfter(songLearning(context.songs.resolved(song).rows, won, false), inHand.id, won);
-  return next === null ? undefined : context.pieces.find(next);
+  return offered.find((p) => p.chart.id === next);
 }
 
 /**
@@ -71,7 +73,7 @@ export function readSuggestion(context: Context, inHand: Chart | null, now: Date
   const offered = piecesThatAreOn(pieces.list(), profiles.hiddenPieces).filter((p) => p.status === 'approved' && suggestable(p));
   const known = new Set(offered.map((p) => p.chart).filter((c) => knownTo(context, c)).map((c) => c.id));
   const won = new Set(offered.map((p) => p.chart).filter((c) => known.has(c.id) && allWon(context, c)).map((c) => c.id));
-  const follows = nextPart(context, inHand);
+  const follows = nextPart(context, inHand, offered);
   const found = suggestToday({ offered: offered.map(offeredOf), levels: profiles.ladderLevels, levelled: LEVELLED_IDS, known, won, inHand: inHand?.id, follows: follows && offeredOf(follows), log: profiles.suggestions, today });
   if (found === null) return null;
   // a save that fails costs only the record: the same piece is chosen again on the next visit

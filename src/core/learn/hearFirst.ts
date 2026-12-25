@@ -1,4 +1,4 @@
-import { songIdOfChart } from '../song/songChart';
+import { songIdOfChart } from '../song/chartId.ts';
 import { START_PROGRESS, type LearnProgress, type LearnSettings } from './progress';
 
 /** Whether a new piece sounds once before it is learned (ft_1_32 rule 25): unless the teacher switched it off for the player. */

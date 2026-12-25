@@ -1,6 +1,6 @@
 import { pickupTicks, sectionHasNotes, type Chart } from '../chart/index.ts';
 import { chartSchema } from '../chart/schema.ts';
-import { songIdOfChart } from '../song/songChart.ts';
+import { songIdOfChart } from '../song/chartId.ts';
 
 /**
  * The step plan of learning a piece bar by bar (ft_1_32). Pure.

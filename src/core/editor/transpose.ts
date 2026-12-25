@@ -12,8 +12,7 @@ const LETTERS: readonly Step[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 
 /**
  * Where a signature's major tonic stands from C, -7 to 7 fifths: letters and half steps, the nearest one to C (from B
- * below it to F sharp over it). Every move is the difference of two of these, so a piece moved round the circle and back
- * is where it was, however many keys it went through.
+ * below it to F sharp over it). A move is the difference of two of these, so to a key and back a piece is where it was.
  */
 const FROM_C: readonly { letters: number; halfSteps: number }[] = [
   { letters: 0, halfSteps: -1 }, { letters: 4, halfSteps: 6 }, { letters: 1, halfSteps: 1 }, { letters: -2, halfSteps: -4 }, { letters: 2, halfSteps: 3 },
@@ -43,7 +42,17 @@ function moved(pitch: Pitch, letters: number, halfSteps: number): Pitch {
  */
 export function transposePiece(piece: EditorPiece, fifths: number, mode: KeyMode): Transposed {
   const from = FROM_C[piece.fifths + 7]!, to = FROM_C[fifths + 7]!;
-  const letters = to.letters - from.letters, halfSteps = to.halfSteps - from.halfSteps;
+  // F to G is a step up, never a seventh down: a move of more than a fifth goes the other way round the octave
+  const far = to.halfSteps - from.halfSteps, turn = Math.abs(far) > 7 ? -Math.sign(far) : 0;
+  const near = movedBy(piece, to.letters - from.letters + 7 * turn, far + 12 * turn, fifths, mode);
+  if (near.ok) return near;
+  // off the keyboard that way: the octave on the other side may hold it
+  const other = far + 12 * turn > 0 ? -1 : 1;
+  const across = movedBy(piece, to.letters - from.letters + 7 * (turn + other), far + 12 * (turn + other), fifths, mode);
+  return across.ok ? across : near;
+}
+
+function movedBy(piece: EditorPiece, letters: number, halfSteps: number, fifths: number, mode: KeyMode): Transposed {
   const notes = piece.notes.map((note): EditorNote => ({
     ...note, ...moved(note, letters, halfSteps), ...(note.grace ? { grace: { ...note.grace, ...moved(note.grace, letters, halfSteps) } } : {}),
   }));

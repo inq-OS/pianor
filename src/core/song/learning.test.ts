@@ -5,7 +5,7 @@ import { hearsFirst } from '../learn/hearFirst.ts';
 import { afterRun, DEFAULT_LEARN_SETTINGS, isLearned, learnRewards, START_PROGRESS } from '../learn/progress.ts';
 import { prizeFocus } from '../learn/view.ts';
 import { prizeColumn } from '../layout/learnPrizes.ts';
-import { pieceAfter, songLearning } from './learning.ts';
+import { pieceAfter, songLearning, wholeStands } from './learning.ts';
 import { pieceFactsOf, resolveSong } from './resolve.ts';
 import { songSchema, type Song } from './schema.ts';
 import { songChart } from './songChart.ts';
@@ -30,6 +30,13 @@ const rows = (off: string[] = []) => resolveSong(song, (id) => { const c = chart
 const among = (...ids: string[]) => (id: string) => ids.includes(id);
 
 describe('learning a song', () => {
+  it('ft_1_36.AC19 a song learned whole is asked again once a part learned after it stands in it', () => {
+    const whole = '2000-01-05T10:00:00.000Z';
+    expect(wholeStands(whole, ['2000-01-01T10:00:00.000Z', undefined, whole])).toBe(true);
+    expect(wholeStands(whole, ['2000-01-01T10:00:00.000Z', '2000-01-06T10:00:00.000Z'])).toBe(false);
+    expect(wholeStands(undefined, ['2000-01-06T10:00:00.000Z'])).toBe(true);
+  });
+
   it('ft_1_36.AC19 asks its pieces in song order, a repeated piece once and a blank never, then the whole song', () => {
     const start = songLearning(rows(), among(), false);
     expect(start.pieces.map((p) => p.piece)).toEqual(['p1', 'p2', 'p3']);

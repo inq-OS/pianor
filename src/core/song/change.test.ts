@@ -67,7 +67,7 @@ describe('a changed value of a song goes into its pieces (ft_1_36 rule 4)', () =
   });
 
   it('ft_1_36.AC16 a key that puts a note off the keyboard is refused, naming the piece and its bar', () => {
-    const next = sample({ 'own-a': piece('A'), 'own-b': piece('High', 7), 'own-c': piece('C'), 'own-d': piece('D') }).change(null, 'key', { fifths: 2, mode: 'major' });
+    const next = sample({ 'own-a': piece('A'), 'own-b': { ...piece('High', 7), notes: [...piece('High', 7).notes, { ...piece('Low', 2).notes[0]!, start: 480 }] }, 'own-c': piece('C'), 'own-d': piece('D') }).change(null, 'key', { fifths: 2, mode: 'major' });
     expect(next.refused).toEqual([{ piece: 'own-b', name: 'High', bar: 1 }]);
   });
 

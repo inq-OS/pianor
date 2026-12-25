@@ -33,6 +33,15 @@ export function songLearning(rows: readonly SongRow[], learned: (piece: string) 
   return { pieces, learned: pieces.length - open.length, done, next };
 }
 
+/**
+ * Whether the whole song, learned at `whole`, is still learned with these pieces: a part learned after it (one written
+ * since, or turned on again) was not in what was learned, so the whole is asked once more. Times are ISO 8601; a piece
+ * learned before its time was kept counts as learned first.
+ */
+export function wholeStands(whole: string | undefined, pieces: readonly (string | undefined)[]): boolean {
+  return whole === undefined || pieces.every((at) => at === undefined || Date.parse(at) <= Date.parse(whole));
+}
+
 /** The piece of a song that follows `piece` in learning it: the first after it that is not learned, else the first before it; null when none is left. */
 export function pieceAfter(learning: Pick<SongLearning, 'pieces'>, piece: string, learned: (piece: string) => boolean): string | null {
   const at = learning.pieces.findIndex((p) => p.piece === piece);

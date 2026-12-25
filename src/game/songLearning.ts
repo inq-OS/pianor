@@ -2,7 +2,7 @@ import type { Chart } from '../core/chart/schema';
 import { pieceClef, pieceLearned } from '../core/learn/route';
 import type { Medal } from '../core/learn/progress';
 import { LEARN_RULES } from '../core/learn/plan';
-import { songLearning, type SongLearning } from '../core/song/learning';
+import { songLearning, wholeStands, type SongLearning } from '../core/song/learning';
 import type { Song } from '../core/song/schema';
 import type { GameContext } from './context';
 
@@ -17,7 +17,11 @@ export function clefOf({ profiles }: Pick<Context, 'profiles'>, chart: Chart): M
 export function learningOf(context: Context, song: Song): SongLearning {
   const { profiles, pieces, songs } = context;
   const learned = (chart: Chart | undefined) => chart !== undefined && pieceLearned(chart, profiles.learnProgressOf(chart.id), profiles.learnSettings);
-  return songLearning(songs.resolved(song).rows, (id) => learned(pieces.find(id)?.chart), learned(songs.joinedChart(song)?.chart));
+  const { rows } = songs.resolved(song), whole = songs.joinedChart(song)?.chart;
+  const pieceOf = (id: string) => learned(pieces.find(id)?.chart);
+  const learnedAt = (id: string) => profiles.learnProgressOf(id).learnedAt;
+  const parts = songLearning(rows, pieceOf, false).pieces.map((p) => learnedAt(p.piece));
+  return songLearning(rows, pieceOf, whole !== undefined && learned(whole) && wholeStands(learnedAt(whole.id), parts));
 }
 
 /** The plays of the whole song that counted so far, of those that learn it (d300). */

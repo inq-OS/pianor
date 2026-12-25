@@ -24,14 +24,18 @@ describe('a piece moved to another key', () => {
     expect(inKey(doReMi, 2)).toMatchObject({ fifths: 2, mode: 'major' });
   });
 
-  it('ft_1_36.AC16 through any keys and back the piece is as it was, and the interval is the same for every note', () => {
+  it('ft_1_36.AC16 to any key and back the piece is as it was, and the interval is the same for every note', () => {
     const scale = tune(['C', 'D', 'E', 'F', 'G', 'A', 'B'].map((step): Pitch => [step as Pitch[0], 4, 0]));
     for (let a = -7; a <= 7; a++) {
       const there = inKey(scale, a);
       // the notes of the key stay notes of the key
       expect(there.notes.every((n) => n.alter === keyAlters(a)[n.step])).toBe(true);
       expect(new Set(there.notes.map((n, i) => soundingMidi(n) - soundingMidi(scale.notes[i]!))).size).toBe(1);
-      for (let b = -7; b <= 7; b++) expect(names(inKey(inKey(there, b), 0))).toEqual(names(scale));
+      for (let b = -7; b <= 7; b++) {
+        const on = inKey(there, b);
+        expect(Math.abs(soundingMidi(on.notes[0]!) - soundingMidi(there.notes[0]!))).toBeLessThanOrEqual(7);
+        expect(names(inKey(on, a))).toEqual(names(there));
+      }
     }
   });
 
@@ -46,8 +50,14 @@ describe('a piece moved to another key', () => {
     expect(inKey(graced, 1).notes[0]!.grace).toEqual({ step: 'A', octave: 3, alter: 0, slash: true });
   });
 
+  it('ft_1_36.AC16 goes the near way round the octave, and the other way when a note would leave the keyboard', () => {
+    expect(names(inKey(tune([['F', 2, 0]], { fifths: -1 }), 1))).toEqual(['G2']);
+    expect(names(inKey(tune([['G', 4, 0]], { fifths: 1 }), -1))).toEqual(['F4']);
+    expect(names(inKey(tune([['C', 2, 0]]), 1))).toEqual(['G2']);
+  });
+
   it('ft_1_36.AC16 a note that would leave the keyboard refuses the move and names its bar', () => {
-    expect(transposePiece(tune([['C', 4, 0], ['C', 4, 0], ['C', 4, 0], ['C', 4, 0], ['C', 7, 0]]), 2, 'major')).toEqual({ ok: false, bar: 1 });
-    expect(transposePiece(tune([['C', 2, 0]]), 1, 'major')).toEqual({ ok: false, bar: 0 });
+    expect(transposePiece(tune([['C', 4, 0], ['C', 4, 0], ['C', 2, 0], ['C', 4, 0], ['C', 7, 0]]), 2, 'major')).toEqual({ ok: false, bar: 1 });
+    expect(transposePiece(tune([['C', 2, 0], ['C', 7, 0]]), 1, 'major')).toEqual({ ok: false, bar: 0 });
   });
 });
