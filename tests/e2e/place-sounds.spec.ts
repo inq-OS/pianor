@@ -109,7 +109,7 @@ test.describe('place sounds (ft_1_40)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false }, puuvaim: { on: false } } } });
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman', 'met-accordionist', 'known-accordionist'], band: { musicians: { fisherman: won('second'), accordionist: won('chords') }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } } });
     });
     await open(page, 'knoll');
@@ -136,7 +136,7 @@ test.describe('place sounds (ft_1_40)', () => {
     const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false }, puuvaim: { on: false } } } });
       // enough practice that everybody may be met
       profiles.practiceLogOf = () => Promise.resolve({ bars: [], droppedMs: { '1998-11-20': 3 * 3_600_000 } });
     });
@@ -189,8 +189,18 @@ test.describe('place sounds (ft_1_40)', () => {
     expectNoErrors(errors);
   });
 
+  /** The student met the traveler on `day` and knows who it is. */
+  const knowTraveler = (page: Page, day: string) => page.evaluate(async (day) => {
+    const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
+    await profiles.saveWorld(id, { ...world, flags: [...world.flags, 'met-traveller', 'known-traveller'], met: { ...world.met, traveller: { firstDay: day, lastDay: day, taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+  }, day);
+  /** What a character in scene `key` says of the tune just played. */
+  const saysOfTune = (page: Page, key: string, tune: string) =>
+    expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: { line: string; words: object } | null }).talkState, key)).toMatchObject({ line: expect.stringMatching(/^talk\.traveller\.recall\.hummed/), words: { tune } });
+
   test('ft_1_82.AC30 ft_1_82.AC32 on a stormy evening the traveler plays a ballad alone in the docks\' hut, on and on as the student walks up to it', async ({ page }) => {
     const errors = await openGame(page, '?sky=dusk&now=1998-11-26T12:00:00&wind=3');
+    await knowTraveler(page, '1998-11-25');
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
     await waitForScene(page, 'profile');
     await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
@@ -212,7 +222,7 @@ test.describe('place sounds (ft_1_40)', () => {
     // asked, the traveler tells which it is
     const title = new RegExp(`T:(.*)\\nR:${first}\\n`).exec(readFileSync('content/voices/traveller/tunes.abc', 'utf8'))![1]!;
     await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).toContain(`That was "${title}".`);
+    await saysOfTune(page, 'docks-hut-inside', title);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/storm-told.png` });
     expectNoErrors(errors);
   });
@@ -230,13 +240,14 @@ test.describe('place sounds (ft_1_40)', () => {
 
   test('ft_1_82.AC33 on a calm evening the traveler plays a rumba alone in the hut and tells its name', async ({ page }) => {
     const errors = await openGame(page, '?sky=dusk&now=1998-12-07T12:00:00&wind=0');
+    await knowTraveler(page, '1998-12-06');
     await walk(page, ['keriMap', 'The jetty', 'docks'], ['docks', 'The thatched hut', 'docks-hut'], ['docks-hut', 'Inside the hut', 'docks-hut-inside']);
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.tune as string | null), { timeout: 30_000 }).toBe('traveler-rumba');
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/rumba.png` });
     // a tune is chosen a moment before its first note, and is told only once it is heard
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').placeSounds.tuneOf('traveller') as string | null)).toBe('traveler-rumba');
     await clickButton(page, 'docks-hut-inside', await sceneButton(page, 'docks-hut-inside', 'Traveler'));
-    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks-hut-inside') as unknown as { wanderersHere: { saying: string | null } }).wanderersHere.saying)).toContain('Rumba from the Road');
+    await saysOfTune(page, 'docks-hut-inside', 'Rumba from the Road');
     expectNoErrors(errors);
   });
 
@@ -285,7 +296,7 @@ test.describe('place sounds (ft_1_40)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
-      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false }, puuvaim: { on: false } } } });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false }, puuvaim: { on: false } } } });
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-fisherman', 'known-fisherman', 'met-accordionist', 'known-accordionist'], band: { musicians: { fisherman: won('second'), accordionist: won('chords'), scholar: won('tune') } } });
     });
     await clickButton(page, 'menu', await menuButton(page, 'Back'));

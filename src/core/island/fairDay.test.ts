@@ -21,6 +21,12 @@ describe('the day the whole band plays on the plaza (ft_1_82 rule 19)', () => {
     expect(goers({ openScenes: [{ id: 'knoll' }, { id: FAIR_RULES.scene }] })).toHaveLength(2);
   });
 
+  it('ft_1_82.AC23 one who never leaves another scene does not come', () => {
+    const rooted = [{ id: 'accordionist', scenes: ['knoll'] }, { id: 'fisherman' }];
+    expect(goers({ characters: rooted })).toEqual([]);
+    expect(goers({ world: won({ fisherman: '1998-11-10', accordionist: '1998-11-12', scholar: '1998-11-13' }), characters: rooted })).toEqual(['fisherman', 'scholar']);
+  });
+
   it('ft_1_82.AC23 one still being won, or won only today, is not among them', () => {
     const world: Pick<WorldState, 'band'> = { band: { musicians: { ...band.band!.musicians, scholar: { rounds: 2 }, other: { joinedOn: SATURDAY } } } };
     expect(goers({ world })).toEqual(['fisherman', 'accordionist']);
