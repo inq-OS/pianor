@@ -1,4 +1,5 @@
 import { barSignsIn, joinBarSigns } from '../chart/barSigns.ts';
+import { SOME_PARTS, songChartId } from './chartId.ts';
 import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
 import { chordSymbols, withoutChordSymbols } from '../chart/chordSymbols.ts';
 import { directionsIn, type Direction } from '../chart/directions.ts';
@@ -6,6 +7,8 @@ import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/sch
 import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
 import type { Song, SongNode } from './schema.ts';
+
+export { songChartId, songIdOfChart } from './chartId.ts';
 
 /** Where a part was left out of the joined chart (rule 7): a thin fold in the staff carries its name and song bars. */
 export interface SongFold {
@@ -25,23 +28,6 @@ export interface SongPart {
   name: string;
   startBar: number;
   endBar: number;
-}
-
-/** The whole song's chart id, where its passes, stars and graph are kept (rule 9). */
-export const songChartId = (songId: string): string => `song:${songId}`;
-
-/**
- * The chart id of the whole song played with a written part off (rule 9, `AX-3 provisional:`): scored and shown like any
- * pass, but kept apart, so the song's own best is only ever a play of every written part.
- */
-const SOME_PARTS = '~some';
-
-/** The song a whole-song chart id belongs to, with every part on or some off; null for a group's chart or any other id. */
-export function songIdOfChart(chartId: string): string | null {
-  if (!chartId.startsWith('song:')) return null;
-  const rest = chartId.slice('song:'.length);
-  const id = rest.endsWith(SOME_PARTS) ? rest.slice(0, -SOME_PARTS.length) : rest;
-  return id === '' || id.includes('/') ? null : id;
 }
 
 /** What the staff writes over a song (rule 7): each part's name over its first bar, outer parts first, and its folds. */

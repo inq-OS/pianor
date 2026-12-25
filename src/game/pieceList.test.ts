@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import type { Chart } from '../core/chart';
-import { composersOf, groupsOf, isStudy, offeredPieces, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, tunePieces, type Piece } from './pieceList';
+import { composersOf, groupsOf, isStudy, offeredPieces, piecesByComposer, surnameOf, piecesUnderBookmark, piecesThatAreOn, tunePieces, type Piece } from './pieceList';
 
 const chart = (id: string, title = id): Chart => ({ ...chartWith([{ tick: 0, dur: 1920, midi: 60 }]), id, title });
 
@@ -123,6 +123,17 @@ describe('the book filtered by composer (ft_1_12.AC15)', () => {
 
   it('ft_1_12.AC15 lists each composer once, by surname', () => {
     expect(composersOf(pieces)).toEqual(['J. S. Bach', 'Friedrich Burgmüller', 'Carl Czerny']);
+  });
+
+  it('ft_1_12.AC15 a namesake\'s number stays with the surname', () => {
+    expect(['Johann Strauss II', 'J. S. Bach', 'Anonymous'].map(surnameOf)).toEqual(['Strauss II', 'Bach', 'Anonymous']);
+  });
+
+  it('ft_1_12.AC15 one composer is written one way in the bundled pieces, so the filter lists each once', () => {
+    const files = Object.values(import.meta.glob<{ composer?: string }>('../../content/pieces/*/piece.meta.json', { eager: true, import: 'default' }));
+    const names = [...new Set(files.flatMap((f) => f.composer ?? []))];
+    const sameInitial = names.filter((a) => names.some((b) => a !== b && surnameOf(a) === surnameOf(b) && a[0] === b[0]));
+    expect(sameInitial).toEqual([]);
   });
 
   it('ft_1_12.AC15 keeps only the chosen composer\'s pieces, in their order, and every piece with no composer chosen', () => {

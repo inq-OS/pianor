@@ -191,11 +191,11 @@ test('ft_1_32.AC27 Kiur\'s Learn book opens the songs; a song\'s piece is learne
   // the songs alone: no new song, no whole-song play
   const texts = await sceneTexts(page, 'songs');
   expect(texts).not.toContain('+ New song');
-  expect(await sceneButton(page, 'songs', 'Play Morning Song')).toBe(-1);
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  expect(await sceneButton(page, 'songs', 'Play Made-up Morning')).toBe(-1);
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
   await waitForScene(page, 'song');
   // the whole song is not a piece: no button learns it; the first piece, the intro, is selected and learns
-  expect(await sceneButton(page, 'song', 'Learn Morning Song')).toBe(-1);
+  expect(await sceneButton(page, 'song', 'Learn Made-up Morning')).toBe(-1);
   expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { buttons: { options: { label: string } }[] }).buttons
     .filter((b) => b.options.label === 'Learn Intro').length)).toBeGreaterThanOrEqual(1);
   expect(await page.evaluate(() => (window.__game.scene.getScene('song') as unknown as { selected: string | null }).selected)).not.toBeNull();
@@ -228,7 +228,7 @@ test('ft_1_62.AC9 the map\'s swap takes a song\'s piece in hand from its song pa
   await waitForScene(page, 'menu');
   await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
   await waitForScene(page, 'song');
   await press(page, 'song', 'Take Intro in hand');
   await waitForScene(page, 'pieceMap');

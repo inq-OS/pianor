@@ -24,18 +24,20 @@ const openTrainer = async (page: Page) => {
   return errors;
 };
 
-/** Play the line on the virtual keyboard: a press every `slotMs`, each key held `share` of its slot (the last note two beats). */
+/** Play the line on the virtual keyboard: a press every `slotMs`, each key held `share` of its slot (the last note two beats). Each key says when it was meant, so a late timer does not change it. */
 const playLine = (page: Page, share: number, slotMs: number) =>
   page.evaluate(async ([key, share, slotMs]) => {
     const scene = window.__game.scene.getScene(key) as unknown as View;
     const { notes, ppq } = scene.round.chart;
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+    let at = performance.now();
     for (const note of notes) {
       const hold = share * slotMs * (note.dur / ppq);
-      window.__virtualDevice!.press(note.midi, 64);
-      await wait(hold);
-      window.__virtualDevice!.release(note.midi);
-      await wait(slotMs - hold);
+      window.__virtualDevice!.press(note.midi, 64, at);
+      await until(at + hold);
+      window.__virtualDevice!.release(note.midi, at + hold);
+      // the last note is held past its slot
+      await until(at += Math.max(hold, slotMs));
     }
   }, [SCENE, share, slotMs] as const);
 
@@ -65,17 +67,16 @@ test.describe('touch trainer (ft_1_60)', () => {
     const errors = await openTrainer(page);
     await page.evaluate(async (key) => {
       const { notes } = (window.__game.scene.getScene(key) as unknown as View).round.chart;
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      const start = performance.now();
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const [i, note] of notes.entries()) {
-        window.__virtualDevice!.press(note.midi, 64);
-        if (i > 0) window.__virtualDevice!.release(notes[i - 1]!.midi);
-        await wait(400);
+        window.__virtualDevice!.press(note.midi, 64, at);
+        if (i > 0) window.__virtualDevice!.release(notes[i - 1]!.midi, at);
+        await until(at += 400);
       }
-      // the last note (two beats) is judged by the pace of the notes before it, which late timers draw out on a slow
-      // machine: held four beats of that pace, it is long there too
-      await wait((3 * (performance.now() - start)) / notes.length);
-      window.__virtualDevice!.release(notes.at(-1)!.midi);
+      // the last note (two beats) is held four
+      await until(at += 1200);
+      window.__virtualDevice!.release(notes.at(-1)!.midi, at);
     }, SCENE);
     await expect.poll(() => view(page, (v) => v.round.state())).toMatchObject({ done: true, right: 0 });
     expect((await view(page, (v) => v.marksShown)).every((m) => m.verdict === 'long')).toBe(true);
@@ -102,14 +103,15 @@ test.describe('touch trainer (ft_1_60)', () => {
     // two notes give the pace; the third is held down
     await page.evaluate(async (key) => {
       const { notes } = (window.__game.scene.getScene(key) as unknown as View).round.chart;
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const note of notes.slice(0, 2)) {
-        window.__virtualDevice!.press(note.midi, 64);
-        await wait(350);
-        window.__virtualDevice!.release(note.midi);
-        await wait(150);
+        window.__virtualDevice!.press(note.midi, 64, at);
+        await until(at + 350);
+        window.__virtualDevice!.release(note.midi, at + 350);
+        await until(at += 500);
       }
-      window.__virtualDevice!.press(notes[2]!.midi, 64);
+      window.__virtualDevice!.press(notes[2]!.midi, 64, at);
     }, SCENE);
     await expect.poll(() => view(page, (v) => v.marksShown[2]!.live ?? 0)).toBeGreaterThan(0.2);
     const first = await view(page, (v) => v.marksShown[2]!.live!);

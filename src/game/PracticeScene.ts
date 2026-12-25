@@ -1869,7 +1869,7 @@ export class PracticeScene extends PixelScene {
     const songId = songIdOfChart(this.fullChart.id);
     const song = songId === null ? undefined : songs.find(songId);
     const joined = song ? songs.joinedChart(song) : null;
-    if (!joined || joined.chart !== this.fullChart || this.learn) return {};
+    if (!joined || joined.chart !== this.fullChart) return {};
     const marks = songStaffMarks(joined);
     const count = this.chart.bars.length;
     // a fold's state as a mark after its name and bars (d312): not written yet …, off ✗, missing ?
@@ -1887,9 +1887,11 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The song map's parts (ft_1_36 rule 8) for a song played as one staff, or a group played as a section of it: only the
-   * group's own parts then. None for a piece, a phrase or learning.
+   * group's own parts then. None for a piece or a phrase; learning a whole song has it too (rule 15).
    */
-  private prepareSongMap(section: { first: number; last: number } | undefined): void {
+  private prepareSongMap(played: { first: number; last: number } | undefined): void {
+    // the whole song learned is played as a section of every bar
+    const section = played?.first === 0 && played.last === this.fullChart.bars.length - 1 ? undefined : played;
     this.songMap = null;
     this.mapDrawn = null;
     this.mapBar = 0;
@@ -1897,7 +1899,7 @@ export class PracticeScene extends PixelScene {
     const songId = songIdOfChart(this.fullChart.id);
     const song = songId === null ? undefined : songs.find(songId);
     const joined = song ? songs.joinedChart(song) : null;
-    if (!song || !joined || joined.chart !== this.fullChart || this.learn) return;
+    if (!song || !joined || joined.chart !== this.fullChart) return;
     const group = section ? joined.parts.find((p) => p.startBar === section.first && p.endBar === section.last && song.nodes.some(function has(n): boolean { return n.id === p.node ? n.kind === 'group' : n.kind === 'group' && n.nodes.some(has); })) : undefined;
     if (section && !group) return;
     const parts = songMapParts(songs.resolved(song).rows, group?.node ?? null);
@@ -2598,6 +2600,12 @@ export class PracticeScene extends PixelScene {
     // a part of a tune of the student's band has no card in the book: back to the band, where its ✓ now stands
     if (bandOf(this.startData.fromSong)) {
       goBackFrom(this, this.startData.fromSong);
+      return;
+    }
+    // a song's piece, or the song: back to its page in Kiur's book, where its clef now stands and what comes next is lit (ft_1_36 rule 15)
+    const song = this.startData.fromSong;
+    if (this.startData.learn === true && typeof song === 'object' && 'songId' in song) {
+      goBackFrom(this, song);
       return;
     }
     const teacher = this.startData.teacher, place = placeOf(this.startData.fromSong);
