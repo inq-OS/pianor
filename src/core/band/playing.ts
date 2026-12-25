@@ -4,7 +4,7 @@
  * note is, what is joined to what and where a breath is taken, so that the student can play to it; each musician does that by
  * its nature (ft_1_82 rule 11). Pure.
  */
-import { playbackNotes, MS_PER_SECOND, type Chart } from '../chart';
+import { meterAt, playbackNotes, pulseTicks, MS_PER_SECOND, type Chart } from '../chart';
 import type { Dials } from '../character/nature';
 import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote } from '../sound/sceneVoices';
 import type { Job } from './tune.ts';
@@ -57,15 +57,17 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
   const phraseEnds = new Set(chart.bars.filter((_, i) => (i + 1) % PHRASE_BARS === 0 || i === chart.bars.length - 1).map((b) => b.endTick));
   // in a chord no note is joined to another: they sound together
   const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
+  /** Beats are the meter's, counted from the bar line; a pick-up's from the one after it. */
+  const onBeat = ({ tick, bar }: { tick: number; bar: number }) => (tick - (bar === 0 ? chart.bars[0]!.endTick : chart.bars[bar]!.startTick)) % pulseTicks(meterAt(chart.meterMap, tick)) === 0;
   const together = new Map<number, number>();
   for (const { tick } of written) together.set(tick, (together.get(tick) ?? 0) + 1);
   const slurs = written.map((note, i) => {
     const before = written[i - 1];
-    return before !== undefined && alone[i] === true && alone[i - 1] === true && note.tick % chart.ppq !== 0 && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
+    return before !== undefined && alone[i] === true && alone[i - 1] === true && !onBeat(note) && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
   });
   return notes.map((note, i) => {
     const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, whole = (note.endMs - note.startMs) / MS_PER_SECOND;
-    const own = tick === chart.bars[bar]!.startTick ? LEVEL.bar : tick % chart.ppq === 0 ? LEVEL.beat : LEVEL.between;
+    const own = tick === chart.bars[bar]!.startTick ? LEVEL.bar : onBeat(written[i]!) ? LEVEL.beat : LEVEL.between;
     const begun = chart.bars[bar - (bar % PHRASE_BARS)]!, ends = chart.bars[Math.min(chart.bars.length, bar - (bar % PHRASE_BARS) + PHRASE_BARS) - 1]!;
     const through = (tick - begun.startTick) / (ends.endTick - begun.startTick);
     const level = Math.min(1, loud * (LEVEL.beat + apart * (own - LEVEL.beat)) + swell * (0.5 - (2 * through - 1) ** 2));

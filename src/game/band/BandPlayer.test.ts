@@ -165,6 +165,18 @@ describe('BandPlayer under a student who gives the beat (ft_1_83 rule 7, step 3)
     expect(led([1000, 1100, 2100, 3100, 4100]).has(1)).toBe(false);
   });
 
+  it('ft_1_83.AC9 goes on with other notes from where it is, and plays none of what it handed over again', () => {
+    const { band, bass, chords, transport, run } = rig(0), other = score.map((n) => ('job' in n ? { ...n, midi: n.midi + 12 } : n));
+    band.play(score, transport, false);
+    transport.start(0);
+    run(100);
+    expect(bass.ons.map(([midi]) => midi)).toEqual([36]);
+    band.revise(other, 0);
+    run(20000);
+    expect(bass.ons.map(([midi]) => midi)).toEqual([36, 49]);
+    expect(chords.ons.map(([midi]) => midi)).toEqual([72, 73]);
+  });
+
   it('ft_1_83.AC8 begins no new lap before the student does', () => {
     expect([...led([1000, 2000, 3000, 4000, 5000], true).entries()].filter(([, ms]) => ms > 9000)).toEqual([]);
   });

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { meetingTune } from '../../src/core/band/meeting';
 import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
-import { playbackLengthMs, playbackNotes, sliceChart } from '../../src/core/chart';
+import { meterAt, playbackLengthMs, playbackNotes, pulseTicks, sliceChart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
 import { MUSICIANS as BAND } from '../../src/game/adventure/scenesData';
@@ -31,6 +31,14 @@ describe('a musician playing its part', () => {
         expect(note.midi).toBeLessThanOrEqual(93);
       });
     }
+  });
+
+  it.each(tunes)('ft_1_82.AC15 in %s a beat is begun anew and leans more than what lies between, counted in the meter and from the bar line', (tune, charts) => {
+    const chart = charts.get(`${tune}-tune`)!, pulse = pulseTicks(meterAt(chart.meterMap, 0)), heard = playedPart(chart, 'harmonica', 100);
+    const onBeat = playbackNotes(chart).map((n) => { const { tick, bar } = chart.notes[n.noteIndexes[0]!]!, { startTick, endTick } = chart.bars[bar]!; return (tick - (bar === 0 ? endTick : startTick)) % pulse === 0; });
+    expect(heard.filter((n, i) => n.slur && onBeat[i])).toEqual([]);
+    const mean = (beat: boolean) => { const levels = heard.filter((_, i) => onBeat[i] === beat).map((n) => n.level); return levels.reduce((a, b) => a + b, 0) / levels.length; };
+    if (onBeat.includes(false)) expect(mean(true)).toBeGreaterThan(mean(false));
   });
 
   it('ft_1_83.AC2 a part under an instrument is played an octave higher, one in its reach where it is written', () => {

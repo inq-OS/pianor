@@ -76,6 +76,14 @@ export class BandPlayer {
     this.tick();
   }
 
+  /** The play goes on with `score` from the tick `from`: what was handed over before it stays, and nothing of it is played again. */
+  revise(score: BandScore, from: number): void {
+    const last = this.laps.at(-1);
+    if (!last) return;
+const reached = Math.max(from, last.score[last.next]?.tick ?? Infinity), next = score.findIndex((note) => note.tick >= reached);
+    this.laps = [...this.laps.slice(0, -1), { ...last, score, then: score, next: next < 0 ? score.length : next }];
+  }
+
   /** The student who leads has played a note: what waited for it sounds now. */
   beat(): void {
     this.tick();
