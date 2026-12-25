@@ -7,7 +7,7 @@
 import type { Ladder } from '../concepts';
 import { itemDemand, itemOfThing, levelsByThing, readingBranches, riseLevel, spelledToMidi, thingsByPlace } from '../concepts';
 import { buildSteps } from '../judge';
-import { noteName, type Chart, type ChartNote } from '../chart';
+import { clefsOf, noteName, type Chart, type ChartNote } from '../chart';
 import { mulberry32 } from '../random';
 import { afterTune, answersOfTune, nextAsk, pickTune, placedLadders, placedLevels, readsAbove, startPlacing, type PlacingAsk, type PlacingState } from '../placing';
 import type { PracticeRecord } from '../trainer/noteBook';
@@ -49,7 +49,7 @@ function readsPerStep(chart: Chart, ladders: readonly Ladder[], reads: PlacingSt
   }
   const all = readingBranches(ladders).every((l) => (reads[l.id] ?? 0) >= l.levels.length);
   const noteRead = (clef: string, n: ChartNote) => levels.get(`reading|${clef} ${noteName(n.spelling)}`) ?? keys.get(`${clef} ${n.midi}`) ?? all;
-  const clefs = new Map(chart.tracks.map((t) => [t.id, t.clef]));
+  const clefs = clefsOf(chart);
   const intervals = thingsByPlace(chart, 'intervals').notes;
   const values = thingsByPlace(chart, 'values');
   const valuesLadder = ladders.find((l) => l.kind === 'values');
@@ -61,7 +61,7 @@ function readsPerStep(chart: Chart, ladders: readonly Ladder[], reads: PlacingSt
   return steps.map((step, k) => ({
     keys: step.noteIndices.every((i) => {
       const n = chart.notes[i]!;
-      return noteRead(clefs.get(n.track)!, n) && (intervals.get(i) ?? []).every((t) => known('intervals', t));
+      return noteRead(clefs(n.track, n.tick), n) && (intervals.get(i) ?? []).every((t) => known('intervals', t));
     }),
     length: [...(steps[k - 1]?.noteIndices ?? []).flatMap((i) => values.notes.get(i) ?? []), ...chart.rests.flatMap((rest, i) => (rest.tick + rest.dur === step.tick ? values.rests.get(i) ?? [] : []))].every(lengthRead),
   }));

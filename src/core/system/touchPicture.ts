@@ -35,9 +35,11 @@ export interface Picture {
 /** How the game plays a marked note: its normal velocity, a staccato's share of the written length, an accent's extra velocity. */
 export interface PlaybackMarks {
   velocity: number;
+  staccatissimoShare: number;
   staccatoShare: number;
   portatoShare: number;
   accentVelocity: number;
+  marcatoVelocity: number;
 }
 
 const W = 900;
@@ -100,9 +102,11 @@ export function touchPicture(rules: TouchRules, playback: PlaybackMarks): Pictur
   const tall = 40;
   const notes: { label: string; length: number; velocity: number; fill: PictureRect['fill'] }[] = [
     { label: 'plain', length: 1, velocity: playback.velocity, fill: 'note' },
+    { label: 'staccatissimo', length: playback.staccatissimoShare, velocity: playback.velocity, fill: 'staccatissimo' },
     { label: 'staccato', length: playback.staccatoShare, velocity: playback.velocity, fill: 'staccato' },
     { label: 'portato', length: playback.portatoShare, velocity: playback.velocity, fill: 'portato' },
     { label: 'accent', length: 1, velocity: Math.min(127, playback.velocity + playback.accentVelocity), fill: 'accent' },
+    { label: 'marcato', length: 1, velocity: Math.min(127, playback.velocity + playback.marcatoVelocity), fill: 'accent' },
   ];
   const slot = SCALE / notes.length;
   notes.forEach((note, i) => {

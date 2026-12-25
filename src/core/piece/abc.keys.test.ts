@@ -35,11 +35,11 @@ describe('a key change inside a piece (core_09.AC56)', () => {
     expect(missing.map((d) => d.message)).toEqual([expect.stringMatching(/every voice changes key at the same bar: voice LH has no K:G at bar 2/)]);
   });
 
-  it('core_09.AC56 refuses a change inside a bar, before the music, with no music after it, or with a clef', () => {
+  it('core_09.AC56 refuses a change inside a bar, before the music, with no music after it, or with a setting other than a clef', () => {
     expect(errors('c d\nK:G\ne f |]').map((d) => d.message)).toEqual([expect.stringMatching(/key change must stand at a bar line/)]);
     expect(errors('K:G\nc4 |]').map((d) => d.message)).toEqual([expect.stringMatching(/the first key goes in the header/)]);
     expect(errors('c4 |]\nK:G\n').map((d) => d.message)).toEqual([expect.stringMatching(/needs music after it/)]);
-    expect(errors('c4 |\nK:G clef=bass\nc4 |]').map((d) => d.message)).toEqual([expect.stringMatching(/clef.*not supported in a key change/)]);
+    expect(errors('c4 |\nK:G octave=1\nc4 |]').map((d) => d.message)).toEqual([expect.stringMatching(/octave.*not supported in a key change/)]);
   });
 
   it('core_09.AC56 a change to the key already in force adds nothing', () => {
