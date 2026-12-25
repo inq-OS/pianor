@@ -32,11 +32,11 @@ export function markedTouches(chart: Pick<Chart, 'notes' | 'slurs'>): (Touch | n
  * study measures a portato's share. TODO(R2) in ft_1_60: set them from the student's real runs.
  */
 export const TOUCH_RULES = {
-  /** A share under this is a staccatissimo, unless the key was down for `staccatoMs` (then a staccato). */
+  /** A share under this is a staccatissimo; one asked as a staccato is still right when the key was down for `staccatoMs`. */
   staccatoFrom: 0.25,
   /**
-   * A key down this long (ms) is a staccato however long the next one waits: a finger plays a short note in about a tenth of a
-   * second at any pace, which is under `staccatoFrom` of a slow beat.
+   * Where a staccato is asked, a key down this long (ms) is long enough for it however late the next one comes: a finger plays a
+   * short note in about a tenth of a second at any pace, which is under `staccatoFrom` of a slow beat.
    */
   staccatoMs: 80,
   /** A share from `staccatoFrom` under this is a staccato. */
@@ -62,8 +62,7 @@ export function touchOf(share: number, gapMs: number, rules: TouchRules = TOUCH_
   if (share >= rules.legatoFrom || gapMs < rules.legatoGapMs) return 'legato';
   if (share >= rules.tenutoFrom) return 'tenuto';
   if (share >= rules.portatoFrom) return gapMs < rules.portatoGapMs ? 'tenuto' : 'portato';
-  // the hold itself, from the share and the gap: the slot is `gapMs / (1 - share)`
-  if (share >= rules.staccatoFrom || (share * gapMs) / (1 - share) >= rules.staccatoMs) return 'staccato';
+  if (share >= rules.staccatoFrom) return 'staccato';
   return 'staccatissimo';
 }
 
@@ -94,7 +93,8 @@ export type NoteTouch =
 function judgeHold(asked: Touch, heldMs: number | null, slotMs: number, rules: TouchRules): NoteTouch {
   const share = heldMs === null ? 1 : heldMs / slotMs;
   const gapMs = heldMs === null ? 0 : slotMs - heldMs;
-  const touch = heldMs === null ? 'legato' : touchOf(share, gapMs, rules);
+  const read = heldMs === null ? 'legato' : touchOf(share, gapMs, rules);
+  const touch = asked === 'staccato' && read === 'staccatissimo' && heldMs! >= rules.staccatoMs ? 'staccato' : read;
   return { kind: 'judged', share, gapMs, touch, verdict: touchVerdict(asked, touch) };
 }
 

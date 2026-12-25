@@ -162,8 +162,8 @@ export const TUNABLES: readonly Tunable[] = [
     gain: { feature: 'core_01', note: 'Share of the difference to the pace just played the clock takes at each note', unit: 'share', min: 0, max: 1, step: 0.05 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('touch', 'TOUCH_RULES', 'bands', TOUCH_RULES, {
-    staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo, unless its key was down for staccatoMs', unit: 'share', min: 0, max: 1, step: 0.01 },
-    staccatoMs: { feature: 'ft_1_60', note: 'A key down this long is a staccato at any pace, never a staccatissimo', unit: 'ms', min: 0, max: 300, step: 5 },
+    staccatoFrom: { feature: 'ft_1_60', note: 'Held share of the time to the next press under which a note is staccatissimo', unit: 'share', min: 0, max: 1, step: 0.01 },
+    staccatoMs: { feature: 'ft_1_60', note: 'Where a staccato is asked, a key down this long is long enough for it at any pace', unit: 'ms', min: 0, max: 300, step: 5 },
     portatoFrom: { feature: 'ft_1_60', note: 'Under this (from staccatoFrom) a staccato', unit: 'share', min: 0, max: 1, step: 0.01 },
     tenutoFrom: { feature: 'ft_1_60', note: 'Under this (from portatoFrom) a portato, unless its gap is under portatoGapMs', unit: 'share', min: 0, max: 1, step: 0.01 },
     legatoFrom: { feature: 'ft_1_60', note: 'From this on (or a gap under legatoGapMs) a legato', unit: 'share', min: 0, max: 1, step: 0.01 },

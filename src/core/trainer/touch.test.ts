@@ -9,7 +9,7 @@ function line(shares: readonly number[], slotMs = 600): TouchNote[] {
 
 describe('touchOf (ft_1_60.AC1)', () => {
   it('reads each touch from the held share, shortest to longest', () => {
-    expect(touchOf(0.1, 540)).toBe('staccatissimo');
+    expect(touchOf(0.15, 510)).toBe('staccatissimo');
     expect(touchOf(0.4, 360)).toBe('staccato');
     expect(touchOf(0.72, 168)).toBe('portato');
     expect(touchOf(0.92, 48)).toBe('tenuto');
@@ -25,9 +25,11 @@ describe('touchOf (ft_1_60.AC1)', () => {
   });
 
   it('a short tap is a staccato at a slow pace too, where it is a small share of the beat', () => {
-    // 120 ms in a beat of 400, 1000 and 2000 ms
-    for (const slot of [400, 1000, 2000]) expect(touchOf(120 / slot, slot - 120), `${slot}`).toBe('staccato');
-    expect(touchOf(40 / 1000, 960)).toBe('staccatissimo');
+    const tapped = (asked: 'staccato' | 'staccatissimo', heldMs: number, slot: number) => lineTouches(line([heldMs / slot, 1], slot), asked, true)[0];
+    for (const slot of [400, 1000, 2000]) expect(tapped('staccato', 120, slot), `${slot}`).toMatchObject({ touch: 'staccato', verdict: 'right' });
+    expect(tapped('staccato', 40, 1000)).toMatchObject({ verdict: 'short' });
+    // where a wedge asks for less than a staccato the same tap is right too
+    expect(tapped('staccatissimo', 120, 1000)).toMatchObject({ verdict: 'right' });
   });
 
   it('a touch against the one asked is right, short or long', () => {

@@ -54,7 +54,9 @@ describe('touchMarks (ft_1_60.AC5)', () => {
     for (const slotMs of [160, 200, 240, 300, 400, 500, 700, 1500]) {
       for (let share = 0.005; share < 1; share += 0.01) {
         const touch = touchOf(share, slotMs * (1 - share));
-        expect(TOUCHES.filter((t) => { const b = touchBand(t, TOUCH_RULES, slotMs); return share >= b.from && share < b.to; }), `${share.toFixed(3)} of ${slotMs} ms`).toEqual([touch]);
+        // a quick tap at a slow pace is right for a staccato too
+        const right = touch === 'staccatissimo' && share * slotMs >= TOUCH_RULES.staccatoMs ? [touch, 'staccato'] : [touch];
+        expect(TOUCHES.filter((t) => { const b = touchBand(t, TOUCH_RULES, slotMs); return share >= b.from && share < b.to; }), `${share.toFixed(3)} of ${slotMs} ms`).toEqual(right);
       }
       expect(touchTarget('portato', TOUCH_RULES, slotMs)).toBeLessThanOrEqual(touchBand('portato', TOUCH_RULES, slotMs).to);
     }
