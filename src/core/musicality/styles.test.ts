@@ -44,11 +44,19 @@ describe('chords written with a piece (core_25 rule 10)', () => {
     expect(over()).toEqual(['foreign']);
   });
 
-  it('core_25.AC11 a last note tied into the home chord ends at home, one tied out of it does not', () => {
+  it('core_25.AC11 a last note tied into the home chord, or held on through a turnaround, ends at home', () => {
     const end = (rh: string, chords: string) => kinds(tune(`e2 d2 | ${rh} |]`, '[C,E,]4 | [G,,F,]4 | [C,E,]4 |]', chords), 'jazz').filter((k) => k === 'stray' || k.endsWith('-end'));
     expect(end('c4- | c4', 'C | G7 | C6')).toEqual([]);
     expect(end('d2 c2- | c2 z2', 'C | G7 | C6')).toEqual([]);
-    expect(end('c4- | c4', 'C | C | G7')).toEqual(['open-end']);
+    expect(end('c4- | c4', 'C | C6 | Dm7:2 G7:2')).toEqual([]);
+    expect(end('f4- | f4', 'C | F | C6')).toEqual(['open-end']);
+  });
+
+  it('core_25.AC11 a long wrong note is not cleared by touching a chord it fits, nor called foreign over the chord it began in', () => {
+    const held = (rh: string, chords: string) => kinds(tune(`${rh} |]`, '[C,E,]4 | [C,E,]4 | [F,A,]4 |]', chords), 'jazz');
+    expect(held('c4 | f4- | f/ c3/ a2', 'C | C | F')).toContain('stray');
+    expect(held('c4 | f4- | f c a2', 'C | C | F')).not.toContain('stray');
+    expect(held('c2 g _e- | _e2 a2 | f4', 'F7 | C | F')).not.toContain('foreign');
   });
 
   it('core_25.AC11 are never called out for where they go', () => {

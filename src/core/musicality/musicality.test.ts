@@ -87,6 +87,13 @@ describe('places worth a second look (core_25 rule 4)', () => {
     expect(over('[D,^F,A,]', 'd ^f a d')).not.toContain('odd-chord');
   });
 
+  it('core_25.AC3 reads a last note tied over the bar line against what lies under it there, or before where nothing does', () => {
+    const end = (last: string, lh: string) => kinds(tune(`c2 e2 | g2 e2 | ${last} |]`, `[C,E,G,]4 | [C,E,G,]4 | ${lh} |]`)).filter((k) => k.endsWith('-end'));
+    expect(end('c4- | c4', '[F,A,]4 | [C,E,G,]4')).toEqual([]);
+    expect(end('c4- | c4', '[F,A,]4 | z4')).toEqual(['open-end']);
+    expect(end('f4- | f4', '[G,,B,,D,]4 | z4')).toEqual(['half-end']);
+  });
+
   it('core_25.AC3 tells an end at home, an end on the fifth and an end nowhere apart', () => {
     const end = (last: string, low: string) => kinds(tune(`c e g e | ${last}4 |]`, `[C,E,G,]4 | ${low} |]`)).filter((k) => k.endsWith('end'));
     expect(end('c', '[C,E,G,]4')).toEqual([]);

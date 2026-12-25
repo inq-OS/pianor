@@ -1,9 +1,9 @@
 {"schemaVersion": 1, "styles": {
 "book": {"passages":1023,"share":{"grind":0.034,"hanging":0.013,"stray":0,"foreign":0.015,"misfit":0.059,"odd-chord":0.064,"leap":0.043,"parallel":0.003,"off-beat":0.002,"same-bar":0.034,"open-end":0.158,"half-end":0.277,"short-end":0.038}},
 "folk": {"passages":37,"share":{"grind":0,"hanging":0,"foreign":0,"misfit":0.135,"odd-chord":0,"leap":0.027,"parallel":0,"off-beat":0,"same-bar":0,"open-end":0.027,"half-end":0.027,"short-end":0}},
-"jazz": {"passages":174,"written":true,"share":{"grind":0.167,"hanging":0.023,"stray":0.161,"foreign":0.011,"misfit":0,"odd-chord":0,"leap":0.029,"parallel":0.029,"off-beat":0.04,"same-bar":0.006}},
-"solo": {"passages":367,"written":true,"share":{"grind":0.482,"hanging":0.166,"stray":0.322,"foreign":0.153,"misfit":0,"odd-chord":0,"leap":0.128,"parallel":0.008,"off-beat":0.365,"same-bar":0,"open-end":0.524,"half-end":0.217,"short-end":0.035}},
-"blues": {"passages":165,"written":true,"share":{"grind":0.594,"hanging":0.17,"stray":0.297,"foreign":0.152,"misfit":0,"odd-chord":0,"leap":0.127,"parallel":0,"off-beat":0.352,"same-bar":0,"open-end":0.324,"half-end":0.074,"short-end":0.059}},
+"jazz": {"passages":174,"written":true,"share":{"grind":0.167,"hanging":0.023,"stray":0.167,"foreign":0.011,"misfit":0,"odd-chord":0,"leap":0.029,"parallel":0.029,"off-beat":0.04,"same-bar":0.006}},
+"solo": {"passages":367,"written":true,"share":{"grind":0.482,"hanging":0.166,"stray":0.324,"foreign":0.153,"misfit":0,"odd-chord":0,"leap":0.128,"parallel":0.008,"off-beat":0.365,"same-bar":0,"open-end":0.497,"half-end":0.217,"short-end":0.035}},
+"blues": {"passages":165,"written":true,"share":{"grind":0.594,"hanging":0.17,"stray":0.303,"foreign":0.152,"misfit":0,"odd-chord":0,"leap":0.127,"parallel":0,"off-beat":0.352,"same-bar":0,"open-end":0.324,"half-end":0.074,"short-end":0.059}},
 "ragtime": {"passages":193,"share":{"grind":0.005,"hanging":0.052,"stray":0,"foreign":0.047,"misfit":0.005,"odd-chord":0.301,"leap":0.306,"parallel":0,"off-beat":0.083,"same-bar":0}},
 "klezmer": {"passages":378,"share":{"grind":0,"hanging":0,"stray":0,"foreign":0.003,"misfit":0.556,"odd-chord":0,"leap":0.09,"parallel":0,"off-beat":0.003,"same-bar":0.029,"open-end":0.034,"half-end":0.034,"short-end":0}}
 }}

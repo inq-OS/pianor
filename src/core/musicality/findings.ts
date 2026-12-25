@@ -94,10 +94,11 @@ function strays(read: Read): Finding[] {
   if (!read.rules.colours) return [];
   return read.tune.flatMap(({ note, role, harmony }, i): Finding[] => {
     if (!harmony.given || atHome(role) || note.end - note.tick < long(harmony.pulse)) return [];
-    // struck again and again, it is its last stroke that must lead on; struck or held on into a chord it belongs to, it came early
-    const strokes = read.tune.slice(i, read.tune.findIndex((t, k) => k >= i && t.to !== 0) + 1 || undefined);
-    if (strokes.some((t) => atHome(t.role)) || atHome(roleAtEnd(read, strokes.at(-1)!))) return [];
-    const last = strokes.at(-1)!;
+    // struck again and again, it is its last stroke that must lead on; held on for a beat or more into a chord it belongs to, it came early
+    const last = read.tune.slice(i).find((t, k, rest) => t.to !== 0 || k === rest.length - 1)!;
+    const over = harmonyAtEnd(read, last);
+    const reached = lastBy(read.harmony, (h) => h.pulse.tick, last.note.end - long(over.pulse));
+    if (atHome(last.role) || (atHome(roleOver(last, over)) && sameChord(reached, over))) return [];
     if (last.to !== null && last.to !== 0 && Math.abs(last.to) <= STEP) return [];
     return [{ kind: 'stray', bar: note.bar, tick: note.tick, says: `${nameOf(note)} stands ${round((note.end - note.tick) / long(harmony.pulse))} beats over ${romanOf(read.chart, note.tick, harmony.chord!)}, neither a note of the chord nor a colour of the style, and no step leads away` }];
   });
@@ -124,8 +125,8 @@ function foreign(read: Read): Finding[] {
     if (own.has(pitchClass(n.midi)) || also?.[mode]?.includes(pitchClass(n.midi - tonic))) return [];
     if (stepsTo(n, neighbour(read, n, 'before'), 1) || stepsTo(n, neighbour(read, n, 'after'), 1)) return [];
     if (read.sounding.notes.some((o) => o.tick !== n.tick && Math.abs(o.bar - n.bar) <= LIMITS.movedKeyBars && pitchClass(o.midi) === pitchClass(n.midi))) return [];
-    const at = harmonyUnder(read.harmony, n);
-    if (at.heard && (at.given || at.fit > 0.9) && [...(at.chord?.tones ?? []), ...(at.chord?.colours ?? [])].includes(pitchClass(n.midi))) return [];
+    const explains = (at: Harmony) => at.heard && (at.given || at.fit > 0.9) && [...(at.chord?.tones ?? []), ...(at.chord?.colours ?? [])].includes(pitchClass(n.midi));
+    if (explains(lastBy(read.harmony, (h) => h.pulse.tick, n.tick)) || explains(harmonyUnder(read.harmony, n))) return [];
     return [{ kind: 'foreign', bar: n.bar, tick: n.tick, says: `${nameOf(n)} is outside the key, with no half step into it or out of it and no chord that explains it` }];
   });
 }
@@ -240,7 +241,8 @@ function endings(read: Read): Finding[] {
   if (!last) return [];
   // tied over a bar line, it rests on what sounds in the last bar it reaches
   const rests = Math.max(last.note.tick, barAt(read.chart, last.note.end - 1).startTick);
-  const under = read.sounding.notes.filter((n) => n.end > rests);
+  const from = (tick: number) => read.sounding.notes.filter((n) => n.end > tick);
+  const under = from(rests).some((n) => n !== last.note) ? from(rests) : from(last.note.tick);
   const low = under.reduce((a, b) => (b.midi < a.midi ? b : a), last.note);
   const at = { bar: last.note.bar, tick: last.note.tick };
   const where = `${nameOf(last.note)}${low === last.note ? '' : ` over ${nameOf(low)}`}`;
@@ -258,9 +260,8 @@ const barAt = (chart: Chart, tick: number) => lastBy(chart.bars, (b) => b.startT
 /** The chord a tune note stops over: of written ones the last it sounds over. */
 const harmonyAtEnd = (read: Read, { note, harmony }: TuneNote): Harmony => (harmony.given ? lastBy(read.harmony, (h) => h.pulse.tick, note.end - 1) : harmony);
 
-/** What a note is to the chord it stops over. */
-function roleAtEnd(read: Read, t: TuneNote): Role {
-  const { chord } = harmonyAtEnd(read, t);
+/** What a note is to a chord it sounds over. */
+function roleOver(t: TuneNote, { chord }: Harmony): Role {
   const pc = pitchClass(t.note.midi);
   return chord === null || chord.tones.includes(pc) ? 'chord' : chord.colours.includes(pc) ? 'colour' : atHome(t.role) ? 'hanging' : t.role;
 }
@@ -269,10 +270,14 @@ function roleAtEnd(read: Read, t: TuneNote): Role {
 function restOf(read: Read, last: TuneNote, low: Heard): 'home' | 'fifth' | 'open' {
   const { tonic, mode } = homeClasses(read.chart, last.note.tick);
   const [top, bottom] = [last.note, low].map((n) => pitchClass(n.midi - tonic)) as [number, number];
-  const { chord, given } = harmonyAtEnd(read, last);
+  const { chord, given } = last.harmony;
   const root = chord ? pitchClass(chord.root - tonic) : null;
   if (read.rules.restsOffHome && mode === 'minor' && [0, 5, 7].includes(top)) return 'home';
-  if (given) return !atHome(roleAtEnd(read, last)) ? 'open' : root === 0 ? 'home' : root === 7 ? 'fifth' : 'open';
+  if (given) {
+    // tied from the fifth's chord into the home one it is home; so is a home note held on while the chords turn back to the start
+    const places = [last.harmony, harmonyAtEnd(read, last)].map((h) => (atHome(roleOver(last, h)) && h.chord ? pitchClass(h.chord.root - tonic) : null));
+    return places.includes(0) ? 'home' : places.includes(7) ? 'fifth' : 'open';
+  }
   // the fifth in both hands is home inside the home chord only
   const fifthsOwn = low !== last.note && bottom === 7 && root === 7;
   const home = [0, mode === 'minor' ? 3 : 4, 7];
