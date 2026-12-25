@@ -255,6 +255,12 @@ function held(studio: Studio, id: string): { master: LessonSource; version: Vari
   return version && master ? { master, version } : null;
 }
 
+/** The step leading where `way` says, the steps in it by the names they go by now. */
+function withWay({ id, kind, blocks }: LessonStep, way: LessonStep['way'], renamed: ReadonlyMap<string, string>): LessonStep {
+  const now = (ref: string) => renamed.get(ref) ?? ref;
+  return { ...(id === undefined ? {} : { id }), kind, blocks, ...(way && { way: { ...(way.right === undefined ? {} : { right: now(way.right) }), ...(way.wrong === undefined ? {} : { wrong: now(way.wrong) }) } }) };
+}
+
 /** The version `id` as `change` makes the lesson it shows (`versionView`); its steps keep the master's order. */
 export function editVersion(studio: Studio, id: string, change: (lesson: LessonSource) => LessonSource): VersionEdit {
   const kept = held(studio, id);
@@ -266,22 +272,32 @@ export function editVersion(studio: Studio, id: string, change: (lesson: LessonS
   const order = from.filter((at) => at !== null);
   if (order.some((at, i) => i > 0 && at < order[i - 1]!)) return { studio, refused: null };
   const taken = new Set(steps.map((s) => s.step.id));
+  // the version names what it adds itself: the ways to a step added now follow its new name
+  const renamed = new Map<string, string>();
+  const named = after.steps.map((step, at) => {
+    if (from[at] !== null) return step;
+    let n = 1;
+    while (taken.has(`own-${n}`)) n++;
+    const id = `own-${n}`;
+    taken.add(id);
+    if (step.id !== undefined) renamed.set(step.id, id);
+    return { ...step, id };
+  });
+  // a way chosen on the desk gives its step an id (`setWay`): a master's step without one goes by its kind here
+  from.forEach((was, i) => { const id = after.steps[i]!.id, step = was === null ? null : before.steps[was]!; if (step && step.id === undefined && id !== undefined) renamed.set(id, step.kind); });
   const next: HeldStep[] = [];
   let i = 0;
   const news = () => {
     for (; i < after.steps.length && from[i] === null; i++) {
-      let n = 1;
-      while (taken.has(`own-${n}`)) n++;
-      taken.add(`own-${n}`);
-      const step = after.steps[i]!;
-      next.push({ step: { ...step, id: `own-${n}` }, origin: null, hidden: false, blocks: step.blocks.map((block) => ({ block, origin: null, hidden: false })) });
+      const step = named[i]!;
+      next.push({ step: withWay(step, step.way, renamed), origin: null, hidden: false, blocks: step.blocks.map((block) => ({ block, origin: null, hidden: false })) });
     }
   };
   for (const step of steps) {
     const at = shown.indexOf(step);
     if (at < 0) { next.push(step); continue; }
     if (from[i] === at) {
-      next.push({ ...step, blocks: editBlocks(step.origin === null ? null : master.steps[step.origin]!, step.blocks, after.steps[i]!.blocks) });
+      next.push({ ...step, step: step.origin === null ? withWay(step.step, after.steps[i]!.way, renamed) : step.step, blocks: editBlocks(step.origin === null ? null : master.steps[step.origin]!, step.blocks, after.steps[i]!.blocks) });
       i++;
       news();
     } else if (step.origin !== null) next.push({ ...step, hidden: true });
@@ -326,6 +342,7 @@ export function editMaster(studio: Studio, id: string, change: (lesson: LessonSo
   const source = withStepIds(after);
   const from = matched(before.steps, after.steps, sameKind);
   const blocksFrom = after.steps.map((s, i) => (from[i] == null ? [] : matched(before.steps[from[i]]!.blocks, s.blocks, sameType)));
+  const renamed = new Map(from.flatMap((was, i) => (was === null ? [] : [[refOf(before, was), refOf(source, i)] as const])));
   const moved = versions.map((version): Variant => {
     const steps = follow(read(before, version), from, (i, was) => {
       const step = source.steps[i]!;
@@ -336,7 +353,7 @@ export function editMaster(studio: Studio, id: string, change: (lesson: LessonSo
           : { block, origin: b, hidden: held?.hidden ?? false };
       });
       return { step, origin: i, hidden: was?.hidden ?? false, blocks };
-    });
+    }).map((held) => (held.origin === null && held.step.way ? { ...held, step: withWay(held.step, held.step.way, renamed) } : held));
     // the last step it showed may be gone from the master: then it shows the master's again
     return { ...version, ops: write(source, steps.every((s) => s.hidden) ? steps.map((s) => ({ ...s, hidden: false })) : steps) };
   });

@@ -26,7 +26,7 @@ export function keyboardOn(step: PlayedStep): boolean {
 export function keyboardRange(steps: readonly PlayedStep[]): { low: number; high: number } {
   const keys = steps.flatMap((s) => {
     const items = s.task?.items ? itemsRange(s.task.items) : null;
-    return [...(s.staff?.notes ?? []), ...s.keys, ...(s.sound?.notes ?? []), ...(items ? [items.low, items.high] : [])];
+    return [...(s.staff?.notes ?? []), ...s.keys, ...(s.task?.ask?.notes ?? []), ...(s.sound?.notes ?? []), ...(items ? [items.low, items.high] : [])];
   });
   if (keys.length === 0) return { low: 48, high: 72 };
   const lowest = Math.min(...keys), highest = Math.max(...keys);

@@ -69,6 +69,18 @@ describe('a version of a lesson, edited as a lesson of its own (ft_1_43 rule 4)'
     expect(view(edit(s, (l) => removeStep(l, 1))).lesson.steps.map((step) => step.id ?? step.kind)).toEqual(['try', 'own-2', 'try-2', 'check']);
   });
 
+  it('core_17 rule 11 the ways of a step it adds are kept, also to another step it adds; a master\'s step keeps the master\'s', () => {
+    const way = (l: LessonSource, at: number, to: object): LessonSource => ({ ...l, steps: l.steps.map((s, i) => (i === at ? { ...s, way: to } : s)) });
+    let s = edit(start(), (l) => addStep(addStep(l, 0, 'copy'), 1, 'explain'));
+    s = edit(s, (l) => way(l, 1, { wrong: 'own-2' }));
+    expect(view(s).lesson.steps[1]!.way).toEqual({ wrong: 'own-2' });
+    // two steps put in at once, one leading to the other: both get names of the version's
+    const step = (id: string, more: object = {}) => ({ id, kind: 'pitfall' as const, blocks: [say(id)], ...more });
+    s = edit(s, (l) => ({ ...l, steps: [...l.steps.slice(0, 3), step('question', { way: { wrong: 'recap', right: 'try' } }), step('recap'), ...l.steps.slice(3)] }));
+    expect(view(s).lesson.steps.slice(3, 5).map((x) => [x.id, x.way])).toEqual([['own-3', { wrong: 'own-4', right: 'try' }], ['own-4', undefined]]);
+    expect(view(edit(s, (l) => way(l, 0, { wrong: 'try' }))).lesson.steps[0]).not.toHaveProperty('way');
+  });
+
   it('core_17.AC3 an edit that leaves nothing to play or no check is refused with the reason, unless the master has none itself', () => {
     const s = start();
     expect(editVersion(s, V, (l) => removeStep(l, 3))).toEqual({ studio: s, refused: 'check' });

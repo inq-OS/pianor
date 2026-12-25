@@ -335,9 +335,16 @@ export class LessonScene extends PixelScene {
     this.takeUp();
   }
 
+  /** Goes the wrong way that is open, the step's misses kept as evidence. */
+  private leaveWrong(): boolean {
+    if (!this.run.leave()) return false;
+    if (!this.preview && (this.lesson || this.ownLesson)) void contextOf(this).profiles.addEvidence(this.run.takeEvidence(new Date().toISOString()));
+    return true;
+  }
+
   /** The wrong answer was seen: the step it leads to begins (core_17 rule 11). */
   private takeWrongWay(): void {
-    if (!this.run.leave()) return;
+    if (!this.leaveWrong()) return;
     this.redraw();
     this.enterStep();
   }
@@ -345,7 +352,7 @@ export class LessonScene extends PixelScene {
   /** The lesson goes on after it was held: the step on the staff, which begins if it is watched or had not begun. */
   private takeUp(): void {
     // held while a wrong answer was shown: its way is taken now
-    if (!this.asking && this.run.leave()) this.toEnter = true;
+    if (!this.asking && this.leaveWrong()) this.toEnter = true;
     this.redraw();
     // under the question whether to leave nothing plays; its No comes here again
     if (this.asking) return;
@@ -397,7 +404,7 @@ export class LessonScene extends PixelScene {
     this.hush();
     this.wrongUntil = 0;
     this.cardUntil = 0;
-    if (!(index === this.run.furthest() ? this.run.resume() : this.run.replay(index))) return this.takeUp();
+    if (!(index === this.run.leftAt() ? this.run.resume() : this.run.replay(index))) return this.takeUp();
     this.redraw();
     this.enterStep();
   }
@@ -627,17 +634,17 @@ export class LessonScene extends PixelScene {
    * play again (ft_1_39.AC7), the current one in gold, the step left for a done one on a plate to go back to, the rest dim.
    */
   private drawTrack(lineRight: number): void {
-    const current = this.run.at(), done = this.run.furthest();
+    const current = this.run.at(), left = this.run.leftAt();
     const boxes = lessonTrack(this.px.width, this.run.count(), lineRight, this.cornerStrip.right);
     this.takeTop(boxes[0]?.x ?? lineRight, this.px.width);
     boxes.forEach((box, i) => {
       const number = String(i + 1);
-      const back = i === done && this.run.replaying();
-      const pressable = (i < done || back) && i !== current && !this.asking;
+      const back = i === left, done = this.run.isDone(i) && !back;
+      const pressable = (done || back) && i !== current && !this.asking;
       const button = pressable
         ? this.button({ ...rectCentre(box), width: box.w, height: box.h, label: '', look: 'card', tooltip: t(back ? 'lessons.stepBack' : 'lessons.stepAgain', { step: number }), onClick: () => this.playAgain(i) })
         : null;
-      const text = this.label(0, box.y + Math.floor((box.h - CAP_HEIGHT) / 2), number, i === current ? C.gold : i < done ? C.green : back ? C.white : C.dim);
+      const text = this.label(0, box.y + Math.floor((box.h - CAP_HEIGHT) / 2), number, i === current ? C.gold : done ? C.green : back ? C.white : C.dim);
       text.centerAt(box.x + box.w / 2);
       button?.attach(text);
     });

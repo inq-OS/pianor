@@ -5,10 +5,11 @@
 import { areaNameKey, type Catalog } from '../core/lessons/catalog';
 import { PITFALL_REASONS, type PitfallReason } from '../core/lessons/parts';
 import { LESSON_RULES, playedSteps } from '../core/lessons/run';
-import type { Block, FingerMarkBlock, LessonSource } from '../core/lessons/source';
+import type { AskedKeys, Block, FingerMarkBlock, LessonSource } from '../core/lessons/source';
 import { MARKS_MODES } from '../core/lessons/source';
 import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exercise, type Task } from '../core/studio/exercises';
 import { topicName } from '../core/studio/names';
+import { answerNames, askOwn, dropLast, isTogether, setTogether, strikeKeys } from '../core/studio/ownAnswer';
 import { removeBlock, setBlock } from '../core/studio/edit';
 import { alterNote, fingerNote, moveNote, removeNote, setClefs, setMeasure, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
 import { chordOf, fittingMarks, hasMark, markSpan, toggleMark, withoutSteps } from '../core/studio/staffMarks';
@@ -26,7 +27,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { h, hex, type Child } from './dom';
 
 /** What is chosen on the desk: the step, its block, and a staff's note. */
-export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. */ fresh?: boolean }
+export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. A question's answer is played in anew. */ fresh?: boolean; /** The flow is shown in place of the picture (rule 10). */ flow?: boolean; /** The steps of the ring the last way asked would have closed. */ ring?: readonly number[] | null }
 
 /** What the tools need of the desk: the lesson, its step at `at`, the questions a task can ask and the finger marks of the steps before. */
 export interface Desk {
@@ -102,9 +103,9 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
 }
 
 /** The switch that lets the piano write into the chosen block, and what keeps it from being heard. */
-function playButton({ playing }: Desk, into: 'staff' | 'keys'): HTMLElement {
+function playButton({ playing }: Desk, into: 'staff' | 'keys' | 'answer'): HTMLElement {
   return h('div', { class: 'playIn', 'data-part': 'play-in' },
-    h('button', { 'data-action': 'play-in', 'aria-pressed': String(playing.on), title: t(`studio.play.${into}`), onclick: playing.toggle }, playing.on ? '● ' : '○ ', t('studio.play')),
+    h('button', { 'data-action': 'play-in', 'aria-pressed': String(playing.on), title: t(`studio.play.${into}`), onclick: playing.toggle }, playing.on ? '● ' : '○ ', t(into === 'answer' ? 'studio.play.in' : 'studio.play')),
     playing.on && playing.trouble !== null && h('p', { class: 'note', role: 'alert' }, t(`studio.play.${playing.trouble}`)));
 }
 
@@ -176,8 +177,37 @@ function markTools({ choose, upTo, preview }: Desk, block: StaffBlock, note: num
     marks.length === 0 && h('p', { class: 'note' }, t('studio.marks.none')));
 }
 
+/** The answer of the teacher's own question, its strikes in order: C4+E♭4+G4, or C4 D4 E4. */
+export function answerWords(ask: AskedKeys): string {
+  const names = answerNames(ask).map(writtenName);
+  let at = 0;
+  return strikeKeys(ask).map((keys) => names.slice(at, (at += keys.length)).join('+')).join(' ');
+}
+
+/** The teacher's own question: its answer, played in or pressed on the picture's keyboard, together or one after another, and whether any octave will do. */
+function answerTools(desk: Desk, block: Task, ask: AskedKeys, i: number): Child[] {
+  const { at, edit } = desk;
+  const put = (change: (ask: AskedKeys) => AskedKeys) => edit((l) => {
+    const kept = l.steps[at]?.blocks[i];
+    return kept?.type === 'task' && kept.ask ? setBlock(l, at, i, { ...kept, ask: change(kept.ask) }) : l;
+  }, { chosen: i });
+  const chord = isTogether(ask);
+  return [
+    h('p', { 'data-part': 'answer' }, `${t('studio.answer')}: `, h('strong', {}, answerWords(ask))),
+    playButton(desk, 'answer'),
+    h('p', { class: 'note' }, t(desk.playing.on ? 'studio.play.answer' : 'studio.answer.help')),
+    h('div', { class: 'choices' },
+      h('button', { 'aria-pressed': String(chord), 'data-action': 'together', onclick: () => put((kept) => setTogether(kept, true)) }, t('studio.answer.together')),
+      h('button', { 'aria-pressed': String(!chord), 'data-action': 'one-by-one', onclick: () => put((kept) => setTogether(kept, false)) }, t('studio.answer.oneByOne'))),
+    h('button', { disabled: ask.notes.length <= 1, onclick: () => put(dropLast) }, '⌫ ', t('studio.lastNote')),
+    h('button', { 'aria-pressed': String(ask.anyOctave === true), 'data-action': 'any-octave', onclick: () => put(({ anyOctave, ...kept }) => (anyOctave ? kept : { ...kept, anyOctave: true })) }, ask.anyOctave ? '☑ ' : '☐ ', t('studio.answer.anyOctave')),
+    desk.lesson.steps[at]!.blocks.some((b) => b.type === 'staff' || b.type === 'keys' || (b.type === 'sound' && b.shown)) && h('p', { class: 'note', 'data-part': 'answer-seen' }, '👁 ', t('studio.answer.seen')),
+  ];
+}
+
 /** What the task asks (the step's notes, or the questions of a topic), how many, and in a pitfall the mistake it is about. */
-function taskTools({ lesson, at, edit, exercises, catalog }: Desk, block: Task, i: number): Child[] {
+function taskTools(desk: Desk, block: Task, i: number): Child[] {
+  const { lesson, at, edit, exercises, catalog } = desk;
   const step = lesson.steps[at]!;
   const now = exerciseOf(block, exercises);
   const words = (key: string) => (isStringKey(key) ? t(key) : key);
@@ -190,23 +220,26 @@ function taskTools({ lesson, at, edit, exercises, catalog }: Desk, block: Task, 
   return [
     h('label', {}, t('studio.task.asks'), h('select', { 'aria-label': t('studio.task.asks'), onchange: (e) => {
       const picked = (e.target as HTMLSelectElement).value;
+      if (picked === 'own') return edit((l) => askOwn(l, at, i), { chosen: i, fresh: true });
       const ask = (l: LessonSource) => askExercise(l, at, picked === '' ? null : exercises[Number(picked)]!, exercises, words);
       // the mark over the questions may come or go before it: the task stays chosen
       edit(ask, { chosen: ask(lesson).steps[at]!.blocks.findIndex((b) => b.type === 'task') });
     } },
-    h('option', { value: '', selected: !block.items }, t('studio.task.notes')),
+    h('option', { value: '', selected: !block.items && !block.ask }, t('studio.task.notes')),
+    h('option', { value: 'own', selected: block.ask !== undefined }, t('studio.task.own')),
     !!block.items && !now && h('option', { value: '', selected: true, disabled: true }, t('studio.task.other')),
     ...catalog.areas.flatMap((area) => {
       const held = exercises.flatMap((x, n) => (x.topic.startsWith(area.id) ? [h('option', { value: String(n), selected: x === now }, topicName(x.topic))] : []));
       return held.length === 0 ? [] : [h('optgroup', { label: t(areaNameKey(area.id) as StringKey) }, ...held)];
     }))),
     !!block.items && step.blocks.some((b) => b.type === 'say') && h('p', { class: 'note' }, t('studio.task.words')),
+    ...(block.ask ? answerTools(desk, block, block.ask, i) : []),
     playedSteps(lesson)[at]?.task ? null : h('p', { class: 'note' }, t('studio.task.nothing.help')),
     block.items ? h('div', { class: 'choices' },
       h('button', { 'aria-pressed': block.count === undefined ? 'true' : 'false', 'data-action': 'until-run', onclick: () => count(() => null) }, `↻ ${t('studio.task.untilRun', { n: run })}`),
       h('button', { 'aria-pressed': block.count === undefined ? 'false' : 'true', 'data-action': 'counted', onclick: () => count((kept) => kept.count ?? CHECK_COUNT) }, `🏅 ${t('studio.task.counted')}`),
       block.count !== undefined && h('input', { type: 'number', min: '1', max: String(MAX_COUNT), value: String(block.count), 'aria-label': t('studio.task.count'), onchange: (e) => { const typed = Number((e.target as HTMLInputElement).value); count(() => typed); } })) : null,
-    step.kind === 'pitfall' && !block.items ? h('label', {}, t('studio.task.mistake'), h('select', { 'aria-label': t('studio.task.mistake'), onchange: (e) => {
+    step.kind === 'pitfall' && !block.items && !block.ask ? h('label', {}, t('studio.task.mistake'), h('select', { 'aria-label': t('studio.task.mistake'), onchange: (e) => {
       const reason = (e.target as HTMLSelectElement).value as PitfallReason | '';
       const next: Task = { ...block };
       if (reason === '') delete next.reason; else next.reason = reason;

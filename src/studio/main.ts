@@ -97,7 +97,7 @@ async function start(): Promise<void> {
     const made = version ? editVersion(history.current, version.id, change) : { studio: editMaster(history.current, open.id, change), refused: null };
     open.refused = made.refused;
     if (made.refused) return draw();
-    open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...then };
+    open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ring: null, ...then };
     keep(made.studio);
   };
   /** The plan open on the plans desk (rule 5) and what is chosen there; its own way back when a lesson was opened from it. */
@@ -182,6 +182,8 @@ async function start(): Promise<void> {
   const togglePiano = () => {
     piano.on = !piano.on;
     if (piano.on && !piano.asked) void listen();
+    // a question's answer is played in from its first key
+    if (piano.on && open && open.desk.chosen !== null && shownIn(history.current)?.steps[open.desk.step]?.blocks[open.desk.chosen]?.type === 'task') open.desk = { ...open.desk, fresh: true };
     draw();
   };
   const wantPieces = () => {
@@ -294,7 +296,7 @@ async function start(): Promise<void> {
     const at = was && is ? changedStep(was, is) : null;
     if (open) open.refused = null;
     if (plan) plan.state = { ...plan.state, way: null, loop: null };
-    if (open) open.desk = at !== null && at !== open.desk.step ? { step: at, chosen: null } : { ...open.desk, upTo: null };
+    if (open) open.desk = at !== null && at !== open.desk.step ? { step: at, chosen: null, flow: open.desk.flow ?? false } : { ...open.desk, upTo: null, ring: null };
     keep(null);
   };
   const undo = () => step(true);
@@ -387,7 +389,7 @@ async function start(): Promise<void> {
   function versionDesk(master: LessonSource): VersionDesk {
     const all = versionsOf(history.current, master.id), version = versionIn(history.current), seenAs = open?.seenAs ?? null;
     /** Another layer: the same step where it has one, nothing chosen on it. */
-    const go = (to: { version?: string | null; seenAs?: string | null }) => { if (open) open = { ...open, seenAs: null, ...to, refused: null, desk: { step: open.desk.step, chosen: null } }; };
+    const go = (to: { version?: string | null; seenAs?: string | null }) => { if (open) open = { ...open, seenAs: null, ...to, refused: null, desk: { step: open.desk.step, chosen: null, flow: open.desk.flow ?? false } }; };
     const change = (make: (studio: Studio, id: string) => Studio) => { if (version) keep(make(history.current, version.id)); };
     return {
       all, players, open: version, view: version && seenAs === null ? versionView(master, version) : null, seenAs, readOnly: seenAs !== null,
@@ -464,18 +466,25 @@ async function start(): Promise<void> {
       // what the player looked at as gets: their version, or the master
       const playedVersion = seenAs === null ? versions.open?.id : versions.all.find((v) => v.players?.includes(seenAs) && !versions.lacking.has(v.id))?.id;
       const name = ownLessonName(history.current.lessons.map((l) => l.source), held.source.id);
-      const deskAt = (state: DeskState) => drawDesk(shown, state,
+      const deskAt = (state: DeskState): HTMLElement => drawDesk(shown, state,
         (change, then) => editOpen(change, then ?? {}),
-        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...next }; open.refused = null; } draw(); },
+        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ring: null, ...next }; open.refused = null; } draw(); },
         leaveLesson, name,
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
-        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null) });
+        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null), picture });
+      const picture = (step: number) => deskAt({ step, chosen: null }).querySelector('.stage');
+      const flowSeen = page.querySelector('.flowWrap')?.scrollLeft ?? 0, onFlow = document.activeElement?.closest('.flow') != null;
       page.replaceChildren(deskAt({ ...desk, step: at }));
-      sheet = () => lessonSheet(shown, name, (i) => deskAt({ step: i, chosen: null }).querySelector('.stage'));
+      sheet = () => lessonSheet(shown, name, picture);
       // the step's card is brought into its row, the page itself staying where it is
       const cards = page.querySelector<HTMLElement>('.stepCards'), card = page.querySelector<HTMLElement>('.stepCard.on');
       if (cards && card) cards.scrollLeft = card.offsetLeft - cards.offsetLeft - (cards.clientWidth - card.offsetWidth) / 2;
       back();
+      // the flow stays where it was, the step chosen kept in sight and in focus, so the arrows go on from it
+      const flow = page.querySelector('.flowWrap'), box = page.querySelector<SVGElement>('.flow .box.on');
+      if (flow) flow.scrollLeft = flowSeen;
+      box?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (onFlow) box?.focus({ preventScroll: true });
       return;
     }
     open = null;

@@ -706,6 +706,81 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43 rule 10 core_17 rule 11: in the flow a question with an answer played in sends a wrong answer back, a ring is refused, and the lesson plays that way', async ({ page }) => {
+    test.slow();
+    const { errors, studio } = await toStudio(page);
+    await studio.goto(`${studio.url()}&device=virtual`);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    // step 1 shows C major, step 2 asks C minor of the teacher's own, step 3 says the end; the others go
+    await studio.locator('[data-block-type="say"]').click();
+    await studio.locator('[data-part="tools"] textarea').fill('C major');
+    await studio.locator('[data-block-type="staff"]').click();
+    for (const step of [1, 2]) {
+      await studio.locator(`[data-step="${step}"]`).click();
+      await studio.locator('[data-block-type="say"]').click();
+      await studio.locator('[data-part="tools"] textarea').fill(step === 1 ? 'Play C minor' : 'Good');
+    }
+    await studio.locator('[data-step="1"]').click();
+    await studio.locator('[data-block-type="task"]').click();
+    await studio.getByLabel('The student plays').selectOption('own');
+    const answer = studio.locator('[data-part="answer"] strong');
+    // by presses on the picture's keyboard, then played in anew on the piano
+    await studio.locator('[data-answer-key="64"]').click();
+    await expect(answer).toHaveText('C4+E4');
+    await studio.locator('[data-action="play-in"]').click();
+    await studio.waitForFunction(() => window.__virtualDevice);
+    await studio.evaluate(() => {
+      const device = window.__virtualDevice!, from = performance.now();
+      for (const [i, midi] of [60, 63, 67].entries()) { device.press(midi, 80, from + 10 * i); device.release(midi, from + 200); }
+    });
+    await expect(answer).toHaveText('C4+E♭4+G4');
+    await studio.locator('[data-action="play-in"]').click();
+    await studio.locator('[data-action="any-octave"]').click();
+
+    // the flow: the red dot under the question dragged to step 1
+    await studio.locator('[data-action="show-flow"]').click();
+    await expect(studio.locator('[data-flow-step]')).toHaveCount(6);
+    const dot = (await studio.locator('[data-dot="1"] .dotInk').boundingBox())!, first = (await studio.locator('[data-flow-step="0"]').boundingBox())!;
+    await studio.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2);
+    await studio.mouse.down();
+    await studio.mouse.move(first.x + 60, first.y + 60, { steps: 5 });
+    await expect(studio.locator('[data-flow-step="0"]')).toHaveClass(/aim/);
+    await studio.mouse.up();
+    await expect(studio.locator('[data-way="1x0"]')).toHaveCount(1);
+    await expect(studio.getByLabel('✗ Wrong: go to')).toHaveValue('0');
+    // step 3 leading back to step 2 would never end: refused, its steps red
+    await studio.locator('[data-flow-step="2"]').click();
+    await studio.getByLabel('Then go to').selectOption('1');
+    await expect(studio.locator('[data-part="ring"]')).toBeVisible();
+    await expect(studio.locator('.box.loop')).toHaveCount(2);
+    await expect(studio.locator('[data-way="2>1"]')).toHaveCount(0);
+    // the arrows walk the steps; undo and redo stay in the flow
+    await studio.locator('[data-flow-step="2"]').press('ArrowLeft');
+    await expect(studio.locator('[data-flow-step="1"]')).toBeFocused();
+    await studio.keyboard.press('Control+z');
+    await expect(studio.locator('[data-way="1x0"]')).toHaveCount(0);
+    await studio.keyboard.press('Control+Shift+z');
+    await expect(studio.locator('[data-way="1x0"]')).toHaveCount(1);
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    const run = () => game.evaluate(() => (window as { __game?: typeof window.__game }).__game && (window.__game.scene.getScene('lesson') as unknown as { run?: { at(): number; lit(): number[] } } | null)?.run?.at());
+    const press = (...keys: number[]) => game.evaluate((all) => { for (const m of all) { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); } }, keys);
+    await expect.poll(run, { timeout: 30_000 }).toBe(1);
+    // C major is wrong: back to step 1, which leads on to the question; an octave lower is right
+    await press(60, 64);
+    await expect.poll(run, { timeout: 15_000 }).toBe(0);
+    await expect.poll(run, { timeout: 15_000 }).toBe(1);
+    await press(48, 51, 55);
+    await expect.poll(run, { timeout: 15_000 }).toBe(2);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC6 core_17.AC4 a version of a lesson for one student is written, seen as that student gets it, and played by them from the road', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await find(studio, 'half steps');

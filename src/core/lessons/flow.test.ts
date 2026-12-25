@@ -1,7 +1,7 @@
 // Covers core_17 rule 11: questions of the teacher's own, and a step's ways on.
 import { describe, expect, it } from 'vitest';
 import type { NoteEvent } from '../judge/types';
-import { endlessRing } from './flow';
+import { endlessRing, waysOf } from './flow';
 import { LESSON_RULES, LessonRun } from './run';
 import { lessonSourceSchema } from './source';
 
@@ -11,6 +11,7 @@ const lesson = (...steps: object[]) => lessonSourceSchema.parse({ schemaVersion:
 const told = { id: 'told', kind: 'explain', blocks: [{ type: 'say', text: 'C minor has E flat' }] };
 const question = (way?: object, more?: object) => ({ id: 'minor', kind: 'copy', blocks: [{ type: 'say', text: 'Play C minor' }, ask([60, 63, 67], more)], ...(way ? { way } : {}) });
 const end = { id: 'end', kind: 'explain', blocks: [{ type: 'say', text: 'Good' }] };
+const right = (made: LessonRun) => { for (const midi of [60, 63, 67]) made.press(on(midi)); };
 const refs = (run: LessonRun) => run.playing()?.ref ?? 'done';
 
 describe('a question of the teacher\'s own', () => {
@@ -39,7 +40,6 @@ describe('a question of the teacher\'s own', () => {
 
 describe('a step\'s ways on', () => {
   const run = () => { const made = new LessonRun(lesson(told, question({ wrong: 'told' }), end), 's'); made.next(); return made; };
-  const right = (made: LessonRun) => { for (const midi of [60, 63, 67]) made.press(on(midi)); };
 
   it('a right answer goes on to the next step', () => {
     const made = run();
@@ -111,5 +111,48 @@ describe('a ring that would never end', () => {
     expect(endlessRing(lesson(told, question({ wrong: 'told' }), end))).toBeNull();
     expect(endlessRing(lesson(question({ wrong: 'recap', right: 'end' }), { ...told, id: 'recap', way: { right: 'minor' } }, end))).toBeNull();
     expect(endlessRing(lesson(told, question(), { ...end, way: { right: 'minor' } }))).toEqual([1, 2, 1]);
+  });
+
+  it('a question in Try gives nothing away until the student does not find it', () => {
+    const run = new LessonRun(lesson({ ...question(), kind: 'try' }), 's');
+    expect(run.lit()).toEqual([]);
+    for (let i = 0; i < LESSON_RULES.fade.stuck; i++) run.press(on(61));
+    expect(run.lit()).toEqual([60, 63, 67]);
+  });
+
+  it('a chord with its lowest note doubled is taken from either end', () => {
+    for (const order of [[60, 48, 64], [48, 60, 64], [72, 60, 76], [64, 60, 48]]) {
+      const run = new LessonRun(lesson({ kind: 'copy', blocks: [ask([48, 60, 64], { anyOctave: true })] }), 's');
+      for (const midi of order) expect(run.press(on(midi)).verdict, order.join(' ')).toBe('right');
+      expect(run.step()).toBe('done');
+    }
+  });
+
+  it('only a step played to its end is played again, and the lesson then goes on at the step that was left', () => {
+    const steps = [{ ...question({ right: 'end' }), id: 'first' }, { ...told, id: 'over' }, end, { ...question({ wrong: 'first' }), id: 'last' }];
+    const made = new LessonRun(lesson(...steps), 's');
+    right(made);
+    expect([0, 1, 2].map((at) => made.isDone(at))).toEqual([true, false, false]);
+    expect(made.replay(1)).toBe(false);
+    made.next();
+    made.press(on(61));
+    made.leave();
+    expect(refs(made)).toBe('first');
+    expect(made.isDone(3)).toBe(false);
+    expect(made.replay(2)).toBe(true);
+    expect(made.leftAt()).toBe(0);
+    made.next();
+    expect(refs(made)).toBe('first');
+    expect(made.leftAt()).toBeNull();
+  });
+
+  it('a ring a version leaves by hiding the step out of it is not played round', () => {
+    const hidden = lesson({ ...told, id: 'a' }, { ...told, id: 'b', way: { right: 'a' } }, end);
+    expect(endlessRing(hidden)).toEqual([0, 1, 0]);
+    expect(waysOf(hidden).map((w) => w.right)).toEqual([1, 2, 3]);
+  });
+
+  it('a step with no id is named by its kind', () => {
+    expect(waysOf(lesson({ kind: 'explain', blocks: end.blocks }, question({ wrong: 'explain' })))[1]).toEqual({ right: 2, wrong: 0 });
   });
 });
