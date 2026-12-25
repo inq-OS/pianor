@@ -16,10 +16,10 @@ export const DECK_WIDTH = 1024;
 export interface Deck { readonly y: number; readonly h: number; readonly belly: number; readonly count: number; readonly pace: number }
 /** Back to front. AX-3 provisional: every number. */
 export const DECKS: readonly Deck[] = [
-  { y: 0.5, h: 0.32, belly: 0.05, count: 22, pace: 0.8 },
-  { y: 0.24, h: 0.42, belly: 0.09, count: 14, pace: 1.2 },
-  { y: 0.02, h: 0.42, belly: 0.13, count: 9, pace: 1.8 },
-  { y: 0, h: 0.24, belly: 0.15, count: 6, pace: 2.6 },
+  { y: 0.44, h: 0.38, belly: 0.05, count: 22, pace: 0.8 },
+  { y: 0.18, h: 0.48, belly: 0.09, count: 14, pace: 1.2 },
+  { y: 0, h: 0.44, belly: 0.13, count: 9, pace: 1.8 },
+  { y: 0, h: 0.24, belly: 0.11, count: 6, pace: 2.6 },
 ];
 
 const lightOf = (rgb: number): number => 0.3 * (rgb >> 16) + 0.59 * ((rgb >> 8) & 0xff) + 0.11 * (rgb & 0xff);
@@ -31,12 +31,25 @@ export function cloudTones(clouds: readonly { readonly bitmap: Bitmap }[], palet
   return [...used].sort((a, b) => lightOf(a) - lightOf(b));
 }
 
+/** `palette` with the tones of `clouds` drawn toward one grey of their own, so that a sunset's clouds hang in the rain's sky and not before it. */
+export function rainClouds(clouds: readonly { readonly bitmap: Bitmap }[], palette: readonly number[]): readonly number[] {
+  const places = new Set(clouds.flatMap(({ bitmap }) => [...new Set(bitmap.pixels)])), tones = cloudTones(clouds, palette), n = tones.length || 1;
+  places.delete(0);
+  const mean = [16, 8, 0].map((at) => tones.reduce((sum, c) => sum + ((c >> at) & 0xff), 0) / n), light = tones.reduce((sum, c) => sum + lightOf(c), 0) / n;
+  return palette.map((c, i) => {
+    if (!places.has(i)) return c;
+    const grey = mean.reduce((rgb, m) => (rgb << 8) | Math.min(255, Math.round((m * lightOf(c)) / (light || 1))), 0);
+    return mix(c, grey, 0.75);
+  });
+}
+
 /** The bellies of a deck: where along the tile each begins, how wide it is and how deep it hangs (0 to 1). */
 function bellies(count: number, seed: number): { from: number; wide: number; deep: number }[] {
-  const wides = Array.from({ length: count }, (_, i) => 0.5 + hash2(i, seed, 1401)), sum = wides.reduce((a, b) => a + b, 0);
+  // a few wide ones among small ones, never a row of like scallops; the wide hang the deepest
+  const wides = Array.from({ length: count }, (_, i) => 0.3 + 2.2 * hash2(i, seed, 1401) ** 2.2), most = Math.max(...wides), sum = wides.reduce((a, b) => a + b, 0);
   let from = 0;
   return wides.map((share, i) => {
-    const wide = (share / sum) * DECK_WIDTH, belly = { from, wide, deep: 0.45 + 0.55 * hash2(i, seed, 1402) };
+    const wide = (share / sum) * DECK_WIDTH, belly = { from, wide, deep: 0.3 + 0.45 * Math.sqrt(share / most) + 0.25 * hash2(i, seed, 1402) };
     from += wide;
     return belly;
   });
@@ -57,8 +70,10 @@ export function deckTile(k: number, sky: number, tones: readonly number[], seed 
     const b = list.find(({ from, wide }) => x < from + wide) ?? list.at(-1)!, at = ((x - b.from) / b.wide) * 2 - 1;
     return Math.sqrt(Math.max(0, 1 - at * at)) * b.deep;
   };
-  const base = height - deep * 1.4;
+  const low = height - deep * 1.4;
   for (let x = 0; x < DECK_WIDTH; x++) {
+    // the deck sags and rises along its length, in whole waves of the tile
+    const wave = (n: number): number => Math.sin(((x / DECK_WIDTH) * n + hash2(k, n, 1403)) * Math.PI * 2), base = low - deep * (0.3 + 0.2 * wave(2) + 0.1 * wave(5));
     const a = hang(big, x + 0.5), b = hang(small, x + 0.5), c = hang(torn, x + 0.5);
     // each belly is lit from its rim: one shade within the next, thickest at its deepest, as a brush lays them
     const edge = base + deep * (a + 0.4 * b), shade = base + deep * (0.42 * a - 0.12 + 0.1 * b), dark = base + deep * (0.8 * a - 0.1 + 0.12 * c), rim = edge - 1.6;

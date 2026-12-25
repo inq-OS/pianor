@@ -603,10 +603,10 @@ export function accordionShapes(r: Rig, middle?: number): void {
   const box = (a: number, b: number, tall: number): P[] => [at(a, tall), at(b, tall - 0.6), at(b, -tall + 0.6), at(a, -tall)];
   // as many folds as can be told apart, dark in between
   const folds = Math.max(1, Math.min(5, Math.floor((at(bass)[0] - at(keys)[0]) / (2 * r.g))));
-  add({ kind: 'poly', z, mat: 'feet', band: 0, flat: true, pts: box(keys, bass, 8.6) });
+  add({ kind: 'poly', z, mat: 'pale', band: 2, flat: true, pts: box(keys, bass, 8.6) });
   for (let i = 0; i < folds; i++) {
     const d = keys + ((bass - keys) * (i + 0.5)) / folds;
-    add({ kind: 'cap', z: z + 0.05, mat: 'pale', band: 2, flat: true, a: at(d, 7.8), b: at(d, -7.8), r1: r.g * 0.4, r2: r.g * 0.4 });
+    add({ kind: 'cap', z: z + 0.05, mat: 'feet', band: 0, flat: true, a: at(d, 7.8), b: at(d, -7.8), r1: r.g * 0.4, r2: r.g * 0.4 });
   }
   add({ kind: 'poly', z: z + 0.1, mat: 'held', gloss: true, pts: box(0, keys, 10.5) });
   add({ kind: 'poly', z: z + 0.1, mat: 'held', gloss: true, pts: box(bass, 1, 9.8) });

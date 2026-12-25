@@ -1,4 +1,5 @@
-import { cloudTones } from '../ui/pixel/overcast';
+import { blazeLight } from '../ui/pixel/keri/knollFeast';
+import { cloudTones, rainClouds } from '../ui/pixel/overcast';
 import { inWeather } from '../ui/pixel/rain';
 import { bandTitle } from '../band/bandTitle';
 import { partPieceId } from '../../core/band/tune';
@@ -833,7 +834,7 @@ export class AdventureScene extends PixelScene {
     // each cloud on its own course; one higher in the sky is nearer and goes faster
     const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / this.life.horizon) }));
     const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
-    this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, palette, air);
+    this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, weather === 'rain' ? rainClouds(picture.clouds, palette) : palette, air);
     this.flight(picture, origin, air, seed);
     const whole = { ...origin, w: width, h: picture.frames[0]!.height };
     this.rainOver('beyond', whole, air, seed);
@@ -1486,7 +1487,7 @@ export class AdventureScene extends PixelScene {
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const layer = this.add.container();
     this.root.add(layer);
-    this.figureStage = { layer, area: at, hour: this.look?.phase ?? 'day', image: (art) => this.fineImage(0, 0, art), box: boxOf };
+    this.figureStage = { layer, area: at, hour: this.look?.phase ?? 'day', ...(this.feast ? { fire: blazeLight(this.look?.phase ?? 'day') } : {}), image: (art) => this.fineImage(0, 0, art), box: boxOf };
     const here = Object.entries(this.castNow.characters).filter(([, scene]) => scene === this.castScene).map(([id]) => id);
     this.characters(at, new Set(here));
     this.wanderers(at);

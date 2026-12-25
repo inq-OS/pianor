@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cloudTones, DECKS, DECK_WIDTH, deckSlide, deckTile } from './overcast';
+import { cloudTones, DECKS, DECK_WIDTH, deckSlide, deckTile, rainClouds } from './overcast';
 
 describe('the closed sky of a day of rain (ft_1_14.AC10)', () => {
   const SKY = 240, TONES = [0x505870, 0x8890a8, 0xc8d0e0];
@@ -45,5 +45,14 @@ describe('the closed sky of a day of rain (ft_1_14.AC10)', () => {
 
   it('takes its tones from the picture\'s painted clouds, dark to light, without the clear', () => {
     expect(cloudTones([{ bitmap: { width: 2, height: 2, pixels: new Uint8Array([0, 2, 1, 2]) } }], [0, 0xffffff, 0x101010])).toEqual([0x101010, 0xffffff]);
+  });
+
+  it('draws a sunset cloud toward grey, as light as it was, and touches no other place of the palette', () => {
+    const palette = [0, 0xc04080, 0xe0b080, 0x208040], clouds = [{ bitmap: { width: 2, height: 1, pixels: new Uint8Array([1, 2]) } }], wet = rainClouds(clouds, palette);
+    const spread = (c: number): number => { const rgb = [c >> 16, (c >> 8) & 255, c & 255]; return Math.max(...rgb) - Math.min(...rgb); };
+    const light = (c: number): number => 0.3 * (c >> 16) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255);
+    expect([wet[0], wet[3]]).toEqual([palette[0], palette[3]]);
+    expect(spread(wet[1]!)).toBeLessThan(spread(palette[1]!));
+    for (const i of [1, 2]) expect(Math.abs(light(wet[i]!) - light(palette[i]!))).toBeLessThan(8);
   });
 });

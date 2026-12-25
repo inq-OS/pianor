@@ -312,7 +312,7 @@ function held(r: Rig, hands: { left: P; right: P }, away: boolean): void {
   }
   if (k.held === 'accordion') {
     // from behind only its two straps show, over the shoulders
-    if (away) for (const s of SIDES) add({ kind: 'cap', z: 5.2, mat: 'feet', band: 1, a: [AXIS + s * sh * 0.5, shY - 1], b: [AXIS + s * sh * 0.62, shY - 15], r1: 1, r2: 1 });
+    if (away) for (const s of SIDES) add({ kind: 'cap', z: 5.2, mat: 'feet', band: 1, a: [AXIS + s * sh * 0.5, shY - 1], b: [AXIS + s * sh * 0.92, shY - 13], r1: 1, r2: 1 });
     else accordionShapes(r, AXIS);
   }
   if (away) return;

@@ -13,8 +13,8 @@ import { breeze, fireGrid, FIREPAN_LOOK, laySparks, windFireAt, type FireLook } 
  * the house's own (`windFire.ts`), drawn as the game runs. Pure.
  */
 
-/** The painted part of it, as the picture carries it: the rack, and the places of the fire's run in the palette. */
-export interface KnollFeast { readonly rack: Overlay; readonly ember: readonly number[] }
+/** The painted part of it, as the picture carries it: the rack, the high fire's light on the grass, and the places of the fire's run in the palette. */
+export interface KnollFeast { readonly rack: Overlay; readonly ground: Overlay; readonly ember: readonly number[] }
 
 /** The runs the rack is painted in. */
 interface RackRuns { readonly earth: readonly number[]; readonly shingle: readonly number[]; readonly ember: readonly number[]; readonly ink: number }
@@ -49,7 +49,8 @@ export function paintRack({ earth, shingle, ember, ink }: RackRuns): Overlay {
     pole(x - 5, foot, x + 3, top - 5 - i, 3, 21 + i);
   }
   pole(left - 6, top, right + 6, top - 1, 2, 31, 2.4);
-  const tones = [earth[0]!, ember[0]!, ember[1]!, ember[3]!];
+  // the hour's own tones; only the side toward the fire is warm
+  const tones = [earth[0]!, earth[1]!, earth[3]!, ember[2]!];
   for (let k = 0; k < 5; k++) {
     const x = left + 5 + k * 7.6 + (hash2(k, 2, 1304) - 0.5) * 2, line = 2 + Math.floor(hash2(k, 3, 1304) * 4), y = top + 2 + 2.4 * Math.sin(((x - left) / RACK.wide) * Math.PI);
     for (let i = 0; i < line; i++) put(x + 2, y + i, ink);
@@ -65,6 +66,9 @@ const GRID = fireGrid(21);
 const AT = { x: KNOLL_FIRE.x, y: KNOLL_FIRE.y + 3 } as const;
 /** How strong its glow in the air is at the hours it burns. */
 const GLOW: Readonly<Record<SkyPhase, number>> = { dawn: 0.5, day: 0, dusk: 0.5, night: 0.65 };
+
+/** Its light on whoever is near (`FigureStage.fire`): where from, how far, and how strong by the hour. AX-3 provisional. */
+export const blazeLight = (phase: SkyPhase): { x: number; y: number; reach: number; strength: number } => ({ x: AT.x, y: AT.y, reach: 170, strength: phase === 'night' ? 1 : phase === 'day' ? 0 : 0.5 });
 
 /** The box of the picture the fire plays in (fine pixels). */
 export const BLAZE_BOX = { x: AT.x - GRID.cx, y: AT.y - GRID.rim, w: GRID.w, h: GRID.h } as const;

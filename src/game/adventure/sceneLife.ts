@@ -199,7 +199,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
   layers: (picture, _look, _seed, feast) => [
     // the embers glow up and down in no set rhythm (`flicker.ts`), and lie hot under a high fire
     { overlay: picture.embers, ms: 0, level: (time) => (feast ? 0.6 + 0.4 * glowAt(time, 2, 3) : 1) * (feast ? picture.embers.frames.length - 1 : glowAt(time, picture.embers.frames.length, 3)) },
-    ...(feast ? [{ overlay: picture.feast.rack, ms: 0 }] : []),
+    ...(feast ? [{ overlay: picture.feast.ground, ms: 0 }, { overlay: picture.feast.rack, ms: 0 }] : []),
   ],
   // the smoke shows by day and in the half light, not at night (no smoke at night); a fire that burns high has none
   live: (picture, look, air, _seed, feast) => [
