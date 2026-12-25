@@ -52,3 +52,11 @@ export function teacherToday({ day, minutes, curriculum, statuses, world }: Teac
   if (checkup !== null) return { boat: { progress: 1, days: 0 }, checkup, next };
   return { boat: next === null ? null : { progress: TODAY_COMING, days: 0 }, checkup, next };
 }
+
+/**
+ * Whether her landing is shown as the student comes to the room (ft_1_27.AC2): she waits to hear a piece, she was not seen today
+ * yet (landing, or already in the room), and the student has nothing begun or open there.
+ */
+export function landingDue(today: Pick<TeacherToday, 'checkup'>, { seenToday, busy }: { readonly seenToday: boolean; readonly busy: boolean }): boolean {
+  return today.checkup !== null && !seenToday && !busy;
+}

@@ -11,13 +11,13 @@ const shot = async (page: Page, name: string) => {
 };
 
 /** The first player with Little Steps due on `deadline`, today the 20th; then the room, or what the room opens first. */
-async function open(page: Page, deadline: string, query = ''): Promise<PageErrors> {
-  const errors = await openGame(page, `?device=virtual&now=${NOW}${query}`, 'en', 'profiles');
-  await page.evaluate(async (due) => {
+async function open(page: Page, deadline: string, query = '', { now = NOW, testTime }: { now?: string; testTime?: string } = {}): Promise<PageErrors> {
+  const errors = await openGame(page, `?device=virtual&now=${now}${query}`, 'en', 'profiles');
+  await page.evaluate(async ({ due, testTime }) => {
     const { profiles } = window.__game.registry.get('context');
-    const ok = await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [{ piece: 'little-steps', deadline: due, priority: 5 }], calendar: [], testWeekdays: [] });
+    const ok = await profiles.saveCurriculum(profiles.profiles[0].id, { base: 85, pieces: [{ piece: 'little-steps', deadline: due, priority: 5 }], calendar: [], testWeekdays: [], ...(testTime ? { testTime } : {}) });
     if (!ok) throw new Error('the curriculum was not saved');
-  }, deadline);
+  }, { due: deadline, testTime });
   return errors;
 }
 
@@ -76,6 +76,27 @@ test.describe('the teacher comes to Keri (ft_1_27)', () => {
     // the room again the same day: she is there at once
     await leaveRoomFor(page, 'profile');
     await expect.poll(() => speaker(page)).not.toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_27.AC2 she comes while the student is in the room: her boat does not sail in after that', async ({ page }) => {
+    const errors = await open(page, '1998-11-20', '&landing=1', { now: '1998-11-20T11:59:50', testTime: '12:00' });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    const here = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { teacherHere: boolean }).teacherHere);
+    // Kiur's line on opening is left: she comes in when nobody speaks
+    await expect.poll(() => speaker(page)).toBe('kiur');
+    await page.keyboard.press('Escape');
+    await expect.poll(here, { timeout: 30_000 }).toBe(true);
+    // the room again some minutes later (the set clock starts over with each visit)
+    await page.evaluate((now) => {
+      (window.__game.registry.get('context') as unknown as { flags: { sky: { now: number } } }).flags.sky.now = now;
+      window.__game.scene.stop('profile');
+      window.__game.scene.start('profile');
+    }, new Date('1998-11-20T12:05:00').getTime());
+    await letGameRun(page, 5, 1500);
+    expect(await activeScenes(page)).toEqual(['profile']);
+    expect(await here()).toBe(true);
     expectNoErrors(errors);
   });
 

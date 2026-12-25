@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Curriculum } from '../curriculum/curriculum';
 import type { PieceStatus } from '../curriculum/play';
 import { DEFAULT_PRESENCE_RULES } from './presenceRules';
-import { teacherToday, type TeacherTodayInput } from './teacherToday';
+import { landingDue, teacherToday, type TeacherTodayInput } from './teacherToday';
 import type { WorldState } from './worldState';
 
 const world: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
@@ -24,5 +24,13 @@ describe('the teacher today (ft_1_27.AC2)', () => {
     expect(early.boat!.progress).toBeLessThan(1);
     const heard: WorldState = { ...world, teacherVisits: [{ day: '1998-11-25', piece: 'a', result: 'notYet' }] };
     expect(now({ day: '1998-11-25', world: heard })).toEqual({ boat: null, checkup: null, next: null });
+  });
+
+  it('ft_1_27.AC2 her landing shows once she is here, not after she was seen today and never over what the student has open', () => {
+    const here = now({ day: '1998-11-25' });
+    expect(landingDue(here, { seenToday: false, busy: false })).toBe(true);
+    expect(landingDue(here, { seenToday: true, busy: false })).toBe(false);
+    expect(landingDue(here, { seenToday: false, busy: true })).toBe(false);
+    expect(landingDue(now(), { seenToday: false, busy: false })).toBe(false);
   });
 });

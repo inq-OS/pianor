@@ -99,7 +99,7 @@ import { DEFAULT_KIUR_RULES } from '../core/island/kiur';
 import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
 import { checkupPlay, holdCheckup, remindsIn, roomTalk } from '../core/island/roomTalk';
 import type { TeacherLine } from '../core/island/teacher';
-import { teacherToday } from '../core/island/teacherToday';
+import { landingDue, teacherToday } from '../core/island/teacherToday';
 import type { KiurLine } from '../core/island/kiur';
 import type { DayString } from '../core/contracts';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -1069,9 +1069,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private showsLanding(player: string, curriculum: Curriculum | null, log: PracticeLog): boolean {
     const { flags } = contextOf(this);
     if (curriculum === null || flags.landing === false || flags.autoplay || !motionAllowed()) return false;
-    if (this.heard || this.errandBack || this.kiurPiece || !this.roomFree || askedToday(player, 'landing', this.day)) return false;
     const now = this.now(), minutes = now.getHours() * 60 + now.getMinutes();
-    if (teacherToday({ day: this.day, minutes, curriculum, statuses: this.statusesOf(curriculum, log), world: this.world! }, DEFAULT_PRESENCE_RULES).checkup === null) return false;
+    const today = teacherToday({ day: this.day, minutes, curriculum, statuses: this.statusesOf(curriculum, log), world: this.world! }, DEFAULT_PRESENCE_RULES);
+    const busy = Boolean(this.heard || this.errandBack || this.kiurPiece || this.menuOpen) || !this.roomFree;
+    if (!landingDue(today, { seenToday: askedToday(player, 'landing', this.day), busy })) return false;
     askedOn(player, 'landing', this.day);
     startScene(this, 'keriMap', { landing: true });
     return true;
@@ -1146,6 +1147,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
     if (remindsIn(talk.kiur)) remindedOn(player, this.day);
     toldOfOn(player, this.day, talk.tellsOf);
+    // she is seen in the room now, so her boat does not sail in after this
+    if (talk.checkup !== null) askedOn(player, 'landing', this.day);
     if (late && talk.checkup === null) return this.waitForTeacher(talk.next, now);
     this.waitForTeacher(talk.next, now);
     const lines: RoomLine[] = (late ? talk.kiur.filter((l) => !remindsIn([l])) : talk.kiur).map((l) => ({ who: 'kiur', text: this.lineText(l) }));
