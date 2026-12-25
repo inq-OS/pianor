@@ -118,7 +118,7 @@ describe('a rolled chord (core_09.AC95)', () => {
       const transport = new Transport(chart, { countInBars: 0 });
       transport.start(0);
       const mode = new TempoMode(chart, transport, { follow: DEFAULT_FOLLOW_RULES });
-      const keys: [number, number][] = [[60, 0], [60, roll[0]!], [64, roll[1]!], [67, roll[2]!], [65, next], [67, next + 600]];
+      const keys: [number, number][] = [[60, 0], [60, roll[0]], [64, roll[1]], [67, roll[2]], [65, next], [67, next + 600]];
       const errors = keys.flatMap(([midi, at]) => {
         mode.advance(at);
         const events = press(mode, midi, at);
