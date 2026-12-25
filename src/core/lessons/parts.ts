@@ -10,8 +10,8 @@ import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart
 export const KEY_RANGE = { low: 36, high: 96 } as const;
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
-/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. A suspended chord has a fourth or a second in place of its third. `signature`, on one note, the sharps or flats of the major key that begins on it. `turned`, over an interval and the same one with its lower note an octave up. A chord with a note added to its triad (`addedSixth`, `minorAddedSixth`, `addedNinth`). Over a whole scale, first note to its octave, the scale's name (`SCALES`); `flatFifth`, on one note, the fifth of the key a half step lower, the blues scale's own note. Over a chord's notes in a figure, the figure's name (`PATTERNS`). `slash`, a chord over a bass note of its own. The tones of a melody that are not in the chord: each on the one note it names, `passing` and `neighbour` between two of the chord's, `suspension` held over from the chord before. `line` and `space`, on one note, where on the staff it stands, counted from the bottom; `position`, over five neighbouring letters under one hand, the place named by its lowest. `ninth` to `twelfth`, an interval wider than an octave. `tie`, on a note held on into a second one, and `slur`, over the notes joined under its bow. `consonant` and `dissonant`, over the two notes of an interval; `fiveOfTwo` to `fiveOfSix`, over the major chord a fifth above that chord of the key; `thumbUnder` and `crossOver`, from one finger to the next where the thumb goes under it, or it over the thumb. */
-export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'augmentedFourth', 'diminishedFifth', 'perfectCadence', 'plagalCadence', 'imperfectCadence', 'interruptedCadence', 'suspendedFourth', 'suspendedSecond', 'signature', 'turned', 'addedSixth', 'minorAddedSixth', 'addedNinth', 'majorPentatonic', 'minorPentatonic', 'blues', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian', 'flatFifth', 'arpeggioUp', 'arpeggioDown', 'alberti', 'waltz', 'stride', 'slash', 'passing', 'neighbour', 'suspension', 'line', 'space', 'position', 'ninth', 'tenth', 'eleventh', 'twelfth', 'majorFive', 'minorFive', 'wholeTone', 'closeVoicing', 'openVoicing', 'tie', 'slur', 'consonant', 'dissonant', 'fiveOfTwo', 'fiveOfFive', 'fiveOfSix', 'thumbUnder', 'crossOver'] as const;
+/** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. A suspended chord has a fourth or a second in place of its third. `signature`, on one note, the sharps or flats of the major key that begins on it. `turned`, over an interval and the same one with its lower note an octave up. A chord with a note added to its triad (`addedSixth`, `minorAddedSixth`, `addedNinth`). Over a whole scale, first note to its octave, the scale's name (`SCALES`); `flatFifth`, on one note, the fifth of the key a half step lower, the blues scale's own note. Over a chord's notes in a figure, the figure's name (`PATTERNS`). `slash`, a chord over a bass note of its own. The tones of a melody that are not in the chord: each on the one note it names, `passing` and `neighbour` between two of the chord's, `suspension` held over from the chord before. `line` and `space`, on one note, where on the staff it stands, counted from the bottom; `position`, over five neighbouring letters under one hand, the place named by its lowest. `ninth` to `twelfth`, an interval wider than an octave. `tie`, on a note held on into a second one, and `slur`, over the notes joined under its bow. `consonant` and `dissonant`, over the two notes of an interval; `fiveOfTwo` to `fiveOfSix`, over the major chord a fifth above that chord of the key; `thumbUnder` and `crossOver`, from one finger to the next where the thumb goes under it, or it over the thumb. `borrowedFour` to `germanSixth`, over a chord from outside the major key (`ALTERED`); a ninth, an eleventh or a thirteenth chord. `motif`, over the notes the next ones copy higher or lower, `sequence`, over such a copy; `question` and `reply`, over a phrase that ends off the key's first note, or on it. */
+export const MARK_KINDS = ['half', 'whole', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'octave', 'sharp', 'flat', 'majorThird', 'minorThird', 'perfectFourth', 'perfectFifth', 'major', 'minor', 'diminished', 'augmented', 'same', 'augmentedSecond', 'dominantSeventh', 'majorSeventh', 'minorSeventh', 'halfDiminishedSeventh', 'diminishedSeventh', 'tonic', 'supertonic', 'mediant', 'subdominant', 'dominant', 'submediant', 'leading', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'augmentedFourth', 'diminishedFifth', 'perfectCadence', 'plagalCadence', 'imperfectCadence', 'interruptedCadence', 'suspendedFourth', 'suspendedSecond', 'signature', 'turned', 'addedSixth', 'minorAddedSixth', 'addedNinth', 'majorPentatonic', 'minorPentatonic', 'blues', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'locrian', 'flatFifth', 'arpeggioUp', 'arpeggioDown', 'alberti', 'waltz', 'stride', 'slash', 'passing', 'neighbour', 'suspension', 'line', 'space', 'position', 'ninth', 'tenth', 'eleventh', 'twelfth', 'majorFive', 'minorFive', 'wholeTone', 'closeVoicing', 'openVoicing', 'tie', 'slur', 'consonant', 'dissonant', 'fiveOfTwo', 'fiveOfFive', 'fiveOfSix', 'thumbUnder', 'crossOver', 'borrowedFour', 'borrowedSix', 'borrowedSeven', 'neapolitan', 'italianSixth', 'germanSixth', 'dominantNinth', 'majorNinth', 'minorNinth', 'dominantEleventh', 'dominantThirteenth', 'motif', 'sequence', 'question', 'reply'] as const;
 export type MarkKind = (typeof MARK_KINDS)[number];
 export const markSchema = z.object({ from: z.number().int().min(0), to: z.number().int().min(0), kind: z.enum(MARK_KINDS) });
 
@@ -26,8 +26,13 @@ export type SeventhKind = (typeof SEVENTH_KINDS)[number];
 /** A major or a minor triad and one note more: the sixth over its root, or the ninth. */
 export const ADDED_KINDS = ['addedSixth', 'minorAddedSixth', 'addedNinth'] as const;
 export type AddedKind = (typeof ADDED_KINDS)[number];
-export type ChordKind = TriadKind | SeventhKind | AddedKind;
-export const isChord = (kind: MarkKind): kind is ChordKind => ([...TRIAD_KINDS, ...SEVENTH_KINDS, ...ADDED_KINDS] as readonly MarkKind[]).includes(kind);
+/** The chords of five notes, a third on top of a seventh chord. */
+export const NINTH_KINDS = ['dominantNinth', 'majorNinth', 'minorNinth'] as const;
+export type NinthKind = (typeof NINTH_KINDS)[number];
+/** The dominant chords that go further up, as they are played: an eleventh leaves out its third and fifth, a thirteenth its fifth and ninth. `AX-3 provisional:` shown, not asked, for what is left out is the player's choice. */
+export const EXTENDED_KINDS = ['dominantEleventh', 'dominantThirteenth'] as const;
+export type ChordKind = TriadKind | SeventhKind | AddedKind | NinthKind | (typeof EXTENDED_KINDS)[number];
+export const isChord = (kind: MarkKind): kind is ChordKind => ([...TRIAD_KINDS, ...SEVENTH_KINDS, ...ADDED_KINDS, ...NINTH_KINDS, ...EXTENDED_KINDS] as readonly MarkKind[]).includes(kind);
 /**
  * The scales asked and marked by name: how many letters and half steps over the first note each note lies, up to its octave (a five-finger pattern's up to its fifth), and
  * what sets the scale apart (`tells`): its places in the major or the minor key on that note, or for a mode the places a half step higher or lower than in that key (no sign: a raised note may be a white key); the whole-tone scale by its six steps.
@@ -94,11 +99,31 @@ export const SECONDARY = {
 } as const satisfies Partial<Record<MarkKind, { of: NumeralKind; sign: string; tells: string }>>;
 export type SecondaryKind = keyof typeof SECONDARY;
 export const isSecondary = (kind: MarkKind): kind is SecondaryKind => kind in SECONDARY;
+/**
+ * Chords from outside a major key: the notes by letters and half steps over the key's first one, the sign, and the notes by their places in the key. The
+ * first three are borrowed from the minor key on the same note; the others are sixths, which their lowest note names (`stands`: not to be turned).
+ */
+export const ALTERED = {
+  borrowedFour: { notes: [[3, 5], [5, 8], [7, 12]], chord: 'minor', sign: 'iv', tells: '4 6▼½ 1', stands: false },
+  borrowedSix: { notes: [[5, 8], [7, 12], [9, 15]], chord: 'major', sign: '♭VI', tells: '6▼½ 1 3▼½', stands: false },
+  borrowedSeven: { notes: [[6, 10], [8, 14], [10, 17]], chord: 'major', sign: '♭VII', tells: '7▼½ 2 4', stands: false },
+  neapolitan: { notes: [[3, 5], [5, 8], [8, 13]], chord: 'major', sign: '♭II6', tells: '4 6▼½ 2▼½', stands: true },
+  italianSixth: { notes: [[5, 8], [7, 12], [10, 18]], chord: null, sign: 'It6', tells: '6▼½ 1 4▲½', stands: true },
+  germanSixth: { notes: [[5, 8], [7, 12], [9, 15], [10, 18]], chord: null, sign: 'Ger6', tells: '6▼½ 1 3▼½ 4▲½', stands: true },
+} as const satisfies Partial<Record<MarkKind, { notes: readonly (readonly [number, number])[]; chord: 'major' | 'minor' | null; sign: string; tells: string; stands: boolean }>>;
+export type AlteredKind = keyof typeof ALTERED;
+export const isAltered = (kind: MarkKind): kind is AlteredKind => kind in ALTERED;
+/** What a phrase does with a musical idea: states it, takes it on, asks, answers. */
+export const IDEA_KINDS = ['motif', 'sequence', 'question', 'reply'] as const;
+export type IdeaKind = (typeof IDEA_KINDS)[number];
+export const isIdea = (kind: MarkKind): kind is IdeaKind => (IDEA_KINDS as readonly MarkKind[]).includes(kind);
+/** What the thumb's keys are asked in. */
+export type ThumbFigure = 'scale' | 'arpeggio';
 /** A mark over a figure, a tone out of the chord, a slash chord, a place on the staff or one of the hand. */
-export type FigureKind = PatternKind | ToneKind | 'slash' | 'line' | 'space' | 'position' | 'tie' | 'slur' | Harmony | SecondaryKind | 'thumbUnder' | 'crossOver';
-export const isFigure = (kind: MarkKind): kind is FigureKind => isPattern(kind) || isTone(kind) || ['slash', 'line', 'space', 'position', 'tie', 'slur', 'consonant', 'dissonant', 'thumbUnder', 'crossOver'].includes(kind) || isSecondary(kind);
+export type FigureKind = PatternKind | ToneKind | 'slash' | 'line' | 'space' | 'position' | 'tie' | 'slur' | Harmony | SecondaryKind | 'thumbUnder' | 'crossOver' | AlteredKind | IdeaKind;
+export const isFigure = (kind: MarkKind): kind is FigureKind => isPattern(kind) || isTone(kind) || ['slash', 'line', 'space', 'position', 'tie', 'slur', 'consonant', 'dissonant', 'thumbUnder', 'crossOver'].includes(kind) || isSecondary(kind) || isAltered(kind) || isIdea(kind);
 /** What a chord's symbol writes after its root's letter. */
-export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', suspendedFourth: 'sus4', suspendedSecond: 'sus2', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7', halfDiminishedSeventh: 'm7♭5', diminishedSeventh: 'dim7', addedSixth: '6', minorAddedSixth: 'm6', addedNinth: 'add9' };
+export const CHORD_SYMBOL: Readonly<Record<ChordKind, string>> = { major: '', minor: 'm', diminished: 'dim', augmented: '+', suspendedFourth: 'sus4', suspendedSecond: 'sus2', dominantSeventh: '7', majorSeventh: 'maj7', minorSeventh: 'm7', halfDiminishedSeventh: 'm7♭5', diminishedSeventh: 'dim7', addedSixth: '6', minorAddedSixth: 'm6', addedNinth: 'add9', dominantNinth: '9', majorNinth: 'maj9', minorNinth: 'm9', dominantEleventh: '11', dominantThirteenth: '13' };
 
 /** The intervals wider than an octave, by their numbers. */
 export const COMPOUNDS = { ninth: 9, tenth: 10, eleventh: 11, twelfth: 12 } as const;
@@ -243,6 +268,20 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('nearest') }),
   /** Past the end of the hand ("3→1→4▲"): from the finger shown the thumb goes under it to the next white key, or that finger over the thumb, and then one more finger in the new place. */
   z.object({ kind: z.literal('crossing'), hands: z.array(z.enum(['R', 'L'])).min(1) }),
+  /** A phrase moved to another key ("C→G▲"): four notes and the new key signature are shown, and the notes at the same places of the new key are played. */
+  z.object({ kind: z.literal('transpose') }),
+  /** A motif and its first copy, a step or a skip higher or lower: the next copy is played ("→?"). */
+  z.object({ kind: z.literal('sequence') }),
+  /** The answer to a phrase that ends as a question ("= = = 1"): its notes again, but the last one is the key's first note. */
+  z.object({ kind: z.literal('reply') }),
+  /** The keys the thumb takes after the first note of a major scale or of an arpeggio, going up an octave with the usual fingers. */
+  z.object({ kind: z.literal('thumbs'), of: z.enum(['scale', 'arpeggio']), hands: z.array(z.enum(['R', 'L'])).min(1) }),
+  /** A chord from outside the major key by its sign ("G: ♭VI"), over the key's first note, shown after its key signature; in any octave, the sixths as they stand, the others in any inversion. */
+  z.object({ kind: z.literal('altered'), of: z.array(z.enum(Object.keys(ALTERED) as [AlteredKind, ...AlteredKind[]])).min(2) }),
+  /** The one of I, IV and V that goes with the bar of melody shown ("G: I IV V?"), in any inversion and octave. */
+  z.object({ kind: z.literal('harmonize') }),
+  /** A ninth chord by its symbol over the root shown, in both hands: the root in any octave under the other four notes, those in any inversion. */
+  z.object({ kind: z.literal('ninth'), kinds: z.array(z.enum(NINTH_KINDS)).min(2) }),
   /** The chords of a progression one after another, by their numerals over the key's first note, shown after its key signature ("G: I V vi ?"), the last one left out of the sign for the student to know; each in any order and any inversion from that note up. */
   z.object({ kind: z.literal('progression'), of: z.array(z.array(z.enum(NUMERAL_KINDS)).min(2).max(4)).min(1) }),
   /** A bar read and tapped on any key, in time (ft_1_78's judge): each text one bar, or bars between `|` of which one is asked in its turn. */

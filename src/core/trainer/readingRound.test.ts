@@ -58,4 +58,17 @@ describe('the note-name trainer on the reading ladder (ft_0_17.AC14)', () => {
     expect(fresh / n).toBeGreaterThan(1 / NEW_KEY_SHARE);
     expect(fresh / n).toBeLessThan(0.6);
   });
+
+  it('ft_0_17.AC15 the round goes on ahead of the level while fewer than three notes are unsure', () => {
+    const allBut = (...keys: number[]) => (item: string) => !keys.includes(Number(item.slice(5)));
+    // nothing shown yet: three notes to begin with
+    expect(readingRange(reading, {}, allBut()).keys).toEqual([60, 62, 64]);
+    // C4 and D4 shown known: three more come in at once, the level still 0, and all of them are the new ones
+    const ahead = readingRange(reading, {}, allBut(60, 62));
+    expect(ahead).toMatchObject({ keys: [60, 62, 64, 65, 67], newKeys: [60, 62, 64, 65, 67], to: { ladder: 'reading-c4', level: 1 } });
+    // three unsure notes among those met: no more than the next level's
+    expect(readingRange(reading, { 'reading-c4': 4 }, allBut(60, 62)).keys).toEqual(readingRange(reading, { 'reading-c4': 4 }).keys);
+    // every note sure: the whole keyboard, and no end without one
+    expect(readingRange(reading, {}, () => false).keys).toHaveLength(61);
+  });
 });
