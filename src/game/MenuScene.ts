@@ -6,7 +6,7 @@ import { rectCentre } from '../core/layout/rect';
 import { type StringKey, t } from '../core/text/strings';
 import { contextOf } from './context';
 import type { Piece } from './content';
-import { BOOKMARKS, SUPERUSER_BOOKMARKS, byPlace, composersOf, groupsOf, isStudy, piecesByComposer, piecesByStyle, stylesIn, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
+import { BOOKMARKS, SUPERUSER_BOOKMARKS, byPlace, composersOf, groupsOf, isStudy, piecesByComposer, piecesByStyle, stylesIn, surnameOf, piecesUnderBookmark, piecesThatAreOn, type Bookmark, type PieceGroup } from './pieceList';
 import { BOOK_ORDERS, orderBook, type BookOrder } from '../core/layout/bookOrder';
 import { BOOK_PAGE } from '../core/layout/bookPages';
 import type { MenuItem } from './ui/pixel/PixelScene';
@@ -31,9 +31,10 @@ import { NAV_TAG_SMALL } from './ui/sharp/pianoNavShapes';
 import { PixelBar, PixelButton, PixelImage, SHARP_INK_BOX, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import { panelBitmap } from './ui/pixel/frames';
 import type { SceneText } from './ui/pixel/SharpText';
-import { FOLD, PixelScene } from './ui/pixel/PixelScene';
+import { FOLD, MENU_GAP, MENU_PAD, PixelScene } from './ui/pixel/PixelScene';
 import { complexityOf } from '../core/properties/complexity';
 import { styleNameKeys } from '../core/properties/styles';
+import { listGrid } from '../core/layout/dropMenu';
 import { pieceStyles } from './menu/pieceStyles';
 import { INSIGNIA_HEIGHT, INSIGNIA_WIDTH, insigniaIcon } from './ui/sharp/insigniaShapes';
 import { SharpImage } from './ui/sharp/SharpImage';
@@ -609,7 +610,7 @@ export class MenuScene extends PixelScene {
     if (this.maker) return; // the maker lists every own piece, whatever the book is filtered to
     let top = y;
     if (this.composer !== null) {
-      this.composerChipButton = this.filterChip(TOOL_ICONS.composer, this.composer.split(' ').at(-1) ?? this.composer, t('menu.composer.all'), { composer: null }, x, top);
+      this.composerChipButton = this.filterChip(TOOL_ICONS.composer, surnameOf(this.composer), t('menu.composer.all'), { composer: null }, x, top);
       top += KIUR_TITLE_ROOM;
     }
     if (this.style !== null) this.styleChipButton = this.filterChip(TOOL_ICONS.style, this.styleName(this.style), t('menu.style.all'), { style: null }, x, top);
@@ -642,8 +643,8 @@ export class MenuScene extends PixelScene {
       { label: t('menu.composer.all'), tooltip: t('menu.composer.all'), icon: TOOL_ICONS.bookOpen, active: this.composer === null, onPick: pick(null) },
       // by surname, so every name stands at one size; two of one surname keep their whole names; the whole name in the tooltip
       ...this.composers.map((name) => {
-        const surname = name.split(' ').at(-1) ?? name;
-        const shared = this.composers.filter((other) => other.split(' ').at(-1) === surname).length > 1;
+        const surname = surnameOf(name);
+        const shared = this.composers.filter((other) => surnameOf(other) === surname).length > 1;
         return { label: shared ? name : surname, tooltip: name, keepCase: true, active: name === this.composer, onPick: pick(name) };
       }),
     ];
@@ -781,7 +782,7 @@ export class MenuScene extends PixelScene {
    * What the tools bookmark holds (ft_1_12.AC11, ft_1_02c.AC9): the order, one button whose choices open as pictures under it,
    * all pieces (the catalogue of every piece, hidden ones too) and, with songs and not while picking for Kiur, the songs.
    */
-  private toolItems(): ToolbarItem[] {
+  private toolItems(top: number): ToolbarItem[] {
     const order: ToolbarItem = {
       label: t('menu.order'), tooltip: t(`menu.order.${this.order}`), icon: TOOL_ICONS.order, iconOnly: true, onClick: () => undefined,
       menu: { items: () => this.orderItems(), cell: ORDER_CELL, columns: BOOK_ORDERS.length },
@@ -789,7 +790,7 @@ export class MenuScene extends PixelScene {
     // the composer filter (ft_1_12.AC15), when any piece has a composer: its choices are the names, every composer first
     const composer: ToolbarItem[] = this.composers.length === 0 ? [] : [{
       label: t('menu.composer'), tooltip: this.composer ?? t('menu.composer.all'), icon: TOOL_ICONS.composer, iconOnly: true, onClick: () => undefined,
-      menu: { items: () => this.composerItems(), cell: COMPOSER_CELL, columns: 1 },
+      menu: { items: () => this.composerItems(), ...listGrid(1 + this.composers.length, COMPOSER_CELL, { gap: MENU_GAP, pad: MENU_PAD, room: this.px.height - top - TAB.h, width: this.px.width }) },
     }];
     const all: ToolbarItem = { label: t('menu.allPieces'), icon: TOOL_ICONS.pieces, iconOnly: true, onClick: () => startScene(this, 'pieces', { back: this.book().book ?? {} }) };
     // picking a piece to learn or to hold, a song's pieces are picked on its song page (ft_1_32 rule 14); never for the tug
@@ -825,7 +826,7 @@ export class MenuScene extends PixelScene {
     this.toolsShut?.remove();
     this.toolsShut = null;
     this.toolsObjects = [];
-    const items = this.toolItems();
+    const items = this.toolItems(top);
     const { button: size, gap, fork } = TOOLS;
     const first = TAB.out + TAB.shut + 1;
     const wide = first + items.length * (size.w + gap) - gap + fork;
@@ -1562,7 +1563,7 @@ export class MenuScene extends PixelScene {
     const { left, top, room, flip } = card;
     const measure = (text: string) => this.textWidth(text);
     // a song's title is cut at its end; a composer falls back to the surname
-    const surname = whole ? name : name.split(' ').at(-1) ?? name;
+    const surname = whole ? name : surnameOf(name);
     const shown = [name, surname].find((n) => measure(n) * COMPOSER.scale <= room) ?? clipToWidth(surname, room / COMPOSER.scale, measure);
     const text = this.label(0, top + COMPOSER.at, shown, COMPOSER.ink).setScale(COMPOSER.scale).setName('composer');
     text.x = Math.round(flip(left + 6, text.width * COMPOSER.scale));

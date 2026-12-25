@@ -296,7 +296,7 @@ test.describe('practice tools (core_02 and core_03)', () => {
     await press(page, 'Whole piece');
     await expect.poll(() => chartId(page)).toBe('little-steps');
     await page.evaluate(() => {
-      const scene = window.__game.scene.getScene('practice');
+      const scene = window.__game.scene.getScene('practice') as unknown as { scene: { restart(data: unknown): void } };
       scene.scene.restart({ chartId: 'little-steps', section: { first: 1, last: 2 }, percent: 50, ramp: { step: 5, stepUnit: 'percent', every: 1, onlyClean: true, target: 100, targetUnit: 'percent' } });
     });
     await expect.poll(() => percent(page)).toBe(50);

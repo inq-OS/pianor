@@ -175,9 +175,9 @@ describe('the picture of the bars marked last (core_03.AC8)', () => {
       expect([sharp.width, sharp.height]).toEqual([bitmap.width, bitmap.height]);
       for (const part of sharp.parts) {
         const b = partBounds(part);
-        expect(b.x, bars).toBeGreaterThanOrEqual(0);
-        expect(b.x + b.w, bars).toBeLessThanOrEqual(sharp.width);
-        expect(b.y + b.h, bars).toBeLessThanOrEqual(sharp.height);
+        expect(b.left, bars).toBeGreaterThanOrEqual(0);
+        expect(b.right, bars).toBeLessThanOrEqual(sharp.width);
+        expect(b.bottom, bars).toBeLessThanOrEqual(sharp.height);
       }
     }
   });

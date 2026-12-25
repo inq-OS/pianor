@@ -70,3 +70,15 @@ export function dropMenuLayout(spec: DropMenuSpec): DropMenuLayout {
     : { x: x + pad + (i - listed) * (shared + gap), y: rowY(rows - 1), w: shared, h: cell.h }));
   return { panel: { x, y, w, h }, cells };
 }
+
+/**
+ * How a long list of choices stands in a menu under its button (`room` rows to the screen's foot, `width` cells across): as
+ * few columns as show every choice, the cells narrower than `cell` only when that many columns would not fit side by side.
+ */
+export function listGrid(count: number, cell: { w: number; h: number }, space: { gap: number; pad: number; room: number; width: number }): { columns: number; cell: { w: number; h: number } } {
+  const { gap, pad } = space;
+  const rows = Math.max(1, Math.floor((space.room - DROP - 2 * pad + gap) / (cell.h + gap)));
+  const columns = Math.max(1, Math.ceil(count / rows));
+  const widest = Math.floor((space.width - 2 * pad - (columns - 1) * gap) / columns);
+  return { columns, cell: { w: Math.min(cell.w, widest), h: cell.h } };
+}
