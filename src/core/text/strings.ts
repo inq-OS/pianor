@@ -3927,6 +3927,7 @@ export const strings = {
   'band.hear': 'Hear the band',
   'band.stop': 'Stop',
   'band.learn': 'Learn my part',
+  'band.leads': 'The band follows your beat',
   'band.play': 'Play with the band',
   'band.resting': 'Rests: give it a job',
   'band.who': 'Who plays this?',

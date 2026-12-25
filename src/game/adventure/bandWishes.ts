@@ -41,6 +41,7 @@ export interface RoomSet {
   readonly seats: Seats;
   readonly rests: Rests;
   readonly full: boolean;
+  readonly leads: boolean;
 }
 
 export function roomSet(scene: Phaser.Scene, world: WorldState | null): RoomSet {
@@ -49,7 +50,7 @@ export function roomSet(scene: Phaser.Scene, world: WorldState | null): RoomSet 
     const musician = MUSICIANS.get(character);
     return musician ? [{ character, jobs: musician.jobs, job }] : [];
   });
-  return { members, tune: room && tunes.includes(room.tune) ? room.tune : (tunes[0] ?? ''), seats: seatsOf(room?.seats, members), rests: room?.rests ?? {}, full: room?.full === true };
+  return { members, tune: room && tunes.includes(room.tune) ? room.tune : (tunes[0] ?? ''), seats: seatsOf(room?.seats, members), rests: room?.rests ?? {}, full: room?.full === true, leads: room?.leads === true };
 }
 
 /** Who comes to the evening of `host`, of the band as it is set in the room. */

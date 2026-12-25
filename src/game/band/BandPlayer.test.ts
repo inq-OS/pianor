@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { FakeTimers } from '../../../tests/helpers/fakeAudio';
 import { chartFromAbc } from '../../../tests/helpers/charts';
 import type { BandScore } from '../../core/band/score';
+import { LEAD_RULES } from '../../core/band/following';
+import { TempoMode } from '../../core/judge/tempo';
 import { Transport } from '../../core/transport';
 import { BandPlayer, byJob } from './BandPlayer';
 
@@ -123,5 +125,47 @@ describe('BandPlayer (ft_1_81 rule 16)', () => {
     run(9000);
     expect(bass.ons).toHaveLength(2);
     expect(bass.silenced).toBe(2);
+  });
+});
+
+describe('BandPlayer under a student who gives the beat (ft_1_83 rule 7, step 3)', () => {
+  /** The tune of `chart`, and a bass on every half beat of it. */
+  const TICKS = [0, 480, 960, 1440, 1920], halves: BandScore = Array.from({ length: 16 }, (_, i) => ({ job: 'bass' as const, midi: i, velocity: 70, tick: i * 240, end: i * 240 + 240 }));
+  /** Plays the tune with the keys down at `presses`, the clock the student's; when each bass note sounded. */
+  function led(presses: readonly number[], loops = false) {
+    const { band, bass, transport, run } = rig(0), timers = { now: 0 }, mode = new TempoMode(chart, transport, { start: 'firstNote', follow: LEAD_RULES });
+    const at = () => mode.getState().stepIndex;
+    band.play(halves, transport, loops, halves, () => ({ played: TICKS[at() - 1] ?? null, awaited: TICKS[at()] ?? null }));
+    const until = (ms: number) => { for (; timers.now < ms; timers.now += 10) { run(10); mode.advance(timers.now + 10); } };
+    presses.forEach((ms, i) => {
+      until(ms);
+      mode.handle({ kind: 'on', midi: chart.notes[i]!.midi, velocity: 80, timeMs: ms, source: 'test' });
+      band.beat();
+    });
+    until(presses.at(-1)! + 6000);
+    return new Map(bass.ons);
+  }
+
+  it('ft_1_83.AC2 sounds with the student\'s key, however late or early it comes, and waits for it as long as it takes', () => {
+    const presses = [1000, 1900, 3100, 7000, 7700], heard = led(presses);
+    presses.forEach((ms, i) => expect(Math.abs(heard.get(i * 2)! - ms)).toBeLessThanOrEqual(20));
+    // the half beat before the long wait is played, nothing after it
+    expect(heard.get(5)!).toBeLessThan(4000);
+  });
+
+  it('ft_1_83.AC2 takes up the pace of the student between the keys, and plays on by itself after the last', () => {
+    const presses = [1000, 1700, 2400, 3100, 3800], heard = led(presses);
+    // half of the gap just played, 350 ms; the tune's own tempo would give 500
+    expect(heard.get(7)! - presses[3]!).toBeLessThan(400);
+    expect(heard.get(7)! - presses[3]!).toBeGreaterThan(300);
+    expect([...heard.keys()]).toEqual(Array.from({ length: 16 }, (_, i) => i));
+  });
+
+  it('ft_1_83.AC2 leaves out what the student has gone past', () => {
+    expect(led([1000, 1100, 2100, 3100, 4100]).has(1)).toBe(false);
+  });
+
+  it('ft_1_83.AC2 begins no new lap before the student does', () => {
+    expect([...led([1000, 2000, 3000, 4000, 5000], true).entries()].filter(([, ms]) => ms > 9000)).toEqual([]);
   });
 });

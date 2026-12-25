@@ -11,6 +11,8 @@ export interface BandReturn {
   readonly seats: Seats;
   /** The rounds in which a job rests; none left out. */
   readonly rests?: Rests;
+  /** The student gives the beat, and the band follows (ft_1_83 rule 7, step 3). */
+  readonly leads?: true;
   /** The student sent the musicians out on the practice screen; kept with the way back, so it holds through its details and results. */
   readonly out?: boolean;
   /** Whose evening the band's page was open for (`BandData.host`). */
@@ -34,6 +36,9 @@ export const bandOf = (from: SongReturn | undefined): BandReturn | null => (type
 
 /** The place on Keri whose phrase book a play was opened from; null for any other play. */
 export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
+
+/** The same, the band keeping the beat itself. */
+export const withoutLead = ({ leads: _, ...band }: BandReturn): BandReturn => band;
 
 export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): void {
   if (to === undefined) startScene(scene, 'menu');

@@ -3896,6 +3896,7 @@ export const stringsEt: Record<StringKey, string> = {
   'band.hear': 'Kuula bändi',
   'band.stop': 'Peata',
   'band.learn': 'Õpi oma partii',
+  'band.leads': 'Bänd järgib sinu takti',
   'band.play': 'Mängi bändiga',
   'band.resting': 'Puhkab: anna talle ülesanne',
   'band.who': 'Kes seda mängib?',
