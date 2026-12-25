@@ -26,7 +26,7 @@ const practice = (page: Page) => page.evaluate(() => {
   return { id: fullChart.id, learns: learn !== null, plays: musicians?.map((m) => m.character), notes: fullChart.notes.map(({ tick, midi }) => ({ tick, midi })) };
 });
 /** The pitch classes under the tune at its third chord. */
-const third = (notes: Notes['chart']['notes']) => [...new Set(notes.filter((n) => n.tick >= 3 * 480 && n.tick < 4 * 480 && n.midi < 60).map((n) => n.midi % 12))].sort((a, b) => a - b);
+const third = (notes: Notes['chart']['notes']) => [...new Set(notes.filter((n) => n.tick >= 3 * 480 && n.tick < 4 * 480 && n.midi <= 60).map((n) => n.midi % 12))].sort((a, b) => a - b);
 const press = async (page: Page, label: string) => {
   await expect.poll(() => sceneButton(page, 'band', label)).toBeGreaterThanOrEqual(0);
   await clickButton(page, 'band', await sceneButton(page, 'band', label));
