@@ -3,8 +3,8 @@ id: "ft_1_21"
 title: "Challenges with characters: the student and a character trade the phrases of a piece in a scene"
 scope: "A character met in a scene of Keri challenges the student with questions and answers in music: it plays a phrase of a piece the student has learned, the student reads the phrase that answers it from the staff and plays it, and a token is won or lost for each, first to three. Kiur asks the same way about any one piece. "
 effort: "large"
-status: "built: the exchange of question and answer with every character (rules, picker, screen, showing, records, pay, tables), each character asking by a concept or a move of its own, a lost one tried again with one press, and Kiur asking about any one learned piece; the home trial (AC30) is on the waiting board; left: the finer pictures of the oak spirit's prizes and the border guard's ladder, both for the painter"
-completeness: 98
+status: "built: the exchange of question and answer with every character (rules, picker, screen, showing, records, pay, tables), each character but the traveler asking by a concept or a move of its own, a lost one tried again with one press, and Kiur asking about any one learned piece; the home trial (AC30) is on the waiting board; left: the move of the traveler, the finer pictures of the oak spirit's prizes and the border guard's ladder (the painter)"
+completeness: 97
 depends_on: ["ft_1_19", "core_01", "core_18"]
 ---
 # ft_1_21: Challenges with characters
