@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, loudnessesOf, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
 
 interface TugView { who: 'character' | 'student' | null; turn: number; standing: number; outcome?: 'won' | 'lost' | 'left'; saying: string | null; page: number; closing: boolean; level: number; mode: 'wait' | 'tempo'; nudging: boolean; staff: { turns: number[]; notes: number } | null; live: { right: number; wrong: number } }
-interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
+interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; choices: string[] }
 
 const knoll = 'knoll';
 const tug = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { tugState: TugView | null }).tugState, knoll);
@@ -360,8 +360,14 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await waitForScene(page, knoll);
     await letGameRun(page, 3, 50);
     expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
-    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
-    await page.keyboard.press('1'); // "Teach me a tune!"
+    const choose = async (choice: string) => {
+      for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+      const at = (await talk(page))!.choices.indexOf(choice);
+      expect(at).toBeGreaterThanOrEqual(0);
+      await page.keyboard.press(String(at + 1));
+    };
+    await choose('talk.puuvaim.askOther'); // his place in the band comes first (ft_1_83)
+    await choose('talk.puuvaim.askTeach');
     await page.keyboard.press('Space');
     // the story told is of the tune he teaches (ft_1_22.AC19)
     expect(await talk(page)).toMatchObject({ line: `piece.${LEVEL_2.piece}.about` });
