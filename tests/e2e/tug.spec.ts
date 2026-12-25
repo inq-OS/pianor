@@ -104,10 +104,10 @@ async function roundInTime(page: Page, notes: 'phrase' | 'none'): Promise<TugVie
   if (notes === 'phrase') {
     await page.evaluate((k) => {
       const scene = window.__game.scene.getScene(k) as unknown as { tugTransport: { timeOfTick(t: number): number }; tugPhrase: { notes: { tick: number; midi: number }[] } };
-      const clock = window.__game.registry.get('context').audio.clock as { nowMs(): number };
+      const clock = window.__game.registry.get('context').audio.clock as { toDomTime(songMs: number): number };
       const transport = scene.tugTransport;
       for (const note of scene.tugPhrase.notes) {
-        const due = transport.timeOfTick(note.tick) - clock.nowMs();
+        const due = clock.toDomTime(transport.timeOfTick(note.tick)) - performance.now();
         // the key carries its own time stamp (as a real MIDI message does), sent a little early: a timer that fires late
         // on a busy machine does not make the note late
         const stamp = performance.now() + due;
@@ -274,6 +274,18 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     const won = await roundInTime(page, 'phrase');
     expect(won).toMatchObject({ standing: 1, saying: '♩5/5' });
     // Greensleeves has seven bars after its pick-up: his bars 5 and 6, then the short last phrase alone, the student's last bar
+    // the game stands still from his last notes to the end of the student's one note, as on a slow machine: the tug goes on all the same
+    await page.evaluate((k) => new Promise<void>((done) => {
+      const scene = window.__game.scene.getScene(k) as unknown as { tugTransport: { timeOfTick(t: number): number } | null };
+      const { clock } = window.__game.registry.get('context').audio;
+      const look = () => {
+        const at = scene.tugTransport?.timeOfTick(0);
+        if (at === undefined || clock.nowMs() < at - 1500) return void setTimeout(look, 10);
+        while (clock.nowMs() < at + 1500);
+        done();
+      };
+      look();
+    }), knoll);
     const missed = await roundInTime(page, 'none');
     expect(missed).toMatchObject({ standing: 0, saying: '♩0/1' });
     await page.keyboard.press('Escape');

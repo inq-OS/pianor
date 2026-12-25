@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 
-/** Has the game paint its next frame, and ends once that frame is done. */
 interface Painter { __paint?: () => Promise<void> }
+/** Has the game paint its next frame, and ends once that frame is done. */
+export const paintNow = (page: Page) => page.evaluate(() => (window as unknown as Painter).__paint?.());
 
 /** Without a GPU the tests' game paints the screen in one frame of this many, and whenever a test takes a picture; every frame still runs whole. */
 const PAINT_EVERY = 30;
@@ -11,8 +12,8 @@ const PAINT_EVERY = 30;
  * most of its work, and a test reads the game's state, not its pixels. Only the last step goes: the calls that paint the
  * canvas itself. Phaser's whole frame still runs (steps, render lists, which decide what a press hits, events, textures drawn
  * off screen), so the game cannot tell; leaving out Phaser's own drawing instead made presses miss and crashed the page.
- * The canvas keeps its last picture, about a second old at most, enough for a trace; `page.screenshot` has the game paint
- * first. The visual area paints every frame.
+ * The canvas keeps its last picture, about a second old at most, enough for a trace; `page.screenshot` and the screenshot tests
+ * have the game paint first.
  */
 export async function drawLess(page: Page): Promise<void> {
   await page.addInitScript((every) => {
@@ -49,7 +50,7 @@ export async function drawLess(page: Page): Promise<void> {
   }, PAINT_EVERY);
   const take = page.screenshot.bind(page);
   page.screenshot = async (options) => {
-    await page.evaluate(() => (window as unknown as Painter).__paint?.());
+    await paintNow(page);
     return take(options);
   };
 }
