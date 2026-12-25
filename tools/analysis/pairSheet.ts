@@ -29,6 +29,7 @@ export function spanChart(chart: Chart, span: BarSpan): Chart {
     rests: chart.rests.filter((r) => inside(r.tick)).map(shift),
     phrases: [],
     repeats: undefined,
+    ...(chart.roadMap ? { roadMap: undefined } : {}),
     slurs: chart.slurs?.filter((s) => inside(s.startTick) && inside(s.endTick)).map((s) => ({ ...s, startTick: s.startTick - start, endTick: s.endTick - start })),
     tuplets: chart.tuplets?.filter((t) => inside(t.startTick) && inside(t.endTick)).map((t) => ({ ...t, startTick: t.startTick - start, endTick: t.endTick - start })),
     graces: chart.graces?.filter((g) => inside(g.tick)).map((g) => ({ ...g, tick: g.tick - start })),

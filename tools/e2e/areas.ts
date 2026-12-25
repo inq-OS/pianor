@@ -106,6 +106,7 @@ const NAMED_AREAS: E2eArea[] = [
       'chords',
       'grace-notes',
       'settings',
+      'signs',
       'twohands',
     ],
     sources: [

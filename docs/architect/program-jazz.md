@@ -73,7 +73,7 @@ Twenty short samples of the idioms and of lead-sheet writing were run through th
 4. **Fermata** (`!fermata!`): refused; the ballad's held last note.
 5. **A tempo change inside a piece** (`Q:` mid-piece): refused; the ballad's slower ending. The importer's meter work is building the same kind of change for meters.
 6. **Tuplets other than triplets** (`(5`): refused; the guitarist's fast runs. Beginner arrangements can do without them (AX-3 provisional: left out).
-7. **Segno, coda, D.S. al coda**: refused; a lead sheet's road map. Can be written out in full (AX-3 provisional: written out).
+7. **Segno, coda, D.S. al coda**: read, drawn and played (core_09.AC91, AC92).
 8. **Slide** (`!slide!`): refused; a guitar and trumpet idiom with no piano key, left out.
 
 **The phrase generator** (core_21) stays with the books' music: its rhythms and moves are met in beginner books, and a style drawn on top of it read as a beginner's tune with one odd figure. A style's tunes have a composer of their own (ft_1_58 rules 1 to 4).
