@@ -62,7 +62,7 @@ import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
-import { atShelter, wandererSpot } from '../../core/island/stormEvening';
+import { atShelter, keptAlone, wandererSpot } from '../../core/island/stormEvening';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
@@ -547,7 +547,7 @@ export class AdventureScene extends PixelScene {
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
-      // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and in a storm the one in the shelter (rule 23)
+      // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and on their evenings the one in the shelter (rule 23) or whoever plays in a style (rule 24)
       (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined, lone: this.castScene === this.castNow.lone?.scene ? this.castNow.lone : undefined }, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
@@ -1286,8 +1286,8 @@ export class AdventureScene extends PixelScene {
   /** Who stands where by the day: `today`, and every character for a power user (ft_Y_20) and the dev switches. */
   private get dayCast(): CastToday {
     const day = atShelter(this.today ?? NOBODY_YET, this.castIn);
-    // on a stormy evening one is alone here for them too
-    if (!this.everyoneHere || day.lone?.scene === this.castScene) return day;
+    // where one plays alone this evening nobody else is for them either
+    if (!this.everyoneHere || keptAlone(day.lone) === this.castScene) return day;
     const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene)).map((c) => [c.id, this.castScene] as const);
     return { ...day, characters: { ...day.characters, ...Object.fromEntries(all) } };
   }

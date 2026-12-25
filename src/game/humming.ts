@@ -11,6 +11,7 @@ import { voicesFileSchema, type Hum, type PlaceNow } from '../core/sound/sceneVo
 import { pieceTitle } from '../core/text/pieceTitle';
 import { TITLE_FITS, type Hummed } from '../core/dialogue/recall';
 import { humFrom, linesHeard, mannerNow, movesIn, parseManner, parseSayings, playsAs, playsPlainly, type HeardLine, type Plays, type Repertoire } from '../core/voices';
+import { STYLE_TUNES } from './band/styleTunes';
 import { piecesThatAreOn, tunePieces, type Piece } from './pieceList';
 
 const sayingsFiles = import.meta.glob<unknown>('../../content/voices/*/sayings.json', { eager: true, import: 'default' });
@@ -107,7 +108,7 @@ function tuneTitle(tune: string): string | null {
     const title = sayings.titles?.[tune];
     if (title !== undefined) return title;
   }
-  return null;
+  return STYLE_TUNES.find(({ id }) => id === tune)?.title ?? null;
 }
 
 /** What a character says of a tune it hummed, by its id: one it has from the student, one the student's book shows too (none of `hidden`), by the title written there, one it played with others of the band (`bandTitleOf` its id), or one of its own. */

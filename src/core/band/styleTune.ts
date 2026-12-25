@@ -21,7 +21,7 @@ const noteSchema = z.tuple([z.int(), z.number().min(0), z.number().positive()]).
 /** A part's chords as a progression, and the tune over them; no notes where only the rhythm is played. */
 const partSchema = z.strictObject({ bars: z.string().min(1), notes: z.array(noteSchema) });
 const styleTuneSchema = z.strictObject({
-  id: z.string().min(1), style: z.enum(FIGURE_NAMES), fifths: z.int().min(-7).max(7), mode: z.enum(['major', 'minor']), bpm: z.number().positive(),
+  id: z.string().min(1), title: z.string().min(1), style: z.enum(FIGURE_NAMES), fifths: z.int().min(-7).max(7), mode: z.enum(['major', 'minor']), bpm: z.number().positive(),
   form: z.array(z.string()).min(1), parts: z.record(z.string(), partSchema),
 });
 export const styleTunesSchema = z.strictObject({ schemaVersion: z.literal(1), source: z.string().min(1), license: z.string().min(1), tunes: z.array(styleTuneSchema).min(1) });
