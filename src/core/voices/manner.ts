@@ -4,7 +4,8 @@
  * way (`feels`); a mood (ft_1_73) may do so for a day. Pure.
  */
 import { z } from 'zod';
-import { feltWeather, type PlaceNow } from '../sound/sceneVoices.ts';
+import { feltWeather } from '../sky/weather.ts';
+import type { PlaceNow } from '../sound/sceneVoices.ts';
 
 export const MANNER_SCHEMA_VERSION = 1;
 

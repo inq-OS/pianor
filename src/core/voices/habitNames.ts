@@ -1,6 +1,7 @@
 /** The habits a player can have (ft_1_82 rule 20), as the voices' file names them; what each does is in `touches.ts`, `habits.ts` and `strings.ts`. Pure. */
 import { z } from 'zod';
-import { feltWeather, type PlaceNow } from '../sound/sceneVoices.ts';
+import { feltWeather } from '../sky/weather.ts';
+import type { PlaceNow } from '../sound/sceneVoices.ts';
 
 /** Into the tune. */
 const TOUCHES = ['turn', 'trill', 'grace', 'lean', 'pass', 'tongue', 'bend'] as const;

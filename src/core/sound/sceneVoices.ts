@@ -129,9 +129,6 @@ export interface PlaceNow {
   readonly weather?: Weather | undefined;
 }
 
-/** What of the weather is felt, by the name a character's file gives it: the storm (the strongest wind), else rain; undefined on any other day. */
-export const feltWeather = ({ wind, weather }: PlaceNow): 'storm' | 'rain' | undefined => (wind === 3 ? 'storm' : weather === 'rain' ? 'rain' : undefined);
-
 /** What a character is to make a figure for: the chord, all of the tune's, whether it plays alone, the seconds to fill, what it said before, the tunes it took up and where in the last of them it is, the phrase just played by the one it takes over from, and the hour and wind of the place. */
 export interface HumRequest {
   readonly chord: Tune['chords'][number];
