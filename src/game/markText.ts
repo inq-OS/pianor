@@ -3,9 +3,10 @@
  * its term in words, or its sign alone. Pure: no Phaser, no DOM.
  */
 import type { Spelling } from '../core/chart/pitch';
+import { copyStep } from '../core/lessons/keyQuestions';
 import { packedNumerals } from '../core/lessons/knownMarks';
 import { chordSymbol, isMode, letterOf, numeralKind, patternChord, scaleTells, signsOfKey, slashSymbol, staffPlaceOf, turnedNumbers, type LessonMark } from '../core/lessons/lesson';
-import { CADENCES, COMPOUNDS, compoundSum, intervalOf, isCadence, isChord, isCompound, isFigure, isNumeral, isPlace, isScale, isSecondary, isTone, NUMERALS, PLACES, SECONDARY, type FigureKind, type MarkKind } from '../core/lessons/parts';
+import { ALTERED, CADENCES, COMPOUNDS, compoundSum, intervalOf, isAltered, isCadence, isChord, isCompound, isFigure, isIdea, isNumeral, isPlace, isScale, isSecondary, isTone, NUMERALS, PLACES, SECONDARY, type FigureKind, type MarkKind } from '../core/lessons/parts';
 import { MARK } from '../core/text/marks';
 import type { NoteNaming } from '../core/text/noteName';
 import { t } from '../core/text/strings';
@@ -24,6 +25,12 @@ export interface MarkedStaff { written: readonly Spelling[]; marks: readonly Les
 function figureText(kind: FigureKind, from: number, to: number, { written: staff, fingers = [] }: MarkedStaff, naming: NoteNaming): string {
   if (isTone(kind) || kind === 'consonant' || kind === 'dissonant' || kind === 'tie') return t(`lessons.mark.${kind}`);
   const written = staff.slice(from, to + 1);
+  if (kind === 'sequence') return copyStep(staff, from, to) ?? '';
+  if (isIdea(kind)) return t(`lessons.mark.${kind}`);
+  if (isAltered(kind)) {
+    const { sign, chord } = ALTERED[kind], named = chord === null ? null : chordSymbol(written, chord, naming);
+    return named ? `${sign} = ${named.symbol}` : sign;
+  }
   if (kind === 'line' || kind === 'space') {
     const number = staffPlaceOf(written[0]!, staff)!.number;
     // line 1 and space 1 are two places: a number alone does not say which

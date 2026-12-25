@@ -39,16 +39,16 @@ const moved = <T>(list: readonly T[], from: number, to: number): T[] => {
   return out;
 };
 
-/** Whether what is asked begins with the note shown, struck alone (a scale's tonic, a figure's first note, not a chord's root): it is one note, drawn once. */
-export const startsShown = ({ shown, answer, chords }: Pick<LessonItem, 'shown' | 'answer' | 'chords'>): boolean => (chords?.[0] ?? 1) === 1 && answer[0] === shown[0];
+/** Whether what is asked begins with the one note shown, struck alone (a scale's tonic, a figure's first note, not a chord's root): it is one note, drawn once. */
+export const startsShown = ({ shown, answer, chords }: Pick<LessonItem, 'shown' | 'answer' | 'chords'>): boolean => shown.length === 1 && (chords?.[0] ?? 1) === 1 && answer[0] === shown[0];
 
 /** The notes as they are written, whatever order a chord's keys were struck in: each strike from its lowest up. */
 export function asWritten(notes: readonly number[], chords?: readonly number[]): number[] {
   return strikesOf(notes.length, chords).flatMap((strike) => strike.map((i) => notes[i]!).sort((a, b) => a - b));
 }
 
-/** `AX-3 provisional:` the lowest key of a slash chord's right hand (G3). */
-const OVER_BASS_FROM = 55;
+/** `AX-3 provisional:` the lowest key of the right hand over a bass (E3). */
+const OVER_BASS_FROM = 52;
 /** Every octave of a key on the keyboard. */
 const octavesOf = (key: number): number[] => Array.from({ length: 11 }, (_, i) => (key % 12) + 12 * i).filter((midi) => midi >= KEY_RANGE.low && midi <= KEY_RANGE.high);
 
@@ -59,6 +59,7 @@ function mayStand(keys: readonly number[], turns: LessonItem['turns'], low: numb
   if (turns === 'open') return lowest === low && span > 12 && span < 24;
   if (span >= 12) return false;
   if (turns === 'overBass') return keys[0]! < lowest && lowest >= OVER_BASS_FROM;
+  if (turns === 'octaves') return (lowest - keys[0]!) % 12 === 0;
   return turns === 'anywhere' || (turns === 'overRoot' ? lowest === low : lowest >= low);
 }
 

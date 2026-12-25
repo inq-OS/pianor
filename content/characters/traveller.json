@@ -17,5 +17,5 @@
     { "when": { "phases": ["dusk", "night"] }, "likes": { "fire": 6 } },
     { "when": { "winds": [3] }, "likes": { "fire": 1, "village": 10 } }
   ],
-  "places": { "knoll": "left-of-the-path", "crossroads": "spot-8", "plaza": "on-the-lane" }
+  "places": { "knoll": "left-of-the-path", "crossroads": "spot-8", "plaza": "before-the-bed" }
 }
