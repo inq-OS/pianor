@@ -213,7 +213,7 @@ const FILLS: Record<PictureRect['fill'], string> = {
  */
 function touchSvg(): SVGSVGElement {
   const shown = (group: 'touch' | 'playback') => Object.fromEntries(TUNABLES.filter((t) => t.group === group).map((t) => [t.key, shownValue(t)]));
-  const marks = shown('playback') as { staccatoShare: number; portatoShare: number; accentVelocity: number };
+  const marks = shown('playback') as { staccatissimoShare: number; staccatoShare: number; portatoShare: number; accentVelocity: number; marcatoVelocity: number };
   return drawPicture(touchPicture(shown('touch') as unknown as TouchRules, { velocity: PLAYBACK_VELOCITY, ...marks }));
 }
 

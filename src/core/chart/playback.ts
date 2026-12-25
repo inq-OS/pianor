@@ -1,9 +1,9 @@
-import type { Chart } from './schema.ts';
+import type { Chart, ChartNote } from './schema.ts';
 import { tieChain, tieLinks } from './ties.ts';
 import { tickToMs } from './time.ts';
+import { writtenLoudness } from './loudness.ts';
 import { ornamentNotes } from './ornaments.ts';
-import { DYNAMIC_LOUDNESS, dynamicsInForce } from './dynamics.ts';
-import { ARTICULATION_PLAYBACK, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
+import { ARTICULATION_PLAYBACK, isShortened, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
 import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -28,7 +28,7 @@ export const PLAYBACK_VELOCITY = 80;
 const LOUDEST = 127;
 
 export interface PlaybackOptions {
-  /** MIDI velocity for every note (grace notes too), 1 to 127. Default 80. */
+  /** MIDI velocity of a note at *mf* or in a piece with no marks (`writtenLoudness`), 1 to 127. Default 80. */
   velocity?: number;
   /** 1 is the chart tempo, 0.5 half speed. Default 1. */
   tempoScale?: number;
@@ -41,8 +41,7 @@ export interface PlaybackOptions {
 
 /** The share of its length a note sounds under a touch asked of every note (also the touch trainer's target point, `touchTarget`). */
 export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number {
-  // AX-3 provisional: a staccatissimo half a staccato (no piece or switch asks it yet)
-  if (touch === 'staccatissimo') return ARTICULATION_PLAYBACK.staccatoShare / 2;
+  if (touch === 'staccatissimo') return ARTICULATION_PLAYBACK.staccatissimoShare;
   if (touch === 'staccato') return ARTICULATION_PLAYBACK.staccatoShare;
   if (touch === 'portato') return ARTICULATION_PLAYBACK.portatoShare;
   return 1;
@@ -54,7 +53,7 @@ export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
- * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). A dynamic mark sounds as loud as it says until the next one (core_09.AC85). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;
@@ -62,8 +61,8 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   const links = tieLinks(chart, heard);
   const candidates = chart.notes.flatMap((note, index) => (heard.has(note.track) ? [{ note, index }] : []));
   const holds = slurHolds(chart);
-  const portato = portatoNotes(chart), marked = dynamicsInForce(chart.notes, chart.dynamicsBefore);
-  const loudAs = (index: number) => { const mark = marked[index] ?? null; return mark === null ? velocity : Math.max(1, Math.min(LOUDEST, Math.round(velocity * DYNAMIC_LOUDNESS[mark]))); };
+  const portato = portatoNotes(chart), share = writtenLoudness(chart);
+  const loudAs = (note: ChartNote | undefined) => (note ? Math.max(1, Math.min(LOUDEST, Math.round(velocity * share(note)))) : velocity);
   const ornamentOf = new Map((chart.ornaments ?? []).map((o) => [`${o.track}/${o.voice}/${o.tick}`, o]));
 
   // a swing piece's second eighths sound late (core_09.AC80): every tick goes where it is heard
@@ -78,10 +77,10 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
       const marks = note.articulations;
       const endTick = options.touch
         ? last.tick + Math.max(1, Math.round(last.dur * touchShare(options.touch)))
-        : marks?.includes('staccato')
+        : isShortened(marks)
         ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
-      const loud = markedVelocity(loudAs(index), marks);
+      const loud = markedVelocity(loudAs(note), marks);
       const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };
       const sign = ornamentOf.get(`${note.track}/${note.voice}/${note.tick}`);
       if (!sign) return [sound];
@@ -101,10 +100,10 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   // A grace group (core_09.AC61) plays one grace after another, each GRACE_LEAD_MS, the last ending at the main note.
   const graceList = (chart.graces ?? []).filter((g) => heard.has(g.track));
   const graces: PlaybackNote[] = graceList.map((g) => {
+    const main = chart.notes.find((n) => n.track === g.track && n.voice === g.voice && n.tick === g.tick);
     const group = graceList.filter((o) => o.track === g.track && o.voice === g.voice && o.tick === g.tick);
     const before = group.length - group.indexOf(g);
     const startMs = ms(g.tick) - before * GRACE_LEAD_MS;
-    const main = chart.notes.findIndex((n) => n.track === g.track && n.voice === g.voice && n.tick === g.tick);
     return { midi: g.pitch.midi, startMs, endMs: startMs + GRACE_LEAD_MS, velocity: loudAs(main), noteIndexes: [], grace: true };
   });
   return [...notes, ...graces].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);

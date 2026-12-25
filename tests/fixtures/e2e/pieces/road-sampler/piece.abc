@@ -1,0 +1,13 @@
+X:48
+T:Road Sampler
+M:4/4
+L:1/4
+Q:"Andante" 1/4=100
+K:C
+% The signs that send the player around (synthetic, for the tests): played 1 2 3 4 3 4 5, then from the segno 2 3 4, then the coda 6 7.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+C D E F | !segno! G A "^dolce"B c |: B A G F | E2 G2 !dacoda! :| D E F D !D.S.alcoda! | !coda! E G c G | C4 |]
+V:LH
+C,4 | E,4 |: G,4 | C,4 :| G,,4 | C,2 E,2 | C,4 |]
