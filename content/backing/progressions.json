@@ -15,6 +15,18 @@
     { "id": "minor-round", "mode": "minor", "step": 1, "bars": "i | VI | III | VII" },
     { "id": "minor-two-five-one", "mode": "minor", "step": 3, "bars": "iiø7 | V7 | i6 | i6" },
     { "id": "minor-swing", "nameKey": "backing.swing", "mode": "minor", "step": 2, "bars": "i6 | i6 | iv6 | iv6 | V7 | V7 | i6 | i6 | iv6 | iv6 | i6 | i6 | VI7 | V7 | i6 | V7" },
-    { "id": "circle-of-fifths", "mode": "minor", "step": 3, "bars": "i7 | iv7 | VII7 | IIImaj7 | VImaj7 | iiø7 | V7 | i" }
+    { "id": "circle-of-fifths", "mode": "minor", "step": 3, "bars": "i7 | iv7 | VII7 | IIImaj7 | VImaj7 | iiø7 | V7 | i" },
+    { "id": "style-rumba", "nameKey": "backing.feel.rumba", "mode": "minor", "step": 1, "feel": "rumba", "bars": "i | VII | VI | V | i | VII | VI | V | iv | i | VI | V | iv | i | VI | V" },
+    { "id": "style-solea", "nameKey": "backing.feel.solea", "mode": "minor", "step": 2, "feel": "solea", "bars": "V:2 VI:1 | VI | VII:1 VI:2 | V | V:2 VI:1 | VI | VII:1 VI:2 | V | iv | VII | VI | V | iv | VII | VI | V" },
+    { "id": "style-bossa", "nameKey": "backing.feel.bossa", "mode": "major", "step": 3, "feel": "bossa", "bars": "Imaj7 | vi7 | ii7 | V7 | iii7 | VI7 | ii7 | V7 | Imaj7 | I7 | IVmaj7 | iv6 | iii7 | VI7 | ii7 V7 | I6" },
+    { "id": "style-tango", "nameKey": "backing.feel.tango", "mode": "minor", "step": 2, "feel": "tango", "bars": "i | i | V7 | V7 | V7 | V7 | i | i | iv | iv | i | i | iiø7 | V7 | i V7 | i" },
+    { "id": "style-klezmer", "nameKey": "backing.feel.klezmer", "mode": "minor", "step": 2, "feel": "klezmer", "bars": "V | V | iv | V | V | iv | iv V | V | i | i | V | V | iv | iv | V | V" },
+    { "id": "style-musette", "nameKey": "backing.feel.musette", "mode": "minor", "step": 2, "feel": "musette", "bars": "i | i | V7 | V7 | V7 | V7 | i | i | iv | iv | i | i | VI | V7 | i | i | III | III | VII7 | VII7 | VII7 | VII7 | III | III | iv | iv | i | i | V7 | V7 | i | i" },
+    { "id": "style-choro", "nameKey": "backing.feel.choro", "mode": "major", "step": 3, "feel": "choro", "bars": "I | V7 | V7 | I | VI7 | ii | V7 | I | I | V7 | V7 | I | IV | I VI7 | ii V7 | I" },
+    { "id": "style-blues", "nameKey": "backing.feel.blues", "mode": "major", "step": 2, "feel": "blues", "bars": "I7 | IV7 | I7 | I7 | IV7 | IV7 | I7 | I7 | V7 | IV7 | I7 | I7 V7" },
+    { "id": "style-ragtime", "nameKey": "backing.feel.ragtime", "mode": "major", "step": 3, "feel": "ragtime", "bars": "I | VI7 | II7 | V7 | I | VI7 | II7 V7 | I | I | I7 | IV | #iv°7 | I | VI7 | II7 V7 | I" },
+    { "id": "style-noir", "nameKey": "backing.feel.noir", "mode": "minor", "step": 3, "feel": "noir", "bars": "i7 | bII7 | i7 | VI7 | iv7 | i7 | iiø7 V7 | i7" },
+    { "id": "style-chanson", "nameKey": "backing.feel.chanson", "mode": "minor", "step": 3, "feel": "chanson", "bars": "i | i | iv | i | iv | i | II7 | V7 | i | I7 | iv | VII7 | III | VI | iiø7 V7 | i" },
+    { "id": "style-labajalg", "nameKey": "backing.feel.labajalg", "mode": "major", "step": 1, "feel": "labajalg", "bars": "I | I | V | I | I | IV | V | I | I | IV | I | V | I | IV | V | I" }
   ]
 }

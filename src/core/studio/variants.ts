@@ -325,7 +325,7 @@ export function editMaster(studio: Studio, id: string, change: (lesson: LessonSo
   if (versions.length === 0) return draftLesson(studio, after);
   const source = withStepIds(after);
   const from = matched(before.steps, after.steps, sameKind);
-  const blocksFrom = after.steps.map((s, i) => (from[i] == null ? [] : matched(before.steps[from[i]!]!.blocks, s.blocks, sameType)));
+  const blocksFrom = after.steps.map((s, i) => (from[i] == null ? [] : matched(before.steps[from[i]]!.blocks, s.blocks, sameType)));
   const moved = versions.map((version): Variant => {
     const steps = follow(read(before, version), from, (i, was) => {
       const step = source.steps[i]!;

@@ -86,6 +86,45 @@ test.describe('backing tracks (ft_1_81)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_94.AC4 ft_1_94.AC3 ft_1_94.AC5 a style is picked by name, brings its rhythm and chords, is heard and found again, and undo takes it back', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const before = await track(page);
+    await pick(page, 'How it is played: Bass and chord', 'Valse musette');
+    await expect.poll(() => track(page)).toMatchObject({ feel: 'musette', meter: { num: 3, den: 4 }, mode: 'minor', guitar: 'jazz' });
+    await expect.poll(() => sceneTexts(page, 'backing')).toContain('My tracks: Valse musette, 3/4');
+    await press(page, 'Undo');
+    await expect.poll(() => track(page)).toEqual(before);
+    await pick(page, 'How it is played: Bass and chord', 'Flamenco rumba');
+    await expect.poll(async () => (await section(page, 'A'))?.startsWith('i | VII | VI | V')).toBe(true);
+    await press(page, 'Play');
+    await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { player: { where(): { begun: boolean } | null } }).player.where()?.begun)).toBe(true);
+    // the claps are fetched and heard
+    await expect.poll(() => page.evaluate(() => (window.__game.registry.get('context').audio.band.taps as { sounding: Set<unknown> }).sounding.size)).toBeGreaterThan(0);
+    await page.keyboard.press('Space');
+    const made = await track(page);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'profile');
+    await openFromStand(page, 'Backing tracks: play along or make your own');
+    await waitForScene(page, 'backing');
+    expect(await track(page)).toEqual(made);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_94.AC3 trading bars ends with a style in a meter it has no bars for, and undo brings it back', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await openOwnTracks(page);
+    const trades = () => page.evaluate(() => (window.__game.scene.getScene('backing') as unknown as { trade: object | null }).trade !== null);
+    await press(page, 'Trade four bars: the game plays, you answer');
+    await expect.poll(trades).toBe(true);
+    await pick(page, 'How it is played: Bass and chord', 'Blues shuffle');
+    await expect.poll(async () => (await track(page)).feel).toBe('blues');
+    expect(await trades()).toBe(false);
+    await press(page, 'Undo');
+    await expect.poll(trades).toBe(true);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_81.AC16 a section is made longer than the screen by hand, bar by bar, and every bar of it can be reached', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await openOwnTracks(page);

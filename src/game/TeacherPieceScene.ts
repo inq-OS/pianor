@@ -3,7 +3,12 @@ import type { Curriculum, CurriculumPiece } from '../core/curriculum/curriculum'
 import { weekdayOf } from '../core/island/teacher';
 import { pageOf } from '../core/layout/paging';
 import { REGISTER, registerRows, type RegisterLayout } from '../core/layout/register';
+import type { Chart } from '../core/chart';
+import { isStuck, learnRows, toldSteps, type LearnRows, type ToldStep } from '../core/learn/stepRows';
 import { formatBarList } from '../core/piece/barList';
+import { timesMark } from '../core/text/marks';
+import { clipToWidth } from '../core/text/clip';
+import { fitScale, SMALLEST_BUTTON_SCALE } from '../core/text/fitText';
 import { EMPTY_PRACTICE_LOG, piecePlays } from '../core/progression/practiceLog';
 import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
@@ -14,6 +19,8 @@ import { giving } from './teacher/giving';
 import { startScene } from './scenes';
 import { FIELDS, MAIN_FIELDS, STEPS, fieldValues, newCurriculumPiece, stepField, withPiece, withoutPiece, type Field } from './teacher/curriculumForm';
 import { C } from './ui/pixel/palette';
+import { stageSymbol, SYMBOL_WIDTH } from './ui/sharp/grindShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 
@@ -44,6 +51,9 @@ export const backToPiece = (left: TeacherPieceLeft): TeacherPieceData => ({ play
 const STEP = { w: 22, gap: 4 } as const;
 /** The Tempo target's small and big step, percent (ft_1_35 rule 12). */
 const TARGET_STEPS = [-5, -1, 1, 5] as const;
+/** Learn's layers whose steps ask again and again, and how tall their signs stand on their lines. */
+const LAYERS = ['notes', 'pulse'] as const;
+const SIGN_H = 10;
 
 /**
  * Setting one curriculum piece (ft_1_26.AC3): with no piece, the pieces not yet on the player's curriculum to pick
@@ -71,8 +81,8 @@ export class TeacherPieceScene extends TeacherPage {
   /** Why the last save failed, or empty. */
   private status = '';
   private saving = false;
-  /** The player's Tempo target for the piece as saved and as she sets it, and the bars missed most (ft_1_35 rules 10, 12; ft_1_26.AC11); null while read. */
-  private tempo: { saved: number; draft: number; missed: string } | null = null;
+  /** The player's Tempo target for the piece as saved and as she sets it, the bars missed most (ft_1_35 rules 10, 12; ft_1_26.AC11) and the runs in a row at Learn's steps (ft_1_64 rule 18); null while read. */
+  private tempo: { saved: number; draft: number; missed: string; rows: LearnRows; chart: Chart } | null = null;
 
   constructor() {
     super('teacherPiece');
@@ -113,7 +123,7 @@ export class TeacherPieceScene extends TeacherPage {
     void Promise.all([profiles.learnProgressFor(player, pieceId), profiles.practiceLogOf(player).catch(() => null)]).then(([progress, log]) => {
       if (!this.scene.isActive() || progress === null || this.draft?.piece !== pieceId) return;
       const target = tempoTargetOf(progress);
-      this.tempo = { saved: target, draft: this.start.left?.tempoTarget ?? target, missed: formatBarList(missedMost(progress, piecePlays(log ?? EMPTY_PRACTICE_LOG, pieceId), chart.bars.length), chart) };
+      this.tempo = { saved: target, draft: this.start.left?.tempoTarget ?? target, missed: formatBarList(missedMost(progress, piecePlays(log ?? EMPTY_PRACTICE_LOG, pieceId), chart.bars.length), chart), rows: learnRows(progress), chart };
       this.redraw();
     });
   }
@@ -199,10 +209,34 @@ export class TeacherPieceScene extends TeacherPage {
         });
       });
       this.valueLine(left, y + REGISTER.row, t('teacher.field.missedMost'), C.umberDark, tempo.missed || '-', tempo.missed ? C.redDark : C.ink);
+      const layers = LAYERS.filter((layer) => layer === 'notes' || tempo.rows[layer].length > 0);
+      // on a small screen the numbers under More need the room, and the foot stays free for a failed save
+      if (y + (3 + layers.length) * REGISTER.row <= book.bottom) {
+        this.label(left.x, y + 2 * REGISTER.row, t('teacher.field.tries'), C.umberDark);
+        layers.forEach((layer, i) => this.drawTries(book, y + (2 + i) * REGISTER.row, layer, tempo));
+      }
     }
     // every line of both pages ruled to the foot (the art review); what went wrong on the last of them
     const last = this.ruleToFoot(book, first);
     if (this.status) this.label(left.x, last, this.status, C.redDark, { maxWidth: left.w });
+  }
+
+  /**
+   * A line of a Learn layer (ft_1_64 rule 18): its sign at the left page's edge, and on the right page the step that took the most
+   * runs in a row that did not count, with how many, and first the one the student is at now (`toldSteps`); red while
+   * the student is stuck.
+   */
+  private drawTries({ left, right }: RegisterLayout, y: number, layer: (typeof LAYERS)[number], { rows, chart }: { rows: LearnRows; chart: Chart }): void {
+    const steps = toldSteps(rows[layer]);
+    const said = ({ step: { first, last, hand }, now, runs }: ToldStep) => {
+      const alone = hand ? ` ${t(hand === 'RH' ? 'homework.hand.right' : 'homework.hand.left')}` : '';
+      return `${t(now ? 'teacher.tries.now' : 'teacher.tries.before', { bars: formatBarList([{ first, last }], chart) })}${alone} ${timesMark(runs)}`;
+    };
+    const value = steps.length === 0 ? '-' : steps.map(said).join(', ');
+    const scale = fitScale(this.textWidth(value), right.w, SMALLEST_BUTTON_SCALE);
+    this.scaled(right.x, y, clipToWidth(value, right.w / scale + 1e-6, (v) => this.textWidth(v)), steps.some((r) => isStuck(r.step.now)) ? C.redDark : C.ink, scale);
+    const sign = { width: SIGN_H * SYMBOL_WIDTH, height: SIGN_H, parts: stageSymbol(layer, 0, 0, SIGN_H, chart.meterMap[0]!) };
+    this.root.add(new SharpImage(this, left.x + left.w - sign.width, y - 1.5, sign, new Map(), this.root.scaleX).setName(`tries:${layer}`));
   }
 
   private step(field: Field, by: number, today: string): void {

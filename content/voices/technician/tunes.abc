@@ -315,3 +315,95 @@ d3 d d2 | d2 d2 d2 | d2 G2 A2 | B2 D3 D | D2 G2 A2 | B3 A G2 | A2 G2 F2 | E4 E G
 B6- | B3 A G A | B2 E4 | E4 G A | B3 ^A B2 | c2 ^d2 e2 | B6- | B4 G2 |
 F3 G A2 | A2 G2 F2 | G2 E4- | E6 | c3 c c2 | c2 ^d2 e2 | B6- | B4 G2 |
 F3 G A2 | A2 G2 F2 | G2 E4- | E4 |]
+
+X:22
+T:Guter Mond, du gehst so stille
+R:guter-mond
+S:traditional, with words by Karl Enslin (died 1875); published 1851; its upbeats put back before the bar; an open score file from the PDMX dataset (QmaqLXDS4xtAj3BLF3VRhpRDb3BEVhBxPBNZ4wiZQLX5s8)
+Z:public-domain
+M:4/4
+L:1/8
+Q:1/4=84
+K:G
+V:RH clef=treble
+V:RH
+d c | B2 B2 B c d e | d c A2 z2 d c | B2 B2 A G A B | G4 z2 A B |
+c2 A2 z2 B c | d2 B2 z2 d d | e3 d e d c B | B2 A2 z2 d c |
+B2 B2 B c d e | d c A2 z2 d c | B2 B2 A G A B | G4 z2 |]
+
+X:23
+T:Song to the Moon (Rusalka)
+R:song-to-the-moon
+S:Antonín Dvořák (died 1904), Jaroslav Kvapil (died 1950); published 1901; its first verse and refrain; an open score file from the PDMX dataset (QmWsAJbQFeepicg3sEYinBwNfQydPn13Vd4JYMcaQryBDR)
+Z:public-domain
+M:3/4
+L:1/8
+Q:1/4=88
+K:G
+V:RH clef=treble
+V:RH
+B2 B2 A2 | B2 d2 A2 | B G E2 G2- | G2 z4 | A2 A2 B2 | A2 A2 B2 | c A- A4 | Z |
+B2 B2 A2 | c4 B2 | e c d4 | Z | d2 c2 B2 | B2 e2 F G | B A3 z2 | Z |
+d2 d2 c2 | e4 d2 | f d e4 | Z | e2 d2 B2 | d c B2 A D | A2 G4 | Z |
+G2 g3 g | f d f4 | c/2 d/2 e- e2 d c | B4 z2 | B2 A2 B2 | d2 c2 B A | G/2 A/2 B- B4 | A F G3 z |]
+
+X:24
+T:After a Dream
+R:apres-un-reve
+S:Gabriel Fauré (died 1924), Romain Bussine (died 1899); published 1878; its verse and its end, the end an octave lower; an open score file from the PDMX dataset (QmbYBXXQACowd9eNEwbFAK11A11KZNS65MDYBECeeGL1rJ)
+Z:CC0-1.0
+M:3/4
+L:1/8
+Q:1/4=76
+K:Am
+V:RH clef=treble
+V:RH
+E2 A2 B2 | c2- (3c B A (3c B A | A4 G2 | _B D B2 A ^G | A2 z A G3/2 F/2 | E2- (3E F G (3F G A | E6 |
+E2 C3/2 D/2 E F | G2 (3z D D (3D ^C D | F2 E2 A,2 | (_B,2- (3B, C D (3C D E) | E2 A,2 ^C2 | D D (3D E F (3G F G | A2 A,2 A2 |
+d3 z D2 | D3/2 D/2 (3D E ^F (3G A _B | _B2- (3B A c (3B A G | _B2 z2 G3/2 G/2 | c3 z _B2 | _B2- (3B A G (3F E D | E2- (3E F E (3D E F |
+E2 z2 E2 | A3 z A3/2 A/2 | A4 (3:2:2A2 B | c6 | B4 B2 | B4 A3/2 G/2- | G3 E C D |
+E2- (3E D C (3D E F | E6 | A,4 z2 |]
+
+X:25
+T:Songs My Mother Taught Me
+R:songs-my-mother-taught-me
+S:Antonín Dvořák (died 1904), Adolf Heyduk (died 1923); published 1880; without the interlude, its small runs made plain, an octave higher; an open score file from the PDMX dataset (QmP2KYgqM5DNgNQEqrUknnVfr6ncGWewbynXPeJ7pMvPxX)
+Z:CC0-1.0
+M:2/4
+L:1/8
+Q:1/4=56
+K:C
+V:RH clef=treble
+V:RH
+c2 B A | c2 B A | c f2 F | F4 | B2 A G | B2 A G | B e2 E | E3 z |
+A2 A2 | B c d e | f3 B | B4 | c3 c | B2 A d | e4 | e3 z |
+c2 B A | c2 B A | c f2 F | F4 | B2 A G | B2 A G | B e2 E | E3 z |
+A2 A2 | B c d e | f4 | e2 d2 | ^c3 c | e2 d c | B2 B2 | d B A F | G4 | G3 z |]
+
+X:26
+T:Evening Hymn
+R:tallis-canon
+S:Thomas Tallis (died 1585), Thomas Ken (died 1711); published 1567; an open score file from the PDMX dataset (QmWAtV3VbUdmmKmA3bWR7L8DX9rwYbcBvXvHijceCWJgdV)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=76
+K:G
+V:RH clef=treble
+V:RH
+G2 | G2 F2 G2 G2 | A2 A2 B2 G2 | c2 c2 B2 B2 | A2 A2 G2 d2 |
+c2 A2 B2 B2 | A2 A2 G2 D2 | E2 F2 G2 B2 | A2 A2 G2 |]
+
+X:27
+T:Nun sich der Tag geendet hat
+R:krieger-abendlied
+S:Adam Krieger (died 1666); published 1667; an open score file from the PDMX dataset (QmboPVGL2WjkPEzwZ6X3nujT66mjaLgYcXhxrmC2a7zuJT)
+Z:CC0-1.0
+M:4/4
+L:1/8
+Q:1/4=76
+K:F#m
+V:RH clef=treble
+V:RH
+c2 | F3 G A2 A2 | B3 c c2 c2 | F2 F/2 G/2 A G3 F | ^E6 G2 |
+A3 G F2 F2 | ^E3 ^D C2 D2 | ^E2 F2 G3 F | F6 |]

@@ -1,4 +1,4 @@
-import { builtLayers, stageLayers, type Gate, type LayerId, type SideQuest } from '../core/learn/pieceMap';
+import { builtLayers, stageLayers, type Gate, type SideQuest } from '../core/learn/pieceMap';
 import { barMeter, barPips, pinPlace, questPlace, ROOM_MAP, roomMapLayout, roomMapPaper, stagesAhead, tuckedLayout, type MapLayout, type TuckedLayout } from '../core/layout/pieceMap';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import { RoomPictureScene } from './room/RoomPictureScene';
@@ -19,7 +19,7 @@ import { loadRoad } from './road/roadData';
 import { startScene, type SceneKey } from './scenes';
 import type { Chart } from '../core/chart';
 import { HAT, hatPicture } from './ui/pixel/menuArt';
-import { createBitmap } from './ui/pixel/bitmap';
+import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { motionAllowed } from './motion';
 import { PixelImage } from './ui/pixel/PixelObjects';
 import { totemFoot, type StagePrize } from './ui/pixel/paint/mapStages';
@@ -27,12 +27,13 @@ import type { StageOnMap } from './ui/pixel/paint/mapPaper';
 import type { LegendMark } from './ui/pixel/paint/mapDecor';
 import { INKS } from './ui/lettering/lettering';
 import { fitLettering, letteringWidth } from './ui/lettering/fit';
+import { paintCounter, paintTrinket, THING_QUESTS, thingsPalette } from './ui/pixel/paint/mapThings';
 import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { spotStageOf } from '../core/learn/spots';
 import { paintTotem, totemPalette } from './ui/pixel/paint/totem';
 import { SharpImage } from './ui/sharp/SharpImage';
-import { dayLeaf, PAPER, questEye, questFox, questMend, questTouch } from './ui/sharp/pieceMapShapes';
-import { ellipse, loop, pt, rect, type SharpIcon } from './ui/sharp/shapes';
+import { dayLeaf, PAPER } from './ui/sharp/pieceMapShapes';
+import { ellipse, loop, pt, rect } from './ui/sharp/shapes';
 
 /** The Learn layers not built yet that the road shows: each a stage sketched in as an empty circle after the built ones, `ROOM_MAP.stages` in all (ft_1_62 rule 6). */
 const AHEAD = stagesAhead(builtLayers().length, stageLayers().length);
@@ -40,9 +41,6 @@ const AHEAD = stagesAhead(builtLayers().length, stageLayers().length);
 const TITLE = { xHeight: 5.5, least: 4, baseline: ROOM_MAP.title.baseline } as const;
 /** Which prize a layer's stage shows on the map: Notes the clef, Pulse the beacon, Tempo its metronome mark (ft_1_35 rule 13), a layer with no prize drawn yet a disc (Performance's final barline until slice 3 of ft_1_67). */
 const STAGE_PRIZE: Record<NonNullable<Gate['prize']> | 'none', StagePrize> = { clef: 'clef', timeSignature: 'beacon', metronomeMark: 'mark', finalBarline: 'barline', eye: 'disc', touch: 'disc', ear: 'disc', mend: 'disc', none: 'disc' };
-
-/** Each side quest's mark on its seal (ft_1_68 rule 1). */
-const QUEST_MARK: Partial<Record<LayerId, (size: number, won: boolean) => SharpIcon>> = { firstSight: questEye, touch: questTouch, ear: questFox, mend: questMend };
 
 /** A stage's look on the map (the maintainer's call): an empty circle not reached, the prize's outline worked on, painted once won. */
 export function stageOnMap(gate: Gate | undefined, at: { x: number; y: number }): StageOnMap {
@@ -216,10 +214,11 @@ export class PieceMapScene extends RoomPictureScene {
     });
     this.questsShown = quests.map((q) => q.quest);
     this.stagesShown = stages;
+    const trinkets = THING_QUESTS.flatMap((layer, i) => (pieceQuests.some((q) => q.layer === layer && q.won) ? [{ layer, place: layout.trinkets![i]! }] : []));
     const title = clipToWidth(pieceTitle(chart), layout.title.w, (text) => this.textWidth(text, true));
     // the ornaments and terrain keep off what is written: the title as long as it is, the swap, each gate's words
     const legend = layout.legend!;
-    const written = [{ ...layout.title, y: layout.title.y - 8, h: ROOM_MAP.title.foot + 10 }, ...(live ? [{ x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }] : []), ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : [])), ...(days > 0 ? [layout.days!.leaf, layout.days!.count] : [])];
+    const written = [{ ...layout.title, y: layout.title.y - 8, h: ROOM_MAP.title.foot + 10 }, ...(live ? [{ x: legend.box.x - LEGEND_ROOM.side, y: legend.box.y - 4, w: legend.box.w + LEGEND_ROOM.side + 4, h: legend.box.h + LEGEND_ROOM.foot }] : []), ...layout.gates.slice(0, gates.length).map((g) => g.under), ...quests.flatMap((q) => [q.place.mark, q.place.count].map((box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 }))), ...gates.flatMap((g, i) => (g.mistakes > 0 && layout.gates[i] ? [pinPlace(layout.gates[i]).count] : [])), ...(days > 0 ? [layout.days!.leaf, layout.days!.count] : []), ...trinkets.map(({ place }) => place)];
     // the map's legend at its top right (the maintainer's sketch): one inked row per thing the map does, the swap first, then
     // the student's road when they have one, a row between them, so a finished road stays in reach (core_26 rule 12); the
     // other rows wait for what the map will do
@@ -262,13 +261,14 @@ export class PieceMapScene extends RoomPictureScene {
     });
     for (const { quest, place } of quests) {
       const name = t(LAYER_NAME[quest.layer]);
-      const mark = (QUEST_MARK[quest.layer] ?? questEye)(place.mark.w, quest.won);
-      this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(mark, pt(place.mark.x, place.mark.y), table, paper), new Map(), this.root.scaleX).setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`));
+      // a cell up from its place's middle, so its edge clears the count's upright digits
+      const mark = rectCentre(drawnBox(table, place.mark));
+      this.mapThing(paintCounter(quest.layer, quest.won), mark.x, mark.y - 1, 'middle').setName(`quest:${quest.layer}:${quest.won ? 'won' : 'open'}`);
       const [count] = gateNumbers(quest);
-      // the count under its own seal, in the seal's dark ink, so it is never read as a stage's number (ergonomics review)
-      if (count !== undefined) this.labelOnTable(table, place.count.x + place.count.w / 2, place.count.y, count, PAPER.ink, { centre: true, hang: true }).setName(`questCount:${quest.layer}`);
+      // the count under its own counter, in its dark ink, so it is never read as a stage's number (ergonomics review)
+      if (count !== undefined) this.labelOnTable(table, place.count.x + place.count.w / 2, place.count.y, count, PAPER.ink, { centre: true, hang: true, scale: ROOM_MAP.words.scale }).setName(`questCount:${quest.layer}`);
       if (!live) continue;
-      // one press target over the seal and its count, a few cells wider for a finger (ergonomics review)
+      // one press target over the counter and its count, a few cells wider for a finger (ergonomics review)
       const left = Math.min(place.mark.x, place.count.x);
       const box = drawnBox(table, { x: left, y: place.mark.y - 2, w: place.count.x + place.count.w - left, h: Math.max(place.mark.y + place.mark.h, place.count.y + place.count.h) - place.mark.y + 4 });
       this.button({ ...rectCentre(box), label: name, tooltip: name, picture: createBitmap(Math.ceil(box.w), Math.ceil(box.h)), onClick: () => openLayer(this, quest.layer, chart.id, 'pieceMap') });
@@ -279,6 +279,11 @@ export class PieceMapScene extends RoomPictureScene {
       this.root.add(new SharpImage(this, paper.x, paper.y, iconOnTable(dayLeaf(leaf.w), pt(leaf.x, leaf.y), table, paper), new Map(), this.root.scaleX).setName('dayLeaf'));
       this.labelOnTable(table, count.x, count.y, String(days), PAPER.ink, { hang: true }).setName('practiceDays');
     }
+    // a trinket for each side quest won (rule 11)
+    for (const { layer, place } of trinkets) {
+      const at = onTable(table, place.x + place.w / 2, place.y + place.h);
+      this.mapThing(paintTrinket(layer), at.x, at.y, 'foot').setName(`trinket:${layer}`);
+    }
     if (!live) return;
     // a press on the room over the map rolls it up, as Back does: a young student taps the room to put the map away
     const roomFoot = paper.y;
@@ -286,6 +291,12 @@ export class PieceMapScene extends RoomPictureScene {
     const roll = t('pieceMap.roll');
     if (room.h > 0) this.button({ ...rectCentre(room), label: roll, tooltip: roll, picture: createBitmap(room.w, room.h), onClick: () => this.back() });
     this.pullOut(sheet, this.root.list.slice(onPaper), table, flat, tuckedLayout(screen, gates.length, AHEAD));
+  }
+
+  /** A small painted thing lying on the map, in the room's light: its middle, or its foot's middle, at the screen's (`x`, `y`). */
+  private mapThing(picture: Bitmap, x: number, y: number, by: 'middle' | 'foot'): PixelImage {
+    const top = y * ART_DETAIL - (by === 'foot' ? picture.height : picture.height / 2);
+    return this.fineImage(Math.round(x * ART_DETAIL - picture.width / 2), Math.round(top), picture, thingsPalette(this.phase));
   }
 
   /** The presses of the legend: another piece, and the student's road when they have one. */
@@ -340,7 +351,7 @@ export class PieceMapScene extends RoomPictureScene {
     const at = onTable(table, tip.x, tip.y), picture = paintPushpin('map');
     const x = Math.round(at.x * ART_DETAIL - picture.width / 2), y = Math.round(at.y * ART_DETAIL - picture.height);
     this.fineImage(x, y, picture, pushpinPalette(cause, this.phase)).setName(`pin:${gate.layer}`);
-    const written = this.labelOnTable(table, count.x, count.y, timesMark(gate.mistakes), PAPER.ink, { hang: true }).setName(`pinCount:${gate.layer}`);
+    const written = this.labelOnTable(table, count.x, count.y + 1, timesMark(gate.mistakes), PAPER.ink, { hang: true }).setName(`pinCount:${gate.layer}`);
     const width = written.width * written.scaleX;
     return around({ x: x / ART_DETAIL, y: y / ART_DETAIL, w: picture.width / ART_DETAIL, h: picture.height / ART_DETAIL }, { x: written.x, y: written.y, w: width, h: LINE_HEIGHT * written.scaleY });
   }

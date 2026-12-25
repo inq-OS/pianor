@@ -50,17 +50,19 @@ describe('PulseSession', () => {
     const due = { ...START_PROGRESS, bpm: [120], step: 5, lastDay: '2000-01-05' };
     const even = open(due).session();
     await even.finish(playRun(even, 500).outcome);
-    expect(even.nextLayer).toBe('notes');
+    expect([even.nextLayer, even.gaveWay]).toEqual(['notes', false]);
     // its rests stay in view, and nothing of Pulse is lit while the screen goes back to Notes
     expect(even.pulseFocus(even.pulseRewards())).toEqual({ chunk: 0, units: [], chunks: [], signature: false });
     const { session } = open(due);
-    const layers: string[] = [];
+    const layers: string[] = [], gave: boolean[] = [];
     for (let i = 0; i < PULSE_RULES.chunkTries; i++) {
       const s = session();
       await s.finish(playRun(s, 500, { 5: 200 }).outcome);
       layers.push(s.nextLayer);
+      gave.push(s.gaveWay);
     }
     expect(layers).toEqual([...Array<string>(PULSE_RULES.chunkTries - 1).fill('pulse'), 'notes']);
+    expect(gave).toEqual(layers.map((layer) => layer === 'notes'));
     // names shown in every run they can be: each such run hides them in the next, which is a try, so the student is never held
     const named = open(due);
     let hidden = false, runs = 0, last = 'pulse';

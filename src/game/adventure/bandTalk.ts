@@ -87,7 +87,7 @@ export function bandWith(scene: Phaser.Scene, world: WorldState, id: CharacterId
   const other = beside === null ? undefined : pieces.find(musicianPart(musician, beside))?.chart;
   if (!chart || !other) return null;
   const percent = bandPace(scene, part), touch = touchOf(scene, id, now);
-  return { chart, percent, laps: everyRound([{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent, undefined, touch) }]) };
+  return { chart, percent, laps: everyRound([{ character: id, instrument: musician.instrument, notes: playedPart(other, musician.instrument, percent, undefined, touch, beside!) }]) };
 }
 
 /** What a musician asks the student to play under its tune, the chords of a dance (`danceRound`) or a second voice (`duetRound`), as much of it as the rounds before earned, and the tune it plays over that by its nature at this hour, `now`; null when it asks for neither. */
