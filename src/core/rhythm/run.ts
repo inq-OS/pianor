@@ -4,10 +4,11 @@
  * tap, that a press where nothing stands is told, and how long a sound is held: a long note let go a half beat or more too soon
  * was no long note, and a key held on over a rest left the rest out. Pure.
  */
+import { PRESS_RULES } from '../judge/pressRules';
 import { awaitedStep } from '../autoplay/awaited.ts';
 import type { AwaitedStep } from '../autoplay/player.ts';
 import { fullBarTicks, pulsesPerBar, pulseTicks } from '../chart';
-import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge';
+import { SentTwice, TempoMode, type NoteEvent } from '../judge';
 import { DEFAULT_TEMPO_WINDOWS, RELEASES } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
 import type { ItemAnswer, NoteAnswer } from '../trainer/noteBook';
@@ -126,7 +127,7 @@ export class RhythmRun {
       if (press && (press.keys.delete(event.midi), press.keys.size === 0)) press.offMs = event.timeMs;
       return;
     }
-    if (this.twice.again(event, this.closest(DOUBLE_PRESS_MS))) {
+    if (this.twice.again(event, this.closest(PRESS_RULES.doubleMs))) {
       // the same press sent again: its key is still down, whatever release came between
       const press = this.presses.at(-1);
       if (press && press.last === event.midi) {

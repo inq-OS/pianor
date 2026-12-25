@@ -438,7 +438,7 @@ test.describe('piece editor (preliminary)', () => {
     // With the band (ft_1_20.AC8) there are no rows of options: the staff runs from the corners' strip down to the band.
     test(`the staff fits above the band, and nothing overlaps (${lang}) (ft_1_20.AC8)`, async ({ page }) => {
       const errors = await openGame(page, EDITOR, lang, 'profiles');
-      await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}));
+      await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}); });
       await waitForScene(page, 'editor');
       const found = await page.evaluate(() => {
         type Box = { x: number; y: number; width: number; height: number };
@@ -1244,11 +1244,11 @@ test.describe('piece maker: a photo of a sheet (ft_Y_04 slices 4 and 5)', () => 
     await expect(page.locator('.photo-tool-hand-RH')).toContainText('Right hand: lowest');
     await page.locator('#photo-tool-key').selectOption('1');
     // the piece opens also when its save is done before the game's next frame: no frame runs till it is saved
-    await page.evaluate(() => window.__game.loop.sleep());
+    await page.evaluate(() => { window.__game.loop.sleep(); });
     await page.locator('#photo-tool-open').click();
     await expect(page.locator('#photo-tool')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').ownPieces.list().length)).toBe(2);
-    await page.evaluate(() => window.__game.loop.wake());
+    await page.evaluate(() => { window.__game.loop.wake(); });
     await expect.poll(() => status(page)).toContain('Fill bars 2 by hand');
     expect(await page.evaluate(() => (window.__game.scene.getScene('editor').history.present as { fifths: number }).fifths)).toBe(1);
     // the new piece is open, with the photo over the canvas, clicks passing through, ink in the bars
@@ -2132,7 +2132,7 @@ test.describe('pre-notes (grace notes, core_09.AC35, core_09.AC36, d121)', () =>
     await expect.poll(() => status(page)).toContain('Saved. It is in the menu now.');
     const id = await page.evaluate(() => (window.__game.registry.get('context').ownPieces.list() as { id: string; abc: string }[])[0]!);
     expect(id.abc).toContain('{/D}E2 {/B}G2');
-    await page.evaluate((pieceId) => window.__game.scene.start('editor', { id: pieceId }), id.id);
+    await page.evaluate((pieceId) => { window.__game.scene.start('editor', { id: pieceId }); }, id.id);
     await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { staffView?: { gracesShown: unknown[] } }).staffView?.gracesShown.length ?? 0)).toBe(2);
     expect(await graces(page)).toEqual(['E:D40/', 'G:B40/']);
 

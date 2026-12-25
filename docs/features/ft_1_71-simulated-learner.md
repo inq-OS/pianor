@@ -3,7 +3,7 @@ id: "ft_1_71"
 title: "Simulated learners"
 scope: "Simulated students who get better with practice, forget with days away and never stop slipping, under three rival theories of memory, living weeks and months with the game's own rules, so a change to levels, XP, the drill or Learn's gates can be tried on learners before a student meets it; the numbers behind them sit in one file that real play replaces when there is some"
 effort: "medium"
-status: "slices 1 to 9 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), whole pieces through Learn's Notes, Pulse and Tempo stages (piece-trial-cli), with the finding on Learn's gates, and the fit to a player's play (learner-fit-cli), found again on simulated learners, steady hands included, and learners who skip days, tire or give up (--habit); no real play fitted yet"
+status: "slices 1 to 10 built: the learner, its numbers and published checks, the trial of levels, XP, a holiday and the note drill (learner-trial-cli), what a branch changes against main (--against), whole pieces through Learn's Notes, Pulse and Tempo stages (piece-trial-cli), with the finding on Learn's gates, and the fit to a player's play (learner-fit-cli), found again on simulated learners, steady hands included, and learners who skip days, tire or give up (--habit), and whether the game knows what a student knows (known-trial-cli); no real play fitted yet"
 completeness: 93
 depends_on: ["ft_1_57", "ft_1_51", "ft_1_32"]
 ---
@@ -31,6 +31,7 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
     - Two days in five instead of every day: one and a half to three and a half times the calendar days, and the piece as right the day after.
     - One press in ten more going wrong after the first third of a sitting: about half as many days again, up to twice.
     - Giving up decides more than either: of those who end the day when a step takes more than 10 runs, and the piece after three such days, 7 to 9 of 12 are lost by the game's gate and up to 4 when every run may slip by the line; with more than 20 runs 0 to 6 against none, with more than 40 up to 2 against none. Nearly all of those days end at a short step (a chunk grown or confirmed), not always the same one. So Learn's short steps, where the first wrong key ends the run, ask for patience, and how much a student has is the number to learn from real play.
+14. **Does the game know what a student knows** (`src/core/autoplay/knownTrial.ts`, `known-trial-cli`): the same learner plays a piece, or answers on a topic, for months with six weeks away, and the game's own rules say when it is retained (core_12) or practised (core_14). The page tells how often a call is wrong on the next day's true level, how late it comes and how often a student who knows is not told; other numbers are tried with `--retain`, `--practised`, `--recent`. A bad day, a spoiled play and how often a student plays are invented (`KNOWN_TRIAL_RULES`).
 
 ## Slices
 
@@ -45,6 +46,7 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 | 7 | The fit to a player's play: found again on simulated learners, and foretelling their next weeks | built |
 | 8 | The fit of steady hands to a player's Pulse runs | built |
 | 9 | Learners who skip days, tire or give up, and how often a player plays | built |
+| 10 | What the game calls retained or practised, and a skill axis's share, against what the learner truly knows (rule 14) | built |
 
 - TODO(R2): learners who give up easily are mostly lost at Learn's short steps (rule 13): before the gate is touched, see in real play how many runs in a row a student takes at one step before they stop (kept per step since ft_1_64 rule 18; `learn.tries` in `npm run play:report`).
 - TODO(R2): two outside sources for the invented numbers until the keyboard's own play is there: a study that tested adult beginners on a piano melody after an hour, a day and a week (Swarbrick 2020, https://doi.org/10.3389/fpsyg.2020.02154), as one more published check of rule 5; and the Rach3 practice recordings, over 750 hours of MIDI with one beginner among four pianists (https://zenodo.org/records/17811417 is the paper; where the MIDI is and its licence come first), for the fitting tool.
@@ -63,3 +65,4 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 - **ft_1_71.AC10** The fit finds the start, the slips and a quick learner from a slow one again on the average of several simulated learners, though planted far from the file's, and does not take one who slips often for a slow one. A theory's fit is used only when it foretold the last weeks better than plain shares and the file's own numbers did; too little play, or a fit that does not, leaves the file's.
 - **ft_1_71.AC11** The fit finds from the Pulse runs a backup keeps whether a simulated learner's hands are steady or shaky and whether they often stop to think, on things known well; too few runs, a fit that does not settle, or one that does not foretell the newest runs better than the file, changes nothing.
 - **ft_1_71.AC12** A learner who skips days plays about their share of them, one who tires errs more only late in a day, one who gives up stops at the step that will not come; the same for the same seed. The share of days and the music of a day come back from a player's bars.
+- **ft_1_71.AC13** The calls of the game's rules for retained and practised are held against the learner's true level a day later, under each theory: how many are wrong, how late they come, how many are missed.

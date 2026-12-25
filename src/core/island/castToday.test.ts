@@ -70,6 +70,20 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect(wanderersOut(sent)).toEqual(['traveller']);
   });
 
+  it('ft_1_82.AC33 on an evening in a style the partner is called to its scene, a guest who asks for nothing, and comes no more once kept away', () => {
+    const partner = { ...puuvaim, id: 'accordionist', scenes: ['knoll', 'plaza'] }, open = haunts(['knoll', 'docks', 'plaza']);
+    const at = (day: string, over: Partial<CastTodayInput> = {}) => castToday(input({ day, characters: [partner, fisherman], openScenes: open, styles: ['traveler-rumba', 'plaza-musette'], log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 0, weather: 'clear' }, minutes: 60, minute: 17 * 60 }, ...over }), rules);
+    const days = daysBetween('1998-11-18', '1999-11-17').filter((d) => at(d).lone?.partner !== undefined);
+    for (const day of days) expect(at(day)).toMatchObject({ characters: { accordionist: 'plaza' }, wanderers: { traveller: { scene: 'plaza' } } });
+    const called = days.find((d) => at(d).lone!.partnerGuest)!, came = days.find((d) => !at(d).lone!.partnerGuest)!;
+    expect([comesToday(at(called), 'accordionist'), comesToday(at(came), 'accordionist')]).toEqual([false, true]);
+    expect(at(called, { curriculum: setCast(plain, 'accordionist', { on: false }) }).lone?.tune).toBe('traveler-rumba');
+    // alone in the docks' hut the traveler has it to themselves; on the plaza others may stand by
+    const alone = daysBetween('1998-11-18', '1999-11-17').filter((d) => at(d).lone?.tune === 'traveler-rumba');
+    for (const day of alone) expect(Object.values(at(day).characters)).not.toContain('docks');
+    expect(alone.length).toBeGreaterThan(30);
+  });
+
   it('ft_1_82.AC28 the evening by the fire calls its players there, once it is dusk and unless the teacher keeps them away', () => {
     const tunes = [{ id: 'haul', kind: 'sea' }] as const, ids = ['puuvaim', 'fisherman', 'other'];
     const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes };

@@ -27,11 +27,14 @@ const judged = (chart: Chart, keys: readonly NoteEvent[]): JudgeEvent[] => {
 /** A performance played `speed` times as fast as written (1.3: 30% faster). */
 const atSpeed = (keys: readonly NoteEvent[], speed: number): NoteEvent[] => keys.map((k) => ({ ...k, timeMs: 1000 + k.timeMs / speed }));
 
+/** A piece's own seed, so a piece added to the book does not deal every other piece another performance (about one in 8,000 has a stray bar by chance). */
+const seedOf = (id: string): number => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
 describe('every bundled piece played in time counts as a Pulse run', () => {
   for (const [style, change] of Object.entries(IN_TIME)) {
     it(`ft_1_64.AC3 ${style}`, () => {
-      const failing = pieces.flatMap(({ id, chart }, n) => {
-        const keys = atSpeed(humanPerformance(chart, { ...STEADY, ...change }, seeded(n + 1)), 1);
+      const failing = pieces.flatMap(({ id, chart }) => {
+        const keys = atSpeed(humanPerformance(chart, { ...STEADY, ...change }, seeded(seedOf(id) + 1)), 1);
         const run = pulseRun(chart, judged(chart, keys), chart.tempoMap[0]!.bpm);
         if (run.counts) return [];
         const bar = run.bars.findIndex((b) => b !== null && !b.even);
@@ -42,8 +45,8 @@ describe('every bundled piece played in time counts as a Pulse run', () => {
   }
 
   it('ft_1_64.AC6 also at a steady pace 30% above the pace the clock starts at', () => {
-    const failing = pieces.flatMap(({ id, chart }, n) => {
-      const keys = atSpeed(humanPerformance(chart, STEADY, seeded(n + 7)), 1.3);
+    const failing = pieces.flatMap(({ id, chart }) => {
+      const keys = atSpeed(humanPerformance(chart, STEADY, seeded(seedOf(id) + 7)), 1.3);
       return pulseRun(chart, judged(chart, keys), chart.tempoMap[0]!.bpm).counts ? [] : [id];
     });
     expect(failing).toEqual([]);

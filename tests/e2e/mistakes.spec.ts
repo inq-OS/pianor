@@ -86,7 +86,7 @@ test('ft_1_67.AC7 a gate with mistakes offers two choices; a press beside them g
 });
 
 test('ft_1_67.AC7 the grind plays each mistake\'s loop until it is held twice in a row, clears it and goes on to the next; the last one leads back to the map', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await toRoom(page);
   await toChoice(page, 'Notes');
   // a key on the piano picks the grind
