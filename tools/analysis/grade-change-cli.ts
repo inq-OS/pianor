@@ -1,6 +1,6 @@
 /**
  * `npm run autoplay:grades [-- --against origin/main]`: the change report (ft_1_57 testing tool 7, AC19): the auto-player's
- * grades over the bundled pieces on another commit beside this branch, as Markdown on stdout. Both are swept at once; the
+ * grades over the bundled pieces where the branch left `origin/main` (or another ref) beside this branch, as Markdown on stdout. Both are swept at once; the
  * other commit in a worktree of its own that is taken away again, so its rules, its pieces and its players are its own.
  */
 import { execFileSync, spawn } from 'node:child_process';
@@ -14,7 +14,8 @@ const at = args.indexOf('--against');
 const ref = at < 0 ? 'origin/main' : (args[at + 1] ?? '');
 if (ref === '' || ref.startsWith('--')) throw new Error('--against takes a branch or commit, such as origin/main');
 const git = (...a: string[]) => execFileSync('git', a, { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const commit = git('rev-parse', '--verify', `${ref}^{commit}`);
+// where the branch left it, so what landed there since does not count as the branch's own change
+const commit = git('merge-base', 'HEAD', ref);
 
 const home = mkdtempSync(join(tmpdir(), 'grade-change-'));
 const tree = join(home, 'base');

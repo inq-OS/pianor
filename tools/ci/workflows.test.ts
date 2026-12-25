@@ -162,6 +162,10 @@ describe('the CI workflows (d042, d090)', () => {
     expect(scripts['check:ci']).toContain('npm run test:long');
   });
 
+  it('ft_1_57 the auto-player job plays the whole check', () => {
+    expect(job('ci.yml', 'music')).toContain('npm run autoplay:check');
+  });
+
   it('checks the branch name of every pull request opened, and git checks it before every push', () => {
     expect(job('ci.yml', 'static')).toContain('tools/ci/branch-name-cli.ts');
     expect(job('ci.yml', 'static')).toContain('BRANCH: ${{ github.head_ref }}');
