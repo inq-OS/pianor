@@ -654,6 +654,20 @@ export function onBacking(picture: Bitmap, kind: BackingKind): Bitmap {
   return out;
 }
 
+/**
+ * `picture` with a rim of light all round it, bright at the thing and dimmer one pixel out (ft_1_52 rule 5: a prize won with no
+ * token lost); a plain rim for now (TODO(painter) in ft_1_52).
+ */
+export function glowing(picture: Bitmap): Bitmap {
+  const { width, height } = picture, out = createBitmap(width, height);
+  const near = (at: Bitmap, x: number, y: number) => [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => x + dx! >= 0 && x + dx! < width && y + dy! >= 0 && y + dy! < height && at.pixels[(y + dy!) * width + x + dx!]);
+  const rim = (from: Bitmap, ink: number) => { for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (!from.pixels[y * width + x] && near(from, x, y)) out.pixels[y * width + x] = ink; };
+  out.pixels.set(picture.pixels);
+  rim(picture, C.goldLight);
+  rim({ ...out, pixels: out.pixels.slice() }, C.gold);
+  return out;
+}
+
 /** The picture of a thing as it lies in the open bag: its prize picture, on its backing if it has one. */
 export function bagPicture(key: string | undefined, count = 1): Bitmap | null {
   const picture = prizePicture(key, count);

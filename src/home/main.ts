@@ -478,7 +478,7 @@ function pendingAsk(list: ErrandList, e: Errand, pending: Pending, step?: Errand
     if (pending.kind === 'confirm') return confirmErrand(b, list.id, e.id, step?.id);
     if (pending.kind === 'remove') return removeErrand(b, list.id, e.id, step?.id);
     const ready = pending.ready ?? undefined;
-    return pending.kind === 'send-back' ? sendBack(b, list.id, e.id, ready, step?.id) : remindErrand(b, list.id, e.id, ready);
+    return pending.kind === 'send-back' ? sendBack(b, list.id, e.id, ready, step?.id, Date.now()) : remindErrand(b, list.id, e.id, ready);
   });
   const ask = pending.kind === 'send-back' || pending.kind === 'remind'
     ? lineAsk(list, e, pending as Pending & { kind: 'send-back' | 'remind' })
@@ -569,7 +569,7 @@ function taskField(book: ErrandBook, list: ErrandList | undefined, board: boolea
         const me = whoAmI();
         return postTask(b, { id: newListId(), errands: [laterErrandOut(e)], carrier: q.carrier, prize: q.prize, ...(me ? { by: me } : {}) });
       }
-      if (list) return addErrands(b, list.id, [withoutKeep(errandOut(e))]);
+      if (list) return addErrands(b, list.id, [withoutKeep(errandOut(e))], Date.now());
       if (!player) return { ok: false, why: 'no-player' };
       const one = (to: string) => ({ id: newListId(), player: to, carrier: q.carrier, prize: q.prize, ...(q.takeover ? { takeover: true } : {}), errands: [withoutKeep(errandOut(e))] });
       if (q.also && q.also.length > 0) return sendShared(b, newListId(), [player, ...q.also].map(one));
@@ -634,7 +634,7 @@ function editPanel(book: ErrandBook, list: ErrandList, ed: NonNullable<typeof ed
   if (ed.previewing) {
     const save = () => {
       const errands = draftOf(list).errands.map((x) => (x.keep === ed.errand ? ed.e : x)).map(errandOut);
-      void apply((b) => changeList(b, list.id, { carrier: list.carrier, prize: list.prize, ...(list.takeover ? { takeover: true } : {}), errands })).then((ok) => { if (ok) editing = null; render(); });
+      void apply((b) => changeList(b, list.id, { carrier: list.carrier, prize: list.prize, ...(list.takeover ? { takeover: true } : {}), errands }, Date.now())).then((ok) => { if (ok) editing = null; render(); });
     };
     return h('div', { class: 'editing' }, previewErrand(ed.e, false), h('div', { class: 'bar' },
       h('button', { onclick: () => { ed.previewing = false; render(); } }, t('home.new.edit')), h('button', { class: 'primary', onclick: save }, t('home.edit.save'))));
@@ -1055,8 +1055,8 @@ function draftPreview(book: ErrandBook, draft: Draft, list?: ErrandList): HTMLEl
     const errands = draft.errands.map(errandOut);
     const { editing, adding } = draft;
     void apply((b) => {
-      if (adding) return addErrands(b, adding, errands.map(withoutKeep));
-      if (editing) return changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands });
+      if (adding) return addErrands(b, adding, errands.map(withoutKeep), Date.now());
+      if (editing) return changeList(b, editing, { carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands }, Date.now());
       const one = (to: string) => ({ id: newListId(), player: to, carrier: draft.carrier, prize: draft.prize, ...(draft.takeover ? { takeover: true } : {}), errands: errands.map(withoutKeep) });
       if (draft.also && draft.also.length > 0) return sendShared(b, newListId(), [player, ...draft.also].map(one));
       return sendList(b, one(player));

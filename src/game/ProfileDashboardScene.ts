@@ -1545,7 +1545,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (lapseLists(read.book, Date.now()) !== read.book) void this.changeErrands((b) => ({ ok: true, book: lapseLists(b, Date.now()) }), visit);
     // a repeating list whose time has come today is sent, once (ft_Y_17.AC30)
     const today = todayOf(new Date(contextOf(this).flags.sky.now ?? Date.now()));
-    if (dueSchedules(read.book, today).length > 0) void this.changeErrands((b) => applySchedules(b, today, repeatId()), visit);
+    if (dueSchedules(read.book, today).length > 0) void this.changeErrands((b) => applySchedules(b, today, repeatId(), Date.now()), visit);
     if (waitingAsks(read.book).length > 0) void this.settleAsks(visit, read.book);
     if (!this.weekWritten && weekWanted(read.book, contextOf(this).profiles.profile.id)) {
       this.weekWritten = true;

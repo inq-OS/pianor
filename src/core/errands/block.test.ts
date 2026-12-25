@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lapseLists } from './offers';
 import { blockList, BLOCK_RULES, gameBlock } from './block';
-import { changeList, confirmErrand, deliverList, emptyBook, sendList, setPlayers, takeoverList, takesOverScreen, tickErrand, takeBack, type ErrandBook, type Step } from './errands';
+import { changeList, confirmErrand, deliverList, emptyBook, sendBack, sendList, setPlayers, takeoverList, takesOverScreen, tickErrand, takeBack, type ErrandBook, type Step } from './errands';
 
 function ok(step: Step): ErrandBook {
   if (!step.ok) throw new Error(`refused: ${step.why}`);
@@ -47,6 +47,13 @@ describe('block the game (ft_Y_17.AC38)', () => {
     expect(book.lists[0]!.clock).toEqual({ start: at, minutes: 30, autoReject: true });
     expect(takeoverList(lapseLists(book, at + 29 * 60_000), 'p1')?.id).toBe('b1');
     expect(takeoverList(lapseLists(book, at + 30 * 60_000), 'p1')).toBeUndefined();
+  });
+
+  it('ft_Y_17.AC38 a press sent back after the minutes are up does not keep a timed block: it closes as its time says', () => {
+    const block = ok(deliverList(ok(sendList(base, blockList({ id: 'b1', player: 'p1', text: 'Dinner', button: 'Done', minutes: 30, now: at }))), 'b1'));
+    const late = at + 31 * 60_000;
+    const back = ok(sendBack(ok(tickErrand(block, 'b1', 'e1')), 'b1', 'e1', undefined, undefined, late));
+    expect(lapseLists(back, late).lists[0]!.state).toBe('withdrawn');
   });
 
   it('ft_Y_17.AC38 a timed block lifts in the game when its minutes are up, before the book is closed', () => {

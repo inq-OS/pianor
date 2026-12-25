@@ -18,6 +18,8 @@ export const MAX_ERRANDS = 8;
 export const MAX_STEPS = 6;
 /** At most this many lines a list (an errand and each of its steps a line), so the student's sheet fits the screen. AX-3 provisional. */
 export const MAX_LINES = 12;
+/** Whether errands with their steps fit one list: what is kept to be sent later (a repeating list, an offer, a task on the board) must, or it would never come. */
+export const fitsList = (errands: readonly { readonly steps?: readonly unknown[] }[]): boolean => errands.reduce((n, e) => n + 1 + (e.steps?.length ?? 0), 0) <= MAX_LINES;
 /** The pictures a parent picks an errand by, the treats a token stands for, and the custom visitors (ids of the painter's pictures). */
 export const ERRAND_PICTURES = ['bed', 'dishes', 'teeth', 'tidy-room', 'trash', 'homework', 'pet', 'shoes', 'laundry', 'clothes', 'table', 'plants', 'other'] as const;
 /** The picture of a snippet mission (ft_Y_21): sent from the teacher's screen on the laptop, never picked on the parent's page. */
@@ -142,13 +144,16 @@ export const clockSchema = z.strictObject({
   autoReject: z.exactOptional(z.literal(true)),
 });
 
+/** When a clock is over, its grace too (ms since 1970). */
+export const clockEnds = ({ start, minutes, grace }: z.infer<typeof clockSchema>): number => start + (minutes + (grace ? grace.count * grace.minutes : 0)) * 60_000;
+
 export const errandListSchema = z.strictObject({
   id: idSchema,
   /** The player's profile id. */
   player: z.string().min(1).max(64),
   carrier: carrierSchema,
   prize: prizeSchema,
-  errands: z.array(errandSchema).min(1).max(MAX_ERRANDS).refine((errands) => errands.reduce((n, e) => n + 1 + (e.steps?.length ?? 0), 0) <= MAX_LINES, 'at most MAX_LINES lines'),
+  errands: z.array(errandSchema).min(1).max(MAX_ERRANDS).refine(fitsList, 'at most MAX_LINES lines'),
   state: listStateSchema,
   /** A deliverer's list the student called may run on a clock (ft_Y_17.AC26). */
   clock: z.exactOptional(clockSchema),
@@ -176,6 +181,8 @@ export const cashInSchema = z.strictObject({
     z.strictObject({ kind: z.literal('token'), list: idSchema }),
   ]),
   state: z.enum(['asked', 'paid']),
+  /** Paid before older asks of the player: the coins left for those, which it went past (ft_Y_17.AC17). None: it had the oldest. */
+  past: z.exactOptional(z.int().min(1)),
 });
 export type CashIn = z.infer<typeof cashInSchema>;
 
@@ -647,11 +654,23 @@ function owe(errand: Errand, ready: ReadyLine | undefined): Errand {
 /**
  * The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once (or the ready one picked).
  * A snippet starts again from its start tempo (ft_Y_21.AC6). A step (`stepId`) sent back sends its errand back with it.
+ * Ticked in time and sent back once the time is up (`now`), the list no longer closes by itself: it waits for the parent
+ * (ft_Y_17.AC26).
  */
-export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine, stepId?: string): Step {
-  return tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'sent-back' : 'wrong-state'), (e) => ({
+export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine, stepId?: string, now?: number): Step {
+  const step = tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'sent-back' : 'wrong-state'), (e) => ({
     ...owe(e, ready), ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
   }));
+  if (!step.ok || now === undefined) return step;
+  return withList(step.book, listId, (list) => waiting(list, now));
+}
+
+/** `list` with something to do again: once its time is up it waits for the parent (ft_Y_17.AC26); a block's time always ends it (AC38). */
+function waiting(list: ErrandList, now: number): ErrandList {
+  if (list.block || !list.clock?.autoReject || now < clockEnds(list.clock)) return list;
+  const clock = { ...list.clock };
+  delete clock.autoReject;
+  return { ...list, clock };
 }
 
 /** The parent reminds an errand not ticked (open or sent back): it stays as it is, and the carrier owes a line once. */
@@ -690,7 +709,7 @@ export interface ListChange {
  * The parent changes a list not yet complete: kept errands keep their id and state and take the new picture and words, new
  * ones come open with the next ids, the rest are dropped. A delivered list whose errands are all confirmed is then complete.
  */
-export function changeList(book: ErrandBook, listId: string, change: ListChange): Step {
+export function changeList(book: ErrandBook, listId: string, change: ListChange, now?: number): Step {
   return withList(book, listId, (list) => {
     if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
     const kept = change.errands.flatMap((e) => (e.keep === undefined ? [] : [e.keep]));
@@ -731,7 +750,9 @@ export function changeList(book: ErrandBook, listId: string, change: ListChange)
     // a dropped errand's number stays given (ft_Y_17.AC39)
     const given = next > Math.max(0, ...errands.map((e) => Number(e.id.slice(1)) || 0)) ? { lastId: next } : {};
     const parsed = errandListSchema.safeParse({ ...plain, carrier: change.carrier, prize: change.prize, errands, state, ...given, ...(change.takeover ? { takeover: true } : {}) });
-    return parsed.success ? parsed.data : 'bad-list';
+    if (!parsed.success) return 'bad-list';
+    // the student had done their part: what the change adds is still theirs to do
+    return now !== undefined && list.errands.every((e) => e.state === 'ticked' || e.state === 'confirmed') ? waiting(parsed.data, now) : parsed.data;
   });
 }
 
@@ -767,13 +788,14 @@ export function removeErrand(book: ErrandBook, listId: string, errandId: string,
  * The parent sends more errands for the open list (ft_Y_17.AC24): they come open with the next ids, after the others,
  * which stay as they are; within the list's limit, while it is not yet complete.
  */
-export function addErrands(book: ErrandBook, listId: string, errands: readonly ErrandDraft[]): Step {
+export function addErrands(book: ErrandBook, listId: string, errands: readonly ErrandDraft[], now?: number): Step {
   if (errands.length === 0) return refuse('bad-list');
   return withList(book, listId, (list) => {
     if (list.state !== 'sent' && list.state !== 'delivered') return 'wrong-state';
     let next = lastErrandNumber(list);
     const parsed = errandListSchema.safeParse({ ...list, errands: [...list.errands, ...errands.map((e) => newErrand(e, `e${++next}`))] });
-    return parsed.success ? parsed.data : 'bad-list';
+    if (!parsed.success) return 'bad-list';
+    return now === undefined ? parsed.data : waiting(parsed.data, now);
   });
 }
 
@@ -832,7 +854,7 @@ export function prizeGiven(book: ErrandBook, listId: string): Step {
 }
 
 /** The student asks from the backpack to cash errand coins or a token in. A token: of a closed list, asked once. */
-export function askCashIn(book: ErrandBook, ask: Omit<CashIn, 'state'>): Step {
+export function askCashIn(book: ErrandBook, ask: Omit<CashIn, 'state' | 'past'>): Step {
   const parsed = cashInSchema.safeParse({ ...ask, state: 'asked' });
   if (!parsed.success) return refuse('bad-value');
   if (!book.players.some((p) => p.id === ask.player)) return refuse('no-player');
@@ -855,7 +877,8 @@ export function markPaid(book: ErrandBook, cashInId: string): Step {
   if (!ask) return refuse('no-cash-in');
   if (ask.state !== 'asked') return refuse('wrong-state');
   if (cashInMismatch(book, ask)) return refuse('mismatch');
-  const next = { ...book, cashIns: book.cashIns.map((c) => (c === ask ? { ...c, state: 'paid' as const } : c)) };
+  const past = coinsBefore(book, ask, (c) => c.state === 'asked');
+  const next = { ...book, cashIns: book.cashIns.map((c) => (c === ask ? { ...c, state: 'paid' as const, ...(past > 0 && c.item.kind === 'errand-coins' ? { past } : {}) } : c)) };
   return done(ask.item.kind === 'errand-coins' ? addHistory(next, 'paid', ask.player, ask.id, ask.item.count) : next);
 }
 
@@ -870,31 +893,39 @@ export function declineCashIn(book: ErrandBook, cashInId: string): Step {
   return done({ ...book, cashIns: book.cashIns.filter((c) => c !== ask) });
 }
 
+/** The coins of the player's asks that came before `ask`, those `counts` says. */
+const coinsBefore = (book: ErrandBook, ask: CashIn, counts: (before: CashIn) => boolean): number =>
+  book.cashIns.slice(0, Math.max(0, book.cashIns.findIndex((c) => c.id === ask.id)))
+    .reduce((sum, c) => sum + (c.player === ask.player && c.item.kind === 'errand-coins' && counts(c) ? c.item.count : 0), 0);
+
 /**
  * The sum of a cash-in in euro cents (a token has none). Each coin is worth what it was worth the day it was earned (the
- * maintainer's rule, ft_Y_17): the oldest coins go first, after those paid out and those of the player's earlier open asks;
- * a grant written before coins kept their value, or a coin past the history (a mismatch), counts at the value set now.
+ * maintainer's rule, ft_Y_17): the oldest coins go first, past those of the player's asks that came before and were not paid
+ * yet, so two asks come to the same sums whichever is paid first; a grant written before coins kept their value, or a coin
+ * past the history (a mismatch), counts at the value set now.
  */
 export function cashInCents(book: ErrandBook, ask: CashIn): number {
   if (ask.item.kind !== 'errand-coins') return 0;
-  const values: number[] = [];
-  let spent = 0;
+  /** The coins held, the oldest first. */
+  const coins: number[] = [];
+  const paid = new Set<string>();
+  const take = (past: number, count: number): number => {
+    const taken = coins.splice(past, count);
+    return taken.reduce((sum, cents) => sum + cents, 0) + (count - taken.length) * book.coinCents;
+  };
   for (const h of book.history) {
     if (h.player !== ask.player) continue;
-    // a paid cash-in: the coins paid out before its own line
-    if (h.kind === 'paid' && h.ref === ask.id) break;
-    if (h.kind === 'granted') for (let i = 0; i < h.coins; i++) values.push(h.cents ?? book.coinCents);
-    else spent += h.coins;
-  }
-  if (ask.state === 'asked') {
-    for (const c of book.cashIns) {
-      if (c === ask) break;
-      if (c.player === ask.player && c.state === 'asked' && c.item.kind === 'errand-coins') spent += c.item.count;
+    if (h.kind === 'granted') {
+      for (let i = 0; i < h.coins; i++) coins.push(h.cents ?? book.coinCents);
+      continue;
     }
+    paid.add(h.ref);
+    const of = book.cashIns.find((c) => c.id === h.ref);
+    // paid before this was kept: past the asks before it that are paid later or still open
+    const sum = take(of?.past ?? (of ? coinsBefore(book, of, (c) => !paid.has(c.id)) : 0), h.coins);
+    if (h.ref === ask.id) return sum;
   }
-  let sum = 0;
-  for (let i = spent; i < spent + ask.item.count; i++) sum += values[i] ?? book.coinCents;
-  return sum;
+  return take(coinsBefore(book, ask, (c) => !paid.has(c.id)), ask.item.count);
 }
 
 /** Whether each history line of the player follows from the one before (a line changed by hand breaks the chain). */

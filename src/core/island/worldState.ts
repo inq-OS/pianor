@@ -8,6 +8,8 @@ import type { CharacterId, DayString, ItemId, PieceId, StringKey } from '../cont
 export interface WorldState {
   readonly flags: readonly string[];
   readonly items: readonly ItemId[];
+  /** The prizes of `items` won with no token lost (ft_1_52 rule 5): they glow in the backpack for good. Optional, as saves from before it have none (d069.3). */
+  readonly glowing?: readonly ItemId[];
   readonly met: Readonly<Record<CharacterId, MetRecord>>;
   readonly teacherVisits: readonly { readonly day: DayString; readonly piece: PieceId; readonly result: 'passed' | 'notYet'; /** When it was held (ISO time); absent in older saves. */ readonly at?: string }[];
   /**
