@@ -60,9 +60,9 @@ test.describe('the System config page (ft_1_63)', () => {
     await expect(page.locator('.status')).toContainText('changed values saved');
     await openGroup(page, 'tempo');
     const perfect = page.locator('input[data-tunable="tempo.windows.perfectMs"]');
+    // straight from typing to a press as slow as a hand's
     await perfect.fill('80');
-    await perfect.dispatchEvent('change');
-    await page.getByRole('button', { name: 'Try', exact: true }).click();
+    await page.getByRole('button', { name: 'Try', exact: true }).click({ delay: 80 });
     await expect(page.locator('#trial')).toBeVisible();
     await page.clock.fastForward('15:01');
     const prompt = page.getByRole('alertdialog');
@@ -95,6 +95,7 @@ test.describe('the System config page (ft_1_63)', () => {
     await page.keyboard.type('24');
     await expect(page.locator('input[data-tunable="input.press.bounceMs"]')).toHaveValue('24');
     // a press sent twice must be told later than a bounce
+    await page.keyboard.press('Tab');
     await expect(page.getByText('Not in order')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try', exact: true })).toBeDisabled();
     await double.fill('90');

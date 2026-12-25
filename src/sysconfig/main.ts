@@ -155,13 +155,34 @@ function keepingFocus(draw: () => void): void {
 const typedChanges = () => [...pending].filter(([id, value]) => (value ?? undefined) !== inForce().values[id]);
 /** The orders the values shown break: the rules refuse such values as a whole, so they are never tried. */
 const brokenNow = () => brokenOrders(Object.fromEntries(TUNABLES.map((t) => [t.id, shownValue(t)])));
-const mayTry = (): boolean => typedChanges().length > 0 && brokenNow().length === 0;
+const mayTry = (): boolean => typedChanges().length > 0 && notTaken.size === 0 && brokenNow().length === 0;
+
+let pointerDown = false;
+let redrawDue = false;
+/**
+ * Draws the values again once the Tab or the press that ended the typing has done its work: a field changes while the
+ * pointer is still going down on a button, and a button replaced before the pointer comes up never hears its click.
+ */
+function redrawAfterInput(): void {
+  if (pointerDown) redrawDue = true;
+  else setTimeout(renderValues);
+}
+document.addEventListener('pointerdown', () => {
+  pointerDown = true;
+}, true);
+for (const end of ['pointerup', 'pointercancel'] as const) {
+  document.addEventListener(end, () => {
+    pointerDown = false;
+    if (redrawDue) setTimeout(renderValues);
+    redrawDue = false;
+  }, true);
+}
 
 document.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
   // the field's own change comes first
   if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
-  if (notTaken.size === 0 && mayTry()) void tryTyped();
+  void tryTyped();
 });
 
 function renderValues(): void {
@@ -183,7 +204,7 @@ function drawValues(): void {
     el('div', { className: 'to-try' },
       el('div', { className: 'row' },
         el('b', {}, changes.length === 0 ? 'Nothing typed. ' : `${changes.length} to try `),
-        Object.assign(button('Try', () => void tryTyped()), { disabled: !mayTry(), title: 'Ctrl+Enter' }),
+        Object.assign(button('Try', () => void tryTyped()), { disabled: !mayTry(), title: 'Ctrl+Enter', id: 'try' }),
         button('Forget typed', () => {
           pending.clear();
           notTaken.clear();
@@ -268,6 +289,8 @@ function tunableTable(tunables: Tunable[]): HTMLTableElement {
       const value = shownValue(tunable);
       const input = el('input', { type: 'number', min: String(tunable.min), max: String(tunable.max), step: String(tunable.step), value: notTaken.get(tunable.id)?.text ?? num(value) });
       input.dataset['tunable'] = tunable.id;
+      // Try can take the press that ends the typing
+      input.oninput = () => valuesSection.querySelector<HTMLButtonElement>('#try')!.disabled = false;
       input.onchange = () => {
         const typed = Number(input.value);
         if (input.value.trim() === '' || checkValue(tunable, typed) !== null) {
@@ -275,13 +298,12 @@ function tunableTable(tunables: Tunable[]): HTMLTableElement {
           notTaken.set(tunable.id, { text: input.value, why });
           pending.delete(tunable.id);
           setStatus(`${tunable.id}: ${why}`);
-          setTimeout(renderValues);
+          redrawAfterInput();
           return;
         }
         notTaken.delete(tunable.id);
         pending.set(tunable.id, typed === defaultValue(tunable) ? null : typed);
-        // once the Tab or the click that ended the typing has reached its own field
-        setTimeout(renderValues);
+        redrawAfterInput();
       };
       const delay = measuredDelay(tunable, delayRuns);
       const bad = notTaken.get(tunable.id);
@@ -374,6 +396,8 @@ async function tryConfig(next: SystemConfig, done: string): Promise<void> {
 }
 
 async function tryTyped(): Promise<void> {
+  // the button can be pressed while a value is still being typed: what that value turned out to be decides
+  if (!mayTry()) return;
   let next = inForce();
   for (const [id, value] of pending) next = withValue(next, id, value);
   pending.clear();
