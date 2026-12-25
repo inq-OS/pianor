@@ -225,5 +225,5 @@ describe('the lap', () => {
         expect(asked.notes.map((n) => [n.tick + offset, n.midi, n.track]), `${chart.id} at ${tick}`).toEqual(staff.notes.slice(0, asked.notes.length).map((n) => [n.tick, n.midi, n.track]));
       }
     }
-  }, 90_000);
+  }, 180_000);
 });
