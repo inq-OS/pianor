@@ -19,7 +19,7 @@ import { dayAndMonth } from './teacher/dayAndMonth';
 import { WEEK_ORDER } from './teacher/testsForm';
 import { TeacherPage } from './TeacherPage';
 import { planName } from './TeacherPlansScene';
-import { ownLessonName } from './road/nodeName';
+import { ownLessonName } from '../core/studio/names';
 import { C } from './ui/pixel/palette';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { CALENDAR_PALETTE, dayMark, paintDays, practiceBox, type DayMark } from './ui/pixel/paint/calendar';
