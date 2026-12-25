@@ -1,7 +1,16 @@
 import type { Page } from '@playwright/test';
 
+interface Painter { __paint?: () => Promise<void>; __paintAll?: boolean }
 /** Has the game paint its next frame, and ends once that frame is done. */
-interface Painter { __paint?: () => Promise<void> }
+export const paintNow = (page: Page) => page.evaluate(() => (window as unknown as Painter).__paint?.());
+/** Every frame is painted while `look` runs: for a check that waits until the screen stands still. */
+export async function paintAll(page: Page, look: () => Promise<void>): Promise<void> {
+  const all = (on: boolean) => page.evaluate((o) => { (window as unknown as Painter).__paintAll = o; }, on);
+  await all(true);
+  await paintNow(page);
+  await look();
+  await all(false);
+}
 
 /** Without a GPU the tests' game paints the screen in one frame of this many, and whenever a test takes a picture; every frame still runs whole. */
 const PAINT_EVERY = 30;
@@ -11,8 +20,8 @@ const PAINT_EVERY = 30;
  * most of its work, and a test reads the game's state, not its pixels. Only the last step goes: the calls that paint the
  * canvas itself. Phaser's whole frame still runs (steps, render lists, which decide what a press hits, events, textures drawn
  * off screen), so the game cannot tell; leaving out Phaser's own drawing instead made presses miss and crashed the page.
- * The canvas keeps its last picture, about a second old at most, enough for a trace; `page.screenshot` has the game paint
- * first. The visual area paints every frame.
+ * The canvas keeps its last picture, about a second old at most, enough for a trace; `page.screenshot` has the game
+ * paint first, and the screenshot tests have it paint every frame while they compare.
  */
 export async function drawLess(page: Page): Promise<void> {
   await page.addInitScript((every) => {
@@ -36,7 +45,7 @@ export async function drawLess(page: Page): Promise<void> {
         for (const tell of painted) tell();
         [painted, asked] = [asked, []];
         // a picture of the canvas asked for by the game needs its frame
-        paints = frame++ % every === 0 || painted.length > 0 || Boolean(renderer.snapshotState?.callback);
+        paints = frame++ % every === 0 || painted.length > 0 || Boolean((window as unknown as Painter).__paintAll) || Boolean(renderer.snapshotState?.callback);
         start();
       };
       const bind = gl.bindFramebuffer.bind(gl);
@@ -49,7 +58,7 @@ export async function drawLess(page: Page): Promise<void> {
   }, PAINT_EVERY);
   const take = page.screenshot.bind(page);
   page.screenshot = async (options) => {
-    await page.evaluate(() => (window as unknown as Painter).__paint?.());
+    await paintNow(page);
     return take(options);
   };
 }
