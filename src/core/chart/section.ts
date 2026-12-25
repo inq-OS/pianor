@@ -21,6 +21,26 @@ function shiftMap<T extends { tick: number }>(map: readonly T[], offset: number,
  * Its id says which bars it is, and it is never the piece itself: the game gives no XP for it (`docs/features/core_03-section-repeat-and-tempo-percent.md`).
  */
 export function sliceChart(chart: Chart, firstBar: number, lastBar: number): Chart {
+  const known = sections.get(chart) ?? new Map<string, Chart>();
+  sections.set(chart, known);
+  const key = `${firstBar}-${lastBar}`;
+  const found = known.get(key);
+  if (found) return found;
+  const section = cut(chart, firstBar, lastBar);
+  if (known.size >= SECTIONS_KEPT) known.clear();
+  known.set(key, section);
+  return section;
+}
+
+/**
+ * The sections cut from each chart, kept while the chart is: a lesson, an exchange and the auto-player ask for the same bars
+ * again and again, and cutting and checking them was over half of such a run. A chart is never changed once made. A long
+ * piece has thousands of sections, so only so many are kept.
+ */
+const sections = new WeakMap<Chart, Map<string, Chart>>();
+const SECTIONS_KEPT = 64;
+
+function cut(chart: Chart, firstBar: number, lastBar: number): Chart {
   if (!Number.isInteger(firstBar) || !Number.isInteger(lastBar) || firstBar < 0 || lastBar >= chart.bars.length || firstBar > lastBar) {
     throw new Error(`a section is bars ${firstBar} to ${lastBar} of 0 to ${chart.bars.length - 1}`);
   }
