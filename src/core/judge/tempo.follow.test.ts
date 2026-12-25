@@ -134,6 +134,19 @@ describe('TempoMode: the following clock (core_01.AC12)', () => {
     expect(Math.abs(rights(mode.handle(on(69, 2500)))[0]!.timing!.errorMs)).toBeLessThan(25);
   });
 
+  it('core_01.AC12 a swing piece played at the set tempo keeps it, its eighths swung or even, and the notes on the beat stay on time', () => {
+    const swing = { ...chartWith([...Array.from({ length: 16 }, (_, i) => ({ tick: i * 240, dur: 240, midi: 60 + (i % 8) })), { tick: 3840, dur: 960, midi: 72 }, { tick: 4800, dur: 960, midi: 74 }]), swing: true as const };
+    for (const swung of [true, false]) {
+      const { transport, mode } = following(DEFAULT_FOLLOW_RULES, swing);
+      swing.notes.slice(1).forEach((note) => {
+        const offBeat = note.tick % 480 === 240 && swung ? BEAT / 6 : 0; // two to one: a sixth of a beat after the middle
+        const [judged] = rights(mode.handle(on(note.midi, 1000 + (note.tick / 480) * BEAT + offBeat)));
+        expect(Math.abs(judged!.timing!.errorMs), `${swung ? 'swung' : 'even'}, tick ${note.tick}`).toBeLessThan(1);
+        expect(transport.rate).toBeCloseTo(1, 6);
+      });
+    }
+  });
+
   it('core_01.AC12 the tempo stays inside the band, and a gap that was waited in does not move it', () => {
     const { transport, mode } = following();
     let at = 1000;
