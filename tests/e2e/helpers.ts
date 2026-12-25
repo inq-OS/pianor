@@ -89,6 +89,8 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   if (!params.has('fill')) params.set('fill', '0');
   // awake, Kiur flies about the room (ft_1_66): only his own tests let him, with `kiur=free`
   if (!params.has('kiur')) params.set('kiur', 'abed');
+  // on her day the teacher's boat lands on the map before she is in the room (ft_1_27.AC2): only its own test asks for it, with `landing=1`
+  if (!params.has('landing')) params.set('landing', '0');
   // a real day may be wet (ft_1_14.AC10), which changes the look, the sounds and who sits by the fire: only its own tests ask for rain
   if (!params.has('weather')) params.set('weather', 'clear');
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
