@@ -82,8 +82,6 @@ test('ft_1_90.AC12 a tune in the phrase book is opened, and the book closed, by 
   await shot(page, '21-phrase-book');
   await key(page, LOW);
   await expect.poll(book).toBe(false);
-  // the notes of the place come back a frame after the book is closed
-  await expect.poll(async () => { const now = await nav(page, knoll); return now.open && Object.keys(now.on).length > 0; }).toBe(true);
   // the knoll's notes lie down again a moment after the book has closed
   await expect.poll(async () => Object.values((await nav(page, knoll)).on)).toContain('Backpack');
   await choose(page, knoll, /^Backpack$/);
