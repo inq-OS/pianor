@@ -173,6 +173,8 @@ import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, typ
 
 /** How long the view takes to pan down into a place's second view, or up out of it (ft_1_19). */
 const PAN_MS = 900;
+/** How much of the fire is pressed before the people round it, in cells: its flames. */
+const FLAMES = { w: 16, h: 24 };
 /** How long it takes to look up a tall picture, or back down it (ft_1_19.AC15; AX-3 provisional): slow enough to feel how high it is. */
 const LOOK_UP_MS = 2600;
 
@@ -318,6 +320,8 @@ export class AdventureScene extends PixelScene {
   /** Their press areas, and the order these lie in: whoever stands in front takes the press. */
   private readonly presses = new Map<string, PixelButton>();
   private pressOrder = '';
+  /** The fire's press (ft_1_87 rule 11), and its flames, which are pressed before those who stand round them. */
+  private flames: { press: PixelButton; area: Rect } | null = null;
   /** Who waits: the pointer or the focus is on them, or they are unwell and stay where they are. */
   private readonly pointedAt = new Set<string>();
   private readonly staying = new Set<string>();
@@ -778,6 +782,7 @@ export class AdventureScene extends PixelScene {
     this.beyond = null;
     this.people.clear();
     this.presses.clear();
+    this.flames = null;
     this.pressOrder = '';
     this.pointedAt.clear();
     this.staying.clear();
@@ -1130,8 +1135,8 @@ export class AdventureScene extends PixelScene {
     const pressArea = (box: Rect, label: string, onClick: () => void) =>
       this.button({ ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick });
     for (const spot of this.sceneData.hotspots) {
-      const box = boxOf(spot.area);
-      pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
+      const box = boxOf(spot.area), press = pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
+      if (spot.game === 'ember') this.flames = { press, area: { x: box.x + (box.w - FLAMES.w) / 2, y: box.y + box.h - FLAMES.h, ...FLAMES } };
     }
     for (const { thing, opens, line } of this.storyHere) {
       const box = boxOf(thing.area);
@@ -1548,6 +1553,11 @@ export class AdventureScene extends PixelScene {
     const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a)), order = front.join();
     if (order === this.pressOrder || !this.figureStage) return;
     this.pressOrder = order;
+    // people side by side by the fire would cover all of it
+    if (front.length > 0 && this.flames) {
+      this.flames.press.setArea(this.flames.area);
+      this.flames.press.layOver(this.figureStage.layer);
+    }
     for (const id of front) this.presses.get(id)!.layOver(this.figureStage.layer);
   }
 
@@ -1802,11 +1812,11 @@ export class AdventureScene extends PixelScene {
     });
   }
 
-  /** The fire pressed while somebody is there: the first of them asks to pass the ember round. False: nobody is, or something is open. */
+  /** The fire pressed while somebody is there: the first of them the student has met asks to pass the ember round, for a stranger would only say hello. False: nobody is, or something is open. */
   openFire(): boolean {
     // pressed twice: the talk is on its way
     if (this.opening) return true;
-    const [first] = this.fireside;
+    const near = this.fireside, first = near.find(({ def }) => this.world?.met[def.id] !== undefined) ?? near[0];
     if (!first || !this.free) return false;
     void this.openTalk(first.def, first.head, 'fire');
     return true;
