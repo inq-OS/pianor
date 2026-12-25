@@ -7,7 +7,7 @@ import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
 import {
   canStepLapNumber, clearLapNumber, LAP_NUMBERS, stepLapNumber, canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, LEARN_HELP_LINES, shownTempoNumber, setLearnHelp,
-  setTeacherCounts, stepTempoNumber, TEACHER_COUNTS, teacherCountsOf, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
+  PIANO_STAVES, pianoStavesOf, setPianoStaves, setTeacherCounts, stepTempoNumber, TEACHER_COUNTS, teacherCountsOf, TEMPO_NUMBERS, tempoNumberShown, tempoNumberText,
 } from './learnHelpForm';
 
 const HELP_AFTER = PULSE_RULES.helpAfter;
@@ -63,6 +63,17 @@ describe('the teacher\'s Learn help page', () => {
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false, tidyCard: false });
     expect(setLearnHelp(off, 'tidyCard', true)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseHelp: false });
     expect(learnHelpNote('tidyCard')).toContain('Over 20 pieces');
+  });
+
+  it('ft_1_90.AC20 the way round by the piano is on, on as many staves as the student reads, unless the teacher sets it', () => {
+    expect([helpOn(DEFAULT_LEARN_SETTINGS, 'pianoKeys'), pianoStavesOf(DEFAULT_LEARN_SETTINGS)]).toEqual([true, null]);
+    const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'pianoKeys', false);
+    expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, pianoKeys: false });
+    expect(setLearnHelp(off, 'pianoKeys', true)).toEqual(DEFAULT_LEARN_SETTINGS);
+    expect(PIANO_STAVES).toEqual([null, 1, 2, 3, 4]);
+    const two = setPianoStaves(DEFAULT_LEARN_SETTINGS, 2);
+    expect(two).toEqual({ ...DEFAULT_LEARN_SETTINGS, pianoStaves: 2 });
+    expect([learnHelpChanged(DEFAULT_LEARN_SETTINGS, two), setPianoStaves(two, null)]).toEqual([true, DEFAULT_LEARN_SETTINGS]);
   });
 
   it('core_26.AC6 the next piece is suggested unless the teacher turns it off for the player', () => {
@@ -209,12 +220,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'tempo', 'numbers']);
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers']);
     // Performance's lowest counting medal is a line beside Pulse's aid (ft_1_67 rule 5)
     expect(learnHelpPages(20)[1]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(8).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(9).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });

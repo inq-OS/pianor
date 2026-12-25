@@ -91,6 +91,20 @@ it('ft_1_58.AC16 plays the shuffle and the walking bass under some blues, at the
   expect([...quarters(5), ...quarters(6)].filter((q) => q.trim() !== '')).toEqual([]);
 });
 
+it('ft_1_58.AC17 writes the whole twelve bars, its left hand walking up to the fifth and home at the end', () => {
+  const made = Array.from({ length: 30 }, (_, s) => make('blues', `t${s}`, 7, 12)).map((p) => { if (!p.ok) throw new Error(p.reasons.join('; ')); return p; });
+  expect(made.every((p) => p.chart.bars.length === 12)).toBe(true);
+  const walks = made.filter((p) => {
+    const lh = p.chart.tracks.length > 1 ? p.chart.tracks.find((t) => t.hand === 'LH')!.id : null;
+    const end = p.chart.notes.filter((n) => n.track === lh && n.tick >= 10 * 4 * PPQ);
+    return end.map((n) => n.midi - end[0]!.midi).join(' ') === '0 4 5 6 7 0';
+  });
+  expect(walks.length).toBeGreaterThan(5);
+  const sharp = walks.find((p) => p.chart.keyMap[0]!.fifths === 0)!;
+  const lh = sharp.chart.notes.filter((n) => n.tick >= 10 * 4 * PPQ && n.track === sharp.chart.tracks.find((t) => t.hand === 'LH')!.id);
+  expect(lh.map((n) => n.spelling.step + (n.spelling.alter === 1 ? '#' : '')).join(' ')).toBe('C E F F# G C');
+});
+
 describe('how a tune over chords is written', () => {
   const [form] = loadForms({ schemaVersion: 1, forms: [{ style: 'manouche', mode: 'minor', chords: 'i6 V7 | V7 i6' }] });
   const key = { fifths: 0, mode: 'minor' } as const;

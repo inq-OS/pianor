@@ -8,7 +8,7 @@ import { LEAD_IN, leadIn, type Home } from '../../../core/sound/leadIn';
 import type { SkyPhase } from '../../../core/sky/skyPhase';
 import type { MusicSound, Together } from '../../audio';
 import { phraseSeconds, planVoices, startVoices, type Hum, type Phrase, type PlaceNow, type SceneVoice, type VoiceInstrument } from '../../../core/sound/sceneVoices';
-import { SAMPLE_MIDIS, nearestSample, playbackRate } from '../mapping';
+import { SAMPLE_MIDIS, nearestSample, pianoTrim, playbackRate } from '../mapping';
 import { ScenePlayers } from './ScenePlayers';
 import { TogetherVoice } from './TogetherVoice';
 import { hallOf } from './hall';
@@ -104,7 +104,7 @@ export class TuneVoice {
       source.buffer = buffer;
       source.playbackRate.value = playbackRate(event.midi, sample);
       const gain = this.context.createGain();
-      gain.gain.value = event.velocity;
+      gain.gain.value = event.velocity * pianoTrim(sample);
       const pan = this.context.createStereoPanner();
       // low notes a little left, high ones a little right, as at the piano
       pan.pan.value = Math.max(-0.6, Math.min(0.6, (event.midi - 66) / 30));

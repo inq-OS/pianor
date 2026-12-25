@@ -67,6 +67,7 @@ export class TeacherSnippetScene extends PixelScene {
   protected override keyboardNavigation = true;
   /** An administrative screen: the application layer, its words and icons sharp (d338). */
   protected override sharpText = true;
+  protected override pianoByLine = true;
   private start: TeacherSnippetData = { player: '' };
   private stage: Stage = 'piece';
   private draft: SnippetDraft | null = null;

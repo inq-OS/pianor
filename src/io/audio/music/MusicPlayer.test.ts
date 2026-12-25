@@ -7,7 +7,8 @@ import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
 import { FakeContext } from '../../../../tests/helpers/fakeAudio';
 import type { MeetingTune } from '../../../core/band/meeting';
-import { MusicPlayer } from './MusicPlayer';
+import { pianoTrim } from '../mapping';
+import { MusicPlayer, TuneVoice } from './MusicPlayer';
 
 /** The size of a voice's file, to tell its notes from the piano's. */
 const VOICE_FILE = 16;
@@ -36,6 +37,18 @@ function setup(hum?: Hum, seed = 5, fetchVoice = () => Promise.resolve(new Array
 }
 
 describe('the music player (ft_1_41)', () => {
+  it('ft_0_07.AC8 its piano is as even as the game\'s', async () => {
+    const { context, player } = setup();
+    const voice = new TuneVoice(context as unknown as BaseAudioContext, TUNES[0]!, await player.ready(), context.destination as unknown as AudioNode, 0, mulberry32(1));
+    const gainOf = (midi: number) => {
+      voice.play({ kind: 'note', at: 1, midi, velocity: 0.5 });
+      return context.gains.at(-1)!.gain.value;
+    };
+    expect(gainOf(60)).toBeCloseTo(0.5 * pianoTrim(60));
+    expect(gainOf(57)).toBeCloseTo(0.5 * pianoTrim(57));
+    expect(gainOf(57)).toBeGreaterThan(gainOf(60));
+  });
+
   it('ft_1_41.AC4 fetches nothing and starts no tune while the music is off', async () => {
     const { player, fetched, runTo } = setup();
     player.play(at('day'));

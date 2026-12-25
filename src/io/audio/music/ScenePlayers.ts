@@ -9,6 +9,7 @@ import type { Rng } from '../../../core/sound/music';
 import { playbackRate } from '../mapping';
 import { promptStart } from '../promptStart';
 import { hallOf } from './hall';
+import { holdOn, type Round } from './holdOn';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
@@ -53,7 +54,8 @@ const HUSH_S = 0.8;
 /** A figure this many seconds late, after a hidden tab held the timer back, is let go. */
 const LATE_S = 0.2;
 
-interface Recording { readonly midi: number; readonly buffer: AudioBuffer; readonly startS: number }
+/** `round` is the stretch a held note goes round once it outlasts the recording. */
+interface Recording { readonly midi: number; readonly buffer: AudioBuffer; readonly startS: number; readonly round: Round | null }
 
 export class ScenePlayers {
   private readonly bus: GainNode;
@@ -83,7 +85,7 @@ export class ScenePlayers {
       try {
         const buffer = await this.context.decodeAudioData(await this.fetchNote(instrument, midi));
         const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
-        return { midi, buffer, startS: promptStart(channels, buffer.sampleRate) };
+        return { midi, buffer, startS: promptStart(channels, buffer.sampleRate), round: ringsOn(instrument) ? null : holdOn(channels, buffer.sampleRate) };
       } catch {
         return null;
       }
@@ -185,6 +187,11 @@ export class ScenePlayers {
     const source = this.context.createBufferSource();
     source.buffer = recording.buffer;
     source.playbackRate.value = playbackRate(midi, recording.midi);
+    if (recording.round) {
+      source.loop = true;
+      source.loopStart = recording.round.from;
+      source.loopEnd = recording.round.to;
+    }
     return { source, startS: recording.startS };
   }
 
