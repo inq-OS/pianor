@@ -1,7 +1,7 @@
-// Covers ft_1_32.AC28: the loop of a missed note framed on the staff, the rest of its bars faint.
+// Covers ft_1_32.AC20: the bars not asked faint, the clef of a line being read in ink. ft_1_32.AC28: the loop of a missed note framed on the staff, the rest of its bars faint.
 import { describe, expect, it } from 'vitest';
 import { chartFromAbc } from '../../../tests/helpers/charts';
-import { loopSpans } from './loopSpan';
+import { faintSpans, loopSpans } from './loopSpan';
 import { layoutStaff } from './staff';
 
 const chart = chartFromAbc('CDEF GABc|^cBAG FEDC|C4 z4|', { length: '1/8' });
@@ -38,5 +38,22 @@ describe('loopSpans', () => {
     const bar = layout.bars.find((b) => b.index === 2)!;
     expect(inside.at(-1)!.right).toBe(bar.x + bar.width);
     expect(outside.filter((s) => s.system === bar.system && s.left >= bar.x + bar.width / 2)).toEqual([]);
+  });
+});
+
+describe('faintSpans', () => {
+  const long = chartFromAbc('CDEF GABc|cBAG FEDC|'.repeat(6), { length: '1/8', key: 'Gm' });
+  const staff = layoutStaff(long, { viewport: { width: 1280, height: 720 } });
+  const line = staff.bars.filter((b) => b.system === 1);
+
+  it('ft_1_32.AC20 keeps the clef and key signature in ink on a line that starts with bars not asked, and fades a line with none asked from its clef', () => {
+    expect(line.length).toBeGreaterThan(1);
+    const asked = line.at(-1)!;
+    const spans = faintSpans(staff, [{ from: 0, to: asked.index - 1 }, { from: asked.index + 1, to: long.bars.length - 1 }]);
+    const own = spans.filter((s) => s.system === 1);
+    expect(own).toHaveLength(1);
+    expect(own[0]!.left).toBeGreaterThanOrEqual(line[0]!.x);
+    expect(own[0]!.right).toBeLessThan(asked.x);
+    expect(spans.find((s) => s.system === 0)!.left).toBeLessThan(staff.systems[0]!.left);
   });
 });

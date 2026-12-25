@@ -31,7 +31,7 @@ import { addSheet } from './sheetGround';
 import { PARCHMENT_PAPER } from '../pixel/paint/parchment';
 import { t } from '../../../core/text/strings';
 import { MARK, shiftMark, timesMark } from '../../../core/text/marks';
-import type { LoopSpans } from '../../../core/layout/loopSpan';
+import { faintSpans, type LoopSpans } from '../../../core/layout/loopSpan';
 import { RUN_MARK, runMarkPlace } from '../../../core/layout/runMark';
 import { AGAIN_PLACE, againPlace, type PlaceBox } from '../../../core/layout/againPlace';
 import { spotMarks, spotTagHeight } from '../../../core/layout/spotMarks';
@@ -651,8 +651,8 @@ export class StaffView {
 
   /**
    * Draw the bars of `ranges` (inclusive) very faint (ft_1_32.AC20): a copy of the sheet, nearly opaque, laid over each run of
-   * them on a line. The bar lines that bound the bars played stay in ink; a line that starts faint is veiled from its clef,
-   * and one that ends faint to its end. With a `loop` inside the bars played (a missed note's,
+   * them on a line. The bar lines that bound the bars played stay in ink, and so do the clef and key signature of a line
+   * with a bar played on it (`faintSpans`). With a `loop` inside the bars played (a missed note's,
    * ft_1_32 rule 24) the rest of its bars is faint too, and the run's mark frames the loop alone. Lay it before anything drawn over the staff that must stay clear (the prizes, the markers).
    */
   veil(ranges: readonly { from: number; to: number }[], look: 'faint' | 'dim' = 'faint', loop: LoopSpans | null = null): void {
@@ -661,27 +661,11 @@ export class StaffView {
     this.veiled = ranges;
     this.loop = loop;
     const { layout } = this;
-    const S = layout.staffSpace;
     // dimmed (a Tempo run, ft_1_35 rule 15): lightly, and only from the staff's left end, never over the sheet's torn edge
     const alpha = look === 'dim' ? DIM_ALPHA : VEIL_ALPHA;
-    const faint = (bar: number) => ranges.some((r) => bar >= r.from && bar <= r.to);
-    for (const here of layout.systems) {
-      const bars = layout.bars.filter((b) => b.system === here.index);
-      const lineRight = Math.max(...layout.staffLines.filter((l) => l.system === here.index).map((l) => l.x2)) + 0.3 * S;
-      let k = 0;
-      while (k < bars.length) {
-        if (!faint(bars[k]!.index)) {
-          k++;
-          continue;
-        }
-        let end = k;
-        while (end + 1 < bars.length && faint(bars[end + 1]!.index)) end++;
-        const lineLeft = look === 'dim' ? here.left - 0.3 * S : -0.2 * S;
-        const left = k === 0 ? lineLeft : bars[k]!.x + 0.2 * S;
-        const right = end === bars.length - 1 ? lineRight : bars[end]!.x + bars[end]!.width - 0.2 * S;
-        this.veilOver(here.index, left, right, alpha, this.veils, look === 'dim');
-        k = end + 1;
-      }
+    for (const s of faintSpans(layout, ranges)) {
+      const line = layout.systems[s.system]!;
+      this.veilOver(s.system, look === 'dim' ? Math.max(s.left, line.left - 0.3 * layout.staffSpace) : s.left, s.right, alpha, this.veils, look === 'dim');
     }
     for (const s of loop?.outside ?? []) this.veilOver(s.system, s.left, s.right, alpha, this.veils, look === 'dim');
   }
