@@ -77,7 +77,8 @@ the game runs on.
 12. **Finding a value:** the groups are closed, with their count and how many differ from the code, and open while one does; a
    filter by name, feature or word and `only changed` narrow all groups at once. Tab goes from value to value.
    What is typed, Try (Ctrl+Enter) and an order that is broken stay in view at the bottom; a value not taken stays in its field with why.
-13. **IDEA(Later):** the content tables (`content/curriculum/*.json`) on the page.
+13. **IDEA(Later):** the rest of the content tables (`content/curriculum/*.json`) on the page. When a piece holds, when a topic is
+   practised and how far back a skill reads are there: the code holds the tables' numbers, and a test keeps the two equal.
 
 ## Acceptance criteria
 

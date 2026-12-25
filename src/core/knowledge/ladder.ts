@@ -34,6 +34,12 @@ export const ladderRulesSchema = strict({
 
 export type LadderRules = z.infer<typeof ladderRulesSchema>['ladder'];
 
+/**
+ * How many of a topic's newest answers call it practised; `content/curriculum/knowledge.json` holds the same (a test keeps
+ * them equal). The game reads these, so that a value set on the System config page counts (ft_1_63).
+ */
+export const PRACTISED_RULES = { firstTry: 20, share: 0.85, last: 80 };
+
 /** Validate the content table and give its rules. */
 export function loadLadderRules(json: unknown): LadderRules {
   return ladderRulesSchema.parse(json).ladder;
