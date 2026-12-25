@@ -520,12 +520,14 @@ test.describe('young player (ft_1_61)', () => {
     expect(await rowView(page, (v) => v.shown.marks[0])).toBe('await');
     // every dot an octave up, each held for its length (750 ms a beat): the bubbles fill
     await page.evaluate(async (dots) => {
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const dot of dots) {
-        window.__virtualDevice!.press(dot.midi + 12, 64);
-        await wait(dot.beats * 750 + 80);
-        window.__virtualDevice!.release(dot.midi + 12);
-        await wait(60);
+        const up = at + dot.beats * 750 + 80;
+        window.__virtualDevice!.press(dot.midi + 12, 64, at);
+        await until(up);
+        window.__virtualDevice!.release(dot.midi + 12, up);
+        await until(at = up + 60);
       }
     }, tune.dots);
     const n = tune.dots.length;
