@@ -758,7 +758,7 @@ test('ft_1_62.AC10 the teacher waiting in the doorway stands there under the map
     room.carrierLine = { carrier: { kind: 'visitor', id: 'ice-cream-seller' }, text: 'Hello', ask: false };
     room.redraw();
   });
-  const doorway = async (key: string) => (await roomAt(page, key)).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
+  const doorway = async (key: string) => (await roomAt(page, key)).filter((p) => p.visible).map((p) => p.name).filter((n) => n === 'teacher' || n.startsWith('carrier'));
   expect(await doorway('profile')).toEqual(['teacher']);
   const left = await roomAt(page, 'profile', 60_000);
   // a piece due lies on a road, whose steps open the map: straight there

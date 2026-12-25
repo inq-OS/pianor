@@ -1071,7 +1071,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (curriculum === null || flags.landing === false || flags.autoplay || !motionAllowed()) return false;
     if (this.heard || this.errandBack || this.kiurPiece || !this.roomFree || askedToday(player, 'landing', this.day)) return false;
     const now = this.now(), minutes = now.getHours() * 60 + now.getMinutes();
-    if (teacherToday({ day: this.day, minutes, curriculum, statuses: this.statusesOf(curriculum, log), world: this.world! }, PRESENCE_RULES).checkup === null) return false;
+    if (teacherToday({ day: this.day, minutes, curriculum, statuses: this.statusesOf(curriculum, log), world: this.world! }, DEFAULT_PRESENCE_RULES).checkup === null) return false;
     askedOn(player, 'landing', this.day);
     startScene(this, 'keriMap', { landing: true });
     return true;

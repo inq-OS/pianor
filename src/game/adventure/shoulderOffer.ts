@@ -1,21 +1,19 @@
-import { kiurAdvice, kiurOffers, kiurSays, parseKiurRules, type KiurLine } from '../../core/island/kiur';
+/**
+ * Kiur's offer of the piano from the shoulder, in a scene (ft_1_27.AC4): what is offered, and his flight in. The scene draws it
+ * and carries it out; the rules are `core/island/kiur.ts`.
+ */
+
+import { DEFAULT_KIUR_RULES, kiurAdvice, kiurOffers, kiurSays, type KiurLine } from '../../core/island/kiur';
 import { passedPieces } from '../../core/island/teacher';
 import type { WorldState } from '../../core/island/worldState';
 import type { DayString } from '../../core/contracts';
 import type { Rect } from '../../core/layout/rect';
 import { ART_DETAIL } from '../../core/layout/frame';
-import kiurRulesJson from '../../../content/world/kiur.json';
 import { dayString } from '../../io/teacher/teacherDesk';
 import { contextOf } from '../context';
 import { askedToday } from '../room/kiurDay';
 import { teacherStatuses } from '../teacher/teacherStatuses';
 import { KIUR_SIZE } from '../ui/pixel/kiur/kiurModel';
-
-/**
- * Kiur's offer of the piano from the shoulder, in a scene (ft_1_27.AC4): what is offered, and his flight in. The scene draws it
- * and carries it out; the rules are `core/island/kiur.ts`.
- */
-const KIUR_RULES = parseKiurRules(kiurRulesJson);
 
 /** What Kiur says and the piece one press opens at the piano. */
 export interface ShoulderOffer {
@@ -31,7 +29,7 @@ export async function offerDue(scene: Phaser.Scene, player: string, day: DayStri
   if (!curriculum || !log) return null;
   // a piece this build does not have cannot be opened, so it is not offered
   const statuses = teacherStatuses(curriculum, log, (id) => pieces.find(id)?.chart.bars.length, day, dayOf).filter((s) => pieces.find(s.piece));
-  const advice = kiurAdvice(statuses, KIUR_RULES, passedPieces(world, curriculum));
+  const advice = kiurAdvice(statuses, DEFAULT_KIUR_RULES, passedPieces(world, curriculum));
   const playedToday = new Set(log.bars.filter((bar) => dayOf(bar.at) === day).map((bar) => bar.pieceId));
   if (!kiurOffers({ advice, offeredToday: false, playedToday, busy: false })) return null;
   const line = kiurSays({ occasion: 'scene', advice, remindedToday: false, headsUps: [], minPlays: 0 })[0];
