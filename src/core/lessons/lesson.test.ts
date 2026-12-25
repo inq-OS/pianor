@@ -716,6 +716,9 @@ describe('five-finger patterns, wide intervals, the whole-tone scale, voicings, 
     expect(bows({ ties: [0] }, [{ from: 1, to: 1, kind: 'tie' }])).toThrow(/tie mark/);
     expect(bows({ slurs: [[0, 1]] }, [{ from: 0, to: 2, kind: 'slur' }])).toThrow(/slur mark/);
     expect(itemsSchema.safeParse({ kind: 'read', of: [{ notes: 'G4 A4', ties: [2] }, { notes: 'A4 G4' }] }).success).toBe(false);
+    // touch is judged of single notes written once
+    const touched = (first: object) => itemsSchema.safeParse({ kind: 'read', touch: true, of: [{ notes: 'G4 G4 A4', ...first }, { notes: 'A4 G4 G4' }] }).success;
+    expect([touched({}), touched({ slurs: [[0, 2]] }), touched({ ties: [0] }), touched({ chords: [1, 2] })]).toEqual([true, true, false, false]);
   });
 });
 
@@ -802,7 +805,9 @@ describe('moving a phrase, the thumb, chords from outside the key and ninths (ft
     expect(new Set(items.map((q) => q.helped))).toEqual(new Set(['→2▲', '→2▼', '→3▲', '→3▼']));
     expect(load('C4 D4 E4 D4 E4 F4', [{ from: 0, to: 2, kind: 'motif' }, { from: 3, to: 5, kind: 'sequence' }])).not.toThrow();
     expect(load('C4 D4 E4 D4 E4 G4', [{ from: 3, to: 5, kind: 'sequence' }])).toThrow(/sequence mark/);
-    expect(load('C4 D4 E4 C4 D4 E4', [{ from: 0, to: 2, kind: 'motif' }])).toThrow(/motif mark/);
+    // a motif also comes back as it was, later in the tune
+    expect(load('C4 D4 E4 G4 C4 D4 E4', [{ from: 0, to: 2, kind: 'motif' }])).not.toThrow();
+    expect(load('C4 D4 E4 C4 E4 D4', [{ from: 0, to: 2, kind: 'motif' }])).toThrow(/motif mark/);
   });
 
   it('answers a phrase with its own notes and the first note of the key at the end, and draws all of them after it', () => {

@@ -27,6 +27,8 @@ import { MEASURED_RULES } from '../progression/measuredDifficulty';
 import { SHAPE_REWARD, TRAINER_REWARD } from '../progression/trainerReward';
 import { PRACTISED_RULES } from '../knowledge/ladder';
 import { RECENT_RULES } from '../knowledge/skills';
+import { RECALL_RULES } from '../recall/recall';
+import { SHOULDER_RULES } from '../recall/shoulder';
 import { SUGGEST_RULES } from '../suggest/nextPiece';
 import { TRADING } from '../trading';
 import { NEED_RULES } from '../trainer/askByNeed';
@@ -103,6 +105,14 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     hardAbove: { feature: 'ft_1_51', note: 'Drill: a right answer over this many times the student\'s usual time was hard', unit: 'factor', min: 1.1, max: 6, step: 0.1 },
     easyBelow: { feature: 'ft_1_51', note: 'Drill: and under this many times it was easy', unit: 'factor', min: 0.1, max: 1, step: 0.05 },
   }, { context: ['RECORD_RULES'] }),
+  ...fieldsOf('trainers', 'SHOULDER_RULES', 'kiurAsks', SHOULDER_RULES, {
+    cards: { feature: 'ft_1_46', note: 'Lessons brought back: most cards Kiur asks in one visit (once a day in the room, once in a scene)', unit: 'count', min: 1, max: 10, step: 1 },
+  }, { context: ['RECALL_RULES'] }),
+  ...fieldsOf('trainers', 'RECALL_RULES', 'recall', RECALL_RULES, {
+    dailyCards: { feature: 'core_15', note: 'Lessons brought back: most cards in one day, all visits together', unit: 'count', min: 1, max: 30, step: 1 },
+    retention: { feature: 'core_15', note: 'Lessons brought back: a card is due when the chance to still know it falls to this (higher: asked more often)', unit: 'share', min: 0.7, max: 0.97, step: 0.01 },
+    firstReviewDays: { feature: 'core_15', note: 'Lessons brought back: first asked this many days after the lesson is finished', unit: 'days', min: 0, max: 14, step: 1 },
+  }, { context: ['SHOULDER_RULES'] }),
   ...fieldsOf('trainers', 'SESSION_RULES', 'session', SESSION_RULES, {
     minItems: { feature: 'ft_0_10', note: 'Trainer summary: fewer answers than this are a look, not a session', unit: 'count', min: 1, max: 30, step: 1 },
     minPast: { feature: 'ft_0_10', note: 'Trainer summary: earlier sessions needed to compare with', unit: 'count', min: 1, max: 10, step: 1 },

@@ -45,11 +45,12 @@ import { raiseKnowledge, skillBest } from '../../core/knowledge/skills';
 import { currentSkills } from '../../core/recall/strength';
 import { keepTestResult, teacherMarkEvidence, type TeacherMark, type TestResult } from '../../core/knowledge/assessment';
 import type { TestSpec } from '../../core/plans/plan';
-import type { RecallCard } from '../../core/recall/cards';
+import { askableCards, type RecallCard } from '../../core/recall/cards';
+import { readCredit } from '../../core/recall/credit';
 import { addCards, dailyQueue, reviewCard, type RecallAnswer } from '../../core/recall/recall';
 import { fitDue, fitRecall } from '../../core/recall/fit';
 import { addTeacherCards, removeTeacherCards } from '../../core/recall/teacherCards';
-import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH, TRAINER_TOPICS } from '../lessonContent';
+import { KNOWLEDGE_RULES, PIECE_BAR_TOPICS, PIECE_TOPICS, LESSONS, RECALL_CONFIG, RECALL_CREDIT, TOPIC_GRAPH, TRAINER_TOPICS } from '../lessonContent';
 import { marksRetained, pieceEvidence } from '../../core/knowledge/pieceEvidence';
 import { DEFAULT_EVALUATION_RULES } from '../../core/curriculum/evaluate';
 import { playResultsFromLog } from '../../core/curriculum/fromLog';
@@ -63,6 +64,7 @@ import {
   type BarPlay, type PracticeLog, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
+  barsReadIn,
 } from '../../core/progression';
 import { practiceDays } from '../../core/progression/practiceDays';
 import type { TrainerItemSeen } from '../../core/progression/trainerReward';
@@ -1216,6 +1218,8 @@ export class ProfileService {
     const plays = last.section === null
       ? playResultsFromLog(this.active.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES)
       : [];
+    // a bar known by heart is evidence, but no review of the topics in it
+    const read = pieceEvidence(barsReadIn(this.active.practice, bars), barTopics, PIECE_TOPICS);
     // the plays are read now, before the curriculum: a play kept meanwhile is not this one
     const isThis = plays.at(-1)?.at === Date.parse(last.at);
     const curriculum = isThis ? await this.curriculumOf(id) : null;
@@ -1224,7 +1228,7 @@ export class ProfileService {
     return (await this.updateKnowledge((k) => {
       const retained = isThis && marksRetained(plays, chart.id, DEFAULT_EVALUATION_RULES, k, curriculum);
       const record = pieceEvidence(bars, barTopics, PIECE_TOPICS, { retained });
-      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, RECALL_CREDIT) : k;
+      return record ? addEvidence(k, [record], KNOWLEDGE_CAP, RAISE, readCredit(RECALL_CREDIT, read)) : k;
     })).saved;
   }
 
@@ -1272,7 +1276,9 @@ export class ProfileService {
 
   /** The active player's recall cards due today (core_15's daily queue), most overdue first; none when the knowledge cannot be read. */
   async dueCards(now: Date = new Date()): Promise<RecallCard[]> {
-    return dailyQueue(await this.knowledge(), now.toISOString(), RECALL_CONFIG, (iso) => dayString(new Date(iso)));
+    const knowledge = await this.knowledge();
+    const cards = askableCards(knowledge.cards ?? [], LESSONS);
+    return dailyQueue({ ...knowledge, cards }, now.toISOString(), RECALL_CONFIG, (iso) => dayString(new Date(iso)));
   }
 
   /**
@@ -1283,7 +1289,9 @@ export class ProfileService {
   async reviewRecall(answers: readonly { readonly card: string; readonly answer: RecallAnswer }[]): Promise<boolean> {
     if (answers.length === 0) return true;
     return (await this.updateKnowledge((k) => {
-      let next = k;
+      // reviewed as it was asked (`dueCards`): by what its lesson asks today
+      const asked = new Map(askableCards(k.cards ?? [], LESSONS).map((c) => [c.id, c]));
+      let next = k.cards ? { ...k, cards: k.cards.map((c) => asked.get(c.id) ?? c) } : k;
       for (const { card, answer } of answers) {
         if (!(next.cards ?? []).some((c) => c.id === card)) continue;
         next = reviewCard(next, card, answer, RECALL_CONFIG, { raise: RAISE, ...(RECALL_CREDIT ? { credit: RECALL_CREDIT } : {}) }).knowledge;

@@ -23,7 +23,7 @@ import type { RecallAnswer } from './recall';
 export const SHOULDER_RULES = {
   /** `AX-3 provisional:` the most cards a visit asks. */
   cards: 3,
-} as const;
+};
 
 /** Whether Kiur comes to the shoulder now (rule 1, AC1, AC4); `askedToday`: he came to the room today already, before the game was started again. */
 export function kiurComes(input: { readonly firstVisitToday: boolean; readonly askedToday: boolean; readonly due: number; readonly busy: boolean }): boolean {
