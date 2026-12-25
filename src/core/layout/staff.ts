@@ -890,7 +890,7 @@ function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(
 }
 
 /** The least room over the top staff for the words that stand there: the swing mark, a song's part names. */
-const marksOver = (chart: Chart, options: Pick<LayoutOptions, 'swingRoom' | 'nameRoom'>): number =>
+const marksOver = (chart: Chart, options: Pick<StaffLayoutOptions, 'swingRoom' | 'nameRoom'>): number =>
   Math.max(options.swingRoom === true && chart.swing ? SWING_MARK_RISE + SWING_MARK_HEIGHT - MARGIN_Y : 0, options.nameRoom === true ? NAME_ROOM : 0);
 
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
