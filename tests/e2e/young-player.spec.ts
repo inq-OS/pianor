@@ -900,7 +900,11 @@ test.describe('young player (ft_1_61)', () => {
     const press = (midi: number) => page.evaluate((k) => window.__virtualDevice!.press(k, 80), midi);
     const release = (midi: number) => page.evaluate((k) => window.__virtualDevice!.release(k), midi);
     // let go half way through: the next note comes all the same, the stripe stays as it was
-    await page.evaluate((k) => new Promise<void>((done) => { window.__virtualDevice!.press(k, 80); setTimeout(() => { window.__virtualDevice!.release(k); done(); }, 300); }), LITTLE_STEPS[0]!);
+    await page.evaluate((k) => new Promise<void>((done) => {
+      const at = performance.now();
+      window.__virtualDevice!.press(k, 80, at);
+      setTimeout(() => { window.__virtualDevice!.release(k, at + 300); done(); }, 300);
+    }), LITTLE_STEPS[0]!);
     await press(LITTLE_STEPS[1]!);
     await expect.poll(async () => (await stripesPainted(page))[1]).toBe(1);
     await release(LITTLE_STEPS[1]!);

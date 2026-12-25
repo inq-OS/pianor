@@ -13,7 +13,7 @@ export function grownPieces(metas: Json[], count: number): { from: string; meta:
   });
 }
 
-/** Two visitors made from one there is: they go to the same scenes and stand in the way there. */
+/** Two visitors made from one there is, under names of their own: they go to the same scenes and stand in the way there. */
 export function grownCharacters(source: Json): Json[] {
-  return ['grown-one', 'grown-two'].map((id) => ({ ...source, id, phrases: {} }));
+  return [['grown-one', 'Newcomer one'], ['grown-two', 'Newcomer two']].map(([id, name]) => ({ ...source, id, name: { kind: 'generic', name }, phrases: {} }));
 }
