@@ -389,6 +389,102 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43.AC3 a plan is built by presses, a way dragged from box to box, a loop refused with its boxes shown, and the plan given stands on the student\'s road', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('[data-action="new-plan"]').click();
+    const box = (id: string) => studio.locator(`[data-box="${id}"]`), status = studio.locator('[data-part="plan-status"]');
+    await expect(status).toContainText('nothing to play in it yet');
+    const add = async (word: string, ref: string) => {
+      await studio.locator('[data-action="find-part"]').fill(word);
+      await studio.locator(`[data-part-ref="${ref}"]`).click();
+      await expect(studio.locator('[data-box].on')).toHaveCount(1);
+    };
+    // each press puts the thing after the one before it
+    await add('half steps', 'half-step');
+    await add('whole steps', 'whole-step');
+    await expect(studio.locator('[data-way="half-step>whole-step"]')).toHaveCount(1);
+    await expect(status).toContainText('Ready');
+    // a press beside the boxes chooses nothing: the next one stands by itself, until the dot under a box is dragged to it
+    await studio.locator('svg.board').click({ position: { x: 3, y: 3 } });
+    await expect(studio.locator('[data-part="goes"]')).toContainText('by itself');
+    await add('steps and skips', 'steps-and-skips');
+    await expect(studio.locator('[data-way]')).toHaveCount(1);
+    const drag = async (from: string, to: string) => {
+      const dot = (await studio.locator(`[data-dot="${from}"] .dotInk`).boundingBox())!, at = (await box(to).locator('.boxBack').boundingBox())!;
+      await studio.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2);
+      await studio.mouse.down();
+      await studio.mouse.move(at.x + 30, at.y + at.height / 2, { steps: 4 });
+      await studio.mouse.up();
+    };
+    await drag('whole-step', 'steps-and-skips');
+    await expect(studio.locator('[data-way="whole-step>steps-and-skips"]')).toHaveCount(1);
+    // the last back to the first would have each wait for the other: not kept, and the boxes of the loop shown
+    await drag('steps-and-skips', 'half-step');
+    await expect(studio.getByRole('alert')).toContainText('would each wait for the other');
+    await expect(studio.locator('[data-box].loop')).toHaveCount(3);
+    await expect(studio.locator('[data-way]')).toHaveCount(2);
+    await studio.getByRole('textbox', { name: 'Name of the plan' }).fill('Summer road');
+    await studio.keyboard.press('Tab');
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    await studio.close();
+
+    // the Plans page lists it by its name; its form draws the road before Give keeps it (d286)
+    await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Plans'));
+    await waitForScene(page, 'teacherPlans');
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'Summer road')) >= 0).toBe(true);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Summer road'));
+    await expect.poll(async () => (await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { preview: { nodes: { id: string }[] } | null }).preview?.nodes.map((n) => n.id).sort()))).toEqual(['half-step', 'steps-and-skips', 'whole-step']);
+    await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
+    await expect.poll(async () => (await sceneButton(page, 'teacherPlans', '✓ Summer road')) >= 0).toBe(true);
+    await openFromRoad(page, 'Half steps');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_43.AC3 the plans desk is worked by the keyboard alone: boxes added, walked, put in a unit, linked by the list, taken out and brought back', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('[data-action="new-plan"]').focus();
+    await studio.keyboard.press('Enter');
+    await studio.locator('[data-part-kind="group"]').focus();
+    await studio.keyboard.press('Enter');
+    await expect(studio.locator('[data-part="goes"]')).toContainText('Goes into: Unit 1');
+    for (const ref of ['half-step', 'whole-step']) {
+      await studio.locator('[data-action="find-part"]').focus();
+      await studio.locator('[data-action="find-part"]').fill(ref.replace('-', ' '));
+      await studio.locator(`[data-part-ref="${ref}"]`).focus();
+      await studio.keyboard.press('Enter');
+      await expect(studio.locator(`[data-box="${ref}"]`)).toHaveClass(/ on/);
+    }
+    // the arrows walk from box to box, and the focus stays on the board
+    await studio.locator('[data-box="whole-step"]').focus();
+    await studio.keyboard.press('ArrowUp');
+    await expect(studio.locator('[data-box="half-step"]')).toHaveClass(/ on/);
+    await expect(studio.locator('[data-box="half-step"]')).toBeFocused();
+    await studio.keyboard.press('ArrowDown');
+    await expect(studio.locator('[data-box="whole-step"]')).toBeFocused();
+    // out of the unit, and after another by the list
+    await studio.getByRole('combobox', { name: 'In the unit' }).selectOption('');
+    await expect(studio.locator('[data-after]')).toHaveCount(1);
+    await studio.getByRole('button', { name: 'Not after Half steps' }).focus();
+    await studio.keyboard.press('Enter');
+    await expect(studio.locator('[data-way]')).toHaveCount(0);
+    await studio.getByRole('combobox', { name: 'Comes after' }).selectOption('half-step');
+    await expect(studio.locator('[data-way="half-step>whole-step"]')).toHaveCount(1);
+    // Delete takes the chosen box out, Ctrl+Z brings it back
+    await studio.locator('[data-box="whole-step"]').focus();
+    await studio.keyboard.press('Delete');
+    await expect(studio.locator('[data-box="whole-step"]')).toHaveCount(0);
+    await studio.keyboard.press('Control+z');
+    await expect(studio.locator('[data-box="whole-step"]')).toHaveCount(1);
+    // the way chosen by the keyboard takes a review between the two
+    await studio.locator('[data-way="half-step>whole-step"]').focus();
+    await studio.keyboard.press('Enter');
+    await expect(studio.locator('[data-part="goes"]')).toContainText('between the two');
+    await studio.locator('[data-part-kind="review"]').focus();
+    await studio.keyboard.press('Enter');
+    await expect(studio.locator('[data-way]')).toHaveCount(2);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43 rule 3: a staff is written by playing the piano, on the staff the teacher chooses', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await studio.goto(`${studio.url()}&device=virtual`);

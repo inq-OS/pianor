@@ -5,6 +5,7 @@ import { MemoryStore } from '../storage/MemoryStore';
 import { TEACHER_RECORD_KEY } from '../../core/admin/teacherRecord';
 import { createAdminAccess } from '../admin/adminAccess';
 import { createTeacherDesk, dayString, HOME_KEY_KEY } from './teacherDesk';
+import { addBox, editPlan, newPlan } from '../../core/studio/planBoard';
 import { newLesson } from '../../core/studio/studio';
 import { writeStudio } from '../../core/studio/studioStore';
 import { STUDIO_KEY } from '../../core/save/documents';
@@ -58,6 +59,16 @@ describe("the teacher's own lessons (ft_1_43.AC7)", () => {
     await writeStudio(store, editVersion(studio, 'my-lesson-v1', (l) => removeStep(l, 1)).studio);
     const steps = async (player?: string) => (await createTeacherDesk(store).lessons(player))[0]!.steps.length;
     expect([await steps('p1'), await steps('p2'), await steps()]).toEqual([5, 6, 6]);
+  });
+
+  it('ft_1_43 rule 5: gives the plans of the plans desk that can be given, an own lesson in them known, and leaves out one with nothing in it or a step no longer there', async () => {
+    const store = new MemoryStore();
+    let studio = newPlan(newPlan(newPlan(newLesson({ lessons: [], variants: [] }, 'D1'), 'Summer'), 'Empty'), 'Broken');
+    const [summer, , broken] = studio.plans!.map((p) => p.id);
+    studio = editPlan(studio, summer!, (p) => addBox(p, { kind: 'lesson', ref: 'my-lesson' }, null).plan);
+    studio = editPlan(studio, broken!, (p) => addBox(p, { kind: 'lesson', ref: 'gone' }, null).plan);
+    await writeStudio(store, studio);
+    expect((await createTeacherDesk(store).plans({ lessons: new Set() })).map((p) => p.title)).toEqual(['Summer']);
   });
 
   it('a studio document that cannot be read gives no lessons, and is left as it is', async () => {

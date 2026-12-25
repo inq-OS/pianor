@@ -158,7 +158,7 @@ function board({ plan, state, choose, edit }: PlanDeskProps, name: (id: string) 
       svg('text', { x: box.x + 10, y: box.y + (box.unit ? 18 : box.h / 2 + 5) }, `${head}${lacking.has(box.id) ? ' ⚠' : ''}`));
     shape.addEventListener('click', () => choose({ chosen: box.id, way: null }));
     shape.addEventListener('keydown', (e) => {
-      const key = (e as KeyboardEvent).key;
+      const key = (e).key;
       if (key === 'Enter' || key === ' ') { e.preventDefault(); choose({ chosen: box.id, way: null }); }
       if (key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'ArrowLeft' && key !== 'ArrowRight') return;
       e.preventDefault();
@@ -167,7 +167,7 @@ function board({ plan, state, choose, edit }: PlanDeskProps, name: (id: string) 
     });
     const x = box.x + box.w / 2, y = box.y + box.h;
     const dot = svg('g', { class: 'dot', 'data-dot': box.id }, svg('circle', { cx: x, cy: y, r: 14, fill: 'transparent' }), svg('circle', { cx: x, cy: y, r: 5, class: 'dotInk' }));
-    dot.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); drag(box.id, x, y, e as PointerEvent); });
+    dot.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); drag(box.id, x, y, e); });
     dot.addEventListener('click', (e) => { e.stopPropagation(); if (!dragged) choose({ chosen: box.id, way: null }); dragged = false; });
     shape.append(dot);
     return shape;
@@ -208,7 +208,7 @@ function board({ plan, state, choose, edit }: PlanDeskProps, name: (id: string) 
     if (link.test !== undefined) shape.append(svg('text', { x: (middle.x + before.x) / 2 + 8, y: (middle.y + before.y) / 2 + 5, class: 'wayTest' }, '✓'));
     const pick = () => choose({ chosen: null, way: { from: link.from, to: link.to } });
     shape.addEventListener('click', pick);
-    shape.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter' || (e as KeyboardEvent).key === ' ') { e.preventDefault(); pick(); } });
+    shape.addEventListener('keydown', (e) => { if ((e).key === 'Enter' || (e).key === ' ') { e.preventDefault(); pick(); } });
     return shape;
   };
   stage.append(...laid.boxes.filter((b) => b.unit).map(drawBox), ...laid.ways.map(drawWay), ...laid.boxes.filter((b) => !b.unit).map(drawBox));

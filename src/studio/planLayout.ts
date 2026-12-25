@@ -45,11 +45,11 @@ export function layoutBoard(plan: Plan): Board {
     const between = a.unit || b.unit ? [] : ((graph.edge(link.from, link.to) as { points?: { x: number; y: number }[] } | undefined)?.points ?? []).slice(1, -1);
     return [{ link, points: [from, ...between, to] }];
   });
-  const { width = 0, height = 0 } = graph.graph();
+  const { width = 0, height = 0 } = graph.graph() as { width?: number; height?: number };
   return { boxes, ways, w: Math.max(width, BOX.w + 2 * MARGIN), h: Math.max(height, BOX.h + 2 * MARGIN) };
 }
 
-/** The box an arrow key goes to from `id`: the nearest that way; null at the edge. */
+/** The box an arrow key goes to from `id`: the nearest that way, the left one of two as near; null at the edge. */
 export function nextBox(board: Board, id: string, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): string | null {
   const middle = (b: BoardBox) => ({ x: b.x + b.w / 2, y: b.unit ? b.y : b.y + b.h / 2 });
   const from = board.boxes.find((b) => b.id === id);
@@ -57,7 +57,7 @@ export function nextBox(board: Board, id: string, key: 'ArrowUp' | 'ArrowDown' |
   const at = middle(from), upright = key === 'ArrowUp' || key === 'ArrowDown', sign = key === 'ArrowDown' || key === 'ArrowRight' ? 1 : -1;
   const far = board.boxes.filter((b) => b.id !== id).map((b) => {
     const to = middle(b), along = sign * (upright ? to.y - at.y : to.x - at.x), aside = Math.abs(upright ? to.x - at.x : to.y - at.y);
-    return { id: b.id, along, cost: along + 2 * aside };
+    return { id: b.id, along, cost: Math.round(along + 2 * aside), x: to.x };
   }).filter((b) => b.along > 1);
-  return far.sort((a, b) => a.cost - b.cost)[0]?.id ?? null;
+  return far.sort((a, b) => a.cost - b.cost || a.x - b.x)[0]?.id ?? null;
 }

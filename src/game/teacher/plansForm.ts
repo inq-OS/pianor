@@ -2,7 +2,7 @@ import type { DayString } from '../../core/contracts';
 import type { Assignment, Grading } from '../../core/plans/assignment';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { giveAssignment, keepOwnPlan, shiftDay } from '../../core/plans/give';
-import type { Plan } from '../../core/plans/plan';
+import { planSchema, type Plan } from '../../core/plans/plan';
 import { giveOwnLesson, OWN_LESSONS_PLAN } from '../../core/plans/ownLessons';
 
 /**
@@ -48,7 +48,7 @@ export function newOwnPlanDraft(own: Plan, today: DayString): PlanDraft {
 /** How a plan of the teacher's stands to what the player was given: not given, given as it is, or changed in the studio since. */
 export function ownPlanGiven(curriculum: Pick<Curriculum, 'plans'>, own: Plan): 'no' | 'same' | 'changed' {
   const kept = curriculum.plans?.find((p) => p.plan === own.id)?.own;
-  return kept === undefined ? 'no' : JSON.stringify(kept) === JSON.stringify(own) ? 'same' : 'changed';
+  return kept === undefined ? 'no' : JSON.stringify(planSchema.parse(kept)) === JSON.stringify(planSchema.parse(own)) ? 'same' : 'changed';
 }
 
 /** `AX-3 provisional:` a new assignment opens today, with no due day, priority 5 (the middle of 1 to 10) and graded by medal. */
