@@ -6,7 +6,7 @@
 // and their keys into another folder, which no reader is given. `--long` takes longer pieces, `--tuned` the books the rules were
 // tuned on. `score` reads one reader's replies as they are (or the board page's copied picks) for the boards named; the file of
 // a board's part begins with that part's name. `rates` counts anew how many real passages hold each finding. `--passages` adds
-// passages that may not be committed (private folk tunes, jazz solos): a JSON list of {style, from, tuned, chart}.
+// passages that may not be committed (private folk tunes, jazz solos): a JSON list of {style, from, tuned, cut, chart}.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { z } from 'zod';
@@ -29,7 +29,7 @@ const usage = (): never => {
 };
 const json = (file: string): unknown => JSON.parse(readFileSync(file, 'utf8'));
 
-const privateSchema = z.array(z.object({ style: z.string(), from: z.string(), tuned: z.boolean(), chart: chartSchema }));
+const privateSchema = z.array(z.object({ style: z.string(), from: z.string(), tuned: z.boolean(), cut: z.boolean().default(false), chart: chartSchema }));
 const levels = () => loadLevelsFile('content/curriculum/levels.json').levels;
 const booksOf = (tuned: boolean) => listCorpus('content/corpus').filter((p) => isTuned(p) === tuned);
 const privates = (tuned: boolean): Passage[] => (one('passages') ? privateSchema.parse(json(one('passages'))).filter((p) => p.tuned === tuned).map((p) => ({ ...p, chart: p.chart })) : []);
@@ -68,8 +68,8 @@ function score(): void {
 }
 
 function writeRates(): void {
-  const passages = [...bookPassages([...booksOf(true), ...booksOf(false)], levels()), ...privates(true)];
-  const read = [...new Set(passages.map((p) => p.style))].map((s) => [s, ratesOf(passages.filter((p) => p.style === s).map((p) => p.chart))] as const);
+  const passages = [...bookPassages([...booksOf(true), ...booksOf(false)], levels()), ...privates(true), ...privates(false)];
+  const read = [...new Set(passages.map((p) => p.style))].map((s) => [s, ratesOf(passages.filter((p) => p.style === s), s)] as const);
   const styles = { ...rates().styles, ...Object.fromEntries(read) };
   parseRates({ schemaVersion: RATES_SCHEMA_VERSION, styles });
   writeFileSync(RATES_FILE, `{"schemaVersion": ${RATES_SCHEMA_VERSION}, "styles": {\n${Object.entries(styles).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n}}\n`);

@@ -1,5 +1,5 @@
 import type { Chart, ChartNote } from '../chart';
-import { tickToMs } from '../chart';
+import { clefsOf, tickToMs } from '../chart';
 import { keyAt } from '../chart/key';
 import { diatonicIndex, ledgerLinePositions, spellingToMidi, staffPosition, type Spelling } from '../chart/pitch';
 import { Random } from '../random';
@@ -105,8 +105,7 @@ function plain(chart: Chart, { note, single }: Line[number]): boolean {
   const at = (s: { track: string; tick: number }) => s.track === note.track && s.tick === note.tick;
   const tiedOn = chart.notes.some((o) => o.tieNext && o.track === note.track && o.midi === note.midi && o.tick + o.dur === note.tick);
   const covered = chart.notes.some((o) => o !== note && o.track === note.track && o.tick < note.tick + note.dur && note.tick < o.tick + o.dur);
-  const { clef } = chart.tracks.find((t) => t.id === note.track)!;
-  const near = ledgerLinePositions(staffPosition(note.spelling, clef)).length <= GAP_LEDGER;
+  const near = ledgerLinePositions(staffPosition(note.spelling, clefsOf(chart)(note.track, note.tick))).length <= GAP_LEDGER;
   return single && !covered && near && !note.tieNext && !tiedOn && inKey(chart, note) && ![...(chart.graces ?? []), ...(chart.ornaments ?? [])].some(at);
 }
 
@@ -149,7 +148,7 @@ function othersFor(chart: Chart, note: ChartNote, away: NonNullable<(typeof AWAY
   const own = diatonicIndex(note.spelling);
   const played = chart.notes.filter((n) => n.track === note.track).map((n) => diatonicIndex(n.spelling));
   const low = Math.min(...played) - FALLEN_REACH, high = Math.max(...played) + FALLEN_REACH;
-  const clef = chart.tracks.find((t) => t.id === note.track)!.clef;
+  const clef = clefsOf(chart)(note.track, note.tick);
   const open: number[] = [];
   for (let i = Math.max(low, own - away.most); i <= Math.min(high, own + away.most); i++) {
     const spelling = keyNote(fifths, i), midi = spellingToMidi(spelling);
@@ -226,7 +225,8 @@ export function fallenChart({ written, missing }: Pick<MendRound, 'written' | 'm
     ...written, tempoMap: [written.tempoMap[0]!], meterMap: [{ ...meter, tick: 0 }], keyMap: [{ ...keyAt(written.keyMap, note.tick), tick: 0 }],
     notes: [{ tick: 0, dur: note.dur, midi, spelling, track: note.track, voice: 1, bar: 0 }], rests: [],
     bars: [{ index: 0, startTick: 0, endTick: end }], phrases: [{ name: 'fallen', startBar: 0, endBar: 0 }],
-    repeats: undefined, slurs: undefined, tuplets: undefined, graces: undefined, ornaments: undefined, range: { low: midi, high: midi },
+    repeats: undefined, roadMap: undefined, slurs: undefined, tuplets: undefined, graces: undefined, ornaments: undefined, directions: undefined,
+    tracks: written.tracks.map((t) => ({ ...t, clef: clefsOf(written)(t.id, note.tick) })), clefChanges: undefined, range: { low: midi, high: midi },
   };
 }
 
