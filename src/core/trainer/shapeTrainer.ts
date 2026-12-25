@@ -5,6 +5,7 @@
  * notes played right, by what the chart is worth (`payScore`, which counts the key's sharps or flats) and by how even the
  * tempo was (`core/trainer/evenness.ts`), so a lost round keeps the XP of the notes it got. Pure: no DOM, no engine. Never saved.
  */
+import { TRAINER_LIVES } from './lives';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
@@ -20,7 +21,6 @@ import { payScore } from '../progression/payRuler.ts';
 import { beatTimes, type Onset } from './evenness.ts';
 import { shapeItem } from './trainerItems.ts';
 
-export const SHAPE_LIVES = 3;
 /** The right answers a clean round counts for in its item's run (ft_0_10.AC11): a scale is many notes. */
 const SHAPE_COUNTS = 3;
 
@@ -128,7 +128,9 @@ export type ShapePress =
 /** One round of a shape: Wait mode with three lives. The same chart, the same round. */
 export class ShapeRound {
   private readonly wait: PlayMode;
-  private lives = SHAPE_LIVES;
+  /** The hearts this round began with, whatever is set meanwhile. */
+  private readonly fullLives = TRAINER_LIVES.shape;
+  private lives = this.fullLives;
   private xp = 0;
   private right = 0;
   /** Notes played once their keys were lit (ft_1_61 rule 20). */
@@ -176,7 +178,7 @@ export class ShapeRound {
     this.isSettled = true;
     if (this.right === 0) return 0;
     const share = this.right / this.chart.notes.length;
-    const slips = SHAPE_LIVES - this.lives + this.given;
+    const slips = this.fullLives - this.lives + this.given;
     const how = slips > 0 ? 'missed' : this.outcome === 'won' ? 'right' : 'left';
     this.xp = this.pay(this.item, { how, full: shapeFull(this.score), share: share * steadinessShare(steadinessOf(beatTimes(this.onsets))), counts: Math.max(1, SHAPE_COUNTS - slips) });
     return this.xp;
@@ -184,7 +186,7 @@ export class ShapeRound {
 
   /** No wrong key and no lit note so far. */
   get clean(): boolean {
-    return this.lives === SHAPE_LIVES && this.given === 0;
+    return this.lives === this.fullLives && this.given === 0;
   }
 
   /** What the round's item holds (ft_0_10.AC11). */

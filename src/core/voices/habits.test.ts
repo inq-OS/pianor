@@ -124,6 +124,13 @@ describe('the habits of a player (ft_1_82 rule 20)', () => {
     expect(mean(share({ after }).later)).toBeGreaterThan(mean(share({}).first) * 1.25);
   });
 
+  it('ft_1_82.AC34 rain changes what comes, but not in a storm', () => {
+    const habits: CharacterHabit[] = [{ is: 'echo', rain: 2, storm: 0.5 }, { is: 'trill', rain: 0 }];
+    const likely = (now: NonNullable<Parameters<typeof habitsNow>[1]['now']>) => habitsNow(habits, { now, alone: true });
+    expect(likely({ phase: 'day', wind: 0, weather: 'rain' })).toEqual([{ is: 'echo', likely: 2 }]);
+    expect(likely({ phase: 'day', wind: 3, weather: 'rain' })).toEqual([{ is: 'echo', likely: 0.5 }, { is: 'trill', likely: 1 }]);
+  });
+
   it('ft_1_82.AC26 a habit just heard rests, and the hour, a storm and company change what comes', () => {
     const habits: CharacterHabit[] = [{ is: 'echo', night: 1.5, storm: 0 }, { is: 'drone', company: 0.5 }];
     const now = (phase: 'day' | 'night', wind: 1 | 3 = 1) => ({ phase, wind });

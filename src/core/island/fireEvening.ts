@@ -40,12 +40,16 @@ export interface FireHere extends FireEvening { readonly guests: readonly Charac
 /** The tunes that go with such an evening. */
 export const jollyTunes = ({ tunes }: Pick<FireBook, 'tunes'>): string[] => tunes.filter(({ kind }) => FIRE_RULES.kinds.includes(kind)).map(({ id }) => id);
 
+const drawOf = (day: DayString) => { const random = Random.derive('fire', dayNumber(day)); return { random, jolly: random.chance(FIRE_RULES.chance) }; };
+/** Whether `day` is one drawn for the fire, come its evening or not. */
+export const jollyDay = (day: DayString): boolean => drawOf(day).jolly;
+
 /**
  * The evening by the fire on `day`, or null: only on the days drawn for it, at dusk or night, dry and in little wind, and with enough of
  * `free`, who could be met today. The owner of the tune comes if it can, then whoever has the chords, so that all have something to play.
  */
 export function fireEvening(day: DayString, { phase, wind, weather }: Pick<Moment, 'phase' | 'wind' | 'weather'>, book: FireBook, free: readonly CharacterId[]): FireEvening | null {
-  const random = Random.derive('fire', dayNumber(day)), jolly = random.chance(FIRE_RULES.chance), tunes = jollyTunes(book);
+  const { random, jolly } = drawOf(day), tunes = jollyTunes(book);
   if (!jolly || tunes.length === 0 || wind > FIRE_RULES.wind || weather === 'rain' || !FIRE_RULES.phases.includes(phase)) return null;
   const tune = random.pick(tunes);
   const rank = (id: CharacterId) => { const m = book.musicians.get(id)!; return m.tune === tune ? 0 : m.jobs.includes('chords') ? 1 : 2; };

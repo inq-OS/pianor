@@ -4,6 +4,7 @@
  * XP is kept when the round is lost. The chords and their steps are content (`content/trainer/chords.json`), validated here.
  * Pure: no DOM, no engine. Never saved.
  */
+import { TRAINER_LIVES } from './lives';
 import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
@@ -13,8 +14,6 @@ import { nextInDrill, type DrillQueue } from './practiceRecord';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
 import { strings, type StringKey } from '../text/strings';
-
-export const CHORD_LIVES = 3;
 
 /**
  * What a right chord pays until its chord has paid all it holds (ft_0_10.AC11), ten times this: 1 XP for a triad on white keys only, 2 when a
@@ -262,7 +261,7 @@ export class ChordRound {
   private note: StaffNote | null = null;
   /** Keys pressed for the current chord, or kept down from the last one and in this one, and still down. */
   private readonly fresh = new Set<number>();
-  private lives = CHORD_LIVES;
+  private lives = TRAINER_LIVES.chord;
   private xp = 0;
   private solved = 0;
   private readonly progression: ChordProgression | undefined;

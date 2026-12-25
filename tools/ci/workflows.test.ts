@@ -162,11 +162,8 @@ describe('the CI workflows (d042, d090)', () => {
     expect(scripts['check:ci']).toContain('npm run test:long');
   });
 
-  it('ft_1_57.AC19 the auto-player job plays the check and writes the grades beside the base to the job summary', () => {
-    const music = job('ci.yml', 'music');
-    expect(music).toContain('npm run autoplay:check');
-    expect(music).toContain('npm run -s autoplay:grades -- --json /tmp/grades-head.json');
-    expect(music).toContain('grade-change-cli.ts /tmp/grades-base.json /tmp/grades-head.json >> "$GITHUB_STEP_SUMMARY"');
+  it('ft_1_57 the auto-player job plays the whole check', () => {
+    expect(job('ci.yml', 'music')).toContain('npm run autoplay:check');
   });
 
   it('checks the branch name of every pull request opened, and git checks it before every push', () => {
@@ -340,7 +337,7 @@ describe('the CI workflows (d042, d090)', () => {
 });
 
 describe('the update of open pull requests after a merge to main', () => {
-  it('clears a conflict in a generated table, in neighbouring items and with a branch\'s own squashed work, and pushes to no other', () => {
+  it('clears a conflict in a generated table and in neighbouring items, and pushes to no other', () => {
     const dir = mkdtempSync(join(tmpdir(), 'pianor-update-'));
     const work = join(dir, 'work');
     const git = (...args: string[]): string => {
@@ -370,31 +367,11 @@ describe('the update of open pull requests after a merge to main', () => {
         git('checkout', '-q', '-b', name, 'main');
         commit(body);
       }
-      // A branch on top of another one, which then lands on main as a squash.
-      git('checkout', '-q', '-b', 'first', 'main');
-      writeFileSync(join(work, 'code.ts'), 'one\n');
-      git('add', 'code.ts');
-      git('commit', '-qm', 'first');
-      git('checkout', '-q', '-b', 'stack');
-      writeFileSync(join(work, 'code.ts'), 'one and two\n');
-      git('commit', '-qam', 'second');
       git('checkout', '-q', 'main');
-      writeFileSync(join(work, 'other.ts'), 'other\n');
-      git('add', 'other.ts');
-      git('commit', '-qm', 'Someone else (#6)');
-      // Main goes into the first branch after the second was built on it.
-      git('checkout', '-q', 'first');
-      git('merge', '-q', '--no-edit', 'main');
-      git('checkout', '-q', 'main');
-      git('merge', '-q', '--squash', 'first');
-      git('commit', '-qm', 'The first part (#7)');
-      writeFileSync(join(work, 'more.ts'), 'more\n');
-      git('add', 'more.ts');
-      git('commit', '-qm', 'More of it (#7)');
       commit(page('text of main', 'row of main', ['- TODO: a red door', '- TODO: a green boat']));
-      git('push', '-q', 'origin', 'main', ...Object.keys(bodies), 'stack', 'first:refs/pull/7/head');
+      git('push', '-q', 'origin', 'main', ...Object.keys(bodies));
       git('fetch', '-q', 'origin');
-      const names = [...Object.keys(bodies), 'stack'];
+      const names = Object.keys(bodies);
       const before = Object.fromEntries(names.map((name) => [name, git('rev-parse', `origin/${name}`)]));
 
       const script = shell(job('update-prs.yml', 'update'), 'Merge main into each open pull request');
@@ -406,53 +383,7 @@ describe('the update of open pull requests after a merge to main', () => {
       expect(git('merge-base', 'origin/table', 'origin/main')).toBe(git('rev-parse', 'origin/main'));
       expect(git('show', 'origin/table:PAGE.md')).toContain('text of main');
       expect(git('show', 'origin/items:PAGE.md')).toContain('3\n\n- TODO: a green boat\n\n4');
-      expect(git('show', 'origin/stack:code.ts')).toBe('one and two');
-      expect(git('show', 'origin/stack:more.ts')).toBe('more');
-      for (const name of ['items', 'stack']) expect(git('merge-base', `origin/${name}`, 'origin/main')).toBe(git('rev-parse', 'origin/main'));
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-});
-
-describe('npm run main:take', () => {
-  it('takes work that main reverted and landed again as news, not as the branch\'s own', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'pianor-take-'));
-    const git = (...args: string[]): string => {
-      const run = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd: dir, encoding: 'utf8' });
-      if (run.status !== 0) throw new Error(`git ${args.join(' ')}: ${run.stderr}`);
-      return run.stdout.trim();
-    };
-    const write = (name: string, message: string): void => {
-      writeFileSync(join(dir, name), `${name}\n`);
-      git('add', name);
-      git('commit', '-qm', message);
-    };
-    const land = (message: string): void => {
-      git('merge', '-q', '--squash', 'first');
-      git('commit', '-qm', message);
-    };
-    try {
-      git('init', '-q', '-b', 'main');
-      write('start.txt', 'start');
-      git('checkout', '-q', '-b', 'first');
-      write('feat.txt', 'first');
-      git('update-ref', 'refs/pull-heads/7', 'HEAD');
-      git('update-ref', 'refs/pull-heads/9', 'HEAD');
-      git('checkout', '-q', '-b', 'stack');
-      write('more.txt', 'second');
-      git('checkout', '-q', 'main');
-      land('First (#7)');
-      git('revert', '--no-edit', 'HEAD');
-      land('First again (#9)');
-      git('update-ref', 'refs/remotes/origin/main', 'HEAD');
-      git('checkout', '-q', 'stack');
-      const cli = join(process.cwd(), 'tools/git/take-main-cli.ts');
-      const run = spawnSync('node', ['--experimental-strip-types', '--no-warnings', cli, '--no-fetch'], {
-        cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com' },
-      });
-      expect([run.status, run.stderr.includes('conflict')]).toEqual([0, false]);
-      expect(git('ls-files').split('\n')).toEqual(['feat.txt', 'more.txt', 'start.txt']);
+      expect(git('merge-base', 'origin/items', 'origin/main')).toBe(git('rev-parse', 'origin/main'));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

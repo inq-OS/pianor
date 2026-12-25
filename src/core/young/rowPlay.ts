@@ -75,6 +75,12 @@ export class RowPlay {
     return this.awaitedAtMs;
   }
 
+  /** With the holds on, how long the bubble before the awaited one takes to fill: the wait for a light starts after it (rule 2). */
+  get heldBeforeMs(): number {
+    const before = this.holds ? this.tune.dots[this.at - 1] : undefined;
+    return before ? holdLengthMs(before.beats, this.rules) : 0;
+  }
+
   press(midi: number, atMs: number): RowPress {
     const dot = this.at;
     const want = this.tune.dots[dot];

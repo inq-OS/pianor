@@ -8,7 +8,7 @@
  */
 import { z } from 'zod';
 import { EVIDENCE_SOURCES } from './evidence';
-import { MASTERY, MEDAL_RANK, totalsByTopic, type Knowledge, type Mastery, type ReachedRung, type SourceTotals } from './knowledge';
+import { MASTERY, MEDAL_RANK, recentByTopic, totalsByTopic, type Knowledge, type Mastery, type ReachedRung, type SourceTotals } from './knowledge';
 import type { TopicId } from './topics';
 
 const share = z.number().min(0).max(1);
@@ -20,10 +20,10 @@ export const ladderRulesSchema = strict({
   ladder: strict({
     /** A first item answered (of any source); a lesson record or a medal is a lesson shown; a teacher's mark is the topic heard. */
     seen: strict({ items: z.int().min(1) }),
-    /** A medal of at least this colour for a lesson of the topic, or the first tries over these sources. */
+    /** A medal of at least this colour for a lesson of the topic, or the first tries over the newest `last` answers of these sources (whole records, so a few more). */
     practised: strict({
       medal: z.enum(['bronze', 'silver', 'gold']),
-      answers: strict({ sources: z.array(z.enum(EVIDENCE_SOURCES)).min(1), firstTry: z.int().min(1), share }),
+      answers: strict({ sources: z.array(z.enum(EVIDENCE_SOURCES)).min(1), firstTry: z.int().min(1), share, last: z.int().min(1) }),
     }),
     /** Recall reviews passed (a record at this first-try share) on separate days, or a piece record whose ref ends in `retained`. */
     proficient: strict({ recall: strict({ reviews: z.int().min(1), share }), piece: strict({ retained: z.string().min(1) }) }),
@@ -33,6 +33,12 @@ export const ladderRulesSchema = strict({
 });
 
 export type LadderRules = z.infer<typeof ladderRulesSchema>['ladder'];
+
+/**
+ * How many of a topic's newest answers call it practised; `content/curriculum/knowledge.json` holds the same (a test keeps
+ * them equal). The game reads these, so that a value set on the System config page counts (ft_1_63).
+ */
+export const PRACTISED_RULES = { firstTry: 20, share: 0.85, last: 80 };
 
 /** Validate the content table and give its rules. */
 export function loadLadderRules(json: unknown): LadderRules {
@@ -47,6 +53,8 @@ export interface LadderContext {
 
 interface TopicFacts {
   totals: SourceTotals;
+  /** The newest answers the practised rung reads. */
+  recent: { items: number; firstTry: number };
   recallDays: Set<string>;
   retained: boolean;
   medal: number;
@@ -60,10 +68,12 @@ function factsOf(knowledge: Knowledge, ctx: LadderContext): Map<TopicId, TopicFa
   const facts = new Map<TopicId, TopicFacts>();
   const of = (topic: TopicId) => {
     let f = facts.get(topic);
-    if (!f) facts.set(topic, (f = { totals: {}, recallDays: new Set(), retained: false, medal: 0 }));
+    if (!f) facts.set(topic, (f = { totals: {}, recent: { items: 0, firstTry: 0 }, recallDays: new Set(), retained: false, medal: 0 }));
     return f;
   };
   for (const [topic, totals] of totalsByTopic(knowledge)) of(topic).totals = totals;
+  const { sources, last } = ctx.rules.practised.answers;
+  for (const [topic, groups] of recentByTopic(knowledge, new Set(sources), () => 'answers', { items: last, records: 1 })) of(topic).recent = groups.get('answers')!;
   const { recall, piece } = ctx.rules.proficient;
   for (const e of knowledge.evidence) {
     // `AX-3 provisional:` a day is the record's UTC date
@@ -87,9 +97,7 @@ function rungFrom(f: TopicFacts, rules: LadderRules): Mastery {
   const t = f.totals;
   if ((t.test?.bestShare ?? 0) >= rules.mastered.test.share || (t.teacher?.bestMark ?? 0) >= rules.mastered.teacher.mark) return 'mastered';
   if (f.recallDays.size >= rules.proficient.recall.reviews || f.retained) return 'proficient';
-  const answers = rules.practised.answers.sources.map((s) => t[s]).filter((s) => s !== undefined);
-  const firstTry = answers.reduce((n, s) => n + s.firstTry, 0);
-  const items = answers.reduce((n, s) => n + s.items, 0);
+  const { items, firstTry } = f.recent;
   if (f.medal >= MEDAL_RANK[rules.practised.medal] || (firstTry >= rules.practised.answers.firstTry && items > 0 && firstTry / items >= rules.practised.answers.share)) return 'practised';
   const asked = Object.values(t).reduce((n, s) => n + s.items, 0);
   // `AX-3 provisional:` a teacher's mark of any value is the topic seen, since the teacher heard it played

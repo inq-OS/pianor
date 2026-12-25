@@ -192,8 +192,8 @@ describe('TempoMode: results wait for the holds (core_01.AC7)', () => {
     mode.handle(off(60, 1950));
     expect(piece(mode.handle(on(62, 2000)))).toBeUndefined();
     const done = mode.handle(off(62, 2300));
-    expect(piece(done)).toMatchObject({ v: 2, timeMs: 2300, result: { timing: { played: 2, holds: { full: 1, short: 1 } } } });
-    expect(JUDGE_EVENT_VERSION).toBe(2);
+    expect(piece(done)).toMatchObject({ v: 3, timeMs: 2300, result: { timing: { played: 2, holds: { full: 1, short: 1 } } } });
+    expect(JUDGE_EVENT_VERSION).toBe(3);
   });
 
   it('core_01.AC7: a missed note needs no hold', () => {

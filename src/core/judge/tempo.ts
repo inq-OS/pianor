@@ -1,11 +1,12 @@
+import { PRESS_RULES } from './pressRules';
 import { meterAt, nearerGapMs, portatoNotes, pulseTicks, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
-import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, weighedGain, type FollowRules, type HoldRules, type TempoWindows } from './timing';
-import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
+import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, weighedGain, type FollowRules, type HoldRules, type TempoWindows } from './timing';
+import { doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
   type PlayMode, type PlayState,
@@ -92,7 +93,7 @@ interface OpenHold {
  *   when its key is released or once it has been held long enough (`fullHoldMs` from its written start, so a lost note-off
  *   counts as full). Legato overlap does not matter: each key is graded on its own release. A bar, phrase or piece completes
  *   once every note in it has its hold.
- * - A grace note (d121, core_09.AC33) is never needed: a press of its pitch up to `GRACE_EARLY_MS` before its main note's
+ * - A grace note (d121, core_09.AC33) is never needed: a press of its pitch up to `PRESS_RULES.graceEarlyMs` before its main note's
  *   time is ignored, also while the note before still has its window; a right note of the open step wins over it.
  * - With `follow` (core_01.AC12) the clock follows the player: no note is ever missed. When a step's window runs out the
  *   clock stands at its end until the step is played (a key then is late by the window, never ignored), a right key before
@@ -183,7 +184,7 @@ export class TempoMode implements PlayMode {
     this.timings = chart.notes.map(() => null);
     this.hints = options.hints ? { ...options.hints } : { noteNames: false, fingers: false };
     this.windows = options.windows ?? DEFAULT_TEMPO_WINDOWS;
-    this.togetherWindowMs = options.togetherWindowMs ?? DEFAULT_TOGETHER_WINDOW_MS;
+    this.togetherWindowMs = options.togetherWindowMs ?? PRESS_RULES.togetherMs;
     this.loop = options.loop === true;
     this.startOn = options.start ?? 'anyKey';
     this.follow = options.follow ?? null;
@@ -380,6 +381,9 @@ export class TempoMode implements PlayMode {
     const match = awaiting.find((i) => this.chart.notes[i]!.midi === event.midi) ?? this.ornamentedNote(step, awaiting, event.midi);
     const base = { v: JUDGE_EVENT_VERSION, timeMs: event.timeMs, stepIndex: step.index, bar: step.bar, hints: { ...this.hints } } as const;
 
+    const at = this.timeOf(step.index);
+    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
+    const errorMs = swingError(event.timeMs, at, evenAt);
     if (match === undefined) {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) return events; // a repeat of a note already played
       if (this.isGracePress(event.midi, event.timeMs)) return events; // played or not as the student likes (d121)
@@ -387,14 +391,11 @@ export class TempoMode implements PlayMode {
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
-      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis };
+      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, intervalErrorMs: errorMs };
       this.lastJudged = judged;
       return [...events, judged];
     }
 
-    const at = this.timeOf(step.index);
-    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
-    const errorMs = swingError(event.timeMs, at, evenAt);
     // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
     // eighth's two); a note the following clock waited for is late, whatever its window
     const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
@@ -487,11 +488,11 @@ export class TempoMode implements PlayMode {
     return judged;
   }
 
-  /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `GRACE_EARLY_MS` before its time. */
+  /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `PRESS_RULES.graceEarlyMs` before its time. */
   private isGracePress(midi: number, timeMs: number): boolean {
     for (let i = this.stepIndex; i < this.steps.length; i++) {
       const at = this.timeOf(i);
-      if (at - GRACE_EARLY_MS > timeMs) return false; // this step and every later one are too far ahead
+      if (at - PRESS_RULES.graceEarlyMs > timeMs) return false; // this step and every later one are too far ahead
       if (timeMs <= at && this.graces[i]!.has(midi)) return true;
     }
     return false;
@@ -519,14 +520,14 @@ export class TempoMode implements PlayMode {
 
   /**
    * A press of `midi` at `timeMs` is a note of an ornament sign (core_09.AC65, d306): a pitch the sign uses, from
-   * `GRACE_EARLY_MS` before its note's time to the next step's time, on the step before the open one or the open one.
+   * `PRESS_RULES.graceEarlyMs` before its note's time to the next step's time, on the step before the open one or the open one.
    */
   private isOrnamentPress(midi: number, timeMs: number): boolean {
     if (ornamentGoesOn(this.ornamentOpen, midi, timeMs)) return true;
     for (let i = Math.max(0, this.stepIndex - 1); i <= this.stepIndex && i < this.steps.length; i++) {
       if (!this.ornaments[i]!.has(midi)) continue;
       const end = i + 1 < this.steps.length ? this.timeOf(i + 1) : Infinity;
-      if (timeMs >= this.timeOf(i) - GRACE_EARLY_MS && timeMs <= end) return true;
+      if (timeMs >= this.timeOf(i) - PRESS_RULES.graceEarlyMs && timeMs <= end) return true;
     }
     return false;
   }

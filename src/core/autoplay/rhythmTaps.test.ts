@@ -45,6 +45,11 @@ describe('simulated players of the rhythm trainer (ft_1_78 slice 3)', () => {
   it('ft_1_78.AC8 the level asked rises with learners who learn and forget, neither far above what they know nor far below', () => {
     const trial = trialRhythm(RHYTHM_BARS, VALUES, { numbers, learners: 24, seed: 1, days: 40, rounds: 3 });
     expect([trial.rises, trial.tooHigh, trial.heldBack]).toEqual(['yes', 'no', 'no']);
-    for (const row of Object.values(trial.rows)) expect(row.rightLast).toBeGreaterThan(0.8);
+    for (const row of Object.values(trial.rows)) {
+      expect(row.rightLast).toBeGreaterThan(0.8);
+      // two levels or more off the first value not known: too low was a third of the days while old values were tested anew each round
+      expect(row.farUnder).toBeLessThan(0.25);
+      expect(row.farOver).toBeLessThan(0.2);
+    }
   }, 90_000);
 });

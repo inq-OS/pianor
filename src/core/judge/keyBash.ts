@@ -1,3 +1,4 @@
+import { PRESS_RULES } from './pressRules';
 import type { Chart } from '../chart';
 import { buildSteps } from './steps';
 import type { NoteEvent } from './types';
@@ -8,9 +9,6 @@ import type { NoteEvent } from './types';
  * (an axiom call, AX-2.1).
  */
 export const KEY_BASH_LIMIT = 10;
-
-/** How long a held-back key waits to see whether a bash is forming before it goes to the judge. */
-export const KEY_BASH_SETTLE_MS = 80;
 
 export interface KeyBashOptions {
   /**
@@ -66,7 +64,7 @@ export class KeyBashGuard {
 
   constructor(options: KeyBashOptions) {
     this.passHeld = Math.max(1, Math.min(KEY_BASH_LIMIT, options.passHeld));
-    this.settleMs = options.settleMs ?? KEY_BASH_SETTLE_MS;
+    this.settleMs = options.settleMs ?? PRESS_RULES.bashSettleMs;
   }
 
   /** Drop new key presses (the screen is paused); note-offs of keys the judge has still go through. */

@@ -104,7 +104,7 @@ test.describe('the teacher plays (ft_1_26.AC13)', () => {
 
   test('ft_1_26.AC13 a learning run is not ended by the teacher\'s keys and is asked again from its start, so no pause is measured', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&learn=1');
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: object): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     const progress = () => page.evaluate(() => JSON.stringify(window.__game.registry.get('context').profiles.learnProgressOf('little-steps')));
     const before = await progress();

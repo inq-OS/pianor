@@ -46,10 +46,11 @@ export interface WaitChange {
 
 /**
  * One awaited note: `reachMs` its time to the right key, `null` when a wrong key came first. It beats the light when it came
- * before the wait was over (with the light off, within the highest wait). The wait and its change, if any.
+ * before the wait was over (with the light off, within the highest wait), which starts once the note before it, `heldMs` long, is
+ * over. The wait and its change, if any.
  */
-export function recordWaitNote(wait: LightWait, reachMs: number | null): { wait: LightWait; change: WaitChange | null; beat: boolean } {
-  const limitMs = (wait.waitS ?? topOf(wait)) * 1000;
+export function recordWaitNote(wait: LightWait, reachMs: number | null, heldMs = 0): { wait: LightWait; change: WaitChange | null; beat: boolean } {
+  const limitMs = heldMs + (wait.waitS ?? topOf(wait)) * 1000;
   const beatNow = reachMs !== null && reachMs < limitMs;
   const recent = (wait.recent + (beatNow ? '1' : '0')).slice(-LIGHT_WAIT_RULE.window);
   if (recent.length < LIGHT_WAIT_RULE.window) return { wait: { ...wait, recent }, change: null, beat: beatNow };
@@ -80,8 +81,8 @@ export interface YoungWaitStep {
  * One awaited note of a young player's lit run (rule 4, rule 6): the wait grows or comes back by it unless the teacher keeps
  * it where she set it (`grows` off); the lamps and the keepsake follow her prizes switch.
  */
-export function youngWaitNote(young: YoungPlayer, wait: LightWait, reachMs: number | null): YoungWaitStep {
-  const { wait: next, beat, change } = recordWaitNote(wait, reachMs);
+export function youngWaitNote(young: YoungPlayer, wait: LightWait, reachMs: number | null, heldMs = 0): YoungWaitStep {
+  const { wait: next, beat, change } = recordWaitNote(wait, reachMs, heldMs);
   if (!youngHelpOn(young, 'grows')) return { wait, beat, lamps: false, keepsake: false };
   const prizes = youngHelpOn(young, 'prizes');
   return { wait: next, beat, lamps: prizes, keepsake: prizes && change?.to === null };

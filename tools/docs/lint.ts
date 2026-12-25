@@ -148,8 +148,10 @@ export function lintOldIds(repo: Repo): Issue[] {
 }
 
 const COMMANDS_DOC = 'docs/commands.md';
+/** The tools of the music engines, on a page of their own so that the everyday page stays short. */
+const MUSIC_COMMANDS_DOC = 'docs/commands-music.md';
 
-/** `npm run X` in the docs must be a real script, and the command reference (`docs/commands.md`) must list every script. */
+/** `npm run X` in the docs must be a real script, and the command reference (`docs/commands.md` with `docs/commands-music.md`) must list every script. */
 export function lintScripts(repo: Repo): Issue[] {
   const issues: Issue[] = [];
   for (const [file, text] of repo.docs) {
@@ -160,7 +162,7 @@ export function lintScripts(repo: Repo): Issue[] {
       }
     }
   }
-  const reference = repo.docs.get(COMMANDS_DOC) ?? '';
+  const reference = `${repo.docs.get(COMMANDS_DOC) ?? ''}\n${repo.docs.get(MUSIC_COMMANDS_DOC) ?? ''}`;
   for (const script of repo.scripts) {
     const lifecycle = ['prepare', 'postinstall'].includes(script) && reference.includes(`\`${script}\``);
     if (!lifecycle && !reference.includes(`npm run ${script}`) && !(script === 'test' && reference.includes('npm test'))) {
