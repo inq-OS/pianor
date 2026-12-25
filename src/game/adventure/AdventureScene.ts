@@ -114,6 +114,7 @@ import { gateContent, GENERATOR_LADDERS, SHIPPED_VOICES } from '../generatorCont
 import { bandStaff, tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
+import { moveFlag, moveTurn, type MovePair } from '../../core/exchange/moves';
 import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
 import { notesMistakes, spotsAfterAnswer } from '../../core/exchange/mistakeSpots';
 import { PhraseBookView, type BookPairEntry, type BookTuneEntry } from './phraseBookView';
@@ -2516,7 +2517,8 @@ export class AdventureScene extends PixelScene {
       return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
     const first = questions.find((q) => !q.made) ?? questions[0]!;
-    return { questions, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(concept.concept, asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
+    const movePairs = askable.map(({ pair, chart }): MovePair => ({ pair, chart, hand: handOf(pair.piece) }));
+    return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(concept.concept, asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
@@ -2679,10 +2681,18 @@ export class AdventureScene extends PixelScene {
     const show = this.world ? showWanted(this.world) : false;
     const warmUp = this.warmUpWith(def.id, asked, show);
     let startedMs = performance.now();
+    // kept once: a lost one as its result comes up, any other as it closes
+    let kept = false;
+    const keep = (state: ExchangeState) => {
+      if (kept) return;
+      kept = true;
+      this.keeping = this.keepExchange(def, state, asked, player, Math.round(performance.now() - startedMs));
+    };
+    const { move } = def, seed = this.exchangeSeed(def.id);
     context.placeSounds?.setPlaying(true);
     this.exchange = ExchangeView.open(this, this.talkLayer, {
       visitor: def.id,
-      seed: `${player}|${def.id}|${this.todayString()}`,
+      seed,
       questions: asked.questions,
       rules: EXCHANGE_RULES,
       place: { area: this.lineArea(), head },
@@ -2695,11 +2705,20 @@ export class AdventureScene extends PixelScene {
       // Kiur shows the exchange the first time (ft_1_21.AC27)
       show,
       ...(warmUp ? { warmUp } : {}),
+      // the character's own move after a clean answer (ft_1_21.AC37)
+      ...(move && EXCHANGE_RULES.moves >= 1 ? { move: {
+        shown: this.world?.flags.includes(moveFlag(move)) ?? true,
+        turnOf: (id: string) => {
+          const pair = asked.movePairs.find((p) => p.pair.id === id);
+          return pair ? moveTurn(move, pair, asked.movePairs, seed) : null;
+        },
+      } } : {}),
+      answers: (charts) => this.answerStaves(charts),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
-      shown: () => {
+      shown: (shownMove) => {
         if (!this.world || !this.worldSaves) return;
-        this.world = markShown(this.world);
+        this.world = markShown(this.world, shownMove && moveFlag(shownMove));
         void this.watchSave(`world:${player}`, context.profiles.saveWorld(player, this.world));
       },
       // every answer is practice of its piece's bars: evidence, recall credit and the problem notes read from the log (AC29)
@@ -2716,15 +2735,26 @@ export class AdventureScene extends PixelScene {
         // its XP is its own, so the exchange's time begins after it (core_24)
         startedMs = performance.now();
       },
-      ended: (state) => {
+      lost: keep,
+      ended: (state, again) => {
         this.exchange = null;
         context.placeSounds?.setPlaying(false);
         this.talkLayer?.destroy();
         this.talkLayer = null;
-        this.keeping = this.keepExchange(def, state, asked, player, Math.round(performance.now() - startedMs));
+        keep(state);
+        if (again) void this.keeping.then(() => this.exchangeAgain(def, head));
       },
     });
     return true;
+  }
+
+  /** Another exchange right after a lost one was kept (ft_1_21.AC28), with nothing asked again. */
+  private exchangeAgain(def: CharacterDef, head: { x: number; y: number }): void {
+    if (!this.sys.isActive() || this.talk || this.exchange || this.tug || this.teach || this.book) return;
+    this.talkLayer = this.overlayLayer();
+    if (this.openExchange(def, head)) return;
+    this.talkLayer.destroy();
+    this.talkLayer = null;
   }
 
   /** The song of the last word (ft_1_85), made while the character talks: when its talk can come to one. */
@@ -2970,6 +3000,19 @@ export class AdventureScene extends PixelScene {
     return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: y + strip + shift }, [], { x: 0, width: this.scale.width, above: strip + shift }), layout, area: { x: 0, y, w: this.scale.width, h: height } };
   }
 
+  /** Two answers of an exchange side by side on its parchment, each on a staff of its own under the strip, their top lines at one height (ft_1_21.AC37). */
+  private answerStaves(charts: readonly Chart[]): ExchangeStaff[] {
+    const { profiles } = contextOf(this);
+    const rows = Math.floor(this.mainRows / 2), y = this.mainTop + rows * this.px.scale;
+    const h = Math.max(1, Math.round((this.mainRows - rows) * this.px.scale)), strip = exchangeStrip(h), w = Math.floor(this.scale.width / charts.length);
+    const layouts = charts.map((chart) => layoutForSettings(chart, { viewport: { width: w, height: h - strip }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, profiles.staffSettings));
+    const lowest = Math.max(...layouts.map((layout) => layout.systems[0]!.topLineY));
+    return layouts.map((own, i) => {
+      const shift = lowest - own.systems[0]!.topLineY, layout = { ...own, height: own.height - shift };
+      return { view: new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: i * w, y: y + strip + shift }, [], { x: i * w, width: w, above: strip + shift }), layout, area: { x: i * w, y, w, h } };
+    });
+  }
+
   /** A finished or left exchange is kept (ft_1_21.AC28): its pairs in the world, a won rung, the record and XP in the profile. */
   private async keepExchange(def: CharacterDef, state: ExchangeState, asked: AskedExchange, player: string, ms: number): Promise<void> {
     const { profiles } = contextOf(this);
@@ -3093,6 +3136,8 @@ interface Unwell { readonly id: CharacterId; readonly ailment: Ailment; readonly
 
 /** What an exchange asks: its questions, the piece it counts for, the book's heard days, and the concept asked for when the visitor carries one. */
 interface AskedExchange {
+  /** Every pair of the book that may be asked, for the character's move. */
+  readonly movePairs: readonly MovePair[];
   readonly questions: ExchangeQuestion[];
   readonly piece: string;
   readonly heardOn: Map<string, string>;

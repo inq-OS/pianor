@@ -10,6 +10,8 @@
 import { AILMENT_RULES } from '../ailment/ailment';
 import { AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, type AutotrainNumber } from '../autotrain/rules';
 import { ARTICULATION_PLAYBACK } from '../chart/articulations';
+import { DYNAMICS, DYNAMIC_LOUDNESS, type Dynamic } from '../chart/dynamics';
+import { LOUDNESS_RULES } from '../chart/loudness';
 import { DEFAULT_FOLLOW_RULES, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS } from '../judge/timing';
 import { FOCUS_RULES } from '../learn/stats';
 import { PIANO_NAV_RULES } from '../navigation/pianoNavigation';
@@ -168,9 +170,18 @@ export const TUNABLES: readonly Tunable[] = [
   }, { context: ['MIDI_LATENCY', 'DOUBLE_PRESS_MS', 'BOUNCE_MS'] }),
   ...fieldsOf('playback', 'ARTICULATION_PLAYBACK', 'marks', ARTICULATION_PLAYBACK, {
     staccatoShare: { feature: 'core_09', note: 'Share of its written length a staccato note sounds, and its full hold in Tempo mode', unit: 'share', min: 0.2, max: 0.9, step: 0.05 },
-    portatoShare: { feature: 'ft_1_60', note: 'Share a portato note (dot under a slur) sounds, and its full hold in Tempo mode', unit: 'share', min: 0.5, max: 0.95, step: 0.05 },
+    staccatissimoShare: { feature: 'core_09', note: 'The same for a staccatissimo (a wedge)', unit: 'share', min: 0.1, max: 0.6, step: 0.05 },
+    portatoShare: { feature: 'ft_1_60', note: 'Share a portato note (dot under a slur or with a line) sounds, and its full hold in Tempo mode', unit: 'share', min: 0.5, max: 0.95, step: 0.05 },
     accentVelocity: { feature: 'core_09', note: 'Added to the velocity of an accented note', unit: 'velocity', min: 0, max: 60, step: 1 },
+    marcatoVelocity: { feature: 'core_09', note: 'Added to the velocity of a marcato note', unit: 'velocity', min: 0, max: 60, step: 1 },
   }, { context: ['PLAYBACK_VELOCITY'] }),
+  ...fieldsOf('playback', 'DYNAMIC_LOUDNESS', 'dynamicLoudness', DYNAMIC_LOUDNESS, Object.fromEntries(DYNAMICS.map((mark): [Dynamic, Spec] => [
+    mark, { feature: 'core_09', note: `How loud a note under ${mark} sounds when the game plays, as a share of a piece with no mark`, unit: 'share', min: 0.1, max: 1.6, step: 0.05 },
+  ])) as Record<Dynamic, Spec>, { context: ['LOUDNESS_RULES', 'PLAYBACK_VELOCITY'] }),
+  ...fieldsOf('playback', 'LOUDNESS_RULES', 'loudness', LOUDNESS_RULES, {
+    step: { feature: 'core_09', note: 'How far a hairpin goes when no mark says where it ends', unit: 'share', min: 0, max: 0.6, step: 0.05 },
+    sudden: { feature: 'core_09', note: 'Added to a note under sf or sfz', unit: 'share', min: 0, max: 0.6, step: 0.05 },
+  }, { context: ['DYNAMIC_LOUDNESS', 'PLAYBACK_VELOCITY'] }),
   ...fieldsOf('learn', 'LEARN_RULES', 'plan', LEARN_RULES, {
     chunkUnits: { feature: 'ft_1_32', note: 'Bars in a chunk learned before the next', unit: 'bars', min: 1, max: 16, step: 1 },
     wholeRuns: { feature: 'ft_1_32', note: 'Perfect whole runs in a row that finish the learning', unit: 'count', min: 1, max: 10, step: 1 },
@@ -353,6 +364,7 @@ export const TUNABLES: readonly Tunable[] = [
     wrongToLose: { feature: 'ft_1_21', note: 'The answer\'s wrong key that sends the token to the visitor (one fewer cracks it)', unit: 'count', min: 1, max: 5, step: 1 },
     weekShare: { feature: 'ft_1_21', note: 'At least this share of the questions come from the piece in hand', unit: 'share', min: 0, max: 1, step: 0.1 },
     minPairs: { feature: 'ft_1_21', note: 'A visitor offers the exchange from this many askable pairs; fewer, it offers teaching', unit: 'count', min: 1, max: 9, step: 1 },
+    moves: { feature: 'ft_1_21', note: 'After an answer with no wrong key a character asks the next question in its own way (1), or always plainly (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['TEACH_TRIES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
   ...fieldsOf('exchange', 'CONCEPT_RULES', 'concept', CONCEPT_RULES, {
     on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
@@ -379,7 +391,7 @@ export const TUNABLES: readonly Tunable[] = [
  */
 export const TUNABLE_ORDERS: readonly (readonly string[])[] = [
   ['touch.bands.staccatoFrom', 'touch.bands.portatoFrom', 'touch.bands.tenutoFrom', 'touch.bands.legatoFrom'],
-  ['playback.marks.staccatoShare', 'playback.marks.portatoShare'],
+  ['playback.marks.staccatissimoShare', 'playback.marks.staccatoShare', 'playback.marks.portatoShare'],
   // the Pulse bands widen from gold to bronze (ft_1_64)
   ['learn.pulse.bandGold', 'learn.pulse.bandSilver', 'learn.pulse.bandBronze'],
   // the Autotrainer's medals by share rise to gold at 1 (silverFrom's bound keeps it below), and slow lies below rush (ft_1_35)

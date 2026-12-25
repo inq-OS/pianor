@@ -32,8 +32,11 @@ export function reachBands(layout: StaffLayout, chart: Chart, reach: { readonly 
     if (notes.length === 0) return [];
     const x = Math.min(...notes.map((n) => n.column)) - LEFT * S;
     const right = Math.max(...layout.staffLines.filter((l) => l.system === s).map((l) => l.x2));
-    const at = (spelling: Spelling) => staff.bottomLineY - (staffPosition(spelling, staff.clef) * S) / 2;
-    const y = at(written(reach.high, system)) - EDGE * S;
-    return [{ system: s, x, y, w: right - x, h: at(written(reach.low, system)) + EDGE * S - y }];
+    // one band for each clef the line is read in (core_09.AC90)
+    return [{ x, clef: staff.clef }, ...(staff.clefChanges ?? [])].map((part, i, all) => {
+      const at = (spelling: Spelling) => staff.bottomLineY - (staffPosition(spelling, part.clef) * S) / 2;
+      const y = at(written(reach.high, system)) - EDGE * S;
+      return { system: s, x: part.x, y, w: (all[i + 1]?.x ?? right) - part.x, h: at(written(reach.low, system)) + EDGE * S - y };
+    });
   });
 }
