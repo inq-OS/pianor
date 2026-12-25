@@ -181,6 +181,8 @@ export const cashInSchema = z.strictObject({
     z.strictObject({ kind: z.literal('token'), list: idSchema }),
   ]),
   state: z.enum(['asked', 'paid']),
+  /** Paid before older asks of the player: the coins left for those, which it went past (ft_Y_17.AC17). None: it had the oldest. */
+  past: z.exactOptional(z.int().min(1)),
 });
 export type CashIn = z.infer<typeof cashInSchema>;
 
@@ -661,7 +663,8 @@ export function sendBack(book: ErrandBook, listId: string, errandId: string, rea
   }));
   if (!step.ok || now === undefined) return step;
   return withList(step.book, listId, (list) => {
-    if (!list.clock?.autoReject || now < clockEnds(list.clock)) return list;
+    // a block's own time always ends it (ft_Y_17.AC38)
+    if (list.block || !list.clock?.autoReject || now < clockEnds(list.clock)) return list;
     const clock = { ...list.clock };
     delete clock.autoReject;
     return { ...list, clock };
@@ -846,7 +849,7 @@ export function prizeGiven(book: ErrandBook, listId: string): Step {
 }
 
 /** The student asks from the backpack to cash errand coins or a token in. A token: of a closed list, asked once. */
-export function askCashIn(book: ErrandBook, ask: Omit<CashIn, 'state'>): Step {
+export function askCashIn(book: ErrandBook, ask: Omit<CashIn, 'state' | 'past'>): Step {
   const parsed = cashInSchema.safeParse({ ...ask, state: 'asked' });
   if (!parsed.success) return refuse('bad-value');
   if (!book.players.some((p) => p.id === ask.player)) return refuse('no-player');
@@ -869,7 +872,8 @@ export function markPaid(book: ErrandBook, cashInId: string): Step {
   if (!ask) return refuse('no-cash-in');
   if (ask.state !== 'asked') return refuse('wrong-state');
   if (cashInMismatch(book, ask)) return refuse('mismatch');
-  const next = { ...book, cashIns: book.cashIns.map((c) => (c === ask ? { ...c, state: 'paid' as const } : c)) };
+  const past = coinsBefore(book, ask, (c) => c.state === 'asked');
+  const next = { ...book, cashIns: book.cashIns.map((c) => (c === ask ? { ...c, state: 'paid' as const, ...(past > 0 && c.item.kind === 'errand-coins' ? { past } : {}) } : c)) };
   return done(ask.item.kind === 'errand-coins' ? addHistory(next, 'paid', ask.player, ask.id, ask.item.count) : next);
 }
 
@@ -884,6 +888,11 @@ export function declineCashIn(book: ErrandBook, cashInId: string): Step {
   return done({ ...book, cashIns: book.cashIns.filter((c) => c !== ask) });
 }
 
+/** The coins of the player's asks that came before `ask`, those `counts` says. */
+const coinsBefore = (book: ErrandBook, ask: CashIn, counts: (before: CashIn) => boolean): number =>
+  book.cashIns.slice(0, Math.max(0, book.cashIns.findIndex((c) => c.id === ask.id)))
+    .reduce((sum, c) => sum + (c.player === ask.player && c.item.kind === 'errand-coins' && counts(c) ? c.item.count : 0), 0);
+
 /**
  * The sum of a cash-in in euro cents (a token has none). Each coin is worth what it was worth the day it was earned (the
  * maintainer's rule, ft_Y_17): the oldest coins go first, past those of the player's asks that came before and were not paid
@@ -892,26 +901,26 @@ export function declineCashIn(book: ErrandBook, cashInId: string): Step {
  */
 export function cashInCents(book: ErrandBook, ask: CashIn): number {
   if (ask.item.kind !== 'errand-coins') return 0;
-  /** The coins held, the oldest first, and the asks not paid yet, in the order they were asked. */
+  /** The coins held, the oldest first. */
   const coins: number[] = [];
-  const open = book.cashIns.flatMap((c) => (c.player === ask.player && c.item.kind === 'errand-coins' ? [{ id: c.id, count: c.item.count }] : []));
-  /** Takes the coins of the ask `id` out: they lie past those of the asks before it. */
-  const take = (id: string, count: number): number => {
-    const at = open.findIndex((c) => c.id === id);
-    const past = open.slice(0, Math.max(0, at)).reduce((sum, c) => sum + c.count, 0);
-    if (at >= 0) open.splice(at, 1);
+  const paid = new Set<string>();
+  const take = (past: number, count: number): number => {
     const taken = coins.splice(past, count);
     return taken.reduce((sum, cents) => sum + cents, 0) + (count - taken.length) * book.coinCents;
   };
   for (const h of book.history) {
     if (h.player !== ask.player) continue;
-    if (h.kind === 'granted') for (let i = 0; i < h.coins; i++) coins.push(h.cents ?? book.coinCents);
-    else {
-      const paid = take(h.ref, h.coins);
-      if (h.ref === ask.id) return paid;
+    if (h.kind === 'granted') {
+      for (let i = 0; i < h.coins; i++) coins.push(h.cents ?? book.coinCents);
+      continue;
     }
+    paid.add(h.ref);
+    const of = book.cashIns.find((c) => c.id === h.ref);
+    // paid before this was kept: past the asks before it that are paid later or still open
+    const sum = take(of?.past ?? (of ? coinsBefore(book, of, (c) => !paid.has(c.id)) : 0), h.coins);
+    if (h.ref === ask.id) return sum;
   }
-  return take(ask.id, ask.item.count);
+  return take(coinsBefore(book, ask, (c) => !paid.has(c.id)), ask.item.count);
 }
 
 /** Whether each history line of the player follows from the one before (a line changed by hand breaks the chain). */

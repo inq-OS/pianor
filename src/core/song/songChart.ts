@@ -4,6 +4,7 @@ import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
 import { chordSymbols, withoutChordSymbols } from '../chart/chordSymbols.ts';
 import { directionsIn, type Direction } from '../chart/directions.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
+import { swingPhase } from '../chart/swing.ts';
 import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
 import type { Song, SongNode, SongPiece } from './schema.ts';
@@ -120,8 +121,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   let chords: string[] | null = [];
   // `AX-3 provisional:` chord symbols (core_09.AC104) stand where every part has them: a part without would run on under the last chord
   const symbolsIn: number[] = [];
-  // a chart swings from end to end or not at all: a song swings where every part does (core_09.AC80)
-  let swings = true;
+  const joined: { chart: Chart; from: number }[] = [];
   const parts: SongPart[] = [];
   const folds: SongFold[] = [];
   const songBars: number[] = [];
@@ -167,7 +167,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     for (const u of chart.tuplets ?? []) out.tuplets.push({ ...u, startTick: u.startTick + t0, endTick: u.endTick + t0 });
     out.clefs.push(...clefsIn(chart, 0, Infinity, t0));
     symbolsIn.push(chordSymbols(chart).length);
-    swings &&= chart.swing === true;
+    joined.push({ chart, from: t0 });
     out.directions.push(...directionsIn(chart.directions, 0, Infinity, t0));
     level = Math.max(level, chart.level);
     low = Math.min(low, chart.range.low);
@@ -258,12 +258,18 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     ...(graces.length > 0 ? { graces } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(tuplets.length > 0 ? { tuplets } : {}),
-    ...(swings ? { swing: true as const } : {}),
+    ...swingOf(joined),
     ...(directions.length > 0 ? { directions: [...directions] } : {}),
     ...(chords && out.meterMap.length === 1 ? { chords: chords.join(' | ') } : {}),
     range: { low, high },
   };
   return { chart, parts, folds, songBars };
+}
+
+/** A chart swings from end to end on one grid of beats: a song swings where every part does, each with its beats on that grid (core_09.AC80). */
+function swingOf(parts: readonly { chart: Chart; from: number }[]): Pick<Chart, 'swing'> {
+  const beats = parts.map(({ chart, from }) => (from + swingPhase(chart)) % PPQ);
+  return parts.every(({ chart }, i) => chart.swing && beats[i] === beats[0]) ? { swing: true } : {};
 }
 
 /** The directions of the parts, with their chord symbols where every part has some (`symbolsIn` counts each part's). */

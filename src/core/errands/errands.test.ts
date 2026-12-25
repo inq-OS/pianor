@@ -381,6 +381,21 @@ describe('errands from home: a coin is worth what it was worth the day it was ea
     expect(cashInCents(book, book.cashIns[0]!)).toBe(400);
   });
 
+  it('ft_Y_17.AC17 a cash-in turned down after a later one was paid gives its own coins back: what was earned is paid, no more', () => {
+    const steps = [50, 100, 150].map((cents, i) => (book: ErrandBook) => {
+      const id = `l${i + 1}`;
+      const sent = ok(deliverList(ok(sendList(ok(setCoinCents(book, cents)), draft({ id, prize: { kind: 'errand-coins', count: 2 }, errands: [{ words: 'bed', tick: 'free' }] }))), id));
+      return ok(askCashIn(ok(prizeGiven(ok(tickErrand(sent, id, 'e1')), id)), { id: `c${i + 1}`, player: 'p1', item: { kind: 'errand-coins', count: 2 } }));
+    });
+    const sum = (book: ErrandBook, id: string) => cashInCents(book, book.cashIns.find((c) => c.id === id)!);
+    let book = ok(declineCashIn(ok(markPaid(steps.reduce((b, step) => step(b), base), 'c3')), 'c1'));
+    expect([sum(book, 'c3'), sum(book, 'c2')]).toEqual([300, 100]);
+    book = ok(askCashIn(book, { id: 'c4', player: 'p1', item: { kind: 'errand-coins', count: 2 } }));
+    for (const id of ['c4', 'c2']) book = ok(markPaid(book, id));
+    expect([sum(book, 'c2'), sum(book, 'c3'), sum(book, 'c4')]).toEqual([100, 300, 200]);
+    expect(errandBookSchema.safeParse(book).success).toBe(true);
+  });
+
   it('ft_Y_17.AC17 two open cash-ins come to the same euros whichever is paid first', () => {
     const give = (book: ErrandBook, id: string) => {
       const sent = ok(deliverList(ok(sendList(book, draft({ id, prize: { kind: 'errand-coins', count: 2 }, errands: [{ words: 'bed', tick: 'free' }] }))), id));

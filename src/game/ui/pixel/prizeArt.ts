@@ -656,7 +656,7 @@ export function onBacking(picture: Bitmap, kind: BackingKind): Bitmap {
 
 /**
  * `picture` with a rim of light all round it, bright at the thing and dimmer one pixel out (ft_1_52 rule 5: a prize won with no
- * token lost). TODO(painter): a plain rim stands here until the glow is painted.
+ * token lost); a plain rim for now (TODO(painter) in ft_1_52).
  */
 export function glowing(picture: Bitmap): Bitmap {
   const { width, height } = picture, out = createBitmap(width, height);
