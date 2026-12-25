@@ -690,6 +690,13 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
         for (const count of refused(/cannot play/u)) expect(count).toBeLessThan(200); // 92, 21 and 70; without the maker's own look 1659, 421 and 766, without the rhythms 345 at the first
       });
 
+      it('core_21.AC43 every note value from the half note on is enough, whatever else the student reads; without it the request is refused at once', () => {
+        for (const level of [9, 11]) {
+          for (const values of [2, 4, 6, 9]) expect(poolFor({ ladder: 'hands', level, levels: { values }, count: 2, seed: 'v' }, withHands).pairs, `hands ${level}, values ${values}`).toHaveLength(2);
+          expect(poolFor({ ladder: 'hands', level, levels: { values: 1 }, count: 2, seed: 'v' }, withHands)).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the note values read hold no note while the other hand plays', count: 1 }] });
+        }
+      }, 60_000);
+
       it('core_21.AC43 a chord of four spans an octave at most, and holds one note twice or the seventh of the fifth\'s chord', () => {
         const chords = wholes[1]!.flatMap(strokesOf).flat();
         const four = chords.filter((c) => c.length === 4);
@@ -701,8 +708,10 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
       });
 
       it('core_21.AC43 the lowest note sounds on under the second voice', () => {
-        for (const made of wholes[2]!) {
+        for (const made of [...wholes[2]!, ...first[2]!.pairs]) {
           const last = made.chart.bars.length - 1;
+          const lows = barsOf(made).map(({ left }) => { const low = Math.min(...left.map((n) => n.midi)); return left.filter((n) => n.midi === low).length; });
+          expect(new Set(lows), made.abc).toEqual(new Set([1]));
           strokesOf(made).slice(0, last).forEach((bar, b) => {
             const bass = bar[0]![0]!;
             const over = barsOf(made)[b]!.left.filter((n) => n !== bass && n.tick > bass.tick);
@@ -718,8 +727,9 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
         const kinds = ['bass-and-chord', 'full-chords', 'bass-and-voice'] as const;
         expect(both.filter((p) => (kinds as readonly (string | null)[]).includes(p.derivation.texture)).length).toBeGreaterThan(2);
         for (const texture of kinds) {
-          const again = both.flatMap((p) => { const r = remake(p, { kind: 'texture', texture }, withHands); return r.ok ? [r.pair.derivation.texture] : []; });
-          expect(new Set(again), texture).toEqual(new Set([texture]));
+          const again = both.flatMap((p) => { const r = remake(p, { kind: 'texture', texture }, withHands); return r.ok ? [r.pair] : []; });
+          expect(new Set(again.map((p) => p.derivation.texture)), texture).toEqual(new Set([texture]));
+          if (texture === 'full-chords') expect(new Set(again.map((p) => p.profile.demand['hands']))).toEqual(new Set([10]));
         }
       }, 60_000);
     });

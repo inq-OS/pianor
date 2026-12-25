@@ -393,6 +393,7 @@ function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Rea
   const neverServed = () => {
     const hands = ladders.find((l) => l.kind === 'hands');
     if (hands && handFor(ladders, request) === 'LH' && (levelsByThing(hands).get('left hand') ?? 0) > (levels[hands.id] ?? 0)) return 'the hands level plays no left hand';
+    if ((asked === 'hands two rhythms' || asked === 'two voices') && !allowedAt(ladders, levels, 'RH').lengths.has(NOTE_TICKS.half)) return 'the note values read hold no note while the other hand plays';
     if (forced && !readingAllowed(readingBranches(ladders), levels).bothStaves) return 'the reading level reads one staff at a time';
     return null;
   };
@@ -1039,7 +1040,8 @@ function bassAndChord(ladders: readonly Ladder[], levels: Readonly<Record<string
 /** The chord's lowest note held under a second voice that plays the others one a beat after it (rule 41), or, where no rest is read, from the first beat on. */
 function bassAndVoice(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, allowed: Allowed, drawn: Draw, holding: (notes: readonly number[]) => readonly Stroke[]): Pick<HeldTexture, 'bars' | 'voice'> | null {
   const { num, den } = drawn.meter;
-  if (den !== 4 || !allowed.lengths.has(PPQ)) return null;
+  // the lowest note is one note the whole bar, never struck again under the voice
+  if (den !== 4 || !allowed.lengths.has(PPQ) || !allowed.lengths.has(num * PPQ)) return null;
   const rests = allowed.rests.has(PPQ);
   const way = apartUnder(ladders, levels, allowed, drawn);
   if (!way) return null;
@@ -1065,11 +1067,12 @@ function chordsUnder(ladders: readonly Ladder[], levels: Readonly<Record<string,
   const left = allowedAt(ladders, levels, 'LH', allowed.fifths, allowed.minor, allowed.harmonic);
   const last = drawn.bars.length - 1;
   const most = voiced === fullOf ? 4 : 0;
-  return followChords(allowed, drawn, (bar, root) => voiced(left, root).flatMap((notes) => {
+  const way = followChords(allowed, drawn, (bar, root) => voiced(left, root).flatMap((notes) => {
     const onRoot = allowed.degree(notes[0]!) === root;
-    if ((!onRoot && bar === last) || reaches(drawn.bars[bar]!, notes) || grinds(drawn.bars[bar]!, notes, allowed)) return [];
+    if ((!onRoot && bar === last) || (most > 0 && reaches(drawn.bars[bar]!, notes)) || grinds(drawn.bars[bar]!, notes, allowed)) return [];
     return [{ notes, cost: (onRoot ? 0 : bar === 0 ? 1 : 0.4) + (notes.length < most ? THREE_OF_FOUR : 0) }];
   }), (from, to) => (0.2 * moved(from, to)) / from.length, most ? ONLY_FIFTH : HELD_LEADS);
+  return way && way.filter((notes) => notes.length >= most).length >= Math.min(most, 2) ? way : null;
 }
 
 /** How the second hand joins, where `both`: by turns, an octave under, or under the tune, of the textures the hands level allows (`forced` the one a hands level asks, `exact` that one alone; `insists` gives up a tune whose chords the left hand is to follow and cannot, `together` asks notes held together, `contrary` says whether it may move against the tune, by the hands level where not given); null where it cannot. */
@@ -1940,7 +1943,7 @@ export function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): 
   if (!explicit && thing !== null && thing !== 'right hand' && both) raiseTo(levels, { [both.ladder]: both.level });
   // two hands need the left hand's own position under the tune: the bass branch that grows from both staves
   if (!readingGiven(request, ladders) && both && (levels[both.ladder] ?? 0) >= both.level) raiseTo(levels, { ...leftHandPosition(branches, both), [request.ladder]: request.level });
-  // the hands by turns rest a whole bar, the broken fifth leaps a fifth
+  // the hands by turns rest a whole bar, the broken fifth and the second voice leap a fifth
   const raise = (id: string, holds: (rule: Ladder['levels'][number]['rule']) => boolean) => {
     const at = ladders.find((l) => l.id === id)?.levels.find((l) => holds(l.rule));
     if (at && request.levels?.[id] === undefined) levels[id] = Math.max(levels[id] ?? 0, at.level);
@@ -1951,7 +1954,7 @@ export function raisedLevels(request: PoolRequest, ladders: readonly Ladder[]): 
     const low = branches.find((l) => l.levels.some((at) => at.rule.kind === 'reading' && at.rule.notes?.includes('G2')));
     if (low) raiseTo(levels, { ...low.branch?.after, [low.id]: low.levels.find((at) => at.rule.kind === 'reading' && at.rule.notes?.includes('G2'))!.level });
   }
-  if (thing === 'hands contrary') raise('intervals', (rule) => rule.kind === 'intervals' && rule.steps.includes(4));
+  if (thing === 'hands contrary' || thing === 'two voices') raise('intervals', (rule) => rule.kind === 'intervals' && rule.steps.includes(4));
   return levels;
 }
 
