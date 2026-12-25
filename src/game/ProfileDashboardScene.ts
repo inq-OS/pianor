@@ -95,8 +95,8 @@ import { localDay } from '../core/sight/log';
 import { DEFAULT_EVALUATION_RULES } from '../core/curriculum/evaluate';
 import type { PieceStatus } from '../core/curriculum/play';
 import { EMPTY_PRACTICE_LOG, type PracticeLog } from '../core/progression';
-import { parseKiurRules } from '../core/island/kiur';
-import { parsePresenceRules } from '../core/island/presenceRules';
+import { DEFAULT_KIUR_RULES } from '../core/island/kiur';
+import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
 import { checkupPlay, holdCheckup, remindsIn, roomTalk } from '../core/island/roomTalk';
 import type { TeacherLine } from '../core/island/teacher';
 import { teacherToday } from '../core/island/teacherToday';
@@ -119,12 +119,10 @@ import { placeKey } from '../core/island/presenceRules';
 import type { CastToday } from '../core/island/castToday';
 import { castHere, startOuting } from './visit/castHere';
 import { RoomTalkView, type RoomLine } from './room/roomTalkView';
-import kiurRulesJson from '../../content/world/kiur.json';
 import { afterRoom, introDue, introFlags, lessonBars, roomSteps, stepRuns, type RoomSpot, type RoomStage, type RoomStep } from '../core/intro/intro';
 import { INTRO } from './intro/introContent';
 import { beatQuarters, sliceChart, type Chart } from '../core/chart';
 import { openOverlay } from './scenes';
-import presenceRulesJson from '../../content/world/presence.json';
 import { ROOM_MAP, stagesAhead, TUCKED, tuckedLayout, tuckedPin, type TuckedLayout } from '../core/layout/pieceMap';
 import { onTable } from '../core/layout/table';
 import { gatesOf, LAYER_NAME, pressGate } from './pieceMap/pieceInHand';
@@ -139,8 +137,6 @@ import { BRASS_NOTE, paintBrassNote } from './ui/pixel/paint/brassNote';
 import { paintPushpin, pushpinPalette } from './ui/pixel/paint/pushpin';
 import { totemPalette } from './ui/pixel/paint/totem';
 
-const KIUR_RULES = parseKiurRules(kiurRulesJson);
-const PRESENCE_RULES = parsePresenceRules(presenceRulesJson);
 
 /** What the room is opened with: the teacher's check-up just played (ft_1_27.AC2), its piece and when it began. */
 export interface RoomData {
@@ -1144,7 +1140,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     const { characters: here, fire, lone }: Partial<CastToday> = cast ?? {};
     const talk = roomTalk({
       here, fire, lone, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
-      kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
+      kiurRules: DEFAULT_KIUR_RULES, presenceRules: DEFAULT_PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
       helper: this.helperNote(player, curriculum),
     });

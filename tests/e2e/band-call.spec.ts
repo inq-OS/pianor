@@ -64,7 +64,7 @@ async function find(page: Page, atOnce: boolean): Promise<void> {
 
 test.describe('The birdwatcher (ft_1_83)', () => {
   test('ft_1_83.AC1 with their song taught they ask for three calls found by ear: one hunted for key by key does not count, those found are kept when the student leaves, and the third brings the offer of a part', async ({ page }) => {
-    test.setTimeout(240_000);
+    test.slow();
     const errors = await openGame(page, '?device=virtual&actors=1&learn=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;

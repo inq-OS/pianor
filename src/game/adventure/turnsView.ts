@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import type { Breath } from '../../core/band/playing';
 import { BoatVoice } from '../../core/boatround';
 import { PPQ, type Chart } from '../../core/chart';
 import { EMBER_RULES, glowAfter } from '../../core/ember';
@@ -6,6 +7,8 @@ import { TempoMode, type NoteProgress, type PlayState } from '../../core/judge';
 import { boatRoundPlan, type BoatRoundPlan } from '../../core/layout/boatRoundPlan';
 import { Transport } from '../../core/transport';
 import { allCoins, coinsOf, emberBar, pageOf, pageRound, paceAfter, playsIn, restShown, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, type TurnGame } from '../../core/turns';
+import { breathsIn, pianoNotes, type Player } from '../../core/turns/players';
+import type { MusiciansSound } from '../../io/audio';
 import { EMBER_PICTURES } from '../ui/pixel/emberArt';
 import { ICONS } from '../ui/pixel/iconArt';
 import type { PixelImage } from '../ui/pixel/PixelObjects';
@@ -37,6 +40,9 @@ export interface TurnsHandlers {
 
 interface Input extends SheetInput {
   readonly game: TurnGame;
+  /** The others by their place in the circle, each with their instrument; null: none, they play the piano. */
+  readonly players: readonly (Player | null)[];
+  readonly musicians: MusiciansSound;
 }
 
 /** One round: what the student plays, what the others do, on a clock of its own. */
@@ -46,7 +52,9 @@ interface Turn {
   /** The place on the page of each of the student's notes. */
   readonly onPage: readonly number[];
   readonly transport: Transport;
+  /** What the others play on the piano, and what is still to come on their own instruments. */
   readonly voice: BoatVoice;
+  readonly breaths: Breath[];
   /** Bars with something amiss, and the notes right at the first key. */
   readonly amiss: Set<number>;
   firstTry: number;
@@ -164,7 +172,10 @@ export class TurnsView extends SheetGame {
     this.stopKeys?.();
     this.stopKeys = null;
     for (const turn of [this.now, this.next]) if (turn) this.right[turn.round] = Math.max(this.right[turn.round] ?? 0, turn.firstTry);
-    if (this.now) this.input.devices.piano.allNotesOff();
+    if (this.now) {
+      this.input.devices.piano.allNotesOff();
+      this.input.musicians.stop();
+    }
     this.next = null;
   }
 
@@ -205,9 +216,11 @@ export class TurnsView extends SheetGame {
     const { game } = this.input, chart = studentRound(game, round, this.bpm);
     const transport = new Transport(chart, { countInBars });
     transport.start(atMs);
+    // an instrument still on its way: the piano this round
+    const players = this.input.players.map((player) => (player && this.input.musicians.has(player.instrument) ? player : null));
     const turn: Turn = {
       round, chart, transport, onPage: studentNotes(game, round),
-      voice: new BoatVoice(game.rounds[round]!.others), amiss: new Set(), firstTry: 0, state: null, clicking: false,
+      voice: new BoatVoice(pianoNotes(game.rounds[round]!, players)), breaths: breathsIn(game, round, players, this.bpm), amiss: new Set(), firstTry: 0, state: null, clicking: false,
     };
     turn.state = this.listen(game.kind, chart, new TempoMode(chart, transport, { gradeHold: false }), { timeOfTick: (tick) => transport.timeOfTick(tick), waits: false }, {
       changed: (state) => {
@@ -268,11 +281,17 @@ export class TurnsView extends SheetGame {
   }
 
   private sound(turn: Turn, now: number): void {
-    const { piano } = this.input.devices, { loud } = this.input.game.rounds[turn.round]!;
-    for (const sound of turn.voice.upTo(turn.transport.tickAt(now + AHEAD_MS)!, null)) {
-      const atMs = Math.max(now, turn.transport.timeOfTick(sound.tick)!);
+    const { piano } = this.input.devices, { loud } = this.input.game.rounds[turn.round]!, { transport } = turn;
+    const at = transport.tickAt(now)!, upTo = transport.tickAt(now + AHEAD_MS)!;
+    for (const sound of turn.voice.upTo(upTo, null)) {
+      const atMs = Math.max(now, transport.timeOfTick(sound.tick)!);
       if (sound.kind === 'on') piano.noteOn(sound.midi, loud, atMs);
       else piano.noteOff(sound.midi, atMs);
+    }
+    while (turn.breaths[0] && turn.breaths[0].tick <= upTo) {
+      const { instrument, notes, tick, end } = turn.breaths.shift()!;
+      // one over before it could sound is left out, never played late in a heap
+      if (end > at) this.input.musicians.play(instrument, notes, transport.timeOfTick(tick)!);
     }
   }
 
@@ -309,7 +328,7 @@ export class TurnsView extends SheetGame {
       }
       this.drawnFor = turn.round;
     }
-    this.tellWho(turn.voice.begun ? this.input.game.rounds[turn.round]!.whoSounds(bar) : null);
+    this.tellWho(this.counted ? this.input.game.rounds[turn.round]!.whoSounds(bar) : null);
   }
   private drawnFor = -1;
 

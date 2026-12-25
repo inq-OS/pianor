@@ -20,7 +20,7 @@ const focusSign = (page: Page) =>
     return sign ? { alpha: sign.alpha, pressable: sign.input !== undefined && sign.input !== null } : null;
   });
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 /** What the practice screen shows now: the focus, the staff's room and size, its buttons, the bar it was started from. */
 const practice = (page: Page) =>

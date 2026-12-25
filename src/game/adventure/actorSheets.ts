@@ -48,7 +48,7 @@ const poseKey = (actor: ActorDef, state: ActorState, hour: SkyPhase, frame: numb
 /** Seated on a log by the fire one roasts a herring on a stick there, in place of the rod it carries (ft_1_24.AC11; AX-3 provisional). */
 const byTheFire = (features: Readonly<Record<string, string>>) => (features.held === 'rod' ? { ...features, held: 'fish' } : features);
 
-/** On a ledge the traveler has put the lantern down for the guitar: only the shelter on a stormy evening has one there for it (ft_1_82 rule 23; AX-3 provisional). */
+/** On a ledge the traveler has put the lantern down for the guitar: only the places of an evening's music have one there for it (ft_1_82 rules 23 and 24; AX-3 provisional). */
 const inShelter = (id: string, features: Readonly<Record<string, string>>) => (id === STORM_RULES.who ? { ...features, held: 'guitar', heldColour: 'tan' } : features);
 
 /**

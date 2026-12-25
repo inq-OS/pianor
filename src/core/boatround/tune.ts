@@ -15,8 +15,6 @@ export interface TuneRequest {
   readonly high: number;
   /** Whether the student reads eighths. */
   readonly eighths: boolean;
-  /** No note as long as a bar, and three notes at least in the last bar ("Pass the ember" and "A tune in two halves"). */
-  readonly lively?: true;
 }
 
 /** `AX-3 provisional:` a round of four phrases, and the octave between the voices. */
@@ -77,7 +75,7 @@ function stride({ steps, lengths }: Phrase, i: number): number {
 }
 
 /** A phrase by itself. */
-function alone(phrase: Phrase, ground: readonly number[]): number {
+export function phraseWorth(phrase: Phrase, ground: readonly number[]): number {
   const { steps } = phrase;
   let score = chords(phrase, ground), turns = 0, going = 0;
   for (let i = 1; i < steps.length; i++) {
@@ -171,22 +169,14 @@ const SEARCH = { starts: 4, changes: 9000, heat: 2.4, cold: 0.03, step: 50 } as 
 
 export interface RoundTune { readonly phrases: readonly Phrase[]; readonly score: number }
 
-/** How many notes of a rhythm begin in its first bar. */
-function notesInBar(rhythm: readonly number[]): number {
-  let at = 0;
-  return rhythm.filter((length) => (at += length) - length < BAR).length;
-}
-
 /** Makes a round tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. */
 export function* tuneInSteps(ask: TuneRequest, random: Random): Generator<undefined, RoundTune> {
-  const all = RHYTHMS.filter((r) => (ask.eighths || !r.includes(1)) && !(ask.lively && r.includes(BAR)));
-  const ends = ask.lively ? all.filter((r) => r.length - notesInBar(r) >= 3) : all;
-  const rhythms = (phrase: number) => (phrase === PHRASES - 1 ? ends : all);
+  const all = RHYTHMS.filter((r) => ask.eighths || !r.includes(1));
   let best: RoundTune | null = null;
   for (let start = 0; start < SEARCH.starts; start++) {
     const ground = random.pick(GROUNDS);
-    const worth = (tune: readonly Phrase[]) => tune.reduce((sum, p, i) => sum + alone(p, ground) + 1.1 * together(p, tune[(i + PHRASES - 1) % PHRASES]!), whole(tune, ask));
-    let tune: Phrase[] = Array.from({ length: PHRASES }, (_, i) => { const lengths = random.pick(rhythms(i)); return { lengths, steps: lengths.map(() => random.int(ask.low, ask.high)) }; });
+    const worth = (tune: readonly Phrase[]) => tune.reduce((sum, p, i) => sum + phraseWorth(p, ground) + 1.1 * together(p, tune[(i + PHRASES - 1) % PHRASES]!), whole(tune, ask));
+    let tune: Phrase[] = Array.from({ length: PHRASES }, () => { const lengths = random.pick(all); return { lengths, steps: lengths.map(() => random.int(ask.low, ask.high)) }; });
     let now = worth(tune);
     for (let k = 0; k < SEARCH.changes; k++) {
       if (k % SEARCH.step === 0) yield;
@@ -194,7 +184,7 @@ export function* tuneInSteps(ask: TuneRequest, random: Random): Generator<undefi
       let { lengths } = tune[at]!;
       const kind = random.int(0, 99);
       if (kind < 8) {
-        lengths = random.pick(rhythms(at));
+        lengths = random.pick(all);
         steps.splice(0, steps.length, ...lengths.map((_, i) => tune[at]!.steps[Math.min(i, tune[at]!.steps.length - 1)]!));
       } else for (let n = kind < 40 ? 2 : 1; n > 0; n--) {
         const i = random.int(0, steps.length - 1);
