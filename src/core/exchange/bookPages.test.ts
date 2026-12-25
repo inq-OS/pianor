@@ -7,6 +7,7 @@ import { bookSpreads, pairLines, wholeBook } from './bookPages';
 
 const abcs = import.meta.glob<string>('../../../content/pieces/*/piece.abc', { eager: true, query: '?raw', import: 'default' });
 const metas = import.meta.glob<string>('../../../content/pieces/*/piece.meta.json', { eager: true, query: '?raw', import: 'default' });
+const characters = import.meta.glob<{ phrases: Record<string, string[]> }>('../../../content/characters/*.json', { eager: true, import: 'default' });
 
 const entry = (pair: string, piece: string, state: 'heard' | 'mine') => ({ pair, piece, state });
 
@@ -73,10 +74,15 @@ describe('the size of the phrase book\'s notes (ft_1_22.AC20)', () => {
     for (const { id, layout } of plain) expect([id, layout.systems.length]).toEqual([id, 2]);
   });
 
-  it('ft_1_22.AC20 no pair takes more than a page, and nearly every one fits its paper with notes to read', () => {
+  it('ft_1_22.AC20 no pair takes more than a page, and every one of a tune a character teaches or of a level up to 5 fits its paper with notes to read', () => {
     expect(laid.filter((l) => l.rows > 4)).toEqual([]);
-    // the ones left are eight thick bars of two hands
-    expect(laid.filter((l) => !l.layout.fits).length / laid.length).toBeLessThan(0.1);
+    const taught = new Set(Object.values(characters).flatMap(({ phrases }) => Object.values(phrases).flat())), theirs = laid.filter(({ id }) => taught.has(id.split('@')[0]!));
+    expect(theirs.length).toBeGreaterThan(8);
+    expect(theirs.filter((l) => !l.layout.fits).map((l) => l.id)).toEqual([]);
+    const easy = laid.filter(({ id }) => (metas[`../../../content/pieces/${id.split('@')[0]!}/piece.meta.json`] as { level: number }).level <= 5);
+    expect(easy.length).toBeGreaterThan(100);
+    expect(easy.filter((l) => !l.layout.fits).map((l) => l.id)).toEqual([]);
+    // the ones left are eight thick bars of two hands, in classics and dances of levels 6 and 7
     const sizes = laid.map((l) => l.layout.staffSpace).sort((a, b) => a - b);
     expect(sizes[Math.floor(sizes.length / 2)]).toBeGreaterThanOrEqual(12);
   });
