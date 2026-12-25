@@ -5,7 +5,7 @@ import { chordOf, chordPlaces, fitOf, keepChords, movedPart, ownChordsChart, rub
 import type { Seats } from '../core/band/seats';
 import { jobOf, partPieceId } from '../core/band/tune';
 import { moveOf } from '../core/band/playing';
-import type { Chart, ChartNote } from '../core/chart';
+import type { Chart } from '../core/chart';
 import { barIndexAtTick } from '../core/chart/time';
 import type { WorldState } from '../core/island/worldState';
 import { barAtPoint } from '../core/layout/barPick';
