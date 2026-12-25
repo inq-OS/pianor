@@ -8,7 +8,7 @@ import { C } from './palette';
  * hints; for the editor's toolbar (d088) a floppy disk for Save and an arrow into or out of a tray for Import and
  * Export; a loop for start over and the trainers' new round, an ear with a loop for the ear trainer's repeat, stairs for the note trainer's step, and undo, redo, a bin, play, stop, backspace and a tick for the piece maker and the name box. Original, drawn for this project (the Kenney pack page refused the download, and these are a few pixels each). Each fits inside a 14 pixel bar button with its frame (10 rows at most).
  */
-export type ToolIconId = 'wait' | 'follow' | 'tempo' | 'tempoFirstNote' | 'autoReset' | 'click' | 'section' | 'noteNames' | 'noteNamesOn' | 'keyLight' | 'keyLightOn' | 'fingers' | 'save' | 'importFile' | 'exportFile' | 'repeat' | 'listenRepeat' | 'steps' | 'statsPane' | 'undo' | 'redo' | 'trash' | 'play' | 'stop' | 'backspace' | 'tick' | 'pieces' | 'copy' | 'paste' | 'tie' | 'tiePick' | 'tieAll' | 'slur' | 'slurPick' | 'grace' | 'circle' | 'more' | 'close' | 'analyse' | 'staff' | 'shortTap' | 'timePanel' | 'speed' | 'spread' | 'wobble' | 'scale' | 'triad' | 'handLeft' | 'handRight' | 'bug' | 'eye' | 'learn' | 'sectionShort' | 'toWorkset' | 'fromWorkset' | 'workset1' | 'workset2' | 'workset3' | 'pin' | 'pointerFollow' | 'pointerStill' | 'wheelPitch' | 'wheelLength' | 'insertBars' | 'noteBeside' | 'secondAbove' | 'secondBelow' | 'helpFull' | 'helpSoft' | 'helpFaint' | 'orderBook' | 'orderAchieved' | 'orderDeadline' | 'orderTitle' | 'orderRecent' | 'order' | 'composer' | 'style' | 'teacherHat' | 'bookOpen' | 'head' | 'young' | 'songs' | 'folded' | 'unfolded' | 'link' | 'external' | 'blank' | 'add' | 'slower' | 'faster' | 'rename' | 'move' | 'meter' | 'write' | 'learnGraph' | 'sound' | 'focus' | 'focusOut' | 'pageUp' | 'pageDown' | 'markers' | 'ribbon' | 'handsBoth' | 'handsPair' | 'gapShort' | 'gapWide' | 'barNumbers' | 'scoreColour' | 'scoreNumber' | 'drill' | 'touch' | 'touchStaccato' | 'touchLegato' | 'touchOff' | 'touchFill' | 'wrench' | 'skip' | 'clickSound' | 'draftSeal' | 'alert' | 'homework' | 'guitar' | 'band' | 'bandFollows' | 'bandChords' | 'pianoKeys' | 'swing' | 'feelHeld' | 'feelTurns' | 'feelBroken' | 'feelPompe' | 'feelWalk' | 'feelStyle' | 'trade' | 'saxophone' | 'halves' | 'chordLine' | `volume${1 | 2 | 3 | 4 | 5}` | `softer${1 | 2 | 3 | 4 | 5}` | `louder${1 | 2 | 3 | 4 | 5}`;
+export type ToolIconId = keyof typeof TOOL_ICONS;
 
 const LEGEND = { k: C.ink, w: C.white, g: C.gold, G: C.goldDark, s: C.skin } as const;
 
@@ -107,8 +107,11 @@ function recolorInk(b: Bitmap): Bitmap {
 
 const PAGE_DOWN = ['...www...', '...www...', '...www...', 'wwwwwwwww', '.wwwwwww.', '..wwwww..', '...www...', '....w....'];
 
-/** Named `tool.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338). */
-export const TOOL_ICONS: Readonly<Record<ToolIconId, Bitmap>> = nameIcons('tool', {
+/**
+ * Named `tool.<id>` (`iconId.ts`): a sharp screen draws the sharp icon of that name (d338). A new picture goes here and
+ * nowhere else: `ToolIconId` is read off this list.
+ */
+export const TOOL_ICONS = nameIcons('tool', {
   /** The bubble's staff and learning choices (d323): a ring round a note (the mistake marker), both hands, two staves close and far apart, bar numbers, the timing view's colours and points. */
   markers: art(['..wwww....', '.w....w...', 'w..ww..w..', 'w.wwww.w..', 'w..ww..w..', '.w....w...', '..wwww....']),
   /** The teacher's homework (ft_1_55.AC17): the helper's note, a sheet with its corner turned and a tick on it. */
