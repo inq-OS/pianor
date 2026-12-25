@@ -2650,6 +2650,8 @@ export const stringsEt: Record<StringKey, string> = {
   'kiur.headsUp.band.plaza': 'Sinu bänd mängib täna külaplatsil. Läheme kuulama?',
   'kiur.headsUp.fire.knoll': 'Lõkke ääres mängitakse täna õhtul lõbusaid lugusid. Läheme kuulama?',
   'kiur.headsUp.lone.docks': 'On alles ilm! Keegi istub sadama onnis varjus ja mängib kitarri.',
+  'kiur.headsUp.rumba.docks': 'Küll on vaikne õhtu! Keegi mängib sadama onnis kitarril kauge maa tantsu.',
+  'kiur.headsUp.waltz.plaza': 'Väljakul mängivad täna õhtul akordion ja kitarr valssi. Läheme kuulama?',
   'kiur.headsUp.teacher.boat': "Kaugelt tuleb paat. Vist on see õpetaja.",
   'kiur.headsUp.teacher.landed': "Õpetaja paat jõudis kohale. Ta ootab sind klaveri juures.",
   'kiur.remind.trend': "{piece}: sellise harjutamisega jääb see tähtajaks eesmärgist {gap} punkti võrra alla.",

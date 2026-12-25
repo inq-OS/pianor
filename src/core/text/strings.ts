@@ -2676,6 +2676,8 @@ export const strings = {
   'kiur.headsUp.band.plaza': 'Your band is playing on the plaza today. Shall we go and listen?',
   'kiur.headsUp.fire.knoll': 'Somebody is making merry music by the bonfire tonight. Shall we go and listen?',
   'kiur.headsUp.lone.docks': 'What weather! Somebody is sheltering in the hut at the docks and playing the guitar.',
+  'kiur.headsUp.rumba.docks': 'What a quiet evening! Somebody is playing a guitar dance from far away in the hut at the docks.',
+  'kiur.headsUp.waltz.plaza': 'An accordion and a guitar are playing a waltz on the plaza tonight. Shall we go and listen?',
   'kiur.headsUp.teacher.boat': "A boat is coming from far away. I think it is the teacher.",
   'kiur.headsUp.teacher.landed': "The teacher's boat has landed. She is waiting for you at the piano.",
   'kiur.remind.trend': "{piece}: at this pace it will be {gap} under the goal by the deadline.",
