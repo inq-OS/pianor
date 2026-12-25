@@ -76,7 +76,7 @@ describe('steady hands fitted to play (ft_1_71.AC11)', () => {
       return fitSteadiness(readerOf('fading', numbers, wrong), steadyRuns({ [bach]: tests }, things, pieceChart));
     };
     // on even sixteenths a scatter of 200 ms is read like any wider one, so it stops at the most it can be; one of 120 ms is found
-    // (one learner reads some 13 ms to either side; the mean of twelve was 125)
+    // (one learner typically reads some 13 ms off; the mean of twelve was 125)
     const wide = fitOf(200), shaky = fitOf(120);
     expect([Math.round(wide.fit.spreadMs), wide.settled]).toEqual([150, false]);
     expect(Math.abs(shaky.fit.spreadMs - 120)).toBeLessThan(15);
