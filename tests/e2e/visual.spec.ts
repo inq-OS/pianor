@@ -108,7 +108,7 @@ test.describe('settings screen', () => {
   test('lines on the screen and bars on a line, the chosen ones lit', async ({ page }, testInfo) => {
     skipWithoutBaselineOnCi(testInfo, 'settings.png');
     const errors = await openForPicture(page);
-    await page.evaluate(() => window.__game.scene.start('settings'));
+    await page.evaluate(() => { window.__game.scene.start('settings'); });
     await waitForScene(page, 'settings');
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot('settings.png');
@@ -120,7 +120,7 @@ test.describe('piece editor (preliminary)', () => {
   test('options, a few notes with their names, the preview note under the pointer, and the bottom bar', async ({ page }, testInfo) => {
     skipWithoutBaselineOnCi(testInfo, 'editor.png');
     const errors = await openForPicture(page, '?device=virtual');
-    await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}));
+    await page.evaluate(() => { (window.__game.scene.getScene('menu') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}); });
     await waitForScene(page, 'editor');
     const at = (bar: number, start: number, step: string) => page.evaluate((p) => {
       const scene = window.__game.scene.getScene('editor');

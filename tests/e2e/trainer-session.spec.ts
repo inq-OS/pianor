@@ -13,8 +13,10 @@ const playWithVirtualPiano = async (page: Page, midis: number[]) => {
     await playTogether(page, [midi]);
   }
 };
+/** Stamped at one moment, as a piano sends them. */
 const holdTogether = (page: Page, keys: number[]) => page.evaluate((notes) => {
-  for (const midi of notes) window.__virtualDevice!.press(midi, 80);
+  const at = performance.now();
+  for (const midi of notes) window.__virtualDevice!.press(midi, 80, at);
   for (const midi of notes) window.__virtualDevice!.release(midi);
 }, keys);
 

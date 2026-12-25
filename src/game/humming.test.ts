@@ -60,6 +60,11 @@ describe('the tune a character was humming (ft_1_82)', () => {
     expect(toldOf('band:gone', [], [], titleOf)).toBeNull();
   });
 
+  it('ft_1_82.AC33 a tune in a style is told by its name, played alone or by two', () => {
+    expect(toldOf('traveler-rumba', [], [])).toEqual({ title: 'Rumba from the Road', as: 'hummed' });
+    expect(toldOf('band:plaza-musette', [], [], () => undefined)).toEqual({ title: 'Waltz under the Lanterns', as: 'hummed' });
+  });
+
   it('ft_1_82.AC17 no study, no tune turned off, none a character knows anyway, none too long a name to tell', () => {
     const pieces = [tune('study', 'Five Fingers', { styles: ['exercise'] }), tune('off', 'Turned Off'), tune('syne', 'Auld Lang Syne'), tune('long', 'A Tune with a Name That Goes On and On and On')];
     expect(yourLines(pieces, ['off'], { study: on(1), off: on(2), syne: on(3), long: on(4) })).toEqual([]);
@@ -82,6 +87,10 @@ describe('how a character plays written music (ft_1_82.AC15)', () => {
   it('follows the hour and the wind it feels', () => {
     expect(loudness('fisherman', { phase: 'night', wind: 1 })).toBeLessThan(loudness('fisherman') - 8);
     expect(loudness('fisherman', { phase: 'day', wind: 3 })).toBeGreaterThan(loudness('fisherman') + 8);
+  });
+
+  it('ft_1_82.AC34 the fiddler plays softer in the rain', () => {
+    expect(loudness('fiddler', { phase: 'day', wind: 1, weather: 'rain' })).toBeLessThan(loudness('fiddler') - 4);
   });
 
   it('goes by the dials the admin turned for it, and by its own for the rest', () => {

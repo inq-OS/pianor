@@ -256,7 +256,7 @@ test('ft_1_80.AC11 a student turns between the versions on the details screen an
   await page.keyboard.press('Escape');
   await waitForScene(page, 'menu');
   expect(await cards(page)).toEqual([VERSIONS[2]]);
-  await page.evaluate(() => window.__game.scene.start('results', { chartId: 'hot-cross-buns', tab: 'stats' }));
+  await page.evaluate(() => { window.__game.scene.start('results', { chartId: 'hot-cross-buns', tab: 'stats' }); });
   await waitForScene(page, 'results');
   expect((await details(page)).tabs).toEqual(['info', 'stats']);
   expectNoErrors(errors);

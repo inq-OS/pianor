@@ -30,7 +30,7 @@ async function pressStaff(studio: Page, midi: number, up: number, along = 0) {
 
 /** The first player opens a lesson given to them: their room, the wall chart's road, the lesson's node. */
 async function openFromRoad(page: Page, name: string) {
-  await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+  await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
   await waitForScene(page, 'profiles');
   await clickButton(page, 'profiles', 0);
   await waitForScene(page, 'profile');
@@ -653,7 +653,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(rows.first()).toContainText('0/14');
     await studio.close();
 
-    await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacher') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');

@@ -77,10 +77,10 @@ const RIGHT = { id: 'RH', role: 'play', hand: 'RH', clef: 'treble' } as const, L
 const trackOf = ({ left }: { readonly left?: true }) => (left ? LEFT : RIGHT);
 
 /** The others let go this much early (ticks), so the student's note on the same key right after is not let go with it. */
-const GAP = 40;
+export const LETS_GO = 40;
 
 /** Notes as the others play them, `down` white keys lower. */
-export const soundOf = (notes: readonly PageNote[], down = 0): BoatNote[] => notes.map(({ tick, dur, step }) => ({ tick, end: tick + dur - GAP, midi: midiOf(step - down) }));
+export const soundOf = (notes: readonly PageNote[], down = 0): BoatNote[] => notes.map(({ tick, dur, step }) => ({ tick, end: tick + dur - LETS_GO, midi: midiOf(step - down) }));
 
 export function chartOf(id: string, { notes, bars, rests = [] }: Pick<TurnRound, 'notes' | 'bars' | 'rests'>, bpm: number): Chart {
   const written: ChartNote[] = notes.map((n) => ({ tick: n.tick, dur: n.dur, midi: midiOf(n.step), spelling: spellingOf(n.step), track: trackOf(n).id, voice: 1, bar: n.bar }));

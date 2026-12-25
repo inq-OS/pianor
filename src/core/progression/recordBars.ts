@@ -38,6 +38,7 @@ export function barPlaysFromEvents(events: readonly JudgeEvent[], chart: Chart, 
   const plays: BarPlay[] = [];
   let pending: NoteEvent[] = [];
   let wrongs: WrongNoteJudged[] = [];
+  const tries = triesOf(events, chart, info.mode);
 
   for (const event of events) {
     if (event.type === 'NoteMissed' || (event.type === 'NoteJudged' && event.verdict === 'correct')) {
@@ -46,7 +47,7 @@ export function barPlaysFromEvents(events: readonly JudgeEvent[], chart: Chart, 
       wrongs.push(event);
     } else if (event.type === 'BarCompleted') {
       const reasons = reasonsOf(wrongs, event.result.bar);
-      plays.push({ ...barPlayOf(event, pending, chart, info), ...(reasons ? { reasons } : {}) });
+      plays.push({ ...barPlayOf(event, pending, tries, chart, info), ...(reasons ? { reasons } : {}) });
       // Notes of this bar and of earlier bars are used up; the rest belong to later bars.
       pending = pending.filter((note) => note.bar > event.result.bar);
       wrongs = wrongs.filter((wrong) => wrong.bar > event.result.bar);
@@ -62,6 +63,39 @@ export function reasonsOf(wrongs: readonly WrongNoteJudged[], bar: number): BarR
   return Object.keys(counts).length > 0 ? counts : undefined;
 }
 
+/**
+ * When the student first tried each note with a wrong key, by the judged end of that note: the rhythm error of the first wrong
+ * key pressed for it before it was played or ran out of time. The press that then puts the note right says how fast a slip is
+ * mended, not how steady the rhythm is (core_12.AC2). Wait mode measures a step once, by its first key: after a wrong one no
+ * other note of the step has a time (null).
+ */
+function triesOf(events: readonly JudgeEvent[], chart: Chart, mode: BarPlayInfo['mode']): ReadonlyMap<NoteEvent, number | null> {
+  const tries = new Map<NoteEvent, number | null>();
+  let step = -1;
+  let tried = false;
+  const open = new Map<number, number>();
+  for (const e of events) {
+    if (e.type !== 'NoteJudged' && e.type !== 'NoteMissed') continue;
+    if (e.stepIndex !== step) {
+      step = e.stepIndex;
+      tried = false;
+      open.clear();
+    }
+    if (e.type === 'NoteJudged' && e.verdict === 'wrong') {
+      if (e.intervalErrorMs === undefined || open.has(e.expectedMidi)) continue;
+      open.set(e.expectedMidi, e.intervalErrorMs);
+      tried = true;
+      continue;
+    }
+    const midi = chart.notes[e.noteIndex]?.midi ?? -1;
+    const errorMs = open.get(midi);
+    if (errorMs !== undefined) tries.set(e, errorMs);
+    else if (tried && mode === 'wait') tries.set(e, null);
+    open.delete(midi);
+  }
+  return tries;
+}
+
 const isMiss = (e: NoteEvent): e is MissEvent => e.type === 'NoteMissed' || !e.firstTry;
 
 /** A gap this far off its written length is a pause (the student was away), no rhythm to measure. */
@@ -70,9 +104,10 @@ const PAUSE_MS = 60_000;
 /**
  * The bar's notes per hand (core_12.AC2), by the hand of each note's track. In Tempo mode also the notes on time and the
  * onset deviation of every note pressed in time, turned from played milliseconds into ticks at the written tempo (the
- * played clock runs at `tempoPercent`), rounded to whole ticks. In Wait mode the interval error of each step's first key.
+ * played clock runs at `tempoPercent`), rounded to whole ticks. In Wait mode the interval error of each step's first key. A
+ * note first tried with a wrong key is timed by that press (`tries`), also when it was never put right.
  */
-function handsOf(notes: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): NonNullable<BarPlay['hands']> {
+function handsOf(notes: readonly NoteEvent[], tries: ReadonlyMap<NoteEvent, number | null>, chart: Chart, info: BarPlayInfo): NonNullable<BarPlay['hands']> {
   const hands: { LH?: HandBar; RH?: HandBar } = {};
   const speed = info.tempoPercent / 100;
   const seen = new Set<number>();
@@ -88,15 +123,17 @@ function handsOf(notes: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): 
     let onTime = h.onTime;
     let onsets = h.onsets;
     let intervals = h.intervals;
-    if (info.mode === 'tempo' && timing !== undefined && onsets !== undefined) {
+    const errorMs = tries.get(e) ?? timing?.errorMs;
+    if (info.mode === 'tempo' && errorMs !== undefined && onsets !== undefined) {
       const at = heardMs(chart, note.tick);
-      const ticks = Math.round(msToTick(chart.tempoMap, at + timing.errorMs * speed, chart.ppq) - note.tick);
+      const ticks = Math.round(msToTick(chart.tempoMap, at + errorMs * speed, chart.ppq) - note.tick);
       onsets = { n: onsets.n + 1, sum: onsets.sum + ticks, sumSq: onsets.sumSq + ticks * ticks };
-      if (timing.verdict === 'on-time') onTime = (onTime ?? 0) + 1;
     }
+    if (info.mode === 'tempo' && timing?.verdict === 'on-time') onTime = (onTime ?? 0) + 1;
     // Wait mode (d069.3): the judge's interval error of the step's first key, kept per hand in whole milliseconds
-    if (info.mode === 'wait' && e.type === 'NoteJudged' && e.intervalErrorMs !== null && Math.abs(e.intervalErrorMs) <= PAUSE_MS) {
-      const ms = Math.round(e.intervalErrorMs);
+    const interval = tries.has(e) ? tries.get(e)! : e.type === 'NoteJudged' ? e.intervalErrorMs : null;
+    if (info.mode === 'wait' && interval !== null && Math.abs(interval) <= PAUSE_MS) {
+      const ms = Math.round(interval);
       const was = intervals ?? { n: 0, sum: 0, sumSq: 0 };
       intervals = { n: was.n + 1, sum: was.sum + ms, sumSq: was.sumSq + ms * ms };
     }
@@ -111,7 +148,7 @@ function handsOf(notes: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): 
   return hands;
 }
 
-function barPlayOf(event: BarCompleted, pending: readonly NoteEvent[], chart: Chart, info: BarPlayInfo): BarPlay {
+function barPlayOf(event: BarCompleted, pending: readonly NoteEvent[], tries: ReadonlyMap<NoteEvent, number | null>, chart: Chart, info: BarPlayInfo): BarPlay {
   const { result } = event;
   const local = result.bar;
   const start = chart.bars[local]?.startTick;
@@ -141,7 +178,7 @@ function barPlayOf(event: BarCompleted, pending: readonly NoteEvent[], chart: Ch
     section: info.section,
     misses,
     ...(info.mode === 'tempo' && result.timing?.holds ? { short: result.timing.holds.short } : {}),
-    hands: handsOf(inBar, chart, info),
+    hands: handsOf(inBar, tries, chart, info),
   };
 }
 

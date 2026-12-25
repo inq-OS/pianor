@@ -506,7 +506,7 @@ test.describe('the player room', () => {
 test.describe('the room window sky (ft_1_14.AC8)', () => {
   test('ft_1_14.AC8 ?sky=dusk gives the room window the dusk phase; the room decides it when it opens', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&sky=dusk', 'en', 'profiles');
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     const phase = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { look: { phase: string } | null }).look?.phase);
     expect(phase).toBe('dusk');
@@ -554,7 +554,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     expect(said[0]!.text).toBe('Little Steps: 0 of 3 plays so far. After 3 I can say how close you are.');
     expect(await roomTalk(page)).toBeNull();
     // the room again the same day: the reminder was said today, and the boat is far away
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     await letGameRun(page, 5, 300);
     expect(await roomTalk(page)).toBeNull();
@@ -588,7 +588,7 @@ test.describe("Kiur and the teacher speak in the room (ft_1_27)", () => {
     });
     expect(visits).toEqual([{ day: expect.any(String), piece: 'little-steps', result: 'passed', at: expect.any(String) }]);
     // she passed it: on the next visit nobody speaks of it
-    await page.evaluate(() => window.__game.scene.start('profile'));
+    await page.evaluate(() => { window.__game.scene.start('profile'); });
     await waitForScene(page, 'profile');
     await letGameRun(page, 5, 300);
     expect(await roomTalk(page)).toBeNull();

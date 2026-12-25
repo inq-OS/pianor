@@ -76,7 +76,7 @@ test.describe('tempo mode (slice c)', () => {
               down = { midi: midis[next]!, upAt: scene.transport.timeOfTick(note.tick + note.dur) - 40 };
               next++;
             }
-            requestAnimationFrame(frame);
+            window.__game.events.once('poststep', frame);
           };
           frame();
         }),
@@ -150,7 +150,7 @@ test.describe('tempo mode (slice c)', () => {
           window.__virtualDevice!.release(60, domAt(due + 50));
           return resolve({ held, released: look() });
         }
-        requestAnimationFrame(frame);
+        window.__game.events.once('poststep', frame);
       };
       frame();
     }));

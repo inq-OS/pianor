@@ -146,6 +146,7 @@ describe('the other contracts can be imported and built', () => {
       characters: { placeholder: { where: { at: 'scene', scene: 'knoll', place: 'by-the-fire' }, phase: 'present' } },
       teacherBoat: { progress: 0.25 },
       fire: { tune: 'up-she-rises', who: ['placeholder'], guests: [] },
+      partnerGuest: false,
       headsUps: [{ character: 'placeholder', line: 'kiur.headsUp.placeholder' }],
     };
     const plan: TurnPlan = {
