@@ -30,12 +30,12 @@ export interface TradeSong {
 
 /**
  * The song a trade goes round: the tune's chords under it, a bass and a chord in turn on the piano as the quiet music has
- * them; null for a tune without written chords, or whose form does not come out even in fours of each.
+ * them, or a walking bass under a tune in swing; null for a tune without written chords, or whose form does not come out even in fours of each.
  */
 export function tradeSong(chart: Chart): TradeSong | null {
   const read = chart.chords === undefined ? null : songBacking(chart);
   if (!read || playedBars(read.track).length % (2 * TRADE_BARS) !== 0) return null;
-  return { track: { ...read.track, bpm: (read.track.bpm * TRADING.percent) / 100, feel: 'turns', swing: false, sound: 'piano' }, tune: { key: read.track, notes: read.tune } };
+  return { track: { ...read.track, bpm: (read.track.bpm * TRADING.percent) / 100, ...(read.track.swing ? { feel: 'walk', swing: true } : { feel: 'turns', swing: false }), sound: 'piano' }, tune: { key: read.track, notes: read.tune } };
 }
 
 /** What stands on the student's line: an answer as it was played, or the bars of one with the chords' notes where nothing is played yet. */

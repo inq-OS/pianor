@@ -97,7 +97,7 @@ describe('moving on in a day (ft_1_25.AC8)', () => {
   const days = daysBetween('1998-01-01', '1998-12-31');
   const where = (day: string, move: number) => {
     const at = outing({ move });
-    const { characters: now } = presence({ day, practiceMinutes: 60, practiceMinutesToday: move * 10, characters, openScenes: open, outing: at, world, curriculum, statuses: [], cleanPlaysSinceLostTug: {} }, DEFAULT_PRESENCE_RULES);
+    const { characters: now } = presence({ day, practiceMinutes: 60, practiceMinutesToday: move * 10, characters, openScenes: open, outing: at, world, curriculum, statuses: [], }, DEFAULT_PRESENCE_RULES);
     const scenes = Object.fromEntries(Object.entries(now).map(([id, c]) => [id, c.where.at === 'scene' ? c.where.scene : null]));
     return { ...scenes, ...wanderersToday(sendWanderer(curriculum, 'sailor', day), day, open, wanderers, undefined, at) } as Record<string, string | null>;
   };

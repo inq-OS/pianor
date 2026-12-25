@@ -177,11 +177,11 @@ Check: `src/game/ui/pixel/keri/mapPicture.test.ts` "nothing leads from the terra
 
 ## d177
 
-**Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
+**Meeting a character: the line floats over the speaker's head in their own colour, and Puuvaim is a burl face only there when available.** Features: ft_1_21, ft_1_22.
 
-A conversation is in MI2's manner in the screens' warm colours: each line outlined in its speaker's colour with no box, the student's choices listed on a board along the screen's foot. The tug board is a dark board with a hemp rope between the student's token and the character's face, a red rag pulled toward who won the exchange. Puuvaim is an old burl with a lichen beard on the knoll's tree, shown only when he is available, otherwise the tree is just a tree; the rules are in ft_1_22 (Look) and ft_1_21 (In the scene).
+A conversation is in MI2's manner in the screens' warm colours: each line outlined in its speaker's colour with no box, the student's choices listed on a board along the screen's foot. Puuvaim is an old burl with a lichen beard on the knoll's tree, shown only when he is available, otherwise the tree is just a tree; the rules are in ft_1_22 (Look).
 
-Check: `src/game/ui/pixel/talkArt.test.ts` "a spoken line is its colour inside a one-pixel ink outline, and nothing else (no box)"; `src/game/ui/pixel/tugArt.test.ts` "the board fills the band and carries the rope from token to token"
+Check: `src/game/ui/pixel/talkArt.test.ts` "a spoken line is its colour inside a one-pixel ink outline, and nothing else (no box)"
 
 ## d178
 

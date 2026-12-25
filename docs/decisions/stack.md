@@ -91,7 +91,7 @@ Check: untestable: a review rule for dependencies, checked against docs/dependen
 
 Thin engine, fat data (`docs/futureproofing.md` section 3, CLAUDE.md Architecture rules); each content file is parsed by its schema in a test.
 
-Check: `src/core/progression/modifiers.test.ts` "loads and validates the shipped table"; `src/core/exchange/tug.test.ts` "content/challenge/rules.json parses and holds the defaults"; `tools/piece/compile.test.ts` "builds every piece into <id>.chart.json that the game can load"
+Check: `src/core/progression/modifiers.test.ts` "loads and validates the shipped table"; `tools/piece/compile.test.ts` "builds every piece into <id>.chart.json that the game can load"
 
 ## d240
 

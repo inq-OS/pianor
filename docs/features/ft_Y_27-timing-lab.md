@@ -18,7 +18,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
 1. **The MIDI timing log** (`src/core/timing/midiLog.ts`, saved by `src/io/debug/timingStore.ts`). On by default; a switch on
    the timing page turns it off for this computer, and the game reads it when it opens. While on, every MIDI message from the
    keyboard is kept with its bytes, the browser's stamp (`MIDIMessageEvent.timeStamp`), when the game's handler ran
-   (`performance.now()`) and its song time, and every judge event (practice, learning, the tug, Kiur's teaching) with the key
+   (`performance.now()`) and its song time, and every judge event (practice, learning, the exchange, Kiur's teaching) with the key
    played, the key awaited and, in Tempo mode, when it was due. Rows go into typed arrays allocated once (8192 rows, a ring);
    off, a message costs one test. The MIDI clock and active sensing are counted with the spread of their intervals, not kept
    as rows. A session is a pass of a piece (saved when it is completed or its screen closes) or, outside a piece, a screen's

@@ -34,7 +34,7 @@ export interface TalkHandlers {
   remembered(): void;
   /** The character speaks (true) or listens (false): its figure shows its state. */
   speaking(on: boolean): void;
-  /** The talk is over; the outcome of its last node, if it had one (`teach`, `tug`, `checkup` start playing). */
+  /** The talk is over; the outcome of its last node, if it had one (`teach`, `exchange`, `checkup` start playing). */
   ended(outcome: Outcome | undefined): void;
 }
 
@@ -86,10 +86,10 @@ export class TalkView {
   }
 
   /** The index of the shown choice that leads to a node starting `outcome` by the fewest further choices (the self-playing demo); -1 when none does. */
-  choiceTo(outcome: 'tug' | 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' | 'trade'): number {
+  choiceTo(outcome: 'teach' | 'exchange' | 'lastWord' | 'boatRound' | 'ember' | 'halves' | 'trade'): number {
     const f = this.flow;
     if (!f || f.showing !== 'choices') return -1;
-    // a node with a condition may pass on to its `next` (the exchange to the tug), so both are looked at
+    // a node with a condition may pass on to its `next`, so both are looked at
     const leads = (id: string) => [this.conversation.nodes[id], this.conversation.nodes[this.conversation.nodes[id]?.next ?? '']];
     const starts = (id: string) => leads(id).some((node) => (node?.effects ?? []).some((e) => outcome in e));
     const seen = new Set<string>();

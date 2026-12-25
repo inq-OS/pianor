@@ -14,7 +14,7 @@ export interface TurnsPlace {
   } | null;
   talkState: { showing: string; node: string } | null;
   talkTo(id: string): Promise<boolean>;
-  chooseTug(o: string): boolean;
+  choose(o: string): boolean;
 }
 export const KNOLL = 'knoll';
 export const turnsState = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as TurnsPlace).turnsState, KNOLL);
@@ -22,7 +22,7 @@ export const talkState = (page: Page) => page.evaluate((k) => (window.__game.sce
 
 /** From an open talk to the game it leads to: each line pressed on, the choice that leads there picked. */
 export async function talkToGame(page: Page, outcome: string): Promise<void> {
-  const choose = () => page.evaluate(([k, o]) => (window.__game.scene.getScene(k!) as unknown as TurnsPlace).chooseTug(o!), [KNOLL, outcome]);
+  const choose = () => page.evaluate(([k, o]) => (window.__game.scene.getScene(k!) as unknown as TurnsPlace).choose(o!), [KNOLL, outcome]);
   for (let i = 0; i < 20 && (await talkState(page)) !== null; i++) if (!(await choose())) await page.keyboard.press('Space');
 }
 
@@ -32,7 +32,7 @@ export async function talkToGame(page: Page, outcome: string): Promise<void> {
  */
 export const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evaluate(({ k, count, wrongAt }) => new Promise<number>((done) => {
   const clock = window.__game.registry.get('context').audio.clock;
-  const press = (m: number) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); };
+  const press = (m: number, at = performance.now()) => { window.__virtualDevice!.press(m, 80, at); window.__virtualDevice!.release(m, at); };
   let played = 0, last = '', began = -Infinity;
   const step = () => {
     const scene = window.__game.scene.getScene(k) as unknown as TurnsPlace, game = scene.exchange, now = clock.nowMs(), state = scene.turnsState;
@@ -46,8 +46,10 @@ export const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evalua
         if (tick < next.tick - 40) transport.follow(next.tick - 20, now);
         else if (tick >= next.tick) {
           last = id;
-          if (played === wrongAt) press(next.midi + 1);
-          press(next.midi);
+          // the key carries the time of its beat, as a real MIDI message does: a look that comes late does not make it late
+          const at = clock.toDomTime(transport.timeOfTick(next.tick)!);
+          if (played === wrongAt) press(next.midi + 1, at);
+          press(next.midi, at);
           played += 1;
         }
       } else if (!next && tick < state.ticks - 700) transport.follow(state.ticks - 600, now);

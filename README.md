@@ -81,7 +81,7 @@ In the game the teacher is a character too: when a deadline or a test day comes,
 
 ### Keri island: an adventure around the lessons
 
-The student has a room in a house on Keri, with a piano, a chart of their road on the wall and windows to the sea; through the door lies the island. Places on Keri are painted pictures you can visit, each with its own hours of the day. Characters live there: talk with them, learn the short musical phrases they teach, and then meet them in a **musical tug**, where you and the character take turns playing the phrases of a piece and a clean performance pulls the rope your way.
+The student has a room in a house on Keri, with a piano, a chart of their road on the wall and windows to the sea; through the door lies the island. Places on Keri are painted pictures you can visit, each with its own hours of the day. Characters live there: talk with them, learn the short musical phrases they teach, and then meet them in a **musical exchange**: the character asks with a phrase of a piece you know, and you read and play the phrase that answers it.
 
 <table>
 <tr>
@@ -96,7 +96,7 @@ The student has a room in a house on Keri, with a piano, a chart of their road o
 <td colspan="2"><img src="public/readme/knoll-talk.png" alt="A painted scene on Keri: the spirit of an old tree speaks to Kiur by a campfire on a knoll above the sea"></td>
 </tr>
 <tr>
-<td colspan="2"><em>The knoll: the spirit of the old tree talks to Kiur, then teaches a phrase and challenges the student to a tug.</em></td>
+<td colspan="2"><em>The knoll: the spirit of the old tree talks to Kiur, then teaches a phrase and asks its questions.</em></td>
 </tr>
 </table>
 
@@ -153,7 +153,7 @@ The teacher's screen and the admin page are locked with the password `pianor` un
 
 ## Project status
 
-Pianor is in active development. Playing, practising and learning pieces, the trainers, statistics, the difficulty estimator, the teacher's screens, the piece maker and the import tools work today. The adventure on Keri is growing: the first places, their first characters and the musical tug are playable, with more places and characters to come. The library of beginner pieces is still small, and the game has not yet been tested widely on real keyboards.
+Pianor is in active development. Playing, practising and learning pieces, the trainers, statistics, the difficulty estimator, the teacher's screens, the piece maker and the import tools work today. The adventure on Keri is growing: the first places, their first characters and the musical exchange are playable, with more places and characters to come. The library of beginner pieces is still small, and the game has not yet been tested widely on real keyboards.
 
 ## For developers
 
