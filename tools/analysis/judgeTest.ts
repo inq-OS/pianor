@@ -32,6 +32,15 @@ export function parseJudgeKey(raw: unknown): JudgeKey {
 /** The tunes one reader marks in one go: past this a reader begins to pass everything (rule 7). */
 export const READ_AT_ONCE = 14;
 
+/** A tune as a board shows it: nothing of where it is from or what was done to it. */
+export interface BoardTune {
+  readonly id: string;
+  readonly style: string;
+  readonly cut: boolean;
+  readonly abc: string;
+  readonly chart: Chart;
+}
+
 /** A board in parts of `READ_AT_ONCE` tunes, each for a reader of its own. */
 export interface JudgeBoard {
   readonly key: JudgeKey;
@@ -39,6 +48,8 @@ export interface JudgeBoard {
   readonly sheets: readonly string[];
   /** The same tunes, each followed by its facts and findings. */
   readonly facts: readonly string[];
+  /** The same tunes for a page that plays them (`judgePage.ts`). */
+  readonly parts: readonly (readonly BoardTune[])[];
 }
 
 /** Harmless copies a board holds, as a share of its passages. */
@@ -101,6 +112,7 @@ function board(tunes: readonly Shown[], name: string, rates?: FindingRates): Jud
   return {
     key: { schemaVersion: 1, board: name, tunes: shown.map(({ id, entry }) => ({ id, ...entry })) },
     sheets: parts.map((part) => part.map(text).join('\n')),
+    parts: parts.map((part) => part.map(({ id, entry, cut, abc, chart }) => ({ id, style: entry.style, cut: cut === true, abc, chart }))),
     facts: parts.map((part) => `${FACTS_LEGEND}\n\n${part.map((t) => `${text(t)}${factsText(t.chart, rates, t.entry.style, undefined, t.cut)}\n`).join('\n')}`),
   };
 }

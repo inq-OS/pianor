@@ -3,7 +3,7 @@
  * last notes missing. The student plays them; which keys are right follows from where home lies and how far a note may move, so an
  * ending may be the tune's own or another good one. Pure; the same tune, step and seed give the same round.
  */
-import { sliceChart, type Chart, type ChartNote } from '../chart';
+import { clefsOf, sliceChart, type Chart, type ChartNote } from '../chart';
 import { tonicStep } from '../chart/key.ts';
 import { diatonicIndex, ledgerLinePositions, midiToSpelling, PIECE_HIGH, PIECE_LOW, spellingToMidi, staffPosition, STEPS, type Spelling } from '../chart/pitch.ts';
 import { phrasesOf, type BarSpan } from '../phrases/index.ts';
@@ -88,7 +88,8 @@ export function endingRound(chart: Chart, spans: readonly BarSpan[], step: Endin
 
 /** Every place, in letters up from C0, a note of the melody's hand may stand on: the keys a piece may use, near its staff. */
 function readablePlaces(written: Chart): number[] {
-  const { clef } = written.tracks.find((t) => t.id === written.notes[0]!.track)!, fifths = fifthsAt(written);
+  // the missing notes are the last ones, so the clef is the one the tune ends in
+  const last = written.notes.at(-1)!, clef = clefsOf(written)(last.track, last.tick), fifths = fifthsAt(written);
   const places: number[] = [];
   for (let i = diatonicIndex(midiToSpelling(PIECE_LOW)); i <= diatonicIndex(midiToSpelling(PIECE_HIGH)); i++) {
     const spelling = keyNote(fifths, i), midi = spellingToMidi(spelling);

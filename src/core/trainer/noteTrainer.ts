@@ -10,6 +10,7 @@ import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
 import { EXERCISE_PAY, flatExercisePay, QUICK_MS, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay';
 import { Random } from '../random';
+import type { AskByNeed } from './askByNeed';
 import { nextInDrill, type DrillQueue } from './noteDrill';
 
 export const NOTE_TRAINER_LIVES = 3;
@@ -43,6 +44,8 @@ interface OpenPress {
 
 export interface TrainerRound {
   readonly range: TrainerRange;
+  /** Gives the range again after each note found, for a round that brings in new notes as it goes (AC15); none for a step's. */
+  readonly growing: (() => TrainerRange) | undefined;
   readonly seed: string;
   /** How many targets have been answered right (the notes found); keys the seeded stream of the next target. */
   readonly step: number;
@@ -58,6 +61,8 @@ export interface TrainerRound {
   readonly press: OpenPress | null;
   /** Pays an answered name by what the student has shown of that note (ft_0_17.AC13). */
   readonly pay: ExercisePay;
+  /** Chooses the next note by the student's need (AC15); without it every note is as likely. */
+  readonly needs: AskByNeed | undefined;
   /**
    * A drill (ft_1_51 rule 5): the targets come from its queue, not the seed; a wrong press costs no life, and the round is over
    * when the queue is empty. Absent in the plain trainer.
@@ -81,6 +86,8 @@ export interface PressResult {
   round: TrainerRound;
 }
 
+const noteItem = (key: number): string => `note:${key}`;
+
 /** The keys a target is drawn from. */
 function keysOf(range: TrainerRange): number[] {
   if (range.keys) return range.keys.filter((k) => k >= range.low && k <= range.high && (!range.whiteKeys || isWhiteKey(k)));
@@ -90,7 +97,7 @@ function keysOf(range: TrainerRange): number[] {
 }
 
 /** What the notes of a range hold (ft_0_10.AC11): each the same. */
-export const noteWorth = (range: TrainerRange): ExerciseWorth => Object.fromEntries(keysOf(range).map((k) => [`note:${k}`, EXERCISE_PAY.full]));
+export const noteWorth = (range: TrainerRange): ExerciseWorth => Object.fromEntries(keysOf(range).map((k) => [noteItem(k), EXERCISE_PAY.full]));
 
 function checkRange(range: TrainerRange): void {
   const { low, high } = range;
@@ -101,38 +108,47 @@ function checkRange(range: TrainerRange): void {
   if (keysOf(range).length === 0) throw new RangeError(`range ${low}..${high} has no white key`);
 }
 
-/** A seeded target from the range's keys; it never repeats `previous` when the range has another key. */
-export function pickTarget(random: Random, range: TrainerRange, previous: number | null): number {
-  // a new key, one time in three, but never the same note twice in a row when another can come
-  const fresh = (range.newKeys ?? []).filter((k) => keysOf(range).includes(k) && (k !== previous || keysOf(range).length === 1));
-  const keys = fresh.length > 0 && random.int(0, NEW_KEY_SHARE - 1) === 0 ? fresh : keysOf(range);
-  const at = previous === null ? -1 : keys.indexOf(previous);
-  if (at < 0 || keys.length === 1) return keys[random.int(0, keys.length - 1)]!;
-  const k = random.int(0, keys.length - 2);
-  return keys[k >= at ? k + 1 : k]!;
+/**
+ * A seeded target from the range's keys; it never repeats `previous` when the range has another key. With `needs`, a missed
+ * note due back comes first, and the needier notes come more often (AC15).
+ */
+export function pickTarget(random: Random, range: TrainerRange, previous: number | null, needs?: AskByNeed): number {
+  const all = keysOf(range);
+  const keys = all.length > 1 ? all.filter((k) => k !== previous) : all;
+  const back = needs?.due((item) => keys.some((k) => noteItem(k) === item));
+  if (back) return keys.find((k) => noteItem(k) === back)!;
+  // a new key, one time in three
+  const fresh = (range.newKeys ?? []).filter((k) => keys.includes(k));
+  const from = fresh.length > 0 && random.int(0, NEW_KEY_SHARE - 1) === 0 ? fresh : keys;
+  return needs ? needs.draw(random, from, noteItem) : random.pick(from);
 }
 
-function targetFor(range: TrainerRange, seed: string, step: number, previous: number | null): number {
-  return pickTarget(Random.derive(seed, step), range, previous);
+function targetFor(range: TrainerRange, seed: string, step: number, previous: number | null, needs?: AskByNeed): number {
+  return pickTarget(Random.derive(seed, step), range, previous, needs);
 }
 
-/** A new round with three lives, no XP and the first target. The same seed gives the same targets. */
-export function createRound(range: TrainerRange, seed: string, pay: ExercisePay = flatExercisePay): TrainerRound {
+/** A new round with three lives, no XP and the first target. The same seed gives the same targets, for the same `needs`. A `from` that is a function is asked for the range again after each note found (AC15). */
+export function createRound(from: TrainerRange | (() => TrainerRange), seed: string, pay: ExercisePay = flatExercisePay, needs?: AskByNeed): TrainerRound {
+  const growing = typeof from === 'function' ? from : undefined;
+  const range = typeof from === 'function' ? from() : from;
   checkRange(range);
   return {
     range,
+    growing,
     seed,
     step: 0,
     found: 0,
-    target: targetFor(range, seed, 0, null),
+    target: targetFor(range, seed, 0, null, needs),
     lives: NOTE_TRAINER_LIVES,
     xp: 0,
     over: false,
     named: false,
     press: null,
     pay,
+    needs,
   };
 }
+
 
 /**
  * A drill's round (ft_1_51 rule 5): the queue's notes in its order, shown on `range`'s staff, no lives lost. The queue must
@@ -153,7 +169,7 @@ const answerTo = ({ named }: TrainerRound) => ({ how: named ? 'missed' : 'right'
  * with the wrong key, since the right key pressed with it still takes that press back (AC8).
  */
 export function tellLost(round: TrainerRound): void {
-  if (round.over && round.named && !round.drill) round.pay(`note:${round.target}`, answerTo(round));
+  if (round.over && round.named && !round.drill) round.pay(noteItem(round.target), answerTo(round));
 }
 
 /** The shown note's key was lit (ft_1_61 rule 20): given away as by its name, with no life lost. */
@@ -162,14 +178,15 @@ export const giveKey = (round: TrainerRound): TrainerRound => (round.over || rou
 /** The shown note is found: the next one comes; XP only when its name was not given away. */
 function found(round: TrainerRound, press: OpenPress | null): PressResult {
   const step = round.step + 1;
-  const earned = round.pay(`note:${round.target}`, answerTo(round));
+  const earned = round.pay(noteItem(round.target), answerTo(round));
   const next = { ...round, step, found: step, xp: round.xp + earned, named: false, press };
   if (round.drill) {
     // a drill's next note is its queue's head: a note named right at once leaves, a missed one comes back later (ft_1_51.AC4)
     const drill = nextInDrill(round.drill, !round.named);
     return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, drill, target: drill.queue[0] ?? round.target, over: drill.queue.length === 0 } };
   }
-  return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, target: targetFor(round.range, round.seed, step, round.target) } };
+  const range = round.growing?.() ?? round.range;
+  return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, range, target: targetFor(range, round.seed, step, round.target, round.needs) } };
 }
 
 /**

@@ -41,7 +41,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | B7 | Reading by steps and skips | drawn | |
 | B8 | Reading chords on the staff | drawn | |
 | B9 | Two voices in one hand | drawn | |
-| B10 | Clef changes inside a piece | needs drawing | |
+| B10 | Clef changes inside a piece | drawn | |
 | B11 | Octave signs 8va, 8vb, 15ma | needs drawing | |
 | B12 | Alto and tenor clefs | idea | |
 
@@ -67,7 +67,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C16 | Swing feel | drawn | heard, marked and judged in a piece marked for swing (core_09), [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
 | C18 | Odd meters (5/4, 7/8) | needs drawing | |
-| C19 | Meter changes inside a piece | needs drawing | |
+| C19 | Meter changes inside a piece | drawn | |
 | C20 | Beaming | drawn | |
 
 ## D. Pitch and accidentals
@@ -167,8 +167,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | I2 | Slur and tie told apart | drawn | |
 | I3 | Staccato | trained | touch trainer (ft_1_60) |
 | I4 | Accent | drawn | |
-| I5 | Tenuto | needs drawing | |
-| I6 | Marcato, staccatissimo, portato | needs drawing | portato is drawn and trained (ft_1_60); the marcato and staccatissimo signs are not drawn |
+| I5 | Tenuto | drawn | |
+| I6 | Marcato, staccatissimo, portato | drawn | portato is trained (ft_1_60) |
 | I7 | Phrase marks | drawn | |
 
 ## J. Ornaments
@@ -187,14 +187,14 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Id | Topic | Status | Where |
 |---|---|---|---|
 | K1 | Dynamics pp to ff | drawn | shown, not judged (d101) |
-| K2 | Crescendo and diminuendo | needs drawing | |
-| K3 | Sudden accents (sf, sfz, fp) | needs drawing | |
-| K4 | Tempo words (Largo to Presto) | needs drawing | |
+| K2 | Crescendo and diminuendo | drawn | |
+| K3 | Sudden accents (sf, sfz, fp) | drawn | |
+| K4 | Tempo words (Largo to Presto) | drawn | |
 | K5 | The metronome mark | drawn | tempo of every piece |
-| K6 | Ritardando, accelerando, a tempo | needs drawing | |
+| K6 | Ritardando, accelerando, a tempo | drawn | |
 | K7 | Fermata | drawn | |
 | K8 | Rubato | idea | |
-| K9 | Character words (dolce, cantabile, maestoso) | needs drawing | |
+| K9 | Character words (dolce, cantabile, maestoso) | drawn | |
 | K10 | Playing loud and soft on purpose | needs a feature | key velocity, after the hardware spike |
 
 ## L. Pedals and keyboard signs
@@ -202,8 +202,8 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Id | Topic | Status | Where |
 |---|---|---|---|
 | L1 | The sustain pedal and its marks | needs drawing | |
-| L2 | Una corda | needs drawing | |
-| L3 | Hand signs (m.d., m.s.) and crossing hands | needs drawing | |
+| L2 | Una corda | drawn | |
+| L3 | Hand signs (m.d., m.s.) and crossing hands | drawn | |
 
 ## M. The road map of a score
 
@@ -211,10 +211,10 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 |---|---|---|---|
 | M1 | Repeat signs | drawn | |
 | M2 | First and second endings | drawn | |
-| M3 | D.C. al Fine | needs drawing | |
-| M4 | D.S. al Coda and the coda | needs drawing | |
+| M3 | D.C. al Fine | drawn | |
+| M4 | D.S. al Coda and the coda | drawn | |
 | M5 | Bar repeat and multi-bar rests | needs drawing | |
-| M6 | Simile | needs drawing | |
+| M6 | Simile | drawn | |
 
 ## N. Melody and form
 

@@ -1,3 +1,5 @@
+import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
+import { directionsIn } from '../chart/directions.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
 import { beatQuarters, meterAt, PPQ } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
@@ -121,6 +123,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     tracks: [] as Chart['tracks'], notes: [] as Chart['notes'], rests: [] as Chart['rests'], bars: [] as Chart['bars'],
     phrases: [] as ChartPhrase[], repeats: [] as NonNullable<Chart['repeats']>, slurs: [] as NonNullable<Chart['slurs']>,
     graces: [] as NonNullable<Chart['graces']>, ornaments: [] as NonNullable<Chart['ornaments']>, tuplets: [] as NonNullable<Chart['tuplets']>,
+    directions: [] as NonNullable<Chart['directions']>, clefs: [] as ClefChange[],
   };
   // the parts' written chords (ft_1_81 rule 7), a bar for every whole bar; null once a part has none to give
   let chords: string[] | null = [];
@@ -132,6 +135,7 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   let high = -Infinity;
   let tick = 0;
   let songBar = 1;
+  let road: Chart['roadMap'];
 
   const pushChange = <T extends { tick: number }>(map: T[], entry: T, same: (a: T, b: T) => boolean) => {
     const last = map[map.length - 1];
@@ -159,10 +163,14 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
       const shift = (s: { startBar: number; endBar: number }) => ({ startBar: s.startBar + b0, endBar: s.endBar + b0 });
       out.repeats.push({ ...shift(r), ...(r.endings ? { endings: { first: shift(r.endings.first), second: shift(r.endings.second) } } : {}) });
     }
+    // a D.C. goes back to the start of its own part: only a song of one part keeps it (core_09.AC92)
+    road = b0 === 0 ? chart.roadMap : undefined;
     for (const s of chart.slurs ?? []) out.slurs.push({ ...s, startTick: s.startTick + t0, endTick: s.endTick + t0 });
     for (const g of chart.graces ?? []) out.graces.push({ ...g, tick: g.tick + t0 });
     for (const o of chart.ornaments ?? []) out.ornaments.push({ ...o, tick: o.tick + t0 });
     for (const u of chart.tuplets ?? []) out.tuplets.push({ ...u, startTick: u.startTick + t0, endTick: u.endTick + t0 });
+    out.clefs.push(...clefsIn(chart, 0, Infinity, t0));
+    out.directions.push(...directionsIn(chart.directions, 0, Infinity, t0));
     level = Math.max(level, chart.level);
     low = Math.min(low, chart.range.low);
     high = Math.max(high, chart.range.high);
@@ -232,7 +240,8 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
   if (!played) return null;
   parts.sort((a, b) => a.startBar - b.startBar || b.endBar - a.endBar);
 
-  const { repeats, slurs, graces, ornaments, tuplets, ...rest } = out;
+  const { repeats, slurs, graces, ornaments, tuplets, directions, clefs, ...rest } = out;
+  const { tracks, clefChanges } = withClefs(rest.tracks, clefs);
   const chart: Chart = {
     schemaVersion: CHART_SCHEMA_VERSION,
     id: root ? `song:${song.id}/${root.id}` : someOff ? `${songChartId(song.id)}${SOME_PARTS}` : songChartId(song.id),
@@ -242,11 +251,15 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     level,
     ppq: PPQ,
     ...rest,
+    tracks,
+    ...(clefChanges ? { clefChanges } : {}),
     ...(repeats.length > 0 ? { repeats } : {}),
+    ...(road ? { roadMap: road } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),
     ...(graces.length > 0 ? { graces } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(tuplets.length > 0 ? { tuplets } : {}),
+    ...(directions.length > 0 ? { directions } : {}),
     ...(chords && out.meterMap.length === 1 ? { chords: chords.join(' | ') } : {}),
     range: { low, high },
   };

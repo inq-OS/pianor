@@ -5,7 +5,9 @@ import { MIDI_MAX } from './midi.ts';
 import { crossingParts } from './parts.ts';
 import { ARTICULATIONS } from './articulations.ts';
 import { SWING_METERS } from './swing.ts';
-import { DYNAMICS } from './dynamics.ts';
+import { DYNAMICS, SUDDENS } from './dynamics.ts';
+import { DIRECTION_KINDS } from './directions.ts';
+import { ROAD_SIGNS, roadProblem } from './roadMap.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper } from './ornaments.ts';
 
 /** Canonical format: docs/authoring/au03-chart-format.md. Bars, notes and phrases are 0-based. */
@@ -38,6 +40,8 @@ export const noteSchema = z.object({
   finger: z.int().min(1).max(5).optional(),
   tieNext: z.boolean().optional(),
   dynamic: z.enum(DYNAMICS).optional(),
+  /** A sudden accent, sf, sfz or fp (core_09.AC87); a note takes a dynamic or this. Absent means none; no schema version change. */
+  sudden: z.enum(SUDDENS).optional(),
   /** Staccato, accent and fermata marks on the note (core_09.AC79), each at most once, in `ARTICULATIONS` order. Absent means none. */
   articulations: z.array(z.enum(ARTICULATIONS)).min(1).optional(),
   text: z.string().optional(),
@@ -91,6 +95,9 @@ export const phraseSchema = z.object({
 
 export const slurSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick });
 
+/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`. */
+export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick, text: z.string().min(1).optional() });
+
 /**
  * A tuplet (core_09.AC49, d163): the notes and rests of one track and voice from the one starting at `startTick` to the one
  * starting at `endTick` (both members) are `actual` notes in the time of `normal` (a triplet: 3 in the time of 2), so each
@@ -142,6 +149,8 @@ export const chartSchema = z
       endBar: z.int().nonnegative(),
       endings: z.object({ first: barSpanSchema, second: barSpanSchema }).optional(),
     })).optional(),
+    /** The signs that send the player around the piece (core_09.AC91, `roadMap.ts`): D.C. and D.S., *Fine* and *To Coda* at the end of `bar`, the segno and the coda at its start. Absent means none; no schema version change. */
+    roadMap: z.array(z.object({ sign: z.enum(ROAD_SIGNS), bar: z.int().nonnegative() })).optional(),
     /** In a section, the dynamic marks written before it that are still in force, one a staff, the last written at the end (core_09.AC85): heard, not drawn. Absent means none; no schema version change. */
     dynamicsBefore: z.array(z.object({ track: z.string().min(1), dynamic: z.enum(DYNAMICS) })).optional(),
     /** Written slurs (core_09.AC26, d120): legato from the note starting at `startTick` to the one at `endTick`, in one track and voice. Absent means none. */
@@ -154,6 +163,10 @@ export const chartSchema = z
     swing: z.literal(true).optional(),
     /** Tuplets (core_09.AC49, d163). Absent means none; no schema version change. */
     tuplets: z.array(tupletSchema).optional(),
+    /** Directions along the staves (core_09.AC86): hairpins and words. Absent means none; no schema version change. */
+    directions: z.array(directionSchema).optional(),
+    /** Clef changes inside a staff (core_09.AC90, `clefs.ts`), in time order. Absent means none; no schema version change. */
+    clefChanges: z.array(z.object({ track: z.string(), tick, clef: trackSchema.shape.clef })).optional(),
     range: z.object({ low: midi, high: midi }),
   })
   .superRefine((chart, ctx) => {
@@ -210,6 +223,8 @@ export const chartSchema = z
       if (e.first.startBar < r.startBar || e.first.endBar !== r.endBar || e.first.endBar < e.first.startBar) issue('a first ending must be the last bars of its repeat', ['repeats', i, 'endings']);
       if (e.second.startBar !== r.endBar + 1 || e.second.endBar < e.second.startBar || e.second.endBar >= chart.bars.length) issue('a second ending must follow the first ending, inside the bars', ['repeats', i, 'endings']);
     });
+    const lost = roadProblem(chart.roadMap ?? [], chart.repeats, chart.bars.length);
+    if (lost !== undefined) issue(lost, ['roadMap']);
     const slurs = chart.slurs ?? [];
     slurs.forEach((s, i) => {
       const noteAt = (t: number) => chart.notes.some((n) => n.track === s.track && n.voice === s.voice && n.tick === t);
@@ -246,6 +261,22 @@ export const chartSchema = z
         if (main && (side === 'upper' ? aux.midi <= main.midi : aux.midi >= main.midi)) issue(`the ${side} note must be ${side === 'upper' ? 'above' : 'below'} the main note`, at(side));
       }
       if (chart.ornaments!.findIndex((p) => p.track === o.track && p.voice === o.voice && p.tick === o.tick) !== i) issue('a note takes one ornament', at('tick'));
+    });
+    (chart.directions ?? []).forEach((d, i) => {
+      if (!trackIds.has(d.track)) issue(`unknown track "${d.track}"`, ['directions', i, 'track']);
+      if ((d.kind === 'words') !== (d.text !== undefined)) issue('words have a text, a hairpin has none', ['directions', i, 'text']);
+      if (d.kind === 'words') {
+        if (d.endTick !== d.startTick || d.startTick >= total) issue('words stand at one place inside the piece', ['directions', i, 'startTick']);
+      } else if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);
+    });
+    const clefNow = new Map(chart.tracks.map((t) => [t.id, t.clef]));
+    const lastChange = new Map<string, number>();
+    (chart.clefChanges ?? []).forEach((c, i) => {
+      if (!trackIds.has(c.track)) issue(`unknown track "${c.track}"`, ['clefChanges', i, 'track']);
+      if (c.tick <= (lastChange.get(c.track) ?? 0) || c.tick >= total) issue('a clef changes inside the piece, after the change before it', ['clefChanges', i, 'tick']);
+      if (clefNow.get(c.track) === c.clef) issue('a clef change must change the clef', ['clefChanges', i, 'clef']);
+      clefNow.set(c.track, c.clef);
+      lastChange.set(c.track, c.tick);
     });
     const tuplets = chart.tuplets ?? [];
     tuplets.forEach((t, i) => {

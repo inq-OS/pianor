@@ -154,10 +154,10 @@ export function madePairBoardData(asking: readonly Ladder[], repo: MakingReposit
   return boardPairs(spreadOver(madePairsAtEveryLevel(asking, repo, levels, styles, options, ladders), options.size).picked);
 }
 
-/** The tune as heard, in seconds, for the page's own player. */
-function soundOf(chart: Chart): { t: number; d: number; midi: number }[] {
+/** The tune as heard, in seconds, for the page's own player: in one order, for a changed copy's notes may stand in another. */
+export function soundOf(chart: Chart): { t: number; d: number; midi: number }[] {
   const secondsPerTick = 60 / (chart.tempoMap[0]?.bpm ?? 72) / chart.ppq;
-  return soundsOf(chart.notes).map((n) => ({ t: round(n.tick * secondsPerTick), d: round(n.dur * secondsPerTick), midi: n.midi }));
+  return soundsOf(chart.notes).map((n) => ({ t: round(n.tick * secondsPerTick), d: round(n.dur * secondsPerTick), midi: n.midi })).sort((a, b) => a.t - b.t || a.midi - b.midi || a.d - b.d);
 }
 
 /** The board's tunes as the page shows them, named by their place (`p01`, ...), every one written the same way. */
@@ -170,9 +170,38 @@ export function boardPairs(entries: readonly BoardEntry[]): BoardPair[] {
 }
 
 export function renderMadePairBoard(pairs: readonly BoardPair[], seed: string, abcjsUrl = ABCJS_URL, maxRefused = BOARD_MAX_REFUSED): string {
+  return renderEarBoard(pairs.map((p) => ({ ...p, label: `${p.ladder} ${p.level}: ${p.adds}` })), seed, {
+    title: 'Made pairs by ear',
+    search: 'A listening board of twenty short question-and-answer tunes made by the phrase generator. Play each and mark it fine or refuse; the tally says whether the made tunes pass, and the picks can be copied back.',
+    ask: `${pairs.length} little tunes, each a question and its answer, across all the levels. You don't need to read the notes: press Play and ask only "does this sound like a little tune worth playing?" Mark each one. The tunes pass if no more than ${maxRefused} are refused. When done, press Copy picks and paste them in the thread.`,
+    fine: 'Sounds fine', refuse: 'Refuse', marked: ['fine', 'refused'], copied: 'paste it in the thread', maxRefused, note: null, store: `made-pair-board:${seed}`,
+  }, abcjsUrl);
+}
+
+/** What a by-ear board says to its listener; `maxRefused` is how many may be refused for all to pass, `note` asks for a word on a refused one. */
+export interface EarWords {
+  readonly title: string;
+  readonly search: string;
+  readonly ask: string;
+  readonly fine: string;
+  readonly refuse: string;
+  /** The two marks as the tally counts them. */
+  readonly marked: readonly [string, string];
+  /** What to do with the copied picks. */
+  readonly copied: string;
+  readonly maxRefused: number | null;
+  readonly note: string | null;
+  /** Where the browser keeps the picks: one name for one set of tunes. */
+  readonly store: string;
+}
+
+/** A page that plays tunes one by one and takes a mark for each; the picks are copied back (`parseMarks` reads them). */
+export function renderEarBoard(pairs: readonly (Pick<BoardPair, 'id' | 'abc' | 'notes'> & { readonly label: string })[], seed: string, words: EarWords, abcjsUrl = ABCJS_URL): string {
   const sri = abcjsUrl === ABCJS_URL ? ` integrity="${ABCJS_SRI}" crossorigin="anonymous"` : '';
-  const data = { seed, maxRefused, pairs };
-  return BOARD_HTML.replace(/__ABCJS__|__DATA__/g, (name) => (name === '__ABCJS__' ? `<script src="${abcjsUrl.replace(/"/g, '&quot;')}"${sri}></script>` : scriptJson(data)));
+  const { title, search, ...rest } = words;
+  const text = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const fill: Readonly<Record<string, string>> = { __ABCJS__: `<script src="${abcjsUrl.replace(/"/g, '&quot;')}"${sri}></script>`, __DATA__: scriptJson({ seed, ...rest, pairs }), __TITLE__: text(title), __SEARCH__: text(search) };
+  return BOARD_HTML.replace(/__(ABCJS|DATA|TITLE|SEARCH)__/g, (name) => fill[name]!);
 }
 
 export function renderMadePairSheet(data: readonly SheetLevel[], abcjsUrl = ABCJS_URL): string {
@@ -266,8 +295,8 @@ __ABCJS__
 
 const BOARD_HTML = String.raw`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Made pairs by ear</title>
-<meta name="claude:search" content="A listening board of twenty short question-and-answer tunes made by the phrase generator. Play each and mark it fine or refuse; the tally says whether the made tunes pass, and the picks can be copied back.">
+<title>__TITLE__</title>
+<meta name="claude:search" content="__SEARCH__">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#17160f);--card:light-dark(#fffdf8,#211f18);--ink:light-dark(#1d1b16,#eeeae0);--muted:light-dark(#6b665a,#a59f90);--line:light-dark(#ddd6c6,#3a3628);--ok:light-dark(#2f6b2f,#7cc47c);--no:light-dark(#a3321f,#ef8a74)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -288,12 +317,13 @@ button{font:inherit;min-height:44px;padding:4px 16px;border-radius:10px;border:1
 button:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
 button.on.fine{background:var(--ok);color:#fff;border-color:var(--ok)}
 button.on.refuse{background:var(--no);color:#fff;border-color:var(--no)}
+.note{font:inherit;width:100%;min-height:44px;margin-top:8px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;margin-top:6px}
 </style>
 __ABCJS__
 </head><body><main>
-<h1>Made pairs by ear</h1>
-<p class="sub"><span id="count"></span> little tunes, each a question and its answer, across all the levels. You don't need to read the notes: press Play and ask only "does this sound like a little tune worth playing?" Mark each one. The tunes pass if no more than <span id="max"></span> are refused. When done, press Copy picks and paste them in the thread.</p>
+<h1>__TITLE__</h1>
+<p class="sub" id="ask"></p>
 <div class="bar"><span class="tally" id="tally"></span><button id="copy">Copy picks</button><span class="lvl" id="copied"></span></div>
 <div id="pairs"></div>
 <textarea id="out" readonly hidden></textarea>
@@ -302,13 +332,12 @@ __ABCJS__
 <script>
 {
   const data = JSON.parse(document.getElementById('data').textContent);
-  const key = 'made-pair-board:' + data.seed;
+  const key = data.store;
   let picks = {};
   try { picks = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { picks = {}; }
   const save = () => { try { localStorage.setItem(key, JSON.stringify(picks)); } catch (e) {} };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  document.getElementById('max').textContent = String(data.maxRefused);
-  document.getElementById('count').textContent = String(data.pairs.length);
+  document.getElementById('ask').textContent = data.ask;
   let ctx = null, playing = null;
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   const stop = () => { if (!playing) return; playing.voices.forEach((o) => { try { o.stop(); } catch (e) {} }); clearTimeout(playing.timer); playing.button.textContent = 'Play'; playing = null; };
@@ -329,29 +358,32 @@ __ABCJS__
     const vals = data.pairs.map((p) => picks[p.id]);
     const refused = vals.filter((v) => v === 'refuse').length, fine = vals.filter((v) => v === 'fine').length, left = data.pairs.length - refused - fine;
     const t = document.getElementById('tally');
-    const verdict = refused > data.maxRefused ? ' · too many refused' : left === 0 ? ' · they pass' : '';
-    t.textContent = fine + ' fine · ' + refused + ' refused · ' + left + ' to hear' + verdict;
-    t.className = 'tally' + (refused > data.maxRefused ? ' fail' : left === 0 ? ' pass' : '');
+    const over = data.maxRefused !== null && refused > data.maxRefused;
+    const verdict = over ? ' · too many refused' : left > 0 ? '' : data.maxRefused === null ? ' · done, copy the picks' : ' · they pass';
+    t.textContent = fine + ' ' + data.marked[0] + ' · ' + refused + ' ' + data.marked[1] + ' · ' + left + ' to hear' + verdict;
+    t.className = 'tally' + (over ? ' fail' : left === 0 ? ' pass' : '');
   };
   const box = document.getElementById('pairs');
   data.pairs.forEach((p, i) => {
     const a = el('article'), row = el('div', 'row'), b = el('button', '', 'Play');
     b.onclick = () => play(p, b);
-    const fine = el('button', 'fine', 'Sounds fine'), refuse = el('button', 'refuse', 'Refuse');
-    const show = () => { const v = picks[p.id]; a.className = v || ''; fine.classList.toggle('on', v === 'fine'); refuse.classList.toggle('on', v === 'refuse'); tally(); };
+    const fine = el('button', 'fine', data.fine), refuse = el('button', 'refuse', data.refuse);
+    const note = data.note === null ? null : el('input', 'note');
+    if (note) { note.id = 'note-' + p.id; note.placeholder = data.note; note.setAttribute('aria-label', data.note); note.value = picks['note-' + p.id] || ''; note.oninput = () => { picks['note-' + p.id] = note.value; save(); }; }
+    const show = () => { const v = picks[p.id]; a.className = v || ''; fine.classList.toggle('on', v === 'fine'); refuse.classList.toggle('on', v === 'refuse'); if (note) note.hidden = v !== 'refuse'; tally(); };
     fine.onclick = () => { picks[p.id] = picks[p.id] === 'fine' ? undefined : 'fine'; save(); show(); };
     refuse.onclick = () => { picks[p.id] = picks[p.id] === 'refuse' ? undefined : 'refuse'; save(); show(); };
-    row.append(el('b', '', String(i + 1)), b, fine, refuse, el('span', 'lvl', p.ladder + ' ' + p.level + ': ' + p.adds));
-    a.appendChild(row);
+    row.append(el('b', '', String(i + 1)), b, fine, refuse, el('span', 'lvl', p.label));
+    a.appendChild(row); if (note) a.appendChild(note);
     const sheet = el('div', 'sheet'); a.appendChild(sheet);
     if (window.ABCJS) ABCJS.renderAbc(sheet, p.abc, { responsive: 'resize', paddingtop: 0, paddingbottom: 0, staffwidth: 760 });
     box.appendChild(a); show();
   });
   document.getElementById('copy').onclick = () => {
-    const text = JSON.stringify({ board: data.seed, picks: data.pairs.map((p) => ({ id: p.id, pick: picks[p.id] || 'unheard' })) });
+    const text = JSON.stringify({ board: data.seed, picks: data.pairs.map((p) => ({ id: p.id, pick: picks[p.id] || 'unheard', ...(picks[p.id] === 'refuse' && picks['note-' + p.id] ? { note: picks['note-' + p.id] } : {}) })) });
     const out = document.getElementById('out'); out.value = text; out.hidden = false; out.select();
     const note = document.getElementById('copied');
-    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { note.textContent = 'Copied: paste it in the thread'; }, () => { note.textContent = 'Select the text below and copy it'; });
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(() => { note.textContent = 'Copied: ' + data.copied; }, () => { note.textContent = 'Select the text below and copy it'; });
     else note.textContent = 'Select the text below and copy it';
   };
   tally();
