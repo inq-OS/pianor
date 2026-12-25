@@ -2324,9 +2324,7 @@ export class PracticeScene extends PixelScene {
     const plays = settled && this.barRecorder ? this.barRecorder.settled(settled.events, heard) : heard;
     this.playBars = [...plays];
     this.saveBars(plays);
-    const result = learn.resultOf(live);
-    this.keepPlayEvidence(result);
-    return result;
+    return learn.resultOf(live);
   }
 
   /** Whether the power user's auto-player is playing now (ft_1_57). */
@@ -2492,6 +2490,7 @@ export class PracticeScene extends PixelScene {
     if (learn instanceof TouchSession) learn.notes = this.playSession.playedTouches();
     const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, live.hints.noteNames > 0);
     const result = learn instanceof PerformanceSession ? this.settleRun(learn, live) : live;
+    this.keepPlayEvidence(result);
     this.stopMetronome();
     // a pass of the piece only when the run counts (a play to the end with wrong keys counts, d300): one asked again does not
     if (learn.wholePiece && ['perfect', 'slipped', 'flawed'].includes(outcome) && !this.intro) {
@@ -2618,12 +2617,11 @@ export class PracticeScene extends PixelScene {
   private onCompleted(result: PieceResult): void {
     if (this.leaving) return;
     this.leaving = true;
-    // a Performance run's evidence waits until it is settled (`settleRun`)
-    if (!(this.learn instanceof PerformanceSession)) this.keepPlayEvidence(result);
     if (this.learn) {
       this.finishLearnRun(result);
       return;
     }
+    this.keepPlayEvidence(result);
     const lap = (this.startData.lap ?? 0) + 1;
     if (isSection(this.chart) || this.handNow !== undefined) {
       // A section is practice, not the piece: no XP and no score, also when it holds the last bar (ft_1_12.AC3); it wraps
