@@ -1,5 +1,5 @@
 import type { EndKeys } from '../core/navigation/pianoNavigation';
-import type { LessonSource } from '../core/lessons/source';
+import type { LessonPreview } from './LessonScene';
 import type { PlayTimingLog } from '../core/timing/midiLog';
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
@@ -154,7 +154,7 @@ export interface GameContext {
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** Play this step (ft_1_43): the studio's lesson and step this tab was opened to play, saving nothing; null as usual. */
-  lessonPreview?: { source: LessonSource; step: number } | null;
+  lessonPreview?: LessonPreview | null;
   /** The MIDI timing log (ft_Y_27): told when a piece starts and ends and what the judge made of each key; absent on dev pages. */
   timingLog?: PlayTimingLog;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */

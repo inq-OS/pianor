@@ -351,11 +351,11 @@ Check: `src/core/island/cast.test.ts` "ft_1_37.AC8 neediness moves the share a p
 
 ## d300
 
-**A long run in Learn may slip: a join of chunks and the last play of the whole piece count with as many slips as the silver accuracy line of their length allows, in Notes and in Pulse; a run of one chunk must be perfect, and the first two of Notes' three whole plays count with any mistakes.** Features: ft_1_32, ft_1_64.
+**A long run in Learn may slip: a join of chunks and the last play of the whole piece count with as many slips as the silver accuracy line of their length allows, in Notes and in Pulse (there also with one note in 20 off the beat); a run of one chunk must be perfect, and the first two of Notes' three whole plays count with any mistakes.** Features: ft_1_32, ft_1_64.
 
-A perfect run of many notes falls on luck, so a long run asks the same accuracy a note as a short one (`src/core/learn/accuracy.ts`, d373). A long run is played to its end; with too many slips it is asked again, and a mistake never sends the count back. A run that counts with slips is never gold. In Pulse the wrong keys and the notes off the beat are counted apart, and a run with a full stop never counts. Learning is meant to be reachable with some mistakes; an exchange shows what still needs practice.
+A perfect run of many notes falls on luck, so a long run asks the same accuracy a note as a short one (`src/core/learn/accuracy.ts`, d373). A long run is played to its end; with too many slips it is asked again, and a mistake never sends the count back. A run that counts with slips is never gold. In Pulse the wrong keys and the notes off the beat are counted apart: the wrong keys by the silver line, the notes off the beat up to one in 20 where that is more, for they are mostly short pauses to think; and a run with a full stop never counts. Learning is meant to be reachable with some mistakes; an exchange shows what still needs practice.
 
-Check: `src/core/learn/progress.test.ts` "ft_1_32.AC2 a join and the last play of the whole piece may slip as the silver line of their length allows, the plays before it as often as they do, the rest never"; `src/core/learn/pulse.test.ts` "ft_1_64.AC3 a join and the whole piece count with a wrong key and a key off the beat, each within the silver line, at silver at most, a run of one chunk and the recall check do not"; `tests/e2e/learn.spec.ts` "ft_1_32.AC2 the whole piece three times: the first plays count with any mistakes, the third with one slip, and with more it is asked again and stays the third"
+Check: `src/core/learn/progress.test.ts` "ft_1_32.AC2 a join and the last play of the whole piece may slip as the silver line of their length allows, the plays before it as often as they do, the rest never"; `src/core/learn/pulse.test.ts` "ft_1_64.AC3 a join and the whole piece count with a wrong key and a key off the beat, each within its line, at silver at most, a run of one chunk and the recall check do not"; `tests/e2e/learn.spec.ts` "ft_1_32.AC2 the whole piece three times: the first plays count with any mistakes, the third with one slip, and with more it is asked again and stays the third"
 
 ## d301
 
@@ -700,7 +700,7 @@ Check: `tests/e2e/kiur-window.spec.ts` "ft_1_66.AC3 ft_1_66.AC4 the lighthouse w
 
 Bars that will not hold (the plateau) are the piece's sore bars, the bar Kiur's own challenge move asks for (d351). Medals by share: bronze 80%, silver 90%, gold 100% (tunable); steadiness by Pulse's bands (d369).
 
-The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts.
+The tempo climbs by error rate, not by every bar clean (the maintainer's word): a pass counts toward the next step when its wrong-key steps and its off-beat steps each stay within the shared accuracy line (the bronze line of ft_1_67's accuracy lines; off-beat steps up to one in 20 where that is more, as in Pulse, d300), the same rule that judges the final pass, whose steadiness is then the lower of the accuracy medals of those two counts (bronze for the off-beat steps past their line).
 
 Check: `src/core/autotrain/medal.test.ts` "ft_1_35.AC6 the medal is the lower of the tempo share and the steadiness"
 

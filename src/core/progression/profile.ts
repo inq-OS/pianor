@@ -12,6 +12,7 @@ import { earSessionSchema } from '../trainer/earSession';
 import { DEFAULT_KEYBOARD_SETTINGS, keyboardSettingsSchema } from '../layout/keyboardSettings';
 import { DEFAULT_PLAY_SETTINGS, playSettingsSchema } from '../judge/playSettings';
 import { HELP_IDS, type HelpId } from './modifiers';
+import { markedBarsSchema } from './markedBars';
 import { EMPTY_PRACTICE_LOG, practiceLogSchema } from './practiceLog';
 import type { PieceResult } from '../judge/types';
 import { helperInkSchema } from '../layout/helperInk';
@@ -354,6 +355,8 @@ export const profileSchema = z
     lightWait: z.object({ startS: z.int().min(1), waitS: z.int().min(1).nullable(), recent: z.string().regex(/^[01]{0,40}$/) }).optional(),
     /** The songs of the colour row a young player has learned to the end (ft_1_61 rule 13), by song id: `clean` once every phrase was right at first try. Optional, no version bump (d069). */
     youngSongs: z.record(z.string().min(1), z.enum(['played', 'clean', 'steady'])).optional(),
+    /** The bars marked last in each piece, by piece id, with their tempo and ramp (core_03 rule 12). Optional, no version bump (d069): absent reads as none. */
+    markedBars: z.record(z.string().min(1), markedBarsSchema).optional(),
     /** How far each written note's colours have faded for a young player (ft_1_61 rule 17), by its place (`treble:E4`). Optional, no version bump (d069). */
     youngNotes: z.record(z.string().min(1), z.object({ step: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)]), recent: z.string().regex(/^[01]{0,20}$/), day: z.string().min(1).exactOptional() })).optional(),
   })

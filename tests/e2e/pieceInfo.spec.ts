@@ -92,7 +92,7 @@ test.describe('the info tab of a piece', () => {
       stars.hover = false;
       return { tools: tools.length, pixel: symbols.filter((b) => b.icon?.visible !== false || b.sharpImage?.visible !== true).length, rest, under };
     });
-    expect(seen).toEqual({ tools: 4, pixel: 0, rest: 0, under: 1 });
+    expect(seen).toEqual({ tools: 5, pixel: 0, rest: 0, under: 1 });
     expectNoErrors(errors);
   });
 });

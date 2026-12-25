@@ -61,7 +61,7 @@ test('ft_1_90.AC15 a section is marked from the bubble by the notes on its bars,
   await letGameRun(page, 4, 50);
   await shot(page, '32-section');
   await page.evaluate((m) => window.__virtualDevice!.release(m), at);
-  await expect.poll(() => marking(page)).toEqual({ picking: null, section: { first: 1, last: 2 }, paused: false });
+  await expect.poll(() => marking(page)).toEqual({ picking: null, section: { first: 1, last: 2, marked: true }, paused: false });
   expectNoErrors(errors);
 });
 

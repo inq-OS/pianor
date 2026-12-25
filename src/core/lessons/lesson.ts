@@ -57,6 +57,8 @@ export interface LessonItem {
   slurs?: readonly (readonly [number, number])[];
   /** The note a new key signature stands before, and that signature (`StaffWriting`); in an item that is asked, the answer's note, before which it is written from the start. */
   change?: readonly [number, number];
+  /** The staff the notes stand on, where the lesson says it (`StaffWriting`). */
+  clefs?: 'treble' | 'bass' | 'both';
   /** How long each strike lasts, the signs on the notes shown and the bars played twice (`StaffWriting`). */
   beats?: readonly number[];
   signs?: readonly (readonly [number, StaffSign])[];
