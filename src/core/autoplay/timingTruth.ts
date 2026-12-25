@@ -1,5 +1,5 @@
-import { ARTICULATION_PLAYBACK, type Chart, heardMs, tickToMs, tieChain, tieLinks } from '../chart';
-import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, type PlayMode } from '../judge';
+import { ARTICULATION_PLAYBACK, type Chart, heardMs, meterAt, pulseTicks, tickToMs, tieChain, tieLinks } from '../chart';
+import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, windowsAt, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
 import type { SweepFinding } from './sweep';
@@ -171,7 +171,8 @@ function compare(ctx: Context, play: ExactPlay, mode: PlayMode, keys: readonly K
     const due = ctx.msOf(ctx.steps[e.step]!.tick);
     const even = ctx.evenMs(ctx.steps[e.step]!.tick);
     const side = e.errorMs < 0 ? ctx.side(e.step, -1) - (due - Math.min(due, even)) : ctx.side(e.step, 1) - (Math.max(due, even) - due);
-    const want = timingOf(e.errorMs, ctx.windows, side);
+    const { tick } = ctx.steps[e.step]!, beat = pulseTicks(meterAt(ctx.chart.meterMap, tick), ctx.chart.ppq), from = Math.max(0, tick - beat);
+    const want = timingOf(e.errorMs, windowsAt(ctx.evenMs(from + beat) - ctx.evenMs(from), ctx.windows), side);
     const pressScore = timing.pressScore ?? timing.score;
     if (Math.abs(timing.errorMs - e.errorMs) > 1) out.push({ step: e.step, detail: `note ${i} measured ${timing.errorMs.toFixed(1)} ms off` });
     else if (timing.verdict !== want.verdict || Math.abs(pressScore - want.score) > 1) out.push({ step: e.step, detail: `note ${i} judged ${timing.verdict} ${pressScore}, played ${want.verdict} ${want.score}` });

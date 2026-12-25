@@ -112,11 +112,12 @@ describe('TempoMode: a perfect run', () => {
 
 describe('TempoMode: timing a note', () => {
   it('early and late presses are still right, with the error and a verdict', () => {
-    const { events } = playAll(chart, (i) => (i === 1 ? -200 : i === 2 ? 200 : i === 3 ? 100 : 0));
+    const { events } = playAll(chart, (i) => (i === 1 ? -300 : i === 2 ? 300 : i === 3 ? 200 : 0));
     const [, early, late, near] = rights(events);
-    expect(early).toMatchObject({ verdict: 'correct', timing: { verdict: 'early', errorMs: -200 } });
-    expect(late).toMatchObject({ verdict: 'correct', timing: { verdict: 'late', errorMs: 200 }, intervalErrorMs: 200 });
-    expect(near!.timing).toMatchObject({ verdict: 'on-time', errorMs: 100 });
+    expect(early).toMatchObject({ verdict: 'correct', timing: { verdict: 'early', errorMs: -300 } });
+    expect(late).toMatchObject({ verdict: 'correct', timing: { verdict: 'late', errorMs: 300 }, intervalErrorMs: 300 });
+    // a fifth of a slow beat: more than `goodMs`, less than `goodBeats`
+    expect(near!.timing).toMatchObject({ verdict: 'on-time', errorMs: 200 });
     expect(early!.timing!.score).toBeLessThan(100);
     expect(early!.timing!.score).toBeGreaterThan(0);
     const result = piece(events)!.result;

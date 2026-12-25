@@ -30,11 +30,6 @@ export const RHYTHM_TRAINER = {
   mayReturn: 1,
   /** Two keys struck within this many ms are one tap (rule 4). */
   oneTapMs: 70,
-  /**
-   * A tap this share of a beat off its sound is still on time, where core_01's band is narrower: people stray by a share of the time
-   * they wait, so a band in ms refuses good tapping of slow beats (rule 5). Sounds that lie close cut it, as they cut core_01's.
-   */
-  onTime: 0.24,
   /** A note longer than a beat may be let go this much of a beat too soon, and one before a rest held on as much, but never over more than half the rest (rule 5). */
   holdSlack: 0.5,
   /** From these levels of the values ladder on, a step's second rhythm is two bars long, then four (rule 2). */

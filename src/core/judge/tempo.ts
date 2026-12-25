@@ -1,10 +1,10 @@
-import { portatoNotes, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { meterAt, portatoNotes, pulseTicks, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
-import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
+import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, windowsAt, type FollowRules, type HoldRules, type TempoWindows } from './timing';
 import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
@@ -196,6 +196,12 @@ export class TempoMode implements PlayMode {
     return this.transport.timeOfTick(this.steps[index]!.tick)!;
   }
 
+  /** How long the beat before `tick` lasts on the clock, which the student waited by; the first beat's own for a note in it. */
+  private beatMs(tick: number): number {
+    const beat = pulseTicks(meterAt(this.chart.meterMap, tick), this.chart.ppq), from = Math.max(0, tick - beat);
+    return this.transport.evenTimeOfTick(from + beat)! - this.transport.evenTimeOfTick(from)!;
+  }
+
   /** A looped section: the time from its last step to the next lap's first step (the end of the chart, then its first step again). */
   private wrapGapMs(): number {
     const last = this.steps[this.steps.length - 1]!;
@@ -384,7 +390,7 @@ export class TempoMode implements PlayMode {
     const errorMs = swingError(event.timeMs, at, evenAt);
     // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
     // eighth's two); a note the following clock waited for is late, whatever its window
-    const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
+    const scored = timingOf(errorMs, windowsAt(this.beatMs(step.tick), this.windows), errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
     const timing: NoteTiming = this.follow && this.waited ? { ...scored, verdict: 'late', score: 0 } : scored;
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);

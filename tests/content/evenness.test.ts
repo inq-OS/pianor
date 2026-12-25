@@ -1,12 +1,13 @@
-// How fair the trainers judged by time are (ft_1_77 rule 5, ft_1_96 rule 5, ft_1_91 rule 5, ft_1_78 rule 5): players simulated with the unevenness that studies
+// How fair the trainers judged by time are (ft_1_77 rule 5, ft_1_96 rule 5, ft_1_91 rule 5, ft_1_78 rule 5), and Tempo mode (core_01 rule 4): players simulated with the unevenness that studies
 // give for children and adults (docs/knowledge/research-library.md section 4), over rounds of the shipped pieces.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { tickToMs, type Chart } from '../../src/core/chart';
+import { pulseTicks, tickToMs, type Chart } from '../../src/core/chart';
 import type { JudgeEvent, NoteEvent } from '../../src/core/judge';
 import { JOINED_STEPS, joinedRun, nextJoinedRound, type JoinedRound, type JoinedStep } from '../../src/core/joined';
 import { buildSteps } from '../../src/core/judge/steps';
+import { TempoMode } from '../../src/core/judge/tempo';
 import { WaitMode } from '../../src/core/judge/wait';
 import { compilePiece } from '../../src/core/piece/compile';
 import { Random } from '../../src/core/random';
@@ -16,6 +17,7 @@ import { TouchWatch } from '../../src/core/trainer/touchWatch';
 import type { TransposeTune } from '../../src/core/transpose';
 import { askedLevels, handRuns, RhythmRound } from '../../src/core/rhythm';
 import { askOf, RHYTHM_BARS, tap } from '../helpers/rhythm';
+import { Transport } from '../../src/core/transport';
 import { listPieceFolders } from '../../tools/piece/folder';
 
 const tunes: TransposeTune[] = listPieceFolders('content/pieces').flatMap((id) => {
@@ -120,6 +122,39 @@ describe('rhythms tapped by people', () => {
     for (const bpm of [50, 60, 90]) {
       expect(right(level, bpm, 0.04), `an adult at ${bpm}`).toBeGreaterThan(0.98);
       expect(right(level, bpm, 0.08), `a child at ${bpm}`).toBeGreaterThan(0.95);
+    }
+  });
+});
+
+describe('Tempo mode', () => {
+  /** The share of the notes on time, over the shipped pieces at so many beats a minute, each step off by `spread` of the shorter gap beside it, a beat at most. */
+  const onTime = (bpm: number, spread: number): number => {
+    const random = new Random('tempo');
+    let of = 0, met = 0;
+    for (const { chart } of tunes.filter((_, i) => i % 5 === 0)) {
+      const beat = pulseTicks(chart.meterMap[0]!, chart.ppq), beatMs = 60_000 / bpm;
+      const transport = new Transport(chart, { countInBars: 0, tempoPercent: (100 * tickToMs(chart.tempoMap, beat, chart.ppq)) / beatMs }), mode = new TempoMode(chart, transport, { gradeHold: false, start: 'firstNote' });
+      const steps = buildSteps(chart), key = (n: number, timeMs: number): NoteEvent => ({ kind: 'on', midi: chart.notes[n]!.midi, velocity: 80, timeMs, source: 'synthetic' });
+      steps.forEach((step, i) => {
+        if (i === 0) for (const n of step.noteIndices) mode.handle(key(n, 1000));
+        else {
+          const at = transport.timeOfTick(step.tick)!, gaps = [steps[i - 1], steps[i + 1]].flatMap((s) => (s ? [Math.abs(transport.timeOfTick(s.tick)! - at)] : []));
+          const pressed = at + spread * Math.min(beatMs, ...gaps) * normalOf(random);
+          for (const event of step.noteIndices.flatMap((n) => mode.handle(key(n, pressed)))) {
+            if (event.type !== 'NoteJudged' || event.verdict !== 'correct') continue;
+            of += 1;
+            if (event.timing?.verdict === 'on-time') met += 1;
+          }
+        }
+      });
+    }
+    return met / of;
+  };
+
+  it('core_01.AC2 a child as uneven as studies find is on time as often in a slow tempo as in a quicker one, so a slower one is easier and never harder', () => {
+    for (const bpm of [40, 50, 60, 90]) {
+      expect(onTime(bpm, 0.04), `an adult at ${bpm}`).toBeGreaterThan(0.98);
+      expect(onTime(bpm, 0.08), `a child at ${bpm}`).toBeGreaterThan(0.95);
     }
   });
 });

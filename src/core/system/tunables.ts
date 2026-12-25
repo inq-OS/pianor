@@ -150,6 +150,7 @@ export const TUNABLES: readonly Tunable[] = [
   ...fieldsOf('tempo', 'DEFAULT_TEMPO_WINDOWS', 'windows', DEFAULT_TEMPO_WINDOWS, {
     perfectMs: { feature: 'core_01', note: 'A press this close to its time scores 100', unit: 'ms', min: 10, max: 300, step: 5 },
     goodMs: { feature: 'core_01', note: 'A press this close counts as on time; beyond, early or late', unit: 'ms', min: 20, max: 400, step: 5 },
+    goodBeats: { feature: 'core_01', note: 'At a slow tempo a press this share of a beat off is on time too, where that is longer', unit: 'beats', min: 0, max: 0.4, step: 0.01 },
     windowMs: { feature: 'core_01', note: 'Beyond this the note is missed (also cut to half the gap to its neighbours)', unit: 'ms', min: 100, max: 1000, step: 10 },
   }, { context: ['MIDI_LATENCY', 'GRACE_EARLY_MS', 'DEFAULT_TOGETHER_WINDOW_MS', 'DOUBLE_PRESS_MS', 'BOUNCE_MS'], measured: 'delay' }),
   ...fieldsOf('tempo', 'DEFAULT_HOLD_RULES', 'hold', DEFAULT_HOLD_RULES, {
@@ -314,7 +315,6 @@ export const TUNABLES: readonly Tunable[] = [
     numbersFor: { feature: 'ft_1_78', note: 'The numbers under the beats go once so many rounds of a level had no miss', unit: 'count', min: 1, max: 10, step: 1 },
     mayReturn: { feature: 'ft_1_78', note: 'The most bars that may come back in a round that still counts for its XP', unit: 'count', min: 0, max: 6, step: 1 },
     oneTapMs: { feature: 'ft_1_78', note: 'Two keys struck within this are one tap', unit: 'ms', min: 0, max: 120, step: 10 },
-    onTime: { feature: 'ft_1_78', note: 'A tap this share of a beat off its sound is still on time, where the on-time band of Tempo mode is narrower', unit: 'beats', min: 0, max: 0.4, step: 0.01 },
     holdSlack: { feature: 'ft_1_78', note: 'How much of a beat a long note may be let go too soon, or held on over a rest', unit: 'beats', min: 0.1, max: 1, step: 0.1 },
     twoBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which half of a round\'s rhythms are two bars long', unit: 'count', min: 1, max: 18, step: 1 },
     fourBarsFrom: { feature: 'ft_1_78', note: 'The level of the values ladder from which they are four bars long', unit: 'count', min: 1, max: 18, step: 1 },
