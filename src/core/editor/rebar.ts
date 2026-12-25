@@ -39,9 +39,10 @@ function barsFor(shape: Omit<Shape, 'bars'>, ticks: number): number {
 
 /** The place of an absolute tick: its bar and the ticks into it (the bar past the last when it is at or past the end). */
 function placeOf(shape: Shape, tick: number): { bar: number; start: number } {
-  let bar = 0;
-  while (bar < shape.bars && tickOf(shape, bar + 1, 0) <= tick) bar++;
-  return { bar, start: tick - tickOf(shape, bar, 0) };
+  let bar = 0, from = 0;
+  // by each bar's own length: the last bar after a pick-up is short, and what lies past it is in no bar
+  while (bar < shape.bars && from + barLength(shape, bar) <= tick) from += barLength(shape, bar++);
+  return { bar, start: tick - from };
 }
 
 /** `ticks` as lengths, longest first, each taken from `lengths` (which hold a sixteenth, so every grid length is made). */

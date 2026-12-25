@@ -1,0 +1,25 @@
+X:313
+T:Musette in D
+M:2/4
+L:1/8
+Q:1/4=96
+K:D
+% A bagpipe piece: the left hand drones on one note in octaves while the right hand jumps down and skips.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!f!!5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !2!F/2 !3!G/2 !4!A !3!G !2!F | !1!E !4!A !2!F !1!D |
+!p!!5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !2!F/2 !3!G/2 !4!A !3!G !2!F | E A !1!D2 |
+!mf!!2!c/2 !3!d/2 !4!e !2!c/2 !3!d/2 !1!e | !5!a !1!e e2 | !5!a !1!e !5!a !1!e | !4!d/2 !3!c/2 !2!B/2 !1!A/2 !3!B !1!E |
+!p!!5!e !4!^d !1!E !4!=d- | d !2!c !5!a !4!^g | !5!e !4!^d !1!E !4!=d- | d !2!c !5!a !4!^g |
+!mf!!1!e/2 !4!^d/2 c/2 d/2 e/2 d/2 c/2 d/2 | e !2!^G !1!A d | !3!c/2 !4!d/2 !5!e !2!A !1!D | !2!C/2 !3!D/2 !4!E !1!A,2 |
+!f!!5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !2!F/2 !3!G/2 !4!A !3!G !2!F | !1!E !4!A !2!F !1!D |
+!p!!5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !5!a2 !4!g/2 !3!f/2 !2!e/2 !1!d/2 | !2!F/2 !3!G/2 !4!A !3!G !2!F | E A !fermata!!1!D2 |]
+V:LH
+!5!D,, !1!D, D,, D, | D,, D, D,, D, | !3!F,/2 G,/2 A, G, F, | E, A, F, !1!D, |
+!5!D,, !1!D, D,, D, | D,, D, D,, D, | !3!F,/2 G,/2 A, G, F, | E, A, !2!D,2 |
+!5!A,, !1!A, A,, A, | A,, A, A,, A, | A,, A, A,, A, | A,, A, !5!E,, !1!E, |
+!5!E,, E, E,, E, | E,, E, E,, E, | E,, E, E,, E, | E,, E, E,, E, |
+E,, E, E,, E, | E,, !1!D, !3!C, D, | E,2 A,, D, | C,/2 D,/2 E, !2!A,,2 |
+!5!D,, !1!D, D,, D, | D,, D, D,, D, | !3!F,/2 G,/2 A, G, F, | E, A, F, !1!D, |
+!5!D,, !1!D, D,, D, | D,, D, D,, D, | !3!F,/2 G,/2 A, G, F, | E, A, !fermata!!2!D,2 |]

@@ -1,0 +1,64 @@
+{
+  "id": "burgmuller-op100-18-l-inquietude",
+  "title": "L'inquiétude, Op. 100 No. 18",
+  "titles": {
+    "et": "Rahutus, op. 100 nr 18"
+  },
+  "composer": "Friedrich Burgmüller",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Restless",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "In G",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "Restless again",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Down, and away",
+      "bars": [
+        25,
+        30
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "e-minor",
+    "two-four",
+    "sixteenths",
+    "chords",
+    "fast",
+    "two-hands"
+  ],
+  "source": "Friedrich Burgmüller (1806-1874), 25 Études faciles et progressives Op. 100 (1851), No. 18, public domain; from the public-domain typesetting of the Mutopia Project (BurgmullerJFF/O100/25EF-18, after the Collection Litolff), converted by our own script and equal note for note to its MIDI file; without the repeats, the second ending kept",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "burgmuller-op100-18-l-inquietude.xml"
+    }
+  }
+}
