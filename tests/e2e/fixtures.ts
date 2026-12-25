@@ -67,7 +67,7 @@ export const test = base.extend<E2eOptions & E2eFixtures>({
   turn: [
     // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces
     async ({}, use, testInfo) => {
-      const end = await takeTurn('build/e2e-turns', testInfo.tags.includes('@alone'));
+      const end = await takeTurn(process.env.PW_TURNS!, testInfo.tags.includes('@alone'));
       await use();
       end();
     },

@@ -44,4 +44,15 @@ describe('a browser test that needs the machine to itself (tools/e2e/alone.ts)',
     expect(await given(takeTurn(dir, true, others()))).toBe(true);
     expect(readdirSync(dir)).toEqual(['alone']);
   });
+
+  it('what the same browser left from a test before holds it not up either', async () => {
+    writeFileSync(join(dir, 'plays-1'), '');
+    writeFileSync(join(dir, 'alone'), '1');
+    expect(await given(takeTurn(dir, true, others()))).toBe(true);
+  });
+
+  it('a wait without end ends with an error that names what stands in the way', async () => {
+    await takeTurn(dir, false, { pid: 2, alive: () => true });
+    await expect(takeTurn(dir, true, { pid: 1, alive: () => true, everyMs: 5, atMostMs: 30 })).rejects.toThrow('plays-2');
+  });
 });

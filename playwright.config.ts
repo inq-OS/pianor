@@ -1,4 +1,6 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { E2E_AREAS } from './tools/e2e/areas.ts';
 import { BROWSERS, PORT, SERVERS } from './tests/e2e/servers.ts';
@@ -30,6 +32,9 @@ const SERVER_COMMAND = process.env.PW_DEV_SERVER === '1'
   ? `npx vite --port ${PORT} --strictPort`
   : `npx tsx tools/e2e/serve-cli.ts ${E2E_OUT} ${PORT} ${SERVERS}`;
 
+// Where the browsers of this run take turns with a test that needs the machine alone (tools/e2e/alone.ts); they inherit the variable.
+process.env.PW_TURNS ??= mkdtempSync(join(tmpdir(), 'pianor-turns-'));
+
 export default defineConfig({
   testDir: 'tests/e2e',
   // The target laptop is slow under load: generous limits, so a busy machine is not a failure. On CI, side by side, a test takes
@@ -40,7 +45,7 @@ export default defineConfig({
   // each browser's software GPU keeps about one core busy: one browser per core but one (three on a 4-core cloud session,
   // 20.5 to about 16 minutes), never fewer than two and, until more is measured, never more than four.
   // CI: three on each machine (tests/e2e/servers.ts). One was the most a hosted runner of four cores could play until the tests
-  // left out two of three paintings (tests/e2e/drawLess.ts); measured since: docs/testing.md section 10.
+  // left out two of three paintings (tests/e2e/drawLess.ts).
   workers: BROWSERS,
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a test that times out on a slow machine and passes the second time is reported as flaky, one that
