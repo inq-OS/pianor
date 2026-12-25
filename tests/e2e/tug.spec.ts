@@ -361,6 +361,11 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await letGameRun(page, 3, 50);
     expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
     for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    // the band asks first (ft_1_83): "Let's talk about something else." leads on to the lesson
+    if ((await talk(page))?.node.startsWith('band-')) {
+      await page.keyboard.press('2');
+      await expect.poll(async () => { const now = await talk(page); if (now?.showing !== 'choices') await page.keyboard.press('Space'); return now; }).toMatchObject({ node: 'menu', showing: 'choices' });
+    }
     await page.keyboard.press('1'); // "Teach me a tune!"
     await page.keyboard.press('Space');
     // the story told is of the tune he teaches (ft_1_22.AC19)
