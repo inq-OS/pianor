@@ -447,7 +447,7 @@ class Parser:
         if x.t == 'NUM':
             s.next()
             # one finger after one note; the fingers printed after a chord do not say which key each is for
-            if n is not None and len(n.pitches or []) == 1 and str(x.v) in '12345': n.__dict__.setdefault('marks', []).append(f'finger:{x.v}')
+            if n is not None and len(n.pitches or []) == 1 and str(x.v) in ('1', '2', '3', '4', '5'): n.__dict__.setdefault('marks', []).append(f'finger:{x.v}')
             return
         if x.t == 'P' and x.v in '()': return
         if x.t == 'STR': s.next(); return
