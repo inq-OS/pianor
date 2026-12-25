@@ -8,9 +8,10 @@ export interface FormBar { readonly piece: string; readonly by: number }
 
 const barsOf = (bars: string): readonly FormBar[] => bars.split(' ').map((bar) => ({ piece: bar[0]!, by: Number(bar.slice(1)) }));
 
-/** `AX-3 provisional:` the same said three times with other ends, and something else between; and a question of four bars, its beginning moved up a step or not, with its answer. `h` comes home. */
+/** `AX-3 provisional:` the same said three times with other ends, and something else between; and a question of four bars, its beginning moved up a step or not, with its answer, which takes up two bars of it or one. `h` comes home. */
 export const FOLK_FORMS = {
   thrice: barsOf('a b a c d d-1 a h'),
   answered: barsOf('a b c d a b e h'),
   lifted: barsOf('a b a1 d a b e h'),
+  begins: barsOf('a b c d a e f h'),
 } as const;

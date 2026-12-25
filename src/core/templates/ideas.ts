@@ -73,8 +73,8 @@ interface Plan {
 }
 /** `AX-3 provisional:` how many rhythms a tune of eight bars is tried in a folk form before one without, and how a question and its answer go there and in four bars, by the bars of a phrase. */
 const FORM_RHYTHMS = 12;
-/** The forms a tune of eight bars is made in, with how often each is drawn. */
-const FORMS = [[FOLK_FORMS.thrice, 2], [FOLK_FORMS.answered, 3], [FOLK_FORMS.lifted, 3]] as const;
+/** The forms a tune of eight bars is made in, with how often each is drawn: those the phrase rules read as one question and its answer. They hear two short pairs where the beginning is lifted, and none where it is said three times. */
+const FORMS = [[FOLK_FORMS.answered, 1], [FOLK_FORMS.begins, 1]] as const;
 const PLANS: Readonly<Record<number, readonly Plan[]>> = {
   2: [
     { question: ['idea', 'close'], answer: ['again', 'close'], weight: 5 },
@@ -116,7 +116,7 @@ const CLOSES_ALIKE = 0.6;
 const HEARD = 6;
 /** The same in a folk form, where what is new between the bars that return would else be of another tune. */
 const FORM_HEARD = 40;
-/** What a tune of eight bars costs that jumps into its last bar, and one whose high point does not come once, after the question. */
+/** What a tune of eight bars costs that jumps into its last bar, and one whose high point does not wait until after the question. */
 const JUMPS_HOME = 0.9;
 const EARLY_TOP = 0.5;
 /** The widest a tune lies, and the narrowest before it is dull, in letters. */
@@ -245,15 +245,13 @@ export class IdeaComposer {
     const shows = new Set(showAt < 0 ? [] : [showAt, half + showAt]);
     for (let i = parts.length - 1; i > 0; i--) if (shows.has(i) && copies(i)) shows.add(IdeaComposer.sourceOf(plan, i));
     const out: IdeaCell[] = [];
-    // a bar played again is tied into as it was the first time
-    const goesOn = (c: IdeaCell, i: number) => { const next = plan.copies.get(i + 1); return !next || c.tied === (out[next.from - 1]?.tied ?? false); };
     for (const [i, part] of parts.entries()) {
       if (copies(i)) { out.push(out[IdeaComposer.sourceOf(plan, i)]!); continue; }
       const closing = part === 'close';
       const asked = out[half - 1];
       if (closing && asked && this.random.chance(CLOSES_ALIKE)) { out.push(asked); continue; }
       const heard = new Set(out.filter((_, at) => parts[at] !== 'close'));
-      const ways = cells.filter((c) => (!shows.has(i) || c.shows) && !(closing && c.tied) && goesOn(c, i)).map((c) => [c, closing ? c.closing : c.inside * (heard.has(c) ? (plan.copies.size > 1 ? FORM_HEARD : HEARD) : 1)] as const).filter(([, w]) => w > 0);
+      const ways = cells.filter((c) => (!shows.has(i) || c.shows) && !(closing && c.tied)).map((c) => [c, closing ? c.closing : c.inside * (heard.has(c) ? (plan.copies.size > 1 ? FORM_HEARD : HEARD) : 1)] as const).filter(([, w]) => w > 0);
       if (ways.length === 0) return null;
       out.push(this.random.weighted(ways));
     }
@@ -264,7 +262,7 @@ export class IdeaComposer {
   private planned(formed: boolean): Planned {
     const { half, repeated } = this.r;
     if (half === 4 && formed) {
-      const bars = this.random.weighted(FORMS.filter(([form]) => !repeated || form !== FOLK_FORMS.thrice));
+      const bars = this.random.weighted(FORMS);
       const copies = new Map(bars.flatMap(({ piece, by }, i) => {
         const from = bars.findIndex((b) => b.piece === piece);
         return from < i ? [[i, { from, by }] as const] : [];
