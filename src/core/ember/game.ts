@@ -76,7 +76,8 @@ export function emberGame(tune: RoundTune, step: EmberStep, characters: number, 
   const end = Array.from({ length: EMBER_RULES.together }, (_, k) => last.map((n) => ({ ...n, tick: n.tick - from + k * TURN_BAR, bar: k }))).flat();
   rounds.push({
     page: 'end', notes: end, bars: EMBER_RULES.together, loud: EMBER_RULES.loud.together, whose: () => null, others: soundOf(end, left ? -OCTAVE : OCTAVE),
-    whoSounds: (bar) => whoPlays(bar, EMBER_RULES.rounds, characters),
+    // another one with the student each time
+    whoSounds: (bar) => bar % characters,
   });
   return { kind: EMBER, step: step.id, rounds, coinBars: EMBER_BARS, toMoveOn: EMBER_RULES.toMoveOn, pace: EMBER_RULES.pace, guided: step.ember, whole: step.page === 'whole', ember: step.ember, lead: 'bar' };
 }
