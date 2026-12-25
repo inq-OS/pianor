@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import docksJson from '../../../content/scenes/docks.json';
+import hutJson from '../../../content/scenes/docks-hut.json';
+import insideJson from '../../../content/scenes/docks-hut-inside.json';
 import knollJson from '../../../content/scenes/knoll.json';
 import fishermanJson from '../../../content/characters/fisherman.json';
 import puuvaimJson from '../../../content/characters/puuvaim.json';
@@ -41,6 +43,17 @@ describe('a power user changes the cast of a scene (ft_Y_20.AC9)', () => {
     // the traveler's place is one of several as near, so a second visitor finds another
     const visitor: ScenePerson = { ...there.find((p) => p.id === 'sailor')!, id: 'visitor' };
     expect(castStates(docks, [...there, visitor], new Set(['sailor'])).get('visitor')).toBe('free');
+  });
+
+  it('ft_1_82.AC30 on a stormy evening the one who plays alone has the shelter in every view of it, and no other has room there', () => {
+    const lone = { tune: 'air', who: 'traveller', scene: 'docks', guest: true };
+    for (const json of [docksJson, hutJson, insideJson]) {
+      const scene = sceneDataSchema.parse(json), there = scenePeople(scene, { own: scene.id, characters: 'docks' }, [...characters, { ...characters[0]!, id: 'traveller', scenes: ['knoll'] }], DEFAULT_WANDERER_RULES.wanderers, lone);
+      expect(there.find((p) => p.id === 'traveller')!.place?.seat).toBe('ledge');
+      expect(castStates(scene, there, new Set(['traveller'])).get('fisherman')).toBe('full');
+      // sent away, the traveler can be brought back
+      expect(castStates(scene, there, new Set()).get('traveller')).toBe('free');
+    }
   });
 
   it('ft_Y_20.AC9 a scene with a ground takes as many as it has places to walk to', () => {

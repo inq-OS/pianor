@@ -1,7 +1,7 @@
 import { bandMembers } from '../../core/band/persuade';
 import { seatsInRound, type Rests } from '../../core/band/rounds';
 import { STUDENT, jobAt, seatsOf, type Member, type Seats } from '../../core/band/seats';
-import { kindIn, partPieceId, type TuneKind } from '../../core/band/tune';
+import { jobOf, kindIn, partPieceId, type TuneKind } from '../../core/band/tune';
 import { WISH_ROUNDS, comingAlong, seatsWon, wishAhead, wishMet, wishOf, wishStage, type WishBook } from '../../core/band/wishes';
 import type { CharacterId, DayString } from '../../core/contracts';
 import type { Wish, WorldState } from '../../core/island/worldState';
@@ -85,7 +85,7 @@ export function wishBand(scene: Phaser.Scene, world: WorldState, host: Character
   if (!chart) return null;
   const percent = bandPace(scene, part);
   const laps = Array.from({ length: WISH_ROUNDS }, (_, round) => partsTaken(scene, tune, seatsInRound(seats, rests, round), now)
-    .map(({ character, instrument, chart: played, touch }) => ({ character: character!, instrument, notes: playedPart(played, instrument, percent, undefined, touch) })));
+    .map(({ character, part: plays, instrument, chart: played, touch }) => ({ character: character!, instrument, notes: playedPart(played, instrument, percent, undefined, touch, jobOf(plays)) })));
   return { chart, percent, laps };
 }
 

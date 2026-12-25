@@ -51,6 +51,11 @@ const SIGHT: Readonly<Record<string, () => SharpIcon>> = {
   any: () => icon(9, 9, [loop([pt(0.5, 0.5), pt(8.5, 0.5), pt(8.5, 8.5), pt(0.5, 8.5)], 1, W), ...[[2.5, 2.5], [6.5, 2.5], [4.5, 4.5], [2.5, 6.5], [6.5, 6.5]].map(([x, y]) => ellipse(x!, y!, 0.8, 0.8, { fill: W }))]),
   // two notes apart, a bracket over the gap
   intervals: () => icon(9, 8, [line([pt(0.5, 2), pt(0.5, 0.5), pt(8.5, 0.5), pt(8.5, 2)], 1, W), ellipse(7.4, 3.7, 1.5, 1, { fill: W }), ellipse(1.6, 6.7, 1.5, 1, { fill: W })]),
+  // a note on the staff, the middle line parted round its head
+  noteOnStaff: () => icon(10, 8, [
+    ...[1.5, 7.5].map((y) => line([pt(0, y), pt(10, y)], THIN, W, 'butt')), line([pt(0, 4.5), pt(1.2, 4.5)], THIN, W, 'butt'), line([pt(6.8, 4.5), pt(10, 4.5)], THIN, W, 'butt'),
+    ellipse(3.9, 4.6, 2, 1.45, { fill: W }), line([pt(5.6, 0), pt(5.6, 4.4)], THIN, W, 'butt'),
+  ]),
   // two eighths under one beam, and a quarter
   rhythm: () => icon(10, 7, [
     rect(1.1, 0, 4.9, 1.2, W),
@@ -79,6 +84,10 @@ const SIGHT: Readonly<Record<string, () => SharpIcon>> = {
   bars: () => icon(9, 7, [0, 4, 8].map((x) => column(x, 0, 6, W, 1))),
 };
 
+const LINE: SharpPart[] = [...staffRows(13, [1, 3, 5, 7]), column(6, 0, 8, LG, 1)];
+const FRAME: SharpPart[] = [loop([pt(0.5, 0.5), pt(12.5, 0.5), pt(12.5, 8.5), pt(0.5, 8.5)], 1, LG), ...[2, 4, 6].map((y) => line([pt(2.5, y + 0.5), pt(10.5, y + 0.5)], THIN, W, 'butt'))];
+const STRUCK: SharpPart = line([pt(0.6, 8.4), pt(12.4, 0.6)], 1, C.red);
+
 const LANE: Readonly<Record<string, () => SharpIcon>> = {
   above: () => icon(13, 8, [...dotted(0, 12, 0, LG), ...staffRows(13, [3, 5, 7])]),
   between: () => icon(13, 9, [...staffRows(13, [0, 2, 6, 8]), ...dotted(0, 12, 4, LG)]),
@@ -105,6 +114,11 @@ const LANE: Readonly<Record<string, () => SharpIcon>> = {
   next: () => icon(13, 6, [...dotted(0, 12, 0, W), ...dotted(0, 6, 3, LG), line([pt(10.5, 0.8), pt(10.5, 3)], THIN, LG, 'butt'), polygon([pt(9, 2.9), pt(12, 2.9), pt(10.5, 4.8)], LG), ...dotted(0, 12, 5, W)]),
   // a lane and a plus
   add: () => icon(13, 7, [line([pt(9.5, 0.2), pt(9.5, 4.8)], 1, LG, 'butt'), line([pt(7.2, 2.5), pt(11.8, 2.5)], 1, LG, 'butt'), ...dotted(0, 12, 6, W)]),
+  // a staff with the moving line through it, and a staff in its lit frame; each struck through while off
+  line: () => icon(13, 9, LINE),
+  lineOff: () => icon(13, 9, [...LINE, STRUCK]),
+  flash: () => icon(13, 9, FRAME),
+  flashOff: () => icon(13, 9, [...FRAME, STRUCK]),
 };
 
 /** An eighth's flag from the top of a stem at x. */

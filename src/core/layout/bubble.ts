@@ -455,6 +455,17 @@ export function settingsColumn(input: { anchor: Rect; count: number; screen: Rec
 }
 
 /**
+ * Where the name (`size` cells) of choice `at` of a setting's column is shown: beside the whole column, level with the choice,
+ * on the side with more room, so it covers no other choice. On a screen too narrow for that it is kept inside it.
+ */
+export function settingsTooltipBox(boxes: readonly Rect[], at: number, size: { w: number; h: number }, screen: { w: number; h: number }): Rect {
+  const box = boxes[at]!;
+  const left = Math.min(...boxes.map((b) => b.x)) - PLATE_REACH - 1, right = Math.max(...boxes.map((b) => b.x + b.w)) + PLATE_REACH + 1;
+  const x = left >= screen.w - right ? left - size.w : right;
+  return { x: clamp(x, 0, screen.w - size.w), y: clamp(Math.round(box.y + (box.h - size.h) / 2), 0, screen.h - size.h), w: size.w, h: size.h };
+}
+
+/**
  * The choice a second press on a setting's button picks (ft_1_20.AC31): the next after the one in use that can be picked,
  * round to the first; null where none is in use (a group of settings, whose own options each step themselves).
  */

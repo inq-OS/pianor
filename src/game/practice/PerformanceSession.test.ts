@@ -121,6 +121,41 @@ describe('PerformanceSession', () => {
   });
 });
 
+describe('the student\'s own steady offset (ft_1_67 rule 14)', () => {
+  /** Two bars of thirty-seconds, 94 ms apart. */
+  const fast = chartFromAbc('C/8D/8E/8F/8G/8A/8B/8c/8d/8e/8f/8g/8a/8b/8c\'/8d\'/8 '.repeat(2).concat('| ').repeat(2));
+
+  it('ft_1_67.AC10 a steady run 50 ms behind the clock ends clean once it is over: its numbers, its medal and no spots; the next run starts afresh', async () => {
+    const kept = { progress: START_PROGRESS };
+    const profile: LearnProfile = {
+      learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
+      saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
+    };
+    const s = PerformanceSession.open(profile, fast, '2000-01-05')!;
+    const chart = unrollRepeats(fast).chart;
+    const transport = new Transport(chart, { countInBars: 0 });
+    transport.start(1000);
+    const mode = new TempoMode(chart, transport);
+    const keys = buildSteps(chart).flatMap((step): NoteEvent[] => {
+      const midi = chart.notes[step.noteIndices[0]!]!.midi;
+      const at = 1050 + tickToMs(chart.tempoMap, step.tick, chart.ppq);
+      return [{ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }, { kind: 'off', midi, velocity: 0, timeMs: at + 80, source: 'test' }];
+    });
+    for (const key of keys) s.push([...mode.advance(key.timeMs), ...mode.handle(key)], chart);
+    s.push(mode.advance(60_000), chart);
+    expect(s.performance!.slips).toBeGreaterThan(20);
+    s.presses = keys.filter((k) => k.kind === 'on').map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - 1000 }));
+    s.keys = { keys: keys.map((k) => ({ ...k, timeMs: k.timeMs - 1000 })) };
+    const { outcome } = s.outcomeOf(chart, false);
+    expect(outcome).toBe('perfect');
+    await s.finish(outcome);
+    expect(s.shownNumbers).toMatchObject({ right: 64, judged: 64, bars: [], medal: 'gold' });
+    expect(kept.progress.spots).toBeUndefined();
+    // nothing of the offset is saved
+    expect(kept.progress.performance?.tests?.[0]).toEqual({ day: '2000-01-05', percent: 100, steps: 64, right: 64, slips: 0, recovered: 0, recoverable: 0, counts: true, medal: 'gold', bars: [] });
+  });
+});
+
 describe('the barline flies only when the stage medal is won or raised (ft_1_67 rule 8, AC9)', () => {
   const performance = (medal: 'bronze' | 'silver', days: { day: string; medal: 'gold' | 'silver' | 'bronze' }[]): LearnProgress => ({
     ...START_PROGRESS, lastDay: days.at(-1)!.day, performance: { medal, days, lastDay: days.at(-1)!.day },

@@ -9,7 +9,8 @@ import { playbackNotes } from '../chart/playback.ts';
 import { PPQ, isCompound, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { BASS_TRACK, CHORD_TRACK, backingChart } from './feel.ts';
-import { FIGURES, STROKES, chordHits, fitsFigure, isFigure, stepsPerBar } from './figures.ts';
+import { Random } from '../random.ts';
+import { FIGURES, STROKES, chordHits, fitsFigure, isFigure, stepsPerBar, tapHits, type TapSound } from './figures.ts';
 import type { SongBacking } from './songBacking.ts';
 import { strum, type Stroke } from './strum.ts';
 import { guitarOf, playedBars, type PlayedBar, type BackingInstrument, type BackingTrack, type Guitar } from './track.ts';
@@ -30,6 +31,13 @@ export interface RoundNote {
   readonly velocity: number;
   readonly startMs: number;
   readonly endMs: number;
+}
+
+/** One beat of hand percussion. */
+export interface RoundTap {
+  readonly sound: TapSound;
+  readonly velocity: number;
+  readonly startMs: number;
 }
 
 /** How a blown note is played: joined to the note before it or to the next, or begun from under its pitch. */
@@ -58,6 +66,8 @@ export interface Round {
   /** The track it is a round of. */
   readonly track: BackingTrack;
   readonly notes: readonly RoundNote[];
+  /** The hands beside the band, in a style that has them (ft_1_94 rule 8). */
+  readonly taps?: readonly RoundTap[];
   /** What plays the chords. */
   readonly sound: BackingInstrument;
   /** The guitar that plays the chords, or leads over a piano that does. */
@@ -107,6 +117,25 @@ function strokeOf(track: BackingTrack, note: Chart['notes'][number]): Stroke {
   return note.articulations.includes('accent') ? 'back' : 'down';
 }
 
+/** Loudness, and how the hands differ from beat to beat: ms late at most, share louder or softer. `AX-3 provisional:` */
+const TAP = { hard: 96, soft: 60, late: 7, loud: 0.12 } as const;
+/** A hard clap is two people's: the second this many ms after the first, and a little softer. */
+const SECOND_CLAP = { afterMs: 11, velocity: 0.8 } as const;
+
+/** What the hands of a track's style beat, in order; nothing in a style without them. */
+function tapsOf(track: BackingTrack, bars: number, barMs: number): RoundTap[] {
+  if (!isFigure(track.feel) || !fitsFigure(track.feel, track.meter)) return [];
+  const figure = FIGURES[track.feel];
+  const stepMs = barMs / stepsPerBar(figure);
+  return tapHits(figure, bars * stepsPerBar(figure)).flatMap(({ step, sound, hard }, i): RoundTap[] => {
+    const random = Random.derive('taps', i);
+    const startMs = step * stepMs + random.next() * TAP.late;
+    const velocity = Math.round((hard ? TAP.hard : TAP.soft) * (1 + (random.next() - 0.5) * 2 * TAP.loud));
+    const one = { sound, velocity, startMs };
+    return sound === 'clap' && hard ? [one, { sound, velocity: Math.round(velocity * SECOND_CLAP.velocity), startMs: startMs + SECOND_CLAP.afterMs }] : [one];
+  }).sort((a, b) => a.startMs - b.startMs);
+}
+
 /** The track's round, with a song's tune over it when one is given, or a voice that goes its own way. */
 export function roundOf(track: BackingTrack, tune: BackingTune | null = null, lead?: Lead): Round {
   const backing = backingChart(track);
@@ -135,7 +164,8 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null, le
   // a piano's keys go down together; a guitar's strings are crossed
   const hand = track.sound === 'guitar' ? strum(chords, (n) => strokes.get(n)!, lengthMs, 'strum') : chords;
   const notes = [...written.filter((n) => n.part !== 'chords'), ...hand].sort((a, b) => a.startMs - b.startMs);
-  return { track, notes, sound: track.sound, guitar: guitarOf(track), barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
+  const taps = tapsOf(track, backing.bars.length, barMs);
+  return { track, notes, ...(taps.length > 0 ? { taps } : {}), sound: track.sound, guitar: guitarOf(track), barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
 }
 
 /** Where in the form a time into the round lies: the bar, counted over the whole round, and the place of its chord in it. */
