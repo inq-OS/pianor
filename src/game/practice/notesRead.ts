@@ -28,6 +28,16 @@ export function barReader(logNow: () => PracticeLog, piece: PieceId, chart: Char
 }
 
 /**
+ * Which of one key's `events` are read, decided at once: the bar they end is logged before all of them are kept, and would then
+ * count as played once more. The piece's end always passes, as it closes the pass.
+ */
+export function readAtOnce(events: readonly JudgeEvent[], barRead: (bar: number) => boolean): (event: JudgeEvent) => boolean {
+  const byBar = new Map<number, boolean>();
+  for (const event of events) if ('bar' in event && !byBar.has(event.bar)) byBar.set(event.bar, barRead(event.bar));
+  return (event) => !('bar' in event) || (byBar.get(event.bar) ?? true);
+}
+
+/**
  * For a run judged outside `PlaySession` (a character's phrases, the teaching run): the judge's events in, the notes the
  * student read kept in the active player's note record when the phrase is played through (ft_1_51 rule 1). A phrase left
  * halfway keeps nothing. With `chart`, the phrase as judged, its note values and steps are kept too and raise those ladders
@@ -39,8 +49,9 @@ export function notesReadInto(scene: Phaser.Scene, chart?: Chart, barRead: (bar:
   const tally = new PieceNoteTally();
   const ladders = chart ? new PieceLadderTally(chart) : null;
   return (events, lit = false) => {
+    const isRead = readAtOnce(events, barRead);
     for (const event of events) {
-      const read = event.type === 'PieceCompleted' || !('bar' in event) || barRead(event.bar);
+      const read = isRead(event);
       if (read) tally.judged(event, lit);
       ladders?.judged(event, read);
     }

@@ -4,7 +4,7 @@ import { chartWith } from '../../../tests/helpers/charts';
 import type { JudgeEvent } from '../../core/judge/types';
 import type { ItemAnswer } from '../../core/trainer/noteBook';
 import { EMPTY_PRACTICE_LOG, type BarPlay, type PracticeLog } from '../../core/progression';
-import { barReader, notesReadInto } from './notesRead';
+import { barReader, notesReadInto, readAtOnce } from './notesRead';
 
 const hints = { noteNames: false, fingers: false };
 const MIDIS = [60, 62, 67];
@@ -36,6 +36,15 @@ describe('what a character\'s phrase leaves in the record (ft_1_51 rule 1, core_
 
   it('a phrase left halfway keeps nothing', () => {
     expect(kept([judged(0), judged(1)], true)).toEqual([]);
+  });
+
+  it('ft_1_51.AC12 what one key told is read or not as it stood when it came, though its bar is logged before all of it is kept', () => {
+    let plays = 1;
+    const read = readAtOnce([judged(2), { type: 'BarCompleted' } as JudgeEvent], () => plays < 2);
+    plays = 2;
+    expect(read(judged(2))).toBe(true);
+    expect(readAtOnce([judged(2)], () => plays < 2)(judged(2))).toBe(false);
+    expect(readAtOnce([done], () => false)(done)).toBe(true);
   });
 
   it('ft_1_51.AC12 a phrase of a piece is read until its bar was played twice, then it leaves only what the hands do', () => {

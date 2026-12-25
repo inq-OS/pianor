@@ -28,6 +28,16 @@ describe('which bars are still read (ft_1_51.AC12)', () => {
     expect(reads({ bars: [play(0), play(0)] }, 0, ['LH', 'RH'])).toBe(false);
   });
 
+  it('ft_1_51.AC12 a run stopped in the bar counts by the notes it got to, so the notes after a hard one are still read', () => {
+    const miss = { tick: 0, track: 'rh', midi: 60 };
+    const stopped = (firstTry: number) => play(0, { firstTry, misses: [miss] });
+    expect(reads({ bars: Array.from({ length: 7 }, () => stopped(0)) }, 0)).toBe(true);
+    expect(reads({ bars: Array.from({ length: 8 }, () => stopped(0)) }, 0)).toBe(false);
+    expect(reads({ bars: [play(0), stopped(2)] }, 0)).toBe(true);
+    // played through with a late note is a whole play
+    expect(reads({ bars: [stopped(3), stopped(3)] }, 0)).toBe(false);
+  });
+
   it('ft_1_51.AC12 plays the log has dropped still count, the auto-player\'s and a bar with nothing to play never do', () => {
     expect(reads({ bars: [], coldBars: [cold(0, 2), cold(1, 1), cold(2)] }, 0)).toBe(false);
     expect(reads({ bars: [play(1)], coldBars: [cold(1, 1)] }, 1)).toBe(false);

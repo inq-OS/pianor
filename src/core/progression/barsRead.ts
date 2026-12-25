@@ -13,7 +13,8 @@ const HANDS: readonly Hand[] = ['LH', 'RH'];
 
 /**
  * By bar of `pieceId` as written, whether `hands` still read it: one of them has played it fewer than `TIMES_READ` times by
- * the student's own log. A play kept without its hands counts for both. Pure.
+ * the student's own log. A play kept without its hands counts for both, and a run stopped in the bar by the share of its notes
+ * it got to, so a hard note does not use up the notes after it. Pure.
  */
 export function barsStillRead(log: PracticeLog, pieceId: PieceId, hands: readonly Hand[]): (bar: number) => boolean {
   const times = new Map<string, number>();
@@ -24,7 +25,7 @@ export function barsStillRead(log: PracticeLog, pieceId: PieceId, hands: readonl
   for (const play of log.bars) {
     if (play.pieceId !== pieceId || play.auto || play.notes === 0) continue;
     const by = HANDS.filter((hand) => play.hands?.[hand] !== undefined);
-    played(play.bar, by.length > 0 ? by : HANDS, 1);
+    played(play.bar, by.length > 0 ? by : HANDS, Math.min(1, (play.firstTry + play.misses.length) / play.notes));
   }
   const asked = hands.length > 0 ? hands : HANDS;
   return (bar) => asked.some((hand) => (times.get(`${hand}${bar}`) ?? 0) < TIMES_READ);
