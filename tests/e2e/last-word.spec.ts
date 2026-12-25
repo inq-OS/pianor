@@ -4,7 +4,7 @@
 import { type Page } from '@playwright/test';
 import { LAST_WORD_RULES } from '../../src/core/lastword/game';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, setShortPiano, waitForScene } from './helpers';
 import { talkToGame, walkToKnoll } from './turns';
 
 interface LastWord { phase: 'sing' | 'find' | 'play' | 'next' | 'whole' | 'over'; line: number; step: string; played: number; open: number[]; out: number[]; caught: number; fact: string | null; done: boolean; empty: number | null; made: number[] }
@@ -47,6 +47,9 @@ async function openSong(page: Page): Promise<void> {
   for (let i = 0; i < 6 && (await talk()) !== null; i++) await page.keyboard.press('Space');
   await expect.poll(() => state(page)).not.toBeNull();
 }
+
+/** The key that plays the next note asked on a piano from C4 up. */
+const nextKey = async (page: Page) => { const [midi] = await keys(page); return midi! + 12 * Math.max(0, Math.ceil((60 - midi!) / 12)); };
 
 /** The character's line cut short, then the cards. */
 async function toCards(page: Page, line: number): Promise<void> {
@@ -180,19 +183,60 @@ test.describe('the last word (ft_1_85)', () => {
       if (line + 1 < last) await playWithVirtualPiano(page, await keys(page));
     }
     expect(decoys).toBe(1);
-    // the song's own line is asked of nobody: middle C all the way, a black key on it not written
-    const rest = await keys(page), home = rest.at(-1)!, word = (await state(page))!.made;
-    await playWithVirtualPiano(page, [61, ...rest.slice(1).map(() => 60)]);
-    expect((await state(page))!.made).toEqual([...word, ...rest.slice(1).map(() => 0)]);
+    // the song's own line is asked of nobody: one key all the way, a black key on it not written
+    const rest = await keys(page), home = rest.at(-1)!, word = (await state(page))!.made, same = rest.slice(1).map(() => 60);
+    await playWithVirtualPiano(page, [61, ...same]);
+    expect((await state(page))!.made).toEqual([...word, ...same.map(() => 0)]);
     // only the home note ends it
     await playWithVirtualPiano(page, [home + 12]);
     expect((await state(page))!.phase).toBe('make');
-    await playWithVirtualPiano(page, [home]);
+    // Kiur comes in the breath after it: what was played counts nowhere, and the end is made up anew
+    const visited = await page.evaluate(({ k, home }) => {
+      const scene = window.__game.scene.getScene(k) as unknown as Knoll;
+      window.__virtualDevice!.press(home, 80);
+      window.__virtualDevice!.release(home);
+      const before = scene.lastWordState!.phase;
+      scene.exchange!.hold();
+      scene.exchange!.goOn();
+      return [before, scene.lastWordState!.phase, scene.lastWordState!.made];
+    }, { k: KNOLL, home });
+    expect(visited).toEqual(['next', 'make', word]);
+    await playWithVirtualPiano(page, [...same, home]);
     await expect.poll(async () => (await state(page))?.phase).toBe('whole');
-    expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { exchange: { lines: number[][] } }).exchange.lines[7]!.slice(3, -1).every((s) => s === 0), KNOLL)).toBe(true);
+    const lines = await page.evaluate((k) => { const { lines, input } = (window.__game.scene.getScene(k) as unknown as { exchange: { lines: number[][]; input: { song: { lines: number[][] } } } }).exchange; return { mine: lines[7]!, asked: input.song.lines.filter((_, i) => i % 2 === 1).flat().length }; }, KNOLL);
+    expect(lines.mine.slice(3, -1)).toEqual(same.map(() => 0));
     await expect.poll(async () => { await skip(page); return (await state(page))?.fact ?? null; }).toBe('4/4');
     await page.keyboard.press('Escape');
-    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', of: 4, right: 4, counted: true });
+    // paid: every note that was read, the last one too, and none that was made up
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', of: 4, right: 4, counted: true, xp: lines.asked - same.length });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_85.AC14 ft_1_89.AC12 on a piano with fewer keys what is made up is written where it is played, for the left hand too, and home is played where its key is', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 7, 'reading-c3': 5, 'reading-g4': 2, 'reading-c5': 1, hands: 2 } };
+      for (const asked of ['a|b', 'a|c']) await profiles.logRound({ kind: 'last-word', step: 'seen', of: 4, right: 1, wrong: 5, counted: false, asked });
+    });
+    // from C4 up: every key of the left hand's song stands an octave higher, and none of them is on the piano as written
+    await setShortPiano(page, 60, 96);
+    await openSong(page);
+    for (let line = 0; line < 7; line += 2) {
+      await toCards(page, line);
+      const now = await keys(page), count = line === 6 ? 3 : now.length;
+      expect(Math.max(...now)).toBeLessThanOrEqual(60);
+      for (let i = 0; i < count; i++) await playWithVirtualPiano(page, [await nextKey(page)]);
+    }
+    const rest = await keys(page), word = (await state(page))!.made;
+    expect((await state(page))!.phase).toBe('make');
+    // C4 is the highest key written for the left hand; it is a stand-in for C3, but here it is itself
+    await playWithVirtualPiano(page, rest.slice(1).map(() => 60));
+    expect((await state(page))!.made).toEqual([...word, ...rest.slice(1).map(() => 7)]);
+    await playWithVirtualPiano(page, [await nextKey(page)]);
+    await expect.poll(async () => (await state(page))?.phase).toBe('whole');
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'last-word', of: 4, right: 4 });
     expectNoErrors(errors);
   });
 

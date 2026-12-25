@@ -127,19 +127,20 @@ export function stillOpen(find: Find): number[] {
   return find.deal.cards.flatMap((card, i) => (!find.out.includes(i) && String(card.slice(0, find.played)) === String(own.slice(0, find.played)) ? [i] : []));
 }
 
-/** An ending of the student's own on the empty sheet: the notes so far, the word first; the home note, which stands written as the last of `of`; whether another key was tried for it. */
-export interface Making { readonly line: Line; readonly home: number; readonly of: number; readonly missed: boolean }
+/** An ending of the student's own on the empty sheet: the notes so far, the word first, of so many; the last one, home, stands written and is judged as any note that is read. */
+export interface Making { readonly line: Line; readonly of: number }
 
-export const startMaking = (own: Line): Making => ({ line: startOf(own), home: own.at(-1)!, of: own.length, missed: false });
-export const isMade = ({ line, of }: Making): boolean => line.length === of;
+/** `AX-3 provisional:` the white keys that can be written: those on the staff and one ledger line off it, in steps as a song's line has them. */
+const WRITTEN = { right: { low: 0, high: 12 }, left: { low: -5, high: 7 } } as const;
+
+export const startMaking = (own: Line): Making => ({ line: startOf(own), of: own.length });
 /** Only the home note is left to play. */
 export const atHome = ({ line, of }: Making): boolean => line.length === of - 1;
 
-/** A key while the end is made up, as a step from middle C (null: a black key): any key of the song is written as the next note, and only the home note ends it. */
-export function playOwn(making: Making, step: number | null, { low, high }: Pick<SongRequest, 'low' | 'high'>): Making {
-  if (isMade(making)) return making;
-  if (atHome(making) ? step !== making.home : step === null || step < low || step > high) return { ...making, missed: making.missed || atHome(making) };
-  return { ...making, line: [...making.line, step!] };
+/** A key while the end is made up, as a step from middle C (null: a black key): any white key on the staff is written as the next note, whatever the song has there. */
+export function playOwn(making: Making, step: number | null, { left }: Pick<SongRequest, 'left'>): Making {
+  const { low, high } = WRITTEN[left ? 'left' : 'right'];
+  return atHome(making) || step === null || step < low || step > high ? making : { ...making, line: [...making.line, step] };
 }
 
 /** Whether every line but the first begins with the last word of the one before: the rule of the game, for the tests. */

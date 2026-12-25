@@ -8,7 +8,7 @@ import { Random } from '../random';
 import { movesIn, parseSayings, parseVoicePack } from '../voices';
 import { birdCallsSchema } from '../band/birdCall';
 import {
-  askedSong, atFirstTry, atHome, callsOf, chartAfter, deal, emptySheets, isChain, isFound, isMade, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, lengthsOf, linesChart, makeSong, midiOf, ownsTurn, playOwn, playWord, RHYTHMS, roundOf, songRequest, startFind,
+  askedSong, atFirstTry, atHome, callsOf, chartAfter, deal, emptySheets, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, lengthsOf, linesChart, makeSong, midiOf, ownsTurn, playOwn, playWord, RHYTHMS, roundOf, songRequest, startFind,
   startMaking, startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type Making, type SongRequest,
 } from '.';
 import { LineJudge } from './song';
@@ -257,20 +257,17 @@ describe('the empty sheet and an ending of one\'s own (ft_1_85.AC14)', () => {
     expect([wrong.out, stillOpen(wrong)]).toEqual([[1], [0, 2]]);
   });
 
-  it('takes any white key of the song for the notes between, and only the home note for the last', () => {
-    const made = (steps: readonly (number | null)[]) => steps.reduce<Making>((m, s) => playOwn(m, s, ask), startMaking(own)), between = own.length - WORD - 1;
-    const free = Array.from({ length: between }, (_, i) => i % 6), home = own.at(-1)!;
-    expect(startMaking(own).line).toEqual(startOf(own));
-    expect(made([ask.low, ask.high]).line).toEqual([...startOf(own), ask.low, ask.high]);
-    // a black key, or one the student does not read yet, is not written
-    expect(made([null, ask.high + 1, ask.low - 1])).toMatchObject({ line: startOf(own), missed: false });
-    const last = made(free);
-    expect([atHome(last), isMade(last)]).toEqual([true, false]);
-    expect(playOwn(last, home + 1, ask)).toMatchObject({ line: last.line, missed: true });
-    const done = made([...free, home]);
-    expect([done.line.length, done.missed, isMade(done)]).toEqual([own.length, false, true]);
-    expect(playOwn(done, home, ask)).toBe(done);
-    expect(made([...free, home + 1, home])).toMatchObject({ line: done.line, missed: true });
+  it('takes any white key on the staff for the notes between, until only the home note is left', () => {
+    const made = (steps: readonly (number | null)[], left?: true) => steps.reduce<Making>((m, s) => playOwn(m, s, left ? { left } : {}), startMaking(own)), between = own.length - WORD - 1;
+    expect(startMaking(own)).toEqual({ line: startOf(own), of: own.length });
+    // middle C up to a ledger line over the staff; for the left hand from a line under it up to middle C
+    expect(made([-1, 0, 13, 12]).line).toEqual([...startOf(own), 0, 12]);
+    expect(made([-6, -5, 8, 7], true).line).toEqual([...startOf(own), -5, 7]);
+    // a black key is not written
+    expect(made([null]).line).toEqual(startOf(own));
+    const last = made(Array.from({ length: between }, (_, i) => i % 6));
+    expect([atHome(made([])), atHome(last)]).toEqual([false, true]);
+    expect(playOwn(last, 3, {})).toBe(last);
   });
 
   it('comes in every third song at most, never in the first two, whichever hand they were for', () => {

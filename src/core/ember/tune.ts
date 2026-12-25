@@ -112,7 +112,7 @@ function worthOf({ pieces: parts, bars }: Form, pieces: Pieces, ask: TuneRequest
   return score;
 }
 
-/** Makes a tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. `shared`: for bars shared note by note (rule 12). */
+/** Makes a tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. `shared`: for bars shared note by note (rule 6). */
 export function* emberTuneInSteps(ask: TuneRequest, random: Random, shared = false): Generator<undefined, RoundTune> {
   const inside = (step: number) => Math.min(ask.high, Math.max(ask.low, step));
   const form = random.pick(FORMS), names = Object.keys(form.pieces), ways = rhythmsFor(form, ask.eighths, shared);

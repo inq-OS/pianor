@@ -2085,7 +2085,7 @@ export class StaffView {
     this.drawNotes();
   }
 
-  /** Frame the places of notes that are hidden, for a note still to come: the cursor's box and arrow, whatever pitch the chart has there. */
+  /** Frame the places of notes that are hidden, for a note still to come: the cursor's box, its arrow only where the cursor is, whatever pitch the chart has there. */
   setPlaces(notes: Iterable<number>): void {
     this.places = new Set(notes);
     this.drawNotes();
@@ -2371,7 +2371,7 @@ export class StaffView {
     this.colourGlows = [];
     this.drawStripes();
     layout.notes.forEach((n: NoteGlyph, slot) => {
-      if (this.onPage(n.system) && !shown(n.index) && this.places.has(n.index)) this.drawCursor(n, 'arrow');
+      if (this.onPage(n.system) && !shown(n.index) && this.places.has(n.index)) this.drawCursor(n, this.cursors.has(n.index) ? 'arrow' : 'none');
       if (!this.onPage(n.system) || !shown(n.index)) return;
       const color = this.noteColor(slot);
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
