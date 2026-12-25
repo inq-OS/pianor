@@ -415,12 +415,12 @@ export function composePassage(request: PassageRequest, context: PassageContext)
   const levelNo = passageLevel(focus, frame.level, context.levels);
   const row = context.levels.find((l) => l.level === levelNo);
   if (!row) throw new PassageError(`level ${levelNo} is not in the level table`);
-  // two phrases of two bars or of four
+  // two phrases of two bars or of four; a style may have a longer tune
   const half = frame.bars <= 4 ? 2 : 4;
   if (focus.kind === 'style') {
     if (!context.book) throw new PassageError('no style book to write a passage from');
     const { bpm } = frame;
-    const made = stylePassage({ style: focus.style, seed, bars: 2 * half, bpm, row }, context.book, context, Random.derive(seed, 'first-sight', focusId(focus), frame.level, half));
+    const made = stylePassage({ style: focus.style, seed, bars: frame.bars > 8 ? frame.bars : 2 * half, bpm, row }, context.book, context, Random.derive(seed, 'first-sight', focusId(focus), frame.level, frame.bars > 8 ? frame.bars : half));
     if (!made.ok) throw new PassageError(`no ${focus.style} passage (${[...new Set(made.reasons)].join('; ')})`);
     return { seed, level: levelNo, abc: made.abc, meta: made.meta, chart: made.chart, derivation: null };
   }
