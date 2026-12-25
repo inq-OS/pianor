@@ -36,6 +36,11 @@ describe('rhythm as text', () => {
     ]);
   });
 
+  it('ft_1_39.AC13 reads a second dot as half of the first', () => {
+    expect(parseRhythm('2.. 8 | 4.. 16 2').map((bar) => bar.lengths.map((l) => l.ticks))).toEqual([[1680, 240], [840, 120, 960]]);
+    for (const text of ['2.. 4', '2... 16', '8t.. 4']) expect(isRhythm(text), text).toBe(false);
+  });
+
   it('refuses a length it does not know, a bar that is not four beats, a rest tied, and a bar with nothing to strike', () => {
     for (const text of ['4 4 4', '4 4 4 4 4', '3 4 4', '4 4 r4~ 4', 'r1', '', '4 4 2 |', '4 4 2~']) expect(isRhythm(text), text).toBe(false);
     expect(isRhythm('4 4 2 | 1')).toBe(true);
