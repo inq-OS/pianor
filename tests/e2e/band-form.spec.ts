@@ -17,7 +17,7 @@ interface Docks {
   castStates: Record<string, string>;
   talkState: { node: string; showing: string } | null;
   tradeState: { phase: 'ready' | 'trade' | 'over'; bar: number; form: string[] | null } | null;
-  endTugPhrase(): void;
+  endPhrase(): void;
 }
 const of = <K extends 'castStates' | 'talkState' | 'tradeState'>(page: Page, what: K) =>
   page.evaluate(([scene, key]) => (window.__game.scene.getScene(scene!) as unknown as Docks)[key as K], [DOCKS, what]);
@@ -87,7 +87,7 @@ test.describe('The border guard (ft_1_83)', () => {
     // nothing played in the student's bars
     await strike(page, 67);
     for (let i = 0; i < 16 && (await of(page, 'tradeState'))?.phase !== 'over'; i++) {
-      await page.evaluate((s) => (window.__game.scene.getScene(s) as unknown as Docks).endTugPhrase(), DOCKS);
+      await page.evaluate((s) => (window.__game.scene.getScene(s) as unknown as Docks).endPhrase(), DOCKS);
       await page.waitForTimeout(400);
     }
     await expect.poll(async () => (await of(page, 'tradeState'))?.phase, { timeout: 100_000 }).toBe('over');
