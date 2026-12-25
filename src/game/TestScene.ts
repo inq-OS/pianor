@@ -167,7 +167,7 @@ export class TestScene extends PixelScene {
     if (now.item.read) return drawRead(this.staff, { ...now.item, played: now.played }, wrong, false);
     const given = now.item.shown.length;
     drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
-    this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }));
+    this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }), now.item.under);
   }
 
   /** The first tries over the items, big in the middle, with a tick on the gate when it passes (d312: no words). */
