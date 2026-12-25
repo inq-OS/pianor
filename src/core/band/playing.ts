@@ -55,21 +55,22 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
   const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0);
   const written = notes.map((note) => chart.notes[note.noteIndexes[0]!]!);
   // beats and phrases are counted from the first whole bar, and a tune with a pick-up has one before each of its phrases
-  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq), beat = beamTicks(meterAt(chart.meterMap, 0), chart.ppq);
-  const onBeat = (tick: number) => (tick - pickup) % beat === 0;
+  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+  const onBeat = ({ tick, bar }: { readonly tick: number; readonly bar: number }) => (tick - (bar === 0 ? pickup : chart.bars[bar]!.startTick)) % beamTicks(meterAt(chart.meterMap, tick), chart.ppq) === 0;
   const whole = pickup > 0 ? chart.bars.slice(1) : chart.bars, end = chart.bars.at(-1)!.endTick;
-  const phraseEnds = [...whole.filter((_, i) => (i + 1) % PHRASE_BARS === 0).map((b) => b.endTick - pickup).filter((tick) => tick < end), end];
+  // no phrase ends within the last bar, which may be shorter by the pick-up
+  const phraseEnds = [...whole.slice(0, -1).filter((_, i) => (i + 1) % PHRASE_BARS === 0).map((b) => b.endTick - pickup), end];
   // in a chord no note is joined to another: they sound together
   const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
   const together = new Map<number, number>();
   for (const { tick } of written) together.set(tick, (together.get(tick) ?? 0) + 1);
   const slurs = written.map((note, i) => {
     const before = written[i - 1];
-    return before !== undefined && alone[i] === true && alone[i - 1] === true && !onBeat(note.tick) && !phraseEnds.includes(note.tick) && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
+    return before !== undefined && alone[i] === true && alone[i - 1] === true && !onBeat(note) && !phraseEnds.includes(note.tick) && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
   });
   return notes.map((note, i) => {
     const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, held = (note.endMs - note.startMs) / MS_PER_SECOND;
-    const own = tick >= pickup && tick === chart.bars[bar]!.startTick ? LEVEL.bar : onBeat(tick) ? LEVEL.beat : LEVEL.between;
+    const own = tick >= pickup && tick === chart.bars[bar]!.startTick ? LEVEL.bar : onBeat({ tick, bar }) ? LEVEL.beat : LEVEL.between;
     const phrase = phraseEnds.findIndex((to) => tick < to), begun = phraseEnds[phrase - 1] ?? 0;
     const through = (tick - begun) / (phraseEnds[phrase]! - begun);
     const level = Math.min(1, loud * (LEVEL.beat + apart * (own - LEVEL.beat)) + swell * (0.5 - (2 * through - 1) ** 2));

@@ -66,6 +66,14 @@ describe('a musician feeling the beat', () => {
     expect(breathed.length).toBeGreaterThan(3);
     for (const end of breathed) expect(Math.abs(((end + pickup + bar) % (2 * bar)) - bar)).toBeLessThan(1);
   });
+
+  it('ft_1_82.AC15 no breath is taken within the last bar of a tune, which a pick-up may leave short', () => {
+    const early = tunes.flatMap(([tune, charts]) => [...charts].flatMap(([id, chart]) => {
+      const last = chart.bars.at(-1)!, pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq), msPerTick = playbackLengthMs(chart) / last.endTick;
+      return told(chart).filter((n) => n.length * 1000 < n.held - 100).map((n) => n.from + pickup + n.held / msPerTick).filter((end) => end > last.startTick + 1 && end < last.endTick - 1).map((end) => `${tune} ${id} ${end}`);
+    }));
+    expect(early).toEqual([]);
+  });
 });
 
 describe('a part breath by breath', () => {
