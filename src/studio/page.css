@@ -227,6 +227,8 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .liveState .on { color: var(--margin); font-weight: 700; }
 .penTools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .penTools button { min-width: 48px; font-size: 20px; }
+.penTools [data-action='pen-clear'] { margin-left: 16px; }
 .penTools .ink i { display: block; width: 22px; height: 22px; margin: 0 auto; border-radius: 50%; }
 .live .now p { margin: 0 0 8px; font-size: 20px; white-space: pre-wrap; }
 .live .teacherOnly p { white-space: pre-wrap; }
+.top.teaching .saved, .top.teaching button:not(:last-child) { display: none; }

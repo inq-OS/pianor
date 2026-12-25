@@ -22,17 +22,23 @@ export interface LiveDesk {
 
 /**
  * Teaches `lesson` (with the teacher's own notes in it) from step `start`; `openScreen` opens the student's window at a step
- * of run `run`, false when the browser did not let it; `leave` goes back to the desk.
+ * of run `run`, null when the browser did not let it; `leave` goes back to the desk.
  */
-export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => boolean; leave: () => void }): LiveDesk {
+export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: { lesson: LessonSource; name: string; run: string; start: number; openScreen: (step: number) => Window | null; leave: () => void }): LiveDesk {
   const board = new LiveBoard(), count = lesson.steps.length;
   let step = start, shape = 9 / 16;
   /** The student's window: being opened, there, closed, or not let open by the browser. */
   let screen: 'opening' | 'there' | 'closed' | 'blocked' = 'opening';
-  let shown: string | null = null;
+  let shown: string | null = null, opened: Window | null = null;
   const channel = openLiveChannel(run, {
     message: (message) => {
       if (message.type === 'left') screen = 'closed';
+      else if (message.type === 'hello') {
+        screen = 'opening';
+        for (const on of board.steps()) channel.send({ type: 'drawing', step: on, drawing: board.on(on) });
+        watching();
+        channel.send({ type: 'step', step: Math.min(step, count - 1) });
+      }
       else if (message.type === 'screen') { screen = 'there'; step = message.step; shape = message.shape; pen.show(step, shape); }
       else if (message.type === 'drawing') { board.take(message.step, message.drawing); if (message.step === step) pen.show(step); }
       else return;
@@ -56,13 +62,24 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: {
   const state = h('p', { class: 'liveState', role: 'status' }), tools = h('div', { class: 'penTools' }), steps = h('div', { class: 'strip' }), notes = h('aside', { class: 'side' });
   const element = h('div', { class: 'live', 'data-part': 'live' },
     h('div', { class: 'deskHead' }, h('button', { 'data-action': 'end-live', onclick: () => end() }, '■ ', t('studio.live.end')), h('h2', {}, name), state),
-    h('div', { class: 'liveMain' }, frame, steps, tools), notes);
+    h('div', { class: 'liveMain' }, frame, steps, tools, h('p', { class: 'note' }, t('studio.live.screens'))), notes);
 
   const go = (to: number) => { if (screen === 'there' && to >= 0 && to < count) channel.send({ type: 'step', step: to }); };
   const turn = (by: number) => go(step + by);
-  const show = () => { screen = openScreen(Math.min(step, count - 1)) ? 'opening' : 'blocked'; draw(); };
+  const watching = () => channel.send({ type: 'watching', on: !document.hidden });
+  const show = () => { opened = openScreen(Math.min(step, count - 1)); screen = opened ? 'opening' : 'blocked'; draw(); };
+  // a window closed while it still loads says nothing itself
+  const look = window.setInterval(() => { if (opened?.closed && (screen === 'opening' || screen === 'there')) { screen = 'closed'; draw(); } }, 1000);
+  // this window reloaded or closed ends the lesson: the student's could not be found again
+  const gone = () => channel.send({ type: 'end' });
+  document.addEventListener('visibilitychange', watching);
+  window.addEventListener('pagehide', gone);
   function end(): void {
+    clearInterval(look);
+    document.removeEventListener('visibilitychange', watching);
+    window.removeEventListener('pagehide', gone);
     channel.send({ type: 'end' });
+    opened?.close();
     channel.close();
     if (shown) URL.revokeObjectURL(shown);
     leave();

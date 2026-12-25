@@ -266,13 +266,16 @@ async function start(): Promise<void> {
   };
   /** Live mode (rule 7) and its clock: while a lesson is taught the gate's window never runs out. */
   let live: { desk: LiveDesk; clock: number } | null = null;
-  const teach = (held: LessonSource, step: number, version: string | null) => {
+  const teach = (id: string, step: number, version: string | null) => {
+    // as kept now: words typed just before the press are in it
+    const held = studioLesson(history.current, id)?.source;
+    if (!held) return;
     const run = crypto.randomUUID(), made = version === null ? undefined : history.current.variants.find((v) => v.id === version);
     const open = () => markStudioOpen(sessionStorage, Date.now());
     open();
     const desk = startLiveDesk({
       lesson: resolveLesson(held, made ? [made] : [], { role: 'teacher' }), name: ownLessonName(history.current.lessons.map((l) => l.source), held.id), run, start: step,
-      openScreen: (at) => window.open(previewAddress(held.id, at, lang, version, run), '_blank', `popup,width=${screen.availWidth},height=${screen.availHeight}`) !== null,
+      openScreen: (at) => window.open(previewAddress(held.id, at, lang, version, run), '_blank', `popup,width=${screen.availWidth},height=${screen.availHeight}`),
       leave: () => { if (live) clearInterval(live.clock); live = null; open(); draw(); },
     });
     live = { desk, clock: window.setInterval(open, 60_000) };
@@ -431,10 +434,12 @@ async function start(): Promise<void> {
   function draw(): void {
     drawAfter = pressing;
     if (pressing) return showSaved();
+    // the live page has its own Undo and saves nothing
+    top.classList.toggle('teaching', live !== null);
     top.replaceChildren(
       h('h1', {}, t('studio.title')),
-      h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: live ? true : onStudentPage() ? busy || givings.back.length === 0 : !history.canUndo, onclick: undo }, '↶'),
-      h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: live ? true : onStudentPage() ? busy || givings.forward.length === 0 : !history.canRedo, onclick: redo }, '↷'),
+      h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: onStudentPage() ? busy || givings.back.length === 0 : !history.canUndo, onclick: undo }, '↶'),
+      h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: onStudentPage() ? busy || givings.forward.length === 0 : !history.canRedo, onclick: redo }, '↷'),
       savedSign,
       h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { live?.desk.end(); if (open) leaveLesson(); sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
     );
@@ -454,7 +459,7 @@ async function start(): Promise<void> {
         (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...next }; open.refused = null; } draw(); },
         leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
-        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source, step, playedVersion ?? null) }));
+        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null) }));
       // the step's card is brought into its row, the page itself staying where it is
       const cards = page.querySelector<HTMLElement>('.stepCards'), card = page.querySelector<HTMLElement>('.stepCard.on');
       if (cards && card) cards.scrollLeft = card.offsetLeft - cards.offsetLeft - (cards.clientWidth - card.offsetWidth) / 2;

@@ -11,6 +11,7 @@ describe('the pen of live mode (ft_1_43 rule 7)', () => {
     expect(board.on(1).strokes).toEqual([]);
     board.add(1, stroke(0.2));
     expect(board.on(0).strokes).toEqual([stroke(0.1)]);
+    expect(board.steps()).toEqual([0, 1]);
   });
 
   it('takes the last stroke back, and a cleared drawing back whole', () => {

@@ -297,9 +297,10 @@ export class LessonRun {
     paused.tally.ask(this.clock());
   }
 
-  /** Starts at `index` (Play this step, ft_1_43): the steps before it count as not played. */
+  /** Starts at `index` (Play this step and live mode, ft_1_43): the steps before it count as not played, and the lesson goes on from it to the one after. */
   startAt(index: number): void {
     this.paused = null;
+    this.reached = 0;
     this.enter(Math.max(0, Math.min(index, this.steps.length - 1)));
   }
 

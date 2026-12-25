@@ -20,8 +20,10 @@ const NOTHING: Drawing = { strokes: [], cleared: null };
 
 const at = z.number().int().min(0);
 const messageSchema = z.discriminatedUnion('type', [
-  /** The teacher's window is there: the lesson screen says where it is. */
-  z.object({ type: z.literal('join') }).strict(),
+  /** The lesson screen opened, or was loaded again: it is sent the step and the drawings. */
+  z.object({ type: z.literal('hello') }).strict(),
+  /** Whether the teacher's window is in sight, and so wants pictures. */
+  z.object({ type: z.literal('watching'), on: z.boolean() }).strict(),
   /** Go to a step (from the teacher's window). */
   z.object({ type: z.literal('step'), step: at }).strict(),
   /** Where the lesson screen is; `step` = `count` when the lesson is done. `shape`: its height by its width. */
@@ -47,6 +49,11 @@ export class LiveBoard {
 
   on(step: number): Drawing {
     return this.drawings.get(step) ?? NOTHING;
+  }
+
+  /** The steps drawn over. */
+  steps(): number[] {
+    return [...this.drawings.keys()];
   }
 
   add(step: number, stroke: PenStroke): void {

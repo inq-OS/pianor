@@ -11,7 +11,7 @@ import { h, svg } from './dom';
 export const INK_COLOURS: Record<PenInk, string> = { red: '#d0261c', blue: '#1f5fd0', green: '#1c8440' };
 /** The glass is this many units wide, whatever its size on the screen, and a stroke this thick in them. */
 const WIDE = 1000;
-const THICK = 9;
+const THICK = 6;
 /** While the pen moves the other window hears of it at most this often (ms). */
 const TELL_MS = 60;
 
@@ -24,18 +24,20 @@ export function strokePath({ points }: PenStroke, high: number): string {
 export class LivePen {
   /** Lies over the picture, as large as it. */
   readonly glass = svg('svg', { class: 'glass', 'data-part': 'glass', preserveAspectRatio: 'none' });
-  private ink: PenInk = 'red';
+  private ink: PenInk = 'green';
   private down = false;
   private high = WIDE * 9 / 16;
   private step = 0;
   private drawing: PenStroke | null = null;
+  /** The finger, pen or mouse that draws: another one, or a palm, draws nothing meanwhile. */
+  private pointer: number | null = null;
   private told = 0;
 
   /** `changed` is called with the drawing over the step as it stands, a stroke still being drawn with it. */
   constructor(private readonly board: LiveBoard, private readonly changed: (step: number) => void, private readonly redrawTools: () => void) {
     this.glass.addEventListener('pointerdown', (e) => this.press(e));
     this.glass.addEventListener('pointermove', (e) => this.move(e));
-    for (const end of ['pointerup', 'pointercancel'] as const) this.glass.addEventListener(end, () => this.lift());
+    for (const end of ['pointerup', 'pointercancel'] as const) this.glass.addEventListener(end, (e) => { if (e.pointerId === this.pointer) this.lift(); });
     this.hold(false);
   }
 
@@ -52,7 +54,8 @@ export class LivePen {
 
   /** The drawing over `step`, on a glass of this shape (its height by its width). */
   show(step: number, shape = this.high / WIDE): void {
-    if (step !== this.step) this.drawing = null;
+    // a stroke under way stays on the step it was begun on
+    if (step !== this.step) this.lift();
     this.step = step;
     this.high = WIDE * shape;
     this.glass.setAttribute('viewBox', `0 0 ${WIDE} ${this.high}`);
@@ -67,6 +70,7 @@ export class LivePen {
 
   undo(): void {
     this.drawing = null;
+    this.pointer = null;
     this.board.undo(this.step);
     this.kept();
   }
@@ -87,15 +91,16 @@ export class LivePen {
   }
 
   private press(e: PointerEvent): void {
-    if (!this.down || e.button !== 0) return;
+    if (!this.down || e.button !== 0 || this.pointer !== null) return;
     e.preventDefault();
     this.glass.setPointerCapture(e.pointerId);
+    this.pointer = e.pointerId;
     this.drawing = { ink: this.ink, points: [this.point(e)] };
     this.draw();
   }
 
   private move(e: PointerEvent): void {
-    if (!this.drawing) return;
+    if (!this.drawing || e.pointerId !== this.pointer) return;
     const between = e.getCoalescedEvents();
     this.drawing.points.push(...(between.length > 0 ? between : [e]).map((one) => this.point(one)));
     this.draw();
@@ -106,6 +111,7 @@ export class LivePen {
 
   private lift(): void {
     const { drawing } = this;
+    this.pointer = null;
     if (!drawing) return;
     this.drawing = null;
     this.board.add(this.step, drawing);

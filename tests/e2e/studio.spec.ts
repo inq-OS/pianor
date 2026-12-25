@@ -313,6 +313,13 @@ test.describe('the lesson studio (ft_1_43)', () => {
     const second = await again;
     await expect(studio.locator('[data-screen="there"]')).toHaveCount(1);
     await expect(studio.locator('[data-live-step="3"]')).toHaveCount(1);
+    // a drawing made before is there again; loaded again, it comes back to the teacher's step with it
+    await studio.locator('[data-action="live-back"]').click();
+    await expect(strokes(second)).toHaveCount(2);
+    await second.reload();
+    await expect(studio.locator('[data-screen="there"][data-screen]')).toHaveCount(1);
+    await expect.poll(() => second.evaluate(() => (window.__game?.scene.getScene('lesson') as unknown as { run?: { at(): number } } | undefined)?.run?.at())).toBe(2);
+    await expect(strokes(second)).toHaveCount(2);
     // ending the lesson closes it and goes back to the desk
     const gone = second.waitForEvent('close');
     await studio.locator('[data-action="end-live"]').click();
