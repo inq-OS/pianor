@@ -24,7 +24,7 @@ export const cadenceSign = (cadence: CadenceKind): string => CADENCES[cadence].m
 
 /** The icon of what is asked, where it is no single step: a scale or a place in one, notes read from the staff, a chord, a bar tapped with the click. */
 const ASK_ICONS: Readonly<Partial<Record<LessonItems['kind'], keyof typeof TOOL_ICONS>>> = {
-  majorScale: 'scale', minorScale: 'scale', scale: 'scale', place: 'scale', parallel: 'scale', signature: 'scale', resolve: 'scale', read: 'staff', dynamics: 'staff', find: 'staff',
+  majorScale: 'scale', minorScale: 'scale', scale: 'scale', place: 'scale', parallel: 'scale', signature: 'scale', resolve: 'scale', read: 'staff', dynamics: 'staff', tempos: 'staff', find: 'staff',
   triad: 'triad', seventh: 'triad', numeral: 'triad', cadence: 'triad', progression: 'triad', pattern: 'triad', slash: 'triad', blues: 'triad', tone: 'staff', staffPlace: 'staff', symbol: 'triad', harmony: 'staff', secondary: 'triad', nearest: 'triad', rhythm: 'click',
 };
 

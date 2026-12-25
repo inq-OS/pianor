@@ -24,8 +24,8 @@ import { KEY_RANGE, type PitfallReason, type StaffWriting, wrongArcs, wrongChang
 import { waysOf, type StepWay } from './flow';
 import { onRoot, rootGroups, strokesAsWritten, type RootGroup } from './roots';
 import { PlayedPick, pickOrder } from './pick';
-import { headOf, playedPath, wrongPhrase } from './phrase';
-import { FERMATA_FACTOR } from './sounds';
+import { PHRASE_FIELDS, phraseWriting, playedPath, wrongPhrase } from './phrase';
+import { soundsOf } from './sounds';
 import { holdAsks, touchedAs, waitsForRelease, type KeyHeld, type NoteTouched } from './touch';
 import { RELEASES } from '../judge/timing';
 import type { MarksMode } from '../layout/fingerMarks';
@@ -57,11 +57,12 @@ export interface PlayedStep {
 
 /** A step's own staff as it is played, without the writing that does not fit its notes. */
 function playedStaff(own: Extract<Block, { type: 'staff' }>): NonNullable<PlayedStep['staff']> {
-  const { rhythm, ties, slurs, change, beats, signs, repeats, ...writing } = writingOf(own);
-  // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs, a new key, lengths, signs and repeats that are not over them
+  const { rhythm, ties, slurs, change, ...rest } = writingOf(own), said = wrongPhrase(own.notes.length, own) === null ? phraseWriting(rest) : {};
+  const writing: StaffWriting = { ...rest };
+  for (const field of PHRASE_FIELDS) delete writing[field];
+  // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs, a new key, and what is written over a phrase that is not over them
   const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
   const moved = change && wrongChange(own.notes.length, own) === null ? { change } : {};
-  const said = wrongPhrase(own.notes.length, own) === null ? { ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(repeats ? { repeats } : {}) } : {};
   // the marks go by the signs that are left
   return { notes: [...own.notes], marks: standingMarks({ ...writing, ...arcs, ...moved, ...said, notes: own.notes, marks: own.marks }), ...writing, ...arcs, ...moved, ...said, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
 }
@@ -92,10 +93,10 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
 
 /** A step's staff as an item: its notes played as they are written, bars repeated both times. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change, clefs, beats, signs, repeats } = staff;
+  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change, clefs } = staff;
   const path = playedPath(notes.length, staff), played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
   const written = spellingsOf(notes, names);
-  return { shown: notes, answer: played(notes), ...(path ? { path } : {}), ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(repeats ? { repeats } : {}), ...(written ? { spelled: { shown: written, answer: played(written) } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: played(fingers) } } : {}) };
+  return { shown: notes, answer: played(notes), ...(path ? { path } : {}), ...phraseWriting(staff), ...(written ? { spelled: { shown: written, answer: played(written) } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: played(fingers) } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
@@ -173,10 +174,11 @@ const OCTAVES = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7] as const;
 /** How long after the key before it one is played, and how long it is then held, in beats: what the auto-player goes by. */
 interface Awaited { beats: { after: number; hold: number } }
 /** The share of its length each hold is played at: joined past the next key, the others well inside their bands. */
-const PLAYED_SHARE = { joined: 1.2, lifted: 0.7, short: 0.3, held: 0.85, long: FERMATA_FACTOR } as const;
+const PLAYED_SHARE = { joined: 1.2, lifted: 0.7, tight: 0.15, short: 0.3, apart: 0.75, held: 0.85, full: 0.95, long: 1 } as const;
 function beatsAwaited(item: LessonItem, at: number): Awaited['beats'] {
-  const asks = holdAsks(item), length = (i: number) => item.beats?.[headOf(item, i)] ?? 1;
-  return { after: at === 0 ? 1 : length(at - 1) * (asks[at - 1] === 'long' ? FERMATA_FACTOR : 1), hold: length(at) * PLAYED_SHARE[asks[at] ?? 'held'] };
+  // each note's time as Kiur plays it, a fermata and a change of pace with it
+  const { sounds, beats } = soundsOf(item), from = (i: number) => sounds[i]?.from ?? beats;
+  return { after: at === 0 ? 1 : from(at) - from(at - 1), hold: (from(at + 1) - from(at)) * PLAYED_SHARE[holdAsks(item)[at] ?? 'held'] };
 }
 
 /** What is kept of a step left halfway (`LessonRun.replay`). */

@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "crescendo-and-diminuendo",
+  "version": 1,
+  "topic": "K2",
+  "needs": ["K1"],
+  "encompasses": [{"from": "K2", "to": "K1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 62, 64, 65, 64, 67, 65, 64], "marks": [{"from": 0, "to": 3, "kind": "crescendo"}, {"from": 4, "to": 7, "kind": "diminuendo"}], "names": "F4 D4 E4 F4 E4 G4 F4 E4", "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"], [4, 7, "diminuendo"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 65, 67], "marks": [{"from": 0, "to": 3, "kind": "diminuendo"}], "names": "C4 D4 E4 F4 G4", "beats": [1, 1, 1, 1, 4], "signs": [[0, "f"], [4, "p"]], "hairpins": [[0, 3, "diminuendo"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "up", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 65, 62, 64, 60], "marks": [{"from": 0, "to": 3, "kind": "crescendo"}], "names": "G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 4], "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"]]}, {"notes": "G4 F4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "f"], [4, "p"]], "hairpins": [[0, 3, "diminuendo"]]}, {"notes": "C5 A4 B4 G4 A4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"]]}, {"notes": "D4 F4 E4 G4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "f"], [4, "p"]], "hairpins": [[0, 3, "diminuendo"]]}, {"notes": "E4 F4 G4 E4 F4 E4 D4 C4", "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"], [4, 7, "diminuendo"]]}, {"notes": "F4 A4 G4 F4 E4 G4 F4 E4", "signs": [[0, "f"], [4, "p"]], "hairpins": [[0, 3, "diminuendo"], [4, 7, "crescendo"]]}, {"notes": "G4 E4 F4 E4 D4 C4", "beats": [2, 2, 1, 1, 1, 1], "signs": [[2, "p"]], "hairpins": [[2, 5, "crescendo"]]}, {"notes": "E4 C4 D4 E4 F4 G4", "beats": [2, 2, 1, 1, 1, 1], "signs": [[2, "f"]], "hairpins": [[2, 5, "diminuendo"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 62, 64, 65, 67, 64, 69, 67, 65, 64, 62, 60], "marks": [], "names": "E4 D4 E4 F4 G4 E4 A4 G4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2], "signs": [[0, "p"], [4, "f"], [6, "f"], [10, "p"]], "hairpins": [[0, 3, "crescendo"], [6, 9, "diminuendo"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"]]}, {"notes": "G4 F4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "f"], [4, "p"]], "hairpins": [[0, 3, "diminuendo"]]}, {"notes": "C5 A4 B4 G4 A4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"]]}, {"notes": "D4 F4 E4 G4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "f"], [4, "p"]], "hairpins": [[0, 3, "diminuendo"]]}, {"notes": "E4 F4 G4 E4 F4 E4 D4 C4", "signs": [[0, "p"], [4, "f"]], "hairpins": [[0, 3, "crescendo"], [4, 7, "diminuendo"]]}, {"notes": "F4 A4 G4 F4 E4 G4 F4 E4", "signs": [[0, "f"], [4, "p"]], "hairpins": [[0, 3, "diminuendo"], [4, 7, "crescendo"]]}, {"notes": "G4 E4 F4 E4 D4 C4", "beats": [2, 2, 1, 1, 1, 1], "signs": [[2, "p"]], "hairpins": [[2, 5, "crescendo"]]}, {"notes": "E4 C4 D4 E4 F4 G4", "beats": [2, 2, 1, 1, 1, 1], "signs": [[2, "f"]], "hairpins": [[2, 5, "diminuendo"]]}]}, "count": 7}
+    ] }
+  ]
+}

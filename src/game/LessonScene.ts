@@ -3,7 +3,8 @@ import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
 import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, earOn, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
-import { headOf, isLoudness } from '../core/lessons/phrase';
+import { headOf, isLoudness, isSuddenSign, phraseWriting } from '../core/lessons/phrase';
+import { isNamedUnder } from '../core/lessons/signMarks';
 import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { drawTouched } from './lessonTouch';
@@ -71,7 +72,7 @@ export interface LessonData {
 }
 
 /** An item as its staff is written: its lengths and signs, not the order it is played in. */
-const plainly = ({ beats, signs, slurs }: LessonItem): Omit<Heard, 'answer'> => ({ ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(slurs ? { slurs } : {}) });
+const plainly = (item: LessonItem): Omit<Heard, 'answer'> => ({ ...phraseWriting(item), ...(item.slurs ? { slurs: item.slurs } : {}), ...(item.measure ? { measure: item.measure } : {}) });
 
 export interface LessonPreview {
   source: LessonSource;
@@ -563,9 +564,10 @@ export class LessonScene extends PixelScene {
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - under) * scale);
     const runs = asked && step === 'try', runFloor = this.mainRows - under - 12;
-    const layout = this.laidOut(chart, { width: this.scale.width, height }, now.touch === true, top, runs ? runFloor : null);
+    const named = asked ? undefined : now.marks.filter((mark) => isNamedUnder(mark.kind));
+    const layout = this.laidOut(chart, { width: this.scale.width, height }, now.touch === true, runs ? (drawn) => this.runUnder(drawn, top) + runBox(drawn.staffSpace / scale) <= runFloor : named?.length ? (drawn) => this.namesUnder(drawn, top, named) <= this.mainRows - under - 8 : null);
     // loudness signs are what is read here, so they are as dark as the notes
-    const theme = now.signs?.some(([, sign]) => isLoudness(sign)) ? { ...DEFAULT_THEME, hint: SIGN_INK } : undefined;
+    const theme = now.signs?.some(([, sign]) => isLoudness(sign) || isSuddenSign(sign)) ? { ...DEFAULT_THEME, hint: SIGN_INK } : undefined;
     this.staff = new StaffView(this, layout, theme, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = this.playNow() < this.wrongUntil;
@@ -574,15 +576,22 @@ export class LessonScene extends PixelScene {
     return layout;
   }
 
-  /** A phrase on the paper as big as it fits; with `runFloor` the clean run stands clear between the cursor's arrow and that row, so the staff is a little smaller where there is no room for both. */
-  private laidOut(chart: Chart, viewport: { width: number; height: number }, touchRoom: boolean, top: number, runFloor: number | null): StaffLayout {
+  /** A phrase on the paper as big as it fits; where something stands under the cursor's arrow (`fits`: the clean run, or the marks' names), the staff is a little smaller if there is no room for both. */
+  private laidOut(chart: Chart, viewport: { width: number; height: number }, touchRoom: boolean, fits: ((layout: StaffLayout) => boolean) | null): StaffLayout {
     const { profiles } = contextOf(this), limits = staffSpaceLimits(this.scale.zoom);
     const options = { viewport, ...limits, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true, ...(touchRoom ? { touchRoom } : {}), dynamicRoom: true };
     let layout = layoutOnPaper(chart, options, profiles.staffSettings);
-    for (let tries = 0; runFloor !== null && tries < 6 && layout.staffSpace > limits.minStaffSpace + 1 && this.runUnder(layout, top) > runFloor - runBox(layout.staffSpace / this.px.scale); tries++) {
+    for (let tries = 0; fits && tries < 12 && layout.staffSpace > limits.minStaffSpace + 1 && !fits(layout); tries++) {
       layout = layoutOnPaper(chart, { ...options, maxStaffSpace: Math.floor(layout.staffSpace) - 1 }, profiles.staffSettings);
     }
     return layout;
+  }
+
+  /** The row the names of these marks end at, under the arrow of the last line of music, with a bracket where one goes over several notes. */
+  private namesUnder(layout: StaffLayout, top: number, marks: readonly LessonMark[]): number {
+    const k = 1 / this.px.scale, probe = this.sceneText(0, 0, 'Ag', { color: MARK_LABEL.sign }), { height } = probe;
+    probe.destroy();
+    return (Math.max(...layout.systems.map((sys) => sys.cursorTipY)) + top - this.mainTop + layout.staffSpace) * k + height + (marks.some((mark) => mark.to > mark.from) ? layout.staffSpace * k * 0.6 + 5 : 1);
   }
 
   /** What stands on the staff now: how a phrase was touched, the notes read so far, the question, or the notes with their marks. */
@@ -885,14 +894,16 @@ export class LessonScene extends PixelScene {
       // a name with its sign under the staff is long: it is over the staff while its own notes are played, so it meets no other
       const beneath = inWords ? underMark(mark) : [];
       if (beneath.length > 0 && !now.some((i) => i >= mark.from && i <= mark.to)) label.setText('');
-      return [{ mark, a, b, label, line: a.system, under: scaled && !isScale(mark.kind), beneath, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
+      return [{ mark, a, b, label, line: a.system, under: (scaled && !isScale(mark.kind)) || isNamedUnder(mark.kind), beneath, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
     });
     // a chord's two thirds share a note at two heights: their brackets, not only their labels, must stay apart
     const sides = markSides(placed, marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind)));
     // the two notes of a second struck together stand side by side: that is one place, with nothing to tie
     const apart = (a: { x: number }, b: { x: number }) => Math.abs(a.x - b.x) > 2 * layout.staffSpace;
     placed.forEach((p, i) => {
-      const { mark, a, b, label, beneath } = p, { page, topLine, bottomLine, above, arrow } = lines[p.line]!;
+      const { mark, a, b, label, beneath } = p, { page, topLine, bottomLine, above } = lines[p.line]!;
+      // the arrow's foot is a staff space under its tip: a name that always goes under it keeps clear of all of it
+      const arrow = lines[p.line]!.arrow + (isNamedUnder(mark.kind) ? S : 0);
       const x1 = p.from, x2 = p.to, labelX = Math.max(PAPER_EDGE, Math.min(this.px.width - PAPER_EDGE - p.width, markLabelX(p)));
       const below = sides[i] === 'below';
       const leg = Math.max(2, Math.round(S * 0.6));
@@ -912,7 +923,7 @@ export class LessonScene extends PixelScene {
         const tip = (n: typeof a) => Math.min(n.y, n.stem?.up ? n.stem.y2 : n.y);
         // over every note between its ends, not these two alone: a cadence's first chord may stand higher
         // and a chord's stem may stand on another of its notes
-        const highest = Math.min(tip(a), tip(b), ...layout.notes.filter((n) => (n.index > mark.from && n.index < mark.to) || (n.system === a.system && n.column === a.column && n.staff === a.staff)).map(tip));
+        const highest = Math.min(tip(a), tip(b), ...layout.notes.filter((n) => (n.index > mark.from && n.index < mark.to) || (n.system === a.system && n.column === a.column && n.staff === a.staff)).map(tip), ...(layout.articulations ?? []).filter((sign) => sign.note >= mark.from && sign.note <= mark.to).map((sign) => sign.y - sign.height / 2));
         // nor on the cursor's arrow of the line of music before
         const ceiling = lines[p.line - 1]?.page === page ? lines[p.line - 1]!.arrow + label.height + 3 : STAFF_TOP + label.height + 8;
         // and over the bracket of a first or second ending it stands on
@@ -1219,7 +1230,7 @@ export class LessonScene extends PixelScene {
     if (now.read && this.run.step() === 'check') this.playNotes(playedSoFar(now, now.played));
     else if (!this.run.asked()) this.playNotes(now);
     // a phrase to find something in sounds as it is written: the order asked is the student's to know
-    else if (!now.read || (now.path && !now.repeats)) this.playNotes({ ...(now.read ? plainly(now) : {}), answer: now.shown, ...(now.given ? { chords: now.given } : {}) });
+    else if (!now.read || (now.path && !now.repeats && !now.road)) this.playNotes({ ...(now.read ? plainly(now) : {}), answer: now.shown, ...(now.given ? { chords: now.given } : {}) });
     else this.playNotes(now);
   }
 
