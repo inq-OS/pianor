@@ -10,7 +10,7 @@ import type { Pair } from '../phrases';
 import { Random } from '../random';
 import type { ExchangeTurn } from './answer';
 import type { Move } from './moveIds';
-import { answerable, spanCharts, turnCharts, type TurnCharts } from './exchangePlay';
+import { answerable, echoesQuestion, spanCharts, turnCharts, type TurnCharts } from './exchangePlay';
 
 export { MOVES, type Move } from './moveIds';
 
@@ -125,6 +125,12 @@ export function moveTurn(move: Move, asked: MovePair, book: readonly MovePair[],
     return buildSteps(turn.answer).length > 0 ? { move, turn } : null;
   }
   if (move === 'whole') return { move, turn: spanCharts(chart, { piece: pair.piece, span, heard: span, played: span }, hand) };
+  if (move === 'onward') {
+    const first = pair.question.bars.from;
+    if (pair.question.bars.to === first) return null;
+    const turn = spanCharts(chart, { piece: pair.piece, span, heard: { from: first, to: first }, played: { from: first + 1, to: span.to } }, hand);
+    return buildSteps(turn.answer).length > 0 && !echoesQuestion(turn) ? { move, turn } : null;
+  }
   if (!answerable(chart, pair, hand)) return null;
   const turn = turnCharts(chart, pair, hand);
   if (move === 'ahead') return { move, turn };

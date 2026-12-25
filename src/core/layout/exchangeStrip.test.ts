@@ -30,6 +30,9 @@ describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
     expect(order('lead')).toBe('0s 1v');
     expect(order('whole')).toBe('0s 1v');
     expect(order('known')).toBe('0v 1s 1s');
+    const [begun, onward] = turnBlocks(PARCHMENT, 'onward');
+    expect([begun!.who, onward!.who]).toEqual(['visitor', 'student']);
+    expect(onward!.w).toBeGreaterThan(2 * begun!.w);
     const [heard, , answer] = turnBlocks(PARCHMENT, 'heard');
     expect(heard!.w).toBeCloseTo(2 * answer!.w);
   });
