@@ -99,11 +99,15 @@ export const BOOKMARKS: readonly Bookmark[] = ['all', ...PIECE_GROUPS];
 /** The bookmarks a superuser sees: the drafts last, under the others. */
 export const SUPERUSER_BOOKMARKS: readonly Bookmark[] = [...BOOKMARKS, 'drafts'];
 
-/** The composers of `pieces`, each once, by surname (the last word of the name) and then by the whole name (ft_1_12.AC15). */
+/** A composer's surname: the last word of the name, with the number of a namesake ("Strauss II"). */
+export function surnameOf(name: string): string {
+  return /\S+(?: [IVX]+)?$/.exec(name)?.[0] ?? name;
+}
+
+/** The composers of `pieces`, each once, by surname (`surnameOf`) and then by the whole name (ft_1_12.AC15). */
 export function composersOf(pieces: readonly Piece[]): string[] {
-  const surname = (name: string) => name.split(' ').at(-1) ?? name;
   const names = [...new Set(pieces.flatMap((p) => (p.composer === undefined ? [] : [p.composer])))];
-  return names.sort((a, b) => surname(a).localeCompare(surname(b)) || a.localeCompare(b));
+  return names.sort((a, b) => surnameOf(a).localeCompare(surnameOf(b)) || a.localeCompare(b));
 }
 
 /** The pieces of one composer, or every piece when `composer` is null (the book's composer filter, ft_1_12.AC15). */

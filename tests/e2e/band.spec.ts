@@ -61,8 +61,11 @@ async function choose(page: Page, choice: number, scene: string): Promise<void> 
 }
 
 const haul = (page: Page) => page.evaluate(() => {
-  const { phase, ask, round } = window.__game.scene.getScene('steady') as unknown as { phase: string; ask: { rounds: number; well: boolean }; round: { piece: string; tune: { notes: { midi: number; tick: number }[] } } };
-  return { phase, rounds: ask.rounds, well: ask.well, piece: round.piece, tune: round.tune.notes.map(({ midi, tick }) => ({ midi, tick })) };
+  const { phase, ask, round, judged } = window.__game.scene.getScene('steady') as unknown as { phase: string; ask: { rounds: number; well: boolean }; judged: { type: string; verdict?: string; midi?: number; timeMs?: number }[]; round: { piece: string; tune: { notes: { midi: number; tick: number }[] } } };
+  // a haul that does not end tells which key was lost: how many were notes of the tune, and those that were not
+  const keys = judged.filter((e) => e.type === 'NoteJudged'), right = keys.filter((e) => e.verdict === 'correct').length;
+  const wrong = keys.filter((e) => e.verdict === 'wrong').map(({ midi, timeMs }) => ({ midi, timeMs }));
+  return { phase, rounds: ask.rounds, well: ask.well, right, wrong, piece: round.piece, tune: round.tune.notes.map(({ midi, tick }) => ({ midi, tick })) };
 });
 
 /** The notes of the piece on the practice screen, in their order. */
@@ -121,8 +124,9 @@ test.describe('The first musician of the band (ft_1_83)', () => {
     for (const done of [1, 2, 3]) {
       await expect.poll(() => haul(page)).toMatchObject({ phase: 'play', rounds: done - 1, piece: 'up-she-rises-bass' });
       if (done !== 2) await shot(page, `band-2-haul-${done}`);
-      await playAtPace(page, (await haul(page)).tune, 400);
-      await expect.poll(() => haul(page)).toMatchObject({ phase: 'over', rounds: done, well: done === 3 });
+      const { tune } = await haul(page);
+      await playAtPace(page, tune, 400);
+      await expect.poll(() => haul(page)).toMatchObject({ phase: 'over', rounds: done, well: done === 3, right: tune.length, wrong: [] });
       if (done === 3) await shot(page, 'band-3-hauled');
       await clickButton(page, 'steady', await sceneButton(page, 'steady', 'Next round (or any key)'));
     }

@@ -1375,6 +1375,15 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const everyPiece = await shown();
     expect(everyPiece.filter((c) => c === 'Carl Czerny').length).toBeGreaterThan(0);
     await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    // every choice is on the screen, however many composers there are
+    const cut = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { composers: string[]; buttons: { labelText: string; rect: { x: number; y: number; width: number; height: number } }[]; px: { width: number; height: number } };
+      const names = new Set(menu.composers.flatMap((c) => [c, c.split(' ').at(-1)!, c.split(' ').slice(-2).join(' ')]));
+      const choices = menu.buttons.filter((b) => names.has(b.labelText));
+      return { all: choices.length >= menu.composers.length, off: choices.filter(({ rect: r }) => r.x < 0 || r.x + r.width > menu.px.width || r.y + r.height > menu.px.height).map((b) => b.labelText) };
+    });
+    expect(cut).toEqual({ all: true, off: [] });
+    await page.screenshot({ path: test.info().outputPath('composers.png') });
     // the choices: every composer (a picture), then the composers by surname, the whole name in the tooltip
     await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
     await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);

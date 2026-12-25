@@ -281,8 +281,8 @@ const MORE_PULSE_VISITS = 3;
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_SLIP = 12;
 
-const MENU_GAP = 2;
-const MENU_PAD = 3;
+export const MENU_GAP = 2;
+export const MENU_PAD = 3;
 
 /**
  * A scene drawn in art pixels. It works out the whole-number zoom for the screen (`frameView`), puts everything in a
@@ -1384,8 +1384,9 @@ export abstract class PixelScene extends Phaser.Scene {
    * open backpack); `pad` is the room round the choices, when the paper needs more than a panel's. On a screen whose arrows
    * do not move between buttons, `walk` lets them walk this menu, Enter or Space picking, as in the bubble: opened by
    * the `keyboard` the choice in use has the focus at once. With `names: 'beside'` a choice's name stands beside the panel, over no other choice.
+   * With `tapShows` a finger's first tap on a choice with a preview shows it and the second picks it, as a finger cannot rest on a choice (d286).
    */
-  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem'; walk?: 'pointer' | 'keyboard'; names?: 'beside' }): void {
+  protected openMenu(anchor: { rect: { x: number; y: number; width: number; height: number } }, items: readonly (MenuItem | null)[], options: { cell: { w: number; h: number }; columns: number; least?: number; foot?: number; groups?: readonly number[]; focus?: number; shows?: (open: boolean) => void; open?: 'below' | 'above'; paper?: (width: number, height: number) => Bitmap; pad?: number; itemLook?: 'bagItem'; walk?: 'pointer' | 'keyboard'; names?: 'beside'; tapShows?: boolean }): void {
     this.closeMenu();
     const above = this.screenFrame.top;
     const bounds = { x: 0, y: -above, w: this.px.width, h: above + this.mainRows + (this.screenFrame.band?.rows ?? 0) };
@@ -1401,9 +1402,10 @@ export abstract class PixelScene extends Phaser.Scene {
       : new PixelImage(this, layout.panel.x, layout.panel.y, panelBitmap(layout.panel.w, layout.panel.h, 'panel'));
     container.add([catcher, panel]);
     const buttons: PixelButton[] = [];
+    let tapped: MenuItem | null = null;
     items.forEach((item, i) => {
       if (!item) return;
-      const button = new PixelButton(this, container, {
+      const button: PixelButton = new PixelButton(this, container, {
         ...this.sharpMenu(), ...rectCentre(layout.cells[i]!), label: item.label, iconOnly: item.icon !== undefined || item.drawing !== undefined,
         ...(item.drawing ? { icon: createBitmap(1, 1) } : {}),
         ...(item.icon ? { icon: item.icon } : {}), ...(item.fineIcon ? { fineIcon: true } : {}), ...(item.tooltip ? { tooltip: item.tooltip } : {}), ...(item.keepCase ? { keepCase: true } : {}),
@@ -1411,6 +1413,11 @@ export abstract class PixelScene extends Phaser.Scene {
         ...(item.disabled ? { disabled: true } : {}), ...(options.paper ? { look: options.itemLook ?? ('ink' as const) } : {}),
         ...(item.preview ? { onHover: item.preview } : {}),
         onClick: () => {
+          if (options.tapShows && item.preview && tapped !== item && this.input.activePointer.wasTouch) {
+            tapped = item;
+            this.focusOn(button);
+            return;
+          }
           this.closeMenu();
           item.onPick();
         },
