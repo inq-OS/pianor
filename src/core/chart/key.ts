@@ -43,6 +43,8 @@ export type ModeName = keyof typeof MODE_COLOURS;
 /** The modes that are neither plain major nor plain minor, each with the one of the two that has its third. */
 export const OLD_MODES = { lydian: 'major', mixolydian: 'major', dorian: 'minor', phrygian: 'minor', locrian: 'minor' } as const satisfies Partial<Record<ModeName, 'major' | 'minor'>>;
 export type OldMode = keyof typeof OLD_MODES;
+/** The degree that tells each old mode from the plain mode with its third, in letters over the home note. */
+export const TELLING_DEGREE: Readonly<Record<OldMode, number>> = { lydian: 3, mixolydian: 6, dorian: 5, phrygian: 1, locrian: 4 };
 
 /** A key: its signature, major or minor by its third, and the old mode it is in where it is neither of the two plain ones. */
 export interface KeyName {

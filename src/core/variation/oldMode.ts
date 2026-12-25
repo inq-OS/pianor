@@ -4,7 +4,7 @@
  * it is told from the plain mode beside it by one degree alone. Pure.
  */
 import type { ChartNote } from '../chart';
-import { homeStep, keyAlters, keyAt, MODE_COLOURS, modeOf, OLD_MODES, type OldMode } from '../chart/key.ts';
+import { homeStep, keyAlters, keyAt, MODE_COLOURS, modeOf, OLD_MODES, TELLING_DEGREE, type OldMode } from '../chart/key.ts';
 import { isBlackKey, spellingToMidi, STEPS, type Spelling } from '../chart/pitch.ts';
 import type { KnownPhrase, Refusal } from './contract.ts';
 import { notesIn } from './gate.ts';
@@ -12,8 +12,6 @@ import { homeless, linesOf, signsIn } from './modeParts.ts';
 import { inKeyOf } from './move.ts';
 import { handFor, rebuilt, refuse, tracksOf, type Changed } from './parts.ts';
 
-/** The degree that tells each old mode from the plain mode with its third, in letters over the home note. */
-export const TELLING_DEGREE: Readonly<Record<OldMode, number>> = { lydian: 3, mixolydian: 6, dorian: 5, phrygian: 1, locrian: 4 };
 /** Degrees over the home note, in letters. */
 const [HOME, THIRD, FIFTH, SIXTH, SEVENTH] = [0, 2, 4, 5, 6];
 const TRITONE = 6;

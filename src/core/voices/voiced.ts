@@ -8,7 +8,7 @@ import {
   cadenceIdOf, cellIdOf, figureIdOf, formIdOf, loadsOf, madeSource, poolFor, thingsOfCell, thingsOfFigure,
   type MadeRequest, type MadeSource, type MakingRepository, type PoolContext, type PoolRequest, type PoolResult,
 } from '../templates/index.ts';
-import { minorShare, type VoicePack, type Voices } from './pack.ts';
+import { modeShares, type VoicePack, type Voices } from './pack.ts';
 
 /** What of a voice is drawn, each 0 for not at all. */
 export interface Mix {
@@ -71,9 +71,9 @@ const chancesOf = (moves: VoicePack['moves']) => moves.map((row) => { const all 
 /** AX-3 provisional: how much likelier than in a plain draw a voice's phrase ends on a long note, as a song's lines do. */
 const LONG_ENDINGS = 3;
 
-/** The generator's context as a voice draws from it: its templates, minor keys as often as its tunes stand in them, and its moves. */
+/** The generator's context as a voice draws from it: its templates, each mode as often as its tunes stand in it, and its moves. */
 export function voicedContext(context: PoolContext, pack: VoicePack, mix: Mix): PoolContext {
-  return { ...context, repo: voicedRepository(context.repo, pack, mix), taste: { minor: { share: minorShare(pack), weight: mix.share }, moves: { chances: chancesOf(pack.moves), weight: mix.moves }, rest: LONG_ENDINGS } };
+  return { ...context, repo: voicedRepository(context.repo, pack, mix), taste: { modes: { shares: modeShares(pack), weight: mix.share }, moves: { chances: chancesOf(pack.moves), weight: mix.moves }, rest: LONG_ENDINGS } };
 }
 
 /** The most a voice is mixed in: a level can need a shape its few tunes never play, so the books keep a word. */

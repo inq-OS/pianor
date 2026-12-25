@@ -4,6 +4,7 @@
  * Shapes are kept as the phrase generator's templates hold them (core_21), each with how many of the set's tunes play it. Pure.
  */
 import { z } from 'zod';
+import type { ModeName } from '../chart/key.ts';
 
 export const VOICE_PACK_SCHEMA_VERSION = 1;
 
@@ -13,7 +14,7 @@ export const VOICE_PACK_SCHEMA_VERSION = 1;
  */
 export const COLOURS = ['lydian', 'ionian', 'mixolydian', 'dorian', 'aeolian', 'phrygian', 'locrian'] as const;
 export type Colour = (typeof COLOURS)[number];
-/** From this step on a scale has a minor third: the generator writes these colours in its natural minor. */
+/** From this step on a scale has a minor third. */
 export const FIRST_MINOR_COLOUR = COLOURS.indexOf('dorian');
 
 const tunes = z.int().positive();
@@ -59,8 +60,9 @@ export function readVoices(files: readonly unknown[]): Voices {
   }));
 }
 
-/** The share of the voice's tunes whose colour has a minor third. */
-export function minorShare(pack: Pick<VoicePack, 'colours'>): number {
-  const count = (from: number, to: number) => COLOURS.slice(from, to).reduce((sum, c) => sum + (pack.colours[c] ?? 0), 0);
-  return count(FIRST_MINOR_COLOUR, COLOURS.length) / Math.max(1, count(0, COLOURS.length));
+/** How the voice's tunes are shared among the modes, by the names a key has. */
+export function modeShares(pack: Pick<VoicePack, 'colours'>): Partial<Record<ModeName, number>> {
+  const all = Object.values(pack.colours).reduce((a, b) => a + b, 0) || 1;
+  const named = { ionian: 'major', aeolian: 'minor' } as const;
+  return Object.fromEntries(COLOURS.flatMap((c) => (pack.colours[c] ? [[c === 'ionian' || c === 'aeolian' ? named[c] : c, pack.colours[c] / all]] : [])));
 }
