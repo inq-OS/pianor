@@ -4,7 +4,6 @@
  * needs no engine code. Nothing in here touches the DOM or Phaser.
  */
 import { z } from 'zod';
-import { GATE_MIN_PLAYS } from '../../core/exchange/tugGate';
 import scenarioFile from '../../../content/dev/scenarios.json';
 
 export const SCENARIO_SCHEMA_VERSION = 1;
@@ -53,14 +52,16 @@ export const scenarioSchema = z
      * What is played: `practice` (a piece card of the menu), or `teacher` (`piece` put on the player's curriculum, practised like
      * `practice` for every run, then the teacher's screen with its measured status, ft_1_26), or `script` (`script`
      * run in the adventure scene `scene` until it ends, nothing played by the player; ft_1_24.AC6), or `challenge`
-     * (`piece`, a character's phrase, practised like `practice` for every run so the gate opens, then the character met in
-     * its scene, its tug picked in its talk and played to the end; ft_1_21.AC10), or `week` (`piece` put on the
+     * (`piece`, a character's phrase, practised like `practice`, then the character met in its scene: it teaches the
+     * phrase, and in a later talk it asks its questions from the pieces in `learned`, played to the end; ft_1_21.AC10), or `week` (`piece` put on the
      * curriculum, due today, with a play on each of the six days before (synthetic), practised like `practice` for every run,
      * then the room, where the teacher asks for it and hears it played once: her check-up; ft_1_27.AC2).
      */
     activity: z.enum(['practice', 'teacher', 'script', 'challenge', 'week']).default('practice'),
     /** The adventure scene a `script` scenario opens (`content/scenes/<id>.json`). */
     scene: z.string().min(1).optional(),
+    /** The pieces the student of a `challenge` scenario has learned already (synthetic), for the questions. */
+    learned: z.array(z.string().min(1)).min(1).optional(),
     /** The script a `script` scenario runs there (`content/scripts/<id>.json`). */
     script: z.string().min(1).optional(),
     player: z.discriminatedUnion('style', [cleanPlayer, messyPlayer, gradePlayer]),
@@ -79,11 +80,8 @@ export const scenarioSchema = z
   })
   .refine((s) => (s.activity !== 'teacher' && s.activity !== 'week') || s.piece !== undefined, { message: 'The teacher and week scenarios put their piece on the curriculum: piece is needed', path: ['piece'] })
   .refine((s) => s.activity !== 'week' || s.mode === 'wait', { message: 'The check-up is played in Wait mode', path: ['mode'] })
-  .refine((s) => s.activity !== 'challenge' || (s.piece !== undefined && s.scene !== undefined), { message: 'The challenge scenario practises its piece and meets its character in its scene: piece and scene are needed', path: ['piece'] })
-  .refine((s) => s.activity !== 'challenge' || (s.after === 'again' && s.maxRuns >= GATE_MIN_PLAYS), {
-    message: `The tug opens after ${GATE_MIN_PLAYS} plays of its piece: a challenge plays again, at least ${GATE_MIN_PLAYS} runs`, path: ['maxRuns'],
-  })
-  .refine((s) => s.activity === 'practice' || s.activity === 'teacher' || s.activity === 'week' || s.mode === 'wait', { message: 'A tug (level 1) is played in Wait mode', path: ['mode'] })
+  .refine((s) => s.activity !== 'challenge' || (s.piece !== undefined && s.scene !== undefined && s.learned !== undefined), { message: 'The challenge scenario practises its piece, meets its character in its scene and is asked about learned pieces: piece, scene and learned are needed', path: ['piece'] })
+  .refine((s) => s.activity === 'practice' || s.activity === 'teacher' || s.activity === 'week' || s.mode === 'wait', { message: 'An exchange is played in Wait mode', path: ['mode'] })
   .refine((s) => s.activity !== 'script' || (s.scene !== undefined && s.script !== undefined), { message: 'A script scenario names its scene and its script', path: ['script'] });
 
 export type Scenario = z.output<typeof scenarioSchema>;

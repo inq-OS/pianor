@@ -13,16 +13,12 @@
       "talk.traveller.recall.newTune"
     ],
     "answers": [
-      "talk.traveller.recall.answers"
+      "talk.traveller.recall.answers",
+      "talk.traveller.recall.answers3"
     ],
     "unfinished": [
-      "talk.traveller.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.traveller.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.traveller.recall.tugLost"
+      "talk.traveller.recall.unfinished",
+      "talk.traveller.recall.unfinished3"
     ],
     "away": [
       "talk.traveller.recall.away"
@@ -532,17 +528,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.traveller.askTug",
+          "text": "talk.traveller.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "traveller-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -560,17 +549,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.traveller.askTug",
+          "text": "talk.traveller.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "traveller-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -592,22 +574,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.traveller.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.traveller.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

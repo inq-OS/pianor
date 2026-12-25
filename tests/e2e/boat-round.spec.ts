@@ -14,7 +14,7 @@ interface Hut {
   exchange: { studentPhrase: { notes: { midi: number; tick: number }[] } | null; transport: { started: boolean; timeOfTick(tick: number): number | null; follow(tick: number, atMs: number): void } | null; hold(): void; goOn(): void } | null;
   talkState: { showing: string; node: string } | null;
   talkTo(id: string): Promise<boolean>;
-  chooseTug(o: string): boolean;
+  choose(o: string): boolean;
 }
 /** Inside the hut on the boulder: the docks' characters stand there. */
 const HUT = 'docks-hut-inside';
@@ -44,7 +44,7 @@ async function openRound(page: Page, done: readonly string[] = []): Promise<void
   }
   await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).talkTo('fisherman'), HUT)).toBe(true);
   const talk = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).talkState, HUT);
-  const choose = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).chooseTug('boatRound'), HUT);
+  const choose = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).choose('boatRound'), HUT);
   for (let i = 0; i < 12 && (await talk())?.node !== 'round'; i++) if (!(await choose())) await page.keyboard.press('Space');
   for (let i = 0; i < 6 && (await talk()) !== null; i++) await page.keyboard.press('Space');
   await expect.poll(() => state(page)).toMatchObject({ phase: 'alone' });

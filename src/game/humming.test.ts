@@ -94,7 +94,7 @@ describe('how a character plays written music (ft_1_82.AC15)', () => {
   });
 
   it('goes by the dials the admin turned for it, and by its own for the rest', () => {
-    const quick = playsLike('oak-spirit', day, { nature: { pace: 1 } })(phrase);
+    const quick = playsLike('oak-spirit', day, { pace: 1 })(phrase);
     expect(quick.lengthMs).toBeLessThan(playsLike('oak-spirit', day)(phrase).lengthMs * 0.9);
     expect(quick.notes.map((n) => n.velocity)).toEqual(playsLike('oak-spirit', day)(phrase).notes.map((n) => n.velocity));
   });

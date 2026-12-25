@@ -1,80 +1,63 @@
-// Covers ft_1_90.AC12 and AC13: what is played over a scene (a tug, the phrase book) and the last screens (a gate's choice, backing tracks) from the piano's own keys.
+// Covers ft_1_90.AC12 and AC13: what is played over a scene (an exchange, the phrase book) and the last screens (a gate's choice, backing tracks) from the piano's own keys.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, clickButton, expectNoErrors, letGameRun, openFromStand, openGame, sceneButton, waitForScene } from './helpers';
+import { activeScenes, clickButton, expectNoErrors, letGameRun, openFromStand, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
+import { answerKeys, endPhrase, exchange, knoll, openExchange } from './exchanges';
 import { call, choose, key, LOW, nav, shot } from './pianoKeys';
 
-const knoll = 'knoll';
-interface Tug { who: string | null; turn: number; saying: string | null; closing: boolean }
-const tug = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { tugState: Tug | null }).tugState, knoll);
 const paused = (page: Page, scene: string) => page.evaluate((k) => window.__game.scene.getScene(k).sys.isPaused(), scene);
 const tap = (page: Page, midi: number) => page.evaluate((m) => { window.__virtualDevice!.press(m, 70); window.__virtualDevice!.release(m); }, midi);
 
-/** The oak spirit's tug over the knoll, his phrase learned (`ready`) or still to be practised first. */
-async function openTug(page: Page, ready: boolean): Promise<void> {
-  await page.evaluate(async (ready) => {
-    const { profiles } = window.__game.registry.get('context'), id = profiles.profile.id;
-    if (ready) await profiles.recordBarPlays([0, 1, 2].flatMap((n) => [3, 3, 3, 2, 4, 4, 5, 2].map((notes, bar) => ({ at: new Date(Date.now() - 30 + n * 10 + bar).toISOString(), pieceId: 'both-hands', bar, notes, firstTry: notes, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }))));
-    await profiles.saveWorld(id, { ...await profiles.worldOf(id), flags: ['met-puuvaim', 'puuvaim-taught-said', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['both-hands'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
-    window.__game.scene.stop('menu');
-    window.__game.scene.start('knoll');
-  }, ready);
-  await waitForScene(page, knoll);
-  await letGameRun(page, 3, 50);
-  const scene = (call: 'talkTo' | 'chooseTug') => page.evaluate(([k, c]) => (window.__game.scene.getScene(k) as unknown as Record<string, (id: string) => unknown>)[c]!(c === 'talkTo' ? 'puuvaim' : 'tug'), [knoll, call] as const);
-  await scene('talkTo');
-  const showing = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: { showing: string } | null }).talkState?.showing ?? null, knoll);
-  for (let i = 0; i < 12 && (await showing()) !== 'choices'; i++) await page.keyboard.press('Space');
-  expect(await scene('chooseTug')).toBe(true);
-  for (let i = 0; i < 6 && (await showing()) !== null; i++) await page.keyboard.press('Space');
-  await expect.poll(async () => (await tug(page)) !== null).toBe(true);
-}
-
-test('ft_1_90.AC12 a tug stops under the notes, the lowest key plays the same turn again, and its way out takes its note twice', async ({ page }) => {
+test('ft_1_90.AC12 an exchange stops under the notes, the lowest key plays the same turn again, and its way out takes its note twice', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&actors=1');
-  await openTug(page, true);
-  await expect.poll(async () => (await tug(page))?.who ?? null).not.toBeNull();
-  const { turn } = (await tug(page))!;
+  await openExchange(page);
+  await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('visitor');
+  const { turn } = (await exchange(page))!;
   await call(page, knoll);
   await letGameRun(page, 3, 50);
-  await shot(page, '20-tug');
+  await shot(page, '20-exchange');
   expect(await paused(page, knoll)).toBe(true);
-  expect((await tug(page))!.who).toBeNull();
+  expect((await exchange(page))!.who).toBeNull();
   expect(Object.keys((await nav(page, knoll)).on)).toHaveLength(1);
   await key(page, LOW);
   await expect.poll(() => paused(page, knoll)).toBe(false);
-  await expect.poll(async () => (await tug(page))?.who ?? null).not.toBeNull();
-  expect((await tug(page))!.turn).toBe(turn);
-  // stopped in the middle of the student's phrase, nothing of it stands on the staff as the turn begins again
-  await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endTugPhrase(): void }).endTugPhrase(), knoll);
-  await expect.poll(async () => (await tug(page))?.who ?? null).toBe('student');
-  const right = () => page.evaluate((k) => { const t = (window.__game.scene.getScene(k) as unknown as { tug: { live: { right: number }; judged: { noteProgress: string[] } | null } }).tug; return { right: t.live.right, judged: t.judged?.noteProgress.some((note) => note !== 'pending') ?? false }; }, knoll);
-  const first = await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { tugPhrase: { notes: { midi: number }[] } }).tugPhrase.notes[0]!.midi, knoll);
-  await tap(page, first);
-  await expect.poll(right).toMatchObject({ judged: true });
+  await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('visitor');
+  expect((await exchange(page))!.turn).toBe(turn);
+  // stopped in the middle of the student's answer, nothing of it stands on the staff as the turn begins again
+  await endPhrase(page);
+  await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('student');
+  const played = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { exchange: { played: { noteProgress: string[] } | null } }).exchange.played?.noteProgress.some((note) => note !== 'pending') ?? false, knoll);
+  await tap(page, (await answerKeys(page))[0]!);
+  await expect.poll(played).toBe(true);
   await call(page, knoll);
   await key(page, LOW);
-  await expect.poll(async () => (await tug(page))?.who ?? null).toBe('student');
-  expect(await right()).toEqual({ right: 0, judged: false });
+  await expect.poll(async () => (await exchange(page))?.who ?? null).toBe('student');
+  expect(await played()).toBe(false);
   await call(page, knoll);
   await choose(page, knoll, /./);
-  await shot(page, '24-tug-again');
+  await shot(page, '24-exchange-again');
   await letGameRun(page, 3, 50);
-  expect(await tug(page)).not.toBeNull();
+  expect(await exchange(page)).not.toBeNull();
   await choose(page, knoll, /./);
-  await expect.poll(() => tug(page)).toBeNull();
+  await expect.poll(() => exchange(page)).toBeNull();
   expect(await activeScenes(page)).toContain(knoll);
   expectNoErrors(errors);
 });
 
 test('ft_1_90.AC12 a line that waits at the end goes on by any key of the piano, not by one pressed at once', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&actors=1');
-  await openTug(page, false);
-  expect((await tug(page))!.closing).toBe(true);
+  await openExchange(page);
+  for (let turn = 0; turn < 3; turn++) {
+    await expect.poll(async () => { const now = await exchange(page); return [now?.who, now?.turn]; }, { timeout: 15_000 }).toEqual(['visitor', turn]);
+    await endPhrase(page);
+    await expect.poll(async () => (await exchange(page))?.who).toBe('student');
+    await playWithVirtualPiano(page, await answerKeys(page));
+  }
+  await expect.poll(async () => (await exchange(page))?.done).toBe('won');
   await tap(page, 60);
   await letGameRun(page, 3, 50);
-  expect(await tug(page)).not.toBeNull();
-  await expect.poll(async () => { await tap(page, 60); return tug(page); }, { intervals: [1500] }).toBeNull();
+  expect(await exchange(page)).not.toBeNull();
+  await expect.poll(async () => { await tap(page, 60); return exchange(page); }, { intervals: [1500] }).toBeNull();
   expectNoErrors(errors);
 });
 
@@ -99,6 +82,8 @@ test('ft_1_90.AC12 a tune in the phrase book is opened, and the book closed, by 
   await shot(page, '21-phrase-book');
   await key(page, LOW);
   await expect.poll(book).toBe(false);
+  // the knoll's notes lie down again a moment after the book has closed
+  await expect.poll(async () => Object.values((await nav(page, knoll)).on)).toContain('Backpack');
   await choose(page, knoll, /^Backpack$/);
   await expect.poll(async () => Object.values((await nav(page, knoll)).on)).toContain('Phrase book');
   await choose(page, knoll, /^Phrase book$/);
@@ -161,7 +146,7 @@ test('ft_1_90.AC13 the band of the backing tracks plays on under the notes, and 
 
 test('ft_1_90.AC12 a click in the very moment the notes come up leaves no screen standing still', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&actors=1');
-  await openTug(page, true);
+  await openExchange(page);
   await page.waitForTimeout(800);
   await page.evaluate(() => {
     const d = window.__virtualDevice!;

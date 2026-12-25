@@ -72,16 +72,15 @@
     },
     {
       "id": "challenge",
-      "title": "Puuvaim's phrase practised three times in the room, then met on the knoll: he teaches it, and on a later talk his tug is played to the end and won",
+      "title": "Puuvaim's phrase practised in the room, then he is met on the knoll: he teaches it, and on a later talk he asks questions from the pieces learned, played to the end and won",
       "piece": "both-hands",
       "mode": "wait",
       "activity": "challenge",
       "scene": "knoll",
+      "learned": ["au-clair-de-la-lune", "both-hands", "twinkle-twinkle", "cave-rumble"],
       "player": { "style": "clean" },
       "speed": 2,
-      "seed": 1,
-      "after": "again",
-      "maxRuns": 3
+      "seed": 1
     },
     {
       "id": "week",
