@@ -15,6 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
+import type { FormAsked, VoiceAsked } from './form';
 import { ledBy, wrongLead, type AlongAsked } from './along';
 import { isPlaced, placedGroups } from './findQuestions';
 import { performed, wrongOrnamentKeys } from './ornament';
@@ -79,6 +80,8 @@ export interface LessonItem {
   /** The first and last note of each stretch the pedal is down, and the chord symbols over the notes: with those a tune's answer has the chords under it (`along.ts`). */
   pedals?: readonly (readonly [number, number])[];
   symbols?: readonly (readonly [number, string])[];
+  /** The notes shown that the lower of two voices on the staff plays: each voice's note lasts to its next one (`form.ts`). */
+  lower?: readonly number[];
   /** The places of the answer's notes among the ones shown, where they are not played once each from the first to the last. */
   path?: readonly number[];
   /** How long each strike of the answer lasts, in quarters, where ornaments make more of it than the staff writes (`ornament.ts`); `given` is then how the notes shown stand together. */
@@ -96,7 +99,7 @@ export interface LessonItem {
   /** The scale it asks, by name: the words are the screen's, the sign its first note's letter, small for a minor one. */
   scale?: ScaleKind;
   /** What it asks by name, for the screen's words: a figure, a tone that is not in the chord, a bar of the blues; the sign is then the chord's symbol or the key. */
-  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs` | 'softToLoud' | 'loudToSoft' | 'slowToFast' | 'fastToSlow' | 'motifAgain' | 'secondPhrase' | AlongAsked;
+  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs` | 'softToLoud' | 'loudToSoft' | 'slowToFast' | 'fastToSlow' | 'motifAgain' | 'secondPhrase' | AlongAsked | FormAsked | VoiceAsked;
   /** The number of what it asks by name: a bar of the blues, a finger, a line or a space of the staff. */
   number?: number;
   /** The sign while the lesson still helps, with what is asked filled in ("4→3"). */

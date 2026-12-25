@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "verse-and-chorus",
+  "version": 1,
+  "topic": "N8",
+  "needs": ["N5"],
+  "encompasses": [{"from": "N8", "to": "N5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 65, 64, 60, 67, 69, 67, 62, 64, 62, 60, 67, 69, 67], "marks": [{"from": 0, "to": 3, "kind": "verse"}, {"from": 4, "to": 6, "kind": "chorus"}, {"from": 7, "to": 10, "kind": "verse"}, {"from": 11, "to": 13, "kind": "chorus"}], "names": "E4 F4 E4 C4 G4 A4 G4 D4 E4 D4 C4 G4 A4 G4", "beats": [1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 62, 69, 67, 64, 60, 62, 65, 64, 69, 67, 64], "marks": [{"from": 0, "to": 3, "kind": "verse"}, {"from": 4, "to": 6, "kind": "chorus"}, {"from": 7, "to": 10, "kind": "verse"}, {"from": 11, "to": 13, "kind": "chorus"}], "names": "C4 D4 E4 D4 A4 G4 E4 C4 D4 F4 E4 A4 G4 E4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 D4 F4 G4 A4 G4 D4 F4 E4 C4 G4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "asks": "chorus", "parts": [4, 7, 11]}, {"notes": "G4 F4 E4 D4 C5 G4 A4 G4 F4 E4 C5 G4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2], "asks": "verseTwo", "parts": [4, 6, 10]}, {"notes": "E4 D4 E4 F4 C5 B4 A4 G4 F4 E4 D4 E4 C5 B4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "chorus", "parts": [4, 8, 12]}, {"notes": "D4 E4 F4 A4 G4 F4 G4 E4 F4 G4 A4 G4 F4 G4", "beats": [1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1], "asks": "verseTwo", "parts": [3, 7, 10]}, {"notes": "C4 C4 D4 E4 A4 G4 E4 E4 D4 C4 A4 G4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2], "asks": "chorus", "parts": [4, 6, 10]}, {"notes": "E4 G4 E4 C4 F4 A4 G4 D4 F4 D4 C4 F4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "asks": "verseTwo", "parts": [4, 7, 11]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 62, 64, 60, 67, 69, 67, 62, 64, 65, 62, 67, 69, 67, 64, 62, 60], "marks": [], "names": "C4 D4 E4 C4 G4 A4 G4 D4 E4 F4 D4 G4 A4 G4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 D4 F4 G4 A4 G4 D4 F4 E4 C4 G4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "asks": "chorus", "parts": [4, 7, 11]}, {"notes": "G4 F4 E4 D4 C5 G4 A4 G4 F4 E4 C5 G4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2], "asks": "verseTwo", "parts": [4, 6, 10]}, {"notes": "E4 D4 E4 F4 C5 B4 A4 G4 F4 E4 D4 E4 C5 B4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "chorus", "parts": [4, 8, 12]}, {"notes": "D4 E4 F4 A4 G4 F4 G4 E4 F4 G4 A4 G4 F4 G4", "beats": [1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1], "asks": "verseTwo", "parts": [3, 7, 10]}, {"notes": "C4 C4 D4 E4 A4 G4 E4 E4 D4 C4 A4 G4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2], "asks": "chorus", "parts": [4, 6, 10]}, {"notes": "E4 G4 E4 C4 F4 A4 G4 D4 F4 D4 C4 F4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "asks": "verseTwo", "parts": [4, 7, 11]}]}, "count": 6}
+    ] }
+  ]
+}

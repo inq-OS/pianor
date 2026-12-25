@@ -13,6 +13,7 @@ import { playedRanges, ROAD_SIGNS, roadProblem } from '../chart/roadMap';
 import type { Chart } from '../chart/schema';
 import { tempoFromWords, wordKind, type WordKind } from '../chart/words';
 import type { LessonItem } from './lesson';
+import { wrongVoices } from './form';
 import { isLeadSymbol, saysSimile, wrongPedals, wrongSymbols } from './along';
 import { isOrnamentSign, ORNAMENT_SIGNS, wrongOrnaments } from './ornament';
 import type { StaffWriting } from './parts';
@@ -39,6 +40,8 @@ const place = z.number().int().min(0);
 export const hairpinsSchema = z.array(z.tuple([place, place, z.enum(HAIRPINS)])).min(1);
 /** The first and the last note of each stretch the pedal is held down. */
 export const pedalsSchema = z.array(z.tuple([place, place])).min(1);
+/** The notes of the lower of two voices on one staff. */
+export const lowerSchema = z.array(place).min(1);
 /** The chord symbols over the notes ("C", "G7"). */
 export const symbolsSchema = z.array(z.tuple([place, z.string().refine(isLeadSymbol, { message: 'a chord symbol a lesson does not know' })])).min(1);
 /** The words over a note: how fast from there on, or what the tempo does; how to play, with which hand, the left pedal. */
@@ -54,7 +57,7 @@ export const octavesSchema = z.array(z.tuple([place, place, z.enum(OCTAVE_LINES)
 export const gracesSchema = (names: z.ZodType<string>) => z.array(z.tuple([place, names])).min(1);
 
 /** What is written over a phrase's notes, by its fields. */
-export const PHRASE_FIELDS = ['beats', 'signs', 'repeats', 'hairpins', 'words', 'road', 'clefChanges', 'octaves', 'graces', 'pedals', 'symbols'] as const;
+export const PHRASE_FIELDS = ['beats', 'signs', 'repeats', 'hairpins', 'words', 'road', 'clefChanges', 'octaves', 'graces', 'pedals', 'symbols', 'lower'] as const;
 type PhraseField = (typeof PHRASE_FIELDS)[number];
 /** Only what is written over the notes, and of that only what is there. */
 export const phraseWriting = <T extends object>(staff: T): Pick<T, PhraseField & keyof T> =>
@@ -118,7 +121,7 @@ function wrongTwice(repeats: readonly BarsTwice[], bars: number): string | null 
   return wrong ? 'a repeat that is not over its bars, or meets another' : null;
 }
 /** What is wrong with the lengths, the signs or the repeats written over `count` notes, or null. */
-export const wrongPhrase = (count: number, staff: Written): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongAlong(count, staff) ?? wrongRepeats(count, staff) ?? wrongOrnaments(count, staff) ?? wrongPedals(count, staff) ?? wrongSymbols(count, staff);
+export const wrongPhrase = (count: number, staff: Written): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongAlong(count, staff) ?? wrongRepeats(count, staff) ?? wrongOrnaments(count, staff) ?? wrongPedals(count, staff) ?? wrongSymbols(count, staff) ?? wrongVoices(count, staff);
 
 /** The notes of a staff with repeats or with signs that send the player round it by their places, in the order they are played; undefined where they are played as they stand. */
 export function playedPath(count: number, { repeats, road, beats, measure }: Pick<Written, 'repeats' | 'road' | 'beats' | 'measure'>): number[] | undefined {

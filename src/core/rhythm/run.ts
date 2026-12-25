@@ -12,7 +12,7 @@ import { SentTwice, TempoMode, type NoteEvent } from '../judge';
 import { DEFAULT_TEMPO_WINDOWS, RELEASES } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
 import type { ItemAnswer, NoteAnswer } from '../trainer/noteBook';
-import { Transport, type MetronomePlan } from '../transport';
+import { clickIntervalMs, Transport, type MetronomePlan } from '../transport';
 import { RHYTHM_TRAINER } from './progress.ts';
 import { bpmOf, placesOf, type RhythmPlace, type RhythmQuestion } from './question.ts';
 
@@ -85,7 +85,7 @@ export class RhythmRun {
     this.beat = pulseTicks(meter);
     // the clicks, and in `hear` the game's own playing, whose pick-up and short last bar make one
     this.counted = pulsesPerBar(meter) < FEWEST_CLICKS && question.bar.pickup === undefined ? 2 : 1;
-    this.transport = new Transport(chart, { countInBars: this.counted + (step === 'hear' ? Math.round(this.length / fullBarTicks(chart.meterMap)) : 0) });
+    this.transport = new Transport(chart, { countInBars: this.counted + (step === 'hear' ? Math.ceil(this.length / fullBarTicks(chart.meterMap) - 1e-9) : 0) });
     this.heard = swingMaps(chart)?.heard ?? ((tick) => tick);
     this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
     ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
@@ -100,8 +100,17 @@ export class RhythmRun {
   /** The click of the count and the rhythm; it falls silent after the bars that have it (`RhythmBar.clicked`), in the game's own playing too. Null before the start. */
   metronome(): MetronomePlan | null {
     const plan = this.transport.metronome(), { clicked } = this.question.bar;
-    if (!plan || clicked === undefined) return plan;
+    if (!plan) return plan;
+    if (this.question.step === 'hear' && plan.changes) return this.heardInMeters(plan, plan.changes);
+    if (clicked === undefined) return plan;
     return { ...plan, beats: (this.counted + clicked) * plan.beatsPerBar };
+  }
+
+  /** The click where the meter changes on the way (`RhythmBar.changes`): the game's own playing goes through the same bars before the student's. */
+  private heardInMeters(plan: MetronomePlan, changes: NonNullable<MetronomePlan['changes']>): MetronomePlan {
+    const beats = this.length / this.beat, start = Math.round(this.transport.countInMs / clickIntervalMs(plan)), { groupBeats } = plan;
+    const first = { beatsPerBar: plan.beatsPerBar, beatQuarters: plan.beatQuarters ?? 1, ...(groupBeats ? { groupBeats } : {}) };
+    return { ...plan, changes: [{ beat: start - beats, ...first }, ...changes.map((change) => ({ ...change, beat: change.beat - beats })), { beat: start, ...first }, ...changes] };
   }
 
   /** Whether the click is silent at `tick`: the student keeps the beat alone there. */

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "theme-and-variations",
+  "version": 1,
+  "topic": "N7",
+  "needs": ["N1", "C20"],
+  "encompasses": [{"from": "N7", "to": "N1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 64, 60, 62, 64, 65, 67, 69, 64, 60], "marks": [{"from": 0, "to": 3, "kind": "theme"}, {"from": 4, "to": 11, "kind": "variation"}], "names": "C4 E4 G4 E4 C4 D4 E4 F4 G4 A4 E4 C4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 64, 65, 62, 67, 69, 64, 65, 65, 67, 62, 64], "marks": [{"from": 0, "to": 3, "kind": "theme"}, {"from": 4, "to": 11, "kind": "variation"}], "names": "G4 E4 F4 D4 G4 A4 E4 F4 F4 G4 D4 E4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "E4 G4 F4 D4 E4 F4 G4 A4 F4 E4 D4 C4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "C4 G4 E4 C4 C4 E4 G4 F4 E4 D4 C4 E4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "G4 A4 G4 E4 G4 F4 A4 B4 G4 F4 E4 D4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "C5 A4 F4 G4 C5 B4 A4 G4 F4 E4 G4 A4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "D4 F4 E4 D4 E4 F4 G4 E4 F4 D4 E4", "beats": [2, 2, 4, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [3]}, {"notes": "E4 C4 D4 G4 E4 D4 C4 E4 D4 F4 G4 E4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 67, 65, 62, 60, 64, 65, 67, 64, 65, 64, 62, 64, 60], "marks": [], "names": "E4 G4 F4 D4 C4 E4 F4 G4 E4 F4 E4 D4 E4 C4", "beats": [2, 2, 2, 2, 4, 1, 1, 1, 1, 1, 1, 1, 1, 4]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "E4 G4 F4 D4 E4 F4 G4 A4 F4 E4 D4 C4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "C4 G4 E4 C4 C4 E4 G4 F4 E4 D4 C4 E4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "G4 A4 G4 E4 G4 F4 A4 B4 G4 F4 E4 D4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "C5 A4 F4 G4 C5 B4 A4 G4 F4 E4 G4 A4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}, {"notes": "D4 F4 E4 D4 E4 F4 G4 E4 F4 D4 E4", "beats": [2, 2, 4, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [3]}, {"notes": "E4 C4 D4 G4 E4 D4 C4 E4 D4 F4 G4 E4", "beats": [2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1], "asks": "themeNotes", "parts": [4]}]}, "count": 6}
+    ] }
+  ]
+}

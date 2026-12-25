@@ -329,3 +329,27 @@ describe('swing and both hands', () => {
 it('refuses a swing in a meter of eighths, and a group of none', () => {
   for (const text of ['swing: 7/8: 4 4 4.', 'swing: 6/8: 4. 4.', '0+5/4: 4 4 4 2', '5+0/8: 4 4.']) expect(isRhythm(text), text).toBe(false);
 });
+
+describe('a meter that changes on the way (ft_1_39.AC13)', () => {
+  const item = () => rhythmItems('2/4: 4 4 + 4/4: 4 4 2 + 3/4: 2 4')[0]!;
+  it('is written and counted in its own bars', () => {
+    const { chart } = rhythmQuestion(item(), 60);
+    expect(chart.meterMap.map(({ tick, num }) => [tick, num])).toEqual([[0, 2], [960, 4], [2880, 3]]);
+    expect(chart.bars.map((b) => b.endTick)).toEqual([960, 2880, 4320]);
+  });
+  it('clicks the first beat of each bar, in the playing heard first too', () => {
+    const run = new RhythmRun(rhythmQuestion(item(), 60, true));
+    run.key({ kind: 'on', midi: 0, velocity: 80, timeMs: 0, source: 'game' });
+    const plan = run.metronome()!, downs: number[] = [], own = run.heardAt()[0]!.fromMs / 1000;
+    const turns = [{ beat: 0, beatsPerBar: plan.beatsPerBar }, ...plan.changes!];
+    for (let n = 0; n < own + 18; n++) { const at = turns.filter((t) => t.beat <= n).at(-1)!; if ((n - at.beat) % at.beatsPerBar === 0) downs.push(n - own); }
+    expect(downs.filter((n) => n >= 0)).toEqual([0, 2, 6, 9, 11, 15]);
+    // the student's own bars begin where the game's end
+    expect(run.playing((own + 8.9) * 1000)).toBe(true);
+    expect(run.playing((own + 9.1) * 1000)).toBe(false);
+  });
+  it('is refused beside a pick-up, a silent click or a meter of another beat', () => {
+    for (const text of ['4/4: 4 ^ 4 4 4 4 + 3/4: 4 4', '4/4: 1 + (3/4: 2.)', '4/4: 1 + 6/8: 4. 4.', '4/4: 1 + 9/4: 1']) expect(isRhythm(text), text).toBe(false);
+    expect(isRhythm('3/4: 2. + 4/4: 1 | 2.')).toBe(true);
+  });
+});

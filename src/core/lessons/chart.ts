@@ -13,6 +13,7 @@ import { chartRepeats, isLoudness, isSuddenSign } from './phrase.ts';
 import { isOrnamentSign, neighbourOf } from './ornament.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import type { Direction } from '../chart/directions.ts';
+import { voiceLengths } from './form.ts';
 import { startsOf, startsShown, strikeBegun, strikesOf } from './strikes.ts';
 
 /** Of a grand staff, the notes below this go on the bass staff. */
@@ -71,6 +72,11 @@ function ornamentsOf({ signs = [], graces, fifths, given, chords }: Partial<Less
   return { ...(ornaments.length > 0 ? { ornaments } : {}), ...(small.length > 0 ? { graces: small } : {}) };
 }
 
+/** How long each note lasts, in quarters: as its strike, or of two voices to the next note of its own; `strikeOf`, the strike each is in. */
+function noteLengths({ lower, given, chords = given }: Partial<LessonItem>, lengths: readonly number[], strikeOf: readonly number[]): readonly number[] {
+  return lower ? voiceLengths(strikeOf.length, { beats: lengths, lower, ...(given ?? chords ? { chords: (given ?? chords)! } : {}) }) : strikeOf.map((s) => lengths[s]!);
+}
+
 /** The bars played twice, and their two endings, as a chart has them. */
 const repeatsOf = (repeats: LessonItem['repeats']): Pick<Chart, 'repeats'> => (repeats ? { repeats: chartRepeats(repeats) } : {});
 /** What goes along the notes `heads`: hairpins, words and octave lines, new clefs, and the signs that send the player round the bars. */
@@ -116,8 +122,10 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   // a slash chord is asked with both staves there from the start: its bass has a place to be read in
   const { grand, bass } = stavesOf(now, low, high, question);
   const tracks = tracksOf(grand, now.hand, bass);
+  // two voices on one staff: each note lasts to the next of its own voice
+  const each = lengths && noteLengths(own, lengths, beats);
   const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
-    ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), ...signedAs(i, own.signs), tick: k * STRIKE, dur: lengths ? lengths[beats[i]!]! * PPQ : STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
+    ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), ...signedAs(i, own.signs), tick: k * STRIKE, dur: each ? each[i]! * PPQ : STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: own.lower?.includes(i) ? 2 : 1, bar: Math.floor((k * STRIKE) / BAR),
   }));
   const small = ornamentsOf(own, heads);
   // the second heads of the tied notes come after all the others, so a note keeps its place in the lesson's list

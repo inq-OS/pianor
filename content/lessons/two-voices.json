@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "two-voices",
+  "version": 1,
+  "topic": "B9",
+  "needs": ["B2", "C2"],
+  "encompasses": [{"from": "B9", "to": "C2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 65, 67, 64, 60, 64], "marks": [{"from": 0, "to": 0, "kind": "lowerVoice"}, {"from": 3, "to": 3, "kind": "upperVoice"}], "names": "C4 E4 F4 G4 E4 C4 E4", "beats": [1, 1, 1, 1, 4], "chords": [2, 1, 1, 1, 2], "lower": [0, 5]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "under", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 67, 62, 64, 60, 59, 67, 62, 60], "marks": [{"from": 0, "to": 0, "kind": "lowerVoice"}], "names": "C4 G4 D4 E4 C4 B3 G4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "chords": [2, 1, 1, 1, 2, 1, 1], "lower": [0, 2, 3, 4, 5, 7, 8]}
+    ] },
+    { "id": "under-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [60, 67, 65, 64, 59, 62, 64, 60, 64], "marks": [{"from": 0, "to": 0, "kind": "lowerVoice"}, {"from": 3, "to": 3, "kind": "upperVoice"}], "names": "C4 G4 F4 E4 B3 D4 E4 C4 E4", "beats": [2, 1, 1, 1, 1, 2], "chords": [2, 1, 1, 2, 1, 2], "lower": [0, 4, 7]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 F4 G4 E4 B3 D4 C4 E4", "beats": [1, 1, 1, 1, 2, 2], "chords": [2, 1, 1, 1, 2, 2], "asks": "lowerVoice", "lower": [0, 5, 7]}, {"notes": "C4 G4 D4 E4 C4 D4 G4 C4 E4", "beats": [1, 1, 1, 1, 2, 2], "chords": [2, 1, 1, 1, 2, 2], "asks": "upperVoice", "lower": [0, 2, 3, 4, 5, 7]}, {"notes": "D4 F4 G4 A4 F4 C4 G4", "beats": [1, 1, 1, 1, 4], "chords": [2, 1, 1, 1, 2], "asks": "upperVoice", "lower": [0, 5]}, {"notes": "C4 A4 D4 E4 G4 C4 G4", "beats": [2, 2, 2, 2], "chords": [2, 1, 2, 2], "asks": "lowerVoice", "lower": [0, 2, 3, 5]}, {"notes": "E4 C5 B4 A4 G4 F4 A4 E4 G4", "beats": [1, 1, 1, 1, 2, 2], "chords": [2, 1, 1, 1, 2, 2], "asks": "lowerVoice", "lower": [0, 5, 7]}, {"notes": "C4 E4 D4 F4 E4 G4 F4 E4", "beats": [2, 2, 1, 1, 2], "chords": [2, 2, 2, 1, 1], "asks": "upperVoice", "lower": [0, 2, 4, 6, 7]}, {"notes": "F4 A4 B4 C5 A4 E4 G4", "beats": [1, 1, 1, 1, 4], "chords": [2, 1, 1, 1, 2], "asks": "lowerVoice", "lower": [0, 5]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 65, 67, 64, 59, 62, 64, 65, 62, 60, 64, 67, 65, 62, 60, 64], "marks": [], "names": "C4 E4 F4 G4 E4 B3 D4 E4 F4 D4 C4 E4 G4 F4 D4 C4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4], "chords": [2, 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 1, 2], "lower": [0, 5, 10, 15]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "C4 E4 F4 G4 E4 B3 D4 C4 E4", "beats": [1, 1, 1, 1, 2, 2], "chords": [2, 1, 1, 1, 2, 2], "asks": "lowerVoice", "lower": [0, 5, 7]}, {"notes": "C4 G4 D4 E4 C4 D4 G4 C4 E4", "beats": [1, 1, 1, 1, 2, 2], "chords": [2, 1, 1, 1, 2, 2], "asks": "upperVoice", "lower": [0, 2, 3, 4, 5, 7]}, {"notes": "D4 F4 G4 A4 F4 C4 G4", "beats": [1, 1, 1, 1, 4], "chords": [2, 1, 1, 1, 2], "asks": "upperVoice", "lower": [0, 5]}, {"notes": "C4 A4 D4 E4 G4 C4 G4", "beats": [2, 2, 2, 2], "chords": [2, 1, 2, 2], "asks": "lowerVoice", "lower": [0, 2, 3, 5]}, {"notes": "E4 C5 B4 A4 G4 F4 A4 E4 G4", "beats": [1, 1, 1, 1, 2, 2], "chords": [2, 1, 1, 1, 2, 2], "asks": "lowerVoice", "lower": [0, 5, 7]}, {"notes": "C4 E4 D4 F4 E4 G4 F4 E4", "beats": [2, 2, 1, 1, 2], "chords": [2, 2, 2, 1, 1], "asks": "upperVoice", "lower": [0, 2, 4, 6, 7]}, {"notes": "F4 A4 B4 C5 A4 E4 G4", "beats": [1, 1, 1, 1, 4], "chords": [2, 1, 1, 1, 2], "asks": "lowerVoice", "lower": [0, 5]}]}, "count": 7}
+    ] }
+  ]
+}

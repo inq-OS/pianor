@@ -21,6 +21,8 @@ export interface RhythmBar {
   readonly meter: Meter;
   /** The ticks of a pick-up before its first whole bar; its last bar is then short by as many. No rhythm the trainer draws has one. */
   readonly pickup?: number;
+  /** Where the meter changes on the way: from which bar, counted from 0, and to what; the beat stays the same. No rhythm the trainer draws has one. */
+  readonly changes?: readonly { readonly measure: number; readonly meter: Meter }[];
   /** Of several bars, how many still have their click; every one when left out. */
   readonly clicked?: number;
   /** How its pairs of eighths are played where that is what is asked: long and short, or alike. Left out, they are even and nothing tells the two apart. No rhythm the trainer draws has one. */

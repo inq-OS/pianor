@@ -8,6 +8,7 @@ import { LOUDNESS_RULES } from '../chart/loudness';
 import { PPQ } from '../chart/time';
 import { bpmAt, tempoMapWith } from '../chart/words';
 import type { LessonItem } from './lesson';
+import { voiceLengths } from './form';
 import { isPedalled, withSimile, wordPlay } from './along';
 import { ornamentOf } from './ornament';
 import { hasSign, headOf, isJoined, isLoudness, isPortato, isStrong, tempoOf, type StaffSign } from './phrase';
@@ -34,7 +35,7 @@ export const BEAT_MS = 700;
 const PLAIN_BPM = 60_000 / BEAT_MS;
 
 /** What is heard of an item. */
-export type Heard = Pick<LessonItem, 'answer' | 'chords' | 'ties' | 'slurs' | 'signs' | 'beats' | 'path' | 'hairpins' | 'words' | 'measure' | 'lengths' | 'given' | 'pedals'>;
+export type Heard = Pick<LessonItem, 'answer' | 'chords' | 'ties' | 'slurs' | 'signs' | 'beats' | 'path' | 'hairpins' | 'words' | 'measure' | 'lengths' | 'given' | 'pedals' | 'lower'>;
 /** An item's answer as far as its first `count` notes. */
 export const playedSoFar = (item: Heard, count: number): Heard => ({
   ...item, answer: item.answer.slice(0, count),
@@ -97,5 +98,8 @@ export function soundsOf(asWritten: Heard): { sounds: LessonSound[]; beats: numb
     const next = sounds.slice(i + 1).find((later, l) => headAt(later) > pedal[1] || headAt(later) < headAt(sounds[i + l]!) || later.notes.some((n) => sound.notes.some((own) => answer[own] === answer[n])));
     return { ...sound, to: next?.from ?? at };
   };
-  return { sounds: sounds.map(rolled).map(ringing), beats: at };
+  // of two voices each note sounds until its own voice goes on
+  const voiced = item.lower && !item.path ? voiceLengths(answer.length, { beats: written, lower: item.lower, ...(chords ? { chords } : {}) }) : null;
+  const apart = (sound: LessonSound, i: number): LessonSound[] => (voiced ? sound.notes.map((note) => ({ ...sound, notes: [note], to: sound.from + voiced[note]! - Math.min(LET_GO, written[i]! / 4) })) : [sound]);
+  return { sounds: sounds.map(rolled).map(ringing).flatMap(apart), beats: at };
 }

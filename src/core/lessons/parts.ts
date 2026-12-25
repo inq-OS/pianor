@@ -9,8 +9,9 @@ import { z } from 'zod';
 import type { Hairpin } from '../chart/directions';
 import type { OctaveLine } from '../chart/octaveLines';
 import type { RoadMark } from '../chart/roadMap';
-import { beatsSchema, clefChangesSchema, hairpinsSchema, gracesSchema, motifAgain, octavesSchema, pedalsSchema, repeatsSchema, roadSchema, signsSchema, symbolsSchema, untoldTouch, wordsSchema, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
-import { ALONG_ASKED, placesAsked, wrongLead } from './along';
+import { beatsSchema, clefChangesSchema, hairpinsSchema, gracesSchema, lowerSchema, motifAgain, octavesSchema, pedalsSchema, repeatsSchema, roadSchema, signsSchema, symbolsSchema, untoldTouch, wordsSchema, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import { ALONG_ASKED, placesAsked, wrongLead, type AlongAsked } from './along';
+import { FORM_ASKED, isFormAsked, isVoiceAsked, partAsked, VOICE_ASKED, voicePlaces, wrongParts, type FormAsked, type VoiceAsked } from './form';
 import { strikesOf } from './strikes';
 import { isSignMark, SIGN_KINDS, type SignKind } from './signMarks';
 import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch';
@@ -181,7 +182,7 @@ export function wrongChange(count: number, { change, fifths = 0, chords, ties, r
 }
 /** Bars of rhythm as text (`rhythm.ts`): "4 4 2 | r4 4 2.". */
 const rhythmSchema = z.string().refine(isRhythm, { message: 'not whole bars of rhythm' });
-/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, `chords`, how many of the notes each strike holds, `rhythm`, the bars its notes are struck in: then a step is tapped or played in time, and `measure`, how the strikes fill the bars where they are no quarters in 4/4: `three` in 3/4, `whole` a strike a bar. `firstBar`, the number of its first bar, where the bars are counted: then each has its number over it. `ties`, the notes held on into a second one, and `slurs`, the first and last note under each. `change`, the note a new key signature stands before, and that signature. `clefs`, the staff its notes stand on: the treble or the bass one alone, or both; without it the notes decide. `beats`, how long each strike lasts (`phrase.ts`), `signs`, the dots, accents, fermatas and loudness on its notes, and `repeats`, the bars played twice. `hairpins`, `words` (of the tempo), `octaves` (8va, 8vb), each along its notes; `road`, the signs that send the player round the piece (D.C., D.S., Fine, the coda); `clefChanges`, the notes a new clef stands before; `graces`, the small notes before a note. */
+/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, `chords`, how many of the notes each strike holds, `rhythm`, the bars its notes are struck in: then a step is tapped or played in time, and `measure`, how the strikes fill the bars where they are no quarters in 4/4: `three` in 3/4, `whole` a strike a bar. `firstBar`, the number of its first bar, where the bars are counted: then each has its number over it. `ties`, the notes held on into a second one, and `slurs`, the first and last note under each. `change`, the note a new key signature stands before, and that signature. `clefs`, the staff its notes stand on: the treble or the bass one alone, or both; without it the notes decide. `beats`, how long each strike lasts (`phrase.ts`), `signs`, the dots, accents, fermatas and loudness on its notes, and `repeats`, the bars played twice. `hairpins`, `words` (of the tempo), `octaves` (8va, 8vb), each along its notes; `road`, the signs that send the player round the piece (D.C., D.S., Fine, the coda); `clefChanges`, the notes a new clef stands before; `graces`, the small notes before a note. `lower`, the notes of the lower of two voices. */
 export const staffWriting = {
   names: namesSchema.exactOptional(),
   fifths: fifthsSchema.exactOptional(),
@@ -205,6 +206,7 @@ export const staffWriting = {
   graces: gracesSchema(namesSchema).exactOptional(),
   pedals: pedalsSchema.exactOptional(),
   symbols: symbolsSchema.exactOptional(),
+  lower: lowerSchema.exactOptional(),
 };
 /** What `staffWriting` may say, read from a staff. */
 export interface StaffWriting {
@@ -230,6 +232,7 @@ export interface StaffWriting {
   graces?: [number, string][];
   pedals?: [number, number][];
   symbols?: [number, string][];
+  lower?: number[];
 }
 
 /** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
@@ -239,17 +242,29 @@ const strikesHold = ({ notes, chords }: { notes: string; chords?: number[] }): b
 /** Whether every chord of a phrase is rolled: its notes are then struck one by one. */
 const rollsAll = ({ notes, chords, signs = [] }: { notes: string; chords?: number[]; signs?: [number, string][] }): boolean => strikesOf(spelledNotes(notes).length, chords).every(([at, ...more]) => more.length === 0 || signs.some(([on, sign]) => on === at && sign === 'rolled'));
 /** A phrase to read, written out. */
-const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional(), chords: staffWriting.chords, ties: staffWriting.ties, slurs: staffWriting.slurs, change: staffWriting.change, measure: staffWriting.measure, beats: staffWriting.beats, signs: staffWriting.signs, repeats: staffWriting.repeats, hairpins: staffWriting.hairpins, words: staffWriting.words, road: staffWriting.road, clefChanges: staffWriting.clefChanges, octaves: staffWriting.octaves, graces: staffWriting.graces, symbols: staffWriting.symbols }).strict()
+const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional(), chords: staffWriting.chords, ties: staffWriting.ties, slurs: staffWriting.slurs, change: staffWriting.change, measure: staffWriting.measure, beats: staffWriting.beats, signs: staffWriting.signs, repeats: staffWriting.repeats, hairpins: staffWriting.hairpins, words: staffWriting.words, road: staffWriting.road, clefChanges: staffWriting.clefChanges, octaves: staffWriting.octaves, graces: staffWriting.graces, symbols: staffWriting.symbols, lower: staffWriting.lower }).strict()
   .refine((phrase) => wrongChange(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its new key does not start a bar' })
   .refine((phrase) => wrongArcs(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its ties or slurs are not over its notes' })
   .refine(strikesHold, { message: 'its chords hold other than its notes' })
   .refine((phrase) => wrongPhrase(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its lengths, signs, repeats or what goes along them are not over its notes' })
   .refine((phrase) => wrongOrnamentKeys(spelledNotes(phrase.notes), phrase) === null, { message: 'a slide or a trill its notes do not go with' })
   .refine((phrase) => wrongLead(spelledNotes(phrase.notes), phrase) === null, { message: 'a chord symbol with no room for its chord under the tune' });
-/** A tune with something to find in it: its motif come back, its `second` phrase, or the notes a word or the pedal is meant for (`asks`). */
-const findSchema = z.object({ notes: namesSchema, beats: beatsSchema, fifths: fifthsSchema.exactOptional(), measure: staffWriting.measure, second: z.number().int().min(2).exactOptional(), words: staffWriting.words, pedals: staffWriting.pedals, asks: z.enum(ALONG_ASKED).exactOptional() }).strict()
+type Tune = { notes: string; beats: number[]; chords?: number[]; lower?: number[]; parts?: number[]; words?: [number, string][]; pedals?: [number, number][] };
+/** The places of what a question names in a tune; none where it is not there. */
+export function placesNamed(tune: Tune, asked: AlongAsked | FormAsked | VoiceAsked): number[] {
+  const written = spelledNotes(tune.notes);
+  if (isVoiceAsked(asked)) return tune.lower ? voicePlaces(written.length, asked, tune) : [];
+  if (isFormAsked(asked)) return (tune.parts && !tune.chords && partAsked(asked, { written, beats: tune.beats }, tune.parts)) || [];
+  return placesAsked(written.length, asked, tune);
+}
+/** Whether what is asked is some notes of the tune, two at least, and not all of them. */
+const isFound = (tune: Tune, asked: AlongAsked | FormAsked | VoiceAsked): boolean => { const found = placesNamed(tune, asked).length; return found > 1 && found < spelledNotes(tune.notes).length; };
+/** A tune with something to find in it: its motif come back, its `second` phrase, the notes a word or the pedal is meant for, one of its `parts`, which start at the notes named, or one of its two voices (`asks`). */
+const findSchema = z.object({ notes: namesSchema, beats: beatsSchema, fifths: fifthsSchema.exactOptional(), measure: staffWriting.measure, second: z.number().int().min(2).exactOptional(), words: staffWriting.words, pedals: staffWriting.pedals, chords: staffWriting.chords, lower: staffWriting.lower, parts: z.array(z.number().int().min(1)).min(1).exactOptional(), asks: z.enum([...ALONG_ASKED, ...FORM_ASKED, ...VOICE_ASKED]).exactOptional() }).strict()
+  .refine((tune) => strikesHold(tune) && (tune.chords === undefined) === (tune.lower === undefined), { message: 'chords that are no two voices' })
+  .refine((tune) => !tune.parts || wrongParts(tune.parts, tune.beats, tune.measure) === null, { message: 'its parts do not start at bar lines' })
   .refine((tune) => wrongPhrase(spelledNotes(tune.notes).length, tune) === null, { message: 'its lengths do not fill its bars' })
-  .refine((tune) => (tune.asks !== undefined ? tune.second === undefined && [1, tune.beats.length - 1].every((most, i) => { const found = placesAsked(tune.beats.length, tune.asks!, tune).length; return i === 0 ? found > most : found <= most; }) : tune.second === undefined ? motifAgain(tune) !== null : tune.second < tune.beats.length), { message: 'what is asked is not in it' });
+  .refine((tune) => (tune.asks !== undefined ? tune.second === undefined && isFound(tune, tune.asks) : tune.second === undefined ? motifAgain(tune) !== null : tune.second < tune.beats.length), { message: 'what is asked is not in it' });
 
 export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('step'), semitones: z.union([z.literal(1), z.literal(2)]), direction: z.enum(['up', 'down']) }),
@@ -267,7 +282,7 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('dynamics') }),
   /** Four notes, each as fast as the word over it says ("Largo", "Presto"): played from the slowest to the fastest, or back. */
   z.object({ kind: z.literal('tempos') }),
-  /** A place found in a written tune: the bar where its first bar, the motif, comes back as it was, or the second phrase, which begins at the note `second`, or the notes that a word over them or the pedal is meant for (`asks`). */
+  /** A place found in a written tune: the bar where its first bar, the motif, comes back as it was, or the second phrase, which begins at the note `second`, or the notes that a word over them or the pedal is meant for, one of its parts or of its two voices (`asks`). */
   z.object({ kind: z.literal('find'), of: z.array(findSchema).min(2) }),
   /** The white key an interval away from the one shown, by its number (2 to 12): the item's sign says which ("5▲"). */
   z.object({ kind: z.literal('interval'), numbers: z.array(z.number().int().min(2).max(12)).min(1), direction: z.enum(['up', 'down', 'both']) }),
