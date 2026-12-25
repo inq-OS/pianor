@@ -7,7 +7,7 @@ export { HANDS_THINGS, handMotion, oneToAKey, handsThings, playsTogether } from 
 export type { HandMotion, HandsFound, HandsThing } from './hands.ts';
 export { itemOfThing, ladderProblems, levelsByThing, parseLadder, readingAllowed, recordItemsOf, spelledToMidi, thingsOf } from './ladder.ts';
 export type { Ladder } from './ladder.ts';
-export { bothStavesAt, branchItems, branchOpen, furthestReading, readingBranches } from './branches.ts';
+export { bothStavesAt, branchesToClimb, branchItems, branchOpen, furthestReading, readingBranches, readingPlace } from './branches.ts';
 export { COLD_RULES, coldRows, coldVerdict, type ColdVerdict } from './coldCheck.ts';
 export type { ColdRow } from './coldCheck.ts';
 export { GAP_RULE, gapFactor, itemDemand, latestAnswers, LEVEL_RISE, levelItems, passesLevel, riseLevel, seldomAsked } from './studentLevel.ts';

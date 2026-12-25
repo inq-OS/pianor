@@ -123,7 +123,7 @@ import { notesMistakes, spotsAfterAnswer } from '../../core/exchange/mistakeSpot
 import { PhraseBookView, type BookPairEntry, type BookTuneEntry } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
 import { studentBook, type StudentBook } from '../../core/exchange/studentBook';
-import { askedLevel, CONCEPT_RULES, conceptFormOn, conceptPrize, conceptQuestions, madeLevelsOf, madeRequests, type MadeAsk } from '../../core/exchange/concept';
+import { CONCEPT_RULES, conceptClimbs, conceptDots, conceptFormOn, conceptPrize, conceptQuestions, laddersOf, madeLevelsOf, madeRequests, type MadeAsk } from '../../core/exchange/concept';
 import { VOICE_RULES } from '../../core/voices/rules';
 import { warmUpAsked, warmUpDue, type ExchangeWarmUp, type WarmUpBook } from '../../core/exchange/warmUp';
 import { pickQuestions, pieceDues, weekPiece } from '../../core/exchange/picker';
@@ -2531,13 +2531,13 @@ export class AdventureScene extends PixelScene {
     if (!asked) return null;
     const byId = new Map(askable.map((p) => [p.pair.id, p]));
     const questions = asked.map((q): ExchangeQuestion => {
-      if (q.kind === 'made') return { pair: q.made.id, turn: turnCharts(q.made.chart, q.made.pair), made: concept && q.made.level > askedLevel(concept.level, concept.top) ? 'next' : 'level' };
+      if (q.kind === 'made') return { pair: q.made.id, turn: turnCharts(q.made.chart, q.made.pair), made: q.next ? 'next' : 'level' };
       const { chart, pair } = byId.get(q.id)!;
       return { pair: q.id, turn: turnCharts(chart, pair, handOf(pair.piece)) };
     });
     const first = questions.find((q) => !q.made) ?? questions[0]!;
     const movePairs = askable.map(({ pair, chart }): MovePair => ({ pair, chart, hand: handOf(pair.piece) }));
-    return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(concept.concept, asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
+    return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
   }
 
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
@@ -2549,10 +2549,10 @@ export class AdventureScene extends PixelScene {
   private conceptAsk(visitor: string): MadeAsk | null {
     const { profiles } = contextOf(this);
     const concept = CONCEPTS.get(visitor);
-    const ladder = GENERATOR_LADDERS.find((l) => l.id === concept?.ladder);
-    if (!concept || !ladder || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
+    const asks = concept && conceptClimbs(concept, GENERATOR_LADDERS, profiles.ladderLevels);
+    if (!concept || !asks || !conceptFormOn(profiles.learnSettings.conceptExchange)) return null;
     const voice = CHARACTERS.get(visitor)?.voice;
-    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), level: profiles.ladderLevel(ladder.id), top: Math.max(...ladder.levels.map((l) => l.level)), rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
+    return { concept, ...(voice ? { voice: { id: voice, share: VOICE_RULES.share } } : {}), ...asks, rules: EXCHANGE_RULES, seed: this.exchangeSeed(visitor), levels: companyOf(profiles.ladderLevels) };
   }
 
   /** The day's warm-up with a concept character (ft_1_52 rule 4); none after today's first answered exchange, or while Kiur shows the exchange. */
@@ -2561,7 +2561,7 @@ export class AdventureScene extends PixelScene {
     if (!asked.concept || !asked.warmUpBook || show || CONCEPT_RULES.warmUp < 1) return null;
     if (!warmUpDue({ exchanges: profiles.profile.exchanges ?? [], visitor, today: this.todayString(), dayOf: (iso) => dayString(new Date(iso)) })) return null;
     const { concept, levels = {}, seed } = asked.concept;
-    return warmUpAsked({ kind: concept.change.kind, book: asked.warmUpBook, seed, levels: { ladder: concept.ladder, of: levels, content: gateContent() } });
+    return warmUpAsked({ kind: concept.change.kind, book: asked.warmUpBook, seed, levels: { ladders: laddersOf(concept, GENERATOR_LADDERS), of: levels, content: gateContent() } });
   }
 
   /** The page's made questions; a piece written by hand is never copied. */
@@ -3036,9 +3036,13 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The concept as its exchange shows it (ft_1_52 rule 8). */
-  private conceptShown({ concept, top }: MadeAsk): ExchangeConcept {
+  private conceptShown({ concept }: MadeAsk): ExchangeConcept {
     const { profiles } = contextOf(this);
-    return { ladder: concept.ladder, level: () => profiles.ladderLevel(concept.ladder), top };
+    return {
+      ladder: concept.ladder,
+      level: () => conceptClimbs(concept, GENERATOR_LADDERS, profiles.ladderLevels)?.level ?? 0,
+      dots: () => conceptDots(concept, GENERATOR_LADDERS, profiles.ladderLevels),
+    };
   }
 
   /** The exchange's staff: the teaching's, with its layout and its parchment's rectangle; `stripOf` its height is kept free over the staff; with `level`, its top line stands where that chart's would. */

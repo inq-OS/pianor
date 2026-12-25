@@ -323,7 +323,7 @@ export const TUNABLES: readonly Tunable[] = [
     moves: { feature: 'ft_1_21', note: 'After an answer with no wrong key a character asks the next question in its own way (1), or always plainly (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['TEACH_RULES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
   ...fieldsOf('exchange', 'CONCEPT_RULES', 'concept', CONCEPT_RULES, {
-    on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
+    on: { feature: 'ft_1_52', note: 'The oak spirit, the fisherman and the student from Tartu ask new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
     levelsPerRung: { feature: 'ft_1_52', note: 'Levels of the character\'s ladder to a rung of its prizes', unit: 'count', min: 1, max: 5, step: 1 },
     warmUp: { feature: 'ft_1_52', note: 'The first exchange of the day with a concept character starts with a warm-up (1) or at its first question (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['EXCHANGE_RULES'] }),

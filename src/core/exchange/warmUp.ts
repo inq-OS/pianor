@@ -31,13 +31,13 @@ export interface ExchangeWarmUp {
 /**
  * The day's warm-up of the change `kind`, or null when no pair of the book can take it (the exchange then starts at once).
  * The pairs are tried in an order the seed draws. With `levels`, a changed pair may ask of no ladder more than the pair as
- * written or the student's level there, and one level more on the concept's own `ladder`.
+ * written or the student's level there, and one level more on the concept's own `ladders`.
  */
 export function warmUpAsked(input: {
   readonly kind: PlayedKind;
   readonly book: readonly WarmUpBook[];
   readonly seed: string;
-  readonly levels?: { readonly ladder: string; readonly of: Readonly<Record<string, number>>; readonly content: GateContent };
+  readonly levels?: { readonly ladders: readonly string[]; readonly of: Readonly<Record<string, number>>; readonly content: GateContent };
 }): ExchangeWarmUp | null {
   for (const { pair, chart, hand } of new Random(`concept-warm-up#${input.seed}`).shuffle(input.book)) {
     const span = { from: pair.question.bars.from, to: pair.answer.bars.to };
@@ -57,9 +57,9 @@ export function warmUpAsked(input: {
   return null;
 }
 
-function demandLimit(chart: Chart, span: BarSpan, levels: { readonly ladder: string; readonly of: Readonly<Record<string, number>>; readonly content: GateContent }): Record<string, number> {
+function demandLimit(chart: Chart, span: BarSpan, levels: { readonly ladders: readonly string[]; readonly of: Readonly<Record<string, number>>; readonly content: GateContent }): Record<string, number> {
   const { demand } = profileOf(chart, levels.content.ladders, [{ first: span.from, last: span.to }]);
-  return Object.fromEntries(levels.content.ladders.map(({ id }) => [id, Math.max(demand[id] ?? 0, Math.floor(levels.of[id] ?? 0) + (id === levels.ladder ? 1 : 0))]));
+  return Object.fromEntries(levels.content.ladders.map(({ id }) => [id, Math.max(demand[id] ?? 0, Math.floor(levels.of[id] ?? 0) + (levels.ladders.includes(id) ? 1 : 0))]));
 }
 
 /** Whether the warm-up is still to come today: no exchange with the visitor got an answer yet. One left before that brings it again. */
