@@ -82,6 +82,15 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     expect(bars.map((b) => [b.notes, b.wrongNotes, b.offNotes])).toEqual([[4, 0, 0], [4, 0, 2], [4, 1, 0], [4, 0, 4]]);
   });
 
+  it('ft_1_35.AC6 counts one pause as the one step it held back, not as every step of its bar', () => {
+    const chart = quarters(3);
+    const counted = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2], rules, null).map((b) => b.offNotes);
+    // step 6 comes 300 ms late and the rest after it, all in time from there: bar 2 is an eighth longer than the click's
+    expect(counted((i) => (i >= 6 ? 300 : 0))).toEqual([0, 1, 0]);
+    // a bar steadily slower than the click by more than its limit, each gap in time: every step of it
+    expect(counted((i) => (i >= 4 ? (Math.min(i, 7) - 3) * 60 : 0))).toEqual([0, 4, 0]);
+  });
+
   it('ft_1_35.AC1 calls a bar done only once the step awaited is past it', () => {
     const chart = quarters(3);
     const steps = 6;
