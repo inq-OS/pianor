@@ -3,6 +3,7 @@ import { partPieceId } from '../../core/band/tune';
 import { playedTogether } from '../band/playedTogether';
 import { bandGain } from '../../core/backing/book';
 import { ART_DETAIL } from '../../core/layout/frame';
+import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { fullAccess, seesAllOfKeri } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
@@ -100,7 +101,7 @@ import type { TurnGame } from '../../core/turns';
 import roundsJson from '../../../content/music/rounds.json';
 import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
 import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
-import { BoatRoundView } from './boatRoundView';
+import { BoatRoundView, type ThirdVoice } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
 import { touchOf } from '../band/musiciansUnder';
@@ -2774,7 +2775,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The tune of the boat round (ft_1_86) or of the ember (ft_1_87), made while the character talks: when its talk can come to one. */
-  private roundMaker: { readonly seed: string; readonly tune: MadeInSteps<RoundTune> } | null = null;
+  private roundMaker: { readonly seed: string; readonly tune: MadeInSteps<RoundTune>; readonly boat: BoatAsk } | null = null;
   private prepareRound(conversation: Conversation, def: CharacterDef): void {
     this.roundMaker?.tune.stop();
     this.roundMaker = null;
@@ -2783,26 +2784,31 @@ export class AdventureScene extends PixelScene {
     const make = starts('ember') || starts('halves') ? emberTuneInSteps : starts('boatRound') ? tuneInSteps : null;
     if (!make) return;
     const seed = `${def.id}|${new Date().toISOString()}`;
-    const apart = starts('boatRound') && this.boatAsk().hands !== undefined;
+    // settled now, for who stands by may walk on while they talk
+    const boat = this.boatAsk(def), apart = starts('boatRound') && boat.step.hands !== undefined;
+    if (starts('boatRound') && boat.third) void contextOf(this).audio.musicians.load(boat.third.instrument);
     const lower = apart || (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
-    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
+    this.roundMaker = { seed, boat, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
   }
 
-  /** The step of the boat round now. */
-  private boatAsk(): BoatStep {
+  /** The step of the boat round with `def` now, and in the one for three who joins in: the first musician of those here and well. */
+  private boatAsk(def: CharacterDef): BoatAsk {
     const { profiles } = contextOf(this);
-    return boatStepAfter(profiles.profile.rounds ?? [], leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together);
+    const [third] = this.fireside.flatMap(({ def: { id } }) => { const musician = MUSICIANS.get(id); return musician && id !== def.id ? [{ id, instrument: musician.instrument }] : []; });
+    const step = boatStepAfter(profiles.profile.rounds ?? [], { bothHands: leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together, third: third !== undefined });
+    return step.third && third ? { step, third } : { step };
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
   private openBoatRound(def: CharacterDef, head: { x: number; y: number }, kind: RoundKind): boolean {
-    const { roundMaker: maker } = this, step = this.boatAsk(), { profiles } = contextOf(this);
+    const { roundMaker: maker } = this, { profiles } = contextOf(this);
     if (!maker) return false;
+    const { boat } = maker, { step } = boat;
     const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, kind);
-    return sung ? this.playBoatRound(def, head, { tune: sung, step }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), step }, maker.seed);
+    return sung ? this.playBoatRound(def, head, { tune: sung, ...boat }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), ...boat }, maker.seed);
   }
 
-  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundPage; readonly step: BoatStep }, seed: string, again = false): boolean {
+  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, { third, ...game }: { readonly tune: RoundPage } & BoatAsk, seed: string, again = false): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
@@ -2813,6 +2819,7 @@ export class AdventureScene extends PixelScene {
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
       page: (chart, rect) => this.pageStaff(chart, rect),
       ...(door ? { door } : {}),
+      ...(third ? { third: this.thirdVoice(third) } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       ended: ({ round, firstTry, again }) => {
@@ -2821,10 +2828,20 @@ export class AdventureScene extends PixelScene {
         this.talkLayer?.destroy();
         this.talkLayer = null;
         if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, seed, firstTry, startedMs);
-        if (again && this.sys.isActive() && !isLeaving(this)) this.playBoatRound(def, head, game, seed, true);
+        if (again && this.sys.isActive() && !isLeaving(this)) this.playBoatRound(def, head, { ...game, ...(third ? { third } : {}) }, seed, true);
       },
     });
     return true;
+  }
+
+  /** How `id` joins the boat round: on its instrument, by its nature, its face over its boat. */
+  private thirdVoice({ id, instrument }: NonNullable<BoatAsk['third']>): ThirdVoice {
+    const actor = this.actorOf(id);
+    return {
+      instrument, touch: touchOf(this, id, this.lookNow()), musicians: contextOf(this).audio.musicians,
+      face: (side) => (actor ? actorFace(actor, side) : null),
+      playing: (on) => this.figures.get(id)?.(on ? 'talk' : 'idle'),
+    };
   }
 
   /** The ember's step now, and whether its later rounds are the left hand's: not in the first game, which has enough that is new. */
@@ -3087,6 +3104,9 @@ export class AdventureScene extends PixelScene {
     return this.openTalk(def, head());
   }
 }
+
+/** What a boat round asks, and in the step for three who joins in. */
+interface BoatAsk { readonly step: BoatStep; readonly third?: { readonly id: CharacterId; readonly instrument: VoiceInstrument } }
 
 /** Who asks for its rounds today, and with what; `pleasure`, its steps are all known, so it is well and asks for the pleasure of it (ft_1_73.AC11). */
 interface Unwell { readonly id: CharacterId; readonly ailment: Ailment; readonly pleasure: boolean }

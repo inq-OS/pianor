@@ -1,13 +1,14 @@
 // Covers ft_1_86.AC7 to AC10: the round opened from the fisherman's talk in his hut, reached from the menu, played to its end
 // with a wrong key and a wait on the way, its round kept and paid; left early; and sailed on without the student. AC11: both parts, one in each hand.
 // AC12: a round people sing, after a made one. AC13: the accordionist's, by the fire. AC14: the Tartu student's.
+// AC15: a third voice, another character's.
 import { type Page } from '@playwright/test';
 import { BOAT_RULES } from '../../src/core/boatround/voyage';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
 import { KNOLL, talkToGame, walkToKnoll } from './turns';
 
-interface BoatRound { phase: 'alone' | 'next' | 'round' | 'over'; step: string; bpm: number; lap: number; tick: number; played: number; amiss: number[]; boat: number | null; fact: string | null; done: boolean }
+interface BoatRound { phase: 'alone' | 'next' | 'round' | 'over'; step: string; bpm: number; lap: number; tick: number; played: number; amiss: number[]; boat: number | null; third: number | null; fact: string | null; done: boolean }
 interface Hut {
   boatRoundState: BoatRound | null;
   exchange: { studentPhrase: { notes: { midi: number; tick: number }[] } | null; transport: { started: boolean; timeOfTick(tick: number): number | null; follow(tick: number, atMs: number): void } | null; hold(): void; goOn(): void } | null;
@@ -258,6 +259,41 @@ test.describe('the boat round (ft_1_86)', () => {
     expect(await playOnTime(page, 3, -1, KNOLL)).toBe(3);
     await page.keyboard.press('Escape');
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'waits', left: true, by: 'scholar', asked: expect.stringMatching(/^scholar\|/) });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC15 with a musician standing by, a third voice joins in two phrases behind, on its own instrument, and ends the round', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    const counted = (step: string) => ({ kind: 'boat-round', step, of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked: 'fisherman|1' });
+    await walkToKnoll(page, ['waits', 'sails', 'behind'].map(counted), 'scholar');
+    await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).talkTo('scholar'), KNOLL)).toBe(true);
+    await talkToGame(page, 'boatRound');
+    await expect.poll(() => state(page, KNOLL)).toMatchObject({ phase: 'alone', step: 'three' });
+    // what the musicians are given to play, and when they fall silent
+    await page.evaluate(() => {
+      const { musicians } = window.__game.registry.get('context').audio, noted = window as unknown as { __third: (string | number)[] };
+      const play = musicians.play.bind(musicians) as (instrument: string, notes: readonly { at: number }[], atMs: number) => void, stop = musicians.stop.bind(musicians);
+      noted.__third = [];
+      musicians.play = (instrument: string, notes: readonly { at: number }[], atMs: number) => { noted.__third.push(instrument, notes.length, Math.round(notes[0]!.at * 1000)); play(instrument, notes, atMs); };
+      musicians.stop = () => { noted.__third.push('stop'); stop(); };
+    });
+    const alone = await keys(page, KNOLL);
+    await playWithVirtualPiano(page, alone);
+    await expect.poll(async () => (await state(page, KNOLL))?.phase).toBe('round');
+    const { bpm } = (await state(page, KNOLL))!, third = () => page.evaluate(() => (window as unknown as { __third: (string | number)[] }).__third);
+    expect(await third()).toEqual([expect.any(String), 2 * alone.length, Math.round((16 * 60_000) / bpm)]);
+    // the Tartu student's own is the clarinet
+    expect((await third())[0]).not.toBe('clarinet');
+    await playOnTime(page, 4, -1, KNOLL);
+    expect((await state(page, KNOLL))!.third).toBeNull();
+    await expect.poll(async () => (await state(page, KNOLL))?.third ?? null, { timeout: 30_000 }).not.toBeNull();
+    // two phrases, sixteen beats, behind the student
+    const now = (await state(page, KNOLL))!;
+    expect(now.third).toBe(now.tick - 16 * 480);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => state(page, KNOLL)).toBeNull();
+    expect((await third()).at(-1)).toBe('stop');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'three', left: true, by: 'scholar' });
     expectNoErrors(errors);
   });
 });
