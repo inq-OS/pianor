@@ -192,7 +192,7 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 - TODO(painter, R4): the band's picture on the stand (`bandPage` in `standArt.ts`) is a first sketch from shapes.
 - TODO(painter, R4): the pearl button (`pearl-button` in `prizeArt.ts`), the accordionist's prize, the pencil (`pencil-stub`), the Tartu student's, the eggshell (`blue-eggshell`), the birdwatcher's, the rosin (`rosin`), the fiddler's, and the lamp's prism (`lamp-prism`), the technician's, are plain first pictures.
 - TODO(painter, R4): the pictures of the wishes (`wishShapes.ts`: six instruments, four kinds of tune, the calendar's leaf) are first sketches from shapes; the adventure's own are to be pixel art.
-- TODO(painter, R2): the net in the water over his rounds (`net` in `ailmentArt.ts`) is a plain first picture, in its steps from sunk to hauled.
+- TODO(painter, R2): the net over his rounds (`net` in `paint/ailmentPictures.ts`) in its steps from sunk to hauled, not only down and up.
 - NEEDS-HUMAN: read the Estonian of what he says about the band (`talk.fisherman.band.*`), and all of the accordionist's (`talk.accordionist.*`), the Tartu student's (`talk.scholar.*`), the birdwatcher's (`talk.birdwatcher.*`), the fiddler's (`talk.fiddler.*`) and the technician's (`talk.technician.*`), with what they say about their evenings (`talk.*.wish.*`, `talk.wish.*`).
 - IDEA: "Kungla rahvas" (K. A. Hermann, died 1909, words F. Kuhlbars, died 1924, both free) as the band's Estonian tune, once a printed score old enough to be free gives its notes; no open score file of it was found.
 - IDEA: the band the student has heard as the music of the main menu.

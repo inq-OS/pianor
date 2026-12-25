@@ -113,19 +113,20 @@ const FISHERMAN: Sitter = { hat: P.red, coat: P.wool };
 const TRAVELER: Sitter = { hat: P.warm, coat: P.grass, brim: true };
 const NEIGHBOUR: Sitter = { hat: P.sea, coat: P.warm };
 
-/** A rowing boat with a bearded man in it, its rim's left end at (`x`, `y`), rising `lean` rows a column. */
+/** A rowing boat with a bearded man in it, its rim's left end at (`x`, `y`), rising `lean` rows a column; the man stays upright in it. */
 function rowingBoat(on: Easel, x: number, y: number, who: Sitter, lean = 0): void {
   const put = (dx: number, dy: number, colour: number) => { on.put(x + dx, y + dy + Math.round(dx * lean), colour); };
   // him first: his coat stands behind the rim
+  const man = (dx: number, dy: number, colour: number) => { on.put(x + dx, y + dy + Math.round(7 * lean), colour); };
   const him = ['..www..', '.wwwww.', '.sssss.', '.bbbbb.', 'ccbbbcc', 'ccccccc', 'ccccccc'];
   const paint: Record<string, readonly number[]> = { w: who.hat, s: P.skin, b: P.beard, c: who.coat };
   him.forEach((row, j) => [...row].forEach((c, i) => {
     const run = paint[c];
-    if (run) put(4 + i, j - 7, run[i < 3 ? 2 : i < 5 ? 1 : 0]!);
-    else if (row[i - 1] !== undefined && paint[row[i - 1]!]) put(4 + i, j - 7, P.ink);
-    else if (row[i + 1] !== undefined && paint[row[i + 1]!]) put(4 + i, j - 7, P.ink);
+    if (run) man(4 + i, j - 7, run[i < 3 ? 2 : i < 5 ? 1 : 0]!);
+    else if (row[i - 1] !== undefined && paint[row[i - 1]!]) man(4 + i, j - 7, P.ink);
+    else if (row[i + 1] !== undefined && paint[row[i + 1]!]) man(4 + i, j - 7, P.ink);
   }));
-  if (who.brim) for (let i = 3; i <= 11; i++) put(i, -6, i === 3 || i === 11 ? P.ink : who.hat[i < 7 ? 2 : 1]!);
+  if (who.brim) for (let i = 3; i <= 11; i++) man(i, -6, i === 3 || i === 11 ? P.ink : who.hat[i < 7 ? 2 : 1]!);
   const rows: readonly (readonly [number, number])[] = [[0, 15], [0, 15], [1, 14], [2, 13], [3, 12]];
   rows.forEach(([a, b], j) => { for (let i = a; i <= b; i++) put(i, j, i === a || i === b || a === 3 ? P.ink : j === 0 ? P.bark[3] : j === 1 ? P.bark[2] : j === 2 ? P.bark[1] : P.bark[0]); });
 }
@@ -148,7 +149,7 @@ function cloud(on: Easel, tops: readonly (readonly [number, number, number])[], 
   for (const [cx, cy, r] of tops) on.ball(cx, cy, r * 1.35, r, tones, false, 0);
 }
 
-/** The fisherman's head: a woollen cap over a ruddy face, a round nose and a grey beard; his mouth and eyes glad or sorry. */
+/** The fisherman's head: a woollen cap over a ruddy face, a round nose and a grey beard; glad and singing, or sorry with his mouth shut. */
 function fisherman(on: Easel, glad: boolean, dy: number): void {
   on.ball(18, 14 + dy, 10, 8.5, P.beard);
   // his cap over it, then the face, the cap's fold over the brow
@@ -163,7 +164,7 @@ function fisherman(on: Easel, glad: boolean, dy: number): void {
     else { on.rect(eye, 13 + dy, eye, 14 + dy, P.ink); on.put(eye + inner, 11 + dy, P.ink); on.put(eye, 11 + dy, P.ink); on.put(eye - inner, 12 + dy, P.ink); }
   }
   on.ball(18, 14 + dy, 2.1, 1.8, [P.skin[0], P.skin[0], P.skin[1]], false);
-  if (glad) { for (const [x, y] of [[13, 17], [14, 18], [22, 17], [21, 18]] as const) on.put(x, y + dy, P.ink); on.rect(15, 18 + dy, 20, 19 + dy, P.red[0]); on.rect(16, 18 + dy, 19, 18 + dy, P.wall[2]); }
+  if (glad) { on.ball(18, 18.5 + dy, 2.6, 2.4, [P.red[0]]); on.rect(17, 19 + dy, 18, 19 + dy, P.red[2]); }
   else for (const [x, y] of [[15, 19], [16, 18], [17, 18], [18, 18], [19, 18], [20, 19]] as const) on.put(x, y + dy, P.ink);
 }
 
@@ -226,13 +227,20 @@ function bed(on: Easel, asleep: boolean): void {
   }
 }
 
-/** A nest of twigs, its rim's middle at (`cx`, `cy`). */
+/** The far side of a nest's rim and the hollow before it, its front's middle at (`cx`, `cy`): what sits in it comes between the two. */
+function nestHollow(on: Easel, cx: number, cy: number): void {
+  on.rect(cx - 5, cy - 3, cx + 5, cy - 3, P.ink);
+  on.rect(cx - 7, cy - 2, cx + 7, cy - 2, P.bark[2]);
+  on.rect(cx - 7, cy - 1, cx + 7, cy - 1, P.bark[0]);
+}
+
+/** The front of a nest: a bowl of twigs laid along it, its rim light. */
 function nest(on: Easel, cx: number, cy: number): void {
-  for (let j = 0; j <= 5; j++) {
-    const half = Math.round(8 * Math.sqrt(1 - (j / 6.4) ** 2));
-    for (let i = -half; i <= half; i++) on.put(cx + i, cy + j, i === -half || i === half || j === 5 ? P.ink : j === 0 ? P.bark[0] : (i * 2 + j * 3 + 40) % 5 < 2 ? P.pith[0] : i < 0 ? P.bark[2] : P.bark[1]);
+  for (let j = 0; j <= 6; j++) {
+    const half = Math.round(9 * Math.sqrt(1 - (j / 7.2) ** 2));
+    for (let i = -half; i <= half; i++) on.put(cx + i, cy + j, i === -half || i === half || j === 6 ? P.ink : j === 0 ? P.pith[0] : (i + j * 4 + 40) % 7 < 3 ? P.bark[3] : i < 0 ? P.bark[2] : P.bark[1]);
   }
-  for (const [dx, dy] of [[-9, -1], [9, -1], [-6, -1], [5, -1]] as const) on.put(cx + dx, cy + dy, P.bark[1]);
+  for (const [dx, dy] of [[-10, -1], [10, -1], [-9, 1], [9, 2]] as const) on.put(cx + dx, cy + dy, P.bark[1]);
 }
 
 /** A round small bird looking left, its body's middle at (`cx`, `cy`), `size` times a nestling; the nestling's beak wide open. */
@@ -282,7 +290,7 @@ function net(on: Easel, depth: number, fish: boolean): void {
   for (let y = 5; y < depth; y++) on.put(25, y, P.wall[2]);
   for (let j = 0; j < 10; j++) {
     const half = Math.min(8, 3 + j) - (j > 7 ? j - 7 : 0);
-    for (let i = -half; i <= half; i++) if (Math.abs(i) === half || j === 9 || (i + j) % 4 === 0 || (i - j + 40) % 4 === 0) on.put(25 + i, depth + j, P.wall[2]);
+    for (let i = -half; i <= half; i++) on.put(25 + i, depth + j, Math.abs(i) >= half - (j > 7 ? 1 : 0) || j === 0 || j === 9 ? P.wall[2] : (i + j + 60) % 6 === 0 || (i - j + 60) % 6 === 0 ? P.wall[0] : P.sea[0]);
   }
   if (fish) for (const [x, y] of [[23, 5], [27, 7]] as const) {
     on.ball(x, depth + y, 3, 1.6, P.cloud, false);
@@ -324,12 +332,18 @@ const SCENES = {
     ill: (on) => {
       on.bands([P.murk[1], P.murk[2]], [14]);
       fisherman(on, false, 1);
-      on.ball(18, 24, 13, 4.6, P.wool);
-      for (let x = 6; x <= 30; x++) for (const k of [0, 1]) if ((x + k) % 4 === 0) for (let y = 21; y <= 25; y++) if (on.rgb[y * W + x] !== P.ink) on.put(x, y, P.wool[0]);
+      on.ball(18, 28, 15, 5, P.wool);
+      // the scarf wound round, its end hanging down with a fringe
+      const scarf = (x: number, y: number, along: number) => { if (on.rgb[y * W + x] !== P.ink) on.put(x, y, along % 5 < 2 ? P.red[1] : y < 21 ? P.warm[2] : P.warm[1]); };
+      on.ball(18, 21.5, 11, 3, [P.warm[1]]);
+      for (let y = 19; y <= 24; y++) for (let x = 7; x <= 28; x++) if (((x + 0.5 - 18) / 11) ** 2 + ((y + 0.5 - 21.5) / 3) ** 2 <= 1) scarf(x, y, x + 1);
+      on.rect(21, 21, 27, H - 1, P.ink);
+      for (let y = 21; y < H; y++) for (let x = 22; x <= 26; x++) on.put(x, y, (y - 20) % 4 === 3 ? P.red[1] : x < 24 ? P.warm[2] : P.warm[1]);
     },
     well: (on) => {
       on.bands([P.warm[1], P.warm[2]], [14]);
       fisherman(on, true, 2);
+      note(on, 30, 11, P.ink, P.warm[2]); note(on, 2, 8, P.ink, P.warm[2]);
     },
   },
   // the notes of a tune stop short of a small dark house on the far rise
@@ -337,8 +351,8 @@ const SCENES = {
     ill: (on) => {
       on.bands([P.dusk[1], P.dusk[2], P.dusk[3]], [6, 5]);
       for (let x = 0; x < W; x++) { const top = Math.round(20 - 8 * (x / 35) ** 2); for (let y = top; y < H; y++) on.put(x, y, y === top ? P.grass[1] : (x * 3 + y * 5) % 11 === 0 ? P.grass[1] : P.grass[0]); }
-      cottage(on, 26, 14, 7, 4, false);
-      for (const [x, y] of [[2, 18], [10, 16], [17, 14]] as const) note(on, x, y, P.ink, P.dusk[3]);
+      cottage(on, 29, 13, 5, 3, false);
+      for (const [x, y] of [[2, 17], [9, 16]] as const) note(on, x, y, P.ink, P.dusk[3]);
     },
     // the house near, its windows lit, the last note at its door
     well: (on) => {
@@ -370,12 +384,13 @@ const SCENES = {
   // the boat under a low dark sky, rain over the sea
   'grey-sky': {
     ill: (on) => {
-      on.bands([P.grey[2], P.grey[3]], [9]);
+      on.bands([P.grey[1], P.grey[2]], [11]);
       water(on, 14, P.murk);
-      cloud(on, [[4, 5, 5], [13, 3, 5], [22, 5, 5.5], [32, 4, 5]], P.grey.slice(0, 3));
-      for (const [x, y] of [[3, 11], [8, 12], [28, 11], [33, 12], [6, 16], [31, 17]] as const) for (let i = 0; i < 3; i++) on.put(x - (i === 2 ? 1 : 0), y + i, P.grey[3]);
+      cloud(on, [[3, 4, 5], [11, 3, 5.5], [20, 4, 6], [30, 3, 6]], [P.murk[0], P.grey[0], P.grey[1]]);
       rowingBoat(on, 10, 18, FISHERMAN);
       wake(on, 10, 22, P.murk[3]);
+      // the rain in long slanting strokes, from the cloud down to the sea
+      for (const [x, y, n] of [[5, 9, 6], [11, 10, 5], [28, 9, 7], [34, 10, 6], [4, 18, 5], [31, 19, 5], [23, 9, 3], [8, 16, 3], [35, 19, 4]] as const) for (let i = 0; i < n; i++) on.put(x - (i >> 1), y + i, P.sea[3]);
     },
     // the sky open, the sun on the water
     well: (on) => {
@@ -392,11 +407,13 @@ const SCENES = {
   'rough-sea': {
     ill: (on) => {
       on.bands([P.grey[1], P.grey[2], P.grey[3]], [5, 6]);
-      const top = (x: number) => 18 - 6 * Math.sin(((x - 13) / 40) * 2 * Math.PI);
-      rowingBoat(on, 4, 22, TRAVELER, -0.7);
+      // the flank the boat climbs, then the crest that stands over it
+      const top = (x: number) => (x < 19 ? 23 - 0.4 * x : 15.4 - 11 * Math.sin((Math.min(1, (x - 18) / 10) * Math.PI) / 2));
+      rowingBoat(on, 1, 19, TRAVELER, -0.4);
       for (let x = 0; x < W; x++) for (let from = Math.round(top(x)), y = from; y < H; y++) on.put(x, y, y < from + 2 ? P.sea[3] : y < from + 4 && x % 3 !== 0 ? P.sea[2] : (x + y * 2) % 9 < 2 ? P.sea[0] : P.sea[1]);
-      // the crest breaks, spray over it
-      for (const [x, y] of [[24, 10], [25, 9], [27, 9], [29, 10], [22, 9], [28, 7], [31, 12], [25, 6]] as const) on.put(x, y, P.sea[3]);
+      // the crest curls over toward the boat, spray off it
+      on.rect(20, 5, 30, 6, P.sea[3]); on.rect(18, 7, 24, 7, P.sea[3]); on.rect(18, 8, 19, 9, P.sea[3]); on.rect(21, 8, 27, 9, P.sea[0]);
+      for (const [x, y] of [[16, 5], [15, 9], [18, 3], [22, 2], [25, 3], [16, 12]] as const) on.put(x, y, P.sea[3]);
     },
     // the same boat level on a flat sea
     well: (on) => {
@@ -419,9 +436,9 @@ const SCENES = {
     well: (on) => {
       on.bands([P.warm[1], P.warm[2]], [13]);
       accordion(on, 0);
-      on.rect(14, 8, 21, 15, P.ink);
-      on.rect(15, 9, 20, 14, P.lamp[1]);
-      for (let k = 0; k < 6; k += 2) { on.put(15 + k, 9, P.lamp[0]); on.put(16 + k, 14, P.lamp[0]); on.put(15, 10 + k, P.lamp[0]); on.put(20, 9 + k, P.lamp[0]); }
+      on.rect(14, 9, 21, 16, P.wool[2]);
+      on.rect(14, 16, 21, 16, P.wool[1]); on.rect(21, 9, 21, 16, P.wool[1]);
+      for (let k = 0; k < 8; k += 2) for (const [x, y] of [[14 + k, 8], [14 + k, 17], [13, 9 + k], [22, 9 + k]] as const) on.put(x, y, P.wall[2]);
     },
   },
   // rain on the open notebook, the ink of its notes run down the page
@@ -455,17 +472,19 @@ const SCENES = {
       on.bands([P.grey[2], P.grey[3]], [10]);
       on.rect(0, 21, W - 1, H - 1, P.grass[0]);
       for (let x = 0; x < W; x++) if (Math.sin(x * 1.9) > -0.2) on.put(x, 20 + (x % 3 === 0 ? -1 : 0), P.grass[1]);
-      on.limb([14, 11], [38, 8], 1.5, 2, P.bark);
-      nest(on, 26, 7);
-      bird(on, 7, 17, 1);
+      on.limb([16, 13], [38, 11], 1.3, 1.8, P.bark);
+      nestHollow(on, 25, 5);
+      nest(on, 25, 5);
+      bird(on, 11, 17, 1);
     },
     // back in it, its mother beside it
     well: (on) => {
       on.bands([P.sky[1], P.sky[2]], [12]);
       on.limb([-2, 20], [38, 17], 2, 2.4, P.bark);
       bird(on, 25, 10, 1.6);
+      nestHollow(on, 11, 13);
       bird(on, 12, 11, 1);
-      nest(on, 12, 15);
+      nest(on, 11, 13);
       tuft(on, 33, 22, 3);
     },
   },
@@ -506,7 +525,12 @@ const SCENES = {
   },
   // a cottage by night, a window lit: somebody was woken
   night: {
-    ill: (on) => { nightfall(on); cottage(on, 12, 23, 15, 8, true); },
+    ill: (on) => {
+      nightfall(on);
+      cottage(on, 17, 23, 15, 8, true);
+      // the noise that woke them, jagged
+      for (const [x, y] of [[3, 12], [9, 9]] as const) for (const [dx, dy] of [[0, 0], [1, 1], [2, 2], [3, 3], [2, 4], [1, 5], [2, 6], [3, 7], [4, 8]] as const) on.rect(x + dx, y + dy, x + dx + 1, y + dy, P.red[2]);
+    },
     // dark again, a soft tune going past it
     well: (on) => {
       nightfall(on);

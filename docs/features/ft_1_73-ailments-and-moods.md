@@ -76,12 +76,12 @@ It makes the world and its lore, and characters the student can relate to; it is
 | 6 | Mood's colour in the voice pack, then the other modes and gesture | large |
 | 7 | Hiccups, the round with one voice | medium |
 
-- Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailments` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/ailmentArt.ts` (the pictures and the thought); the rounds in `src/game/TransposeScene.ts`.
+- Built (slice 1): `src/core/ailment/ailment.ts` (who is unwell, the help kept in the world save), `ailments` in `content/characters/`, `unwell`, `helped` and `help` in a conversation, `src/game/ui/pixel/paint/ailmentPictures.ts` (the pictures and the thought, painted; a new ailment needs one there, ill and well), `src/game/ui/pixel/ailmentArt.ts` (their light by the hour); the rounds in `src/game/TransposeScene.ts`.
 - Built (slice 2): the need `home`; `unwell` of a wanderer in `content/world/wanderers.json` (its ailment and its two lines, one page each), `wanderersAiling` in `src/core/island/wanderer.ts`, the board in `src/game/adventure/AdventureScene.ts`; the rounds in `src/game/EndingScene.ts`.
 - Built (slice 3): the need `colour` with its `wish`; several `ailments` of one character, `ailmentToday`, and `ails` in a conversation, which of them it speaks of.
 - Built (slice 5, seasickness): the need `pulse`; a wanderer has several `ailments`, each with its two lines, one of them on a visit; the rounds in `src/game/SteadyScene.ts`.
 - IDEA: a talk's choice carries its own small picture (the ailment beside the offer to help), for a student who does not read yet.
-- TODO(painter, R2): the oak spirit's broken branch, the fisherman's scarf and boats, the traveler's house and wave and the thought they stand in are plain shapes (`ailmentArt.ts`), too bright at night; paint them, with a pose for unwell and for better.
+- TODO(painter, R2): a pose of the character for unwell and for better.
 - TODO(painter): a pose for each of the four moods.
 
 ## Acceptance criteria
