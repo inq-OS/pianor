@@ -1789,6 +1789,8 @@ const SLUR_CLEAR = 0.5;
 /** Half the width of a rest's ledger line, in staff spaces: a little wider than the whole and half rest blocks. */
 const REST_LEDGER_HALF = 1.1;
 const SLUR_BOW = 1.6;
+/** Between the tip of a stem and the end of a slur over it, in staff spaces. */
+const SLUR_STEM_GAP = 0.4;
 /** How far a slur's word sits beyond the curve (or beyond the heads of a slur that bows down), in staff spaces. */
 const SLUR_WORD_GAP = 0.9;
 
@@ -1863,10 +1865,9 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
     const pick = (group: readonly NoteGlyph[]) => group.reduce((best, g) => ((up ? g.y < best.y : g.y > best.y) ? g : best));
     const a = pick(starts);
     const b = pick(ends);
-    const startX = a.x + a.headRx * 1.1;
-    const startY = a.y + (up ? -1 : 1) * a.headRy * 1.2;
-    const endX = b.x - b.headRx * 1.1;
-    const endY = b.y + (up ? -1 : 1) * b.headRy * 1.2;
+    // Over a stem that points up the slur leaves from the stem's tip: from the head it would shoot up steeply to clear it.
+    const endOf = (g: NoteGlyph, side: 1 | -1) => (up && g.stem?.up ? { x: g.stem.x, y: g.stem.y2 - SLUR_STEM_GAP * S } : { x: g.x + side * g.headRx * 1.1, y: g.y + (up ? -1 : 1) * g.headRy * 1.2 });
+    const { x: startX, y: startY } = endOf(a, 1), { x: endX, y: endY } = endOf(b, -1);
     const pointsOn = (system: number) => between.filter((g) => g.system === system).flatMap((g) => slurPointsOf(g, up, S));
     const halves = a.system === b.system
       ? [{ system: a.system, from: a.index, to: b.index, x1: startX, x2: endX, y1: startY, y2: endY }]

@@ -106,6 +106,14 @@ describe('octave lines (core_09.AC103)', () => {
     }
   });
 
+  it('keep a slur over up stems low, under the line of the page above', () => {
+    const run = '(C/D/E/F/ E/D/C/D/ | E/F/E/D/ C/D/E/C/)';
+    const chart = chartOf(`V:RH clef=treble\nV:LH clef=bass\nV:RH\nC4 | C4 | ${run} |]\nV:LH\nC,4 | C,4 | !8va(!G A B G | G A B G!8va)! |]`, ['RH', 'LH']);
+    const layout = staffOf(chart, { barsPerLine: 2 }), S = layout.staffSpace, slur = layout.slurs.find((s) => s.system === 1)!;
+    // the curve's highest point is halfway between its ends and its control point
+    expect(slur.up && layout.systems[1]!.topLineY - (slur.y1 + slur.y2) / 4 - slur.controlY / 2).toBeLessThan(4 * S);
+  });
+
   it('give the steps between notes as they are printed', () => {
     const chart = chartOf("e f !8va(!g' a'!8va)! | b4 |]");
     expect(findThings(chart, 'intervals')).toEqual(findThings(asPrinted(chart), 'intervals'));
