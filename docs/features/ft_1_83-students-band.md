@@ -234,7 +234,7 @@ Not yet: the student may split a place in two.
 
 ### Tune and chords with both hands, as built
 
-Step 5 of the conducting (rule 7), `AX-3 provisional:` in its details. The rules are `src/core/band/bothHands.ts` and `playedSeats` in `seats.ts`.
+Step 5 of the conducting (rule 7), `AX-3 provisional:` in its details. The rules are `src/core/band/bothHands.ts`, `withOwnChords` in `ownChords.ts` and `playedSeats` in `seats.ts`.
 
 1. **A switch on the student's line of the band's page,** two hands beside the fuller part's sign, there while they have the tune: the chords become theirs too, so two lines carry "you". Whoever sat on the chords stands with those who rest and is back on them when the switch goes off; anybody else picked for the chords switches it off. The second voice and the bass play on. It works with nobody won for the chords as well, and is kept with the room, also while the student does another job for a while.
 2. **It is a piece of its own,** made at build time beside the eight parts: the written tune in the right hand, the written chords in the left, plain or fuller, at the lowest level it fits and never under either part's. So it is learned, judged, starred and paid as any piece is.

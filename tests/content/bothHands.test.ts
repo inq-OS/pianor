@@ -1,9 +1,9 @@
 // Covers ft_1_83.AC12 over the band's own tunes: the tune and its chords as one piece, as written and with the student's own chords.
 import { describe, expect, it } from 'vitest';
 import { chordChoices, chordInKey } from '../../src/core/backing/degree';
-import { handOf, handsApart, withOwnChords } from '../../src/core/band/bothHands';
+import { handOf, handsApart } from '../../src/core/band/bothHands';
 import { sounding } from '../../src/core/band/fit';
-import { chordPlaces } from '../../src/core/band/ownChords';
+import { chordPlaces, withOwnChords } from '../../src/core/band/ownChords';
 import { BOTH, BOTHS, partPieceId, type BothId, type PartId } from '../../src/core/band/tune';
 import type { Chart } from '../../src/core/chart';
 import { pitchClass, spellingToMidi } from '../../src/core/chart/pitch';

@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { withOwnChords } from '../../core/band/bothHands';
+import { withOwnChords } from '../../core/band/ownChords';
 import { BOTH, BOTHS, partPieceId } from '../../core/band/tune';
 import type { Chart } from '../../core/chart';
 import { contextOf } from '../context';

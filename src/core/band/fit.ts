@@ -115,3 +115,11 @@ function clashes(one: PartId, other: PartId, high: readonly Sounding[], low: rea
     return found;
   }))];
 }
+
+/** The notes with a tie only where the next one is still the same key. */
+export const untied = (notes: readonly ChartNote[]): ChartNote[] => notes.map((note) => {
+  if (!note.tieNext || notes.some((n) => n.midi === note.midi && n.track === note.track && n.tick === note.tick + note.dur)) return note;
+  const alone = { ...note };
+  delete alone.tieNext;
+  return alone;
+});

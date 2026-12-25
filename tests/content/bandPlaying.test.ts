@@ -9,6 +9,7 @@ import { MUSICIANS as BAND } from '../../src/game/adventure/scenesData';
 import { SCENE_VOICES, shippedDials } from '../../src/game/humming';
 import { BAND_DIR, checkBandTune, listBandTunes } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
+import { PARTS, partPieceId } from '../../src/core/band/tune';
 
 const { levels } = loadLevelsFile('content/curriculum/levels.json');
 const MUSICIANS = [...BAND.values()];
@@ -191,8 +192,10 @@ describe('the balance of the band', () => {
 });
 
 describe('the band at the staff', () => {
-  it.each(tunes)('ft_1_83.AC4 every part of %s stands on one page whatever lines the student has, so its beginning is in view when it goes round', (_, charts) => {
+  it.each(tunes)('ft_1_83.AC4 every part of %s stands on one page whatever lines the student has, so its beginning is in view when it goes round', (tune, all) => {
     const options = { viewport: { width: 1920, height: 345 }, minStaffSpace: MIN_STAFF_SPACE, maxStaffSpace: MAX_STAFF_SPACE };
+    // at an evening the student has one job
+    const charts = PARTS.map((part) => [part, all.get(partPieceId(tune, part))!] as const);
     for (const [id, chart] of charts) {
       for (const lines of [1, 2, 4, 'all'] as const) {
         for (const barsPerLine of ['auto', 2, 4] as const) {

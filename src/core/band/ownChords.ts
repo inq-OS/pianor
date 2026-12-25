@@ -10,7 +10,8 @@ import { isCompound, meterAt, pulseTicks, type Chart, type ChartNote } from '../
 import { pitchClass, spellingToMidi, type Spelling } from '../chart/pitch.ts';
 import type { WorldState } from '../island/worldState.ts';
 import { spellKey } from '../editor/playEntry.ts';
-import { chordSpans, sounding, type Span } from './fit.ts';
+import { handOf, handsApart, rangeOf } from './bothHands.ts';
+import { chordSpans, sounding, untied, type Span } from './fit.ts';
 import { JOB_PLACE, jobOf, type PartId } from './tune.ts';
 
 /** A chord as the band takes it: its lowest note's or its root's pitch class, all its pitch classes, root first, and its place in the key; no place where the keys make no chord known. */
@@ -167,13 +168,14 @@ function bassOf(midi: number, { chord }: ChordPlace, { root, tones }: GivenChord
 /** The notes with no key struck twice at once, as a chord of fewer keys than the written one would have it. */
 const once = (notes: readonly ChartNote[]): ChartNote[] => notes.filter((note, i) => !notes.slice(0, i).some((n) => n.tick === note.tick && n.midi === note.midi && n.track === note.track));
 
-/** The notes with a tie only where the next one is still the same key. */
-export const untied = (notes: readonly ChartNote[]): ChartNote[] => notes.map((note) => {
-  if (!note.tieNext || notes.some((n) => n.midi === note.midi && n.track === note.track && n.tick === note.tick + note.dur)) return note;
-  const alone = { ...note };
-  delete alone.tieNext;
-  return alone;
-});
+/** `both` with the student's own chords in its left hand: the `chords` part as it goes with the `keys` they gave the `tune`. */
+export function withOwnChords(both: Chart, parts: { readonly tune: Chart; readonly chords: Chart; readonly part: PartId }, keys: readonly (readonly number[])[]): Chart {
+  const places = chordPlaces(parts.tune, parts.tune.chords ?? ''), track = both.tracks.find((t) => t.hand === 'LH')?.id;
+  if (!places || track === undefined) return both;
+  const left = movedPart(parts.chords, parts.tune, places, givenChords(parts.tune, places, keys), parts.part).notes.map((n) => ({ ...n, track }));
+  const notes = [...handOf(both, 'RH'), ...left].sort((a, b) => a.tick - b.tick);
+  return handsApart({ ...both, notes, range: rangeOf(notes) });
+}
 
 const TRACK = 'own-chords';
 
