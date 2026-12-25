@@ -695,6 +695,9 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
           for (const values of [2, 4, 6, 9]) expect(poolFor({ ladder: 'hands', level, levels: { values }, count: 2, seed: 'v' }, withHands).pairs, `hands ${level}, values ${values}`).toHaveLength(2);
           expect(poolFor({ ladder: 'hands', level, levels: { values: 1 }, count: 2, seed: 'v' }, withHands)).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the note values read hold no note while the other hand plays', count: 1 }] });
         }
+        // a student who does not read a fourth yet: the voice has no way over the held note
+        expect(poolFor({ ladder: 'hands', level: 11, levels: { ...own, intervals: 3 }, count: 2, seed: 'v' }, withHands)).toEqual({ pairs: [], held: 'none', refused: [{ reason: 'the steps read are too narrow for a second voice over a held note', count: 1 }] });
+        expect(poolFor({ ladder: 'hands', level: 11, levels: { ...own, intervals: 4 }, count: 2, seed: 'v' }, withHands).pairs).toHaveLength(2);
       }, 60_000);
 
       it('core_21.AC43 a chord of four spans an octave at most, and holds one note twice or the seventh of the fifth\'s chord', () => {

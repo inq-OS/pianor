@@ -393,7 +393,9 @@ function handsPlan(ladders: readonly Ladder[], request: PoolRequest, levels: Rea
   const neverServed = () => {
     const hands = ladders.find((l) => l.kind === 'hands');
     if (hands && handFor(ladders, request) === 'LH' && (levelsByThing(hands).get('left hand') ?? 0) > (levels[hands.id] ?? 0)) return 'the hands level plays no left hand';
-    if ((asked === 'hands two rhythms' || asked === 'two voices') && !allowedAt(ladders, levels, 'RH').lengths.has(NOTE_TICKS.half)) return 'the note values read hold no note while the other hand plays';
+    const reads = allowedAt(ladders, levels, 'RH');
+    if ((asked === 'hands two rhythms' || asked === 'two voices') && !reads.lengths.has(NOTE_TICKS.half)) return 'the note values read hold no note while the other hand plays';
+    if (asked === 'two voices' && !reads.steps.has(3)) return 'the steps read are too narrow for a second voice over a held note';
     if (forced && !readingAllowed(readingBranches(ladders), levels).bothStaves) return 'the reading level reads one staff at a time';
     return null;
   };
