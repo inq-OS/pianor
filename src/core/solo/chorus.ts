@@ -14,35 +14,35 @@ import { spells } from './riffTrade.ts';
 import { chordAt, movedOver, rhythmOf, type SoloChord, type SoloNote } from './solo.ts';
 
 /** The styles of jazz a tune can be made in (ft_1_58). */
-export const STYLES = ['manouche', 'cool'] as const;
+export const STYLES = ['manouche', 'cool', 'blues'] as const;
 export type StyleName = (typeof STYLES)[number];
 
-export const BAR = 4 * PPQ;
-const HALF = BAR / 2;
+const HALF = 2 * PPQ;
 const EIGHTH = PPQ / 2;
 
-/** The chords of a tune, one a bar: those of the question and as many of the answer. */
+/** The chords of a tune, one a bar, phrase by phrase, each as long: a question and its answer, or a call, the call again and an answer. */
 export interface ChorusForm {
   readonly style: StyleName;
+  /** The beats of a bar: three in a waltz. */
+  readonly beats: 3 | 4;
   readonly mode: BackingKey['mode'];
-  readonly question: readonly DegreeChord[];
-  readonly answer: readonly DegreeChord[];
+  readonly phrases: readonly (readonly DegreeChord[])[];
 }
 
 export const chorusFormsSchema = z.object({
   schemaVersion: z.literal(1),
-  forms: z.array(z.object({ style: z.enum(STYLES), mode: z.enum(['major', 'minor']), chords: z.string().min(1) })).min(1),
+  forms: z.array(z.object({ style: z.enum(STYLES), beats: z.literal(3).optional(), mode: z.enum(['major', 'minor']), chords: z.string().min(1) })).min(1),
 });
 
 export function loadForms(json: unknown): ChorusForm[] {
-  return chorusFormsSchema.parse(json).forms.map(({ style, mode, chords }) => {
-    const [question, answer] = chords.split('|').map((half) => half.trim().split(/\s+/).map((n) => {
+  return chorusFormsSchema.parse(json).forms.map(({ style, beats, mode, chords }) => {
+    const phrases = chords.split('|').map((phrase) => phrase.trim().split(/\s+/).map((n) => {
       const chord = parseNumeral(n);
       if (!chord) throw new Error(`no chord: ${n} in ${chords}`);
       return chord;
     }));
-    if (!question || question.length !== answer?.length) throw new Error(`a question as long as its answer: ${chords}`);
-    return { style, mode, question, answer };
+    if (phrases.length < 2 || phrases.some((p) => p.length !== phrases[0]!.length)) throw new Error(`phrases as long as each other, two or more: ${chords}`);
+    return { style, beats: beats ?? 4, mode, phrases };
   });
 }
 
@@ -53,18 +53,18 @@ export interface ChorusChord extends SoloChord {
 
 /** The chords in a key, a bar each, with the kind of each by where it goes. */
 export function chordsOf(form: ChorusForm, key: BackingKey): ChorusChord[] {
-  const all = [...form.question, ...form.answer];
+  const all = form.phrases.flat(), bar = form.beats * PPQ;
   const keyed = all.map((c) => chordInKey(key, c));
   const minor = (c: KeyedChord) => c.suffix.startsWith('m') && !c.suffix.startsWith('maj');
   return keyed.map((chord, i) => {
     // a dominant said twice still goes where it goes
     const next = keyed.slice(i + 1).find((c) => c.tones[0] !== chord.tones[0]) ?? keyed[0]!;
     const toMinor = minor(next) && pitchClass(next.tones[0]! - chord.tones[0]!) === 5;
-    return { tick: i * BAR, ticks: BAR, root: chord.tones[0]!, colour: colourOf(chord.suffix, toMinor, all[i]!.degree === 1 && all[i]!.alter === 0), keyed: chord };
+    return { tick: i * bar, ticks: bar, root: chord.tones[0]!, colour: form.style === 'blues' ? 'blue' : colourOf(chord.suffix, toMinor, all[i]!.degree === 1 && all[i]!.alter === 0), keyed: chord };
   });
 }
 
-/** `AX-3 provisional:` what the two styles ask of a tune, by their readers and the common vocabulary of the styles. */
+/** `AX-3 provisional:` what the styles ask of a tune, by their readers and the common vocabulary of the styles. */
 interface StyleRules {
   /** Half steps over the home note the answer may end on. */
   readonly home: Readonly<Record<BackingKey['mode'], readonly number[]>>;
@@ -72,36 +72,63 @@ interface StyleRules {
   readonly span: number;
   /** How often a long close comes half a beat early, held over the bar line. */
   readonly early: number;
+  /** How often a bar's long first note comes half a beat early after a rest, held over the bar line. */
+  readonly pushed: number;
 }
 const STYLE_RULES: Readonly<Record<StyleName, StyleRules>> = {
-  manouche: { home: { minor: [0, 3, 7, 9], major: [0, 4, 7, 9] }, span: 19, early: 0.45 },
-  cool: { home: { minor: [0, 3, 7, 2], major: [0, 4, 7, 11, 2] }, span: 16, early: 0.5 },
+  manouche: { home: { minor: [0, 3, 7, 9], major: [0, 4, 7, 9] }, span: 19, early: 0.45, pushed: 0 },
+  cool: { home: { minor: [0, 3, 7, 2], major: [0, 4, 7, 11, 2] }, span: 16, early: 0.5, pushed: 0 },
+  blues: { home: { minor: [0, 3, 7], major: [0, 4, 7] }, span: 17, early: 0.5, pushed: 0.5 },
 };
 
-/** What a bar does: a riff, that riff again, a line that runs on, a close. */
-type Part = 'riff' | 'again' | 'line' | 'close';
+/** What a bar does: a riff, that riff again, a line that runs on, a close; the same bar of the phrase before again, the turn towards the end. */
+type Part = 'riff' | 'again' | 'line' | 'close' | 'echo' | 'turn';
 /**
- * `AX-3 provisional:` how a question and its answer go, by the bars of each. What readers of the saxophone's solos named as
+ * `AX-3 provisional:` how a question and its answer go, by the bars of the whole. What readers of the saxophone's solos named as
  * holding a tune together is the idea that comes back, so nearly every plan says its riff again.
  */
-const PLANS: Readonly<Record<number, readonly { readonly question: readonly Part[]; readonly answer: readonly Part[]; readonly weight: number }[]>> = {
-  2: [
-    { question: ['riff', 'close'], answer: ['again', 'close'], weight: 3 },
-    { question: ['line', 'close'], answer: ['line', 'close'], weight: 2 },
-    { question: ['riff', 'close'], answer: ['line', 'close'], weight: 2 },
-    { question: ['riff', 'again'], answer: ['line', 'close'], weight: 3 },
-  ],
+type Plans = Readonly<Record<number, readonly { readonly phrases: readonly (readonly Part[])[]; readonly weight: number }[]>>;
+const PLANS: Plans = {
   4: [
-    { question: ['riff', 'again', 'line', 'close'], answer: ['again', 'again', 'line', 'close'], weight: 2 },
-    { question: ['riff', 'again', 'line', 'close'], answer: ['again', 'line', 'line', 'close'], weight: 4 },
-    { question: ['riff', 'line', 'again', 'close'], answer: ['again', 'line', 'line', 'close'], weight: 2 },
-    { question: ['line', 'close', 'line', 'close'], answer: ['riff', 'again', 'line', 'close'], weight: 2 },
-    { question: ['riff', 'close', 'again', 'close'], answer: ['again', 'line', 'again', 'close'], weight: 2 },
+    { phrases: [['riff', 'close'], ['again', 'close']], weight: 3 },
+    { phrases: [['line', 'close'], ['line', 'close']], weight: 2 },
+    { phrases: [['riff', 'close'], ['line', 'close']], weight: 2 },
+    { phrases: [['riff', 'again'], ['line', 'close']], weight: 3 },
+  ],
+  8: [
+    { phrases: [['riff', 'again', 'line', 'close'], ['again', 'again', 'line', 'close']], weight: 2 },
+    { phrases: [['riff', 'again', 'line', 'close'], ['again', 'line', 'line', 'close']], weight: 4 },
+    { phrases: [['riff', 'line', 'again', 'close'], ['again', 'line', 'line', 'close']], weight: 2 },
+    { phrases: [['line', 'close', 'line', 'close'], ['riff', 'again', 'line', 'close']], weight: 2 },
+    { phrases: [['riff', 'close', 'again', 'close'], ['again', 'line', 'again', 'close']], weight: 2 },
+  ],
+};
+
+/** `AX-3 provisional:` a blues calls, calls again over the next chord, and answers. */
+const BLUES_PLANS: Plans = {
+  4: [
+    { phrases: [['riff', 'again'], ['line', 'close']], weight: 5 },
+    { phrases: [['riff', 'close'], ['line', 'close']], weight: 2 },
+  ],
+  8: [
+    { phrases: [['riff', 'close', 'again', 'close'], ['line', 'line', 'again', 'close']], weight: 3 },
+    { phrases: [['riff', 'again', 'again', 'close'], ['line', 'line', 'line', 'close']], weight: 2 },
+    { phrases: [['riff', 'line', 'again', 'close'], ['line', 'again', 'line', 'close']], weight: 3 },
+    { phrases: [['riff', 'line', 'again', 'close'], ['again', 'line', 'line', 'close']], weight: 3 },
+  ],
+  // the whole twelve bars: the call is said again over the fourth's chord, and the answer turns round to home
+  12: [
+    { phrases: [['riff', 'close', 'line', 'close'], ['echo', 'echo', 'line', 'close'], ['again', 'line', 'turn', 'close']], weight: 3 },
+    { phrases: [['riff', 'line', 'again', 'close'], ['echo', 'line', 'again', 'close'], ['line', 'again', 'turn', 'close']], weight: 3 },
+    { phrases: [['riff', 'close', 'again', 'close'], ['echo', 'close', 'line', 'close'], ['line', 'again', 'turn', 'close']], weight: 4 },
+    { phrases: [['riff', 'again', 'line', 'close'], ['echo', 'echo', 'line', 'close'], ['riff', 'line', 'turn', 'close']], weight: 3 },
   ],
 };
 
 export interface ChorusRequest {
   readonly style: StyleName;
+  /** The bars of a phrase. */
+  readonly phrase: number;
   readonly key: BackingKey;
   readonly chords: readonly ChorusChord[];
   /** The style's cells the student reads. */
@@ -116,12 +143,18 @@ export interface ChorusRequest {
 /** `AX-3 provisional:` drafts made, and of them those good enough to keep before the search stops early. */
 const DRAFTS = 240;
 const KEEP = 24;
+/** How often a blues says its riff again on the same keys, where that spells the chord, and does not move it. */
+const CALLED = 0.75;
+/** The widest move out of a blue note, the lowered third or fifth, in half steps. */
+const BLUE_MOVE = 3;
 /** How likely a joint of so many half steps is inside a phrase, as the saxophone's (`SOLO_RULES`). */
 const JOINT = [0.1, 1.5, 1.4, 0.9, 0.7, 0.6, 0.05, 0.3, 0.1, 0.1];
 /** How far a tune's middle may drift from the middle of the range before it is drawn back, in half steps. */
 const DRIFT = 6;
 /** Notes one way in a row before a line reads as a scale. */
 const RUN = 6;
+/** `AX-3 provisional:` a waltz is heard by its first beat: the share of its bars that may have their one long note on the third. */
+const WALTZ_THIRDS = 0.3;
 /** Bars that may lean from an eighth into a long note, before that ending is a stamp. */
 const LEANS = 2;
 
@@ -134,7 +167,8 @@ const inChord = (c: SoloChord, midi: number) => COLOUR_SCALES[c.colour].rests.sl
 
 /** Whether a note is of the scale of the chord it sounds over: the next bar's where it is held into that. */
 const scaleHas = (chords: readonly SoloChord[], n: SoloNote) => {
-  const chord = chordAt(chords, (n.tick % BAR) + n.dur > BAR ? n.tick + n.dur - 1 : n.tick);
+  const bar = chords[0]!.ticks;
+  const chord = chordAt(chords, (n.tick % bar) + n.dur > bar ? n.tick + n.dur - 1 : n.tick);
   return COLOUR_SCALES[chord.colour].scale.includes(pitchClass(n.midi - chord.root));
 };
 
@@ -143,11 +177,16 @@ class Composer {
   private readonly home: number;
   private readonly centre: number;
   private readonly rules: StyleRules;
+  /** The ticks of a bar. */
+  private readonly bar: number;
+  private readonly waltz: boolean;
   constructor(private readonly r: ChorusRequest, private readonly random: Random) {
     this.rules = STYLE_RULES[r.style];
+    this.bar = r.chords[0]!.ticks;
+    this.waltz = this.bar === 3 * PPQ;
     this.centre = (r.range.low + r.range.high) / 2;
     this.home = pitchClass(r.key.fifths * 7 + (r.key.mode === 'minor' ? 9 : 0));
-    this.keyNotes = (r.key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + this.home));
+    this.keyNotes = (r.style === 'blues' ? COLOUR_SCALES.blue.scale : r.key.mode === 'minor' ? [0, 2, 3, 5, 7, 8, 9, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).map((n) => pitchClass(n + this.home));
   }
 
   private plays(midi: number): boolean {
@@ -171,11 +210,11 @@ class Composer {
     return ways.length === 0 ? null : this.random.weighted(ways);
   }
 
-  /** A bar's line: one cell, or two of half a bar. */
+  /** A bar's line: one cell, or two of half a bar where it has halves. */
   private line(start: number, before: number | null): SoloNote[] | null {
-    if (this.random.chance(0.5)) {
-      const whole = this.draw('line', start, BAR, before);
-      if (whole) return whole;
+    if (this.waltz || this.random.chance(0.5)) {
+      const whole = this.draw('line', start, this.bar, before);
+      if (whole || this.waltz) return whole;
     }
     const first = this.draw('line', start, HALF, before);
     const second = first && this.draw('line', start + HALF, HALF, first.at(-1)!.midi, (n) => n[0]!.midi === first[0]!.midi && n.at(-1)!.midi === first.at(-1)!.midi);
@@ -184,7 +223,7 @@ class Composer {
 
   private close(start: number, before: number, last: boolean, question: boolean): SoloNote[] | null {
     const home = this.rules.home[this.r.key.mode];
-    return this.draw('close', start, BAR, before, (notes) => {
+    return this.draw('close', start, this.bar, before, (notes) => {
       const end = pitchClass(notes.at(-1)!.midi - this.home);
       return last ? !home.includes(end) : question && end === 0;
     });
@@ -192,29 +231,65 @@ class Composer {
 
   /** One tune, bar by bar, or null where the plan finds no way. */
   private draft(): Bar[] | null {
-    const half = this.r.chords.length / 2;
-    const plan = this.random.weighted(PLANS[half]!.map((p) => [p, p.weight] as const));
-    const parts = [...plan.question, ...plan.answer];
+    const { phrase } = this.r;
+    // a waltz always has a riff to bring back
+    const plans = (this.r.style === 'blues' ? BLUES_PLANS : PLANS)[this.r.chords.length]!.filter((p) => !this.waltz || p.phrases[0]!.includes('riff'));
+    const plan = this.random.weighted(plans.map((p) => [p, p.weight] as const));
+    const parts = plan.phrases.flat();
     const bars: Bar[] = [];
     let riff: readonly SoloNote[] | null = null;
     for (const [i, part] of parts.entries()) {
-      const start = i * BAR;
+      const start = i * this.bar;
       const before = bars.at(-1)?.notes.at(-1)!.midi ?? null;
       let notes: SoloNote[] | null = null;
-      if (part === 'riff') riff = notes = this.draw('riff', start, BAR, before);
+      if (part === 'riff' || part === 'turn') notes = this.draw(part, start, this.bar, before);
       else if (part === 'line') notes = this.line(start, before);
-      else if (part === 'close') notes = this.close(start, before ?? this.centre, i === parts.length - 1, i === half - 1);
-      else if (riff) {
-        const at = Math.floor(riff[0]!.tick / BAR) * BAR;
-        const moved = movedOver(riff, start - at, this.r.chords, before ?? riff[0]!.midi, (m) => this.plays(m), this.random);
-        notes = moved && spells(moved, this.r.chords, this.keyNotes) ? moved : null;
-      }
+      else if (part === 'close') notes = this.close(start, before ?? this.centre, i === parts.length - 1, i % phrase === phrase - 1);
+      else if (part === 'echo') notes = this.echo(bars[i - phrase]!, bars.at(-1)!, phrase * this.bar);
+      else if (riff) notes = this.again(riff, start, before);
       if (!notes) return null;
-      const early = part === 'close' && this.r.ties && this.random.chance(this.rules.early) ? this.early(bars.at(-1), notes) : null;
+      if (part === 'riff') riff = notes;
+      const early = part === 'close' && bars.at(-1)!.part !== 'turn' && this.r.ties && this.random.chance(this.rules.early) ? this.early(bars.at(-1), notes) : null;
       if (early) bars[bars.length - 1] = early.before;
-      bars.push({ notes: early?.notes ?? notes, part });
+      const pushed = !early && part !== 'echo' && part !== 'turn' && this.r.ties && this.rules.pushed > 0 && this.random.chance(this.rules.pushed) ? this.pushed(bars.at(-1), notes) : null;
+      bars.push({ notes: early?.notes ?? pushed ?? notes, part });
     }
     return bars;
+  }
+
+  /** A riff said again over the chord of the bar from `start`: on its own keys in a blues, or moved to the chord. */
+  private again(riff: readonly SoloNote[], start: number, before: number | null): SoloNote[] | null {
+    const shift = start - Math.floor(riff[0]!.tick / this.bar) * this.bar;
+    const called = this.r.style === 'blues' && this.random.chance(CALLED) ? this.calledAgain(riff, shift) : null;
+    const moved = called ?? movedOver(riff, shift, this.r.chords, before ?? riff[0]!.midi, (m) => this.plays(m), this.random);
+    // a blues riff moved to another chord takes that chord's notes, blue ones too, and none from outside
+    const fits = called !== null || this.r.style !== 'blues' || (moved?.every((n) => scaleHas(this.r.chords, n)) ?? false);
+    return moved && fits && spells(moved, this.r.chords, this.keyNotes) ? moved : null;
+  }
+
+  /**
+   * A blues riff on the keys it was first played on, its major third lowered over the chord on the fourth, whose seventh that
+   * is; null where the bar does not spell its chord so.
+   */
+  private calledAgain(riff: readonly SoloNote[], shift: number): SoloNote[] | null {
+    const said = riff.map((n) => {
+      const tick = n.tick + shift, fourth = pitchClass(chordAt(this.r.chords, tick).root - this.home) === 5;
+      return { ...n, tick, midi: fourth && pitchClass(n.midi - this.home) === 4 ? n.midi - 1 : n.midi };
+    });
+    return said.every((n) => this.plays(n.midi)) && spells(said, this.r.chords, this.keyNotes) && said.every((n, i) => i === 0 || n.midi !== said[i - 1]!.midi || riff[i]!.midi === riff[i - 1]!.midi) ? said : null;
+  }
+
+  /** The same bar of the phrase before said again, null where the bar before it does not leave room for a note taken early. */
+  private echo(said: Bar, before: Bar, shift: number): SoloNote[] | null {
+    const last = before.notes.at(-1)!;
+    return last.tick + last.dur > said.notes[0]!.tick + shift ? null : this.calledAgain(said.notes, shift);
+  }
+
+  /** A bar whose long first note comes half a beat early, into the rest before it. */
+  private pushed(before: Bar | undefined, notes: readonly SoloNote[]): SoloNote[] | null {
+    const first = notes[0]!, last = before?.notes.at(-1);
+    if (!last || first.tick % this.bar !== 0 || first.dur < PPQ || last.tick + last.dur > first.tick - EIGHTH) return null;
+    return [{ ...first, tick: first.tick - EIGHTH, dur: first.dur + EIGHTH }, ...notes.slice(1)];
   }
 
   /** A close of one long note taken half a beat early, in place of the line's last eighth: the push that makes a line swing. */
@@ -236,9 +311,10 @@ class Composer {
     const parted = (i: number) => notes[i]!.tick - notes[i - 1]!.tick - notes[i - 1]!.dur >= EIGHTH || notes[i - 1]!.dur >= PPQ;
     if (midis.some((m, i) => i > 0 && Math.abs(m - midis[i - 1]!) > (parted(i) ? 12 : 9))) return Infinity;
     // a question never ends at home, and a note from outside its chord leans into a neighbour
-    const asks = bars[bars.length / 2 - 1]!.notes.at(-1)!;
-    if (pitchClass(asks.midi - this.home) === 0) return Infinity;
+    const asks = bars.filter((_, i) => i % this.r.phrase === this.r.phrase - 1 && i < bars.length - 1).map((b) => b.notes.at(-1)!.midi);
+    if (asks.some((midi) => pitchClass(midi - this.home) === 0)) return Infinity;
     if (notes.some((n, i) => !scaleHas(this.r.chords, n) && ![midis[i - 1], midis[i + 1]].some((m) => m !== undefined && Math.abs(m - n.midi) === 1))) return Infinity;
+    if (this.r.style === 'blues' && !this.isBlues(bars)) return Infinity;
     let cost = 0;
     bars.forEach((b, i) => {
       const before = bars[i - 1];
@@ -248,7 +324,7 @@ class Composer {
       const breath = first.tick - last.tick - last.dur >= PPQ || last.dur >= HALF;
       // a line runs on by step or into the chord; a breath parts the ideas
       cost += Math.max(0, move - (breath ? 7 : 4));
-      if (move === 0 && !breath && b.part !== 'again') cost += 2;
+      if (move === 0 && !breath && b.part !== 'again' && b.part !== 'echo') cost += 2;
       if (b.notes.map((n) => n.midi).join() === before.notes.map((n) => n.midi).join()) cost += 4;
     });
     // one bar said a third time the same is a stamp
@@ -266,18 +342,32 @@ class Composer {
     const tops = midis.filter((m, i) => m === top && midis[i - 1] !== top).length;
     cost += Math.max(0, tops - 2) + (tops > 0 && bars[0]!.notes.some((n) => n.midi === top) && !bars.slice(1).some((b) => b.notes.some((n) => n.midi === top)) ? 1 : 0);
     // the beat a bar begins with tells its chord
-    for (const n of notes) if (n.tick % (2 * PPQ) === 0 && n.dur >= PPQ && !inChord(chordAt(this.r.chords, n.tick), n.midi)) cost += 1;
+    for (const n of notes) if ((n.tick % this.bar) % HALF === 0 && n.dur >= PPQ && !inChord(chordAt(this.r.chords, n.tick), n.midi)) cost += 1;
     // the same rhythm in every bar goes nowhere
     const rhythms = new Set(bars.map((b) => rhythmOf(b.notes)));
     if (rhythms.size <= bars.length / 3) cost += 2;
     const leans = bars.filter((b) => b.notes.length === 2 && b.notes[0]!.dur === EIGHTH).length;
     cost += Math.max(0, leans - LEANS);
+    const late = notes.at(-1)!.tick % this.bar !== 0;
+    if (this.waltz) cost += (late ? 3 : 0) + 2 * Math.max(0, bars.filter((b) => b.notes.length === 5 && b.notes[4]!.dur === PPQ && b.notes[4]!.tick % this.bar === HALF).length - WALTZ_THIRDS * bars.length);
+    // the whole twelve bars come home
+    if (bars.length === 12 && pitchClass(midis.at(-1)! - this.home) !== 0) cost += 0.5;
+    // two bars of eighths on end leave a blues no breath
+    if (this.r.style === 'blues') cost += 2 * bars.filter((b, i) => i > 0 && [b, bars[i - 1]!].every((k) => k.notes.length >= 8)).length;
     // the answer ends elsewhere than the question did
-    if (bars[bars.length / 2 - 1]!.notes.at(-1)!.midi === midis.at(-1)) cost += 1;
+    if (asks.at(-1) === midis.at(-1)) cost += 1;
     // too little to swing
     const eighths = notes.filter((n) => n.dur === EIGHTH && n.tick % PPQ === EIGHTH).length;
     if (eighths < bars.length) cost += 2;
     return cost;
+  }
+
+  /** Whether every blue note goes on by a small move, and every bar of a few notes tells its chord by a third or the fifth. */
+  private isBlues(bars: readonly Bar[]): boolean {
+    const over = (n: SoloNote) => pitchClass(n.midi - chordAt(this.r.chords, n.tick).root);
+    const notes = bars.flatMap((b) => b.notes);
+    const goesOn = notes.every((n, i) => ![3, 6].includes(over(n)) || Math.abs((notes[i + 1]?.midi ?? Infinity) - n.midi) <= BLUE_MOVE);
+    return goesOn && bars.every((b) => b.notes.length < 3 || b.notes.some((n) => [3, 4, 7].includes(over(n))));
   }
 
   compose(): SoloNote[] | null {

@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30.
+// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30, ft_1_32.AC32.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, clickButton, clickToolbar, expectNoErrors, sceneTexts, isPieceLabel, menuLabels, letGameRun, menuButton, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene } from './helpers';
@@ -16,6 +16,8 @@ async function shown(page: Page): Promise<{ bars: number; first: number; midis: 
   });
 }
 
+/** Why the run on the staff is asked again, as its sign shows it (ft_1_32 rule 22). */
+const againOf = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { playSession: { staffView: { againShown: string | null } | null } }).playSession.staffView?.againShown ?? null);
 const progress = (page: Page) => page.evaluate(() => window.__game.registry.get('context').profiles.learnProgressOf('little-steps') as { step: number; misses: number; unsteady?: number; wholeStreak: number });
 /** The next learning run has started (the scene restarted after a run that ended), with nothing said between them. */
 const nextRunStarted = (page: Page) => page.evaluate(() => {
@@ -40,8 +42,11 @@ async function askKiur(page: Page): Promise<void> {
   });
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneButton(page, 'profile', 'Kiur')).toBeGreaterThanOrEqual(0);
-  await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
-  await expect.poll(() => sceneButton(page, 'profile', 'Learn')).toBeGreaterThanOrEqual(0);
+  // he may fly to another perch, or begin to speak, between the look and the press: then he is pressed again, as a student would
+  await expect(async () => {
+    if ((await sceneButton(page, 'profile', 'Learn')) < 0) await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Kiur'));
+    await expect.poll(() => sceneButton(page, 'profile', 'Learn'), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
+  }).toPass({ timeout: 20_000 });
 }
 
 /** A piece opened to be learned bar by bar: Kiur pressed in the room, Learn, and the piece picked in the book (ft_1_32 rule 14). */
@@ -211,7 +216,7 @@ test('ft_1_32.AC13 a character\'s piece picked at the piano goes back to the pia
   expectNoErrors(errors);
 });
 
-test('ft_1_32.AC11 a run that speeds up beyond the baseline tempo is stopped and asked again', async ({ page }) => {
+test('ft_1_32.AC11 ft_1_32.AC32 a run that speeds up beyond the baseline tempo is stopped and asked again with its sign, gone at the next right key', async ({ page }) => {
   const errors = await openGame(page, '?device=virtual&learn=1');
   // a piece begun earlier, whose confirmation play measured a slow 40 BPM
   await page.evaluate(() => window.__game.registry.get('context').profiles.saveLearnProgress('little-steps', {
@@ -224,6 +229,9 @@ test('ft_1_32.AC11 a run that speeds up beyond the baseline tempo is stopped and
   expect(await kiurSays(page)).toBe('');
   expect(await shown(page)).toMatchObject({ bars: 1, first: 0 });
   expect(await progress(page)).toMatchObject({ step: 0, misses: 0, unsteady: 1 }); // nothing lost, asked again
+  await expect.poll(() => againOf(page)).toBe('rushed');
+  await playWithKeys(page, (await shown(page)).midis.slice(0, 1));
+  await expect.poll(() => againOf(page)).toBeNull();
   expectNoErrors(errors);
 });
 
@@ -474,6 +482,8 @@ test('ft_1_32.AC2 the whole piece three times: the first plays count with any mi
   expect(await progress(page)).toMatchObject({ step: steps - 1, wholeStreak: 2, misses: 1 });
   expect(await shown(page)).toMatchObject({ first: 0 });
   expect(await kiurSays(page)).toBe('');
+  // the slips over the one allowed stand by its start (rule 22)
+  expect(await againOf(page)).toBe('slips');
   // with one slip it counts, and the piece is learned; the medal pays for the two runs with slips and the uneven one before
   await playWithKeys(page, [midis[0]! + 1, ...midis]);
   await expect.poll(() => progress(page), { timeout: 10_000 }).toMatchObject({ step: steps, medals: ['bronze'] });

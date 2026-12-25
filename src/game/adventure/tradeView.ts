@@ -94,7 +94,7 @@ export class TradeView extends SheetGame {
     this.trade = new Trade(phrases.content, seed, phrases.grid, song.tune);
     this.trade.alternates = true;
     // the student's own keys may sound on the piano itself; the band stays on the computer, where the character is heard
-    this.player = new BackingPlayer({ ...band.guitars, piano: band.piano, bass: band.bass, sax: band.sax }, clock);
+    this.player = new BackingPlayer({ ...band.guitars, piano: band.piano, bass: band.bass, sax: band.sax, taps: band.taps }, clock);
     const { musicians } = input.audio;
     this.voice = new BandPlayer({
       give: (what, startMs) => { if ('notes' in what) musicians.play(what.instrument, what.notes, startMs); },
@@ -130,6 +130,11 @@ export class TradeView extends SheetGame {
   press(): void {
     if (this.phase === 'ready') this.begin();
     else if (this.closed) this.finish();
+  }
+
+  /** The page lies there to be read, and a key goes on. */
+  get atEnd(): boolean {
+    return this.closed;
   }
 
   /** The tests: the student's turn that comes is the last. */

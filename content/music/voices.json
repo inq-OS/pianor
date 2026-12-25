@@ -6,6 +6,13 @@
   {
    "character": "fisherman",
    "tunes": "fisherman",
+   "habits": [
+    { "is": "vamp", "often": 1.4, "night": 0.3, "storm": 1.2, "company": 0.8 },
+    { "is": "bend", "often": 0.8, "night": 1.3 },
+    { "is": "octave", "often": 0.8, "night": 0.4, "storm": 1.6 },
+    { "is": "chatter", "often": 0.6, "night": 0, "dawn": 0.5, "storm": 2 },
+    { "is": "thirds", "often": 0.5, "dusk": 1.4, "storm": 0.5, "company": 1.3 }
+   ],
    "instrument": "harmonica",
    "home": 77,
    "steps": "scale",
@@ -38,6 +45,14 @@
   {
    "character": "puuvaim",
    "tunes": "oak-spirit",
+   "habits": [
+    { "is": "roll" },
+    { "is": "sweep", "night": 0.6, "storm": 0.4, "company": 1.3 },
+    { "is": "broken", "dawn": 1.3, "storm": 0.5 },
+    { "is": "stream", "night": 1.8, "storm": 0.3 },
+    { "is": "sparkle", "night": 2, "storm": 0 },
+    { "is": "toll", "often": 0.5, "dusk": 1.3, "storm": 2, "company": 0.5 }
+   ],
    "instrument": "harp",
    "home": 60,
    "steps": "chord",
@@ -69,6 +84,13 @@
   {
    "character": "traveller",
    "tunes": "traveller",
+   "habits": [
+    { "is": "thumb", "night": 0.35 },
+    { "is": "slide", "often": 0.6, "storm": 0.3, "company": 1.3 },
+    { "is": "thirds", "often": 0.6, "dusk": 1.3, "storm": 0.3, "company": 1.3 },
+    { "is": "spread", "often": 0.7, "night": 1.6 },
+    { "is": "broken", "often": 0.4, "night": 1.6, "storm": 0.4 }
+   ],
    "instrument": "nylon",
    "home": 50,
    "rooted": true,
@@ -138,6 +160,13 @@
   {
    "character": "accordionist",
    "tunes": "accordionist",
+   "habits": [
+    { "is": "thirds", "often": 1.2, "night": 1.4 },
+    { "is": "dance", "often": 1.4, "dawn": 0.6, "night": 0, "storm": 1.6, "company": 0.8 },
+    { "is": "grace", "often": 0.6, "night": 0.4, "company": 1.2 },
+    { "is": "turn", "often": 0.5, "night": 0.4, "dusk": 1.3 },
+    { "is": "octave", "storm": 1.6 }
+   ],
    "instrument": "accordion",
    "home": 67,
    "steps": "scale",
@@ -163,6 +192,13 @@
   {
    "character": "scholar",
    "tunes": "scholar",
+   "habits": [
+    { "is": "run", "often": 1.4, "night": 0.4, "storm": 1.6 },
+    { "is": "climb", "night": 1.5, "dusk": 1.2 },
+    { "is": "lean", "night": 1.5, "storm": 0 },
+    { "is": "pass" },
+    { "is": "turn", "storm": 0.4, "company": 1.3 }
+   ],
    "instrument": "clarinet",
    "home": 70,
    "steps": "scale",
@@ -190,6 +226,12 @@
   {
    "character": "birdwatcher",
    "tunes": "birdwatcher",
+   "habits": [
+    { "is": "call", "often": 1.5, "dawn": 1.5, "night": 0.5, "storm": 0 },
+    { "is": "pipe", "often": 0.8, "dawn": 1.4, "storm": 0 },
+    { "is": "grace", "night": 0.5 },
+    { "is": "trill", "dawn": 2, "dusk": 0.5, "night": 0, "storm": 0 }
+   ],
    "instrument": "flute",
    "home": 79,
    "steps": "scale",
@@ -215,6 +257,13 @@
   {
    "character": "fiddler",
    "tunes": "fiddler",
+   "habits": [
+    { "is": "drone", "often": 1.4, "night": 1.3, "storm": 1.3 },
+    { "is": "grace", "night": 0.6, "company": 1.2 },
+    { "is": "turn", "night": 0.5 },
+    { "is": "trill", "night": 0.2, "storm": 0.5, "company": 1.4 },
+    { "is": "thirds", "often": 0.8, "dusk": 1.3 }
+   ],
    "instrument": "fiddle",
    "home": 67,
    "steps": "scale",
@@ -242,6 +291,12 @@
   {
    "character": "technician",
    "tunes": "technician",
+   "habits": [
+    { "is": "echo", "often": 1.6, "night": 1.3, "storm": 0 },
+    { "is": "tongue", "dawn": 1.3, "night": 0.6 },
+    { "is": "bend", "often": 0.5, "night": 1.3, "storm": 0.4 },
+    { "is": "fade", "often": 0.6, "night": 1.6, "storm": 0 }
+   ],
    "instrument": "trumpet",
    "home": 67,
    "steps": "scale",

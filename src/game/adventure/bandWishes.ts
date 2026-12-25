@@ -1,7 +1,7 @@
 import { bandMembers } from '../../core/band/persuade';
 import { seatsInRound, type Rests } from '../../core/band/rounds';
 import { STUDENT, jobAt, seatsOf, type Member, type Seats } from '../../core/band/seats';
-import { kindIn, partPieceId, type TuneKind } from '../../core/band/tune';
+import { jobOf, kindIn, partPieceId, type TuneKind } from '../../core/band/tune';
 import { WISH_ROUNDS, comingAlong, seatsWon, wishAhead, wishMet, wishOf, wishStage, type WishBook } from '../../core/band/wishes';
 import type { CharacterId, DayString } from '../../core/contracts';
 import type { Wish, WorldState } from '../../core/island/worldState';
@@ -21,12 +21,15 @@ import { MUSICIANS } from './scenesData';
 /** The kind of the band's tune `id`. */
 export const kindOfTune = (scene: Phaser.Scene, id: string): TuneKind | null => kindIn(contextOf(scene).pieces.find(partPieceId(id, 'tune'))?.tags);
 
+/** The band's tunes in this build, each with its kind. */
+export const bandTuneKinds = (scene: Phaser.Scene): { readonly id: string; readonly kind: TuneKind }[] => contextOf(scene).pieces.bandTunes().flatMap((id) => { const kind = kindOfTune(scene, id); return kind ? [{ id, kind }] : []; });
+
 /** What the hosts of the band may wish for in this build, and what the player has learned of it. */
 export function wishBook(scene: Phaser.Scene): WishBook {
   const { pieces, profiles } = contextOf(scene);
   return {
     musicians: [...MUSICIANS.keys()],
-    tunes: pieces.bandTunes().flatMap((id) => { const kind = kindOfTune(scene, id); return kind ? [{ id, kind }] : []; }),
+    tunes: bandTuneKinds(scene),
     learned: (part) => { const chart = pieces.find(part)?.chart; return chart !== undefined && pieceLearned(chart, profiles.learnProgressOf(part), profiles.learnSettings); },
   };
 }
@@ -81,7 +84,7 @@ export function wishBand(scene: Phaser.Scene, world: WorldState, host: Character
   if (!chart) return null;
   const percent = bandPace(scene, part);
   const laps = Array.from({ length: WISH_ROUNDS }, (_, round) => partsTaken(scene, tune, seatsInRound(seats, rests, round), now)
-    .map(({ character, instrument, chart: played, touch }) => ({ character: character!, instrument, notes: playedPart(played, instrument, percent, undefined, touch) })));
+    .map(({ character, part: plays, instrument, chart: played, touch }) => ({ character: character!, instrument, notes: playedPart(played, instrument, percent, undefined, touch, jobOf(plays)) })));
   return { chart, percent, laps };
 }
 

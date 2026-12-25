@@ -94,7 +94,7 @@ export class PhraseBookView {
   private readonly objects: Phaser.GameObjects.GameObject[] = [];
   private readonly staves: ExchangeStaff[] = [];
   /** Where each pair of the open spread lies on the screen, for a press. */
-  private hits: { pair: string; rect: Rect }[] = [];
+  private hits: { pair: string; rect: Rect; /** Its title, off the notes, where it has one. */ head?: Rect }[] = [];
   private turnHits: { step: -1 | 1; rect: Rect }[] = [];
   private playing: BookPairEntry | null = null;
   private controller: PracticeController | null = null;
@@ -171,6 +171,29 @@ export class PhraseBookView {
     if (turn) return this.turn(turn.step);
     const pair = this.hits.find((h) => inside(h.rect));
     if (pair) this.open(pair.pair);
+  }
+
+  /** Whether a pair is being played now, its count not yet shown. */
+  get listening(): boolean {
+    return this.playing !== null && this.fact === null;
+  }
+
+  /** What can be pressed on the open pages, with its place in layout cells: the tunes and pairs as they stand, then the corners. */
+  places(): { name: string; rect: { x: number; y: number; width: number; height: number }; press: () => void; point: (on: boolean) => void }[] {
+    if (this.playing) return [];
+    const all = [...this.hits.map(({ pair, rect, head }) => ({ name: pair, rect: head ?? rect, press: () => this.open(pair) })), ...this.turnHits.map(({ step, rect }) => ({ name: `page ${step}`, rect, press: () => this.turn(step) }))];
+    return all.map(({ name, rect, press }) => {
+      const from = this.cell(rect.x, rect.y), to = this.cell(rect.x + rect.w, rect.y + rect.h), size = { width: to.x - from.x, height: to.y - from.y };
+      return { name, rect: { ...from, ...size }, press, point: (on) => this.ringOn(on ? { ...from, ...size } : null) };
+    });
+  }
+
+  private ring: Phaser.GameObjects.Graphics | null = null;
+  /** The ring on the thing a note points at. */
+  private ringOn(at: { x: number; y: number; width: number; height: number } | null): void {
+    this.ring?.destroy();
+    this.ring = null;
+    if (at && !this.done) this.ring = this.add(this.scene.add.graphics().lineStyle(2, GOLD, 1).strokeRect(at.x, at.y, at.width, at.height).setName('bookRing'));
   }
 
   /** Opens a pair to play, or a taught tune at the piano (a press on it; the tests call it directly). */
@@ -393,7 +416,7 @@ export class PhraseBookView {
     this.addUnder(new PixelImage(this.scene, right, at.y + Math.round((cells + 2 - book.height / ART_DETAIL) / 2), book).setScale(1 / ART_DETAIL).setName('bookPlay'));
     const rect = { x: x + 10 * z, y: y + head, w: w - 20 * z, h: rowsOf(tune.start) * ROW_H * z };
     this.staves.push(this.input.staff(tune.start, rect));
-    this.hits.push({ pair: tune.id, rect: { x: rect.x, y, w: rect.w, h: head + rect.h } });
+    this.hits.push({ pair: tune.id, rect: { x: rect.x, y, w: rect.w, h: head + rect.h }, head: { x: rect.x, y, w: rect.w, h: head } });
     return head + rect.h;
   }
 

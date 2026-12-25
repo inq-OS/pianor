@@ -470,6 +470,11 @@ export class PixelButton {
     return this.options.label;
   }
 
+  /** Whether it is a form's button, in a box of its own: not a word written on a page. */
+  get boxed(): boolean {
+    return this.options.inkBox === true || this.look !== 'ink';
+  }
+
   /** The button's rectangle in art pixels, for placing things on it. */
   get rect(): { x: number; y: number; width: number; height: number } {
     return this.box;
@@ -665,6 +670,12 @@ export class PixelButton {
   /** Each line of the label as drawn, in art pixels (`PixelText.lineBoxes`); none for a button that draws no label. */
   textLines(): { x: number; y: number; width: number; height: number }[] {
     return this.options.iconOnly || this.options.picture || this.options.ownLabel ? [] : this.label.lineBoxes();
+  }
+
+  /** Where the words of a line of a list end, in layout cells; undefined for a button with a box, or whose label is not its own. */
+  get wordsEnd(): number | undefined {
+    const lines = this.boxed || this.options.align !== 'left' ? [] : this.textLines();
+    return lines.length === 0 ? undefined : Math.min(this.box.x + this.box.width, this.label.x + this.label.width * this.labelScale + 2);
   }
 
   /** The label and sublabel as drawn, with how far their letters reach past the frame (`labelOverflow`); tests read it. */

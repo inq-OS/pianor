@@ -14,11 +14,13 @@ import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '..
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
 import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudged, type PieceResult, type PlayState, type WrongNoteJudged } from '../core/judge';
-import { backingOn, learnBeatLanes, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal } from '../core/learn/progress';
+import { backingOn, learnBeatFlash, learnBeatLanes, learnBeatLine, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal, type RunOutcome } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
+import type { AskedAgain } from '../core/learn/askedAgain';
 import { PlayingOn, PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
+import { barFlash, flashLight } from '../core/layout/beatHelpers';
 import type { LaneLook, LaneMark } from '../core/layout/beatLane';
 import { handsIn, handsOf, LEARN_HANDS, oneHand, type Hand, type LearnHands } from '../core/learn/plan';
 import { LEARN_HANDS_LABEL } from './practice/learnHandsText';
@@ -70,7 +72,7 @@ import { draftFromPractice, type HelperDraft } from './teacher/helperForm';
 import { handChoices } from './teacher/snippetForm';
 import { ListenAlong } from './practice/ListenAlong';
 import { MESSAGE_MS, PlaySession, type PlaySessionOptions, type WrongKey } from './practice/PlaySession';
-import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput } from './practice/hotkeys';
+import { HOTKEYS, IDLE, actionForCode, chordStep, hotkeyLabel, typedBarRange, type Chord, type ChordContext, type ChordInput, type HotkeyAction } from './practice/hotkeys';
 import { carryOver, metronomeAtCreate } from './practice/metronomeStart';
 import { CountInGrace } from './practice/countInGrace';
 import { stripBpmLabel } from './practice/clickSpeed';
@@ -250,6 +252,12 @@ const touchRunsMark = ({ counted: { done, of } }: TouchSession) => `${MARK.right
 const onPulseClock = (learn: LearnLayerSession | null): learn is PulseSession | AutotrainSession | PerformanceSession | GrindSession | TouchSession =>
   learn instanceof PulseSession || learn instanceof LapSession || learn instanceof PerformanceSession;
 
+/** Why the run just ended is asked again (ft_1_32 rule 22): in Notes any cause of its own, in the other layers note names shown. */
+function signOf(learn: LearnLayerSession | null, outcome?: RunOutcome): { askedAgain?: AskedAgain } {
+  const again: AskedAgain | null = learn instanceof LearnSession ? learn.askedAgain : outcome === 'hinted' ? { kind: 'names' } : null;
+  return again ? { askedAgain: again } : {};
+}
+
 /** A learning run carries the student's pace from the run before it in the sitting (core_13 rule 9). */
 function carryPace(learn: LearnLayerSession | null, bpm: number | undefined): LearnLayerSession | null {
   if (learn) learn.carriedBpm = bpm ?? null;
@@ -313,8 +321,10 @@ export interface PracticeData {
   sanctuary?: SanctuaryCount;
   /** The wrong key that stopped the last learning run (ft_1_32.AC6): it stays on the staff until the first key of this run. */
   learnWrong?: { key: WrongKey; firstBar: number; lastBar: number; loop?: number };
-  /** The sitting went over from Notes to Pulse or back (ft_1_64 rule 17): the new layer's sign arrives on the sheet. */
-  layerChanged?: true;
+  /** Why the run that ended is asked again (ft_1_32 rule 22): its sign stands by this run's start until the first right key. */
+  askedAgain?: AskedAgain;
+  /** The sitting went over from Notes to Pulse or back (ft_1_64 rule 17): the new layer's sign arrives on the sheet; `gaveWay`: back from a Pulse step not done, whose sign stands beside it. */
+  layerChanged?: true | 'gaveWay';
   /** When the last piano key of the run before was struck (ft_1_64.AC13). */
   lastKeyMs?: number;
   /** The Pulse run that ended had note names shown: this one hides them (ft_1_64 rule 17). */
@@ -634,7 +644,9 @@ export class PracticeScene extends PixelScene {
   /** The uneven bars carried from the Pulse run before, on the staff until this run's first key. */
   private carriedUneven: number[] = [];
   /** The new layer's sign is still to arrive on the sheet (ft_1_64 rule 17). */
-  private signArrives = false;
+  private signArrives: PracticeData['layerChanged'] | null = null;
+  /** Why the run before is asked again (ft_1_32 rule 22): by the run's first note until its first right key. */
+  private carriedAgain: AskedAgain | null = null;
   /** The numbers of the Performance run before this one (ft_1_67 rule 7): by the staff until this run's first key. */
   private carriedNumbers: PerformanceShown | null = null;
   /** The ramp buttons a mouse wheel changes: the button and what one notch up (1) or down does. */
@@ -798,6 +810,7 @@ export class PracticeScene extends PixelScene {
     // a section's tempo ramp may go past the -/+ range, up to RAMP_MAX_PERCENT
     this.percent = data.section && percent > TEMPO_PERCENT.max ? Math.min(RAMP_MAX_PERCENT, percent) : clampTempoPercent(percent);
     this.percent = this.learnPercent() ?? this.percent;
+    this.runAfterMarking = false;
     this.picking = null;
     this.chord = IDLE;
     this.chordTimer = null;
@@ -1472,7 +1485,7 @@ export class PracticeScene extends PixelScene {
     if (this.hearing) this.startHearing();
     if (this.listening) this.startListening();
     else this.introAfterCreate();
-    this.playsPiano({ when: () => this.canHold(), held: () => this.holdPlay(), pressing: () => { this.atDoor = false; }, back: () => this.fromDoor('back') });
+    this.playsPiano({ when: () => this.canHold(), held: () => this.holdPlay(), pressing: () => { this.atDoor = false; }, back: () => this.fromDoor('back'), asks: () => this.picking !== null });
     if (this.startData.teacherPlays) this.takeTeacherPlays();
     if (this.startData.homework) {
       delete this.startData.homework;
@@ -2368,6 +2381,11 @@ export class PracticeScene extends PixelScene {
       this.carriedUneven = [];
       this.playSession.setUnevenBars([], []);
     }
+    // and the sign of why it is asked again, until the first right key (ft_1_32 rule 22)
+    if (this.carriedAgain && events.some((e) => e.type === 'NoteJudged' && e.verdict === 'correct')) {
+      this.carriedAgain = null;
+      this.markSection();
+    }
     // and the numbers of the Performance run before (ft_1_67 rule 7)
     if (this.carriedNumbers && events.some((e) => e.type === 'NoteJudged')) {
       this.carriedNumbers = null;
@@ -2420,11 +2438,12 @@ export class PracticeScene extends PixelScene {
    * (on the staff by then) is carried, to stay until the next run's first key.
    */
   private againAfter(stopped?: LearnRun): void {
+    const learn = this.learn;
     this.learnAgain = () => {
       this.learnAgain = null;
       const key = this.playSession.wrongKey;
       const learnWrong = stopped && key ? { learnWrong: { key, firstBar: stopped.firstBar, lastBar: stopped.lastBar, ...(stopped.loop ? { loop: stopped.loop.tick } : {}) } } : {};
-      restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...learnWrong });
+      restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...learnWrong, ...signOf(learn) });
     };
     this.loopTimer = this.time.delayedCall(LEARN_STOP_MS, () => {
       this.loopTimer = null;
@@ -2440,9 +2459,13 @@ export class PracticeScene extends PixelScene {
    */
   private finishLearnRun(result: PieceResult): void {
     const learn = this.learn!;
-    if (learn instanceof PerformanceSession) learn.presses = this.playSession.runPresses;
+    if (learn instanceof PerformanceSession) {
+      learn.presses = this.playSession.runPresses;
+      learn.keys = this.playSession.runKeys;
+    }
     if (learn instanceof TouchSession) learn.notes = this.playSession.playedTouches();
     const { outcome, bpm } = learn.outcomeOf(this.playSession.chart, result.hints.noteNames > 0);
+    if (learn instanceof PerformanceSession && learn.settled) this.playSession.showSettled(learn.settled.state);
     this.stopMetronome();
     // a pass of the piece only when the run counts (a play to the end with wrong keys counts, d300): one asked again does not
     if (learn.wholePiece && ['perfect', 'slipped', 'flawed'].includes(outcome) && !this.intro) {
@@ -2480,8 +2503,8 @@ export class PracticeScene extends PixelScene {
           const next = this.layerAfter(learn);
           const names = { pulseNamesOff: learn instanceof PulseSession && learn.hidesNamesNext ? true as const : undefined };
           // over to the other layer (ft_1_64 rule 17): its run is a new one, with no bars marked from the run that ended
-          if (next) restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: true, lastKeyMs: this.lastKeyMs, layer: next === 'pulse' ? next : undefined });
-          else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind });
+          if (next) restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, layerChanged: learn instanceof PulseSession && learn.gaveWay ? 'gaveWay' : true, lastKeyMs: this.lastKeyMs, layer: next === 'pulse' ? next : undefined });
+          else restartScene(this, { ...this.startData, ...this.carry(), learnNext: true, ...names, ...uneven, ...ramp, ...numbers, ...grind, ...signOf(learn, outcome) });
           return;
         }
         // learned (ft_1_32 rule 5): the whole note and the clef stay until the student plays a key or presses
@@ -2690,10 +2713,51 @@ export class PracticeScene extends PixelScene {
   protected override pianoTargets(): PianoTarget[] {
     const all = super.pianoTargets();
     if (this.menuOpen) return all;
+    if (this.picking !== null) return [...this.barTargets(), ...all.filter(({ name }) => name === t('practice.pagePrevious') || name === t('practice.pageNext')).map((target): PianoTarget => ({
+      ...target,
+      // at once: the screen stops again under the notes, and a glide with it
+      press: () => {
+        target.press();
+        const staff = this.playSession.staffView;
+        staff?.scrollTo(staff.scrollGoal);
+      },
+    }))];
     const { settings, keys, items } = this.toolbarButtons;
     const first = [items[0]?.labelText, t('practice.restart'), '-', '+'], last = [settings?.labelText, keys?.labelText];
     const rank = ({ name, twice }: PianoTarget): number => (twice || first.includes(name) ? 0 : last.includes(name) ? 2 : 1);
     return all.map((target) => (target.name === '-' || target.name === '+' ? { ...target, stays: true } : target)).sort((a, b) => rank(a) - rank(b));
+  }
+
+  /** The bars in sight while a section is being marked, each tinted while its key is down. */
+  private barTargets(): PianoTarget[] {
+    const { layout, staffView } = this.playSession;
+    if (!layout || !staffView) return [];
+    const { scale } = this.px, top = this.staffTop(), view = layout.scroll?.view ?? Infinity, last = this.picking === 'last';
+    return layout.bars.flatMap((bar) => {
+      const system = layout.systems[bar.system]!, y = system.topLineY - staffView.scrollY, height = system.bottomLineY - system.topLineY;
+      if (system.page !== staffView.currentPage || y < 0 || y + height > view) return [];
+      const from = last ? Math.min(this.firstPicked, bar.index) : bar.index, to = last ? Math.max(this.firstPicked, bar.index) : bar.index;
+      return [{
+        name: String(bar.index + 1), order: bar.index - layout.bars.length, press: () => this.pickBar(bar.index),
+        rect: { x: bar.x / scale, y: (top + y) / scale, width: bar.width / scale, height: height / scale },
+        // where its number would stand, clear of the notes
+        smallTagAt: { x: (bar.x + bar.width / 2) / scale, y: (top + y) / scale - 9 },
+        point: (on: boolean) => {
+          if (!on) return this.markSection();
+          staffView.setSectionMarks({ tint: Array.from({ length: to - from + 1 }, (_, i) => from + i), letters: [{ bar: from, text: t('practice.markStart') }, ...(last ? [{ bar: to, text: t('practice.markEnd') }] : [])] });
+        },
+      }];
+    });
+  }
+
+  /** While a section is being marked the lowest key gives that up, as Esc does. */
+  protected override pianoHome(): boolean {
+    return super.pianoHome() && this.picking === null;
+  }
+
+  protected override pianoBack(): void {
+    if (this.picking !== null && !this.menuOpen) this.cancelPicking();
+    else super.pianoBack();
   }
 
   /** Whether the play can wait now, for Kiur at the door or the notes of the piano's keys (ft_1_90 rule 11). */
@@ -2703,6 +2767,8 @@ export class PracticeScene extends PixelScene {
 
   /** From `holdPlay` to `fromDoor`: no clock runs the play on, though a thing chosen by a note is pressed in between. */
   private playWaits = false;
+  /** The notes were put away in the middle of marking a section, over a run that starts anew after them: it does so when the marking is given up. */
+  private runAfterMarking = false;
 
   /** Whatever the screen is doing stops and no key is judged, until `fromDoor`. */
   private holdPlay(): void {
@@ -2721,7 +2787,8 @@ export class PracticeScene extends PixelScene {
     this.guarded.setMuted(true);
     this.stopMetronome();
     // a pass's score stays for the rest of its wait after Back
-    if (!this.leaving) this.playSession.say('');
+    // and so does what is asked while a section is being marked
+    if (!this.leaving && this.picking === null) this.playSession.say('');
     // the keys judged before the bash could be told from playing leave no mark on the staff
     this.playSession.staffView?.setPlayed(null);
   }
@@ -2866,6 +2933,11 @@ export class PracticeScene extends PixelScene {
     this.playSession.controller.resumed();
     // a director's run with a count-in starts again too: its click stopped at the door
     if (this.transport || (this.learn instanceof LapSession && this.learn.tempoRun.countIn)) {
+      if (this.picking !== null) {
+        this.runAfterMarking = this.playWaits = true;
+        this.guarded.setMuted(true);
+        return;
+      }
       restartScene(this, { ...this.startData, ...this.carry() });
       return;
     }
@@ -3075,15 +3147,15 @@ export class PracticeScene extends PixelScene {
     return (songVersions(context).get(this.fullChart.id) ?? []).flatMap((id) => context.pieces.find(id) ?? []);
   }
 
-  /** The button beside the title that says how hard the version played is and opens the others (ft_1_80 rule 4), its left edge at `x`. */
+  /** The button beside the title: the book's sheets, how hard the version played is, and an arrow; it opens the others (ft_1_80 rule 4), its left edge at `x`. */
   private drawVersionsButton(versions: readonly Piece[], layer: Phaser.GameObjects.Container, x: number, y: number): PixelButton {
     const now = versions.find((p) => p.chart.id === this.fullChart.id);
     const label = t('practice.versions');
     const button: PixelButton = this.buttonOn(layer, {
-      x: x + VERSION_BUTTON.w / 2 + 3, y, width: VERSION_BUTTON.w + 6, height: VERSION_BUTTON.h + 6, label, tooltip: label, iconOnly: true, icon: createBitmap(1, 1),
+      x: x + VERSION_BUTTON.w / 2 + 3, y, width: VERSION_BUTTON.w + 6, height: VERSION_BUTTON.h + 6, label, tooltip: hotkeyLabel(label, 'versions'), iconOnly: true, icon: createBitmap(1, 1),
       onClick: () => this.openVersions(button, versions),
     });
-    const icon = new SharpImage(this, x + 3, y - VERSION_BUTTON.h / 2, versionButtonIcon(now?.difficulty ?? null), new Map(), this.px.scale);
+    const icon = new SharpImage(this, x + 3, y - VERSION_BUTTON.h / 2, versionButtonIcon(now?.difficulty ?? null, versions.length), new Map(), this.px.scale);
     layer.add(icon);
     button.attach(icon);
     this.versionsButton = button;
@@ -3098,10 +3170,16 @@ export class PracticeScene extends PixelScene {
     super.closeMenu();
   }
 
-  private openVersions(button: PixelButton, versions: readonly Piece[]): void {
+  private openVersions(button: PixelButton, versions: readonly Piece[], walk: 'pointer' | 'keyboard' = 'pointer'): void {
     const counted = versionFacts(versions);
-    this.openMenu(button, versions.map((p, i) => this.versionChoice(p, counted[i]!)), { cell: { w: versionRowWidth(counted[0]!) + 8, h: VERSION_ROW_HEIGHT + 6 }, columns: 1, open: 'below' });
+    this.openMenu(button, versions.map((p, i) => this.versionChoice(p, counted[i]!)), { cell: { w: versionRowWidth(counted[0]!) + 8, h: VERSION_ROW_HEIGHT + 6 }, columns: 1, open: 'below', walk, names: 'beside' });
     this.versionsOpen = true;
+  }
+
+  /** Shift+V: opens the versions with the keyboard on the one played, or closes them; nothing where the button is not shown. */
+  private versionsKey(): void {
+    if (this.versionsOpen) this.closeMenu();
+    else if (this.versionsButton && !this.staffFocus) this.openVersions(this.versionsButton, this.versionPieces(), 'keyboard');
   }
 
   private versionChoice({ chart }: Piece, facts: VersionFacts): MenuItem {
@@ -3269,8 +3347,8 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The settings bar (ft_1_20.AC31, d282): the preferences of the play, at the right end of the strip, each a group whose
-   * settings open above its button and step on with each press (d323), the key light's switch before them. Beat: the click
-   * and the beat dots; Hints: note names and fingers; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
+   * settings open above its button and step on with each press (d323), the key light's switch before them. Beat: the click,
+   * the beat dots, the moving line and the first-beat light; Hints: note names and fingers; Staff: the staff's look; learning adds how a piece is learned first. The intro keeps the hints.
    * A group is lit while any of its switches is on, so what is on stays in sight. `AX-3 provisional:` the groups and their order.
    */
   protected override settingsItems(): ToolbarItem[] {
@@ -3318,11 +3396,11 @@ export class PracticeScene extends PixelScene {
     const staff = this.groupItem(t('practice.staffLook'), TOOL_ICONS.staff, this.staffLook());
     const lanes = this.laneChoice();
     if (this.asWritten) return [hints, staff];
-    if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
-    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes])] : []), hints, staff];
+    if (this.learn instanceof GrindSession || this.learn instanceof TouchSession) return [...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes, ...this.beatSwitches()])] : []), hints, staff];
+    if (this.learn) return [this.groupItem(t('settings.pageLearn'), TOOL_ICONS.learn, this.learnLook()), ...(lanes ? [this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [lanes, ...this.beatSwitches()])] : []), hints, staff];
     const click: MenuItem = { label: t('practice.click'), icon: TOOL_ICONS.click, active: this.clickOn, stay: true, tooltip: this.clickTooltip(), onPick: () => this.toggleClick() };
     const band: MenuItem[] = this.bandOffered ? [{ label: t('practice.band'), icon: TOOL_ICONS.band, active: this.bandOn, stay: true, tooltip: t('practice.bandTip'), onPick: () => this.toggleBand() }, ...(this.bandOn ? [this.volumeItem('softer'), this.volumeItem('louder')] : [])] : [];
-    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes] : [])]);
+    const beat = this.groupItem(t('practice.beatGroup'), TOOL_ICONS.click, [click, ...band, ...(lanes ? [lanes, ...this.beatSwitches()] : [])]);
     // lit while either keeps the time; with the band alone the button wears the band's picture, not a click nobody hears
     const heard = this.clickOn ? { ...beat, active: true } : this.bandOn ? { ...beat, icon: TOOL_ICONS.band, active: true } : beat;
     return [heard, hints, staff];
@@ -3347,6 +3425,22 @@ export class PracticeScene extends PixelScene {
   private laneChoice(): MenuItem | null {
     const lane = this.laneItem();
     return lane ? { label: lane.label, ...(lane.icon ? { icon: lane.icon } : {}), ...(lane.tooltip ? { tooltip: lane.tooltip } : {}), ...(lane.disabled ? { disabled: true } : {}), onPick: lane.onClick } : null;
+  }
+
+  /**
+   * The line's and the first-beat light's switches in the Beat group (core_13 rule 6): each a picture, struck through while
+   * off. The line runs in Tempo mode only: dim in Wait mode, and not offered in a learning run, which has no Tempo clock.
+   */
+  private beatSwitches(): MenuItem[] {
+    const { profiles } = contextOf(this);
+    const learn = profiles.learnSettings;
+    const item = (name: string, on: boolean, tooltip: string, icon: Bitmap, save: () => Promise<boolean>, disabled = false): MenuItem =>
+      ({ label: name, icon, active: on && !disabled, stay: true, disabled, tooltip, onPick: () => { void save().then(() => this.redraw()); } });
+    const [line, flash] = [learnBeatLine(learn), learnBeatFlash(learn)];
+    return [
+      ...(this.learn ? [] : [item(t('lanes.line'), line, t('lanes.lineTip'), LANE_ICONS[line ? 'line' : 'lineOff'], () => profiles.updateLearnSettings({ beatLine: !line }), !this.transport)]),
+      item(t('lanes.flash'), flash, t('lanes.flashTip'), LANE_ICONS[flash ? 'flash' : 'flashOff'], () => profiles.updateLearnSettings({ beatFlash: !flash })),
+    ];
   }
 
   /**
@@ -3605,7 +3699,9 @@ export class PracticeScene extends PixelScene {
     this.carriedWrong = data.learnWrong ?? null;
     this.carriedUneven = data.pulseUneven ?? [];
     this.carriedNumbers = data.performanceShown ?? null;
-    this.signArrives = data.layerChanged === true;
+    this.signArrives = data.layerChanged ?? null;
+    this.carriedAgain = data.askedAgain ?? null;
+    delete this.startData.askedAgain;
     delete this.startData.layerChanged;
     delete this.startData.performanceShown;
     delete this.startData.learnNext;
@@ -3681,7 +3777,20 @@ export class PracticeScene extends PixelScene {
     const clickMs = !this.metronomeOn ? null : this.learn ? this.learn.pace?.beatMs ?? null : msPerBeat(clickPlan(this.chart, this.percent, this.clickOffset).bpm);
     const click = clickMs === null ? null : { beat: this.heardBeat, msPerQuarter: clickMs };
     this.playSession.moveLane(nowMs, waveQuarterMs(clicking, this.livePace), this.paceMarks, click);
+    this.moveBeatHelp(nowMs);
   }
+
+  /** The line and the first-beat flash (core_13 rules 3 and 5): each only while its switch is on and the click runs, none in a draft preview. */
+  private moveBeatHelp(nowMs: number): void {
+    const { audio, profiles } = contextOf(this);
+    const clicks = !this.preview && this.metronomeOn && audio.metronome.running;
+    const learn = profiles.learnSettings;
+    // each bar's first click is followed also while the flash is off, so one switched on lights with the next bar
+    this.flashedAtMs = barFlash(this.flashedAtMs, this.heardBeat);
+    this.playSession.moveBeatHelp(nowMs, clicks && learnBeatLine(learn), clicks && learnBeatFlash(learn) ? flashLight(this.flashedAtMs, nowMs) : 0);
+  }
+  /** When the staff's frame last lit; kept over a start again, so two flashes always stand apart. */
+  private flashedAtMs: number | null = null;
 
   /** The beat (ms a quarter) a held key's live fill runs at: the tempo's in Tempo mode or while the click sounds, else none (the student's pace). */
   private get touchBeatMs(): number | null {
@@ -4219,11 +4328,12 @@ export class PracticeScene extends PixelScene {
       this.playSession.showPrizes(rewards, this.learn.prizeFocus(rewards));
     }
     if (this.signArrives) {
-      this.playSession.arriveSign();
+      const left = this.signArrives === 'gaveWay' ? this.fullChart.meterMap[0] ?? null : null;
+      this.playSession.arriveSign(left);
       // while the hands play on the sign stays, so the student sees why those keys start nothing
-      this.guarded.dropPlayingOn(this.lastKeyMs, () => this.playSession.arriveSign());
+      this.guarded.dropPlayingOn(this.lastKeyMs, () => this.playSession.arriveSign(left));
     }
-    this.signArrives = false;
+    this.signArrives = null;
   }
 
   /** Leave for the Analyze screen of this piece; the metronome and the loop timer stop first. */
@@ -4408,7 +4518,14 @@ export class PracticeScene extends PixelScene {
     return { tint: [], ...marks, letters: [...(marks?.letters ?? []), ...climbed, ...(this.swapsParts ? [{ bar: this.chart.bars.length - 1, text: MARK.swap }] : [])] };
   }
 
+  /** The marks of the run or section, with the sign of why the run is asked again (ft_1_32 rule 22). */
   private ownSectionMarks(): SectionMarks | null {
+    const marks = this.runOrSectionMarks();
+    const why = this.carriedAgain;
+    return this.learn && why ? { tint: [], letters: [], ...marks, again: { bar: this.learn.run.firstBar, why } } : marks;
+  }
+
+  private runOrSectionMarks(): SectionMarks | null {
     if (this.learn instanceof AutotrainSession) return this.tempoRunMarks(this.learn);
     // the grind's loop framed (ft_1_67 rule 11); while its ends are marked, the marks of a section
     if (this.learn instanceof GrindSession && this.picking === null) return { tint: [], letters: [], run: { first: this.learn.tempoRun.firstBar, last: this.learn.tempoRun.lastBar, text: '' } };
@@ -4490,7 +4607,10 @@ export class PracticeScene extends PixelScene {
     this.chord = IDLE;
     this.chordTimer?.remove();
     this.say('');
-    this.redraw();
+    const runs = this.runAfterMarking && !this.atDoor;
+    this.runAfterMarking = false;
+    if (runs) restartScene(this, { ...this.startData, ...this.carry() });
+    else this.redraw();
   }
 
   /** A tap on the staff: while marking a section the first, then the last bar (then the scene starts over on that part); otherwise the play starts from the bar. */
@@ -4510,7 +4630,7 @@ export class PracticeScene extends PixelScene {
     if (!layout || !staffView || this.isBubblePress(pointer) || this.menuOpen) return;
     // a press on a button over the staff (the page buttons, with the band) is the button's
     if (this.pointerOnButton(pointer)) return;
-    const top = this.bandShown && this.staffOrigin !== null ? this.staffOrigin : this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
+    const top = this.staffTop();
     // on a strip only the window's lines can be pressed, at the strip's scroll
     const view = layout.scroll?.view;
     const outside = view !== undefined && (pointer.y < top || pointer.y >= top + view);
@@ -4536,6 +4656,16 @@ export class PracticeScene extends PixelScene {
       this.markSection();
       return;
     }
+    this.pickBar(bar);
+  }
+
+  /** The top of the staff's picture, in screen pixels. */
+  private staffTop(): number {
+    return this.staffOrigin ?? this.mainTop + (TOP_BAR + this.toolRows) * this.px.scale;
+  }
+
+  /** The first, then the last bar of the section being marked. */
+  private pickBar(bar: number): void {
     this.armedBar = null;
     if (this.picking === 'first') {
       this.firstPicked = bar;
@@ -4704,15 +4834,21 @@ export class PracticeScene extends PixelScene {
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;
-    if (action === 'reset') this.resetPlay();
-    else if (action === 'click') this.toggleClick();
-    else if (action === 'clickFaster') this.stepClick(1);
-    else if (action === 'clickSlower') this.stepClick(-1);
-    else if (action === 'noteNames') this.toggle('noteNames');
-    else if (action === 'fingers') this.toggle('fingers');
-    else if (action === 'focus') this.focusKey();
+    if (action && action !== 'section') this.hotkeyDone[action]();
     else this.stepChord({ kind: 'key', code: e.code });
   }
+
+  /** What each hotkey does; the section key is the chord's. */
+  private readonly hotkeyDone: Readonly<Record<Exclude<HotkeyAction, 'section'>, () => void>> = {
+    reset: () => this.resetPlay(),
+    click: () => this.toggleClick(),
+    clickFaster: () => this.stepClick(1),
+    clickSlower: () => this.stepClick(-1),
+    noteNames: () => this.toggle('noteNames'),
+    fingers: () => this.toggle('fingers'),
+    focus: () => this.focusKey(),
+    versions: () => this.versionsKey(),
+  };
 
   /**
    * The arrow keys turn the staff's pages instead of moving the keyboard piano's octave, on a staff with

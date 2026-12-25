@@ -143,7 +143,9 @@ describe('the CI workflows (d042, d090)', () => {
   it('ft_0_00.AC2 runs typecheck, lint, tests, piece build and lint, build and end-to-end in CI', () => {
     const check = job('ci.yml', 'static');
     for (const step of ['npm run typecheck', 'npm run lint', 'npm run piece:build', 'npm run piece:lint', 'npx vite build']) expect(check).toContain(step);
-    expect(job('ci.yml', 'unit')).toContain('npm run test:coverage');
+    expect(job('ci.yml', 'unit')).toContain("npm run ${{ github.event_name == 'pull_request' && 'test:unit' || 'test:coverage' }}");
+    const scripts = (JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> }).scripts;
+    expect(scripts['test:coverage'], 'the same tests, counted').toBe('npm run test:unit -- --coverage');
     expect(job('ci.yml', 'art')).toContain('npm run test:art');
     expect(job('browser-tests.yml', 'e2e')).toContain('npm run test:e2e');
   });
@@ -155,7 +157,7 @@ describe('the CI workflows (d042, d090)', () => {
     expect(long).toEqual(expect.arrayContaining(['tools/import/clean.realScans.test.ts', 'tools/import/clean.regression.test.ts']));
     for (const file of long) expect(existsSync(file), file).toBe(true);
     // left out of the one run and not in the other, a test would run nowhere; the painted pictures' tests are the art rules job's
-    const left = [...scripts['test:coverage']!.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
+    const left = [...scripts['test:unit']!.matchAll(/--exclude (\S+)/g)].map((m) => m[1]!).filter((f) => !/pictureRules|keri\//.test(f));
     expect(left.sort()).toEqual(long.sort());
     expect(scripts['check:ci']).toContain('npm run test:long');
   });
@@ -478,6 +480,24 @@ describe('one screenshot baseline per screen for every machine (d288, d289)', ()
   it('names a baseline without the platform, and the baseline workflow hands back those names', () => {
     expect(readFileSync('playwright.config.ts', 'utf8')).toContain("snapshotPathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{ext}'");
     expect(job('update-snapshots.yml', 'update')).toContain('path: tests/e2e/*-snapshots/*-chromium.png');
+  });
+
+  it('what passed is kept for the pull request also when the part fails or a push stops it, each part its own, and a full run plays everything', () => {
+    const e2e = job('browser-tests.yml', 'e2e');
+    const steps = e2e.split(/^ {6}- /m);
+    const restore = steps.find((x) => x.includes('actions/cache/restore'))!, save = steps.find((x) => x.includes('actions/cache/save'))!;
+    expect(restore).toMatch(/restore-keys: browser-seen-\$\{\{ github\.event\.pull_request\.number \}\}-\$\{\{ matrix\.shard \}\}-$/m);
+    expect(save).toContain('always() && !inputs.full');
+    expect(steps.find((x) => x.includes('part-cli.ts remember'))).toContain('always() && !inputs.full');
+    expect(steps.find((x) => x.startsWith('name: End-to-end tests, every area'))).not.toContain('part-cli');
+  });
+
+  it('a failed browser test can be told on its pull request at once: both callers give the right to write there, the two-hourly run on main does not', () => {
+    for (const name of ['ci.yml', 'pr-events.yml']) expect(job(name, 'browser')).toMatch(/permissions:\n\s+contents: read\n\s+pull-requests: write/);
+    expect(job('main-browser.yml', 'browser')).not.toContain('write');
+    // what the called file asks for itself would be refused to a caller that gives less
+    expect(file('browser-tests.yml')).not.toMatch(/^\s*permissions:/m);
+    for (const id of ['e2e', 'visual']) expect(job('browser-tests.yml', id)).toMatch(/TELL_PULL: .*pull_request\.number/);
   });
 
   it('runs every screenshot job on Linux, the baselines committed to the branch, never to main', () => {

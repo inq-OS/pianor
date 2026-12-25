@@ -69,6 +69,7 @@ const NAMED_AREAS: E2eArea[] = [
       'src/core/learn/grind.ts',
       'src/core/learn/performance.ts',
       'src/core/learn/spots.ts',
+      'src/core/learn/steadyOffset.ts',
       'src/core/learn/touchQuest.ts',
       'src/core/listen/',
       'src/core/scoring/',
@@ -155,6 +156,8 @@ const NAMED_AREAS: E2eArea[] = [
     specs: [
       'circle-of-fifths',
       'editor',
+      'piano-in-forms',
+      'piano-in-maker',
       'write-by-playing',
     ],
     sources: [
