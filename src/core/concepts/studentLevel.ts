@@ -74,15 +74,21 @@ function count(record: PracticeRecord, items: ReadonlySet<string>, days: Readonl
 /** How often the item was ever asked. */
 const answersOf = (record: PracticeRecord, item: string): number => Object.values(record.items[item]?.days ?? {}).reduce((sum, [n]) => sum + n, 0);
 
-/** Whether the item's latest answers (whole days, newest first, until `itemAnswers`) are right less than `itemFirstTry` of the time. */
-function mostlyMissed(record: PracticeRecord, item: string): boolean {
-  const window = new Set<string>();
-  for (const day of Object.keys(record.items[item]?.days ?? {}).sort().reverse()) {
-    window.add(day);
-    const { asked, right } = count(record, new Set([item]), window);
-    if (asked >= LEVEL_RISE.itemAnswers) return right < LEVEL_RISE.itemFirstTry * asked;
+/** The item's latest answers, whole days from the newest back until they are `answers` or more, or all there are. */
+export function latestAnswers(record: PracticeRecord, item: string, answers: number): { asked: number; right: number } {
+  let asked = 0, right = 0;
+  for (const [, [n, missed]] of Object.entries(record.items[item]?.days ?? {}).sort(([a], [b]) => (a < b ? 1 : -1))) {
+    if (asked >= answers) break;
+    asked += n;
+    right += Math.max(0, n - missed);
   }
-  return false;
+  return { asked, right };
+}
+
+/** Whether the item's latest answers (`itemAnswers` of them) are right less than `itemFirstTry` of the time. */
+function mostlyMissed(record: PracticeRecord, item: string): boolean {
+  const { asked, right } = latestAnswers(record, item, LEVEL_RISE.itemAnswers);
+  return asked >= LEVEL_RISE.itemAnswers && right < LEVEL_RISE.itemFirstTry * asked;
 }
 
 /** The record's items a branch grows from (rule 19), among the ladders given: they count toward its answers, as the levels below do. */

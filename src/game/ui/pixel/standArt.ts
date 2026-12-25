@@ -543,19 +543,40 @@ export function twoColours(): Bitmap {
   return bitmap;
 }
 
-/** The colour row (ft_1_61 slice 3): three fat coloured dots on a line on a card, red, gold and green, each with its glint. */
+/**
+ * The colour row (ft_1_61): three fat glass marbles, red, gold and green, in the hollows of an oak board, each with its light
+ * from the upper left, the colour it throws back at its foot and one glint.
+ */
 export function colourDots(): Bitmap {
-  const { bitmap, pen } = canvas();
-  for (let y = 8; y < 42; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 11 ? C.white : C.cream);
-  for (let x = 6; x < 58; x++) pen(x, 26, C.dim);
-  const dots = [{ cx: 15, fill: C.red }, { cx: 32, fill: C.gold }, { cx: 49, fill: C.leaf }];
-  for (const { cx, fill } of dots) {
-    for (let y = 18; y <= 34; y++) for (let x = cx - 8; x <= cx + 8; x++) if (within(x, y, cx, 26, 7.6, 7.6)) pen(x, y, fill);
-    pen(cx - 3, 22, C.white);
-    pen(cx - 2, 22, C.white);
-    pen(cx - 3, 23, C.white);
+  const { bitmap, at, pen } = canvas();
+  // the board: its top seen a little from above, its front edge in shade, its corners worn round
+  for (let y = 25; y <= 42; y++) for (let x = 2; x < 62; x++) {
+    const slant = Math.max(0, 33 - y) * 0.35, worn = y === 25 || y === 42 ? 2 : y === 26 || y === 41 ? 1 : 0;
+    if (x < 2 + slant + worn || x > 61 - slant - worn) continue;
+    const grain = (x * 3 + Math.round(3 * Math.sin(x / 9)) + y * 17) % 29 < 7 && y % 3 === 0;
+    pen(x, y, y >= 38 ? (y === 38 ? C.buffLight : grain ? C.brown : C.buffDeep) : grain ? C.buffDark : C.buff);
   }
-  const dark: Record<number, number> = { [C.red]: C.redDark, [C.gold]: C.goldDark, [C.leaf]: C.leafDark, [C.cream]: C.brownLight, [C.white]: C.brownLight };
-  rimmed(bitmap, (c) => dark[c] ?? c);
+  const marbles = [
+    { cx: 12, tones: [C.redDark, C.red, C.redLight, C.pinkLight] },
+    { cx: 32, tones: [C.goldDark, C.gold, C.goldLight, C.white] },
+    { cx: 52, tones: [C.leafDark, C.leaf, C.leafLight, C.moonLight] },
+  ] as const;
+  const r = 9.3, cy = 22;
+  for (const { cx, tones: [dark, mid, light, pale] } of marbles) {
+    // its shade on the board, away from the light
+    for (let y = 28; y <= 36; y++) for (let x = cx - 9; x <= cx + 12; x++) if (at(x, y) !== C.clear && within(x, y, cx + 2, 32, 9.6, 3.4)) pen(x, y, C.buffDeep);
+    for (let y = cy - 10; y <= cy + 10; y++) for (let x = cx - 10; x <= cx + 10; x++) {
+      const u = (x - cx) / r, v = (y - cy) / r, d = Math.hypot(u, v);
+      if (d > 1) continue;
+      // glass: lit at the upper left, dark across its middle right, and the light that went through it glowing low on the right
+      const lit = -(u + v) / Math.SQRT2, through = Math.hypot(u - 0.42, v - 0.46);
+      pen(x, y, d > 0.89 ? dark : through < 0.27 ? light : lit > 0.5 ? light : lit < -0.12 && through > 0.4 ? dark : mid);
+    }
+    for (const [x, y] of [[-4, -5], [-3, -5], [-5, -4], [-4, -4], [-3, -4], [-5, -3], [-4, -3]] as const) pen(cx + x, cy + y, pale);
+    pen(cx - 4, cy - 4, C.white);
+    pen(cx - 3, cy - 5, C.white);
+  }
+  const wood: Record<number, number> = { [C.buff]: C.brown, [C.buffDark]: C.brown, [C.buffLight]: C.brown, [C.buffDeep]: C.brownDark, [C.brown]: C.brownDark };
+  rimmed(bitmap, (c) => wood[c] ?? c);
   return bitmap;
 }

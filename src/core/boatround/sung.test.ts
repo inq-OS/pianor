@@ -3,10 +3,10 @@ import file from '../../../content/music/rounds.json';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { sungAsked, sungNext, sungPages, suitsStudent } from './sung';
 import { rubs } from './tune';
-import { aloneChart, BOAT_STEPS, boatNotes, clicksOf, countAt, pageChart, paceOf, phraseTicks, roundTicks, studentChart } from './voyage';
+import { aloneChart, BOAT_STEPS, boatNotes, clicksOf, countAt, pageChart, paceOf, phraseTicks, roundTicks, studentChart, type BoatStep } from './voyage';
 
 const sung = sungPages(file), row = sung.find((s) => s.id === 'row-your-boat')!, john = sung.find((s) => s.id === 'brother-john')!;
-const [waits, , behind, hands] = BOAT_STEPS as [typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number], typeof BOAT_STEPS[number]];
+const [waits, behind, hands] = ['waits', 'behind', 'both-hands'].map((id) => BOAT_STEPS.find((s) => s.id === id)!) as [BoatStep, BoatStep, BoatStep];
 const all = Object.fromEntries(SHIPPED_LADDERS.map((l) => [l.id, 99]));
 const kept = (asked: string) => ({ kind: 'boat-round', asked });
 
