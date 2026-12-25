@@ -162,7 +162,7 @@ function writtenGap(chart: Chart, a: PulseNote, b: PulseNote): WrittenGap {
 const nearerAt = (gap: WrittenGap, played: number, pace: number): number => nearerGapMs(gap.heard, gap.even, played / pace);
 
 /** The written beat (ms) at `tick`: the meter's pulse there (d332) at the chart's tempo. */
-function writtenBeatMs(chart: Chart, tick: number): number {
+export function writtenBeatMs(chart: Chart, tick: number): number {
   const pulse = pulseTicks(meterAt(chart.meterMap, tick), chart.ppq);
   return tickToMs(chart.tempoMap, tick + pulse, chart.ppq) - tickToMs(chart.tempoMap, tick, chart.ppq);
 }

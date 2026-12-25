@@ -1,11 +1,11 @@
 import { buildSteps } from '../judge/steps';
 import { chartSchema, sliceChart, unrollRepeats, type Chart } from '../chart';
-import { PULSE_RULES, type PulseBar, type PulseNote, type PulseRun } from '../learn/pulse';
+import { bandOf, pulseBars, writtenBeatMs, type PulseBar, type PulseNote, type PulseRun } from '../learn/pulse';
 import type { Medal } from '../learn/progress';
 import type { AutotrainRules } from './rules';
 
 /**
- * A bar's verdict in the Tempo layer (ft_1_35 rule 4), a pure function of Pulse's bar (`pulseBars`) and the tempo it was played
+ * A bar's verdict in the Tempo layer (ft_1_35 rule 4), a pure function of Pulse's bar (`pulseBars`, each late or early note counted once: `offSteps`) and the tempo it was played
  * at: a wrong key, a stop, a rush (faster than `rushBy` above), uneven by Pulse's bands, slow (more than `slowBy` below), or
  * clean, even and at tempo. Only `clean` holds.
  */
@@ -47,33 +47,53 @@ const atTempo = (paceBpm: number | null, passBpm: number, rules: Pick<AutotrainR
 /**
  * The notes off the beat, each mistake once (rule 9): out of Pulse's bronze band, or a stop. A run is judged by its gaps, so one
  * note late with the next back on the click makes two gaps out, one too long and one too short; the second note stands where
- * the click has it and is right: `back` holds those.
+ * the click has it and is right: `back` holds those. The final pass's clock follows the student, so a late note moves it: the
+ * notes after one are also held against the pace from before it, until one is in time again. `read` is the run with that taken
+ * in, as the bars are judged: the notes back in their band, and the note between put where the click had it (its own band stays
+ * out), so one late note makes neither its bar slow nor the next one fast.
  */
-export function offSteps(notes: readonly PulseNote[]): { off: Set<PulseNote>; back: Set<PulseNote> } {
-  const off = new Set<PulseNote>(), back = new Set<PulseNote>();
-  // how far a note stands from where the last one in time has it, in beats; staying late is a new place to count from
-  let away = 0;
-  for (const n of notes) {
+export function offSteps(chart: Chart, notes: readonly PulseNote[]): { off: Set<number>; back: Set<number>; read: PulseNote[] } {
+  const off = new Set<number>(), back = new Set<number>();
+  const read = notes.map((n) => ({ ...n }));
+  // the notes away from their place since the last one on it, each by how much (ms), and the pace from before them (ms a written ms)
+  let away: { at: number; ms: number }[] = [];
+  let pace: number | null = null;
+  notes.forEach((n, k) => {
     if (n.band !== 'out') {
-      if (n.band === 'stop') off.add(n);
-      away = 0;
-      continue;
+      if (n.band === 'stop') off.add(n.step);
+      away = [];
+      pace = null;
+      return;
     }
-    away += n.deviation!;
-    const returned = Math.abs(away) <= PULSE_RULES.bandBronze;
-    if (returned) away = 0;
-    (returned ? back : off).add(n);
-  }
-  return { off, back };
+    const played = n.timeMs - notes[k - 1]!.timeMs;
+    const beat = writtenBeatMs(chart, n.tick);
+    pace ??= played / (n.writtenMs + n.deviation! * beat);
+    const gap = played - n.writtenMs * pace;
+    const band = (ms: number) => bandOf(ms / (beat * pace!), beat * pace!);
+    const place = (away.at(-1)?.ms ?? 0) + gap;
+    const returned = band(place) !== 'out';
+    // staying late is a new place to count from: a note in time after a late one is right too
+    const best = returned ? band(place) : band(gap);
+    if (best === 'out') off.add(n.step);
+    else {
+      back.add(n.step);
+      read[k]!.band = best;
+    }
+    if (returned) {
+      for (const { at, ms } of away) read[at]!.timeMs -= ms;
+      away = [];
+    } else away.push({ at: k, ms: place });
+  });
+  return { off, back, read };
 }
 
 /** A bar's pace by its gaps in time alone, `bpm` the chart's first tempo mark; null with none. */
-function paceInTime(run: PulseRun, bar: number, bpm: number): number | null {
+function paceInTime(notes: readonly PulseNote[], bar: number, bpm: number): number | null {
   let written = 0, played = 0;
-  run.notes.forEach((n, k) => {
+  notes.forEach((n, k) => {
     if (k === 0 || n.bar !== bar || n.writtenMs <= 0 || (n.band !== 'gold' && n.band !== 'silver' && n.band !== 'bronze')) return;
     written += n.writtenMs;
-    played += n.timeMs - run.notes[k - 1]!.timeMs;
+    played += n.timeMs - notes[k - 1]!.timeMs;
   });
   return played > 0 ? (bpm * written) / played : null;
 }
@@ -100,19 +120,20 @@ export function tallyOf(bars: readonly PlayedBar[]): RunTally {
 export function playedBars(chart: Chart, run: PulseRun, percent: number, writtenBar: readonly number[], rules: Pick<AutotrainRules, 'slowBy' | 'rushBy'>, awaitedBar: number | null): PlayedBar[] {
   const passBpm = (chart.tempoMap[0]!.bpm * percent) / 100;
   const last = run.notes.at(-1)?.bar ?? -1;
-  const { off, back } = offSteps(run.notes);
+  const { off, back, read } = offSteps(chart, run.notes);
+  const bars = pulseBars(chart, read, new Set(run.wrongSteps.map((w) => w.bar)));
   const out: PlayedBar[] = [];
   for (let bar = 0; bar <= last; bar++) {
-    const b = run.bars[bar] ?? null;
+    const b = bars[bar] ?? null;
     const notes = run.notes.filter((n) => n.bar === bar);
     // a bar is off the beat as a whole when it was played at another pace, not when one pause made it long (rule 9)
-    const inTime = paceInTime(run, bar, chart.tempoMap[0]!.bpm);
+    const inTime = paceInTime(read, bar, chart.tempoMap[0]!.bpm);
     const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules) && inTime !== null && !atTempo(inTime, passBpm, rules);
-    const returned = slow ? [] : notes.filter((n) => back.has(n)).map((n) => n.step);
+    const returned = slow ? [] : notes.filter((n) => back.has(n.step)).map((n) => n.step);
     out.push({
       bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
       notes: notes.length, wrongNotes: run.wrongSteps.filter((w) => w.bar === bar).length,
-      offNotes: slow ? notes.length : notes.filter((n) => off.has(n)).length, stopped: b?.stopped ?? false,
+      offNotes: slow ? notes.length : notes.filter((n) => off.has(n.step)).length, stopped: b?.stopped ?? false,
       ...(returned.length > 0 ? { back: returned } : {}),
     });
   }

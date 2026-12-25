@@ -30,7 +30,7 @@ export function barReader(bars: readonly PlayedBar[]): (playedBar: number) => Ba
  * The outcomes of a finished run of the layer at the piece's written spots (repeats mapped to the bar as written), and the stage
  * the run clears as (`afterStageRun`'s): `pulse` the run measured on the chart played (`tempoRunChart`, repeats unrolled),
  * `bars` the played bars the director read (a stopped pass's up to its stop), `before` and `after` the progress around the
- * director's move. Per judged step: a wrong key is a Notes slip; a step off the beat (out of Pulse's bands, a stop, or any step
+ * director's move. Per judged step: a wrong key is a Notes slip; a step off the beat (`offSteps`, a stop, or any step
  * of a bar not at tempo, as the error rate counts it) a Pulse slip; a right step on the beat clears its spot. A fix's Wait lap
  * is not judged for time: only its keys count, and it clears as a Notes run. At a plateau each bar missed since the last
  * counted pass is a Tempo slip at its first step (rule 10), none on a won piece.

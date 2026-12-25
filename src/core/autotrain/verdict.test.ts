@@ -92,6 +92,18 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     expect(read((i) => (i === 5 ? 150 : i === 6 ? -150 : 0)).map((b) => b.offNotes)).toEqual([0, 2, 0]);
   });
 
+  it('ft_1_35.AC6 a late or early last note of a bar leaves the next bar clean and at tempo, whatever that bar holds', () => {
+    // two bars of quarters, then a bar of one whole note and a bar of quarters
+    const chart = chartWith([...Array.from({ length: 8 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 4) })), { tick: 3840, dur: 1920, midi: 64 }, ...Array.from({ length: 4 }, (_, i) => ({ tick: 5760 + i * 480, dur: 480, midi: 60 + i }))]);
+    const read = (late: number, clock: { fixedBpm?: number }) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, (i) => (i === 7 ? late * 600 : 0))), 100, clock), 100 / 1.2, [0, 1, 2, 3], rules, null);
+    for (const late of [0.25, -0.25, 0.4, -0.4]) {
+      // on the click, and on the clock that follows the student in the final pass
+      for (const clock of [{ fixedBpm: 100 }, {}]) {
+        expect(read(late, clock).map((b) => [b.verdict, b.offNotes]), `${late} ${JSON.stringify(clock)}`).toEqual([['clean', 0], ['uneven', 1], ['clean', 0], ['clean', 0]]);
+      }
+    }
+  });
+
   it('ft_1_35.AC6 counts one pause as the one step it held back, not as every step of its bar', () => {
     const chart = quarters(3);
     const counted = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2], rules, null).map((b) => b.offNotes);
