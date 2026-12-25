@@ -11,7 +11,7 @@ import { rhythmQuestion } from '../../src/core/lessons/rhythm';
 import { LessonRun, playedSteps } from '../../src/core/lessons/run';
 import { lessonSourceSchema } from '../../src/core/lessons/source';
 import type { NoteEvent } from '../../src/core/judge/types';
-import { soundsOf } from '../../src/core/lessons/sounds';
+import { BEAT_MS, soundsOf } from '../../src/core/lessons/sounds';
 import { handRuns, runOf } from '../../src/core/rhythm';
 import { isStringKey } from '../../src/core/text/strings';
 import { LESSON_SOURCES, LESSONS } from '../../src/game/lessonContent';
@@ -34,12 +34,12 @@ function tappedAsWritten(item: LessonItem): boolean {
   return run.counts;
 }
 
-/** Plays a phrase whose touch is asked the way Kiur plays it, half a second a beat, on the keyboard with touch. */
+/** Plays a phrase whose touch is asked the way Kiur plays it, on the keyboard with touch. */
 function playedAsWritten(run: LessonRun, item: LessonItem, from: number): void {
   const { sounds } = soundsOf(item);
   const keys = sounds.flatMap((s) => s.notes.map((i) => item.answer[i]!).flatMap((midi) => [
-    { kind: 'on', midi, velocity: s.velocity, loudness: s.velocity / 127, timeMs: from + s.from * 500 },
-    { kind: 'off', midi, velocity: 0, timeMs: from + s.to * 500 },
+    { kind: 'on', midi, velocity: s.velocity, loudness: s.velocity / 127, timeMs: from + s.from * BEAT_MS },
+    { kind: 'off', midi, velocity: 0, timeMs: from + s.to * BEAT_MS },
   ]));
   const last = keys.sort((a, b) => a.timeMs - b.timeMs).map((key) => run.press({ ...key, source: 'test' } as NoteEvent)).filter((said) => said.verdict !== 'ignored').at(-1);
   expect(last, item.spelled ? JSON.stringify(item.answer) : '').toMatchObject({ verdict: 'right', itemDone: true });
@@ -80,7 +80,7 @@ describe('the shipped lessons', () => {
         run.press({ kind: 'on', midi: key, velocity: 80, timeMs: guard * 500 } as never);
       }
       // what does not fit on one staff is shown and copied in two rounds
-      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords', 'motif-and-phrase', 'marcato-staccatissimo-portato', 'sudden-accents', 'tempo-words', 'changing-tempo', 'dal-segno-al-coda', 'octave-signs'].includes(source.id) ? 2 : 1;
+      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords', 'motif-and-phrase', 'marcato-staccatissimo-portato', 'sudden-accents', 'tempo-words', 'changing-tempo', 'dal-segno-al-coda', 'octave-signs', 'courtesy-accidentals', 'grace-notes', 'appoggiatura', 'mordents', 'glissando', 'metronome-mark'].includes(source.id) ? 2 : 1;
       expect(steps).toEqual([...Array.from({ length: rounds }, () => ['show', 'copy']).flat(), 'pitfall', 'try', 'playAlong', 'check']);
       expect(run.medal()).toBe('gold');
     }

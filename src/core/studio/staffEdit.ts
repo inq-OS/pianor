@@ -8,6 +8,7 @@ import { keyAlters } from '../chart/key';
 import { diatonicIndex, midiToSpelling, noteName, spellingToMidi, STEPS, type Spelling } from '../chart/pitch';
 import { fifthsAt, spellingsOf } from '../lessons/lesson';
 import { KEY_RANGE, wrongArcs, wrongChange } from '../lessons/parts';
+import { wrongOrnamentKeys } from '../lessons/ornament';
 import { PHRASE_FIELDS, wrongPhrase } from '../lessons/phrase';
 import type { Block } from '../lessons/source';
 import { strikesOf } from '../lessons/strikes';
@@ -69,6 +70,7 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   if (block.hairpins) next.hairpins = along(block.hairpins);
   if (block.octaves) next.octaves = along(block.octaves);
   if (block.signs) next.signs = placed(block.signs);
+  if (block.graces) next.graces = placed(block.graces);
   const moved = <T>(signs: readonly (readonly [number, T])[]) => [...new Map(signs.flatMap(([was, sign]): [number, T][] => {
     const to = flat.findIndex((note) => note.was !== null && note.was >= was);
     return to < 0 ? [] : [[to, sign]];
@@ -99,6 +101,10 @@ function writable(block: StaffBlock): StaffBlock {
   if (wrongArcs(count, next) !== null) { delete next.ties; delete next.slurs; }
   if (wrongChange(count, next) !== null) delete next.change;
   for (const field of PHRASE_FIELDS) if (next[field]?.length === 0) delete next[field];
+  const spelled = spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi));
+  // an ornament the notes no longer go with goes alone, or takes nothing else with it
+  if (next.signs && wrongOrnamentKeys(spelled, next) !== null) next.signs = next.signs.filter(([, sign]) => sign !== 'gliss' && sign !== 'trill');
+  if (next.signs?.length === 0) delete next.signs;
   if (wrongPhrase(count, next) !== null) for (const field of PHRASE_FIELDS) delete next[field];
   return next;
 }

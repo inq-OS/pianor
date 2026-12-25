@@ -1,20 +1,22 @@
 /**
  * How a phrase of a lesson was touched (ft_1_39 slice 4): whether the notes under a slur were joined and the hand lifted after
  * it, a dotted note let go early and a plain one held, a line held in full, a fermata held on, an accented note struck harder than
- * the plain ones, a hairpin louder or softer from its first notes to its last, and the pace slower, faster or back again where a word says so.
+ * the plain ones, a hairpin louder or softer from its first notes to its last, the pace slower, faster or back again where a word says so, as fast as a metronome mark says,
+ * and the keys of an ornament quick, but of a note that leans on the next one not.
  * The bands of held share are the touch trainer's (ft_1_60, `trainer/touch.ts`), against the student's own pace, so there is
  * no tempo to keep. Pure: no DOM, no engine. Never saved.
  */
 import { wordKind } from '../chart/words';
 import { TOUCH_RULES, touchOf } from '../trainer/touch';
 import type { LessonItem } from './lesson';
-import { hasSign, headOf, isJoined, isLoudness, isPortato, isStrong, type StaffSign } from './phrase';
+import { isQuick, ornamentOf } from './ornament';
+import { hasSign, headOf, isJoined, isLoudness, isPortato, isStrong, metronomeOf, type StaffSign } from './phrase';
 
 /** What a note's writing asks of its key: `joined` to the next one, `lifted` before it, `tight`, shorter than a dot, `short`, `apart`, held on but not to the next one, `held` nearly its length, `full`, all of it, or `long` past it. */
 export type HoldAsk = 'joined' | 'lifted' | 'tight' | 'short' | 'apart' | 'held' | 'full' | 'long';
 
-/** `AX-3 provisional:` how far past its length a fermata is held, by the pace of the other notes, how much louder than the plain notes' middle an accented one is (of the loudness from 0 to 1), the gap a beginner may leave between joined notes (ms), hardly heard at a slow pace, and how many times as long the last notes of a *rit.* are as the ones before it (an *accel.* as many times shorter). A hairpin's second half is as much louder or softer than its first as an accent is. */
-export const LESSON_TOUCH = { fermata: 1.5, louder: 0.08, joinedGapMs: 60, slower: 1.15 };
+/** `AX-3 provisional:` how far past its length a fermata is held, by the pace of the other notes, how much louder than the plain notes' middle an accented one is (of the loudness from 0 to 1), the gap a beginner may leave between joined notes (ms), hardly heard at a slow pace, and how many times as long the last notes of a *rit.* are as the ones before it (an *accel.* as many times shorter). The quick keys of an ornament follow each other within this share of a quarter, a note that leans on the next lasts this share of its length, and a metronome mark is kept within this factor, either way. A hairpin's second half is as much louder or softer than its first as an accent is. */
+export const LESSON_TOUCH = { fermata: 1.5, louder: 0.08, joinedGapMs: 60, slower: 1.15, quick: 0.4, leaning: 0.6, metronome: 1.25 };
 
 /** A key of the phrase as played: down, up (null while it is down), how loud where the keyboard tells it, and whether a wrong key came after it. */
 export interface KeyHeld {
@@ -34,20 +36,22 @@ export interface NoteTouched {
   readonly loudRight: boolean;
   /** Where its loudness is wrong, whether it was to be louder. */
   readonly louder: boolean;
-  /** Its time against the notes' before the first word that changes the pace (1: the same); null where that is not asked, or not to be told. */
+  /** Its time against the notes' before the first word that changes the pace, or against what the metronome mark says (1: the same), or an ornament's key against a quarter; null where that is not asked, or not to be told. */
   readonly pace: number | null;
   readonly paceRight: boolean;
   /** Where its pace is wrong, whether it was to be slower. */
   readonly slower: boolean;
 }
 
-type Written = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'path' | 'beats' | 'hairpins' | 'words'>;
+type Written = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'path' | 'beats' | 'hairpins' | 'words' | 'lengths' | 'given'>;
 
 /** What the writing asks of the key of each note played. */
 export function holdAsks(item: Written): (HoldAsk | null)[] {
   const dotted = item.signs?.some(([, sign]) => sign === 'staccato' || sign === 'staccatissimo') === true;
   return item.answer.map((_, i) => {
     const head = headOf(item, i), last = i === item.answer.length - 1;
+    if (ornamentOf(item, i)) return null;
+    if (hasSign(item, head, 'leaning')) return 'joined';
     if (hasSign(item, head, 'fermata')) return 'long';
     if (hasSign(item, head, 'staccatissimo')) return 'tight';
     if (isPortato(item, head)) return last ? null : 'apart';
@@ -74,7 +78,8 @@ function heldAsAsked(ask: Exclude<HoldAsk, 'long'>, share: number, gapMs: number
   if (ask === 'tight') return touch === 'staccatissimo';
   if (ask === 'apart') return touch === 'portato' || touch === 'tenuto';
   if (ask === 'full') return touch === 'tenuto' || legato;
-  return ask === 'joined' ? legato || gapMs <= LESSON_TOUCH.joinedGapMs : !legato;
+  // after a long note the hand is lifted by the gap that is heard, however small a share of it that is
+  return ask === 'joined' ? legato || gapMs <= LESSON_TOUCH.joinedGapMs : gapMs >= TOUCH_RULES.legatoGapMs;
 }
 
 const middle = (values: readonly number[]): number => {
@@ -82,9 +87,12 @@ const middle = (values: readonly number[]): number => {
   return sorted.length % 2 === 1 ? sorted[at]! : (sorted[at - 1]! + sorted[at]!) / 2;
 };
 
+/** The quarters each key played is written for. */
+const lengthIn = (item: Written) => (i: number): number => item.lengths?.[i] ?? item.beats?.[headOf(item, i)] ?? 1;
+
 /** The holds of the phrase: nothing is told of a key before a wrong one, a pause to read, two keys at once or the same key again under a slur. */
 function holdsOf(item: Written, keys: readonly KeyHeld[]): Pick<NoteTouched, 'ask' | 'held' | 'heldRight'>[] {
-  const asks = holdAsks(item), length = (i: number) => item.beats?.[headOf(item, i)] ?? 1;
+  const asks = holdAsks(item), length = lengthIn(item);
   // a fermata stretches its own time, so the pace is the other notes'
   const steady = keys.flatMap((key, i) => (asks[i] === 'long' || key.slipped || !keys[i + 1] ? [] : [(keys[i + 1]!.onMs - key.onMs) / length(i)])).filter((ms) => ms > TOUCH_RULES.slipMs);
   const pace = steady.length > 0 ? middle(steady) : null;
@@ -151,16 +159,59 @@ function pacesOf(item: Written, keys: readonly KeyHeld[]): Pace[] {
     const kind = wordKind(text), now = middle(end.map((i) => paces[i]!));
     const slower = kind === 'slower' ? now / left < LESSON_TOUCH.slower : kind !== 'faster' && left < 1, far = (pace: number) => Math.abs(Math.log(pace));
     // back again is nearer to the first pace than to the one it was left at; where that was the first one, there is nothing to come back from
-    const right = kind === 'slower' ? !slower : kind === 'faster' ? now / left <= 1 / LESSON_TOUCH.slower : left === 1 || far(now) < far(now / left);
+    const right = kind === 'slower' ? !slower : kind === 'faster' ? now / left <= 1 / LESSON_TOUCH.slower : far(left) < Math.log(LESSON_TOUCH.slower) || far(now) < far(now / left);
     if (!right) end.forEach((i) => missed.set(i, slower));
     left = kind === 'slower' || kind === 'faster' ? (right ? now : 1) : 1;
   });
   return paces.map((pace, i) => ({ pace, paceRight: !missed.has(i), slower: missed.get(i) === true }));
 }
 
+/** Whether the keys of an ornament came one after another quickly, and a leaning note took its time, by the pace of the plain notes. */
+function ornamentPaces(item: Written, keys: readonly KeyHeld[]): Pace[] {
+  const free = keys.map((): Pace => ({ pace: null, paceRight: true, slower: false })), length = lengthIn(item);
+  const leans = (i: number) => hasSign(item, headOf(item, i), 'leaning'), time = (i: number) => (keys[i + 1] && !keys[i]!.slipped ? keys[i + 1]!.onMs - keys[i]!.onMs : null);
+  const plain = keys.flatMap((_, i) => { const ms = time(i); return ms === null || ms <= TOUCH_RULES.slipMs || ornamentOf(item, i) || leans(i) || (i > 0 && leans(i - 1)) ? [] : [ms / length(i)]; });
+  if (plain.length === 0) return free;
+  const quarter = middle(plain);
+  return free.map((none, i) => {
+    const ms = time(i);
+    if (ms === null) return none;
+    if (isQuick(item, i)) return { pace: ms / quarter, paceRight: ms <= LESSON_TOUCH.quick * quarter, slower: false };
+    return leans(i) ? { pace: ms / quarter / length(i), paceRight: ms >= LESSON_TOUCH.leaning * quarter * length(i), slower: true } : none;
+  });
+}
+
+/** Whether the notes under each metronome mark went as fast as it says, by their middle: nothing of one note alone. */
+function metronomePaces(item: Written, keys: readonly KeyHeld[]): Pace[] {
+  const { words = [] } = item, length = lengthIn(item);
+  return keys.map((_, at): Pace => {
+    const w = words.filter(([from]) => from <= at).length - 1, quarter = 60_000 / metronomeOf(words[w]![1])!, to = words[w + 1]?.[0] ?? keys.length;
+    const paces = keys.map((key, i) => (i < words[w]![0] || i >= to || !keys[i + 1] || key.slipped ? null : (keys[i + 1]!.onMs - key.onMs) / length(i) / quarter));
+    const told = paces.filter((pace): pace is number => pace !== null);
+    if (paces[at] === null || told.length === 0) return { pace: null, paceRight: true, slower: false };
+    const now = middle(told);
+    return { pace: paces[at]!, paceRight: Math.abs(Math.log(now)) <= Math.log(LESSON_TOUCH.metronome), slower: now < 1 };
+  });
+}
+
+/** How the notes of a staff went by their places on it, for what was judged key by key in the order played: an ornament's keys stand for its one note, by the slowest of them, or by one that went wrong. */
+export function onHeads(item: Pick<LessonItem, 'shown'> & Written, notes: readonly NoteTouched[]): readonly NoteTouched[] {
+  if (!item.path || !item.lengths) return notes;
+  const none: NoteTouched = { ask: null, held: null, heldRight: true, loudness: null, loudRight: true, louder: false, pace: null, paceRight: true, slower: false };
+  const heads = item.shown.map(() => none);
+  notes.forEach((note, i) => {
+    const ornament = ornamentOf(item, i), head = item.path![ornament ? ornament.from : i]!;
+    if (!ornament) { heads[head] = note; return; }
+    if (i > ornament.from) return;
+    const own = notes.slice(ornament.from, ornament.to + 1), timed = own.filter((n) => n.pace !== null).sort((a, b) => Number(a.paceRight) - Number(b.paceRight) || b.pace! - a.pace!)[0];
+    heads[head] = { ...none, ...(timed ? { pace: timed.pace, paceRight: timed.paceRight, slower: timed.slower } : {}) };
+  });
+  return heads;
+}
+
 /** How a phrase was touched, note by note in the order played, and whether all of it is as written. `told`: the keyboard says when a key comes up. */
 export function touchedAs(item: Written, keys: readonly KeyHeld[], told: boolean): { notes: NoteTouched[]; right: boolean } {
-  const holds = told ? holdsOf(item, keys) : keys.map(() => ({ ask: null, held: null, heldRight: true })), loud = loudOf(item, keys), paces = pacesOf(item, keys);
+  const holds = told ? holdsOf(item, keys) : keys.map(() => ({ ask: null, held: null, heldRight: true })), loud = loudOf(item, keys), paces = item.lengths || item.signs?.some(([, sign]) => sign === 'leaning') ? ornamentPaces(item, keys) : item.words?.some(([, text]) => metronomeOf(text) !== null) ? metronomePaces(item, keys) : pacesOf(item, keys);
   const notes = holds.map((hold, i): NoteTouched => ({ ...hold, ...loud[i]!, ...paces[i]! }));
   return { notes, right: notes.every((note) => note.heldRight && note.loudRight && note.paceRight) };
 }

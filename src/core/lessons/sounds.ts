@@ -6,10 +6,11 @@ import { ARTICULATION_PLAYBACK, markedVelocity } from '../chart/articulations';
 import { DYNAMIC_LOUDNESS } from '../chart/dynamics';
 import { LOUDNESS_RULES } from '../chart/loudness';
 import { PPQ } from '../chart/time';
-import { bpmAt, tempoFromWords, tempoMapWith } from '../chart/words';
+import { bpmAt, tempoMapWith } from '../chart/words';
 import type { LessonItem } from './lesson';
-import { beatsInBar, hasSign, headOf, isJoined, isLoudness, isPortato, isStrong, type StaffSign } from './phrase';
-import { beatsOf, startsOf, strikesOf } from './strikes';
+import { ornamentOf } from './ornament';
+import { hasSign, headOf, isJoined, isLoudness, isPortato, isStrong, tempoOf, type StaffSign } from './phrase';
+import { beatsInBar, beatsOf, startsOf, strikesOf } from './strikes';
 
 /** Notes of the answer that sound together: from which beat, until its key comes up, and how hard the key is struck. */
 export interface LessonSound {
@@ -26,11 +27,13 @@ const LET_GO = 1 / 14;
 export const FERMATA_FACTOR = 2;
 /** `AX-3 provisional:` how far a hairpin goes, as a share of playback's own loudness, where no sign says where to. */
 const HAIRPIN_REACH = 0.4;
+/** How long Kiur takes over a quarter (ms) where no word says how fast. `AX-3 provisional:` */
+export const BEAT_MS = 700;
 /** The pace a phrase goes at where no word names one (quarters a minute): each of its lengths is told against it. */
-const PLAIN_BPM = 88;
+const PLAIN_BPM = 60_000 / BEAT_MS;
 
 /** What is heard of an item. */
-export type Heard = Pick<LessonItem, 'answer' | 'chords' | 'ties' | 'slurs' | 'signs' | 'beats' | 'path' | 'hairpins' | 'words' | 'measure'>;
+export type Heard = Pick<LessonItem, 'answer' | 'chords' | 'ties' | 'slurs' | 'signs' | 'beats' | 'path' | 'hairpins' | 'words' | 'measure' | 'lengths' | 'given'>;
 /** An item's answer as far as its first `count` notes. */
 export const playedSoFar = (item: Heard, count: number): Heard => ({
   ...item, answer: item.answer.slice(0, count),
@@ -60,14 +63,14 @@ function paceOf({ words, measure }: Pick<Heard, 'words' | 'measure'>, starts: re
   if (!words) return () => 1;
   const inBar = beatsInBar(measure) * PPQ, tickOf = (at: number) => starts[at]! * PPQ;
   const bars = Array.from({ length: Math.ceil((end * PPQ) / inBar) }, (_, index) => ({ index, startTick: index * inBar, endTick: (index + 1) * inBar }));
-  const named = words.flatMap(([at, text]) => { const bpm = tempoFromWords(text); return bpm === undefined ? [] : [{ tick: tickOf(at), bpm }]; });
+  const named = words.flatMap(([at, text]) => { const bpm = tempoOf(text); return bpm === undefined ? [] : [{ tick: tickOf(at), bpm }]; });
   const map = tempoMapWith([...(named[0]?.tick === 0 ? [] : [{ tick: 0, bpm: PLAIN_BPM }]), ...named], words.map(([at, text]) => ({ kind: 'words', track: '', startTick: tickOf(at), text })), bars);
   return (beat) => PLAIN_BPM / bpmAt(map, beat * PPQ);
 }
 
 /** How Kiur plays an item's answer, strike by strike, in beats from its start, and the beat it is over: as its lengths, slurs and signs say. */
 export function soundsOf(item: Heard): { sounds: LessonSound[]; beats: number } {
-  const { answer, chords, ties, signs = [], beats } = item;
+  const { answer, chords, ties, signs = [], beats, lengths } = item;
   const strikes = strikesOf(answer.length, chords), plain = beatsOf(strikes, ties), written = beats ?? plain;
   // a loudness written is played as loud as it says; where notes are only to stand out, the others make room
   const base = !signs.some(([, sign]) => isLoudness(sign) || sign === 'fp') && signs.some(([, sign]) => isStrong(sign)) ? UNDER_ACCENTS : PLAIN;
@@ -76,11 +79,13 @@ export function soundsOf(item: Heard): { sounds: LessonSound[]; beats: number } 
   let at = 0;
   const sounds = strikes.map((strike, i): LessonSound => {
     const head = headOf(item, strike[0]!), heads = strike.map((note) => headOf(item, note)), has = (sign: StaffSign) => heads.some((h) => hasSign(item, h, sign));
-    const from = at, own = item.path ? head : i, length = (beats?.[own] ?? plain[i]!) * (has('fermata') ? FERMATA_FACTOR : 1) * pace(starts[own] ?? 0);
+    const from = at, own = item.path ? head : i, length = (lengths?.[i] ?? beats?.[own] ?? plain[i]!) * (has('fermata') ? FERMATA_FACTOR : 1) * pace(starts[own] ?? 0);
     at += length;
     const next = strikes[i + 1], again = next?.some((n) => strike.some((own) => answer[own] === answer[n])) ?? true;
-    const hold = isPortato(item, head) ? length * ARTICULATION_PLAYBACK.portatoShare : has('staccato') ? length * ARTICULATION_PLAYBACK.staccatoShare : has('staccatissimo') ? length * ARTICULATION_PLAYBACK.staccatissimoShare : isJoined(item, head) && !again ? length : length - LET_GO;
+    const hold = isPortato(item, head) ? length * ARTICULATION_PLAYBACK.portatoShare : has('staccato') ? length * ARTICULATION_PLAYBACK.staccatoShare : has('staccatissimo') ? length * ARTICULATION_PLAYBACK.staccatissimoShare : isJoined(item, head) && !again ? length : length - Math.min(LET_GO, length / 4);
     return { notes: strike, from, to: from + hold, velocity: markedVelocity(Math.min(LOUDEST, Math.round(base * levels[Math.max(...heads)]!)), has('marcato') ? ['marcato'] : has('accent') ? ['accent'] : undefined) };
   });
-  return { sounds, beats: at };
+  // the keys of a rolled chord stay down until all of it is over
+  const rolled = (sound: LessonSound, i: number): LessonSound => { const chord = lengths && !chords ? ornamentOf(item, i) : null; return chord?.sign === 'rolled' ? { ...sound, to: sounds[Math.min(chord.to, sounds.length - 1)]!.to } : sound; };
+  return { sounds: sounds.map(rolled), beats: at };
 }

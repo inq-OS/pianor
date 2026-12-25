@@ -5,7 +5,7 @@ import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '.
 import { blackGroups, earOn, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { headOf, isLoudness, isSuddenSign, phraseWriting } from '../core/lessons/phrase';
 import { isNamedUnder } from '../core/lessons/signMarks';
-import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
+import { BEAT_MS, playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { drawTouched } from './lessonTouch';
 import { rhythmItems } from '../core/lessons/rhythm';
@@ -97,7 +97,7 @@ const LEAVE = { width: 140, height: 44, pad: 6, answer: 50 } as const;
 /** The staff starts under the line and the marks' labels, and fills the rest of the main area. */
 const STAFF_TOP = 30;
 /** Kiur's show: one note this long (ms of wall time), after a short breath before the first. */
-const SHOW_NOTE_MS = 700;
+const SHOW_NOTE_MS = BEAT_MS;
 const SHOW_START_MS = 600;
 /** A wrong key flashes the awaited note (or the "?") this long (ms of wall time). */
 const WRONG_FLASH_MS = 700;
@@ -606,7 +606,7 @@ export class LessonScene extends PixelScene {
       this.drawMarks(layout, top, now.marks, false, [], floor);
     } else if (now.read) {
       // where the way through the notes is what is asked, the cursor shows it only while the keys are lit
-      drawRead(staff, now, wrong, now.path ? this.run.help().length > 0 : this.run.step() !== 'check');
+      drawRead(staff, now, wrong, now.path && !now.lengths ? this.run.help().length > 0 : !!now.lengths || this.run.step() !== 'check');
     } else if (asked) {
       drawGiven(staff, chart.notes.length, now.shown.length, now);
       this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
@@ -1210,7 +1210,7 @@ export class LessonScene extends PixelScene {
   private silenceShow(): void {
     this.stopShow();
     const { piano } = contextOf(this).audio;
-    for (const midi of this.showNotes()) piano.noteOff(midi);
+    for (const midi of this.showItem()?.answer ?? []) piano.noteOff(midi);
     this.showing = null;
   }
 
@@ -1230,7 +1230,7 @@ export class LessonScene extends PixelScene {
     if (now.read && this.run.step() === 'check') this.playNotes(playedSoFar(now, now.played));
     else if (!this.run.asked()) this.playNotes(now);
     // a phrase to find something in sounds as it is written: the order asked is the student's to know
-    else if (!now.read || (now.path && !now.repeats && !now.road)) this.playNotes({ ...(now.read ? plainly(now) : {}), answer: now.shown, ...(now.given ? { chords: now.given } : {}) });
+    else if (!now.read || (now.path && !now.repeats && !now.road && !now.lengths)) this.playNotes({ ...(now.read ? plainly(now) : {}), answer: now.shown, ...(now.given ? { chords: now.given } : {}) });
     else this.playNotes(now);
   }
 

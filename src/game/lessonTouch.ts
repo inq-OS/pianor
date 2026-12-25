@@ -15,8 +15,8 @@ const ARROW = 5;
 /** A note's time over it, in staff spaces: a line as long as the time it took (`unit` for the pace the phrase began at), at most `most`; how thick, how far over the notes, and its arrowheads. */
 const PACE = { unit: 1.6, most: 3.6, thick: 0.3, over: 1.6, head: 0.8 } as const;
 
-/** Over how high the notes of a line of music and its staff reach. */
-const overLine = (layout: StaffLayout, system: number): number => Math.min(layout.systems[system]!.topLineY, ...layout.notes.filter((n) => n.system === system).flatMap((n) => [n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]));
+/** Over how high the notes of a line of music, their ornaments and its staff reach. */
+const overLine = (layout: StaffLayout, system: number): number => Math.min(layout.systems[system]!.topLineY, ...layout.notes.filter((n) => n.system === system).flatMap((n) => [n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]), ...(layout.ornaments ?? []).filter((o) => o.system === system).map((o) => o.y - layout.staffSpace));
 
 /**
  * How long each note took where the pace was to change: a line over it, longer for a slower note. Over one that did not change as asked, arrowheads show

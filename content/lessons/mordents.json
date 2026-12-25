@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "mordents",
+  "version": 1,
+  "topic": "J3",
+  "needs": ["J1", "E3"],
+  "encompasses": [{"from": "J3", "to": "J1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 65, 62, 64, 60], "marks": [{"from": 1, "to": 1, "kind": "upperMordent"}], "names": "E4 G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "upperMordent"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "lower", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 64, 65, 62, 60, 64], "marks": [{"from": 4, "to": 4, "kind": "lowerMordent"}], "names": "G4 E4 F4 D4 C4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "lowerMordent"]]}
+    ] },
+    { "id": "lower-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [72, 69, 71, 67, 69, 65], "marks": [{"from": 1, "to": 1, "kind": "upperMordent"}], "names": "C5 A4 B4 G4 A4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "upperMordent"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "lower", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [65, 62, 64, 67, 65, 62], "marks": [{"from": 3, "to": 3, "kind": "lowerMordent"}], "names": "F4 D4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[3, "lowerMordent"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "upperMordent"]]}, {"notes": "G4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[2, "lowerMordent"]]}, {"notes": "D4 F4 A4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[2, "upperMordent"]]}, {"notes": "A4 G4 F4 E4 D4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "lowerMordent"]]}, {"notes": "F4 A4 G4 E4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "upperMordent"]]}, {"notes": "B4 G4 A4 C5 B4 G4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[3, "lowerMordent"]]}, {"notes": "D4 G4 F#4 A4 G4 D4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[2, "upperMordent"]]}, {"notes": "E4 C4 D4 F4 E4 G4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "lowerMordent"]]}], "touch": true}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 64, 65, 62, 64, 69, 67, 65, 64, 62, 64, 60], "marks": [], "names": "C4 E4 G4 E4 F4 D4 E4 A4 G4 F4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "signs": [[2, "upperMordent"], [6, "lowerMordent"], [11, "lowerMordent"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "upperMordent"]]}, {"notes": "G4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[2, "lowerMordent"]]}, {"notes": "D4 F4 A4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[2, "upperMordent"]]}, {"notes": "A4 G4 F4 E4 D4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "lowerMordent"]]}, {"notes": "F4 A4 G4 E4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "upperMordent"]]}, {"notes": "B4 G4 A4 C5 B4 G4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[3, "lowerMordent"]]}, {"notes": "D4 G4 F#4 A4 G4 D4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[2, "upperMordent"]]}, {"notes": "E4 C4 D4 F4 E4 G4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[0, "lowerMordent"]]}], "touch": true}, "count": 7}
+    ] }
+  ]
+}

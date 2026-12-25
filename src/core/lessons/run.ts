@@ -16,7 +16,7 @@ import { AnswerTally } from '../knowledge/tally';
 import { medalOf, type Medal } from '../learn/progress';
 import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
-import { standingMarks, lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
+import { standingMarks, lessonItems, playedAs, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
 import { writingOf, type Block, type FingerMarkBlock, type KeptStroke, type LessonSource, type PickKind, type PickOption, type StepKind } from './source';
 import { rhythmItems, strikes } from './rhythm';
 import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
@@ -24,9 +24,10 @@ import { KEY_RANGE, type PitfallReason, type StaffWriting, wrongArcs, wrongChang
 import { waysOf, type StepWay } from './flow';
 import { onRoot, rootGroups, strokesAsWritten, type RootGroup } from './roots';
 import { PlayedPick, pickOrder } from './pick';
-import { PHRASE_FIELDS, phraseWriting, playedPath, wrongPhrase } from './phrase';
+import { trillGoesTo } from './ornament';
+import { PHRASE_FIELDS, phraseWriting, wrongPhrase } from './phrase';
 import { soundsOf } from './sounds';
-import { holdAsks, touchedAs, waitsForRelease, type KeyHeld, type NoteTouched } from './touch';
+import { holdAsks, onHeads, touchedAs, waitsForRelease, type KeyHeld, type NoteTouched } from './touch';
 import { RELEASES } from '../judge/timing';
 import type { MarksMode } from '../layout/fingerMarks';
 
@@ -93,10 +94,10 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
 
 /** A step's staff as an item: its notes played as they are written, bars repeated both times. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change, clefs } = staff;
-  const path = playedPath(notes.length, staff), played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
-  const written = spellingsOf(notes, names);
-  return { shown: notes, answer: played(notes), ...(path ? { path } : {}), ...phraseWriting(staff), ...(written ? { spelled: { shown: written, answer: played(written) } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: played(fingers) } } : {}) };
+  const { notes, names, fifths, fingers, measure, firstBar, ties, slurs, change, clefs } = staff;
+  const written = spellingsOf(notes, names), { spelled, ...asked } = playedAs(written ?? notes.map((midi) => midiToSpelling(midi)), staff), { path } = asked;
+  const played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
+  return { shown: notes, ...asked, ...phraseWriting(staff), ...(written || asked.lengths ? { spelled } : {}), ...(fifths === undefined ? {} : { fifths }), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: played(fingers) } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
@@ -245,7 +246,7 @@ export class LessonRun {
   private finished: { ref: string; tally: AnswerTally }[] = [];
   /** The keys of a phrase whose touch is judged, and how the last one that did not count went, until it is begun again. */
   private keys: KeyHeld[] = [];
-  private missedTouch: NoteTouched[] | null = null;
+  private missedTouch: readonly NoteTouched[] | null = null;
   /** Whether the lesson asks how its phrases are touched: then every step does. */
   private readonly touches: boolean;
 
@@ -527,7 +528,7 @@ export class LessonRun {
     const { notes, right } = touchedAs(item, this.keys, RELEASES.told);
     this.keys = [];
     if (right) return this.itemPlayed(item);
-    this.missedTouch = notes;
+    this.missedTouch = onHeads(item, notes);
     this.played = 0;
     this.rightMs = [];
     return this.askAgain();
@@ -555,6 +556,7 @@ export class LessonRun {
     }
     if (this.leaving || !asked || asked.rhythm || this.played >= asked.answer.length) return { verdict: 'ignored' };
     const item = this.inOctaveOf(asked, event.midi);
+    this.trillOn(item, event);
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) return this.wrongKey(item, event.midi);
     this.items[this.itemIndex] = taken;
@@ -567,6 +569,19 @@ export class LessonRun {
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
     if (item.touch) return waitsForRelease(item) && RELEASES.told ? { verdict: 'right', itemDone: false, stepDone: false } : this.phraseTouched(item);
     return this.itemPlayed(item);
+  }
+
+  /** A trill played longer than the lesson counts it, or left for the next note sooner: what is played then stands where that key does in the answer. */
+  private trillOn(item: LessonItem, { midi, timeMs }: NoteEvent): void {
+    const to = trillGoesTo(item, this.played, midi);
+    if (to === null) return;
+    // nothing is told of the keys left out, nor of the one before those taken back
+    if (item.touch) {
+      this.keys.length = Math.min(this.keys.length, to);
+      if (to < this.played) this.keys.at(-1)!.slipped = true;
+      for (let i = this.keys.length; i < to; i++) this.keys.push({ midi: item.answer[i]!, onMs: timeMs, offMs: timeMs, slipped: true });
+    }
+    this.played = to;
   }
 
   /** A key the item does not go on with. */

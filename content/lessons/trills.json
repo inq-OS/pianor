@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "trills",
+  "version": 1,
+  "topic": "J4",
+  "needs": ["J3"],
+  "encompasses": [{"from": "J4", "to": "J3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 64, 65, 69, 62, 60], "marks": [{"from": 4, "to": 4, "kind": "trill"}], "names": "G4 E4 F4 A4 D4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 64, 69, 67], "marks": [{"from": 4, "to": 4, "kind": "trill"}], "names": "E4 F4 G4 E4 A4 G4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 E4 G4 F4 D4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "A4 F4 G4 A4 G4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "G4 A4 B4 G4 E4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "E4 G4 E4 F4 F4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "D4 E4 F4 D4 C4 B3", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "C5 A4 F4 G4 B4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "F4 D4 E4 F4 G4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "B4 G4 A4 F#4 A4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}], "touch": true}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 62, 64, 65, 64, 62, 67, 65, 64, 65, 62, 60], "marks": [], "names": "C4 D4 E4 F4 E4 D4 G4 F4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 2, 2], "signs": [[4, "trill"], [10, "trill"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 E4 G4 F4 D4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "A4 F4 G4 A4 G4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "G4 A4 B4 G4 E4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "E4 G4 E4 F4 F4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "D4 E4 F4 D4 C4 B3", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "C5 A4 F4 G4 B4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "F4 D4 E4 F4 G4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}, {"notes": "B4 G4 A4 F#4 A4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "trill"]]}], "touch": true}, "count": 7}
+    ] }
+  ]
+}

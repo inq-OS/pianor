@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "grace-notes",
+  "version": 1,
+  "topic": "J1",
+  "needs": ["I2", "C20"],
+  "encompasses": [{"from": "J1", "to": "I2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 65, 62, 64, 60, 62], "marks": [{"from": 1, "to": 1, "kind": "graceNote"}, {"from": 4, "to": 4, "kind": "graceNote"}], "names": "E4 G4 F4 D4 E4 C4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "F4"], [4, "D4"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "two", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 67, 65, 62, 60], "marks": [{"from": 2, "to": 2, "kind": "graceNote"}], "names": "C4 D4 E4 G4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "C4 D4"]]}
+    ] },
+    { "id": "two-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 64, 65, 69, 67, 64, 60], "marks": [{"from": 1, "to": 1, "kind": "graceNote"}], "names": "G4 E4 F4 A4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "F4"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "two", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 64, 62, 64, 60], "marks": [{"from": 2, "to": 2, "kind": "graceNote"}], "names": "E4 F4 G4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "E4 F4"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 E4 D4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "D4"]]}, {"notes": "G4 A4 G4 E4 F4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "A4"]]}, {"notes": "A4 F4 G4 E4 F4 G4 A4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "G4"], [3, "F4"]]}, {"notes": "D4 E4 F4 D4 G4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[4, "F#4"]]}, {"notes": "C5 A4 B4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "G4 A4"]]}, {"notes": "E4 C4 D4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "D4"], [4, "E4"]]}, {"notes": "F4 G4 A4 F4 G4 E4 F4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "F4 G4"]]}, {"notes": "G4 G4 E4 C4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "F#4"]]}], "touch": true}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 62, 64, 60, 65, 64, 62, 64, 65, 67, 64, 62, 64, 60], "marks": [], "names": "C4 D4 E4 C4 F4 E4 D4 E4 F4 G4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "graces": [[2, "D4"], [4, "G4"], [9, "F#4"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C4 E4 D4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "D4"]]}, {"notes": "G4 A4 G4 E4 F4 D4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "A4"]]}, {"notes": "A4 F4 G4 E4 F4 G4 A4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "G4"], [3, "F4"]]}, {"notes": "D4 E4 F4 D4 G4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[4, "F#4"]]}, {"notes": "C5 A4 B4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "G4 A4"]]}, {"notes": "E4 C4 D4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "D4"], [4, "E4"]]}, {"notes": "F4 G4 A4 F4 G4 E4 F4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[2, "F4 G4"]]}, {"notes": "G4 G4 E4 C4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "graces": [[1, "F#4"]]}], "touch": true}, "count": 7}
+    ] }
+  ]
+}

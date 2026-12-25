@@ -6,7 +6,7 @@
 import { isBlackKey, pitchClass } from '../chart/pitch';
 import { itemsRange } from './lesson';
 import { KEY_RANGE } from './parts';
-import { playedSteps, type PlayedStep } from './run';
+import { playedSteps, staffItem, type PlayedStep } from './run';
 import type { LessonSource, StepKind } from './source';
 
 /** The steps whose keys are lit, at once or as the help fades. */
@@ -45,7 +45,7 @@ export function earAt(lesson: LessonSource, at: number): boolean {
 export function keyboardRange(steps: readonly PlayedStep[]): { low: number; high: number } {
   const keys = steps.flatMap((s) => {
     const items = s.task?.items ? itemsRange(s.task.items) : null;
-    return [...(s.staff?.notes ?? []), ...s.keys, ...(s.task?.ask?.notes ?? []), ...(s.task?.pick?.of === 'keys' ? s.task.pick.options.flatMap((o) => o.notes!) : []), ...(s.sound?.notes ?? []), ...(s.spotlight?.on === 'keys' ? s.spotlight.span ?? [] : []), ...(items ? [items.low, items.high] : [])];
+    return [...(s.staff ? staffItem(s.staff).answer : []), ...s.keys, ...(s.task?.ask?.notes ?? []), ...(s.task?.pick?.of === 'keys' ? s.task.pick.options.flatMap((o) => o.notes!) : []), ...(s.sound?.notes ?? []), ...(s.spotlight?.on === 'keys' ? s.spotlight.span ?? [] : []), ...(items ? [items.low, items.high] : [])];
   });
   if (keys.length === 0) return { low: 48, high: 72 };
   const lowest = Math.min(...keys), highest = Math.max(...keys);

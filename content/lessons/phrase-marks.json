@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "phrase-marks",
+  "version": 1,
+  "topic": "I7",
+  "needs": ["I1", "N1"],
+  "encompasses": [{"from": "I7", "to": "I1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 67, 65, 64, 62, 62, 64, 65, 64, 62, 59, 60], "marks": [{"from": 0, "to": 6, "kind": "phraseMark"}, {"from": 7, "to": 13, "kind": "phraseMark"}], "names": "C4 D4 E4 G4 F4 E4 D4 D4 E4 F4 E4 D4 B3 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 6], [7, 13]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 67, 65, 62, 65, 64, 60, 64, 62, 65, 64, 62, 60], "marks": [{"from": 5, "to": 5, "kind": "lift"}], "names": "E4 G4 F4 D4 F4 E4 C4 E4 D4 F4 E4 D4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 5], [6, 12]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "E4 F4 G4 E4 D4 F4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 2, 1, 1, 1, 1, 2], "slurs": [[0, 4], [5, 9]]}, {"notes": "G4 A4 G4 F4 E4 D4 E4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 4], "slurs": [[0, 5], [6, 10]]}, {"notes": "C4 E4 G4 F4 A4 G4 E4 G4 F4 D4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 4], "slurs": [[0, 2], [3, 5], [6, 10]]}, {"notes": "A4 G4 F4 A4 G4 E4 G4 F4 E4 D4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4], "slurs": [[0, 6], [7, 11]]}, {"notes": "D4 F4 A4 F4 E4 G4 F4 E4 D4 C#4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4], "slurs": [[0, 6], [7, 11]]}, {"notes": "C5 B4 A4 G4 A4 F4 A4 G4 F4 E4", "beats": [1, 1, 1, 1, 2, 1, 1, 1, 1, 2], "slurs": [[0, 4], [5, 9]]}, {"notes": "F4 A4 C5 A4 G4 E4 G4 F4 D4 C4", "beats": [1, 1, 1, 1, 4, 1, 1, 1, 1, 4], "slurs": [[0, 4], [5, 9]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 64, 65, 62, 64, 60, 62, 64, 65, 67, 69, 67, 64, 60], "marks": [], "names": "G4 E4 F4 D4 E4 C4 D4 E4 F4 G4 A4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "slurs": [[0, 6], [7, 13]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "E4 F4 G4 E4 D4 F4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 2, 1, 1, 1, 1, 2], "slurs": [[0, 4], [5, 9]]}, {"notes": "G4 A4 G4 F4 E4 D4 E4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 4], "slurs": [[0, 5], [6, 10]]}, {"notes": "C4 E4 G4 F4 A4 G4 E4 G4 F4 D4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 4], "slurs": [[0, 2], [3, 5], [6, 10]]}, {"notes": "A4 G4 F4 A4 G4 E4 G4 F4 E4 D4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4], "slurs": [[0, 6], [7, 11]]}, {"notes": "D4 F4 A4 F4 E4 G4 F4 E4 D4 C#4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 4], "slurs": [[0, 6], [7, 11]]}, {"notes": "C5 B4 A4 G4 A4 F4 A4 G4 F4 E4", "beats": [1, 1, 1, 1, 2, 1, 1, 1, 1, 2], "slurs": [[0, 4], [5, 9]]}, {"notes": "F4 A4 C5 A4 G4 E4 G4 F4 D4 C4", "beats": [1, 1, 1, 1, 4, 1, 1, 1, 1, 4], "slurs": [[0, 4], [5, 9]]}]}, "count": 6}
+    ] }
+  ]
+}
