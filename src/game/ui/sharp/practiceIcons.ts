@@ -262,6 +262,8 @@ export const PRACTICE_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   'tool.feelTurns': () => icon(12, 9, [...chordAt(3.6, 2), ...chordAt(9.6, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
   'tool.feelBroken': () => icon(12, 9, [rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(3.4, 5, 2, 1.3, W, 0.5), rect(6.4, 2.5, 2, 1.3, W, 0.5), rect(9.4, 0, 2, 1.3, W, 0.5)]),
   'tool.feelPompe': () => icon(12, 9, [...chordAt(0.4, 1.1), ...chordAt(3.2, 2), ...chordAt(6.4, 1.1), ...chordAt(9.2, 2), rect(0.4, 7.5, 2, 1.3, G, 0.5), rect(6.4, 7.5, 2, 1.3, G, 0.5)]),
+  // hard strokes in three, three and two, light ones between, over the bass
+  'tool.feelStyle': () => icon(12, 9, [...[0.4, 4.8, 9.2].map((x) => rect(x, 0.2, 1.8, 5, W, 0.5)), ...[3, 7.4].map((x) => rect(x, 2.6, 1, 2.6, W, 0.4)), rect(0.4, 7.5, 3.4, 1.3, G, 0.5), rect(4.8, 7.5, 3.4, 1.3, G, 0.5), rect(9.2, 7.5, 2.4, 1.3, G, 0.5)]),
   'tool.feelWalk': () => icon(12, 9, [rect(0.4, 7.7, 2, 1.3, G, 0.5), rect(3.4, 6, 2, 1.3, G, 0.5), rect(6.4, 4.3, 2, 1.3, G, 0.5), rect(9.4, 2.6, 2, 1.3, G, 0.5), rect(3.4, 0.2, 2, 1.3, W, 0.5), rect(9.4, 0.2, 2, 1.3, W, 0.5)]),
   'tool.trade': () => icon(12, 10, [line([pt(0.4, 2.3), pt(9, 2.3)], 1.4, G, 'butt'), polygon([pt(8, 0), pt(12, 2.3), pt(8, 4.6)], G), line([pt(3, 7.7), pt(11.6, 7.7)], 1.4, W, 'butt'), polygon([pt(4, 5.4), pt(0, 7.7), pt(4, 10)], W)]),
   // a saxophone: mouthpiece and neck, the body growing wider down to its bow, the bell turned up and flared, two keys beside it

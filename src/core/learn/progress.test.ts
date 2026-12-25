@@ -5,7 +5,7 @@ import type { BarPlay } from '../progression/practiceLog';
 import { learnPlan } from './plan';
 import { defaultLaneLook } from '../layout/beatLane';
 import {
-  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatLane, learnBeatLanes, pulseHelpLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, shiningBars, sitDown, slipsAllowed, START_PROGRESS, withGold, withTest,
+  afterRun, currentRun, DEFAULT_LEARN_SETTINGS, halfLearned, relearn, startOver, goldenBars, isLearned, learnProgressSchema, learnRewards, learnSettingsSchema, MAX_LEARN_TESTS, learnBeatFlash, learnBeatLane, learnBeatLanes, learnBeatLine, pulseHelpLanes, learnHands, learnLiveTempo, learnPaceClick, learnStepBars, measuredOutcome, medalOf, shiningBars, sitDown, slipsAllowed, START_PROGRESS, withGold, withTest,
   type LearnProgress, type RunOutcome,
 } from './progress';
 
@@ -357,6 +357,24 @@ describe('the beat lane and the click at the student\'s pace', () => {
 });
 
 describe('tuned beat lanes', () => {
+  it('core_13.AC2 the line and the first-beat flash are off until the player turns them on, each by itself', () => {
+    const old = learnSettingsSchema.parse({ ...DEFAULT_LEARN_SETTINGS });
+    expect([learnBeatLine(old), learnBeatFlash(old)]).toEqual([false, false]);
+    const line = learnSettingsSchema.parse({ ...DEFAULT_LEARN_SETTINGS, beatLine: true });
+    expect([learnBeatLine(line), learnBeatFlash(line)]).toEqual([true, false]);
+    const flash = learnSettingsSchema.parse({ ...DEFAULT_LEARN_SETTINGS, beatFlash: true, beatLine: false });
+    expect([learnBeatLine(flash), learnBeatFlash(flash)]).toEqual([false, true]);
+  });
+
+  it('core_13.AC3 a walk shows the lane of a player who has it off, and after the walk their own setting holds, never changed by it', () => {
+    const own = learnSettingsSchema.parse({ ...DEFAULT_LEARN_SETTINGS, beatLane: 'off' });
+    const before = structuredClone(own);
+    expect(pulseHelpLanes(own, true)).toEqual([defaultLaneLook('between')]); // the walk (`AutotrainRun.lane`)
+    expect(pulseHelpLanes(own, false)).toEqual([]); // the pass it goes on with
+    expect(own).toEqual(before);
+    expect([learnBeatLine(own), learnBeatFlash(own)]).toEqual([false, false]); // nor does it bring the others in
+  });
+
   it('core_13.AC8 a player with no tuned lanes has the one lane of the lane setting, and tuned lanes replace it, at most three', () => {
     expect(learnBeatLanes(DEFAULT_LEARN_SETTINGS)).toEqual([defaultLaneLook('between')]);
     // ft_1_64.AC: Pulse's help click shows as beat dots even with the lanes off; the player's own lanes stay

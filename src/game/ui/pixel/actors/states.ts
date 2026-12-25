@@ -53,7 +53,10 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
             { holding: 'play', lean: 0.2, sway: 0, eyes: 'shut' },
             { holding: 'play', lean: 1.0, bob: -0.4, sway: -0.5, eyes: 'shut', brows: 'up' },
           ]
-        : [],
+        : look.held === 'guitar'
+          // bent over the strings, the eyes on the hand at the neck
+          ? [{ holding: 'play', eyes: 'down' }, { holding: 'play', eyes: 'down', headFwd: 1 }, { holding: 'play', eyes: 'shut', headFwd: 1, headDy: -0.5 }, { holding: 'play', eyes: 'down' }]
+          : [],
   },
   walk: {
     fps: 8,
