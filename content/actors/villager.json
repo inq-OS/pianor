@@ -12,11 +12,13 @@
       "bottomColour": "brown",
       "neckwear": "scarf",
       "trimColour": "rust",
+      "held": "accordion",
+      "heldColour": "scarlet",
       "stoop": "slight"
     }
   },
   "size": {
-    "w": 72,
+    "w": 78,
     "h": 104
   },
   "anchor": {
@@ -41,7 +43,7 @@
     },
     "play": {
       "frames": 4,
-      "fps": 3,
+      "fps": 4,
       "loop": true
     },
     "walk": {

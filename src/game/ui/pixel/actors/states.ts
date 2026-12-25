@@ -56,7 +56,10 @@ export const TEMPLATE_STATES: Readonly<Record<ActorState, TemplateState>> = {
         : look.held === 'guitar'
           // bent over the strings, the eyes on the hand at the neck
           ? [{ holding: 'play', eyes: 'down' }, { holding: 'play', eyes: 'down', headFwd: 1 }, { holding: 'play', eyes: 'shut', headFwd: 1, headDy: -0.5 }, { holding: 'play', eyes: 'down' }]
-          : [],
+          : look.held === 'accordion'
+            // the bellows drawn out and pressed in again, the head bent to it
+            ? [{ holding: 'play', sway: 0, eyes: 'down' }, { holding: 'play', sway: 1.6, headFwd: 0.9 }, { holding: 'play', sway: 3, eyes: 'shut', headFwd: 1, headDy: -0.5, bob: -0.4 }, { holding: 'play', sway: 1.6, eyes: 'down' }]
+            : [],
   },
   walk: {
     fps: 8,

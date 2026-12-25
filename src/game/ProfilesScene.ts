@@ -1,3 +1,4 @@
+import { cloudTones, rainClouds } from './ui/pixel/overcast';
 import { inWeather } from './ui/pixel/rain';
 import { ART_DETAIL } from '../core/layout/frame';
 import { lanternPlan } from '../core/layout/lantern';
@@ -279,9 +280,10 @@ export class ProfilesScene extends PixelScene {
     this.cycle(laid({ x: 0, y: 0, frames: picture.frames }), sway, undefined, gusting);
     // the water's strokes, glints and bands, each on its own course (`paint/live.ts`)
     this.liveWater(picture.water, origin, palette, GUST_MS[wind]!, seed, air);
+    if (weather === 'rain') this.overcast({ ...origin, w: width, h: picture.frames[0]!.height }, plan.horizon, cloudTones(picture.clouds, palette), air, seed);
     const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / plan.horizon) }));
     const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), LEAST_CLOUDS);
-    this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, LANTERN_WAY, palette, air);
+    this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, LANTERN_WAY, weather === 'rain' ? rainClouds(picture.clouds, palette) : palette, air);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
     // the flame in the lens wanders up and down in strength, never on a beat (`flicker.ts`)
     this.blend(laid(picture.light, lit.palette), (time) => glowAt(time, picture.light.frames.length, 9 + (seed % 100)));
