@@ -1,4 +1,4 @@
-import { tickToMs } from '../core/chart';
+import { clefsOf, tickToMs } from '../core/chart';
 import { spellingToMidi, staffPosition } from '../core/chart/pitch';
 import { gapCharts } from '../core/learn/gaps';
 import type { Bars } from '../core/learn/fourBars';
@@ -188,7 +188,7 @@ export class MendScene extends MendQuestScene<GapStep, MendRound> {
     const own = written.notes[missing[0]!]!.midi;
     const top = this.mainRows - SCRAPS.rows - 1;
     const boxes = scrapBoxes(fallen.length, { x: 0, y: top, w: this.px.width, h: SCRAPS.rows }, SCRAPS.ratio, SCRAPS.gap);
-    const positions = fallen.map((s) => staffPosition(s, written.tracks[0]!.clef));
+    const positions = fallen.map((s) => staffPosition(s, clefsOf(written)(written.notes[missing[0]!]!.track, written.notes[missing[0]!]!.tick)));
     const reserve = { shortestTicks: written.notes[missing[0]!]!.dur, low: Math.min(...positions), high: Math.max(...positions), widestChord: 0 };
     const staffSpace = scrapStaffSpace(boxes[0]!.w * scale, boxes[0]!.h * scale);
     fallen.forEach((spelling, i) => {

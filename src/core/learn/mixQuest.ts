@@ -1,4 +1,4 @@
-import { tickToMs, type Chart, type ChartNote } from '../chart';
+import { clefsIn, tickToMs, withClefs, type Chart, type ChartNote } from '../chart';
 import { meterAt, pulsesPerBar } from '../chart/time';
 import { Random } from '../random';
 import { inKey, lineOf } from '../variation';
@@ -167,8 +167,22 @@ export function mixedChart(written: Chart, parts: readonly Span[], lies: readonl
     ...(written.slurs ? { slurs: spans(written.slurs.filter((s) => partAt(parts, s.startTick) === partAt(parts, s.endTick))) } : {}),
     ...(written.tuplets ? { tuplets: spans(written.tuplets) } : {}),
     ...(written.graces ? { graces: at(written.graces) } : {}), ...(written.ornaments ? { ornaments: at(written.ornaments) } : {}),
+    // each part keeps the clefs it is written in (core_09.AC90)
+    ...(written.clefChanges ? { clefChanges: undefined, ...mixedClefs(written, parts, moved) } : {}),
+    // a hairpin from one part into another would point the way too; its end is moved with its last tick
+    ...(written.directions ? { directions: written.directions.filter((d) => partAt(parts, d.startTick) === partAt(parts, lastTick(d))).map((d) => ({ ...d, startTick: moved(d.startTick), endTick: moved(lastTick(d)) + d.endTick - lastTick(d) })) } : {}),
   };
 }
+
+/** The clefs of the bars with their parts moved: what is before the parts, each part where it lies, and what is after them. */
+function mixedClefs(written: Chart, parts: readonly Span[], moved: (tick: number) => number): Pick<Chart, 'tracks' | 'clefChanges'> {
+  const end = written.bars.at(-1)!.endTick, first = parts[0]!.from, last = parts.at(-1)!.to;
+  return withClefs(written.tracks, [{ from: 0, to: first }, ...parts, { from: last, to: end }]
+    .flatMap(({ from, to }) => (to > from ? clefsIn(written, from, to, moved(from) - from) : [])));
+}
+
+/** The last tick a direction is over: a word's own. */
+const lastTick = (d: { startTick: number; endTick: number }) => Math.max(d.startTick, d.endTick - 1);
 
 const partAt = (parts: readonly Span[], tick: number) => parts.findIndex((p) => tick >= p.from && tick < p.to);
 
