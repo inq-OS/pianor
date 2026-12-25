@@ -1,7 +1,7 @@
-// Covers ft_1_30.AC1 to AC6 (the minimum-cost fingering search).
+// Covers ft_1_30.AC1 to AC6 and AC16 (the minimum-cost fingering search).
 import { describe, expect, it } from 'vitest';
 import { bestFingering, fingeringCost, freedSearch, type FingerSlice } from './search';
-import { pairCost, sliceCost, transitionCost } from './costs';
+import { handPlaces, pairCost, placeCost, reachCost, sliceCost, transitionCost, type Finger } from './costs';
 import { handSlices } from './slices';
 
 const QUARTER = 480;
@@ -212,6 +212,41 @@ describe('chords (ft_1_30.AC5)', () => {
   it('leaves a chord of more than five keys unfingered', () => {
     const result = bestFingering('RH', [{ pitches: [60, 62, 64, 65, 67, 69], start: 0, end: QUARTER }]);
     expect(result.fingers[0]).toBeNull();
+  });
+});
+
+describe('a child\'s hand that remembers its place (ft_1_30.AC16)', () => {
+  const chord = (hand: 'RH' | 'LH', pitches: number[], fingers: Finger[]) => sliceCost(hand, { pitches, fingers });
+
+  it('takes a seventh and an octave with the thumb and the 5th finger, also between other chords', () => {
+    const slices = [[59, 67], [60, 72], [57, 67]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('RH', slices).fingers).toEqual([[1, 5], [1, 5], [1, 5]]);
+  });
+
+  it('makes a stretch past an octave dearer with every semitone, for keys held together', () => {
+    const [octave, ninth, tenth] = [72, 74, 76].map((top) => chord('RH', [60, top], [1, 5]));
+    expect(ninth! - octave!).toBeGreaterThan(5);
+    expect(tenth! - ninth!).toBeGreaterThan(5);
+  });
+
+  it('never slides thirds on one pair of fingers', () => {
+    const fingers = bestFingering('RH', [[60, 64], [62, 65], [64, 67], [62, 65], [60, 64]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }))).fingers;
+    expect(fingers).toEqual([[1, 3], [2, 4], [3, 5], [2, 4], [1, 3]]);
+  });
+
+  it('comes down where the whole line lies under the hand, with no thumb tucked under on the way', () => {
+    // F A C and down to E: the thumb would have to pass twice if A took it
+    expect(firsts(bestFingering('RH', line([74, 72, 71, 67, 65, 69, 72, 69, 67, 65, 64]))).slice(-4)).toEqual([4, 3, 2, 1]);
+  });
+
+  it('counts how far the hand is carried and how far a finger reaches from its place', () => {
+    expect(placeCost(35, 35, 0)).toBe(0);
+    expect(placeCost(35, 38, 0)).toBeGreaterThan(placeCost(35, 36, 0));
+    expect(placeCost(35, 38, QUARTER)).toBeLessThan(placeCost(35, 38, 0));
+    // the thumb over C4 (white key 35): E4 lies under the 3rd finger, and under the 2nd only with a reach
+    expect(reachCost('RH', { pitches: [64], fingers: [3] }, 35)).toBe(0);
+    expect(reachCost('RH', { pitches: [64], fingers: [2] }, 35)).toBeGreaterThan(0);
+    expect(handPlaces('RH', { pitches: [64], fingers: [3] })).toEqual([34, 35, 36]);
   });
 });
 
