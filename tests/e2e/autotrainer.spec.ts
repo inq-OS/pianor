@@ -149,8 +149,8 @@ test('ft_1_35.AC7 a won piece\'s failed final pass is followed by its pass with 
   const errors = await toRoom(page, { ...FINAL, wonAt: 100, medal: 'gold' });
   await openTempo(page);
   expect((await runNow(page)).kind).toBe('final');
-  // three keys well late from bar 2 on: their steps off the beat past the accuracy line, the final pass does not count
-  await playThrough(page, { late: { 4: 600, 6: 600, 8: 600 } });
+  // five keys well late from bar 2 on, each one step off the beat: past their line, the final pass does not count
+  await playThrough(page, { late: { 4: 600, 6: 600, 8: 600, 10: 600, 12: 600 } });
   expect(await tempoKept(page)).toMatchObject({ state: 'pass', clickFirst: true });
   expect(await runNow(page)).toMatchObject({ kind: 'pass', percent: 100 });
   await openSettings(page);

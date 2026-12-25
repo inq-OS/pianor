@@ -265,7 +265,7 @@ function afterPass(ctx: TempoContext, p: TempoProgress, run: TempoRun, result: T
 
 /**
  * A pass played to its end (rules 9, 10; d372): it counts when it had no stop and its wrong-key steps and off-beat steps each
- * stay within the accuracy lines over the piece's steps. A counted pass marks its clean bars held at the pass tempo; after
+ * stay within their lines over the piece's steps (`passAccuracy`). A counted pass marks its clean bars held at the pass tempo; after
  * `holdPasses` counted passes in a row the tempo rises a step, or at the target the final pass comes. `plateauPasses` complete
  * passes in a row with none counted stop the session, the bars missed in them sore; a hard pass may bring a slower step.
  */
@@ -294,7 +294,7 @@ function endPass(ctx: TempoContext, p: TempoProgress, counts: boolean, today: Da
   return hard && rules.aids.slowerAfterHard ? lower(q, rules, today) : q;
 }
 
-/** A complete pass counts (rule 9, d372): no stop, and its wrong-key and off-beat steps each within the accuracy lines. */
+/** A complete pass counts (rule 9, d372): no stop, and its wrong-key and off-beat steps each within their lines (`passAccuracy`). */
 function passCounts(ctx: TempoContext, current: TempoPass): boolean {
   return current.stopped !== true && passAccuracy(pieceSteps(ctx.piece), current.wrong ?? 0, current.off ?? 0) !== null;
 }

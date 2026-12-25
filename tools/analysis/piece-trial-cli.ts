@@ -5,7 +5,7 @@
 // --set gives one of the learner's numbers (content/dev/learners.json) another value, to see whether an answer hangs on it.
 // --numbers takes them all from another file, such as those learner-fit-cli fits to a player.
 // --habit takes learners who skip days, tire or give up (src/core/autoplay/habits.ts); learner-fit-cli tells a player's own.
-// --no-loop leaves out the loop of a note missed again (ft_1_32 rule 24), to hold the game against itself without it.
+// --no-loop leaves out the loops of what will not come (ft_1_32 rules 24 and 26, in --stage orders ft_1_64 rule 19 too), to hold the game against itself.
 // --first-sight is the percent of a piece the middle learner reads right when it is new. --exports writes what each learner of
 // the game's gate played as a player's export, which play-difficulty-cli --simulated and the other reports of real play read.
 import { mkdirSync, writeFileSync } from 'node:fs';
