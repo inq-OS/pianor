@@ -157,7 +157,7 @@ function songs(pen: Pen, hang: boolean): void {
 
 /** A stream between two banks, and the bridge over it: its near half built, the other too once it is `whole`. */
 function bridge(pen: Pen, whole: boolean): void {
-  sea(pen, 17, C.white, C.blue, C.blueLight);
+  sea(pen, 17, C.blueLight, C.blue, C.blueLight);
   for (const [from, to] of [[0, 6], [29, 35]] as const) for (let x = from; x <= to; x++) for (let y = 14; y < PICTURE.h; y++) pen(x, y, y === 14 ? C.leafLight : C.leaf);
   const end = whole ? 32 : 17;
   for (let x = 3; x <= end; x++) for (let i = 0; i < 3; i++) pen(x, 12 + i, i === 0 ? C.brownLight : x % 4 === 3 ? C.umberDark : C.brown);
