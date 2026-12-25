@@ -7,7 +7,7 @@
   "musicTie": "character.scholar.music",
   "actor": "scholar",
   "conversation": "scholar",
-  "phrases": { "1": ["scholar-1", "scholar-2", "scholar-3"] },
+  "phrases": { "1": ["scholar-1"] },
   "prizes": ["pencil-stub"],
   "lessons": ["talk.scholar.who"],
   "meet": { "practiceMinutes": 60, "cooldownCleanPlays": 3 },

@@ -7,7 +7,7 @@
   "musicTie": "character.fiddler.music",
   "actor": "fiddler",
   "conversation": "fiddler",
-  "phrases": { "1": ["fiddler-1", "fiddler-2", "fiddler-3"] },
+  "phrases": { "1": ["fiddler-1"] },
   "prizes": ["rosin"],
   "lessons": ["talk.fiddler.who"],
   "meet": { "practiceMinutes": 120, "cooldownCleanPlays": 3 },
