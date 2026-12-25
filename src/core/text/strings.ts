@@ -2621,6 +2621,7 @@ export const strings = {
   'plan.first-weeks': 'First weeks',
   'plan.first-month': 'First month',
   'plan.manouche': 'Jazz manouche',
+  'plan.styles': 'Twelve styles',
   'plan.my-lessons': 'Teacher\'s lessons',
   'item.glassBead': 'Glass bead',
   'item.brassButton': 'Brass button',

@@ -15,6 +15,7 @@ export * from './habits';
 export * from './trial';
 export * from './rhythmTrial';
 export * from './trainerTrial';
+export * from './knownTrial';
 export * from './pieceStudent';
 export * from './pieceTrial';
 export * from './stageTrial';
