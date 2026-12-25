@@ -9,12 +9,16 @@ import type { Rng } from '../../../core/sound/music';
 import { playbackRate } from '../mapping';
 import { promptStart } from '../promptStart';
 import { hallOf } from './hall';
+import { holdOn, type Round } from './holdOn';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
 const LEVEL: Record<VoiceInstrument, number> = { harmonica: 0.62, accordion: 0.6, clarinet: 0.6, flute: 0.6, fiddle: 0.55, trumpet: 0.55, saxophone: 1.4, harp: 0.64, nylon: 1.75 };
 /** A place's own hall; players who stand in a room already (the backing's band) have none. */
 const HALL = { decay: 1.3, wet: 0.5 } as const;
+/** The accordion stands nearer: its reeds have no attack to cut through a long hall, where the note before blurs the next. `AX-3 provisional:` */
+const NEAR_HALL = { decay: 0.3, wet: 0.16 } as const;
+const NEAR: ReadonlySet<VoiceInstrument> = new Set(['accordion']);
 /** What a player does on an instrument that holds its notes, by ear like the levels. */
 interface Held {
   /** Cents: how far below its pitch a new breath begins, how far at most a slurred note slides in, and how deep a long note's vibrato is (0 where the recording has its own or the instrument none). */
@@ -50,11 +54,14 @@ const HUSH_S = 0.8;
 /** A figure this many seconds late, after a hidden tab held the timer back, is let go. */
 const LATE_S = 0.2;
 
-interface Recording { readonly midi: number; readonly buffer: AudioBuffer; readonly startS: number }
+/** `round` is the stretch a held note goes round once it outlasts the recording. */
+interface Recording { readonly midi: number; readonly buffer: AudioBuffer; readonly startS: number; readonly round: Round | null }
 
 export class ScenePlayers {
   private readonly bus: GainNode;
-  private hallOpen = false;
+  /** The same for those who stand nearer; without a hall of the place it is the one bus. */
+  private readonly nearBus: GainNode;
+  private readonly hallsOpen = new Set<GainNode>();
   private readonly recordings = new Map<VoiceInstrument, readonly Recording[]>();
   private readonly loading = new Map<VoiceInstrument, Promise<void>>();
   private readonly sources = new Set<AudioScheduledSourceNode>();
@@ -64,9 +71,10 @@ export class ScenePlayers {
   /** Until when a stop fades: the voices come back only after it. */
   private stopping = 0;
 
-  constructor(private readonly context: BaseAudioContext, private readonly output: AudioNode, private readonly fetchNote: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>, private readonly rng: Rng, private readonly hall: typeof HALL | null = HALL) {
+  constructor(private readonly context: BaseAudioContext, private readonly output: AudioNode, private readonly fetchNote: (instrument: VoiceInstrument, midi: number) => Promise<ArrayBuffer>, private readonly rng: Rng, private readonly hall: { readonly decay: number; readonly wet: number } | null = HALL) {
     this.bus = context.createGain();
-    this.bus.gain.value = BUS;
+    this.nearBus = this.hall ? context.createGain() : this.bus;
+    this.setLoud((loud) => { loud.value = BUS; });
   }
 
   /** Fetches an instrument's recordings once; a file that fails is left out, and its neighbours play its notes. Never rejects. */
@@ -77,7 +85,7 @@ export class ScenePlayers {
       try {
         const buffer = await this.context.decodeAudioData(await this.fetchNote(instrument, midi));
         const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
-        return { midi, buffer, startS: promptStart(channels, buffer.sampleRate) };
+        return { midi, buffer, startS: promptStart(channels, buffer.sampleRate), round: ringsOn(instrument) ? null : holdOn(channels, buffer.sampleRate) };
       } catch {
         return null;
       }
@@ -117,14 +125,13 @@ export class ScenePlayers {
     if (on === this.hushed) return;
     this.hushed = on;
     // a stop still fading ends first, so what it drops is never heard again
-    if (!on && this.context.currentTime < this.stopping) this.bus.gain.setValueAtTime(BUS, this.stopping);
+    if (!on && this.context.currentTime < this.stopping) this.setLoud((loud) => loud.setValueAtTime(BUS, this.stopping));
     else this.fade(on ? 0 : BUS, HUSH_S);
   }
 
   play(turn: VoiceTurn): boolean {
     // the whole figure goes: half of it, or all at once, would be no figure
     if (turn.notes[0]!.at < this.context.currentTime - LATE_S) return false;
-    this.openHall();
     const { instrument, notes } = turn;
     const now = this.context.currentTime, until = Math.max(...notes.map((n) => n.at + n.length));
     this.figures = [...this.figures.filter((f) => f.until > now), { character: turn.character, from: notes[0]!.at, until }];
@@ -142,27 +149,35 @@ export class ScenePlayers {
     this.figures = [];
     this.fade(0, seconds);
     this.stopping = now + seconds + 0.05;
-    if (!this.hushed) this.bus.gain.setValueAtTime(BUS, this.stopping);
+    if (!this.hushed) this.setLoud((loud) => loud.setValueAtTime(BUS, this.stopping));
   }
 
   private fade(to: number, seconds: number): void {
     const now = this.context.currentTime;
-    this.bus.gain.cancelScheduledValues(now);
-    this.bus.gain.setValueAtTime(this.bus.gain.value, now);
-    this.bus.gain.linearRampToValueAtTime(to, now + seconds);
+    this.setLoud((loud) => {
+      loud.cancelScheduledValues(now);
+      loud.setValueAtTime(loud.value, now);
+      loud.linearRampToValueAtTime(to, now + seconds);
+    });
   }
 
-  /** The hall, made the first time a voice is heard. */
-  private openHall(): void {
-    if (this.hallOpen) return;
-    this.hallOpen = true;
-    this.bus.connect(this.output);
-    if (!this.hall) return;
+  private setLoud(set: (loud: AudioParam) => void): void {
+    for (const bus of new Set([this.bus, this.nearBus])) set(bus.gain);
+  }
+
+  /** Where an instrument's notes go: its bus, whose hall is made the first time it is heard. */
+  private busOf(instrument: VoiceInstrument): GainNode {
+    const near = NEAR.has(instrument), bus = near ? this.nearBus : this.bus, hall = this.hall && near ? NEAR_HALL : this.hall;
+    if (this.hallsOpen.has(bus)) return bus;
+    this.hallsOpen.add(bus);
+    bus.connect(this.output);
+    if (!hall) return bus;
     const wet = this.context.createGain();
-    wet.gain.value = this.hall.wet;
+    wet.gain.value = hall.wet;
     const convolver = this.context.createConvolver();
-    convolver.buffer = hallOf(this.context, this.hall.decay, this.rng);
-    this.bus.connect(convolver).connect(wet).connect(this.output);
+    convolver.buffer = hallOf(this.context, hall.decay, this.rng);
+    bus.connect(convolver).connect(wet).connect(this.output);
+    return bus;
   }
 
   private source(instrument: VoiceInstrument, midi: number): { source: AudioBufferSourceNode; startS: number } | null {
@@ -172,6 +187,11 @@ export class ScenePlayers {
     const source = this.context.createBufferSource();
     source.buffer = recording.buffer;
     source.playbackRate.value = playbackRate(midi, recording.midi);
+    if (recording.round) {
+      source.loop = true;
+      source.loopStart = recording.round.from;
+      source.loopEnd = recording.round.to;
+    }
     return { source, startS: recording.startS };
   }
 
@@ -193,7 +213,7 @@ export class ScenePlayers {
     tone.Q.value = 0.4;
     // a soft pluck of the guitar is dark; the harp is soft as recorded
     tone.frequency.value = instrument === 'nylon' ? 720 + 3900 * note.level : 16000;
-    string.source.connect(tone).connect(gain).connect(this.bus);
+    string.source.connect(tone).connect(gain).connect(this.busOf(instrument));
     this.start(string.source, at, string.startS, at + note.length + 2, gain);
   }
 
@@ -201,7 +221,6 @@ export class ScenePlayers {
   blow(instrument: HeldInstrument, note: VoiceNote, from: Pick<VoiceNote, 'midi'> | undefined, into: Pick<VoiceNote, 'at'> | undefined): void {
     const reed = this.source(instrument, note.midi);
     if (!reed) return;
-    this.openHall();
     const { scoop, slide, vibrato, bright, speaks, bend = 0.05 } = HELD[instrument];
     const at = Math.max(note.at, this.context.currentTime + OVERLAP_S);
     const begin = from ? at - OVERLAP_S : at;
@@ -243,7 +262,7 @@ export class ScenePlayers {
       wave.connect(depth).connect(pitch);
       this.start(wave, starts, 0, end + letGo * 8, depth);
     }
-    reed.source.connect(tone).connect(gain).connect(this.bus);
+    reed.source.connect(tone).connect(gain).connect(this.busOf(instrument));
     this.start(reed.source, begin, reed.startS + (from ? PAST_ATTACK_S : 0.03), end + letGo * 8, gain);
   }
 

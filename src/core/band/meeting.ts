@@ -115,13 +115,19 @@ export interface MeetingTune {
   readonly stretches: readonly Stretch[];
   /** How many such tunes they play before a quiet one has its turn; one when absent. */
   readonly row?: number;
+  /** Seconds between two of them; a few when absent. */
+  readonly rest?: number;
+  /** A tune of whoever leads, known by its id in the tunebook, and not one of the band's; then one may play alone. */
+  readonly own?: boolean;
 }
 
 /**
  * The tune `id` as its musicians play it: each in the rounds the student left it in the room, or, where none were set or too few
- * would play in them, one begins and the others join in the second time round, each with its habits (`meetingHabits.ts`). A fair has them louder, and more of them in a `row`.
+ * would play in them, one begins and the others join in the second time round, each with its habits (`meetingHabits.ts`). A fair has them louder, and more of them in a `row`; by the fire they are
+ * `quick` times as fast.
  */
-export function meetingTune(id: string, parts: readonly MeetingPart[], { level, row }: { readonly level: number; readonly row?: number } = MEETING_RULES): MeetingTune {
+export function meetingTune(id: string, asWritten: readonly MeetingPart[], { level, row, quick = 1 }: { readonly level: number; readonly row?: number; readonly quick?: number } = MEETING_RULES): MeetingTune {
+  const parts = quick === 1 ? asWritten : asWritten.map((p) => ({ ...p, chart: { ...p.chart, tempoMap: p.chart.tempoMap.map((t) => ({ ...t, bpm: t.bpm * quick })) } }));
   const { bars, tempoMap, ppq } = parts[0]!.chart, every = Array.from({ length: ROUNDS }, (_, r) => r);
   const heard = parts.filter(({ rests }) => every.some((r) => !rests?.includes(r)));
   const set = parts.some(({ rests }) => (rests?.length ?? 0) > 0) && heard.length >= MEETING_RULES.least && heard.some(({ job }) => job === 'tune');

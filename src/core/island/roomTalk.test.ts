@@ -91,6 +91,24 @@ describe("what Kiur and the teacher say in the room (ft_1_27)", () => {
     expect(talk({}, { day: '1998-10-30', here: { fisherman: 'plaza', accordionist: 'plaza' } }).tellsOf).toEqual({ id: 'fisherman', scene: 'plaza' });
   });
 
+  it('ft_1_82.AC30 the one who plays alone in a storm is told of before anybody else, once', () => {
+    const talk = (toldHere: Record<string, string>) => roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 1, here: { puuvaim: 'knoll' }, lone: { scene: 'docks' }, toldHere }));
+    expect(talk({}).kiur).toEqual([{ line: 'kiur.headsUp.lone.docks', params: {} }]);
+    expect(talk({}).tellsOf).toEqual({ id: 'lone', scene: 'docks' });
+    expect(talk({ lone: 'docks' }).tellsOf).toEqual({ id: 'puuvaim', scene: 'knoll' });
+  });
+
+  it('ft_1_82.AC28 those who play by the fire are told of as one, before anybody else', () => {
+    const here = { puuvaim: 'knoll', fisherman: 'knoll', scholar: 'knoll', fiddler: 'plaza' }, fire = { who: ['fisherman', 'scholar', 'birdwatcher'] };
+    const talk = (toldHere: Record<string, string>, over: Partial<RoomTalkInput> = {}) => roomTalk(input({ day: '1998-11-01', remindedToday: true, visit: 1, here, fire, toldHere, ...over }));
+    expect(talk({}).kiur).toEqual([{ line: 'kiur.headsUp.fire.knoll', params: {} }]);
+    expect(talk({}).tellsOf).toEqual({ id: 'fire', scene: 'knoll' });
+    expect(talk({ fire: 'knoll' }).tellsOf).toEqual({ id: 'puuvaim', scene: 'knoll' });
+    expect(talk({ fire: 'knoll', puuvaim: 'knoll', fiddler: 'plaza' }).tellsOf).toBeNull();
+    // the others' hours are over: one alone is told of by name
+    expect(talk({}, { here: { fisherman: 'knoll' } }).tellsOf).toEqual({ id: 'fisherman', scene: 'knoll' });
+  });
+
   it('ft_1_27.AC2 on the deadline day the teacher is in the room and asks for the piece; not before, and not once she checked it', () => {
     expect(roomTalk(input()).checkup).toBeNull();
     expect(roomTalk(input({ day: '1998-11-25' })).checkup).toEqual({ piece: 'a', arrival: { line: 'teacherSays.arrive.today', piece: 'a', params: {} } });

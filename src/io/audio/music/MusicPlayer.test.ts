@@ -7,7 +7,8 @@ import { tunesFileSchema, tuneSeconds } from '../../../core/sound/music';
 import { mulberry32 } from '../../../core/random';
 import { FakeContext } from '../../../../tests/helpers/fakeAudio';
 import type { MeetingTune } from '../../../core/band/meeting';
-import { MusicPlayer } from './MusicPlayer';
+import { pianoTrim } from '../mapping';
+import { MusicPlayer, TuneVoice } from './MusicPlayer';
 
 /** The size of a voice's file, to tell its notes from the piano's. */
 const VOICE_FILE = 16;
@@ -36,6 +37,18 @@ function setup(hum?: Hum, seed = 5, fetchVoice = () => Promise.resolve(new Array
 }
 
 describe('the music player (ft_1_41)', () => {
+  it('ft_0_07.AC8 its piano is as even as the game\'s', async () => {
+    const { context, player } = setup();
+    const voice = new TuneVoice(context as unknown as BaseAudioContext, TUNES[0]!, await player.ready(), context.destination as unknown as AudioNode, 0, mulberry32(1));
+    const gainOf = (midi: number) => {
+      voice.play({ kind: 'note', at: 1, midi, velocity: 0.5 });
+      return context.gains.at(-1)!.gain.value;
+    };
+    expect(gainOf(60)).toBeCloseTo(0.5 * pianoTrim(60));
+    expect(gainOf(57)).toBeCloseTo(0.5 * pianoTrim(57));
+    expect(gainOf(57)).toBeGreaterThan(gainOf(60));
+  });
+
   it('ft_1_41.AC4 fetches nothing and starts no tune while the music is off', async () => {
     const { player, fetched, runTo } = setup();
     player.play(at('day'));
@@ -581,5 +594,39 @@ describe('the music player (ft_1_41)', () => {
       begins();
       expect(player.ledInto).toBeNull();
     }
+  });
+
+  it('ft_1_82.AC32 one alone plays two ballads in a row, goes on as the student walks closer, and fades out behind one who leaves', async () => {
+    const note = { at: 0, length: 1, level: 0.5, midi: 60, slur: false, slide: 0 };
+    const ballad = (id: string): MeetingTune => ({ id, own: true, leads: 'traveller', who: ['traveller'], row: 2, rest: 7, stretches: Array.from({ length: 10 }, () => ({ seconds: 2, plays: [{ character: 'traveller', instrument: 'nylon' as const, notes: [note] }] })) });
+    const { context, player, runTo } = setup();
+    const together = (present: readonly string[], _: unknown, heard: readonly string[]) => (present.includes('traveller') ? ballad(`ballad-${heard.length}`) : null);
+    player.setPresent(() => ['traveller'], together);
+    player.play(at('night', 3));
+    player.setLevel(1);
+    await player.ready();
+    while (player.playingNow === null) await runTo(context.currentTime + 0.5);
+    const began = context.currentTime;
+    expect(player.tune).toBe('ballad-0');
+    // the next view opens, and finds out a moment later who is there
+    let here: string[] = [];
+    player.setPresent(() => []);
+    player.setPresent(() => here, together);
+    await runTo(began + 2);
+    here = ['traveller'];
+    await runTo(began + 12);
+    expect(player.tune).toBe('ballad-0');
+    expect(player.playingNow).toBe('traveller');
+    expect(player.tuneOf('traveller')).toBe('ballad-0');
+    // the second, after a longer breath
+    while (player.tune !== null) await runTo(context.currentTime + 0.5);
+    const ended = context.currentTime;
+    while (player.tune === null) await runTo(context.currentTime + 0.5);
+    expect(player.tune).toBe('ballad-1');
+    expect(context.currentTime - ended).toBeGreaterThan(6);
+    player.setPresent(() => []);
+    await runTo(context.currentTime + 8);
+    expect(player.tune).not.toBe('ballad-1');
+    expect(player.playingNow).toBeNull();
   });
 });

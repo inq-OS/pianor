@@ -7,6 +7,7 @@ import { expect, test } from './fixtures';
 import { LITTLE_STEPS, bandAction, clickButton, clickToolbar, expectNoErrors, openDetails, openFromStand, openGame, openPiece, openSettings, playOnTheClock, playWithKeys, playWithVirtualPiano, profileButton, reachButton, sceneButton, sceneTexts, toScoreScreen, totalXp, waitForScene } from './helpers';
 
 const SCENE = 'firstSight';
+const BARS_TIP = 'Bars in a passage';
 type View = {
   passage: { seed: string; chart: { notes: unknown[]; bars: unknown[]; tempoMap: { bpm: number }[] } };
   result: { measures: { notes: number; rightOnTime: number }; counted: { xp: { total: number } } | null } | null;
@@ -80,13 +81,13 @@ test.describe('First sight (ft_1_49)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_58.AC14 the focus menu offers jazz manouche and cool jazz: the passage is swung and counts as read in that style', async ({ page }) => {
+  test('ft_1_58.AC14 the focus menu offers jazz manouche, cool jazz and a blues: the passage is swung and counts as read in that style', async ({ page }) => {
     const errors = await openSight(page);
     const { seed } = await snap(page);
     await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { setFrame(change: object): void }).setFrame({ level: 6 }), SCENE);
     // the new level's passage comes a moment later and would close a menu opened before it
     await expect.poll(() => snap(page).then((x) => x.seed)).not.toBe(seed);
-    for (const [label, style] of [['Cool jazz, swung', 'cool'], ['Jazz manouche, swung', 'manouche']] as const) {
+    for (const [label, style] of [['Blues, swung', 'blues'], ['Cool jazz, swung', 'cool'], ['Jazz manouche, swung', 'manouche']] as const) {
       const now = await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { focusLabel(): string }).focusLabel(), SCENE);
       await clickButton(page, SCENE, await reachButton(page, SCENE, `Focus: what the passages train: ${now}`));
       await expect.poll(async () => (await sceneButton(page, SCENE, label)) >= 0).toBe(true);
@@ -101,6 +102,27 @@ test.describe('First sight (ft_1_49)', () => {
     await playWithVirtualPiano(page, [60]);
     await expect.poll(() => snap(page).then((x) => x.done), { timeout: 30_000 }).toBe(true);
     expect(await page.evaluate(() => (window.__game.registry.get('context') as { profiles: { sightLog: { passages: { focus: string }[] } } }).profiles.sightLog.passages.at(-1)!.focus)).toBe('style-manouche');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_58.AC17 the bars button offers the whole twelve bars in a blues, and eight again in another style', async ({ page }) => {
+    const errors = await openSight(page);
+    const pickFocus = async (label: string) => {
+      const now = await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { focusLabel(): string }).focusLabel(), SCENE);
+      await clickButton(page, SCENE, await reachButton(page, SCENE, `Focus: what the passages train: ${now}`));
+      await expect.poll(async () => (await sceneButton(page, SCENE, label)) >= 0).toBe(true);
+      await clickButton(page, SCENE, await sceneButton(page, SCENE, label));
+    };
+    const bars = () => page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { passage: { chart: { bars: unknown[] } } }).passage.chart.bars.length, SCENE);
+    await pickFocus('Blues, swung');
+    await clickButton(page, SCENE, await reachButton(page, SCENE, BARS_TIP));
+    if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-bars.png` });
+    await expect.poll(async () => (await sceneButton(page, SCENE, '12')) >= 0).toBe(true);
+    await clickButton(page, SCENE, await sceneButton(page, SCENE, '12'));
+    await expect.poll(bars).toBe(12);
+    if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-twelve.png` });
+    await pickFocus('Cool jazz, swung');
+    await expect.poll(bars).toBe(8);
     expectNoErrors(errors);
   });
 
