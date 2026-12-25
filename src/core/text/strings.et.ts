@@ -2967,6 +2967,8 @@ export const stringsEt: Record<StringKey, string> = {
   'wanderer.hummedYours': 'See oli "{tune}". Kuulsin seda sinult.',
   'wanderer.thanks': 'Andsin sulle täna juba midagi. Tule mõni teine päev jälle.',
   'piece.traveller-1.about': 'See on "Suo Gan", unelaul Walesist. Kuulsin seda läbi lahtise akna. Iga rida algab küsimusega ja viimane jõuab koju.',
+  'piece.traveller-2.about': 'See on "Kodu, kallis kodu", kirjutatud Londoni teatrile 1823. aastal. Seda laulab keegi, kes on kodust kaugel. Esimene pool jääb õhku rippuma, teine pool jõuab koju.',
+  'piece.traveller-3.about': 'See on "Loch Lomond", laul Šotimaalt, trükitud 1841. aastal. Kaks sõpra lähevad koju, üks mööda ülemist teed ja teine mööda alumist. Vasak käsi kõnnib kaasa, kaks sammu taktis.',
   'piece.border-guard-1.about': 'See on refrään tantsuloost "The Japanese Sandman" aastast 1920. Iga rida ootab enne algust ühe löögi. Loe seda lööki kaasa.',
   'piece.technician-1.about': 'See on "Maga, lapsuke, maga", vana unelaul. Isa hoiab selles lambaid. See püsib viiel klahvil ja sel pole kiiret.',
   'piece.technician-2.about': 'See on vana saksa õhtulaul. Hea kuu läheb nii vaikselt läbi pilvede. Mängi seda sama vaikselt, nagu kuu läheb.',
