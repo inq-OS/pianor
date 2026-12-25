@@ -52,6 +52,7 @@ import { StaffView, type PartMarks } from '../ui/staff/StaffView';
 import { STAFF_FONT } from '../ui/staff/staffFont';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
+import { readAtOnce } from './notesRead';
 import { PracticeController } from './PracticeController';
 import { drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
 import { performancePrizeColumn, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
@@ -205,6 +206,8 @@ export interface PlaySessionOptions {
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
   answers?: (answers: ItemAnswer[]) => void;
+  /** Whether a bar of the played chart is still read and not known by heart (ft_1_51 rule 1), asked at each note. Left out: every bar is. */
+  barRead?: (bar: number) => boolean;
   /**
    * The screen's clock now (ms): when each note began to be awaited, for a key light after a wait (ft_Y_06 rule 12) and the
    * time to the right key in Wait mode (ft_1_61 rule 3). Left out: neither is kept.
@@ -313,6 +316,8 @@ export class PlaySession {
 
   /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
   private readonly notesRead = new PieceNoteTally();
+  /** Whether what an event of the key just judged tells was read: its bar is not known by heart yet (ft_1_51 rule 1). */
+  private readNow: (event: JudgeEvent) => boolean = () => true;
   /** Wait mode: the time from each note awaited to its right key (ft_1_61 rule 3). */
   private readonly reach = new PieceReachTally();
   private readonly chordsPlayed: PieceChordTally;
@@ -540,7 +545,7 @@ export class PlaySession {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         this.watchShift(event);
         const now = this.options.now;
-        const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
+        const answer = now && !this.transport ? this.reach.judged(event, now(), this.readNow(event)) : undefined;
         if (answer && event.type === 'NoteJudged') {
           const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
           if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs, this.awaitedAfterMs ?? 0);
@@ -560,10 +565,14 @@ export class PlaySession {
         this.touchWatch.judged(events);
         this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
+        this.readNow = readAtOnce(events, this.options.barRead ?? (() => true));
         for (const event of events) {
-          this.notesRead.judged(event);
-          this.chordsPlayed.judged(event);
-          this.ladderPlayed?.judged(event);
+          const read = this.readNow(event);
+          if (read) {
+            this.notesRead.judged(event);
+            this.chordsPlayed.judged(event);
+          }
+          this.ladderPlayed?.judged(event, read);
         }
         if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);

@@ -382,6 +382,8 @@ export const stringsEt: Record<StringKey, string> = {
   'bench.texture.openFifth': 'tühi kvint',
   'bench.texture.brokenFifth': 'murtud kvint',
   'bench.texture.chords': 'akordid',
+  'bench.texture.movingBass': 'liikuv bass',
+  'bench.texture.brokenChord': 'murtud akordid',
   'bench.remake': 'Tee uuesti',
   'bench.remake.what': 'Muuda',
   'bench.remake.bar': 'Takt',
