@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LiveBoard, liveMessage, notesFor, type PenStroke } from './live';
-import type { LessonSource } from '../lessons/source';
+import { keepDrawing, LiveBoard, liveMessage, notesFor, thinned, type PenStroke } from './live';
+import { lessonSourceSchema, type LessonSource } from '../lessons/source';
 
 const stroke = (x: number): PenStroke => ({ ink: 'red', points: [[x, 0.5], [x + 0.1, 0.5]] });
 
@@ -70,4 +70,15 @@ describe('the teacher\'s own notes in live mode', () => {
     expect(notesFor(lesson, 1)).toEqual(['Ask first']);
     expect(notesFor(lesson, 2)).toEqual([]);
   });
+});
+
+it('ft_1_43 rule 7: a drawing is kept in its step after what was kept there, with only the points its lines need', () => {
+  const lesson = lessonSourceSchema.parse({ schemaVersion: 2, id: 'mine', version: 1, topic: 'D1', needs: [], steps: [{ kind: 'show', blocks: [{ type: 'say', text: 'Look' }] }] });
+  const stroke = { ink: 'red', on: 'page', points: [[0, 0], [1, 1]] } as const, kept = { ...stroke, points: [[0, 0], [1, 1]] as [number, number][] };
+  const once = keepDrawing(lesson, 0, [kept]), twice = keepDrawing(once, 0, [{ ...kept, ink: 'blue' }]);
+  expect(lessonSourceSchema.parse(twice)).toEqual(twice);
+  expect(twice.steps[0]!.blocks.map((b) => (b.type === 'drawing' ? b.strokes.map((s) => s.ink) : b.type))).toEqual(['say', ['red', 'blue']]);
+  expect(keepDrawing(lesson, 0, [])).toBe(lesson);
+  expect(keepDrawing(lesson, 4, [kept])).toBe(lesson);
+  expect(thinned({ ink: 'red', points: [[0, 0], [0.001, 0], [0.002, 0], [0.01, 0], [0.011, 0]] }).points).toEqual([[0, 0], [0.01, 0], [0.011, 0]]);
 });

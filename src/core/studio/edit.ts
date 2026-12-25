@@ -3,7 +3,7 @@
  * blocks added, changed and removed, notes put on a staff and taken off. Each returns a new lesson (undo keeps the old one,
  * rule 8) and leaves it valid in format 2; an edit that cannot apply returns the lesson as it was. Pure: no DOM.
  */
-import type { Block, FingerMarkBlock, LessonSource, LessonStep, StepKind } from '../lessons/source';
+import { stepWithWay, type Block, type FingerMarkBlock, type LessonSource, type LessonStep, type StepKind } from '../lessons/source';
 
 const withSteps = (lesson: LessonSource, steps: LessonStep[]): LessonSource => ({ ...lesson, steps });
 const withBlocks = (lesson: LessonSource, step: number, blocks: (blocks: readonly Block[]) => Block[]): LessonSource =>
@@ -23,8 +23,7 @@ export function removeStep(lesson: LessonSource, at: number): LessonSource {
   return withSteps(lesson, lesson.steps.filter((_, i) => i !== at).map((step): LessonStep => {
     const { right, wrong } = step.way ?? {};
     if (id === undefined || (right !== id && wrong !== id)) return step;
-    const way = { ...(right === undefined || right === id ? {} : { right }), ...(wrong === undefined || wrong === id ? {} : { wrong }) };
-    return { ...(step.id === undefined ? {} : { id: step.id }), kind: step.kind, blocks: step.blocks, ...(Object.keys(way).length > 0 && { way }) };
+    return stepWithWay(step, { right: right === id ? undefined : right, wrong: wrong === id ? undefined : wrong });
   }));
 }
 

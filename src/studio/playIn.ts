@@ -1,11 +1,12 @@
 /**
  * Writing by playing (ft_1_43 rule 3): what a key pressed on the piano does to the block chosen on the lessons desk. On a
  * staff it is written after the chosen note, keys pressed together as a chord; on a keys or sound block it lights or goes
- * out, as a click does; into a question it writes the answer. Pure: no DOM, no MIDI.
+ * out, as a click does; into a question it writes the answer, or the one of three chosen. Pure: no DOM, no MIDI.
  */
 import type { LessonSource } from '../core/lessons/source';
 import { setBlock, toggleNote } from '../core/studio/edit';
 import { playAnswer } from '../core/studio/ownAnswer';
+import { changeOption } from '../core/studio/pickEdit';
 import { playNote } from '../core/studio/staffEdit';
 import type { DeskState } from './tools';
 
@@ -21,6 +22,10 @@ export function playKey(lesson: LessonSource, desk: DeskState, midi: number, sin
     return notes.length === 0 ? null : { lesson: setBlock(lesson, desk.step, chosen, { ...block, notes }), then: { chosen } };
   }
   if (block.type === 'task' && block.ask) return { lesson: setBlock(lesson, desk.step, chosen, { ...block, ask: playAnswer(block.ask, midi, desk.fresh === true, sinceLastMs <= CHORD_MS) }), then: { chosen } };
+  if (block.type === 'task' && block.pick && block.pick.of !== 'words') {
+    const option = desk.option ?? 0;
+    return { lesson: setBlock(lesson, desk.step, chosen, { ...block, pick: changeOption(block.pick, option, (ask) => playAnswer(ask, midi, desk.fresh === true, sinceLastMs <= CHORD_MS)) }), then: { chosen, option } };
+  }
   if (block.type !== 'staff') return null;
   if (desk.fresh) return { lesson: setBlock(lesson, desk.step, chosen, { ...block, notes: [midi], marks: [] }), then: { chosen, note: 0 } };
   const made = playNote(block, midi, desk.note ?? null, sinceLastMs <= CHORD_MS && desk.note != null);

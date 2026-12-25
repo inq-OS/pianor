@@ -83,6 +83,11 @@ details .row { padding: 4px 0 4px 18px; }
 .choices button { font-size: 13px; padding: 4px 8px; }
 button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass)); }
 .choices input { width: 70px; }
+.pickRow { display: flex; gap: 6px; }
+.pickRow .right { flex: none; width: 44px; padding: 0; color: #1f7a3a; font-size: 20px; }
+.pickRow .right[aria-pressed='false'] { color: #381a0a55; }
+.pickRow input, .pickRow .notes { flex: 1; min-width: 0; }
+.stage .pickRight { font: 700 9px system-ui, sans-serif; fill: #1f7a3a; }
 .noteTools { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #c9a46a; padding-top: 8px; }
 .noteTools .choices button { min-width: 44px; font-size: 20px; padding: 2px 6px; }
 .noteTools strong { min-width: 3.5em; text-align: center; }

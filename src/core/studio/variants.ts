@@ -6,7 +6,7 @@
  * it was written for. Each returns a new studio (undo keeps the old one). Pure: no DOM.
  * `AX-3 provisional:` a version is always built on the master; one built on another (`basedOn`) is not made here yet.
  */
-import { LESSON_TITLE_MAX, type Block, type LessonSource, type LessonStep } from '../lessons/source';
+import { LESSON_TITLE_MAX, stepWithWay, type Block, type LessonSource, type LessonStep } from '../lessons/source';
 import { checkVariant, namedByKind, overlay, resolveLesson, textHash, variantSchema, type Variant } from '../lessons/variant';
 import { draftLesson, studioLesson, type Studio } from './studio';
 
@@ -256,10 +256,9 @@ function held(studio: Studio, id: string): { master: LessonSource; version: Vari
 }
 
 /** The step leading where `way` says, the steps in it by the names they go by now; one gone (null) is led to no more. */
-function withWay({ id, kind, blocks }: LessonStep, way: LessonStep['way'], renamed: ReadonlyMap<string, string | null>): LessonStep {
+function withWay(step: LessonStep, way: LessonStep['way'], renamed: ReadonlyMap<string, string | null>): LessonStep {
   const now = (ref: string | undefined) => { const to = ref === undefined ? undefined : renamed.get(ref); return to === undefined ? ref : to ?? undefined; };
-  const right = now(way?.right), wrong = now(way?.wrong);
-  return { ...(id === undefined ? {} : { id }), kind, blocks, ...((right ?? wrong) !== undefined && { way: { ...(right === undefined ? {} : { right }), ...(wrong === undefined ? {} : { wrong }) } }) };
+  return stepWithWay(step, { right: now(way?.right), wrong: now(way?.wrong) });
 }
 
 /** The version `id` as `change` makes the lesson it shows (`versionView`); its steps keep the master's order. */
@@ -296,7 +295,7 @@ export function editVersion(studio: Studio, id: string, change: (lesson: LessonS
     const at = shown.indexOf(step);
     if (at < 0) { next.push(step); continue; }
     if (from[i] === at) {
-      next.push({ ...step, step: step.origin === null ? withWay(step.step, after.steps[i]!.way, renamed) : step.step, blocks: editBlocks(step.origin === null ? null : master.steps[step.origin]!, step.blocks, after.steps[i]!.blocks) });
+      next.push({ ...step, step: step.origin === null ? withWay({ ...after.steps[i]!, id: step.step.id! }, after.steps[i]!.way, renamed) : step.step, blocks: editBlocks(step.origin === null ? null : master.steps[step.origin]!, step.blocks, after.steps[i]!.blocks) });
       i++;
       news();
     } else if (step.origin !== null) next.push({ ...step, hidden: true });

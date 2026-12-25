@@ -9,19 +9,24 @@ import { LessonBar } from './lessonRhythm';
 import { inkOf, MARK_INK, markText, signOf, underMark } from './markText';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { lessonChart, remindsOfSigns } from '../core/lessons/chart';
-import { LessonRun, staffItem, type LessonPress, type LessonStep } from '../core/lessons/run';
-import type { LessonSource } from '../core/lessons/source';
+import { LessonRun, staffItem, type LessonNow, type LessonPress, type LessonStep, type PickNow, type PlayedStep } from '../core/lessons/run';
+import type { KeptStroke, LessonSource } from '../core/lessons/source';
 import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
 import { spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
-import { rectCentre } from '../core/layout/rect';
+import { rectCentre, type Rect } from '../core/layout/rect';
+import { placeStroke, type DrawnOn } from '../core/layout/keptDrawing';
+import { keysSpot, staffSpot } from '../core/layout/lessonSpot';
+import { pickCards, pickStaffLayout } from '../core/layout/pickCards';
+import { lightIn } from '../core/layout/spotlight';
 import { layoutOnPaper } from '../core/layout/staffSettings';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
 import type { StaffLayout } from '../core/layout/staffTypes';
 import { lessonTrack, lineMiddle } from '../core/layout/lessonTrack';
+import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import { LESSON_BOOK_PLAN, LESSON_CATALOG, LESSON_SOURCES, LESSONS, RECALL_CONFIG } from './lessonContent';
 import { startScene } from './scenes';
@@ -41,6 +46,7 @@ import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
 import { lessonKeyRange, lessonKeys, type LessonKeys } from '../core/layout/lessonKeys';
 import { PixelScene, QUESTION_FILL, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
+import { PEN_COLOURS, penOutline } from './ui/penStroke';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import { RhythmBarView } from './ui/staff/RhythmBarView';
 import { StaffView } from './ui/staff/StaffView';
@@ -86,6 +92,8 @@ const SHOW_START_MS = 600;
 const VELOCITY = 90;
 /** A wrong key flashes the awaited note (or the "?") this long (ms of wall time). */
 const WRONG_FLASH_MS = 700;
+/** How long the right one of three stands green before the lesson goes on. */
+const PICKED_MS = 500;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
 const PULSE_MS = 600;
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
@@ -106,6 +114,12 @@ const BAR_RUN_ROWS = 15;
 /** A clean-run box's side for a staff space of `S` cells. */
 const runBox = (S: number) => Math.max(5, Math.round(S * 1.4));
 const KEY_INK = { white: 0xfbf6ea, black: 0x22222c, edge: 0x6a6258, index: 0xffffff, idle: 0xa39a86, lit: 0xf2b632, litEdge: 0x8a5a00, group: 0xffffff } as const;
+/** Room between the three answers of a pick and what stands over them. */
+const PICK_GAP = 4;
+/** An answer's frame: at rest, the right one lit to be picked, and the one just picked, right or wrong. */
+const PICK_FRAME = { rest: 0x6a6258, lit: 0xf2b632, right: 0x2f8a4a, wrong: 0xc0392b } as const;
+/** Round what a lesson's spotlight lights. */
+const SPOT = { dark: 0.55, frame: 0xf2b632 } as const;
 /** Over the desk and the staff, as the frame's layer over the staff. */
 const OVER_DEPTH = 20;
 
@@ -154,6 +168,8 @@ export class LessonScene extends PixelScene {
   private showAt = -1;
   /** A step was reached and has not begun yet (`enterStep`), while how the last answer went still stands. */
   private toEnter = false;
+  /** The small staves on the answers of a pick. */
+  private pickStaves: StaffView[] = [];
   private showTimers: Phaser.Time.TimerEvent[] = [];
   /** A wrong key: flash until this time (wall ms). */
   private wrongUntil = 0;
@@ -168,6 +184,9 @@ export class LessonScene extends PixelScene {
   /** The finger marks laid out on the keyboard at the foot as last drawn (ft_1_44), for the tests; null with none. */
   private laidFingers: LessonKeys | null = null;
   /** The keys lit on the keyboard under the staff as last drawn and the sizes of the groups numbered over it, for the tests; null with no keyboard. */
+  /** The keyboard's keys as last drawn, and what the spotlight lights, in layout cells. */
+  private drawnKeyboard: LessonKeys['keys'] | null = null;
+  private shownSpot: Rect | null = null;
   private drawnKeys: { lit: number[]; groups: number[] } | null = null;
   /** The lesson's medal as kept in the knowledge document (the better of this check's and the one held, ft_1_39.AC5); null until kept. */
   private keptMedal: Medal | null = null;
@@ -266,7 +285,16 @@ export class LessonScene extends PixelScene {
       this.lostRun = runBefore;
       this.wrongUntil = performance.now() + WRONG_FLASH_MS;
       this.wrongKey = null;
-      this.later(WRONG_FLASH_MS, () => this.redraw());
+      // the step is left: its example does not sound on into the next
+      if (result.away) this.hush();
+      this.later(WRONG_FLASH_MS, () => {
+        if (result.away) return this.takeWrongWay();
+        this.run.settle();
+        this.redraw();
+      });
+    } else if (result.verdict === 'picked') {
+      this.hush();
+      this.later(PICKED_MS, () => this.answered(this.run.cleanRun(), this.run.settle()));
     } else if (result.verdict === 'wrong') {
       this.wrongUntil = performance.now() + WRONG_FLASH_MS;
       this.wrongKey = result.midi;
@@ -353,6 +381,7 @@ export class LessonScene extends PixelScene {
   private takeUp(): void {
     // held while a wrong answer was shown: its way is taken now
     if (!this.asking && this.leaveWrong()) this.toEnter = true;
+    if (!this.asking) this.keepAnswer(this.run.settle());
     this.redraw();
     // under the question whether to leave nothing plays; its No comes here again
     if (this.asking) return;
@@ -404,6 +433,8 @@ export class LessonScene extends PixelScene {
     this.hush();
     this.wrongUntil = 0;
     this.cardUntil = 0;
+    // a right answer still standing green counts
+    this.keepAnswer(this.run.settle());
     if (!(index === this.run.leftAt() ? this.run.resume() : this.run.replay(index))) return this.takeUp();
     this.redraw();
     this.enterStep();
@@ -431,10 +462,13 @@ export class LessonScene extends PixelScene {
 
   protected override clear(): void {
     this.drawnKeys = null;
+    this.shownSpot = null;
     this.pulse?.remove();
     this.pulse = null;
     this.staff?.destroy();
     this.staff = null;
+    for (const view of this.pickStaves) view.destroy();
+    this.pickStaves = [];
     if (this.bar) {
       this.bar.view?.destroy();
       this.bar.view = null;
@@ -444,13 +478,15 @@ export class LessonScene extends PixelScene {
 
   protected draw(): void {
     const { width, scale } = this.px;
-    const { profiles, lights } = contextOf(this);
+    const { lights } = contextOf(this);
     this.sky();
     const step = this.run.step();
     this.preview?.live?.entered(this.run.at(), this.run.count());
     this.tellAwaited(step);
     // the step's line in marks (d312): the ear for Show, listen again for Copy, ½▲ or 1▲ for a step, ▶ for Play-along
-    const parts = this.lineParts(step), line = this.markLine(lineMiddle(width, this.run.count(), this.markWidth(parts), this.cornerStrip.right), LINE_Y, parts, C.white);
+    const round = this.run.round();
+    // the root the step is on, of those it goes round
+    const parts = [...this.lineParts(step), ...(round ? [`${round.at}/${round.of}`] : [])], line = this.markLine(lineMiddle(width, this.run.count(), this.markWidth(parts), this.cornerStrip.right), LINE_Y, parts, C.white);
     this.drawTrack(line.x + line.width);
     if (this.asking) {
       lights.setLitKeys([]);
@@ -470,26 +506,49 @@ export class LessonScene extends PixelScene {
     // the finger marks of the steps so far, on a keyboard at the foot (ft_1_44); the staff keeps the room above it
     const fingers = this.run.fingers();
     this.laidFingers = null;
-    const keysRows = fingers ? KEYS_ROWS : keyboardOn(this.run.playing()!) ? this.plainKeysRows() : 0;
-    if (keysRows > 0) this.drawKeys(fingers, litKeys, keysRows);
+    const playing = this.run.playing()!, picks = this.run.picks();
+    const keysRows = fingers ? KEYS_ROWS : keyboardOn(playing) ? this.plainKeysRows() : 0;
+    // the three answers of a pick stand at the foot, under the staff and the keys
+    const cards = picks ? pickCards(width, this.mainRows - STAFF_TOP, picks.of, playing.ownStaff || keysRows > 0) : [];
+    const foot = cards.length > 0 && (playing.ownStaff || keysRows > 0) ? this.mainRows - STAFF_TOP - cards[0]!.y + PICK_GAP : 0;
+    this.drawnKeyboard = null;
+    if (keysRows > 0) this.drawKeys(fingers, litKeys, keysRows, foot);
+    if (this.rhythmNow()) return this.drawBar();
+    this.dropBar();
+    const layout = this.drawStaffNow(step, keysRows + foot);
+    const picture: DrawnOn = {
+      staff: layout ? { layout, page: this.staff!.currentPage, x: 0, y: STAFF_TOP, k: 1 / scale } : null,
+      keys: this.drawnKeyboard, page: { x: 0, y: STAFF_TOP, w: width, h: this.mainRows - STAFF_TOP - foot },
+    };
+    if (playing.spotlight) this.drawSpotlight(playing.spotlight, picture);
+    if (playing.drawing.length > 0) this.drawKept(playing.drawing, picture);
+    if (picks) this.drawPicks(picks, cards.map((c) => ({ ...c, y: c.y + STAFF_TOP })));
+    if (performance.now() < this.cardUntil) this.drawPitfallCard();
+  }
+
+  /** The staff of the step with its marks and what is asked on it, `under` rows left free at the foot; null for a step with nothing on the staff. */
+  private drawStaffNow(step: LessonStep, under: number): StaffLayout | null {
+    const { scale } = this.px, { profiles } = contextOf(this);
     const asked = this.run.asked();
     const watched = this.watched();
     // a watched step draws only its own staff (a staff before it is the one its task would ask)
     const staff = this.run.playing()?.ownStaff ? this.run.playing()!.staff : null;
-    if (this.rhythmNow()) return this.drawBar();
-    this.dropBar();
-    const now = watched ? (staff ? { ...staffItem(staff), played: 0, marks: staff.marks } : null) : this.run.current();
+    const now: LessonNow | null = watched ? (staff ? { ...staffItem(staff), played: 0, marks: staff.marks } : null) : this.pickedFrom(staff) ?? this.run.current();
     // a step with nothing on the staff (a sound asked back by ear) draws none
-    if (!now || now.shown.length === 0) return;
+    if (!now || now.shown.length === 0) return null;
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
-    const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
+    const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - under) * scale);
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true };
     const layout = layoutOnPaper(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
-    if (now.read) {
+    if (this.run.picks()) {
+      // read, not played: no note waits
+      this.staff.setLabelled(now.marks.length > 0);
+      this.drawMarks(layout, top, now.marks, false, [], this.mainRows - under - 8);
+    } else if (now.read) {
       drawRead(this.staff, now, wrong, step !== 'check');
     } else if (asked) {
       drawGiven(this.staff, chart.notes.length, now.shown.length, now);
@@ -500,10 +559,75 @@ export class LessonScene extends PixelScene {
       drawRead(this.staff, watched ? { ...now, played: 0 } : now, wrong, true);
       this.staff.setCursor(at.length > 0 ? at : null);
       if (now.firstBar !== undefined) this.drawBarNumbers(layout, top, now.firstBar);
-      this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, this.mainRows - keysRows - 8);
+      this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, this.mainRows - under - 8);
     }
-    if (asked && step === 'try') this.drawRunUnder(layout, top, wrong, this.mainRows - keysRows - 12);
-    if (performance.now() < this.cardUntil) this.drawPitfallCard();
+    if (asked && step === 'try') this.drawRunUnder(layout, top, wrong, this.mainRows - under - 12);
+    return layout;
+  }
+
+  /** The step's own staff where an answer is picked beside it. */
+  private pickedFrom(staff: PlayedStep['staff']): LessonNow | null {
+    return this.run.picks() && staff ? { ...staffItem(staff), played: 0, marks: staff.marks } : null;
+  }
+
+  /** The dark round what the step's spotlight lights (core_17 rule 11), the step's line and the answers left out of it; nothing where that is not there. */
+  private drawSpotlight({ on, span }: NonNullable<PlayedStep['spotlight']>, { staff, keys, page }: DrawnOn): void {
+    let spot: Rect | null = null;
+    if (on === 'keys') spot = keys && keysSpot(keys, span);
+    else if (staff) {
+      const box = staffSpot(staff.layout, span, staff.page);
+      spot = box && { x: staff.x + box.x * staff.k, y: staff.y + box.y * staff.k, w: box.w * staff.k, h: box.h * staff.k };
+    }
+    this.shownSpot = spot;
+    if (!spot) return;
+    const { light, shades } = lightIn(page, spot), g = this.add.graphics();
+    g.fillStyle(0x000000, SPOT.dark);
+    for (const r of shades) g.fillRect(r.x, r.y, r.w, r.h);
+    g.lineStyle(1, SPOT.frame, 1).strokeRect(light.x, light.y, light.w, light.h);
+    this.overStaff().add(g);
+  }
+
+  /** What the teacher's pen drew over the step, at the notes or the keys it was drawn by. */
+  private drawKept(strokes: readonly KeptStroke[], on: DrawnOn): void {
+    const g = this.add.graphics();
+    this.overStaff().add(g);
+    for (const stroke of strokes) {
+      const points = placeStroke(stroke, on), outline = points ? penOutline(points, this.px.width) : [];
+      if (outline.length > 2) g.fillStyle(PEN_COLOURS[stroke.ink], 1).fillPoints(outline.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    }
+  }
+
+  /** The three answers to pick from: each a press, and one of notes picked by playing it too. */
+  private drawPicks({ of, options }: PickNow, cards: readonly Rect[]): void {
+    const range = keyboardRange(this.run.everyRoot());
+    options.forEach(({ place, option, lit, right, wrong }, i) => {
+      const box = cards[i]!, words = option.text ?? String(i + 1);
+      const button = this.button({ ...rectCentre(box), width: box.w, height: box.h, label: words, fitted: { lines: [], scale: 1 }, look: 'card', onClick: () => this.answered(this.run.cleanRun(), this.run.pick(place)) });
+      const layer = this.overStaff(), g = this.add.graphics();
+      if (of === 'words') {
+        const text = this.label(0, 0, words, C.white, { maxWidth: box.w - 8 });
+        text.setPosition(Math.round(box.x + (box.w - text.width) / 2), Math.round(box.y + (box.h - text.height) / 2));
+        button.attach(text);
+      } else if (of === 'staff') this.pickStaves.push(this.pickStaff(option.notes!, option.chords, box));
+      else {
+        const { keys } = lessonKeys(fingerView([], 0, 'fade'), range, { x: box.x + 4, y: box.y + 4, w: box.w - 8, h: box.h - 8 });
+        this.drawKeyShapes(g, keys, option.notes!, null);
+      }
+      layer.add(g);
+      g.lineStyle(lit || right || wrong ? 2 : 1, wrong ? PICK_FRAME.wrong : right ? PICK_FRAME.right : lit ? PICK_FRAME.lit : PICK_FRAME.rest, 1).strokeRect(box.x, box.y, box.w, box.h);
+      if (!right && !wrong) return;
+      // a sign beside the colour, on a plate that shows on wood and on paper
+      const sign = this.sceneText(box.x + 6, box.y + 5, right ? MARK.right : MARK.wrong, { color: C.white });
+      g.fillStyle(right ? PICK_FRAME.right : PICK_FRAME.wrong, 1).fillRect(box.x, box.y, sign.width + 12, sign.height + 8);
+      layer.add(sign);
+    });
+  }
+
+  /** An answer's notes on a small staff in `box`. */
+  private pickStaff(notes: number[], chords: number[] | undefined, box: Rect): StaffView {
+    const { scale } = this.px, { profiles } = contextOf(this);
+    const layout = pickStaffLayout({ notes, ...(chords ? { chords } : {}) }, { width: box.w * scale, height: box.h * scale }, { staffGap: profiles.staffGap, noteNaming: profiles.noteNaming }, profiles.staffSettings);
+    return new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: this.root.x + box.x * scale, y: this.root.y + box.y * scale }, [], { x: this.root.x + box.x * scale, width: box.w * scale });
   }
 
   /** The keys themselves, the black over the white: those to play gold, a wrong one red. */
@@ -574,16 +698,17 @@ export class LessonScene extends PixelScene {
    * finger's marks in two steps, a ring shows a finger that stays, and a small number by each mark is its step in the
    * progression. A mark off the keyboard is an arrow at that edge with its fingers' numbers (d312). Laid out by `lessonKeys`.
    */
-  private drawKeys(fingers: ReturnType<LessonRun['fingers']>, lit: readonly number[], rows: number): void {
+  private drawKeys(fingers: ReturnType<LessonRun['fingers']>, lit: readonly number[], rows: number, foot = 0): void {
     const layer = this.overStaff();
     const groups = !fingers && this.source.keyboard === 'groups';
     const over = groups ? GROUPS_ROWS : 0;
     const hands = !fingers && this.source.keyboard === 'hands';
     const h = rows - over - 4, side = hands ? 20 + (h * HAND_UNITS.w) / HAND_UNITS.h : 16;
-    const box = { x: side, y: this.mainRows - rows + over, w: this.px.width - 2 * side, h };
+    const box = { x: side, y: this.mainRows - foot - rows + over, w: this.px.width - 2 * side, h };
     const { chords, focus, mode } = fingers ?? { chords: [], focus: 0, mode: 'fade' as const };
-    const range = fingers ? lessonKeyRange(chords) : keyboardRange(this.run.all());
+    const range = fingers ? lessonKeyRange(chords) : keyboardRange(this.run.everyRoot());
     const laid = lessonKeys(fingerView(chords, focus, mode), range, box);
+    this.drawnKeyboard = laid.keys;
     if (fingers) this.laidFingers = laid;
     this.drawnKeys = { lit: [...lit], groups: groups ? blackGroups(range).map((group) => group.length) : [] };
     const g = this.add.graphics();
@@ -818,6 +943,8 @@ export class LessonScene extends PixelScene {
     const playing = this.run.playing();
     if (step === 'done' || !playing) return this.run.checkScore().of > 0 ? [t('lessons.line.done', this.lineParams())] : [TOOL_ICONS.tick];
     const words = playing.say === null ? [] : this.lesson ? [t(playing.say as StringKey, this.lineParams())] : [TOOL_ICONS.teacherHat, playing.say];
+    // three answers to pick from say themselves what to do: nothing is heard or played back
+    if (playing.task?.pick) return words;
     if (step === 'show' && !playing.task) return [ICONS.ear, ...words];
     if (step === 'copy' && playing.say === null) return [TOOL_ICONS.listenRepeat];
     const kind = this.run.itemsKind(), item = this.run.current() ?? undefined;
@@ -1006,7 +1133,7 @@ export class LessonScene extends PixelScene {
     if (!now) return;
     // a question of the teacher's own is not answered by the ear: only its example is heard again
     const { task, sound } = this.run.playing()!;
-    if (task?.ask) return sound ? this.playNotes(sound.notes) : undefined;
+    if (task?.ask || task?.pick) return sound ? this.playNotes(sound.notes) : undefined;
     // the shown notes of a question; the notes to copy, or a sound asked back by ear. A phrase read in the check sounds only as
     // far as it was played, since hearing it would answer it
     const heard = now.read && this.run.step() === 'check' ? now.shown.slice(0, now.played) : this.run.asked() ? now.shown : now.answer;
@@ -1018,7 +1145,8 @@ export class LessonScene extends PixelScene {
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
     // a bar to read is not heard first; the show plays again
     if ((this.rhythmNow() || this.lesson?.check.items.kind === 'rhythm') && !this.watched()) items.length = 0;
-    if (this.run.playing()?.task?.ask && !this.run.playing()!.sound) items.length = 0;
+    const { task, sound } = this.run.playing() ?? {};
+    if ((task?.ask || task?.pick) && !sound) items.length = 0;
     if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {

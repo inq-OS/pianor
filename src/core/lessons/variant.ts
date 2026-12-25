@@ -153,7 +153,8 @@ export function checkVariant(master: LessonSource, chain: readonly Variant[]): s
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }
-  const task = (s: LessonStep) => s.blocks.some((b) => b.type === 'task');
+  // one of three picked is not playing (AX-0)
+  const task = (s: LessonStep) => s.blocks.some((b) => b.type === 'task' && b.pick === undefined);
   if (!steps.some((s) => s.kind === 'check' && s.blocks.some((b) => b.type === 'task' && b.items !== undefined))) return 'it leaves no check';
   if (!steps.some((s) => s.kind !== 'check' && task(s))) return 'it leaves no played step';
   return null;

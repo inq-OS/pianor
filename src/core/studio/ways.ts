@@ -5,7 +5,7 @@
  */
 import { endlessRing, waysOf } from '../lessons/flow';
 import { playedSteps } from '../lessons/run';
-import type { LessonSource, LessonStep } from '../lessons/source';
+import { stepWithWay, type LessonSource, type LessonStep } from '../lessons/source';
 import { medalStepOf } from './exercises';
 
 export type Side = 'right' | 'wrong';
@@ -51,11 +51,9 @@ function named(lesson: LessonSource, at: number): { lesson: LessonSource; id: st
 export function setWay(lesson: LessonSource, at: number, side: Side, to: number | null): { lesson: LessonSource; ring: number[] | null } {
   if (!lesson.steps[at] || to === at || (to !== null && !lesson.steps[to])) return { lesson, ring: null };
   const made = to === null || (side === 'right' && to === at + 1) ? { lesson, id: null } : named(lesson, to);
-  const other: Side = side === 'right' ? 'wrong' : 'right';
   const next = { ...made.lesson, steps: made.lesson.steps.map((step, i): LessonStep => {
     if (i !== at) return step;
-    const kept = step.way?.[other], way = { ...(kept === undefined ? {} : { [other]: kept }), ...(made.id === null ? {} : { [side]: made.id }) };
-    return { ...(step.id === undefined ? {} : { id: step.id }), kind: step.kind, blocks: step.blocks, ...(Object.keys(way).length > 0 && { way }) };
+    return stepWithWay(step, { ...step.way, [side]: made.id ?? undefined });
   }) };
   const ring = endlessRing(next);
   return ring && !endlessRing(lesson) ? { lesson, ring } : { lesson: next, ring: null };

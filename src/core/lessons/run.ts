@@ -17,11 +17,13 @@ import { medalOf, type Medal } from '../learn/progress';
 import { flatPay, type LinePay } from '../progression/playXp';
 import { skillOfTopic } from '../progression/skillLevels';
 import { standingMarks, lessonItems, spellingsOf, type LessonItem, type LessonItems, type LessonMark } from './lesson';
-import { writingOf, type Block, type FingerMarkBlock, type LessonSource, type StepKind } from './source';
+import { writingOf, type Block, type FingerMarkBlock, type KeptStroke, type LessonSource, type PickKind, type PickOption, type StepKind } from './source';
 import { rhythmItems, strikes } from './rhythm';
 import { asWritten, startsShown, strikeLeft, strikesOf, takeKey } from './strikes';
 import { KEY_RANGE, type PitfallReason, type StaffWriting, wrongArcs, wrongChange } from './parts';
 import { waysOf, type StepWay } from './flow';
+import { onRoot, rootGroups, type RootGroup } from './roots';
+import { PlayedPick, pickOrder } from './pick';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -42,6 +44,10 @@ export interface PlayedStep {
   /** The step's own finger marks (ft_1_44) and how they treat the marks before them; null when it places none. */
   fingers: { marks: FingerMarkBlock[]; mode: MarksMode } | null;
   task: Task | null;
+  /** What stands in the light, the rest of the picture dimmed (core_17 rule 11); null when nothing is dimmed. */
+  spotlight: Pick<Extract<Block, { type: 'spotlight' }>, 'on' | 'span'> | null;
+  /** What the teacher's pen drew over the step and kept. */
+  drawing: KeptStroke[];
   way: StepWay;
 }
 
@@ -63,12 +69,14 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     }
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
-    const fingers = first('fingers');
+    const fingers = first('fingers'), spotlight = first('spotlight');
     const task = first('task') ?? null;
-    const playable = task !== null && (task.items !== undefined || task.ask !== undefined || staff !== null || keys.length > 0 || sound !== undefined);
+    const playable = task !== null && (task.items !== undefined || task.ask !== undefined || task.pick !== undefined || staff !== null || keys.length > 0 || sound !== undefined);
     return {
       kind: step.kind, ref: step.id ?? step.kind, say: first('say')?.text ?? null, staff, ownStaff: own !== undefined, keys: [...keys],
       sound: sound ? { notes: [...sound.notes], shown: sound.shown } : null, task: playable ? task : null, way: ways[i]!,
+      spotlight: spotlight ? { on: spotlight.on, ...(spotlight.span ? { span: spotlight.span } : {}) } : null,
+      drawing: blocks.flatMap((b) => (b.type === 'drawing' ? b.strokes : [])),
       fingers: fingers ? { marks: [...fingers.marks], mode: fingers.mode ?? 'fade' } : null,
     };
   });
@@ -109,6 +117,8 @@ export const LESSON_RULES = {
   tryRun: 5,
   /** `AX-3 provisional:` how often a step's wrong way is taken; then its answer is lit and it is played until right (AX-1: more repetitions, never a dead end). */
   wrongWays: 2,
+  /** `AX-3 provisional:` wrong picks after which the right one of the three is lit (AX-1: it is still to be picked). */
+  pickLit: 2,
   /** `AX-3 provisional:` bars in a row, counted in and tapped whole, that finish Try in a lesson on rhythm. */
   rhythmRun: 3,
   /**
@@ -134,11 +144,19 @@ export interface LessonNow extends LessonItem {
 export type LessonPress =
   | { verdict: 'ignored' }
   | { verdict: 'right'; itemDone: boolean; stepDone: boolean }
-  /** A bar asked in time that does not count: it is asked again. */
-  | { verdict: 'missed' }
+  /** A bar asked in time that does not count, or a wrong one of three picked: it is asked again; `away`, as below. */
+  | { verdict: 'missed'; away?: true }
+  /** The right one of three picked: it is shown to be right, then `settle` goes on. */
+  | { verdict: 'picked' }
   /** `pitfall`: the mistake has the reason of the lesson's pitfall, so its card comes back. */
   /** `away`: the step's wrong way is taken (core_17 rule 11): no key counts until `leave` goes there. */
   | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean; away?: true };
+
+/** The three answers to pick from, as shown from left to right; `place`, an answer's own in the lesson. */
+export interface PickNow {
+  of: PickKind;
+  options: { place: number; option: PickOption; lit: boolean; right: boolean; wrong: boolean }[];
+}
 
 /** The octaves a question may be answered in, the one written first. */
 const OCTAVES = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7] as const;
@@ -156,7 +174,15 @@ interface PausedStep {
 }
 
 export class LessonRun {
-  private readonly steps: PlayedStep[];
+  /** The steps on the roots they are played on now. */
+  private steps: PlayedStep[];
+  /** The steps that go round several roots, and which root each group is on. */
+  private readonly groups: readonly RootGroup[];
+  private readonly rounds = new Map<RootGroup, number>();
+  /** The order the three answers of a pick stand in, the one just picked and the keys played towards one. */
+  private order: number[] | null = null;
+  private picked: number | null = null;
+  private byPlaying: PlayedPick | null = null;
   /** The step whose counted task gives the medal (the last one), or -1. */
   private readonly medalStep: number;
   /** The reason of the lesson's pitfall: a wrong key with it in an asked step brings the pitfall card back. */
@@ -209,10 +235,35 @@ export class LessonRun {
     private readonly pay: LinePay = flatPay,
     private readonly clock: () => number = () => 0,
   ) {
-    this.steps = playedSteps(lesson);
+    this.groups = rootGroups(lesson);
+    this.steps = this.stepsNow();
     this.medalStep = this.steps.map((s) => s.task?.count !== undefined).lastIndexOf(true);
     this.pitfallReason = this.steps.find((s) => s.task?.reason !== undefined)?.task?.reason ?? null;
     this.enter(0);
+  }
+
+  private stepsNow(): PlayedStep[] {
+    return playedSteps(this.groups.reduce((made, group) => onRoot(made, group, this.rounds.get(group) ?? 0), this.lesson));
+  }
+
+  private groupNow(): RootGroup | null {
+    return this.groups.find((g) => g.first <= this.stepIndex && this.stepIndex <= g.last) ?? null;
+  }
+
+  /** The root the step is played on, from 1, and how many there are; null where it is played as written. */
+  round(): { at: number; of: number } | null {
+    const group = this.groupNow();
+    return group && group.roots.length > 1 ? { at: (this.rounds.get(group) ?? 0) + 1, of: group.roots.length } : null;
+  }
+
+  /** Where a right answer leads: out of steps with a root left, to the first of them on the next root (core_17 rule 11). */
+  private nextRoot(right: number): number {
+    const group = this.groupNow(), round = group ? (this.rounds.get(group) ?? 0) + 1 : 0;
+    if (!group || (right >= group.first && right <= group.last) || round >= group.roots.length) return right;
+    this.rounds.set(group, round);
+    for (let i = group.first; i <= group.last; i++) this.wrongWays.delete(i);
+    this.steps = this.stepsNow();
+    return group.first;
   }
 
   step(): LessonStep {
@@ -235,6 +286,11 @@ export class LessonRun {
     return this.steps;
   }
 
+  /** Every step on every root it is played on, for a keyboard that never moves. */
+  everyRoot(): readonly PlayedStep[] {
+    return [...this.steps, ...this.groups.flatMap((group) => group.roots.flatMap((_, round) => playedSteps(onRoot(this.lesson, group, round)).slice(group.first, group.last + 1)))];
+  }
+
   at(): number {
     return this.stepIndex;
   }
@@ -253,7 +309,7 @@ export class LessonRun {
     if (this.stepIndex >= this.steps.length) return null;
     // marks left standing from the steps before could give a question's answer away
     const now = this.steps[this.stepIndex]!;
-    if (now.task?.ask && !now.fingers) return null;
+    if ((now.task?.ask || now.task?.pick) && !now.fingers) return null;
     const placed = this.steps.slice(0, this.stepIndex + 1).filter((s) => s.fingers !== null);
     const last = placed.at(-1)?.fingers;
     if (!last) return null;
@@ -327,7 +383,7 @@ export class LessonRun {
     if (!this.leaving) this.done.add(this.stepIndex);
     const { right } = this.playing()!.way, wrong = missed ? this.wrongWay() : null;
     if (wrong !== null) this.wrongWays.set(this.stepIndex, (this.wrongWays.get(this.stepIndex) ?? 0) + 1);
-    this.goTo(wrong ?? right);
+    this.goTo(wrong ?? this.nextRoot(right));
   }
 
   /** Where a wrong answer in this step leads now; null when it is asked until it is right. The step with the medal has no wrong way: its first tries are the medal. */
@@ -361,6 +417,8 @@ export class LessonRun {
     this.reached = 0;
     this.left = null;
     this.wrongWays.clear();
+    this.rounds.clear();
+    this.steps = this.stepsNow();
     const at = Math.max(0, Math.min(index, this.steps.length - 1));
     this.done.clear();
     for (let i = 0; i < at; i++) this.done.add(i);
@@ -418,6 +476,10 @@ export class LessonRun {
 
   press(event: NoteEvent): LessonPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
+    if (this.byPlaying) {
+      const place = this.leaving || this.picked !== null ? null : this.byPlaying.press(event.midi);
+      return place === null ? { verdict: 'ignored' } : this.pick(place);
+    }
     const asked = this.items[this.itemIndex];
     if (this.leaving || !asked || asked.rhythm || this.played >= asked.answer.length) return { verdict: 'ignored' };
     const item = this.inOctaveOf(asked, event.midi);
@@ -442,6 +504,44 @@ export class LessonRun {
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
     this.earned += this.pay(`lesson:${this.lesson.id}:${asWritten(item.answer, item.chords).join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
+  }
+
+  /** The three answers of a question to pick from; null where none is asked. */
+  picks(): PickNow | null {
+    const pick = this.playing()?.task?.pick;
+    if (!pick || !this.order) return null;
+    const lit = this.wrongOnItem >= LESSON_RULES.pickLit || (this.wrongWays.get(this.stepIndex) ?? 0) >= LESSON_RULES.wrongWays;
+    return { of: pick.of, options: this.order.map((place) => ({ place, option: pick.options[place]!, lit: lit && place === pick.right, right: place === this.picked && place === pick.right, wrong: place === this.picked && place !== pick.right })) };
+  }
+
+  /**
+   * The answer at `place` picked. A wrong one takes the step's wrong way (`leave`), or is asked again in another order once it
+   * was shown; the right one goes on once it was (`settle`). `AX-3 provisional:` one of three is right by luck too often to pay XP or to be evidence.
+   */
+  pick(place: number): LessonPress {
+    const pick = this.playing()?.task?.pick;
+    if (!pick || this.leaving || this.picked !== null) return { verdict: 'ignored' };
+    this.picked = place;
+    if (place === pick.right) return { verdict: 'picked' };
+    this.wrongOnItem += 1;
+    this.leaving = this.wrongWay() !== null;
+    return { verdict: 'missed', ...(this.leaving ? { away: true as const } : {}) };
+  }
+
+  /** The answer picked was shown: a right one ends the question, after a wrong one the three are asked again in another order. */
+  settle(): LessonPress {
+    const { picked } = this;
+    if (picked === null || this.leaving) return { verdict: 'ignored' };
+    this.picked = null;
+    if (picked === this.playing()?.task?.pick?.right) return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
+    this.deal();
+    return { verdict: 'ignored' };
+  }
+
+  private deal(): void {
+    const pick = this.playing()?.task?.pick;
+    this.order = pick ? pickOrder(`${this.seed}#pick${this.stepIndex}#${this.begun}#${this.wrongOnItem}`, this.order) : null;
+    this.byPlaying = pick && pick.of !== 'words' ? new PlayedPick(pick) : null;
   }
 
   /** The teacher's own question in the octave the student plays it in, where any will do (`anyOctave`): the nearest one that holds the keys of its first strike played so far and this one. */
@@ -574,16 +674,20 @@ export class LessonRun {
     this.wrongOnItem = 0;
     this.missed = false;
     this.leaving = false;
+    this.picked = null;
     this.rightMs = [];
     this.finishedInStep = 0;
     this.run = 0;
     const step = this.playing();
     const task = step?.task ?? null;
-    this.tally = task ? new AnswerTally(this.clock()) : null;
+    this.tally = task && !task.pick ? new AnswerTally(this.clock()) : null;
     this.items = [];
+    this.deal();
     if (!step || !task) return;
     if (task.items && task.count !== undefined) this.items = lessonItems(task.items, `${this.seed}#${step.ref}${again ? `#again${this.begun}` : ''}`, task.count);
     else if (task.items) this.moreItems();
+    // what is picked from three stands beside the step's own staff, which is only read
+    else if (task.pick) this.items = [{ shown: step.ownStaff ? step.staff!.notes : [], answer: [] }];
     else if (task.ask) this.items = [{ shown: [], answer: [...task.ask.notes], ...(task.ask.chords ? { chords: task.ask.chords } : {}) }];
     else {
       // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it

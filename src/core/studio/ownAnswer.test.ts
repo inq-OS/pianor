@@ -43,3 +43,11 @@ describe('the answer of the teacher\'s own question', () => {
     expect(askOwn(lesson([{ type: 'staff', notes: [60, 62], marks: [] }, { type: 'task' }]), 0, 1).steps[0]!.blocks[1]).toEqual({ type: 'task', ask: { notes: [60, 62] } });
   });
 });
+
+it('a line turned into a chord and back keeps the notes it repeats, unless the chord was changed', () => {
+  const line = { notes: [64, 62, 60, 62, 64] }, chord = setTogether(line, true);
+  expect(chord).toEqual({ notes: [60, 62, 64], chords: [3] });
+  expect(setTogether(chord, false, line)).toEqual(line);
+  expect(setTogether(pressAnswer(chord, 67), false, line)).toEqual({ notes: [60, 62, 64, 67] });
+  expect(setTogether(chord, false)).toEqual({ notes: [60, 62, 64] });
+});

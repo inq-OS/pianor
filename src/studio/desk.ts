@@ -4,7 +4,7 @@
  * teacher-only note never goes on the picture but in a green box beside it; the steps are small cards along the bottom. Every
  * change goes through `edit`, which keeps it (rule 8). The rules of the edits are in `src/core/studio/edit.ts`.
  */
-import type { Block, FingerMarkBlock, LessonSource, StepKind } from '../core/lessons/source';
+import type { AskedKeys, Block, FingerMarkBlock, LessonSource, StepKind } from '../core/lessons/source';
 import { STEP_KINDS } from '../core/lessons/source';
 import type { Catalog } from '../core/lessons/catalog';
 import { ledgerLinePositions, midiToSpelling, noteName, staffPosition } from '../core/chart/pitch';
@@ -21,6 +21,7 @@ import { exerciseOf, medalStepOf, type Exercise, type Task } from '../core/studi
 import { topicName } from '../core/studio/names';
 import { addBlock, addStep, moveStep, pressFingerKey, removeStep, setBlock, toggleNote } from '../core/studio/edit';
 import { asksOf } from '../core/studio/ways';
+import { changeOption, pickLacks } from '../core/studio/pickEdit';
 import { pressAnswer } from '../core/studio/ownAnswer';
 import { addNote, type StaffBlock } from '../core/studio/staffEdit';
 import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
@@ -30,7 +31,8 @@ import { t, type StringKey } from '../core/text/strings';
 import { h, hex, svg } from './dom';
 import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } from './stage';
 import { drawFlow, wayTools, type FlowProps } from './flowView';
-import { INK, drawMarks, drawStaff } from './staffSvg';
+import { INK, chosenOutline, drawMarks, drawStaff } from './staffSvg';
+import { editedAnswer, stagedPicks } from './pickPicture';
 import { RAIL, answerWords, blockName, blockTools, editStaff, writtenName, type Desk, type DeskState, type Fingers } from './tools';
 import { changedTag, drawVersionBar, hiddenHere, standingTools, staleWords, versionCard, type VersionDesk } from './versions';
 import { printButton } from './printSheet';
@@ -49,6 +51,9 @@ function emptyBlock(type: Block['type'], notes: readonly number[], before: reado
     case 'keys': return { type, notes: notes.length ? [...notes] : [60] };
     case 'sound': return { type, notes: notes.length ? [...notes] : [60], shown: false };
     case 'task': return { type };
+    // neither is on the rail yet (core_17 rule 11's TODO)
+    case 'spotlight': return { type, on: 'staff' };
+    case 'drawing': return { type, strokes: [{ ink: 'green', on: 'page', points: [[0.5, 0.5]] }] };
   }
 }
 
@@ -57,14 +62,6 @@ export const CARD_BAND = 168;
 const CARD_ROW = 18;
 /** The most characters a card shows on the picture; the whole text is in its tools. */
 const CARD_CHARS = 44;
-const OUTLINE = '#7a1fa2';
-/** A dashed outline and a ✎ tag round the chosen block on the picture. */
-function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement {
-  return svg('g', { class: 'chosenMark', 'data-chosen': 'yes' },
-    svg('rect', { x, y, width: w, height: hgt, fill: 'none', stroke: OUTLINE, 'stroke-dasharray': '3 2', 'pointer-events': 'none' }),
-    svg('rect', { x: x + w - 12, y: y - 6, width: 12, height: 10, rx: 2, fill: OUTLINE, 'pointer-events': 'none' }),
-    svg('text', { x: x + w - 6, y: y + 2, 'text-anchor': 'middle', class: 'chosenTag', 'pointer-events': 'none' }, '✎'));
-}
 /** The steps in a row under the picture, or the lesson's flow (rule 10). */
 const viewSwitch = (state: DeskState, choose: (next: Partial<DeskState>) => void) => h('div', { class: 'choices', 'data-part': 'desk-view' }, ...([[false, '▦', 'studio.flow.steps'], [true, '⑂', 'studio.flow']] as const).map(([to, sign, key]) => h('button', { 'aria-pressed': String((state.flow ?? false) === to), 'data-action': to ? 'show-flow' : 'show-steps', onclick: () => choose({ flow: to, chosen: null }) }, `${sign} ${t(key)}`)));
 
@@ -98,7 +95,9 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   // and so does what the student plays, on their first row
   const taskRows = blocks.some((b) => b.type === 'task') ? 1 : 0;
   const cards = taskRows + blocks.filter((b) => b.type === 'say').length;
-  const height = CARD_BAND + CARD_ROW * Math.max(1, cards) + 6;
+  // the three answers to pick from stand under those cards, as they stand under the staff and the keys for the student
+  const option = state.option ?? 0, cardsFoot = CARD_BAND + CARD_ROW * Math.max(1, cards);
+  const picks = stagedPicks(blocks, cardsFoot + 2, state.chosen, option, choose), height = picks?.foot ?? cardsFoot + 6;
 
   // the rail: a block of each kind; a staff or keys block a step holds already is chosen instead of doubled
   const rail = h('nav', { class: 'rail', 'aria-label': t('studio.blocks') }, ...RAIL.map(({ type, symbol }) => h('button', {
@@ -173,9 +172,10 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     }
   });
 
+  const answerNow = editedAnswer(chosen, option), answering = answerNow !== null;
   drawTask();
-  const answering = chosen?.type === 'task' && chosen.ask !== undefined;
-  if (answering) drawAnswer(chosen, state.chosen!);
+  if (picks) stage.append(...picks.cards);
+  if (answerNow) drawAnswer(answerNow, state.chosen!);
 
   if (lastFingers && !fingersOf(blocks) && !keysChosen && !answering) {
     const g = svg('g', { class: 'blk', 'data-fingers-before': 'yes' });
@@ -237,21 +237,23 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     if (!task) return;
     const g = svg('g', { class: 'blk', 'data-block': taskAt });
     g.append(svg('rect', { x: 60, y: CARD_BAND, width: 200, height: 16, fill: 'transparent' }), svg('text', { x: 66, y: CARD_BAND + 11, class: 'card' }, `▶ ${taskWords(task)}${medalAt === at ? ' 🏅' : ''}`), ...changedTag(view, at, taskAt, 60, CARD_BAND));
-    if (state.chosen === taskAt) g.append(chosenOutline(58, CARD_BAND - 2, 204, 20));
+    if (state.chosen === taskAt && !(task.pick && answering)) g.append(chosenOutline(58, CARD_BAND - 2, 204, 20));
     g.addEventListener('click', () => choose({ chosen: taskAt }));
     stage.append(g);
   }
 
-  /** The keyboard that takes the answer of the question chosen: the teacher's alone, never on the student's screen. */
-  function drawAnswer(task: Task, i: number): void {
+  /** The keyboard that takes the answer of the question chosen, or one of the three: the teacher's alone, never on the student's screen. */
+  function drawAnswer(ask: AskedKeys, i: number): void {
     const g = svg('g', { class: 'blk chosen', 'data-part': 'answer-keys' }, svg('rect', { x: KEYS.x - 3, y: KEYS.y - 3, width: KEYS.w + 6, height: 48, fill: '#f3e2b8' }));
-    const keys = stagedKeys(task.ask!.notes);
+    const keys = stagedKeys(ask.notes);
     for (const k of [...keys.filter((k) => !k.black), ...keys.filter((k) => k.black)]) {
       const rect = svg('rect', { x: k.x, y: KEYS.y, width: k.w, height: k.black ? 26 : 42, fill: k.lit ? '#6fbf73' : k.black ? '#222' : '#fbf6ea', stroke: '#555', 'stroke-width': 0.5, 'data-answer-key': k.midi, class: 'key' });
       rect.addEventListener('click', () => edit((l) => {
         const kept = l.steps[at]?.blocks[i];
-        return kept?.type === 'task' && kept.ask ? setBlock(l, at, i, { ...kept, ask: pressAnswer(kept.ask, k.midi) }) : l;
-      }, { chosen: i }));
+        if (kept?.type !== 'task') return l;
+        if (kept.pick) return setBlock(l, at, i, { ...kept, pick: changeOption(kept.pick, option, (now) => pressAnswer(now, k.midi)) });
+        return kept.ask ? setBlock(l, at, i, { ...kept, ask: pressAnswer(kept.ask, k.midi) }) : l;
+      }, { chosen: i, option }));
       g.append(rect);
     }
     g.append(chosenOutline(KEYS.x - 3, KEYS.y - 3, KEYS.w + 6, 48));
@@ -259,6 +261,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   function taskWords(task: Task): string {
+    if (task.pick) return `${t('studio.task.pick')}${pickLacks(task.pick) ? ' ⚠' : ''}`;
     if (task.ask) return `🙈 ${answerWords(task.ask)}`;
     if (!task.items) return t(playedSteps(lesson)[at]?.task ? 'studio.task.notes' : 'studio.task.nothing');
     const asked = exerciseOf(task, exercises);
@@ -298,7 +301,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   }
 
   // the chosen block's tools, the step's kind, and the teacher's own notes beside the stage
-  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, playing, chordsBefore, note: noteNow, upTo: state.upTo ?? null, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
+  const tools = chosen && state.chosen !== null ? blockTools({ lesson, at, edit, exercises, catalog, playing, chordsBefore, note: noteNow, upTo: state.upTo ?? null, option, line: state.line, choose, preview: (mark) => previewMark(mark) }, chosen, state.chosen) : [h('p', { class: 'note' }, t('studio.chooseBlock'))];
   const notes = blocks.flatMap((b, i) => (b.type === 'note' ? [[b, i] as const] : []));
   const asks = asksOf(lesson);
   const flow = flowOf(state, { lesson, at, edit, choose, picture }, versions);

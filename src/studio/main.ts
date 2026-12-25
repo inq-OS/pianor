@@ -470,7 +470,7 @@ async function start(): Promise<void> {
       const name = ownLessonName(history.current.lessons.map((l) => l.source), held.source.id);
       const deskAt = (state: DeskState): HTMLElement => drawDesk(shown, state,
         (change, then) => editOpen(change, then ?? {}),
-        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, refused: null, ...next }; open.refused = null; } draw(); },
+        (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, option: 0, line: null, fresh: false, refused: null, ...next }; open.refused = null; } draw(); },
         leaveLesson, name,
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
         (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null), picture });

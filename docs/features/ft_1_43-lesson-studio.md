@@ -76,7 +76,7 @@ AX-0: the studio's measure is how fast a teacher turns an idea into something th
 ## TODO
 
 - TODO(R3): slice 5's rest: a drawing kept into the step (with ft_1_44's free strokes, placed by the staff and not by the screen); the teacher's notes on the phone (ft_Y_18); the student's playing kept for a student picked before the lesson.
-- TODO(R3): slice 6's rest (rule 10): the spotlight drawn on a step's picture, a question answered by picking one of three (both with core_17 slice 4).
+- TODO(R3): slice 6's rest (rule 10): the spotlight drawn on a step's picture (with core_17 slice 4).
 - TODO(R3): a step that asks another topic's questions files its evidence under the lesson's topic (`LessonRun.takeEvidence`); it is the questions' topic that was practised.
 - TODO(R3): a teacher's own lesson makes no recall cards yet (`lessonCards` reads format 1 only).
 - TODO(R3): slice 2's rest: a version built on another (beginner, then one student), See it as an age band or level, and who sees a single block.

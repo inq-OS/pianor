@@ -782,6 +782,95 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('core_17 rule 11: a question answered by picking one of three is written on the desk, in words and in notes, and picked by a press or by playing in the lesson screen', async ({ page }) => {
+    test.slow();
+    const { errors, studio } = await toStudio(page);
+    await studio.goto(`${studio.url()}&device=virtual`);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    // step 1 shows a chord and asks its name in words, the second answer right
+    await studio.locator('[data-block-type="staff"]').click();
+    await studio.locator('[data-block-type="task"]').click();
+    await studio.getByLabel('The student plays').selectOption('pick');
+    await expect(studio.locator('[data-part="pick-lacks"]')).toContainText('Write all three');
+    for (const [i, words] of ['C minor', 'C major', 'G major'].entries()) {
+      await studio.getByLabel(`Answer ${i + 1}`, { exact: true }).and(studio.locator('input')).fill(words);
+      await studio.getByLabel(`Answer ${i + 1}`, { exact: true }).and(studio.locator('input')).press('Tab');
+    }
+    await expect(studio.locator('[data-part="pick-lacks"]')).toHaveCount(0);
+    await studio.getByLabel('Answer 2 is the right one').click();
+    await expect(studio.locator('[data-pick="1"]')).toContainText('✓');
+    await studio.screenshot({ path: 'test-results/studio-pick-words.png' });
+    // step 2 asks for one of three chords in notes: the second pressed on the picture's keyboard, the third played in
+    await studio.locator('[data-step="1"]').click();
+    await studio.locator('[data-block-type="task"]').click();
+    await studio.getByLabel('The student plays').selectOption('pick');
+    await studio.locator('[data-pick-kind="staff"]').click();
+    const answer = (n: number) => studio.locator(`[data-option="${n - 1}"] .notes`);
+    await studio.locator('[data-pick="1"]').click();
+    await studio.locator('[data-action="together"]').click();
+    await studio.locator('[data-answer-key="65"]').click();
+    await expect(answer(2)).toHaveText('D4+F4');
+    await studio.locator('[data-pick="2"]').click();
+    await studio.locator('[data-action="play-in"]').click();
+    await studio.waitForFunction(() => window.__virtualDevice);
+    await studio.evaluate(() => {
+      const device = window.__virtualDevice!, from = performance.now();
+      for (const [i, midi] of [60, 63, 67].entries()) { device.press(midi, 80, from + 10 * i); device.release(midi, from + 200); }
+    });
+    await expect(answer(3)).toHaveText('C4+E♭4+G4');
+    // the piano still on: another answer begins anew too; a line made a chord and back keeps the key it plays twice
+    await studio.locator('[data-pick="0"]').click();
+    await studio.evaluate(() => {
+      const device = window.__virtualDevice!, from = performance.now() + 200;
+      for (const [i, midi] of [64, 62, 64].entries()) { device.press(midi, 80, from + 300 * i); device.release(midi, from + 300 * i + 50); }
+    });
+    await expect(answer(1)).toHaveText('E4 D4 E4');
+    await studio.locator('[data-action="together"]').click();
+    await expect(answer(1)).toHaveText('D4+E4');
+    await studio.locator('[data-action="one-by-one"]').click();
+    await expect(answer(1)).toHaveText('E4 D4 E4');
+    await studio.locator('[data-action="play-in"]').click();
+    await studio.getByLabel('Answer 3 is the right one').click();
+    await studio.screenshot({ path: 'test-results/studio-pick-notes.png' });
+    await studio.locator('[data-step="0"]').click();
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    const run = () => game.evaluate(() => {
+      const r = (window.__game.scene.getScene('lesson') as unknown as { run: { at(): number; picks(): { options: { place: number; lit: boolean; wrong: boolean }[] } | null } }).run;
+      return { at: r.at(), options: r.picks()?.options ?? [] };
+    });
+    // a wrong one goes red, then the three stand in another order; after two wrong ones the right one is lit
+    const press = async (words: string) => clickButton(game, 'lesson', await sceneButton(game, 'lesson', words));
+    const order = async () => (await run()).options.map((o) => o.place).join();
+    const first = await order();
+    await press('C minor');
+    expect((await run()).options.find((o) => o.wrong)?.place).toBe(0);
+    await game.screenshot({ path: 'test-results/lesson-pick-wrong.png' });
+    await expect.poll(async () => (await run()).options.some((o) => o.wrong)).toBe(false);
+    expect(await order()).not.toBe(first);
+    await press('G major');
+    await expect.poll(async () => (await run()).options.find((o) => o.lit)?.place).toBe(1);
+    await expect.poll(async () => (await run()).options.some((o) => o.wrong)).toBe(false);
+    await game.screenshot({ path: 'test-results/lesson-pick-words.png' });
+    await press('C major');
+    // the chords: the right one is picked by playing it
+    await expect.poll(async () => (await run()).at).toBe(1);
+    await expect.poll(async () => (await run()).options.length).toBe(3);
+    await game.waitForTimeout(300);
+    await game.screenshot({ path: 'test-results/lesson-pick-notes.png' });
+    await game.evaluate(() => { for (const m of [60, 63, 67]) { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); } });
+    await expect.poll(async () => (await run()).at).toBe(2);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC6 core_17.AC4 a version of a lesson for one student is written, seen as that student gets it, and played by them from the road', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await find(studio, 'half steps');

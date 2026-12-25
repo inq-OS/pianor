@@ -22,4 +22,12 @@ describe('writing by playing (ft_1_43 rule 3)', () => {
     expect(played(lesson({ type: 'say', text: 'a' }), { step: 0, chosen: 0 }, 60)).toBeNull();
     expect(played(lit, { step: 0, chosen: null }, 60)).toBeNull();
   });
+
+  it('core_17 rule 11: into a pick of three it writes the answer chosen, anew from the first key; words take none', () => {
+    const pick = { of: 'staff' as const, options: [{ notes: [60] }, { notes: [62] }, { notes: [64] }], right: 0 }, desk = { step: 0, chosen: 0, option: 1 };
+    const first = played(lesson({ type: 'task', pick }), { ...desk, fresh: true }, 67)!;
+    expect(first.then).toEqual({ chosen: 0, option: 1 });
+    expect(played(first.lesson, desk, 71)!.lesson.steps[0]!.blocks[0]).toMatchObject({ pick: { options: [{ notes: [60] }, { notes: [67, 71] }, { notes: [64] }] } });
+    expect(played(lesson({ type: 'task', pick: { of: 'words', options: [{ text: 'a' }, { text: 'b' }, { text: 'c' }], right: 0 } }), desk, 67)).toBeNull();
+  });
 });

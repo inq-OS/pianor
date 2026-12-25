@@ -5,11 +5,12 @@
 import { areaNameKey, type Catalog } from '../core/lessons/catalog';
 import { PITFALL_REASONS, type PitfallReason } from '../core/lessons/parts';
 import { LESSON_RULES, playedSteps } from '../core/lessons/run';
-import type { AskedKeys, Block, FingerMarkBlock, LessonSource } from '../core/lessons/source';
-import { MARKS_MODES } from '../core/lessons/source';
+import type { AskedKeys, Block, FingerMarkBlock, LessonSource, Pick3 } from '../core/lessons/source';
+import { MARKS_MODES, PICK_KINDS } from '../core/lessons/source';
 import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exercise, type Task } from '../core/studio/exercises';
 import { topicName } from '../core/studio/names';
 import { answerNames, askOwn, dropLast, isTogether, setTogether, strikeKeys } from '../core/studio/ownAnswer';
+import { NO_WORDS, askPick, changeOption, optionAsk, pickLacks, setOption, setPickKind } from '../core/studio/pickEdit';
 import { removeBlock, setBlock } from '../core/studio/edit';
 import { alterNote, fingerNote, moveNote, removeNote, setClefs, setMeasure, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
 import { chordOf, fittingMarks, hasMark, markSpan, toggleMark, withoutSteps } from '../core/studio/staffMarks';
@@ -27,7 +28,7 @@ import { isStringKey, t, type StringKey } from '../core/text/strings';
 import { h, hex, type Child } from './dom';
 
 /** What is chosen on the desk: the step, its block, and a staff's note. */
-export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. A question's answer is played in anew. */ fresh?: boolean; /** The flow is shown in place of the picture (rule 10). */ flow?: boolean; /** The last way asked, not made: right answers would go round its ring of steps for ever. */ refused?: { readonly from: number; readonly to: number; readonly ring: readonly number[] } | null }
+export interface DeskState { step: number; chosen: number | null; /** The note chosen on the chosen staff. */ note?: number | null; /** The note a mark from it goes to, where the teacher chose one. */ upTo?: number | null; /** A staff put on with no notes yet: the first key played takes the place of its first note. A question's answer is played in anew. */ fresh?: boolean; /** The answer chosen of a question to pick from. */ option?: number; /** The answer one after another that the chord was made of, for the way back. */ line?: AskedKeys | null; /** The flow is shown in place of the picture (rule 10). */ flow?: boolean; /** The last way asked, not made: right answers would go round its ring of steps for ever. */ refused?: { readonly from: number; readonly to: number; readonly ring: readonly number[] } | null }
 
 /** What the tools need of the desk: the lesson, its step at `at`, the questions a task can ask and the finger marks of the steps before. */
 export interface Desk {
@@ -39,6 +40,9 @@ export interface Desk {
   chordsBefore: readonly (readonly FingerMarkBlock[])[];
   note: number | null;
   upTo: number | null;
+  /** The answer chosen of a question to pick from. */
+  option: number;
+  line?: AskedKeys | null | undefined;
   choose: (next: Partial<DeskState>) => void;
   /** Whether the piano writes into the chosen block, and what stands in its way. */
   playing: { on: boolean; trouble: 'none' | 'denied' | null; toggle: () => void };
@@ -186,22 +190,50 @@ export function answerWords(ask: AskedKeys): string {
 
 /** The teacher's own question: its answer, played in or pressed on the picture's keyboard, together or one after another, and whether any octave will do. */
 function answerTools(desk: Desk, block: Task, ask: AskedKeys, i: number): Child[] {
-  const { at, edit } = desk;
-  const put = (change: (ask: AskedKeys) => AskedKeys) => edit((l) => {
+  const { at, edit, line } = desk;
+  const put = (change: (ask: AskedKeys) => AskedKeys, then: Partial<DeskState> = {}) => edit((l) => {
     const kept = l.steps[at]?.blocks[i];
     return kept?.type === 'task' && kept.ask ? setBlock(l, at, i, { ...kept, ask: change(kept.ask) }) : l;
-  }, { chosen: i });
+  }, { chosen: i, ...then });
   const chord = isTogether(ask);
   return [
     h('p', { 'data-part': 'answer' }, `${t('studio.answer')}: `, h('strong', {}, answerWords(ask))),
     h('div', { class: 'choices' },
-      h('button', { 'aria-pressed': String(chord), 'data-action': 'together', onclick: () => put((kept) => setTogether(kept, true)) }, t('studio.answer.together')),
-      h('button', { 'aria-pressed': String(!chord), 'data-action': 'one-by-one', onclick: () => put((kept) => setTogether(kept, false)) }, t('studio.answer.oneByOne'))),
+      h('button', { 'aria-pressed': String(chord), 'data-action': 'together', onclick: () => put((kept) => setTogether(kept, true), chord ? {} : { line: ask }) }, t('studio.answer.together')),
+      h('button', { 'aria-pressed': String(!chord), 'data-action': 'one-by-one', onclick: () => put((kept) => setTogether(kept, false, line ?? null)) }, t('studio.answer.oneByOne'))),
     playButton(desk, 'answer'),
     h('p', { class: 'note' }, t(desk.playing.on ? 'studio.play.answer' : 'studio.answer.help')),
     h('button', { disabled: ask.notes.length <= 1, onclick: () => put(dropLast) }, '⌫ ', t(chord ? 'studio.answer.highest' : 'studio.lastNote')),
     h('button', { 'aria-pressed': String(ask.anyOctave === true), 'data-action': 'any-octave', onclick: () => put(({ anyOctave, ...kept }) => (anyOctave ? kept : { ...kept, anyOctave: true })) }, ask.anyOctave ? '☑ ' : '☐ ', t('studio.answer.anyOctave')),
     desk.lesson.steps[at]!.blocks.some((b) => b.type === 'staff' || b.type === 'keys' || b.type === 'fingers' || (b.type === 'sound' && b.shown)) && h('p', { class: 'note', 'data-part': 'answer-seen' }, '👁 ', t('studio.answer.seen')),
+  ];
+}
+
+/** A question to pick one of three: what its answers are, which is right, and each one's words, or the notes of the one chosen. */
+function pickTools(desk: Desk, pick: Pick3, i: number): Child[] {
+  const { at, edit, choose, option, line } = desk;
+  const put = (change: (pick: Pick3) => Pick3, then: Partial<DeskState> = {}) => edit((l) => {
+    const kept = l.steps[at]?.blocks[i];
+    return kept?.type === 'task' && kept.pick ? setBlock(l, at, i, { ...kept, pick: change(kept.pick) }) : l;
+  }, { chosen: i, option, ...then });
+  const ask = optionAsk(pick, option), lacks = pickLacks(pick), chord = ask !== null && isTogether(ask);
+  return [
+    h('div', { class: 'choices', 'data-part': 'pick-kind' }, ...PICK_KINDS.map((of) => h('button', { 'aria-pressed': String(of === pick.of), 'data-pick-kind': of, onclick: () => put((kept) => setPickKind(kept, of), { option: 0, fresh: true }) }, t(`studio.pick.${of}`)))),
+    ...pick.options.map((held, n) => h('div', { class: 'pickRow', 'data-option': String(n) },
+      h('button', { class: 'right', 'aria-pressed': String(n === pick.right), 'aria-label': t('studio.pick.right', { n: n + 1 }), title: t('studio.pick.right', { n: n + 1 }), onclick: () => put((kept) => ({ ...kept, right: n })) }, '✓'),
+      held.text !== undefined
+        ? h('input', { type: 'text', value: held.text === NO_WORDS ? '' : held.text, placeholder: NO_WORDS, 'aria-label': t('studio.pick.answer', { n: n + 1 }), onchange: (e) => { const text = (e.target as HTMLInputElement).value.trim() || NO_WORDS; put((kept) => (kept.of === 'words' ? setOption(kept, n, { text }) : kept), { option: n }); } })
+        : h('button', { class: 'notes', 'aria-pressed': String(n === option), 'aria-label': `${t('studio.pick.answer', { n: n + 1 })}: ${answerWords(optionAsk(pick, n)!)}`, onclick: () => choose({ chosen: i, option: n, fresh: true }) }, answerWords(optionAsk(pick, n)!)))),
+    lacks !== null && h('p', { class: 'note', role: 'status', 'data-part': 'pick-lacks' }, `⚠ ${t(`studio.pick.lacks.${lacks}`)}`),
+    ...(ask === null ? [] : [
+      pick.of === 'staff' && h('div', { class: 'choices' },
+        h('button', { 'aria-pressed': String(chord), 'data-action': 'together', onclick: () => put((kept) => changeOption(kept, option, (now) => setTogether(now, true)), chord ? {} : { line: ask }) }, t('studio.answer.together')),
+        h('button', { 'aria-pressed': String(!chord), 'data-action': 'one-by-one', onclick: () => put((kept) => changeOption(kept, option, (now) => setTogether(now, false, line ?? null))) }, t('studio.answer.oneByOne'))),
+      playButton(desk, 'answer'),
+      h('p', { class: 'note' }, t(desk.playing.on ? 'studio.play.answer' : 'studio.pick.press', { n: option + 1 })),
+      h('button', { disabled: ask.notes.length <= 1, onclick: () => put((kept) => changeOption(kept, option, dropLast)) }, '⌫ ', t(chord ? 'studio.answer.highest' : 'studio.lastNote')),
+    ]),
+    h('p', { class: 'note' }, t(pick.of === 'words' ? 'studio.pick.help' : 'studio.pick.help.notes')),
   ];
 }
 
@@ -221,12 +253,14 @@ function taskTools(desk: Desk, block: Task, i: number): Child[] {
     h('label', {}, t('studio.task.asks'), h('select', { 'aria-label': t('studio.task.asks'), onchange: (e) => {
       const picked = (e.target as HTMLSelectElement).value;
       if (picked === 'own') return edit((l) => askOwn(l, at, i), { chosen: i, fresh: true });
+      if (picked === 'pick') return edit((l) => askPick(l, at, i), { chosen: i, option: 0 });
       const ask = (l: LessonSource) => askExercise(l, at, picked === '' ? null : exercises[Number(picked)]!, exercises, words);
       // the mark over the questions may come or go before it: the task stays chosen
       edit(ask, { chosen: ask(lesson).steps[at]!.blocks.findIndex((b) => b.type === 'task') });
     } },
-    h('option', { value: '', selected: !block.items && !block.ask }, t('studio.task.notes')),
+    h('option', { value: '', selected: !block.items && !block.ask && !block.pick }, t('studio.task.notes')),
     h('option', { value: 'own', selected: block.ask !== undefined }, t('studio.task.own')),
+    h('option', { value: 'pick', selected: block.pick !== undefined }, t('studio.task.pick')),
     !!block.items && !now && h('option', { value: '', selected: true, disabled: true }, t('studio.task.other')),
     ...catalog.areas.flatMap((area) => {
       const held = exercises.flatMap((x, n) => (x.topic.startsWith(area.id) ? [h('option', { value: String(n), selected: x === now }, topicName(x.topic))] : []));
@@ -234,12 +268,13 @@ function taskTools(desk: Desk, block: Task, i: number): Child[] {
     }))),
     !!block.items && step.blocks.some((b) => b.type === 'say') && h('p', { class: 'note' }, t('studio.task.words')),
     ...(block.ask ? answerTools(desk, block, block.ask, i) : []),
+    ...(block.pick ? pickTools(desk, block.pick, i) : []),
     playedSteps(lesson)[at]?.task ? null : h('p', { class: 'note' }, t('studio.task.nothing.help')),
     block.items ? h('div', { class: 'choices' },
       h('button', { 'aria-pressed': block.count === undefined ? 'true' : 'false', 'data-action': 'until-run', onclick: () => count(() => null) }, `↻ ${t('studio.task.untilRun', { n: run })}`),
       h('button', { 'aria-pressed': block.count === undefined ? 'false' : 'true', 'data-action': 'counted', onclick: () => count((kept) => kept.count ?? CHECK_COUNT) }, `🏅 ${t('studio.task.counted')}`),
       block.count !== undefined && h('input', { type: 'number', min: '1', max: String(MAX_COUNT), value: String(block.count), 'aria-label': t('studio.task.count'), onchange: (e) => { const typed = Number((e.target as HTMLInputElement).value); count(() => typed); } })) : null,
-    step.kind === 'pitfall' && !block.items && !block.ask ? h('label', {}, t('studio.task.mistake'), h('select', { 'aria-label': t('studio.task.mistake'), onchange: (e) => {
+    step.kind === 'pitfall' && !block.items && !block.ask && !block.pick ? h('label', {}, t('studio.task.mistake'), h('select', { 'aria-label': t('studio.task.mistake'), onchange: (e) => {
       const reason = (e.target as HTMLSelectElement).value as PitfallReason | '';
       const next: Task = { ...block };
       if (reason === '') delete next.reason; else next.reason = reason;

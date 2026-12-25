@@ -5,10 +5,8 @@
  * Never saved. Pure: no DOM.
  */
 import { z } from 'zod';
-import type { LessonSource } from '../lessons/source';
-
-export const PEN_INKS = ['red', 'blue', 'green'] as const;
-export type PenInk = (typeof PEN_INKS)[number];
+import { keptStrokeSchema, PEN_INKS, type KeptStroke, type LessonSource } from '../lessons/source';
+import { addBlock, setBlock } from './edit';
 
 const strokeSchema = z.object({ ink: z.enum(PEN_INKS), points: z.array(z.tuple([z.number(), z.number()])).min(1) }).strict();
 export type PenStroke = z.infer<typeof strokeSchema>;
@@ -17,6 +15,18 @@ export type PenStroke = z.infer<typeof strokeSchema>;
 const drawingSchema = z.object({ strokes: z.array(strokeSchema), cleared: z.array(strokeSchema).nullable() }).strict();
 export type Drawing = z.infer<typeof drawingSchema>;
 const NOTHING: Drawing = { strokes: [], cleared: null };
+
+/** Points nearer to each other than this part of the picture's width say nothing more of a line that is kept. */
+const NEAR = 0.003;
+/** A stroke with only the points its line needs, as it is kept in a lesson. */
+export function thinned({ ink, points }: PenStroke): PenStroke {
+  const kept: PenStroke['points'] = [];
+  points.forEach((p, i) => {
+    const last = kept.at(-1);
+    if (!last || i === points.length - 1 || Math.hypot(p[0] - last[0], p[1] - last[1]) >= NEAR) kept.push(p);
+  });
+  return { ink, points: kept };
+}
 
 const at = z.number().int().min(0);
 const messageSchema = z.discriminatedUnion('type', [
@@ -30,6 +40,9 @@ const messageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('screen'), step: at, count: at, shape: z.number().positive() }).strict(),
   /** The drawing over a step, from either window. */
   z.object({ type: z.literal('drawing'), step: at, drawing: drawingSchema }).strict(),
+  /** The teacher keeps the drawing over a step in the lesson: the lesson screen, which knows where its notes and keys stand, says how. */
+  z.object({ type: z.literal('keep'), step: at }).strict(),
+  z.object({ type: z.literal('kept'), step: at, strokes: z.array(keptStrokeSchema) }).strict(),
   /** The teacher ended the lesson: the lesson screen closes. */
   z.object({ type: z.literal('end') }).strict(),
   /** The lesson screen was closed. */
@@ -85,4 +98,11 @@ export class LiveBoard {
 /** The notes and words of a step meant for the teacher alone, without the empty ones. */
 export function notesFor(lesson: LessonSource, step: number): string[] {
   return (lesson.steps[step]?.blocks ?? []).flatMap((b) => ((b.type === 'note' || (b.type === 'say' && b.teacherOnly)) && b.text !== '…' ? [b.text] : []));
+}
+
+/** The lesson with `strokes` kept in step `step`, after those kept there before. */
+export function keepDrawing(lesson: LessonSource, step: number, strokes: readonly KeptStroke[]): LessonSource {
+  if (!lesson.steps[step] || strokes.length === 0) return lesson;
+  const { blocks } = lesson.steps[step], held = blocks.findIndex((b) => b.type === 'drawing' && !b.teacherOnly), block = blocks[held];
+  return block?.type === 'drawing' ? setBlock(lesson, step, held, { ...block, strokes: [...block.strokes, ...strokes] }) : addBlock(lesson, step, { type: 'drawing', strokes: [...strokes] });
 }

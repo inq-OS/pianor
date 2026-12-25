@@ -1,25 +1,18 @@
 /**
  * The pen of live mode (ft_1_43 rule 7): a sheet of glass over a picture of the lesson screen, or over the screen itself.
- * While the pen is up the glass lets every press through. The strokes are smoothed by perfect-freehand (d328); what is drawn
+ * While the pen is up the glass lets every press through. The strokes are drawn by `penStroke.ts`; what is drawn
  * is kept by `LiveBoard`, and `changed` tells the other window of it.
  */
-import { getStroke } from 'perfect-freehand';
-import { PEN_INKS, type LiveBoard, type PenInk, type PenStroke } from '../core/studio/live';
+import { PEN_INKS, type PenInk } from '../core/lessons/source';
+import type { LiveBoard, PenStroke } from '../core/studio/live';
 import { t } from '../core/text/strings';
-import { h, svg } from './dom';
+import { PEN_COLOURS, penPath } from '../game/ui/penStroke';
+import { h, hex, svg } from './dom';
 
-export const INK_COLOURS: Record<PenInk, string> = { red: '#d0261c', blue: '#1f5fd0', green: '#1c8440' };
-/** The glass is this many units wide, whatever its size on the screen, and a stroke this thick in them. */
+/** The glass is this many units wide, whatever its size on the screen. */
 const WIDE = 1000;
-const THICK = 6;
 /** While the pen moves the other window hears of it at most this often (ms). */
 const TELL_MS = 60;
-
-/** The outline of `stroke` on a glass `high` units high, as an SVG path. */
-export function strokePath({ points }: PenStroke, high: number): string {
-  const outline = getStroke(points.map(([x, y]) => [x * WIDE, y * high]), { size: THICK, thinning: 0.4, smoothing: 0.6, streamline: 0.4 });
-  return outline.length === 0 ? '' : `M${outline.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
-}
 
 export class LivePen {
   /** Lies over the picture, as large as it. */
@@ -79,7 +72,7 @@ export class LivePen {
   tools(): HTMLElement[] {
     const { strokes } = this.board.on(this.step);
     return [
-      ...PEN_INKS.map((ink) => h('button', { class: 'ink', 'data-ink': ink, title: t(`studio.live.ink.${ink}`), 'aria-label': t(`studio.live.ink.${ink}`), 'aria-pressed': String(ink === this.ink), onclick: () => { this.ink = ink; this.redrawTools(); } }, h('i', { style: `background:${INK_COLOURS[ink]}` }))),
+      ...PEN_INKS.map((ink) => h('button', { class: 'ink', 'data-ink': ink, title: t(`studio.live.ink.${ink}`), 'aria-label': t(`studio.live.ink.${ink}`), 'aria-pressed': String(ink === this.ink), onclick: () => { this.ink = ink; this.redrawTools(); } }, h('i', { style: `background:${hex(PEN_COLOURS[ink])}` }))),
       h('button', { title: t('studio.live.undoStroke'), 'aria-label': t('studio.live.undoStroke'), 'data-action': 'pen-undo', disabled: !this.board.canUndo(this.step), onclick: () => this.undo() }, '↶'),
       h('button', { title: t('studio.live.clear'), 'aria-label': t('studio.live.clear'), 'data-action': 'pen-clear', disabled: strokes.length === 0, onclick: () => { this.board.clear(this.step); this.kept(); } }, '🗑'),
     ];
@@ -125,6 +118,6 @@ export class LivePen {
   }
 
   private draw(): void {
-    this.glass.replaceChildren(...this.now().strokes.map((s) => svg('path', { d: strokePath(s, this.high), fill: INK_COLOURS[s.ink], stroke: '#fffaf0', 'stroke-width': 1.5, 'paint-order': 'stroke', 'data-stroke': s.ink })));
+    this.glass.replaceChildren(...this.now().strokes.map((s) => svg('path', { d: penPath(s.points.map(([x, y]) => [x * WIDE, y * this.high]), WIDE), fill: hex(PEN_COLOURS[s.ink]), stroke: '#fffaf0', 'stroke-width': 1.5, 'paint-order': 'stroke', 'data-stroke': s.ink })));
   }
 }

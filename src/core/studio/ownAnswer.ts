@@ -21,8 +21,18 @@ function withStrikes(ask: AskedKeys, strikes: readonly (readonly number[])[], to
   return { notes: held.flat(), ...(alone ? {} : { chords: held.map((s) => s.length) }), ...(ask.anyOctave === undefined ? {} : { anyOctave: ask.anyOctave }) };
 }
 
-/** Its keys struck all together, or one after another from the first. */
-export const setTogether = (ask: AskedKeys, together: boolean): AskedKeys => withStrikes(ask, together ? [[...new Set(ask.notes)].sort((a, b) => a - b)] : ask.notes.map((n) => [n]), together);
+/** A line's keys as one chord: each once, from the lowest. */
+const chordKeys = (notes: readonly number[]) => [...new Set(notes)].sort((a, b) => a - b);
+
+/**
+ * Its keys struck all together, or one after another from the first. A chord has no place for a key played twice, so `line`,
+ * the answer it was made of, comes back whole while the chord is still that one's.
+ */
+export function setTogether(ask: AskedKeys, together: boolean, line: AskedKeys | null = null): AskedKeys {
+  if (together) return withStrikes(ask, [chordKeys(ask.notes)], true);
+  if (line && isTogether(ask) && chordKeys(line.notes).join() === ask.notes.join()) return withStrikes(ask, strikeKeys(line), false);
+  return withStrikes(ask, ask.notes.map((n) => [n]), false);
+}
 
 /** A press on the picture's keyboard: a key of a chord goes in or out; one after another, a key is put after the others (the same one may come again). */
 export function pressAnswer(ask: AskedKeys, midi: number): AskedKeys {
