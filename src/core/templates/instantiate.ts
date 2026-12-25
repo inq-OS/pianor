@@ -1472,7 +1472,7 @@ function tuneModel(repo: MakingRepository, allowed: Allowed, fresh: NewThing, ce
     const fitting = cells.map((c, i) => [i, c] as const).filter(([, c]) => (bar % half !== showAt || showsLength(c, fresh)) && !(closing && endsTied(c)));
     const settled = taste && closing ? fitting.filter(([, c]) => settles(c)) : [];
     const options = settled.length > 0 ? settled : fitting;
-    const weights = options.map(([i, c]) => [i, closing ? piecesOf(c) * (endsLong(c) ? FIT_WEIGHT * (taste?.rest ?? 1) : 1) : cellWeight(c) * (flowsOn(c) ? FIT_WEIGHT : 1)] as const);
+    const weights = options.map(([i, c]) => [i, closing ? closingWeight(c, taste?.rest) : insideWeight(c)] as const);
     const total = weights.reduce((sum, [, w]) => sum + w, 0);
     return [0, 1].map((tied) => {
       const each = weights.map(([i, w]) => [2 * i + tied, w / total] as const);
@@ -1641,6 +1641,10 @@ const IDEA_MISSES = 40;
 /** What the tunes from ideas (rule 40) are made of in one key, meter and new thing. */
 type IdeaStock = Pick<IdeaRequest, 'beat' | 'bar' | 'cells' | 'whole' | 'beats' | 'placed' | 'degree' | 'canMove' | 'asks' | 'jars'>;
 
+/** How often a rhythm is drawn for a bar inside a phrase (rule 35), and for its last bar. */
+export const insideWeight = (cell: Cell): number => cellWeight(cell) * (flowsOn(cell) ? FIT_WEIGHT : 1);
+export const closingWeight = (cell: Cell, rest = 1): number => piecesOf(cell) * (endsLong(cell) ? FIT_WEIGHT * rest : 1);
+
 function ideaStock({ repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cells: readonly Cell[]): IdeaStock {
   const { meter } = cells[0]!;
   const whole = placementsOf(repo.figures, allowed, fresh);
@@ -1653,8 +1657,8 @@ function ideaStock({ repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed
     bar: (4 * PPQ * meter.num) / meter.den,
     cells: cells.map((cell) => ({
       cell, slots: slotsOf(cell), shows: showsLength(cell, fresh), tied: endsTied(cell),
-      inside: cellWeight(cell) * (flowsOn(cell) ? FIT_WEIGHT : 1),
-      closing: settled && !settles(cell) ? 0 : piecesOf(cell) * (endsLong(cell) ? FIT_WEIGHT * (taste?.rest ?? 1) : 1),
+      inside: insideWeight(cell),
+      closing: settled && !settles(cell) ? 0 : closingWeight(cell, taste?.rest),
     })),
     whole,
     beats: placementsOf(repo.beatFigures, allowed, fresh),
@@ -1729,7 +1733,12 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
       problem: (bars) => notesProblem(as(bars), allowed) ?? shownProblem(bars.slice(form.bars), allowed, fresh),
       dislike: (bars) => (taste ? -Math.log(suits(bars, allowed.degree, taste.moves)) : 0),
     }, tuneRandom).compose();
-    if (tune) return { ...as(tune.bars), chords: tune.chords };
+    if (tune) {
+      // a folk form decides itself how the answer opens (rule 40), so the pair is named for the tune made
+      const [asked, answered] = [tune.bars[0]!, tune.bars[form.bars]!];
+      const opening = asked.cell.id === answered.cell.id && asked.pitches.join() === answered.pitches.join() ? 'repeated' : 'new';
+      return { ...as(tune.bars), form: repo.forms.find((f) => f.bars === form.bars && f.opening === opening) ?? form, chords: tune.chords };
+    }
   }
   const key = [base, form.id, questionId, answer.id, showAt].join('/');
   let chains = cache.chains.get(key);

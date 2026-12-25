@@ -87,6 +87,17 @@ describe('changing the time of a written piece (ft_1_02d.AC56)', () => {
     expect(pieceProblem(result.piece)).toBeNull();
   });
 
+  it('ft_1_02d.AC56 a piece with a pick-up that grows past the longest piece loses only what lies past its short last bar', () => {
+    // quarters all through 18 bars of 4/4 after a pick-up of one: 69 beats; in 2/4 the 32 bars hold 1 + 30 * 2 + 1 of them
+    const beats = Array.from({ length: 1 + 17 * 4 }, (_, i) => (i === 0 ? q(0, 0, 'G') : q(1 + Math.floor((i - 1) / 4), ((i - 1) % 4) * 480, 'C')));
+    const before = { ...piece(4, 19, beats), pickup: 1 };
+    const result = rebar(before, { beats: 2 });
+    expect(result.piece.bars).toBe(32);
+    expect(result.report).toEqual({ notes: 69, kept: 62, split: 0, lost: 7 });
+    expect(pieceProblem(result.piece)).toBeNull();
+    expect(sounding(result.piece)).toEqual(sounding({ ...before, notes: beats.slice(0, 62) }));
+  });
+
   it('ft_1_02d.AC56 slurs follow their notes, and repeats move to the bars their signs fall in', () => {
     const notes = ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'].map((s, i) => q(Math.floor(i / 4), (i % 4) * 480, s as EditorNote['step']));
     const before: EditorPiece = { ...piece(4, 4, notes), slurs: [{ hand: 'RH', from: { bar: 0, start: 480 }, to: { bar: 1, start: 480 } }], repeats: [{ startBar: 2, endBar: 3 }] };

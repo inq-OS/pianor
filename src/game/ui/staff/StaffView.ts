@@ -499,6 +499,8 @@ export class StaffView {
   /** The cursor is drawn on a hidden awaited note too. */
   private hiddenCursor = false;
   private hiddenRests: ReadonlySet<number> = new Set();
+  /** Hidden notes whose places are framed. */
+  private places: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
   private played: PlayedMark | null = null;
   private playedName: Phaser.GameObjects.Text | null = null;
@@ -2182,6 +2184,12 @@ export class StaffView {
     this.drawNotes();
   }
 
+  /** Frame the places of notes that are hidden, for a note still to come: the cursor's box, its arrow only where the cursor is, whatever pitch the chart has there. */
+  setPlaces(notes: Iterable<number>): void {
+    this.places = new Set(notes);
+    this.drawNotes();
+  }
+
   /** The rests not drawn, by their place in the chart: those of a part somebody else reads. */
   setHiddenRests(rests: Iterable<number>): void {
     const next = new Set(rests);
@@ -2468,12 +2476,14 @@ export class StaffView {
     this.colourGlows = [];
     this.drawStripes();
     layout.notes.forEach((n: NoteGlyph, slot) => {
-      if (!this.onPage(n.system) || (this.hidden.has(n.index) && !this.hiddenCursor)) return;
+      const hidden = this.hidden.has(n.index);
+      if (this.onPage(n.system) && hidden && this.places.has(n.index)) this.drawCursor(n, this.cursors.has(n.index) ? 'arrow' : 'none');
+      if (!this.onPage(n.system) || (hidden && !this.hiddenCursor)) return;
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
         this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : this.labelled && layout.systems[n.system]!.staves[n.staff]!.arrow.direction === 'down' ? 'none' : 'arrow');
       }
-      if (this.hidden.has(n.index)) return;
+      if (hidden) return;
       const color = this.noteColor(slot);
       if (inSign.has(n.index)) {
         // a timed run tells how each note was played: its head alone, in its colour (Tempo mode)

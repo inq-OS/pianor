@@ -11,7 +11,7 @@ import { swungTick, unswungTick } from '../chart/swing.ts';
 import { PPQ, isCompound, msPerBeat, pulseTicks, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
 import { toChart } from '../editor/chart.ts';
 import { spellKey } from '../editor/playEntry.ts';
-import { emptyPiece, type EditorPiece } from '../editor/model.ts';
+import { KEY_HIGH, KEY_LOW, emptyPiece, type EditorPiece } from '../editor/model.ts';
 import { TAKE_GRID_TICKS, writeTake, type TakeGrid, type TakeKey } from '../editor/recordTake.ts';
 import { Random } from '../random.ts';
 import type { Length } from '../templates/index.ts';
@@ -197,7 +197,7 @@ export class Trade implements Lead {
     return { ...turn, notes: (tells ? this.tuneOver(track, place, playedBars(track).length) : null) ?? this.phraseOver(track, turn.bars, place, from) };
   }
 
-  /** The song's tune in the four bars from `place`, or null where it has none, rests, or has notes between the sixteenths (a triplet): the line must show what is heard. */
+  /** The song's tune in the four bars from `place`, or null where it has none, rests, or has notes the line cannot show as they are heard: between the sixteenths (a triplet), or in this key past the ends of the keyboard. */
   private tuneOver(track: BackingTrack, place: number, bars: number): TakeKey[] | null {
     if (!this.tune) return null;
     const full = ticksPerBar(track.meter, PPQ);
@@ -207,7 +207,7 @@ export class Trade implements Lead {
       return this.tune!.notes.filter((n) => n.tick >= start && n.tick < start + full)
         .map((n) => ({ midi: n.midi + shift, down: n.tick - start + i * full, up: Math.min(TRADE_BARS * full, n.end - start + i * full) }));
     }).flat();
-    return own.length > 1 && own.every((n) => n.down % LINE_STEP === 0 && n.up % LINE_STEP === 0) ? own : null;
+    return own.length > 1 && own.every((n) => n.down % LINE_STEP === 0 && n.up % LINE_STEP === 0 && n.midi >= KEY_LOW && n.midi <= KEY_HIGH) ? own : null;
   }
 
   private phraseOver(track: BackingTrack, bars: readonly PlayedBar[], place: number, from: number): TakeKey[] {

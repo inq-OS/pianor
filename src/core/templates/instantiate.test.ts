@@ -16,7 +16,7 @@ import { checkPiece } from '../piece/check';
 import { pairsForPlay } from '../phrases';
 import { parseStyleList } from '../properties/styles';
 import { melodiesOf, windowKeys } from '../generate/similarity';
-import { cellWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, remake, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type MadePair, type PoolContext, type RhythmCell } from './index';
+import { cellWeight, closingWeight, insideWeight, companyOf, leansOnClash, levelsFor, madeSource, motifBarsOf, motifOf, motifSummary, MOTIF_SAMPLES, nearestMedian, texturesAllowed, parseTemplates, poolFor, PoolRequestError, remake, dullProblem, marksOf, standsStill, statedDemand, templateProblems, tuneProblems, type Cadence, type Figure, type HandCell, type Form, type MadePair, type PoolContext, type RhythmCell } from './index';
 import { shippedLadders } from '../../../tests/helpers/ladders';
 
 // Drawing is the work these tests do, and CI's runners draw about four times slower than a laptop: the time limits
@@ -261,16 +261,27 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
   it('core_21.AC37 inside a phrase the pairs drawn use the fuller cell more, and a phrase still ends on the long one', () => {
     const only = (id: string) => ({ ...repo.cells.find((c) => c.id === id)! });
     const [halves, quarters] = [only('4-4-h-h'), only('4-4-q-q-q-q')].map((c) => ({ ...c, from: { ...c.from, pieces: 5 } }));
+    // the weights themselves: a share of drawn bars moves with the seeds by more than the rule does (that a heavier rhythm fills more bars: AC41)
+    expect(insideWeight(quarters!) / insideWeight(halves!)).toBe(16); // 4 for its notes, 4 for running on; without the notes 4
+    expect(closingWeight(halves!)).toBeGreaterThan(closingWeight(quarters!));
     const small = { ...context, selfBand: false, repo: { ...repo, cells: [halves!, quarters!], handCells: [] } };
-    const pairs = ['a', 'b', 'c'].flatMap((seed) => poolFor({ ladder: 'values', level: 2, count: 20, seed }, small).pairs);
+    const pairs = [...'abcdefgh'].flatMap((seed) => poolFor({ ladder: 'values', level: 2, count: 20, seed }, small).pairs);
     const share = (last: boolean) => {
       const bars = pairs.flatMap((p) => p.derivation.bars.filter((_, i) => ((i + 1) % (p.derivation.bars.length / 2) === 0) === last));
       return bars.filter((b) => b.cell === quarters!.id).length / bars.length;
     };
-    expect(pairs.length).toBe(60);
-    expect(share(false)).toBeGreaterThan(0.68); // by the pieces alone: 0.62
-    expect(share(true)).toBeLessThan(0.38); // weighed by its notes too: 0.49
+    expect(pairs.length).toBe(160);
+    expect(share(false)).toBeGreaterThan(share(true) + 0.3);
+    expect(share(true)).toBeLessThan(0.1);
   });
+
+  it('core_21.AC41 a pair of eight bars is made in a folk form that the phrase rules let through, each form often, and is named for how its answer opens', () => {
+    const pairs = [...'abc'].flatMap((seed) => poolFor({ ladder: 'values', level: 3, count: 20, seed }, context).pairs).filter((p) => p.derivation.bars.length === 8);
+    const back = pairs.map((p) => { const bars = p.derivation.bars.map((b) => `${b.cell} ${b.pitches.join()}`); return bars[0] !== bars[4] ? 0 : bars[1] !== bars[5] ? 1 : 2; });
+    expect(pairs.length).toBeGreaterThan(40);
+    for (const bars of [1, 2]) expect(back.filter((n) => n === bars).length / pairs.length, `${bars} bars come back`).toBeGreaterThan(0.25);
+    pairs.forEach((p, i) => expect(p.derivation.form, p.abc).toBe(back[i] === 0 ? 'qa-4-new' : 'qa-4-repeated'));
+  }, 60_000);
 
   it('core_21.AC22 a dull tune is refused: more than one bar in four on one pitch, too few different notes, a minor question ending on the major home note', () => {
     expect(dullProblem([[1], [1, 2], [1], [1, 0]], 7)).toBe('too many bars on one pitch'); // the second board's intervals 2

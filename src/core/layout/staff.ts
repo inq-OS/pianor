@@ -716,7 +716,7 @@ export function pageOfNotes(layout: StaffLayout, notes: number | readonly number
 }
 
 /** Glyph metrics, in staff spaces: where the views' shapes sit relative to the staff lines and the note column. */
-const GLYPH = {
+export const GLYPH = {
   /** The clef's left edge, right of the start bar line. */
   clefX: 0.4,
   /** The treble clef curls 1.5 spaces above the top line to 1.5 below the bottom line. */

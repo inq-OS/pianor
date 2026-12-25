@@ -7,6 +7,8 @@
  */
 import type { Move } from '../exchange/moveIds.ts';
 import type { Rect } from './rect.ts';
+import type { DotState } from '../exchange/concept';
+import { GLYPH } from './staff.ts';
 import type { StaffLayout } from './staffTypes.ts';
 
 /** The parchment's size. */
@@ -20,7 +22,7 @@ export interface PlateDot {
   readonly y: number;
   readonly r: number;
   /** A level reached, the next one, or one after it. */
-  readonly state: 'reached' | 'next' | 'ahead';
+  readonly state: DotState;
 }
 
 export interface ConceptPlate {
@@ -31,6 +33,8 @@ export interface ConceptPlate {
   readonly heads: readonly { readonly x: number; readonly y: number; readonly rx: number; readonly ry: number; readonly open: boolean }[];
   /** The stems of the heads that have one. */
   readonly stems: readonly { readonly x: number; readonly y1: number; readonly y2: number }[];
+  /** The clef that is the whole mark of reading: its box's left top corner and the small staff's line space. */
+  readonly clef: { readonly x: number; readonly y: number; readonly space: number } | null;
   /** The level's number: its left edge, its middle and its font size. */
   readonly number: { readonly x: number; readonly y: number; readonly size: number };
   readonly dots: readonly PlateDot[];
@@ -74,6 +78,10 @@ export const CONCEPT_MARKS: Readonly<Record<string, readonly MarkNote[]>> = {
   intervals: [{ at: 0 }, { at: 1 }, { at: 4 }],
   values: [{ at: 1, open: true }, { at: 1, open: true, stem: true }, { at: 1, stem: true }],
 };
+/** The concept of reading is marked by the clef alone, on a staff this many units wide. */
+export const CLEF_MARK: Readonly<Record<string, number>> = { reading: 1.3 };
+/** The clef's size on the small staff, so that its tail stays in the strip. */
+const CLEF_SCALE = 0.84;
 /** A mark's stem, in steps of the small staff. */
 const MARK_STEM = 6;
 
@@ -93,28 +101,32 @@ function inkOver(layout: StaffLayout, system: number, from: number, to: number):
   return Math.max(over.bottomLineY, ...feet);
 }
 
-/** The plate for `level` of a ladder of `top` levels, its mark by the ladder's id. */
-export function conceptPlate(parchment: Parchment, ladder: string, level: number, top: number): ConceptPlate {
+/** The plate of the concept on `ladder`: its mark, the room for the level's number and its dots (`conceptDots`). */
+export function conceptPlate(parchment: Parchment, ladder: string, dotStates: readonly DotState[]): ConceptPlate {
   const u = unitOf(parchment);
   const left = STRIP.side * u;
   const middle = STRIP.middle * u;
   const h = STRIP.staff * u;
-  const step = h / 8;
+  const step = h / 8, space = h / 4;
   const mark = CONCEPT_MARKS[ladder] ?? [];
   const heads = mark.map(({ at, open = false }, i) => ({ x: left + (0.6 + i * 0.85) * u, y: middle + h / 2 - at * step, rx: step * 1.6, ry: step * 1.05, open }));
-  const w = (mark.length * 0.85 + 0.4) * u;
+  const clef = CLEF_MARK[ladder];
+  const w = (clef ?? mark.length * 0.85 + 0.4) * u;
   const number = { x: left + w + 0.6 * u, y: middle, size: Math.round(1.7 * u) };
   // room for two digits, so the dots stand still from level 9 to 10
   const dotsFrom = number.x + 2.7 * u;
   const pitch = 0.95 * u;
-  const dots = Array.from({ length: top }, (_, i): PlateDot => ({
-    x: dotsFrom + i * pitch, y: middle, r: 0.3 * u, state: i < level ? 'reached' : i === Math.max(0, Math.floor(level)) ? 'next' : 'ahead',
-  }));
+  const dots = dotStates.map((state, i): PlateDot => ({ x: dotsFrom + i * pitch, y: middle, r: 0.3 * u, state }));
   return {
-    right: dotsFrom + (top - 1) * pitch + 0.3 * u,
+    right: dotsFrom + (dots.length - 1) * pitch + 0.3 * u,
     lines: Array.from({ length: 5 }, (_, i) => ({ x1: left, x2: left + w, y: middle - h / 2 + (i * h) / 4 })),
     heads,
     stems: heads.flatMap(({ x, y, rx }, i) => (mark[i]!.stem ? [{ x: x + rx, y1: y, y2: y - MARK_STEM * step }] : [])),
+    clef: clef === undefined ? null : {
+      x: left + (w - GLYPH.trebleClef.width * CLEF_SCALE * space) / 2,
+      // its curl stays round the G line
+      y: middle - h / 2 + (3 - (3 + GLYPH.trebleClef.above) * CLEF_SCALE) * space, space: CLEF_SCALE * space,
+    },
     number,
     dots,
   };

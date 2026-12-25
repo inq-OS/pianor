@@ -32,7 +32,7 @@ export async function talkToGame(page: Page, outcome: string): Promise<void> {
  */
 export const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evaluate(({ k, count, wrongAt }) => new Promise<number>((done) => {
   const clock = window.__game.registry.get('context').audio.clock;
-  const press = (m: number) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); };
+  const press = (m: number, at = performance.now()) => { window.__virtualDevice!.press(m, 80, at); window.__virtualDevice!.release(m, at); };
   let played = 0, last = '', began = -Infinity;
   const step = () => {
     const scene = window.__game.scene.getScene(k) as unknown as TurnsPlace, game = scene.exchange, now = clock.nowMs(), state = scene.turnsState;
@@ -46,8 +46,10 @@ export const playOnTime = (page: Page, count = 1e9, wrongAt = -1) => page.evalua
         if (tick < next.tick - 40) transport.follow(next.tick - 20, now);
         else if (tick >= next.tick) {
           last = id;
-          if (played === wrongAt) press(next.midi + 1);
-          press(next.midi);
+          // the key carries the time of its beat, as a real MIDI message does: a look that comes late does not make it late
+          const at = clock.toDomTime(transport.timeOfTick(next.tick)!);
+          if (played === wrongAt) press(next.midi + 1, at);
+          press(next.midi, at);
           played += 1;
         }
       } else if (!next && tick < state.ticks - 700) transport.follow(state.ticks - 600, now);
@@ -87,7 +89,7 @@ export interface Kept { kind: string; step: string; of: number; right: number; w
 export const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as Kept[]);
 
 /** The student's own way: the menu, the room, its door, the map of Keri, the knoll, both characters known and well, and the rounds `done` before; with a `visitor` known and there today, in the place of the others who come and go. */
-export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visitor?: string): Promise<void> {
+export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visitor?: string, onTheWay?: (scene: string) => Promise<void>): Promise<void> {
   await page.evaluate(async ({ kept, visitor }) => {
     const { profiles } = window.__game.registry.get('context');
     const world = await profiles.worldOf(profiles.profile.id), today = new Date().toLocaleDateString('sv');
@@ -106,8 +108,10 @@ export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visito
   await clickButton(page, 'menu', await menuButton(page, 'Back'));
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+  await onTheWay?.('profile');
   await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
   await waitForScene(page, 'keriMap');
+  await onTheWay?.('keriMap');
   await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
   await waitForScene(page, KNOLL);
 }
