@@ -114,7 +114,7 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
   return {
     schemaVersion: 2, id: 'rhythm-trainer', contentVersion: 1, title: 'Rhythm', level: 1, ppq: PPQ,
     tempoMap: tempoOf(bar.meter, bpm), meterMap: [{ tick: 0, ...bar.meter }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
-    tracks: [{ id: track, role: 'play', hand, clef }], notes, rests, ...(tuplets.length > 0 ? { tuplets } : {}),
+    tracks: [{ id: track, role: 'play', hand, clef }], notes, rests, ...(bar.feel === 'swing' ? { swing: true as const } : {}), ...(tuplets.length > 0 ? { tuplets } : {}),
     bars, phrases: [{ name: 'bar', startBar: 0, endBar: bars.length - 1 }],
     range: { low: Math.min(...midis), high: Math.max(...midis) },
   };
