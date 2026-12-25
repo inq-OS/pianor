@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { hostsWon } from '../band/evening';
 import type { CharacterDef } from '../character/character';
-import type { CharacterId, DayString, PieceId, SceneId, StringKey } from '../contracts';
+import type { CharacterId, DayString, SceneId, StringKey } from '../contracts';
 import { strings } from '../text/strings';
 import { dayNumber } from '../curriculum/evaluate';
 import { castSettingOf, mayComeOn } from './cast';
@@ -30,6 +30,8 @@ export const presenceRulesSchema = z.strictObject({
   maxDaysAway: z.int().min(0),
   /** The boat is on the map this many days before a deadline, coming in from 0 to 1 on the day (ft_1_25.AC4). */
   boatDays: z.int().min(1),
+  /** Characters who are ready but come only once a teacher switches them on (ft_1_25.AC11). */
+  offAtFirst: z.array(z.string()),
 });
 
 export type PresenceRules = z.infer<typeof presenceRulesSchema>;
@@ -41,10 +43,11 @@ export function parsePresenceRules(raw: unknown): PresenceRules {
 /** The defaults; content/world/presence.json holds the same (a test keeps them equal). */
 export const DEFAULT_PRESENCE_RULES: PresenceRules = {
   schemaVersion: 1,
-  note: 'AX-3 provisional (ft_1_25). appearChance: the chance an eligible character turns up on a day; maxDaysAway: at most that many days in a row away once eligible (AC2); boatDays: the teacher\'s boat is on the map that many days before a deadline (AC4).',
+  note: 'AX-3 provisional (ft_1_25). appearChance: the chance an eligible character turns up on a day; maxDaysAway: at most that many days in a row away once eligible (AC2); boatDays: the teacher\'s boat is on the map that many days before a deadline (AC4); offAtFirst: characters who are ready but come only once a teacher switches them on (AC11).',
   appearChance: 0.5,
   maxDaysAway: 3,
   boatDays: 7,
+  offAtFirst: ['border-guard'],
 };
 
 /** The seeded draw of a character on a day: the same everywhere, independent of every other character and day. */
@@ -57,15 +60,12 @@ function dayString(n: number): DayString {
 }
 
 /**
- * Whether a character may be met today: enough practice minutes in total (d132) and, after a lost tug, the tug's
- * piece played clean `meet.cooldownCleanPlays` times since (d132, ft_1_25.AC3, contract A.8 `lastLostTug`). One who comes to hear
- * the student's band (`meet.evening`, ft_1_83) waits until that evening is among `eveningsPlayed`.
+ * Whether a character may be met today: enough practice minutes in total (d132). One who comes to hear the student's band (`meet.evening`, ft_1_83) waits until that evening is among `eveningsPlayed`.
  */
-export function eligible(def: CharacterDef, met: MetRecord | undefined, practiceMinutes: number, cleanPlaysSinceLostTug = 0, eveningsPlayed: readonly CharacterId[] = []): boolean {
+export function eligible(def: CharacterDef, practiceMinutes: number, eveningsPlayed: readonly CharacterId[] = []): boolean {
   if (def.kind === 'teacher') return false;
   if (practiceMinutes < def.meet.practiceMinutes) return false;
   if (def.meet.evening !== undefined && !eveningsPlayed.includes(def.meet.evening)) return false;
-  if (met?.lastLostTug !== undefined && cleanPlaysSinceLostTug < def.meet.cooldownCleanPlays) return false;
   return true;
 }
 
@@ -149,13 +149,13 @@ export function headsUps(characters: Presence['characters'], boat: Presence['tea
 export function mayPlayIn(def: CharacterDef, scene: SceneId, { day, curriculum, world }: Pick<PresenceInput, 'day' | 'curriculum' | 'world'>, outing: Outing, rules: PresenceRules): boolean {
   const cast = castSettingOf(curriculum, def.id, rules);
   return cast.chance > 0 && mayComeOn(cast, day) && (outing.minute === undefined || presentAt(cast, def.id, day, outing.minute))
-    && mayStandIn(def, scene) && eligible(def, undefined, outing.minutes, 0, hostsWon(world, day));
+    && mayStandIn(def, scene) && eligible(def, outing.minutes, hostsWon(world, day));
 }
 
 /**
  * The evening by the fire (ft_1_82 rule 22) with those the student may meet by now and whose hours it falls in; none on the day of the
  * fair, whose band is on the plaza. All of it as it stood when the student set out, so nobody moves while they are out
- * (ft_1_25.AC8); a lost tug keeps nobody from it, for the tug has its own wait.
+ * (ft_1_25.AC8).
  */
 function fireOf(input: PresenceInput, outing: Outing, rules: PresenceRules): FireEvening | null {
   const { day, fireBook, openScenes } = input;
@@ -184,7 +184,7 @@ export function presence(input: PresenceInput, rules: PresenceRules): Presence {
     const mayCome = (day: number) => cast.chance > 0 && mayComeOn(cast, dayString(day));
     // its own stream: the appearance draw must not decide the scene; a closed scene's share of the days goes to the open ones
     const scene = called(def.id) ?? sceneAt('presence-scene', onOuting(def, outing), n, outing.moment, input.openScenes ?? (def.scenes ?? []).map((id) => ({ id })));
-    const comes = eligible(def, input.world.met[def.id], input.practiceMinutes, input.cleanPlaysSinceLostTug[def.id], hostsWon(input.world, input.day))
+    const comes = eligible(def, input.practiceMinutes, hostsWon(input.world, input.day))
       && turnsUp(def.id, n, { appearChance: cast.chance, maxDaysAway: longestWait(cast.chance, rules) }, mayCome);
     if (!comes && fire?.who.includes(def.id)) guests.push(def.id);
     if (!comes && input.partner?.id === def.id) partnerGuest = true;
@@ -212,31 +212,12 @@ export function memoriesTold(world: WorldState, character: CharacterId, at: stri
   return met ? { ...world, met: { ...world.met, [character]: { ...met, toldAt: at } } } : world;
 }
 
-/** The world with `character`'s last lost tug as `lost`: the one it had before, when what was lost starts no cool-down. */
-export function withLostTug(world: WorldState, character: CharacterId, lost: MetRecord['lastLostTug']): WorldState {
-  const met = { ...world.met[character]! };
-  if (lost) met.lastLostTug = lost;
-  else delete met.lastLostTug;
-  return { ...world, met: { ...world.met, [character]: met } };
-}
-
-/**
- * A finished tug in the world (A.8 `tugs`): a won one raises the best level; a lost one starts the cool-down from its piece
- * and time (`lastLostTug`). A left tug changes nothing. The character must have been met.
- */
-export function recordTug(
-  world: WorldState,
-  character: CharacterId,
-  tug: { readonly outcome: 'won' | 'lost' | 'left'; readonly level: 1 | 2 | 3; readonly piece: PieceId; readonly at: string },
-): WorldState {
+/** A finished exchange in the world (A.8 `tugs`, the name of the old saves): a won and a lost one are counted. The character must have been met. */
+export function recordExchange(world: WorldState, character: CharacterId, outcome: 'won' | 'lost'): WorldState {
   const met = world.met[character];
-  if (met === undefined) throw new RangeError(`a tug with ${character}, who has not been met`);
-  if (tug.outcome === 'left') return world;
-  const tugs = tug.outcome === 'won'
-    ? { ...met.tugs, won: met.tugs.won + 1, bestLevel: Math.max(met.tugs.bestLevel, tug.level) as 0 | 1 | 2 | 3 }
-    : { ...met.tugs, lost: met.tugs.lost + 1 };
-  const record: MetRecord = tug.outcome === 'lost' ? { ...met, tugs, lastLostTug: { piece: tug.piece, at: tug.at } } : { ...met, tugs };
-  return { ...world, met: { ...world.met, [character]: record } };
+  if (met === undefined) throw new RangeError(`an exchange with ${character}, who has not been met`);
+  const tugs = { ...met.tugs, [outcome]: met.tugs[outcome] + 1 };
+  return { ...world, met: { ...world.met, [character]: { ...met, tugs } } };
 }
 
 /** The days from `from` to `to`, both included, as day strings (for the simulator). */

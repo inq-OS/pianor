@@ -78,9 +78,9 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
-  it('ft_1_21.AC8 whoever teaches says how a tug with it went, and how a teaching did, in both languages', () => {
+  it('ft_1_22.AC3 whoever teaches says how a teaching went, in both languages', () => {
     for (const def of characters.filter((c) => Object.values(c.phrases).flat().length > 0)) {
-      for (const [end, names] of [['tugWon', ['prize', 'right', 'total']], ['tugLost', ['right', 'total']], ['teachHeard', []], ['teachNotYet', ['right', 'total']]] as const) {
+      for (const [end, names] of [['teachHeard', []], ['teachNotYet', ['right', 'total']]] as const) {
         const key = `talk.${def.id}.${end}` as StringKey;
         for (const text of [strings[key], stringsEt[key]]) expect([...new Set([...(text ?? 'silent').matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!))].sort(), `${key}: ${text}`).toEqual(names);
         expect(key in strings, key).toBe(true);
@@ -99,7 +99,8 @@ describe('every character keeps the character rules (content/characters)', () =>
       for (const [kind, keys] of Object.entries(recalls)) {
         for (const text of keys.flatMap((key) => [strings[key as StringKey], stringsEt[key as StringKey]])) {
           const names = [...text.matchAll(/\{(\w+)[^}]*\}/g)].map((m) => m[1]!);
-          expect([...new Set(names)].sort(), text).toEqual([...(RECALL_WORDS[kind as RecallKind] ?? [])].sort());
+          // a line of how the exchange went may do without the count: who won is enough
+          if (kind !== 'answers' || names.length > 0) expect([...new Set(names)].sort(), text).toEqual([...(RECALL_WORDS[kind as RecallKind] ?? [])].sort());
           // the tunes it hums are named elsewhere (ft_1_82.AC13)
           if (text.includes('{tune}')) continue;
           for (const said of text.includes('{piece}') ? titles.map((title) => text.replace('{piece}', title)) : [text.replace(/\{\w+\|[^|]*\|([^}]*)\}/g, '$1')]) if (spokenPages(said).length > 1) long.push(said);
@@ -153,7 +154,4 @@ describe('every character keeps the character rules (content/characters)', () =>
   it('ft_1_21.AC18 no prize is on two characters\' ladders', () => {
     expect(castProblems(characters)).toEqual([]);
   });
-
-  // The final tug of the whole song waits for the song levels: TODO(R2) in ft_1_32 slice 4.
-  it.todo('the final level is the whole song as a tug (ft_1_32 slice 4, not built yet)');
 });

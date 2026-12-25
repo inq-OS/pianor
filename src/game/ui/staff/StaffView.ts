@@ -250,7 +250,7 @@ const VEIL_PAPER = PARCHMENT_PAPER;
 const PALE_STRIPE = 0.12;
 /** The parts a stripe is painted in: a finer change is not drawn. */
 const STRIPE_STEPS = 60;
-/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on a tug's low sheet. */
+/** The ring round the awaited note's arrow, in staff spaces: its middle from the arrow's `tipY` (the edge away from the note), and its radius, clear of the arrow's corners and still on an exchange's low sheet. */
 const RING = { centre: 0.45, radius: 0.95 } as const;
 
 /** A stand-in note's mark, in staff spaces: its distance from the head, from the staff, from a name and from the clef, its height, half its arrow's and half its width; `over`: from a sign by the clef to the piano's over it, clear of the beat lane. */
@@ -469,6 +469,8 @@ export class StaffView {
   /** The cursor is drawn on a hidden awaited note too. */
   private hiddenCursor = false;
   private hiddenRests: ReadonlySet<number> = new Set();
+  /** Hidden notes whose places are framed. */
+  private places: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
   private played: PlayedMark | null = null;
   private playedName: Phaser.GameObjects.Text | null = null;
@@ -2073,6 +2075,12 @@ export class StaffView {
     this.drawNotes();
   }
 
+  /** Frame the places of notes that are hidden, for a note still to come: the cursor's box, its arrow only where the cursor is, whatever pitch the chart has there. */
+  setPlaces(notes: Iterable<number>): void {
+    this.places = new Set(notes);
+    this.drawNotes();
+  }
+
   /** The rests not drawn, by their place in the chart: those of a part somebody else reads. */
   setHiddenRests(rests: Iterable<number>): void {
     const next = new Set(rests);
@@ -2353,6 +2361,7 @@ export class StaffView {
     this.colourGlows = [];
     this.drawStripes();
     layout.notes.forEach((n: NoteGlyph, slot) => {
+      if (this.onPage(n.system) && !shown(n.index) && this.places.has(n.index)) this.drawCursor(n, this.cursors.has(n.index) ? 'arrow' : 'none');
       if (!this.onPage(n.system) || (!shown(n.index) && !this.hiddenCursor)) return;
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);

@@ -480,16 +480,14 @@ describe('ProfileService', () => {
     expect(restarted.durationHelp).toEqual({ RH: 'off', LH: 'off' });
   });
 
-  it('ft_1_21.AC9 a finished tug adds its XP, is saved, and shows in progress after a restart', async () => {
+  it('ft_1_21.AC9 a finished exchange adds its XP, is saved, and shows in progress after a restart', async () => {
     const store = new MemoryStore();
     const { service } = await setup(store);
-    const outcome = await service.completeTug({ characterId: 'puuvaim', pieceId: 'a', won: false, potentialXp: 30, exchanges: 1, xp: 8 });
-    expect(outcome.saved).toBe(true);
-    expect(outcome.events.map((e) => e.type)).toEqual(['TugFinished']);
+    expect((await service.completeExchange({ at: '1998-10-26T10:00:00Z', visitor: 'puuvaim', outcome: 'lost', turns: [{ pair: 'p@0-1+2-3', wrong: 2, firstTry: 8, notes: 9, token: 'visitor', cracked: true }], xp: 8 })).saved).toBe(true);
     expect(service.progress.totalXp).toBe(8);
     const restarted = (await setup(store)).service;
     expect(restarted.progress.totalXp).toBe(8);
-    expect(restarted.profile.tugs).toHaveLength(1);
+    expect(restarted.profile.exchanges).toHaveLength(1);
   });
 
   it('reports why an import failed and leaves the active player alone', async () => {
@@ -1238,6 +1236,39 @@ describe('ProfileService and the knowledge document (core_14, ft_1_39 slice 2)',
     expect(kept[1]!.topics).toEqual(expect.arrayContaining(['C1', 'C4', 'P7']));
     expect(kept.every((e) => e.source === 'piece' && e.latencyMs === undefined)).toBe(true);
     expect((await service.knowledge()).ladder?.B2).toBe('proficient');
+  });
+
+  it('core_15 rule 1: a due card asks what its lesson asks today, and is reviewed so; one that cannot be drawn is not asked, but stays held', async () => {
+    const { service, repository } = await setup();
+    const fsrs = { due: '1998-10-01T12:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 };
+    await service.keepLessonMedal('half-step', 'gold', [
+      { id: 'half-step#check', topic: 'D2', ask: { kind: 'name', generator: 'step', args: { semitones: 2, direction: 'up' } }, fsrs },
+      { id: 'gone#check', topic: 'D1', ask: { kind: 'name', generator: 'chordName' }, fsrs },
+    ]);
+    const due = await service.dueCards(new Date('1998-10-05T12:00:00.000Z'));
+    expect(due.map((c) => [c.id, c.topic, c.ask.args])).toEqual([['half-step#check', 'D1', { semitones: 1, direction: 'up' }]]);
+    expect(await service.reviewRecall([{ card: 'half-step#check', answer: { at: '1998-10-05T12:00:00.000Z', firstTry: true, hint: false, latencyMs: 900 } }])).toBe(true);
+    const kept = await repository.loadKnowledge(service.profile.id);
+    expect(kept.evidence.map((e) => e.topics)).toEqual([['D1']]);
+    expect(kept.cards!.map((c) => [c.id, c.fsrs.reps])).toEqual([['half-step#check', 1], ['gone#check', 0]]);
+  });
+
+  it('core_15.AC3 a piece pushes its topics\' cards back while it is read, and no more once it is played by heart, though each play stays evidence', async () => {
+    const { service, repository } = await setup();
+    const chart = chartWith([60, 62, 64, 65].map((midi, i) => ({ tick: i * 480, dur: 480, midi })));
+    const bars = (day: number): BarPlay[] => [{ at: `1998-10-${day}T16:00:00.000Z`, pieceId: chart.id, bar: 0, notes: 4, firstTry: 4, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [] }];
+    const fsrs = { due: '1998-10-20T12:00:00.000Z', stability: 10, difficulty: 5.28, reps: 2, lapses: 0, last: '1998-10-10T12:00:00.000Z' };
+    await service.keepLessonMedal('treble-staff', 'gold', [{ id: 'treble-staff#check', topic: 'B2', ask: { kind: 'name', generator: 'read', args: { of: [{ notes: 'G4' }] } }, fsrs }]);
+    const due: string[] = [];
+    for (const day of [11, 12, 13, 14]) {
+      await service.recordBarPlays(bars(day));
+      expect(await service.addPlayEvidence(chart, bars(day))).toBe(true);
+      due.push((await repository.loadKnowledge(service.profile.id)).cards![0]!.fsrs.due);
+    }
+    expect(Date.parse(due[0]!)).toBeGreaterThan(Date.parse(fsrs.due));
+    expect(Date.parse(due[1]!)).toBeGreaterThan(Date.parse(due[0]!));
+    expect(due.slice(2)).toEqual([due[1], due[1]]);
+    expect((await service.knowledge()).evidence).toHaveLength(4);
   });
 
   it('core_14.AC3 a retained piece whose first retained play kept no record is marked by the next play kept, and only once', async () => {

@@ -8,6 +8,6 @@
   "actor": "placeholder",
   "conversation": "placeholder",
   "phrases": { "1": ["echo-giant"] },
-  "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 30 },
   "scenes": ["knoll"]
 }

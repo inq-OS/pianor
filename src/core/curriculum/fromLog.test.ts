@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BarPlay, PracticeLog } from '../progression/practiceLog';
 import { DEFAULT_EVALUATION_RULES, playScore } from './evaluate';
 import { appendBarPlays } from '../progression/recordBars';
-import { cleanPlayDays, cleanPlaysSince, lastPlayDay, playResultsFromLog, runScore, wellPlayDays } from './fromLog';
+import { cleanPlayDays, lastPlayDay, playResultsFromLog, runScore, wellPlayDays } from './fromLog';
 
 function bar(b: number, extra: Partial<BarPlay> = {}): BarPlay {
   return {
@@ -90,23 +90,6 @@ describe('playResultsFromLog per hand (core_12.AC2)', () => {
   });
 });
 
-describe('cleanPlaysSince: the cool-down after a lost tug (ft_1_25.AC3)', () => {
-  const at = (minute: number, b: number) => `1998-11-18T10:${String(minute).padStart(2, '0')}:0${b}.000Z`;
-  const play = (minute: number, extra: Partial<BarPlay> = {}, bars = 3) =>
-    Array.from({ length: bars }, (_, b) => bar(b, { at: at(minute, b), ...extra }));
-
-  it('counts whole clean plays of the piece after the tug, never an unclean, partial, section or older one', () => {
-    const log: PracticeLog = { bars: [
-      ...play(0), // before the tug
-      ...play(10), ...play(11, { firstTry: 3 }), ...play(12, {}, 2), ...play(13, { section: { first: 0, last: 2 } }),
-      ...play(14, { misses: [{ tick: 0, track: 'rh', midi: 61 }] }), ...play(15), ...play(16, { pieceId: 'other' }), ...play(17, { mode: 'tempo', timing: 70 }),
-    ] };
-    expect(cleanPlaysSince(log, 'p', 3, '1998-11-18T10:05:00.000Z')).toBe(3);
-    expect(cleanPlaysSince(log, 'p', 3, '1998-11-18T10:20:00.000Z')).toBe(0);
-    expect(cleanPlaysSince({ bars: [] }, 'p', 3, '1998-11-18T10:05:00.000Z')).toBe(0);
-  });
-});
-
 describe('cleanPlayDays: the days a piece was played clean (ft_1_22.AC5)', () => {
   const play = (day: string, extra: Partial<BarPlay> = {}, bars = 3) =>
     Array.from({ length: bars }, (_, b) => bar(b, { at: `${day}T10:00:0${b}.000Z`, ...extra }));
@@ -185,10 +168,6 @@ describe('a whole play that went back to a bar (core_12)', () => {
     const plays = playResultsFromLog({ bars: [bar(0), bar(1), bar(2), bar(1), bar(2)] }, 'p', 3, dayOf, DEFAULT_EVALUATION_RULES);
     expect(plays).toHaveLength(1);
     expect(plays[0]!.restarts).toBeUndefined();
-  });
-
-  it('a clean play that went back is still clean', () => {
-    expect(cleanPlaysSince({ bars: [bar(0), bar(1), bar(1), bar(2)] }, 'p', 3, '1998-11-01T00:00:00.000Z')).toBe(1);
   });
 });
 

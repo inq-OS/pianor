@@ -42,17 +42,34 @@ export function stepAfter(rounds: readonly { readonly kind: string; readonly ste
   return LAST_WORD_STEPS[at]!;
 }
 
-const LEFT_SONG = '|left';
-/** What the round log keeps as asked: the song's seed, and whether it was the left hand's. */
-export const askedSong = (seed: string, { left }: Pick<SongRequest, 'left'>): string => (left ? `${seed}${LEFT_SONG}` : seed);
+const LEFT_SONG = '|left', OWN_SONG = '|own';
+/** What the round log keeps as asked: the song's seed, whether the student made its end up, and whether it was the left hand's. */
+export const askedSong = (seed: string, { left }: Pick<SongRequest, 'left'>, own = false): string => `${seed}${own ? OWN_SONG : ''}${left ? LEFT_SONG : ''}`;
 /** Whether the next song is the left hand's, where it can play one: when the last one was not; never the first. */
 export function leftsTurn(rounds: readonly { readonly kind: string; readonly asked?: string }[]): boolean {
   const last = rounds.filter(({ kind }) => kind === LAST_WORD).at(-1);
   return last !== undefined && last.asked?.endsWith(LEFT_SONG) !== true;
 }
 
-/** The cards dealt for one of the student's lines. */
-export interface Deal { readonly cards: readonly Line[]; readonly right: number }
+/** `AX-3 provisional:` a song whose end the student makes up comes after so many others: the way of the game comes first. */
+const OTHERS_BEFORE = 2;
+/** Whether the student makes up the end of the next song: when none of the last songs was so; not on the first ones. */
+export function ownsTurn(rounds: readonly { readonly kind: string; readonly asked?: string }[]): boolean {
+  const last = rounds.filter(({ kind }) => kind === LAST_WORD).slice(-OTHERS_BEFORE);
+  return last.length === OTHERS_BEFORE && !last.some(({ asked }) => asked?.replace(LEFT_SONG, '').endsWith(OWN_SONG));
+}
+
+/**
+ * The cards dealt for one of the student's lines. `empty` is the one that lies there as an empty sheet: where it is the
+ * `right` one, none of the written cards fits.
+ */
+export interface Deal { readonly cards: readonly Line[]; readonly right: number; readonly empty?: number }
+
+/**
+ * The lines of a song in which an empty sheet lies among the cards: the last one, whose end the student makes up, and one
+ * past the first where a written card fits after all, so that the sheet alone tells nothing.
+ */
+export const emptySheets = (lines: number, random: Random): number[] => [random.pick(Array.from({ length: lines / 2 - 2 }, (_, i) => 2 * i + 3)), lines - 1];
 
 const apart = (a: Line, b: Line) => a.reduce((sum, step, i) => sum + Math.abs(step - b[i]!), 0);
 
@@ -69,14 +86,18 @@ function otherWords(word: Line, alike: boolean, ask: SongRequest): Line[] {
   return out;
 }
 
-/** Deals the cards for line `place` of the song: its own line and others as good, one at least beginning on the same key, so no single key tells. */
-export function deal(song: Song, place: number, step: LastWordStep, ask: SongRequest, random: Random): Deal {
-  const own = song.lines[place]!, word = startOf(own);
+/**
+ * Deals the cards for line `place` of the song: its own line and others as good, one at least beginning on the same key, so
+ * no single key tells. With an `empty` sheet one card has nothing on it: in the last line the song's own, else one more.
+ */
+export function deal(song: Song, place: number, step: LastWordStep, ask: SongRequest, random: Random, empty = false): Deal {
+  const own = song.lines[place]!, word = startOf(own), decoy = empty && place < song.lines.length - 1;
   const words = random.shuffle(otherWords(word, step.alike, ask));
   const chosen = [words.find((w) => w[0] === word[0]) ?? words[0]!];
-  for (const w of words) if (chosen.length < LAST_WORD_RULES.cards - 1 && !chosen.includes(w)) chosen.push(w);
-  const cards = random.shuffle([own, ...linesBeginning(chosen, place, ask, random)]);
-  return { cards, right: cards.indexOf(own) };
+  for (const w of words) if (chosen.length < LAST_WORD_RULES.cards - (decoy ? 2 : 1) && !chosen.includes(w)) chosen.push(w);
+  // the song's own line first; the decoy, last, is that line too, for the word is written on it as it is played
+  const lines = [own, ...linesBeginning(chosen, place, ask, random), ...(decoy ? [own] : [])], order = random.shuffle(lines.map((_, i) => i));
+  return { cards: order.map((i) => lines[i]!), right: order.indexOf(0), ...(empty ? { empty: order.indexOf(decoy ? lines.length - 1 : 0) } : {}) };
 }
 
 /** Finding the line: how much of the word is played, the cards crossed out, and whether a wrong key was pressed. */
@@ -104,6 +125,22 @@ export function playWord(find: Find, step: number | null): Find {
 export function stillOpen(find: Find): number[] {
   const own = find.deal.cards[find.deal.right]!;
   return find.deal.cards.flatMap((card, i) => (!find.out.includes(i) && String(card.slice(0, find.played)) === String(own.slice(0, find.played)) ? [i] : []));
+}
+
+/** An ending of the student's own on the empty sheet: the notes so far, the word first, of so many; the last one, home, stands written and is judged as any note that is read. */
+export interface Making { readonly line: Line; readonly of: number }
+
+/** `AX-3 provisional:` the white keys that can be written: those on the staff and one ledger line off it, in steps as a song's line has them. */
+const WRITTEN = { right: { low: 0, high: 12 }, left: { low: -5, high: 7 } } as const;
+
+export const startMaking = (own: Line): Making => ({ line: startOf(own), of: own.length });
+/** Only the home note is left to play. */
+export const atHome = ({ line, of }: Making): boolean => line.length === of - 1;
+
+/** A key while the end is made up, as a step from middle C (null: a black key): any white key on the staff is written as the next note, whatever the song has there. */
+export function playOwn(making: Making, step: number | null, { left }: Pick<SongRequest, 'left'>): Making {
+  const { low, high } = WRITTEN[left ? 'left' : 'right'];
+  return atHome(making) || step === null || step < low || step > high ? making : { ...making, line: [...making.line, step] };
 }
 
 /** Whether every line but the first begins with the last word of the one before: the rule of the game, for the tests. */

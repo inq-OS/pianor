@@ -15,7 +15,7 @@ import { E2E_GPU } from './targetView';
  *   it calls `expectNoErrors`. A test that provokes an error on purpose says so with `test.use({ allowPageErrors: true })`.
  * - Each browser plays from a server of its own (`serverUrl`), so two tests side by side share nothing.
  * - A test that measures milliseconds has the tag `@alone`: it plays while no other test does (`tools/e2e/alone.ts`).
- * - Without a GPU the game paints the screen only now and then and for a screenshot (`drawLess`), except in the visual area.
+ * - Without a GPU the game paints the screen only now and then and for a screenshot (`drawLess`).
  */
 export interface E2eOptions {
   /** The test provokes page errors on purpose; they do not fail it. */
@@ -31,7 +31,7 @@ interface E2eFixtures {
 
 /**
  * Runs in the page from its first moment: four times a second it notes the active scenes and what the room shows (a talk,
- * a tug, the stand, the intro), and keeps each change with the time since the page opened and the frame rate.
+ * an exchange, the stand, the intro), and keeps each change with the time since the page opened and the frame rate.
  */
 const TIMELINE_SCRIPT = `(() => {
   const start = performance.now(), log = [];
@@ -43,7 +43,7 @@ const TIMELINE_SCRIPT = `(() => {
     const parts = g.scene.getScenes(true).map((s) => {
       const r = [s.scene.key];
       if (s.talkState) r.push('talk:' + (s.talkState.who ?? '?'));
-      if (s.tugState) r.push('tug:' + (s.tugState.who ?? '?'));
+      if (s.trainerState) r.push('questions:' + (s.trainerState.who ?? '?'));
       if (s.standOpen) r.push('stand');
       if (s.introState) r.push('intro:' + s.introState);
       if (s.leaving) r.push('leaving');
@@ -76,7 +76,8 @@ export const test = base.extend<E2eOptions & E2eFixtures>({
   pageErrorGuard: [
     async ({ page, allowPageErrors }, use, testInfo) => {
       await page.addInitScript(TIMELINE_SCRIPT);
-      if (!E2E_GPU && testInfo.project.name !== 'visual') await drawLess(page);
+      // the visual area never uses a GPU (d289)
+      if (!E2E_GPU || testInfo.project.name === 'visual') await drawLess(page);
       const seen: string[] = [];
       page.on('pageerror', (e) => seen.push(`pageerror: ${e.message}`));
       page.on('console', (m) => {

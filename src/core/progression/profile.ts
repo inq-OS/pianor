@@ -198,7 +198,7 @@ export const exchangeRecordSchema = z.object({
   turns: z.array(z.object({
     pair: z.string().min(1), wrong: count, firstTry: count, notes: count, token: z.enum(['student', 'visitor']), cracked: z.boolean(),
     outOfTurn: count.optional(), echoes: count.optional(),
-    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
+    made: z.object({ ladder: z.string().min(1), level: z.int().positive(), place: z.int().positive().optional(), voice: z.string().min(1).optional(), voiceShare: z.number().min(0).max(1).optional() }).optional(),
     move: z.enum(MOVES).optional(),
   })),
   xp: count,
@@ -614,17 +614,8 @@ export interface SkillLevelUp extends SkillRise {
   type: 'SkillLevelUp';
   v: typeof EVENT_VERSION;
 }
-export interface TugFinished {
-  type: 'TugFinished';
-  v: typeof EVENT_VERSION;
-  characterId: string;
-  pieceId: string;
-  won: boolean;
-  xp: number;
-  totalXp: number;
-}
-/** Progression's own domain events: the results screen, a dashboard or the tug can listen to them. */
-export type ProgressEvent = XpAwarded | LevelUp | SkillLevelUp | TugFinished;
+/** Progression's own domain events, for the results screen. */
+export type ProgressEvent = XpAwarded | LevelUp | SkillLevelUp;
 
 export interface AttemptOutcome {
   profile: ProfileData;
@@ -723,35 +714,4 @@ export function addExchangeRecord(profile: ProfileData, record: ExchangeRecordDa
   const next: ProfileData = { ...profile, exchanges: [...(profile.exchanges ?? []), { ...record, xp: exchangeXp(record, answersToday(profile.exchanges, dayOf(record.at), dayOf)) }] };
   const after = deriveProgress(next, config);
   return { profile: next, before, after, events: levelEvents(before, after) };
-}
-
-export type TugInput = Omit<TugRecord, 'n' | 'at'>;
-
-export interface TugOutcome {
-  profile: ProfileData;
-  tug: TugRecord;
-  before: ProgressSummary;
-  after: ProgressSummary;
-  events: ProgressEvent[];
-}
-
-/**
- * Add a finished tug to the profile (ft_1_21.AC9): its XP counts towards levels like a piece's (the tug's rules decided the
- * XP). Never changes earlier records and never lowers XP. Level-ups are reported.
- */
-export function addTugRecord(profile: ProfileData, input: TugInput, config: ProgressionConfig, now: Date, today: DayString = now.toISOString().slice(0, 10)): TugOutcome {
-  const before = deriveProgress(profile, config);
-  // a tug won again the same day (the player's day, `today`) pays less, as a trainer item (ft_0_10.AC11):
-  // `tug:<character>:<piece>`; a lost tug keeps its small pay and uses up nothing
-  const key = `tug:${input.characterId}:${input.pieceId}`;
-  const items = profile.trainerItems ?? {};
-  const xp = Math.max(0, Math.round(input.xp * (input.won ? familiarity(items[key], today) : 1)));
-  const tug: TugRecord = { n: profile.tugs.length + 1, at: now.toISOString(), ...input, xp };
-  const next: ProfileData = { ...profile, tugs: [...profile.tugs, tug], ...(input.won ? { trainerItems: recordTrainerItem(items, key, today) } : {}) };
-  const after = deriveProgress(next, config);
-  const events: ProgressEvent[] = [
-    { type: 'TugFinished', v: EVENT_VERSION, characterId: tug.characterId, pieceId: tug.pieceId, won: tug.won, xp: tug.xp, totalXp: after.totalXp },
-  ];
-  events.push(...levelEvents(before, after));
-  return { profile: next, tug, before, after, events };
 }

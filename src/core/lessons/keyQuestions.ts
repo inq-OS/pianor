@@ -3,7 +3,7 @@
  * answered, the keys the thumb takes, chords from outside the key, the chord that fits a bar of melody, and ninth chords; and
  * whether a staff's notes are what a mark of one of these says. Pure: no DOM, no engine.
  */
-import { diatonicIndex, isWhiteKey, midiToSpelling, spellingToMidi, type Spelling } from '../chart/pitch';
+import { diatonicIndex, isWhiteKey, midiToSpelling, noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { MARK } from '../text/marks';
 import { scaleSpellings } from '../trainer/scaleChart';
 import type { LessonItem, LessonItems } from './lesson';
@@ -172,12 +172,17 @@ export function copyStep(written: readonly Spelling[], from: number, to: number)
   const by = copiedBy(written, 2 * from - to - 1, from, to - from + 1);
   return by === null ? null : stepSign(by);
 }
+/** Whether the notes from `from` to `to` come again later as they are. */
+const comesBack = (written: readonly Spelling[], from: number, to: number): boolean => {
+  const names = written.map(noteName), says = names.slice(from, to + 1).join(' ');
+  return names.some((_, i) => i > to && names.slice(i, i + to - from + 1).join(' ') === says);
+};
 /** The marks told here. */
 export const isKeyMark = (kind: MarkKind): kind is AlteredKind | IdeaKind => isAltered(kind) || isIdea(kind);
-/** Whether the notes under a mark are the chord from outside the key it names, a motif that the next ones copy, such a copy, or a phrase that ends off the key's first note or on it. */
+/** Whether the notes under a mark are the chord from outside the key it names, a motif that the next ones copy or that comes again, such a copy, or a phrase that ends off the key's first note or on it. */
 export function keyMarkRight(kind: AlteredKind | IdeaKind, from: number, to: number, written: readonly Spelling[], fifths: number): boolean {
   if (isAltered(kind)) return isAlteredChord(kind, written.slice(from, to + 1), fifths);
-  if (kind === 'motif') return to > from && copiedBy(written, from, to + 1, to - from + 1) !== null;
+  if (kind === 'motif') return to > from && (copiedBy(written, from, to + 1, to - from + 1) !== null || comesBack(written, from, to));
   if (kind === 'sequence') return to > from && copyStep(written, from, to) !== null;
   return to - from >= 2 && sameName(written[to]!, scaleSpellings(fifths, 'major')[0]!) === (kind === 'reply');
 }

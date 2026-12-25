@@ -74,7 +74,7 @@ export function placedPreferences(hand: FingerHand, notes: readonly PlacedNote[]
   let best: { fingers: (Finger | undefined)[]; cost: number; kept: number } | null = null;
   for (let thumb = from; thumb <= to; thumb++) {
     const fingers = notes.map((n) => fingerAt(hand, thumb, n.whiteKey));
-    const { cost } = bestFingering(hand, handSlices(notes.map((n, i) => ({ ...n, preferred: fingers[i] }))).slices);
+    const { cost } = bestFingering(hand, handSlices(hand, notes.map((n, i) => ({ ...n, preferred: fingers[i] }))).slices);
     const kept = fingers.filter((f, i) => f === level[i]).length;
     if (best === null || cost < best.cost || (cost === best.cost && kept > best.kept)) best = { fingers, cost, kept };
   }

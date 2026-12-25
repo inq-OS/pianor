@@ -440,6 +440,12 @@ export function learnStepBars(progress: LearnProgress, settings: LearnSettings):
   return progress.lastDay === null ? settings.stepBars : (progress.stepBars ?? 1);
 }
 
+/** The hand a piece was learned with alone; undefined for both, or a piece not learned. */
+export function learnedHand(progress: LearnProgress | undefined): 'RH' | 'LH' | undefined {
+  const hands = progress?.hands;
+  return hands === 'RH' || hands === 'LH' ? hands : undefined;
+}
+
 /**
  * Whether to plan a piece with hands-apart steps: the player's setting for a piece not begun yet (both hands together when
  * unset), else as its learning began, so a change of the setting applies to the next piece.

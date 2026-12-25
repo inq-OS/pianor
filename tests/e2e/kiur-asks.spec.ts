@@ -26,10 +26,10 @@ const cards = (page: Page) => page.evaluate(async () => {
 });
 
 /** TUVI made active with the half and whole step cards due long ago (as two finished lessons keep them), then the room. */
-async function openRoomWithDueCards(page: Page, due = 2): Promise<Awaited<ReturnType<typeof openGame>>> {
+async function openRoomWithDueCards(page: Page, due = 2, other?: Omit<Card, 'fsrs'> & { topic: string; ask: object }): Promise<Awaited<ReturnType<typeof openGame>>> {
   const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
   const tuvi = await profileButton(page, 'TUVI');
-  await page.evaluate(async (n) => {
+  await page.evaluate(async ({ n, other }) => {
     type Profiles = { profiles: readonly { id: string; name: string }[]; switchTo(id: string): Promise<string>; keepLessonMedal(l: string, m: string, c: unknown[]): Promise<string> };
     const profiles = window.__game.registry.get('context').profiles as Profiles;
     await profiles.switchTo(profiles.profiles.find((p) => p.name === 'TUVI')!.id);
@@ -37,9 +37,9 @@ async function openRoomWithDueCards(page: Page, due = 2): Promise<Awaited<Return
       id: `${lesson}#check`, topic, ask: { kind: 'name', generator: 'step', args: { semitones, direction: 'up' } },
       fsrs: { due: '1999-01-02T00:00:00.000Z', stability: 0, difficulty: 0, reps: 0, lapses: 0 },
     });
-    const all = [card('half-step', 'D1', 1), card('whole-step', 'D2', 2)].slice(0, n);
+    const all = other ? [{ ...other, fsrs: card('', '', 1).fsrs }] : [card('half-step', 'D1', 1), card('whole-step', 'D2', 2)].slice(0, n);
     for (const c of all) await profiles.keepLessonMedal(c.id.split('#')[0]!, 'gold', [c]);
-  }, due);
+  }, { n: due, other });
   await clickButton(page, 'profiles', tuvi);
   return errors;
 }
@@ -74,6 +74,46 @@ test.describe('Kiur asks on the shoulder (ft_1_46)', () => {
     await expect.poll(async () => (await cards(page)).map((c) => c.fsrs.reps)).toEqual([1, 1]);
     const after = await cards(page);
     for (const c of after) expect(Date.parse(c.fsrs.due)).toBeGreaterThan(Date.now());
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_46.AC1 the ear lights the keys it sounds, also where the notes shown are played in another order', async ({ page }) => {
+    const errors = await openRoomWithDueCards(page, 1, { id: 'dynamics#check', topic: 'K1', ask: { kind: 'name', generator: 'dynamics' } });
+    await waitForScene(page, 'kiurAsks');
+    const { item } = (await now(page)).current!;
+    expect(item.answer).not.toEqual(item.shown);
+    for (const midi of item.answer.slice(0, 3)) await press(page, midi);
+    // the keys lit while Kiur plays, each once as it comes
+    const lit = page.evaluate(() => new Promise<number[]>((done) => {
+      const lights = window.__game.registry.get('context').lights as { setLitKeys(keys: readonly number[]): void };
+      const set = lights.setLitKeys.bind(lights), seen: number[] = [];
+      lights.setLitKeys = (keys) => {
+        set(keys);
+        if (keys.length === 1 && seen.at(-1) !== keys[0]) seen.push(keys[0]!);
+        if (seen.length === 3) done(seen);
+      };
+    }));
+    await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { listenAgain(): void }).listenAgain());
+    expect(await lit).toEqual(item.answer.slice(0, 3));
+    expectNoErrors(errors);
+  });
+
+  test('core_15 rule 1: a card to answer by ear sounds what is to be played, and lights only the notes it gives', async ({ page }) => {
+    const errors = await openRoomWithDueCards(page, 1, { id: 'teacher#d1-hear-half-up', topic: 'D1', ask: { kind: 'hear', generator: 'step', args: { semitones: 1, direction: 'up' } } });
+    await waitForScene(page, 'kiurAsks');
+    const { item } = (await now(page)).current!;
+    const heard = page.evaluate(() => new Promise<{ sounds: number[]; lit: number[] }>((done) => {
+      const { lights, audio } = window.__game.registry.get('context') as { lights: { setLitKeys(keys: readonly number[]): void }; audio: { piano: { noteOn(midi: number, velocity: number): void } } };
+      const set = lights.setLitKeys.bind(lights), on = audio.piano.noteOn.bind(audio.piano), sounds: number[] = [], lit: number[] = [];
+      lights.setLitKeys = (keys) => { set(keys); lit.push(...keys); };
+      audio.piano.noteOn = (midi, velocity) => {
+        on(midi, velocity);
+        sounds.push(midi);
+        if (sounds.length === 2) setTimeout(() => done({ sounds, lit: [...new Set(lit)] }), 300);
+      };
+    }));
+    await page.evaluate(() => (window.__game.scene.getScene('kiurAsks') as unknown as { listenAgain(): void }).listenAgain());
+    expect(await heard).toEqual({ sounds: [...item.shown, ...item.answer], lit: item.shown });
     expectNoErrors(errors);
   });
 

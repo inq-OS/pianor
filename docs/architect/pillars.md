@@ -45,7 +45,7 @@ AX-0 holds in every pillar: each one is reading and playing from the staff, and 
 
 **Never.** Needs a new painted place; rigs an exchange either way (AX-4); takes away what was earned (AX-1.1).
 
-**Code and docs.** `src/core/exchange`, `character`, `dialogue`, `visit`, presence in `src/core/world`; `src/game/adventure/talkView.ts`, `teachView.ts`, `tugView.ts`, `characterTug.ts`, `src/game/visit/`.
+**Code and docs.** `src/core/exchange`, `character`, `dialogue`, `visit`, presence in `src/core/world`; `src/game/adventure/talkView.ts`, `teachView.ts`, `exchangeView.ts`, `src/game/visit/`.
 
 ### 2.4 The adventure
 

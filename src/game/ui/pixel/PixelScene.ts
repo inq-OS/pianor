@@ -63,7 +63,7 @@ import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
-import { BURSTS, burstsAt, RAIN_SHEETS, rainSlide, rainTile } from './rain';
+import { BURSTS, burstsAt, RAIN_SHEETS, rainSlide, rainTile, type RainDepth } from './rain';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
 import { fitLettering, keptLettering, letteredPicture, letteringKey, type LetteringFit } from '../lettering/fit';
@@ -1038,9 +1038,9 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * Rain (`rain.ts`) over `area` (fine pixels) on the place's wind: its `far` sheet with the drops that burst on `ground`, for behind
-   * the people, or its `near` one, for before them. With reduced motion the streaks hang where they are.
+   * the people, its `near` one, for before them, or its `window` one, for behind a room's panes. With reduced motion the streaks hang where they are.
    */
-  protected rain(which: 'far' | 'near', area: Rect, air: Air, phase: SkyPhase, seed: number, ground?: Rect): void {
+  protected rain(which: RainDepth, area: Rect, air: Air, phase: SkyPhase, seed: number, ground?: Rect): void {
     const sheet = RAIN_SHEETS[which], { wind, way } = air;
     const image = new TiledImage(this, area.x / ART_DETAIL, area.y / ART_DETAIL, area.w, area.h, rainTile(sheet, wind, way, phase)).setScale(1 / ART_DETAIL).setName(`rain:${which}`);
     this.root.add(image);
@@ -1238,7 +1238,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pianoNavigator: PianoNavigator | null = null;
 
   /**
-   * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
+   * False while the piano's keys are music on this screen (an exchange over a scene, a trainer), so they press nothing. Every
    * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 13).
    */
   protected pianoFree(): boolean {
@@ -1716,7 +1716,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The door in the top left corner (the screen's Back) where the frame draws it, or undefined: an overlay that takes every
-   * press over the screen (a tug, a teaching) leaves it pressable, so Back still leaves as Esc does.
+   * press over the screen (an exchange, a teaching) leaves it pressable, so Back still leaves as Esc does.
    */
   protected get cornerDoor(): Rect | undefined {
     return this.screenFrame.band && !this.screenFrame.toolbar && this.hasBack ? frameCorners(this.px.width).back : undefined;

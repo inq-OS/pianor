@@ -7,7 +7,7 @@ import type { AilmentNeed } from '../ailment/ailment';
 import type { CharacterDef } from '../character/character';
 import type { CharacterId, DayString, PieceId, SceneId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
-import { cleanPlaysSince, wholePiecePlays } from '../curriculum/fromLog';
+import { wholePiecePlays } from '../curriculum/fromLog';
 import type { PracticeLog } from '../progression/practiceLog';
 import { practiceMinutes } from '../progression/practiceTime';
 import { helperToday, type Helper } from '../plans/helper';
@@ -16,7 +16,7 @@ import { fairGoers } from './fairDay';
 import type { FireBook, FireHere } from './fireEvening';
 import { PLAIN_OUTING, type Outing } from './habits';
 import { keptAlone, stormEvening, type LoneEvening } from './stormEvening';
-import { styleEvening } from './styleEvening';
+import { rainyEvening, styleEvening } from './styleEvening';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
 import { mayPlayIn, presence, type PresenceRules } from './presenceRules';
@@ -28,8 +28,6 @@ export interface CastTodayInput {
   readonly log: PracticeLog;
   /** The player's local calendar day of an ISO time. */
   readonly dayOf: (iso: string) => DayString;
-  /** A piece's bar count, or undefined when it is not in the game. */
-  readonly barCount: (piece: PieceId) => number | undefined;
   readonly characters: readonly CharacterDef[];
   readonly world: WorldState;
   readonly curriculum: Curriculum;
@@ -97,22 +95,17 @@ export function comesToday({ picked, fire, lone }: Pick<CastToday, 'picked' | 'f
 
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
   const minutes = practiceMinutes(input.log, input.day, input.dayOf);
-  const clean: Record<CharacterId, number> = {};
-  for (const [id, met] of Object.entries(input.world.met)) {
-    const lost = met.lastLostTug;
-    const bars = lost ? input.barCount(lost.piece) : undefined;
-    if (lost && bars !== undefined) clean[id] = cleanPlaysSince(input.log, lost.piece, bars, lost.at);
-  }
   const outing = input.outing ?? PLAIN_OUTING, island = { curriculum: input.curriculum, open: input.openScenes };
   const mayJoin = (id: CharacterId, scene: SceneId) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules.presence));
-  const music = stormEvening(input.day, outing.moment, input.ballads ?? [], island) ?? styleEvening(input.day, outing.moment, input.styles ?? [], { ...island, mayJoin });
+  const styles = input.styles ?? [], ballad = stormEvening(input.day, outing.moment, input.ballads ?? [], island);
+  const music = ballad ? rainyEvening(input.day, ballad, outing.moment, styles) : styleEvening(input.day, outing.moment, styles, { ...island, mayJoin });
   // nor one who plays on the plaza with the band that day, or whose hours are over as the student sets out: settled then, so nobody moves while they are out
   const evening = music && !fairGoers(input, rules.presence).includes(music.who) && (outing.minute === undefined || presentAt(castSettingOf(input.curriculum, music.who, rules.presence), music.who, input.day, outing.minute)) ? music : null;
   // nobody else is where one wants to be alone
   const openScenes = input.openScenes.filter(({ id }) => id !== keptAlone(evening));
   const today = presence({
     day: input.day, practiceMinutes: minutes.total, practiceMinutesToday: minutes.today, characters: input.characters, openScenes,
-    world: input.world, curriculum: input.curriculum, statuses: [], cleanPlaysSinceLostTug: clean,
+    world: input.world, curriculum: input.curriculum, statuses: [],
     outing: input.outing, fireBook: input.fireBook, ...(evening?.partner === undefined ? {} : { partner: { id: evening.partner, scene: evening.scene } }),
   }, rules.presence);
   const picked: Record<CharacterId, string> = {};

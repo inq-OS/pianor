@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { TUNE_KINDS } from '../../../core/band/tune';
 import { ellipse, line, polygon, pt, rect, type SharpIcon } from '../sharp/shapes';
-import { chairShape, eveningPlate, instrumentShape, kindShape } from '../sharp/wishShapes';
+import { chairShape, eveningPlate, kindShape } from '../sharp/wishShapes';
 import { C } from './palette';
 import { pixelShape } from './pixelShape';
 import { wishCard } from './wishArt';
@@ -41,12 +41,6 @@ describe('ft_1_83.AC4 the wishes of a host in pictures', () => {
     expect(ticked({ kind: false, with: false })).toBe(0);
     expect(ticked({ kind: true, with: false })).toBeGreaterThan(0);
     expect(ticked({ kind: true, with: true })).toBe(2 * ticked({ kind: true, with: false }));
-  });
-
-  it('an instrument without a picture yet is left out, and its place with it', () => {
-    expect(instrumentShape('saxophone')).toBeNull();
-    const wish = { days: null, kind: 'sea', met: null } as const;
-    expect(wishCard({ ...wish, instrument: 'saxophone' }).width).toBe(wishCard({ ...wish, instrument: null }).width);
   });
 
   it('ft_1_83.AC5 the plate on the band\'s page shows a chair for each musician who may come, in the color of the one who has it', () => {

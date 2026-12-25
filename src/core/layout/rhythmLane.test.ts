@@ -80,6 +80,16 @@ describe('a bar of several measures (ft_1_39.AC13)', () => {
   });
 });
 
+describe('a swung bar (ft_1_39.AC13)', () => {
+  it('the swing mark stands whole over the clef and the time signature, in a short sheet too', () => {
+    for (const notes of [undefined, [60, 62, 64, 67, 69, 67]]) {
+      const question = rhythmQuestion(rhythmItems('swing: 8 8 8 8 4 4', notes)[0]!, 72), layout = layoutStaff(question.chart, { viewport: { width: 1280, height: 260 }, ...rhythmStaff(question) });
+      expect(layout.swingMark!.y).toBeCloseTo(layout.systems[0]!.topLineY - 3 * layout.staffSpace);
+      expect(layout.swingMark!.y - 2.7 * layout.staffSpace).toBeGreaterThanOrEqual(0);
+    }
+  });
+});
+
 describe('a tie on the one line', () => {
   it('every tie bows under the notes, away from their stems', () => {
     for (const text of ['4 4~ 4 4', '2~ 4 4', '4~ 8 8 2']) {

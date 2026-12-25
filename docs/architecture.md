@@ -82,14 +82,14 @@ src/
     results/             OutcomeScene: base of Results (XP line, level, what opened up)
     practice/, profile/, editor/, preview/, menu/   small helpers per scene (PracticeController, ProfileService and PlayerKeeper, the one writer of saves, OwnPieces, ...)
     backing/, band/      BackingPlayer (a track round and round) and BandPlayer (a band on the clock of the student's own play)
-    practice/PlaySession  what every screen where a piece is played shares (Practice, the tug):
+    practice/PlaySession  what every screen where a piece is played shares (Practice, the island's games):
                          the staff for the player's settings, the PracticeController (Wait or Tempo, hints, the per-frame
                          advance and playhead), Kiur's bubble with its timers and the wrong-note flash, and one destroy()
   dev/                   dev-only pages (?demo=keys, audio, profile, preview; staff and art are scenes) and the autoplay director (?autoplay=1, dev/autoplay/)
   home/                  the parent's phone page of errands from home (ft_Y_17), plain DOM, built on its own into the build's home/
                          folder by tools/home/vitePlugin.ts, served by the home port (tools/home/, pianor.ps1)
   spike/                 the hardware spike page (spike.html)
-content/                 JSON/ABC data: pieces, curriculum, the tug's rules, characters, conversations, the world model of Keri (world/), the quiet music's tunes (music/), the adventure's parts (story/)
+content/                 JSON/ABC data: pieces, curriculum, characters, conversations, the world model of Keri (world/), the quiet music's tunes (music/), the adventure's parts (story/)
 tools/                   CLI and build: piece compile/lint/build, generators, the Vite pieces plugin; vite-keri.ts paints
                          Keri's pictures when the game is built (module virtual:keri-pictures, one file per picture
                          and hour, loaded per scene, d143); art/ paints one to a PNG file
@@ -101,7 +101,7 @@ Roadmap: the phases (section 4) map onto the features in `docs/features/FEATURES
 ### Core data model (the part to get right early)
 
 - **Chart**: the canonical definition is `docs/authoring/au03-chart-format.md` (spelled pitch, tracks, tempo/meter/key maps, bars, phrases). One format that ABC compilation, MIDI import and hand authoring all produce. Do not redefine it here.
-- **Phrase**: a run of N bars (e.g. 4) inside a chart: the unit a character and the student trade in a tug (ft_1_21).
+- **Phrase**: a run of N bars (e.g. 4) inside a chart: the unit a character and the student trade in an exchange (ft_1_21).
 - **Judge output per note**: `{ expected, played, timingErrorMs, verdict }`, with verdicts like Perfect/Good/Early/Late/WrongNote/Missed. Keep the *reason* a note was wrong; it drives student-friendly feedback.
 - **BarResult**: accuracy (0..1) and tempo score.
 - **Hands**: results carry `bothHands { notes, together }` (notes in steps where the right and left hand play at once, and how many of those were pressed together first try). `bothHandsMultiplier` turns that into an XP multiplier (ft_0_15). It only adds, never penalises.
