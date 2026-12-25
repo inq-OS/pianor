@@ -201,4 +201,31 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
     expect(await askTune()).toEqual({ line: 'talk.tuneChosen', piece: 'little-steps' });
     expectNoErrors(errors);
   });
+
+  test('ft_1_22.AC23 the lamp technician, whose lullaby the student knows, teaches another tune and tells its story', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1&learn=1&now=1998-11-20T12:00:00&wind=1');
+    await page.evaluate(async (k) => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      const met = { firstDay: '1998-11-18', lastDay: '1998-11-19', taught: ['technician-1'], taughtOn: { 'technician-1': '1998-11-19' }, tugs: { won: 0, lost: 0, bestLevel: 0 } };
+      // learned bar by bar, or the tug's piece would be taught again first (d135)
+      await profiles.saveLearnProgress('technician-1', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-19', learnedAt: '1998-11-19T10:00:00.000Z' });
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-technician', 'known-technician', 'technician-taught-said'], met: { technician: met } });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start(k);
+    }, knoll);
+    await waitForScene(page, knoll);
+    await letGameRun(page, 3, 50);
+    expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('technician'), knoll)).toBe(true);
+    // the band's wish comes first; "Let's talk about something else." leads on to the lesson
+    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+    expect(await talk(page)).toMatchObject({ node: 'band-soft' });
+    await page.keyboard.press('2');
+    await expect.poll(async () => { const now = await talk(page); if (now?.showing !== 'choices') await page.keyboard.press('Space'); return now; }).toMatchObject({ node: 'menu', showing: 'choices' });
+    await page.keyboard.press('1'); // "Teach me a song!"
+    await expect.poll(async () => { if ((await talk(page))?.showing === 'student') await page.keyboard.press('Space'); return talk(page); }).toMatchObject({ node: 'teach', line: 'piece.technician-2.about' });
+    for (let i = 0; i < 12 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
+    await waitForScene(page, 'practice');
+    expect(await page.evaluate(() => (window.__game.scene.getScene('practice') as unknown as { fullChart: { id: string } }).fullChart.id)).toBe('technician-2');
+    expectNoErrors(errors);
+  });
 });

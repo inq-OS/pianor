@@ -107,7 +107,7 @@ All AX-3 provisional (d129) until it has been playtested.
 - TODO(R3): AC20's piece pick (waits on the home trial, AC30: only if the tug stays, as the exchange asks from the student's own pieces): the student picks any piece of their list for a character's level (d095) instead of the piece it taught; today the tug plays `CharacterDef.phrases` of its level.
 - TODO(painter, R2): the tree spirit's prize ladder (AC18) in `prizeArt.ts`: the oak leaf, acorn, golden leaf, singing branch and seed of life are plain first pictures; paint each rung a step finer than the last, the seed of life as the top prize.
 - The fisherman's five prizes (net float, net needle, gull feather, holed stone, ship's bell) are drawn in `prizeArt.ts`, each rung a step finer than the last; the plain rungs have no glint, the bell has points of light.
-- TODO(R2): the fisherman's tunes wait for the maintainer's pick. He teaches levels 1 and 2 for now, `fisherman-3` (the sea shanty verse) his level 2; his level 3 waits until a tune that fits is picked.
+- TODO(R2): the fisherman teaches levels 1 and 2 for now, `fisherman-3` (the sea shanty verse) his level 2; his level 3 waits until a tune that fits is found.
 - TODO(painter, R3): waits on ft_1_22 "the border guard, the third character": the five rungs of his prize ladder (AC18, [cast-and-phrases.md](../architect/cast-and-phrases.md) section 1) in `prizeArt.ts`.
 - TODO(painter, R3): waits on the home trial of the exchange (AC30): Kiur the trainer's tug shows a note on his token, not his face, and the note dims at night; give him a small face of his own in `CHARACTER_FACES` (`tugArt.ts`).
 

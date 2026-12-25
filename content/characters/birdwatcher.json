@@ -7,7 +7,7 @@
   "musicTie": "character.birdwatcher.music",
   "actor": "birdwatcher",
   "conversation": "birdwatcher",
-  "phrases": { "1": ["birdwatcher-1"] },
+  "phrases": { "1": ["birdwatcher-1", "birdwatcher-2", "birdwatcher-3"] },
   "prizes": ["blue-eggshell"],
   "lessons": ["talk.birdwatcher.who"],
   "meet": { "practiceMinutes": 90, "cooldownCleanPlays": 3 },

@@ -1,0 +1,17 @@
+X:1
+T:Die Gedanken sind frei
+M:3/4
+L:1/8
+Q:1/4=112
+K:C
+% The Tartu student's song for two hands: the whole tune, its first line sung once, a bass note to the bar.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!1!G2 | !3!c2 c2 e c | !1!G4 !5!G2 | F2 D2 G2 | E2 C2 !5!c2 |
+!3!B2 d2 G2 | !3!c2 e2 c2 | B2 !5!d2 G2 | !3!c2 e2 c2 |
+!1!A2 A2 c !2!A | G4 G !5!e | e d c2 B2 | c4 |]
+V:LH
+z2 | !5!C,6 | E,6 | G,6 | C,6 |
+!1!G,6 | E,6 | G,6 | C,6 |
+!2!F,6 | E,6 | G,6 | C,4 |]
