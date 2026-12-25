@@ -48,8 +48,8 @@ export function sharedParts(chart: Chart): { readonly tune: Chart; readonly seco
   return second ? { tune: upper, second, both: false } : null;
 }
 
-/** A note to each chord, held under the tune: a third or a sixth from what the tune has there where it can be, the next one near the one before, none a half step from a note it sounds with; the note under the home note rises to it, onto the tune's own if need be. Null where the chords cannot be read or nothing fits. */
-export function secondUnder(chart: Chart): Chart | null {
+/** A note to each chord, held under the tune: a third or a sixth from what the tune has there where it can be, the next one near the one before, none a half step from a note it sounds with; the note under the home note rises to it, onto the tune's own if need be. Null where the chords cannot be read or nothing fits, of the notes it may use (`sounds`). */
+export function secondUnder(chart: Chart, sounds: (midi: number) => boolean = () => true): Chart | null {
   const spans = chart.chords === undefined ? null : chordSpans(chart, chart.chords), tune = sounding(chart);
   if (!spans) return null;
   const { apart, furthest, wide, moves, stays, against, leaves, hangs } = SHARED_RULES;
@@ -63,7 +63,7 @@ export function secondUnder(chart: Chart): Chart | null {
     if (!first) return null;
     const fits = Array.from({ length: furthest }, (_, k) => first.midi - k).flatMap((midi) => {
       const far = apart[pitchClass(first.midi - midi)];
-      if (far === undefined || midi > low || !chord.tones.includes(pitchClass(midi))) return [];
+      if (far === undefined || midi > low || !sounds(midi) || !chord.tones.includes(pitchClass(midi))) return [];
       const shared = (n: (typeof over)[number]) => Math.min(n.to, to) - Math.max(n.from, from);
       // a half step from a note of a beat or more is a wrong note; from a passing one it costs, as a whole step does
       if (over.some((n) => [1, 11].includes(pitchClass(n.midi - midi)) && shared(n) >= chart.ppq)) return [];
@@ -90,7 +90,7 @@ export function secondUnder(chart: Chart): Chart | null {
 export type SharedPlayer = Pick<MeetingPart, 'character' | 'instrument' | 'touch' | 'habits'>;
 
 /** The octaves the tune and the part under it are moved by for two instruments: each in its own notes, and the second below the tune where there is room. */
-function octavesFor(tune: Chart, second: Chart, lead: SharedPlayer, under: SharedPlayer): { readonly tune: number; readonly second: number } {
+function octavesFor(tune: Chart, second: Chart, lead: SharedPlayer, under: SharedPlayer): { readonly tune: number; readonly second: number; readonly cost: number } {
   const out = (chart: Chart, { instrument }: SharedPlayer, move: number) => outOfReach(instrument, chart.notes.map((n) => n.midi), move) / chart.notes.length;
   // a single note out of reach is worse than the second on top: it is no longer the instrument's own sound
   const far = (share: number) => (share > 0 ? 2 + share : 0);
@@ -103,10 +103,13 @@ export function sharedTune(id: string, chart: Chart, from: SharedPlayer, to: Sha
   const parts = sharedParts(chart);
   if (!parts) return null;
   const pair = (lead: SharedPlayer, under: SharedPlayer): readonly MeetingPart[] => {
-    const move = octavesFor(parts.tune, parts.second, lead, under);
+    let { second } = parts, move = octavesFor(parts.tune, second, lead, under);
+    // no octave fits them both: one made of the notes the other has just under the tune
+    const own = parts.both || move.cost < 1 ? null : secondUnder(parts.tune, (midi) => outOfReach(under.instrument, [midi], 0) === 0);
+    if (own) [second, move] = [own, { tune: 0, second: 0, cost: 0 }];
     // two hands are equals, each note of them written, so nothing is added to them
     const written = parts.both ? ({ habits: [], loudAs: 'tune' } as const) : {};
-    return [{ ...lead, ...written, job: 'tune', chart: parts.tune, move: move.tune }, { ...under, ...written, job: 'second', chart: parts.second, move: move.second }];
+    return [{ ...lead, ...written, job: 'tune', chart: parts.tune, move: move.tune }, { ...under, ...written, job: 'second', chart: second, move: move.second }];
   };
   const sent = pair(from, to), brought = pair(to, from), alone = sent.slice(0, 1).map((part): MeetingPart => ({ ...part, habits: [] }));
   const rounds = [parts.both ? sent : alone, brought, sent].slice(0, roundsFor(chart));
