@@ -9,7 +9,7 @@ import { PULSE_RULES } from '../../src/core/learn/pulse';
 import { median } from '../../src/core/median';
 import { ROW_KIND, type LogRow, type LogSession } from '../../src/core/timing/midiLog';
 import { DOUBLE_MS, reviewSession } from '../../src/core/timing/review';
-import { NOTE_TRAINER_CHORD_WINDOW_MS } from '../../src/core/trainer/noteTrainer';
+import { NOTE_ROUND_RULES } from '../../src/core/trainer/noteTrainer';
 import type { Answer, GuessedNumber } from './realPlay';
 
 /** A finger that slips strikes a key this close to the right one (semitones), within this time of it. */
@@ -67,10 +67,10 @@ export const TIMING_NUMBERS: readonly GuessedNumber<readonly TimedSession[]>[] =
   },
   {
     id: 'press.slip', doc: 'ft_0_17', by: 'share', unit: '%', least: 20,
-    today: () => `NOTE_TRAINER_CHORD_WINDOW_MS ${NOTE_TRAINER_CHORD_WINDOW_MS} ms`,
+    today: () => `NOTE_ROUND_RULES.togetherMs ${NOTE_ROUND_RULES.togetherMs} ms`,
     measures: 'in played pieces, of the wrong keys struck beside a right one, those inside the window that forgives them in the note trainer', meant: () => [0.8, 1],
-    under: 'slips come further apart than the window: raise NOTE_TRAINER_CHORD_WINDOW_MS', over: '',
-    read: (sessions) => new Map([['', bySession(sessions, (s) => slipsOf(s).map((ms) => ({ value: ms <= NOTE_TRAINER_CHORD_WINDOW_MS ? 1 : 0 })))]]),
+    under: 'slips come further apart than the window: raise NOTE_ROUND_RULES.togetherMs', over: '',
+    read: (sessions) => new Map([['', bySession(sessions, (s) => slipsOf(s).map((ms) => ({ value: ms <= NOTE_ROUND_RULES.togetherMs ? 1 : 0 })))]]),
   },
   {
     id: 'pulse.floor', doc: 'ft_1_64', by: 'middle', unit: 'ms', least: 5,

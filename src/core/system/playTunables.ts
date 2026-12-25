@@ -29,10 +29,12 @@ import { MEASURED_RULES } from '../progression/measuredDifficulty';
 import { SHAPE_REWARD, TRAINER_REWARD } from '../progression/trainerReward';
 import { SUGGEST_RULES } from '../suggest/nextPiece';
 import { TRADING } from '../trading';
+import { NEED_RULES } from '../trainer/askByNeed';
 import { CHORD_REWARD } from '../trainer/chordTrainer';
 import { EAR_TIMES } from '../trainer/earTrainer';
 import { RHYTHM_RULES } from '../trainer/ladderTally';
 import { TRAINER_LIVES } from '../trainer/lives';
+import { NOTE_ROUND_RULES } from '../trainer/noteTrainer';
 import { RECORD_RULES } from '../trainer/practiceRecord';
 import { SESSION_RULES } from '../trainer/session';
 import { VISIT } from '../visit/islandVisit';
@@ -50,6 +52,29 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
 
   // --- trainers
   ...fieldsOf('trainers', 'TRAINER_LIVES', 'lives', TRAINER_LIVES, { note: lives('note', 'ft_0_17'), chord: lives('chord', 'ft_1_29'), shape: lives('scale', 'ft_1_29') }, { context: ['EXERCISE_PAY'] }),
+  ...fieldsOf('trainers', 'NOTE_ROUND_RULES', 'noteRound', NOTE_ROUND_RULES, {
+    togetherMs: { feature: 'ft_0_17', note: 'Note trainer: keys this close are one press, right if any of them is', unit: 'ms', min: 0, max: 200, step: 5 },
+    newKeyEvery: { feature: 'ft_0_17', note: 'Note trainer: one question in this many asks a key new at the level', unit: 'count', min: 1, max: 10, step: 1 },
+    openNotes: { feature: 'ft_0_17', note: 'Note trainer: while fewer notes than this are unsure, the next level\'s come in', unit: 'count', min: 0, max: 15, step: 1 },
+  }, { context: ['PRESS_RULES', 'NEED_RULES'] }),
+  ...fieldsOf('trainers', 'NEED_RULES', 'need', NEED_RULES, {
+    fade: { feature: 'ft_0_17', note: 'Note, chord and ear trainer, what is asked next: each answer counts this much of the one after it', unit: 'factor', min: 0.3, max: 1, step: 0.05 },
+    answers: { feature: 'ft_0_17', note: 'Asked next: latest answers read for each note, chord or interval', unit: 'count', min: 1, max: 60, step: 1 },
+    floor: { feature: 'ft_0_17', note: 'Asked next: what even a sure one keeps of the draw (0: a known one hardly comes)', unit: 'share', min: 0.01, max: 1, step: 0.01 },
+    returnGap: { feature: 'ft_0_17', note: 'Asked next: a missed one comes back after this many others', unit: 'count', min: 1, max: 15, step: 1 },
+  }, { context: ['NOTE_ROUND_RULES', 'QUICK_MS'] }),
+  ...fieldsOf('trainers', 'NEED_RULES.prior', 'needPrior', NEED_RULES.prior, {
+    miss: { feature: 'ft_0_17', note: 'Asked next: one never asked counts as missed this often...', unit: 'share', min: 0, max: 1, step: 0.05 },
+    answers: { feature: 'ft_0_17', note: '...weighing as much as this many answers', unit: 'count', min: 0.5, max: 10, step: 0.5 },
+  }, { context: ['NEED_RULES'] }),
+  ...fieldsOf('trainers', 'NEED_RULES.slow', 'needSlow', NEED_RULES.slow, {
+    miss: { feature: 'ft_0_17', note: 'Asked next: a slow right answer counts as this much of a miss', unit: 'share', min: 0, max: 1, step: 0.05 },
+    overMedian: { feature: 'ft_0_17', note: 'Asked next: slow is over this many times the student\'s usual time', unit: 'factor', min: 1, max: 5, step: 0.1 },
+  }, { context: ['QUICK_MS'] }),
+  ...fieldsOf('trainers', 'NEED_RULES.unsure', 'needUnsure', NEED_RULES.unsure, {
+    asked: { feature: 'ft_0_17', note: 'Unsure: asked fewer times than this...', unit: 'count', min: 1, max: 20, step: 1 },
+    need: { feature: 'ft_0_17', note: '...or with more misses to expect than this', unit: 'share', min: 0.05, max: 0.9, step: 0.05 },
+  }, { context: ['NOTE_ROUND_RULES'] }),
   ...fieldsOf('trainers', 'EAR_TIMES', 'ear', EAR_TIMES, {
     answerMinMs: { feature: 'ft_1_10', note: 'Ear trainer: the answer stays at least this long before a key goes on', unit: 'ms', min: 0, max: 5000, step: 100 },
     nextPauseMs: { feature: 'ft_1_10', note: 'Ear trainer: quiet between that key and the next question', unit: 'ms', min: 0, max: 5000, step: 100 },
@@ -135,7 +160,7 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     secondDayEvery: { feature: 'core_22', note: 'Every such level also needs its new items answered on a second day', unit: 'levels', min: 1, max: 50, step: 1 },
     speedFactor: { feature: 'core_22', note: 'New keys answered in at most this many times the student\'s time on known ones', unit: 'factor', min: 1, max: 5, step: 0.1 },
     speedTimes: { feature: 'core_22', note: 'Speed is judged from this many times on either side', unit: 'count', min: 1, max: 40, step: 1 },
-  }, { context: ['COLD_RULES', 'NEW_KEY_SHARE'] }),
+  }, { context: ['COLD_RULES', 'NOTE_ROUND_RULES'] }),
   ...fieldsOf('levels', 'GAP_RULE', 'gap', GAP_RULE, {
     bonusPerLevel: { feature: 'ft_0_10', note: 'Bonus on the pay of a passage for each level it lies above the student\'s', unit: 'share', min: 0, max: 0.5, step: 0.01 },
     bonusLevels: { feature: 'ft_0_10', note: 'Levels above that still add to it', unit: 'levels', min: 0, max: 50, step: 1 },

@@ -2,6 +2,8 @@ import { TRAINER_LIVES } from '../core/trainer/lives';
 import chordsJson from '../../content/trainer/chords.json';
 import { keyFor } from '../core/piano/standIn';
 import { ChordRound, chordLabel, chordWorth, itemOfChord, loadChordContent, wrongKeySpelling, type ChordPair, type ChordTransition } from '../core/trainer/chordTrainer';
+import { AskByNeed } from '../core/trainer/askByNeed';
+import { QUICK_MS } from '../core/progression/exercisePay';
 import { createQueue, drillItems, dueCount, ItemTally, type PracticeRecord } from '../core/trainer/practiceRecord';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -107,6 +109,8 @@ export class ChordTrainerScene extends PixelScene {
   private readonly chords = new ItemTally();
   /** The player's record and drill as last read; null before it is read. */
   private book: PracticeRecord | null = null;
+  /** What this visit asks next, by the student's need (ft_1_29.AC12). */
+  private needs = new AskByNeed('chord', QUICK_MS.chord);
   /** A drill being made: a second press while the last round's answers are written makes none. */
   private drillPending = false;
 
@@ -134,6 +138,7 @@ export class ChordTrainerScene extends PixelScene {
       this.keeper.finish();
     });
     this.book = null;
+    this.needs = new AskByNeed('chord', QUICK_MS.chord);
     void this.readBook();
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
@@ -299,8 +304,9 @@ export class ChordTrainerScene extends PixelScene {
     this.keeper.session.nextItem();
     // a right chord is paid by its notes and what the student has shown of it (a pair's quick change also), and saved at once (ft_0_10 reward signals)
     const seed = `${Date.now()}-${this.roundCount}`;
-    const pay = this.exercisePay(() => this.chords.waited(performance.now()));
-    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay, index === this.wantedOn ? this.wanted : []);
+    const waited = () => this.chords.waited(performance.now());
+    const pay = this.needs.hears(this.exercisePay(waited), waited);
+    this.round = drill ? new ChordRound(content, { queue: drill, returns: {} }, seed, pay) : new ChordRound(content, index, seed, pay, index === this.wantedOn ? this.wanted : [], this.needs);
     this.chords.show(itemOfChord(content, this.round.target()), performance.now());
     // a drill's answers are its cards' reviews; a step's round is the step's evidence (core_14.AC2)
     const evidence = drill ? null : new RoundEvidence(contextOf(this).profiles, { kind: 'chords', step: content.steps[index]!.id });
@@ -373,6 +379,7 @@ export class ChordTrainerScene extends PixelScene {
     return contextOf(this).profiles.practiceRecordOf().then((book) => {
       if (!this.scene.isActive()) return;
       this.book = book;
+      this.needs.start(book);
       this.redraw();
     });
   }

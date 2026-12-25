@@ -3,7 +3,7 @@
  * may change on this computer without a new build. Reached from the admin menu, never from a player's screens. Plain and
  * sharp (d338), English only like the timing lab. `?device=virtual` runs it against the simulated EZ-220.
  *
- * - Changed values (rule 2): the tunables, each with the code's value, its bounds and its note. A change is shown as old to
+ * - Values you can change (rule 2): the tunables in closed groups with a filter, each with the code's value, its bounds and its note. A change is shown as old to
  *   new before Save writes it (d286); the game takes it when it next starts (Back to the game reloads it).
  * - Players' touch (rule 3, core_23): a player's softest and loudest press on the attached keyboard, measured here and
  *   kept per keyboard model.
@@ -15,9 +15,9 @@ import { learnProgressSchema } from '../core/learn/progress';
 import { notesSpread } from '../core/learn/pulse';
 import { type ParameterRow } from '../core/system/parameters';
 import { configChanges, systemConfigReadable, SYSTEM_CONFIG_KEY, EMPTY_SYSTEM_CONFIG, exportSystemConfig, importSystemConfig, playerRange, withPlayerRange, withValue, type SystemConfig } from '../core/system/systemConfig';
-import { checkValue, currentValue, defaultValue, TUNABLE_GROUPS, TUNABLES, type Tunable } from '../core/system/tunables';
+import { brokenOrders, checkValue, currentValue, defaultValue, tunableById, TUNABLE_GROUPS, TUNABLES, type Tunable } from '../core/system/tunables';
 import { KEYBOARD_MODELS, loudnessOf, measureTouch, NOTHING_SEEN, seeVelocity, TOUCH_MEASURE_RULES, type KeyboardModel, type VelocitySeen } from '../core/velocity/velocity';
-import { DISK_COPY_SEEN_KEY } from '../io/admin/diskCopyWatch';
+import { DISK_COPY_FAILED_KEY, DISK_COPY_SEEN_KEY } from '../io/admin/diskCopyWatch';
 import { createSystemConfigStore, postConfigBackup, type ConfigBackup, type SystemConfigStore } from '../io/admin/systemConfigStore';
 import { browserConfigChannel, TrialKeeper } from '../io/admin/trialKeeper';
 import { TRIAL_RULES, type Trial } from '../core/system/trial';
@@ -31,7 +31,9 @@ import { VirtualEz220 } from '../io/mock/VirtualEz220';
 import { chooseSaveStore } from '../io/storage/chooseSaveStore';
 import { openIndexedDbStore } from '../io/storage/IndexedDbStore';
 import { LocalStorageStore } from '../io/storage/LocalStorageStore';
-import { deriveDelays, latestRuns, proposedOffset, type DelayRun } from '../core/timing/delays';
+import type { DelayRun } from '../core/timing/delays';
+import { measuredDelay, type MeasuredDelay } from '../core/system/measuredDelay';
+import { NO_PIANOS, parsePianoSetups, PIANO_SETUPS_KEY, pianoKey, type PianoSetups } from '../core/piano/pianoSetup';
 import { createTimingStore } from '../io/debug/timingStore';
 import { sweepParameters } from './sweep';
 
@@ -69,6 +71,7 @@ let status = 'Opening…';
 
 const root = document.getElementById('system')!;
 const statusLine = el('p', { className: 'status' });
+const diskLine = el('p', { className: 'bad', id: 'disk-failed' });
 const valuesSection = el('section');
 const touchSection = el('section');
 const allSection = el('section');
@@ -78,7 +81,7 @@ const trialBar = el('div', { style: 'position:sticky;top:0;z-index:5;background:
 root.append(
   el('header', {}, el('h1', {}, 'System config'), el('a', { href: './' }, 'Open the game here')),
   el('p', { className: 'hint' }, `Every number the game's rules are tuned by. A change is tried live in the running game (in another tab too) for ${TRIAL_RULES.minutes} minutes; then the game asks to save it, try longer or revert, and reverts by itself after ${TRIAL_RULES.answerSeconds} seconds with no answer. Saved values are kept on this computer.`),
-  statusLine, trialBar, valuesSection, touchSection, backupSection, allSection,
+  statusLine, diskLine, trialBar, valuesSection, touchSection, backupSection, allSection,
 );
 
 function setStatus(text: string): void {
@@ -103,24 +106,72 @@ function shownValue(tunable: Tunable): number {
   return inForce().values[tunable.id] ?? defaultValue(tunable);
 }
 
+/** The groups held open or shut by hand; the others are open while they hold a changed value. */
+const groupOpen = new Map<string, boolean>();
+/** What the values are narrowed to: a word, and only those that differ from the code. */
+const valueFilter = el('input', { type: 'search', id: 'value-filter', placeholder: 'Filter: a name, feature or word' });
+const onlyChanged = el('input', { type: 'checkbox', id: 'only-changed' });
+valueFilter.oninput = () => renderValues();
+onlyChanged.onchange = () => renderValues();
+
+const isChanged = (tunable: Tunable): boolean => shownValue(tunable) !== defaultValue(tunable);
+
+function groupBlock(group: Tunable['group']): HTMLElement | string {
+  const word = valueFilter.value.trim().toLowerCase();
+  const all = TUNABLES.filter((t) => t.group === group);
+  const shown = all.filter((t) => (!onlyChanged.checked || isChanged(t)) && (word === '' || `${t.id} ${t.source} ${t.feature} ${t.note}`.toLowerCase().includes(word)));
+  const narrowed = word !== '' || onlyChanged.checked;
+  if (narrowed && shown.length === 0) return '';
+  const changed = all.filter(isChanged).length;
+  const open = narrowed || (groupOpen.get(group) ?? changed > 0);
+  const summary = el('summary', {}, `${group} (${narrowed ? `${shown.length} of ${all.length}` : all.length}${changed > 0 ? `, ${changed} changed` : ''})`);
+  // the click, not the toggle event: that one also comes when the page draws a group open
+  summary.onclick = () => {
+    if (!narrowed) groupOpen.set(group, !block.open);
+  };
+  const block = el('details', { open }, summary, tunableTable(shown), group === 'playback' ? touchSvg() : '');
+  block.dataset['group'] = group;
+  return block;
+}
+
+/** Draws again what `draw` replaces and keeps the field the keyboard is in, so Tab goes from value to value. */
+function keepingFocus(draw: () => void): void {
+  const at = document.activeElement;
+  const id = at instanceof HTMLInputElement ? at.dataset['tunable'] : undefined;
+  draw();
+  if (at === valueFilter) valueFilter.focus();
+  else if (at === onlyChanged) onlyChanged.focus();
+  else if (id !== undefined) valuesSection.querySelector<HTMLInputElement>(`input[data-tunable="${id}"]`)?.focus();
+}
+
 function renderValues(): void {
+  keepingFocus(drawValues);
+}
+
+function drawValues(): void {
   const base = inForce();
   const changes = [...pending].filter(([id, value]) => (value ?? undefined) !== base.values[id]);
   const refused = Object.keys(base.values).filter((id) => !TUNABLES.some((t) => t.id === id));
+  // the rules refuse values that break an order as a whole, so they are never tried
+  const broken = brokenOrders(Object.fromEntries(TUNABLES.map((t) => [t.id, shownValue(t)])));
+  const groups = TUNABLE_GROUPS.map(groupBlock);
   valuesSection.replaceChildren(
-    el('h2', {}, 'Changed values'),
+    el('h2', {}, `Values you can change (${TUNABLES.length}, ${TUNABLES.filter(isChanged).length} changed)`),
     el('p', { className: 'hint' }, 'Yellow: differs from the code. Type values, check the list under the tables, then Try: they go live at once and are saved only when you say so.'),
-    ...TUNABLE_GROUPS.map((group) => el('details', { open: true }, el('summary', {}, group), tunableTable(TUNABLES.filter((t) => t.group === group)), group === 'playback' ? touchSvg() : '')),
+    el('div', { className: 'row' }, valueFilter, ' ', el('label', {}, onlyChanged, ' only changed')),
+    ...groups,
+    groups.every((g) => g === '') ? el('p', { className: 'hint' }, 'No value matches.') : '',
     el('h2', {}, 'To try'),
     changes.length === 0
       ? el('p', { className: 'hint' }, 'Nothing typed.')
       : el('table', { id: 'to-try' }, ...changes.map(([id, value]) => {
         const tunable = TUNABLES.find((t) => t.id === id)!;
         const from = base.values[id] ?? defaultValue(tunable);
-        return el('tr', {}, el('td', {}, id), el('td', { className: 'num' }, num(from)), el('td', {}, '→'), el('td', { className: 'num' }, value === null ? `${num(defaultValue(tunable))} (code)` : num(value)));
+        return el('tr', {}, el('td', {}, id), el('td', { className: 'num' }, num(from)), el('td', {}, '→'), el('td', { className: 'num' }, value === null ? `${num(defaultValue(tunable))} (code)` : num(value)), el('td', {}, tunable.unit));
       })),
+    ...broken.map((order) => el('p', { className: 'bad' }, `Not in order, so not taken: ${order.map((id) => `${id} (${num(shownValue(tunableById(id)!))})`).join(' must be under ')}`)),
     el('div', { className: 'row' },
-      button('Try', () => void tryTyped()),
+      Object.assign(button('Try', () => void tryTyped()), { disabled: changes.length === 0 || broken.length > 0 }),
       button('Forget typed', () => {
         pending.clear();
         renderValues();
@@ -206,18 +257,22 @@ function tunableTable(tunables: Tunable[]): HTMLTableElement {
           return;
         }
         pending.set(tunable.id, typed === defaultValue(tunable) ? null : typed);
-        renderValues();
+        // once the Tab or the click that ended the typing has reached its own field
+        setTimeout(renderValues);
       };
+      const delay = measuredDelay(tunable, delayRuns);
       const row = el('tr', { className: value !== defaultValue(tunable) ? 'changed' : '' },
         el('td', { title: tunable.source }, tunable.id),
         el('td', {}, input),
         el('td', {}, tunable.unit),
         el('td', { className: 'num' }, num(defaultValue(tunable))),
         el('td', { className: 'num', style: 'white-space:nowrap' }, `${num(tunable.min)} … ${num(tunable.max)}`),
-        el('td', {}, value !== defaultValue(tunable) ? button('Code', () => {
-          pending.set(tunable.id, null);
-          renderValues();
-        }, true) : ''),
+        el('td', {},
+          delay?.fits && delay.ms !== value ? button(`Try ${delay.ms} ms`, () => void tryDelay(tunable, delay)) : '',
+          value !== defaultValue(tunable) ? button('Code', () => {
+            pending.set(tunable.id, null);
+            renderValues();
+          }, true) : ''),
         el('td', { className: 'note' }, `${tunable.note} (${tunable.feature})`),
         // the context belongs to the rules object: once, beside its first field
         first ? el('td', { className: 'note', rowSpan: tunables.filter((t) => t.holder === tunable.holder).length }, ...contextOf(tunable).flatMap((line, i) => (i === 0 ? [line] : [el('br'), line]))) : '');
@@ -228,6 +283,22 @@ function tunableTable(tunables: Tunable[]): HTMLTableElement {
 /** The timing lab's results on this computer, for the delay's context. */
 let delayRuns: DelayRun[] = [];
 
+/** The pianos set up on this computer (ft_1_89). */
+let pianos: PianoSetups = NO_PIANOS;
+
+/** The delay the attached piano's tap test found: it goes before the values here (`keysLateMs`). */
+function ownDelay(): PianoSetups['pianos'][string]['delay'] {
+  const port = keyboard?.port();
+  return (port && pianos.pianos[pianoKey(port)]?.delay) ?? null;
+}
+
+/** The timing lab's delay tried live with one press (rule 11); what is typed elsewhere stays typed. */
+async function tryDelay(tunable: Tunable, delay: MeasuredDelay): Promise<void> {
+  const from = inForce().values[tunable.id] ?? defaultValue(tunable);
+  pending.delete(tunable.id);
+  await tryConfig(withValue(inForce(), tunable.id, delay.ms === defaultValue(tunable) ? null : delay.ms), `Trying ${tunable.id} ${num(from)} → ${delay.ms} ms live; nothing saved yet`);
+}
+
 /** What a tunable is shown with: its related constants as they are now, and what was measured. */
 function contextOf(tunable: Tunable): string[] {
   if (rows.length === 0) rows = sweepParameters();
@@ -235,14 +306,12 @@ function contextOf(tunable: Tunable): string[] {
     const row = rows.find((r) => r.name === name);
     return row ? `${name} = ${row.value}` : name;
   });
-  if (tunable.measured === 'delay') {
-    const proposed = proposedOffset(delayRuns);
-    lines.unshift(proposed ? `timing lab proposes ${num(proposed.ms)} ms (${proposed.from})` : 'timing lab: no result on this computer');
-  }
-  if (tunable.measured === 'keyboardDelay') {
-    const { keyboardOut, keyIn } = latestRuns(delayRuns);
-    const { midiRoundTripMs } = deriveDelays({ ...(keyboardOut ? { keyboardOut: keyboardOut.valueMs } : {}), ...(keyIn ? { keyIn: keyIn.valueMs } : {}) });
-    lines.unshift(midiRoundTripMs === null ? 'timing lab: no result on this computer' : `timing lab proposes ${num(midiRoundTripMs)} ms (MIDI there and back)`);
+  if (tunable.measured === 'delay' || tunable.measured === 'keyboardDelay') {
+    const own = tunable.measured === 'delay' ? 'input.midi.lateMs' : 'input.midi.keyboardClickLateMs';
+    const delay = measuredDelay(tunableById(own)!, delayRuns);
+    lines.unshift(delay ? `timing lab: ${delay.ms} ms (${delay.from})${delay.fits ? '' : ', out of bounds: measure again'}` : 'timing lab: no result on this computer');
+    const setup = tunable.id === own ? ownDelay() : null;
+    if (setup?.click === (tunable.measured === 'delay' ? 'computer' : 'piano')) lines.unshift(`not used now: the attached piano's own tap test counts (${setup!.lateMs} ms)`);
   }
   if (tunable.measured === 'notesSpread') {
     // each player's own evenness in Notes, which the Pulse bands are set against (ft_1_64)
@@ -464,7 +533,7 @@ function renderAll(again = false): void {
   };
   allSection.replaceChildren(
     el('h2', {}, `Every parameter (${shown.length} of ${rows.length})`),
-    el('p', { className: 'hint' }, 'Found in the code itself: read-only here; the ones marked "above" can be changed in Changed values. A change to any other needs a new build.'),
+    el('p', { className: 'hint' }, 'Found in the code itself: read-only here; the ones marked "above" can be changed there. A change to any other needs a new build.'),
     search,
     ...areas.map((area) => el('details', { open: word !== '' },
       el('summary', {}, `${area} (${shown.filter((r) => r.area === area).length})`),
@@ -501,12 +570,20 @@ async function openMidi(): Promise<void> {
     keyboard.onStatus(() => {
       renderStatus();
       renderTouch();
+      renderValues();
     });
   } catch (error) {
     midiProblem = error instanceof Error ? error.message : 'MIDI could not be opened';
   }
   renderStatus();
   renderTouch();
+  renderValues();
+}
+
+/** The game's disk copies fail (`diskCopyWatch`): said here in words, for the grown-up; the game itself shows its sign. */
+async function renderDisk(kv: KeyValueStore): Promise<void> {
+  const since = await kv.get(DISK_COPY_FAILED_KEY).catch(() => null);
+  diskLine.textContent = since === null ? '' : `Since ${new Date(since).toLocaleString()} the game's copies on disk (play logs, saved config) are not written. Is the game's own server still running, and is there room on the disk? The saves in this browser are not touched by it.`;
 }
 
 renderValues();
@@ -550,7 +627,18 @@ void openStore().then(async (kv) => {
   });
   players = await peekPlayers(kv);
   delayRuns = await createTimingStore(kv).runs().catch(() => []);
+  pianos = parsePianoSetups(await kv.get(PIANO_SETUPS_KEY).catch(() => null));
   backups = await kept.backups();
+  // the timing lab and the game write in tabs of their own: read again when this one is looked at
+  await renderDisk(kv);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    void renderDisk(kv);
+    void createTimingStore(kv).runs().then((runs) => {
+      delayRuns = runs;
+      renderValues();
+    }).catch(() => undefined);
+  });
   await keeper.start();
   saved = keeper.saved();
   const unreadable = !systemConfigReadable(await kv.get(SYSTEM_CONFIG_KEY).catch(() => null));
