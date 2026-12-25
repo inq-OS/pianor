@@ -5,8 +5,8 @@
 import { followRate } from '../judge/timing.ts';
 import { LEAD_RULES } from './following.ts';
 
-/** `AX-3 provisional:` how long the band waits for the other keys of a chord, unless `enough` are down; how long after its first key one still joins it; and how many times its length a chord may last before it counts as a pause to think. */
-export const CHORD_RULES = { settleMs: 70, enough: 3, gatherMs: 250, pause: 1.6 } as const;
+/** `AX-3 provisional:` how long the band waits for the other keys of a chord, unless `enough` are down; how long after its first key one still joins it, and while a key of it is down up to which share of its length (a small hand rolls its chords); and how many times its length a chord may last before it counts as a pause to think. */
+export const CHORD_RULES = { settleMs: 70, enough: 3, gatherMs: 250, held: 0.5, pause: 1.6 } as const;
 
 /** What the band is to do now: go on from `place` with the chord just given (`first`), or take the key in that joined it. */
 export interface ChordTaken {
@@ -21,6 +21,7 @@ export class ChordPlay {
   readonly keys: number[][];
   private next = 0;
   private rate = 1;
+  private readonly down = new Set<number>();
   private last: { place: number; at: number; told: 'nothing' | 'first' | 'all' } | null = null;
 
   /** `lengths`: how long each place lasts at the pace set, in ms. */
@@ -39,11 +40,16 @@ export class ChordPlay {
   }
 
   press(midi: number, at: number): void {
-    const { last } = this;
-    if (last && at - last.at <= CHORD_RULES.gatherMs && !this.keys[last.place]!.includes(midi)) {
-      this.keys[last.place] = [...this.keys[last.place]!, midi].sort((a, b) => a - b);
-      if (last.told === 'all') last.told = 'first';
-      return;
+    const { last } = this, own = last ? this.keys[last.place]! : [], held = own.some((key) => this.down.has(key));
+    this.down.add(midi);
+    if (last && at - last.at <= Math.max(CHORD_RULES.gatherMs, held ? (this.lengths[last.place]! / this.rate) * CHORD_RULES.held : 0)) {
+      // a finger that bounces gives nothing new
+      if (own.includes(midi) && at - last.at <= CHORD_RULES.gatherMs) return;
+      if (!own.includes(midi)) {
+        this.keys[last.place] = [...own, midi].sort((a, b) => a - b);
+        if (last.told === 'all') last.told = 'first';
+        return;
+      }
     }
     if (this.awaited === null) return;
     if (last) {
@@ -52,6 +58,16 @@ export class ChordPlay {
     }
     this.keys[this.next] = [midi];
     this.last = { place: this.next++, at, told: 'nothing' };
+  }
+
+  release(midi: number): void {
+    this.down.delete(midi);
+  }
+
+  /** The next chord goes to `place`, whatever was given there; the pace stays. */
+  goTo(place: number): void {
+    this.next = place;
+    this.last = null;
   }
 
   /** What there is for the band to do at `now`; null where there is nothing new. */

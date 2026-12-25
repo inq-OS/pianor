@@ -264,6 +264,27 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await shot(page, 'chords-3-over');
     const given = (await own()).keys;
     expect(given.slice(0, 3)).toEqual([[48, 52, 55], [55], [53, 57, 60]]);
+    // a key after the end begins the tune anew and changes no chord
+    await strike([60, 64, 67]);
+    await expect.poll(async () => (await own()).awaited).toBe(0);
+    await page.waitForTimeout(500);
+    expect((await own()).keys).toEqual(given);
+    // one place is given anew: a press on the staff goes there, an arrow key one place on
+    const at = await page.evaluate(() => {
+      const scene = window.__game.scene.getScene('ownChords') as unknown as { drawn: { layout: { notes: { index: number; column: number; y: number }[] }; chart: { notes: { tick: number }[] }; top: number }; places: { from: number }[] };
+      const { layout, chart, top } = scene.drawn, note = layout.notes.find((n) => chart.notes[n.index]!.tick === scene.places[2]!.from)!;
+      const { canvas, scale } = window.__game as unknown as { canvas: HTMLCanvasElement; scale: { width: number; height: number } }, box = canvas.getBoundingClientRect();
+      return { x: box.left + (note.column * box.width) / scale.width, y: box.top + ((top + note.y) * box.height) / scale.height };
+    });
+    await page.mouse.click(at.x, at.y);
+    await expect.poll(async () => (await own()).awaited).toBe(2);
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await own()).awaited).toBe(3);
+    await page.keyboard.press('ArrowLeft');
+    await strike([48, 52, 55]);
+    await expect.poll(async () => (await own()).awaited).toBe(3);
+    given[2] = [48, 52, 55];
+    expect((await own()).keys).toEqual(given);
     // heard in time, then left; the next time they stand on the staff
     await page.keyboard.press('Space');
     await expect.poll(async () => (await own()).hears).toBe(true);

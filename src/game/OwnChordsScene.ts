@@ -8,6 +8,7 @@ import { moveOf } from '../core/band/playing';
 import type { Chart, ChartNote } from '../core/chart';
 import { barIndexAtTick } from '../core/chart/time';
 import type { WorldState } from '../core/island/worldState';
+import { barAtPoint } from '../core/layout/barPick';
 import { tickX } from '../core/layout/beatLane';
 import { placeChords } from '../core/layout/chordLine';
 import { staffSpaceLimits } from '../core/layout/canvasSize';
@@ -39,8 +40,12 @@ export interface OwnChordsData {
 const LEAD_IN_MS = 600;
 /** Between the title and the staff's paper, in art pixels. */
 const STAFF_GAP = 3;
-/** The place whose chord is awaited: a gold band over both staves, as long as the chord lasts. */
-const PLACE = { fill: 0.2, edge: 0.75, over: 1.2 };
+/** The place whose chord is awaited: a gold band on the lower staff, as long as the chord lasts. */
+const PLACE = { fill: 0.3, edge: 0.9, over: 0.8 };
+/** Two notes that rub: a color that is neither right nor wrong, and a zigzag between them, in staff spaces. */
+const RUB = { ink: PALETTE[C.purple]!, line: 0.16, step: 0.55, wide: 0.28, from: 0.9 };
+/** The keys of a hand that starts the tune anew, or ends the listening, are no chord yet. */
+const DEAF_MS = 400;
 
 /**
  * The student gives the chords (ft_1_83 rule 7, step 4): the tune stands on the staff, a musician plays it, and at each place under
@@ -63,10 +68,12 @@ export class OwnChordsScene extends PixelScene {
   private band: BandPlayer | null = null;
   private heard: RoundsHeard | null = null;
   private staff: StaffView | null = null;
+  private drawn: { readonly layout: StaffLayout; readonly chart: Chart; readonly top: number } | null = null;
   /** The last chord has sounded to its end. */
   private over = false;
   private changed = false;
   private round = 0;
+  private deafUntil = 0;
 
   constructor() {
     super('ownChords');
@@ -77,7 +84,7 @@ export class OwnChordsScene extends PixelScene {
     this.world = null;
     this.band = this.heard = null;
     this.changed = this.over = false;
-    this.round = 0;
+    this.round = this.deafUntil = 0;
     const { pieces } = contextOf(this), piece = pieces.find(partPieceId(data.tune, 'tune'))!;
     this.tune = piece.chart;
     this.places = chordPlaces(piece.chart, piece.chart.chords ?? '') ?? [];
@@ -95,10 +102,20 @@ export class OwnChordsScene extends PixelScene {
       this.begin(world?.band?.chords?.[this.opened.tune] ?? []);
     });
     const stop = keyboard.onNote((event) => {
-      if (event.kind === 'on' && event.velocity > 0 && this.scene.isActive() && this.world) this.pressed(event.midi);
+      if (!this.scene.isActive() || !this.world) return;
+      if (event.kind === 'on' && event.velocity > 0) this.pressed(event.midi);
+      else this.hand.release(event.midi);
     });
     this.input.keyboard?.on('keydown-ESC', () => this.back());
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+      const place = over.length === 0 && this.world ? this.placeAt(pointer.x, pointer.y) : null;
+      if (place !== null) this.goTo(place);
+    });
     this.onWindowKey((e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (this.world && !this.sys.isPaused()) this.goTo(Math.min(this.places.length - 1, Math.max(0, (this.hand.awaited ?? this.places.length) + (e.key === 'ArrowLeft' ? -1 : 1))));
+        return;
+      }
       if (e.key !== ' ' || e.repeat || !this.world || this.sys.isPaused()) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -134,16 +151,31 @@ export class OwnChordsScene extends PixelScene {
 
   /** The tune from its start: a pick-up sounds by itself, then the band waits for the first chord. */
   private begin(kept: readonly (readonly number[])[]): void {
-    const { audio } = contextOf(this);
-    this.silence();
     this.keep();
+    this.hand = this.newHand(kept);
+    this.goTo(0);
+    if (this.places[0]!.from > 0) this.transport.start(contextOf(this).audio.clock.nowMs() + LEAD_IN_MS);
+  }
+
+  /** The band waits at `place` for its chord, and goes on from there. */
+  private goTo(place: number): void {
+    this.silence();
     this.round += 1;
     this.over = false;
-    this.hand = this.newHand(kept);
+    this.hand.goTo(place);
     this.transport = this.newTransport();
-    this.band = playTogether({ parts: this.movedParts, percent: this.percent, loops: false, lead: () => this.lead }, this.transport, audio, null);
-    if (this.places[0]!.from > 0) this.transport.start(audio.clock.nowMs() + LEAD_IN_MS);
+    this.band = playTogether({ parts: this.movedParts, percent: this.percent, loops: false, lead: () => this.lead }, this.transport, contextOf(this).audio, null);
     this.redraw();
+  }
+
+  /** The place under a point of the screen; null off the staff. */
+  private placeAt(x: number, y: number): number | null {
+    const { drawn } = this;
+    if (!drawn || !this.staff) return null;
+    const { layout, chart, top } = drawn, index = barAtPoint(layout, x, y - top + this.staff.scrollY, this.staff.currentPage), bar = index === null ? undefined : layout.bars[index];
+    if (!bar) return null;
+    const { startTick, endTick } = chart.bars[bar.index]!, here = this.places.flatMap(({ from }, i) => (from >= startTick && from < endTick ? [i] : []));
+    return here.filter((i) => tickX(layout, chart, bar, this.places[i]!.from) - layout.staffSpace <= x).at(-1) ?? here[0] ?? null;
   }
 
   private get lead(): Lead {
@@ -163,13 +195,16 @@ export class OwnChordsScene extends PixelScene {
   }
 
   private pressed(midi: number): void {
-    if (this.heard) this.silence();
-    // after the end a key begins the tune anew; where the tune begins with that chord it is the first one already
-    if (this.over || this.band === null) {
-      this.begin(this.hand.keys);
-      if (this.places[0]!.from > 0) return;
+    const now = contextOf(this).audio.clock.nowMs();
+    if (now < this.deafUntil) return;
+    // a key that ends the listening, or begins the tune anew after its end, changes no chord
+    if (this.heard || this.over) {
+      this.deafUntil = now + DEAF_MS;
+      if (this.heard) this.goOn();
+      else this.begin(this.hand.keys);
+      return;
     }
-    this.hand.press(midi, contextOf(this).audio.clock.nowMs());
+    this.hand.press(midi, now);
     this.takeChord();
   }
 
@@ -191,9 +226,7 @@ export class OwnChordsScene extends PixelScene {
   override update(): void {
     const now = contextOf(this).audio.clock.nowMs();
     if (this.heard) {
-      if (this.heard.step(now) !== 'over') return;
-      this.silence();
-      this.redraw();
+      if (this.heard.step(now) === 'over') this.goOn();
       return;
     }
     this.takeChord();
@@ -220,15 +253,23 @@ export class OwnChordsScene extends PixelScene {
 
   /** The tune in time with the student's chords on the piano, or silence. */
   private toggle(): void {
-    if (this.heard) this.silence();
-    else this.listen();
+    if (this.heard) return this.goOn();
+    this.listen();
+    this.redraw();
+  }
+
+  /** After the listening: back to the place whose chord is awaited, or to the end. */
+  private goOn(): void {
+    const { awaited } = this.hand;
+    if (awaited !== null) return this.goTo(awaited);
+    this.silence();
+    this.over = true;
     this.redraw();
   }
 
   private listen(): void {
     const { audio } = contextOf(this);
     this.silence();
-    this.over = true;
     this.keep();
     const heard = this.heard = new RoundsHeard({ own: this.ownChart, percent: this.percent, rounds: [this.movedParts] }, audio);
     void loadMusicians(this.parts, audio).then(() => {
@@ -254,7 +295,7 @@ export class OwnChordsScene extends PixelScene {
 
   protected override clear(): void {
     this.staff?.destroy();
-    this.staff = null;
+    this.staff = this.drawn = null;
   }
 
   protected override toolbarItems(): ToolbarItem[] {
@@ -277,13 +318,15 @@ export class OwnChordsScene extends PixelScene {
     const chart = this.written, staffTop = this.cornerStrip.rows + STAFF_GAP, top = this.mainTop + staffTop * scale;
     const options = {
       viewport: { width: this.scale.width, height: Math.max(1, (Math.min(this.mainRows, height) - staffTop - 4) * scale) }, ...staffSpaceLimits(this.scale.zoom),
-      chordRoom: true, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming,
+      chordRoom: true, allPlayTracks: true, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming,
     };
     const layout = layoutForSettings(chart, options, profiles.staffSettings);
     const staff = this.staff = new StaffView(this, layout, undefined, { noteNames: false, fingers: false }, { x: 0, y: top }, []);
     const names = places.flatMap(({ from }, i) => (this.hand.keys[i]!.length > 0 ? [{ tick: from, name: this.nameOf(given[i]!) }] : [{ tick: from, name: '' }]));
     staff.setChordLine(placeChords(layout, chart, names).filter((c) => c.name !== ''));
+    this.drawn = { layout, chart, top };
     staff.setInks(this.inks(chart));
+    this.drawRubs(layout, chart, top);
     if (!place) return;
     staff.showBar(barIndexAtTick(chart.bars, place.from));
     this.drawPlace(layout, chart, place, top);
@@ -293,25 +336,46 @@ export class OwnChordsScene extends PixelScene {
     return chord.name ? chordText(this.tune.keyMap[0]!, chord.name, contextOf(this).profiles.noteNaming) : '';
   }
 
-  /** What the tune rests on: its notes in green where they are the chord's, in red with the chord's own where they rub a half step apart. */
+  /** The places whose chord was given in this round, or all of them once it is over. */
+  private get told(): { readonly place: ChordPlace; readonly chord: GivenChord; readonly keys: readonly number[] }[] {
+    const { given, places } = this, awaited = this.over || this.heard ? null : this.hand.awaited;
+    return places.flatMap((place, i) => { const chord = given[i]; return chord && i !== awaited ? [{ place, chord, keys: this.hand.keys[i]! }] : []; });
+  }
+
+  /** The chart's notes at `place` with one of `midis`. */
+  private notesAt(chart: Chart, { from, to }: ChordPlace, midis: readonly number[]): number[] {
+    return chart.notes.flatMap((n, i) => (n.tick >= from && n.tick < to && midis.includes(n.midi) ? [i] : []));
+  }
+
+  /** What the tune rests on: its notes in green where they are the chord's, in violet with the chord's own where they rub a half step apart. */
   private inks(chart: Chart): Map<number, number> {
-    const { given, places } = this, { awaited } = this.hand, inks = new Map<number, number>();
-    places.forEach((place, i) => {
-      const chord = given[i];
-      if (!chord || (awaited !== null && i >= awaited)) return;
-      const fit = fitOf(chord, place.leans), within = (n: ChartNote) => n.tick >= place.from && n.tick < place.to;
-      const inked = fit === 'fits' ? place.leans : fit === 'rubs' ? rubsAt(chord, place.leans, this.hand.keys[i]!) : [];
-      chart.notes.forEach((n, index) => { if (within(n) && inked.includes(n.midi)) inks.set(index, fit === 'fits' ? DEFAULT_THEME.correct : DEFAULT_THEME.wrong); });
-    });
-    return inks;
+    return new Map(this.told.flatMap(({ place, chord, keys }) => {
+      const fit = fitOf(chord, place.leans), inked = fit === 'fits' ? place.leans : fit === 'rubs' ? rubsAt(chord, place.leans, keys) : [];
+      return this.notesAt(chart, place, inked).map((i) => [i, fit === 'fits' ? DEFAULT_THEME.correct : RUB.ink] as const);
+    }));
+  }
+
+  /** A zigzag from each note of the tune that rubs down to the chord. */
+  private drawRubs(layout: StaffLayout, chart: Chart, top: number): void {
+    const S = layout.staffSpace, lines = this.staff!.own(this.add.graphics()).lineStyle(Math.max(1, S * RUB.line), RUB.ink, 1), page = this.staff!.currentPage;
+    for (const { place, chord, keys } of this.told) {
+      if (fitOf(chord, place.leans) !== 'rubs') continue;
+      const all = rubsAt(chord, place.leans, keys), over = this.notesAt(chart, place, all.filter((m) => place.leans.includes(m))), under = this.notesAt(chart, place, keys.filter((k) => all.includes(k)));
+      const upper = layout.notes.find((n) => n.index === over[0]), lower = layout.notes.find((n) => n.index === (under[0] ?? this.notesAt(chart, place, keys)[0]));
+      if (!upper || !lower || layout.systems[upper.system]!.page !== page) continue;
+      const x = upper.column - 1.3 * S, from = upper.y + RUB.from * S * 0.4, steps = Math.max(2, Math.round((lower.y - from) / (RUB.step * S)));
+      lines.beginPath().moveTo(x, top + from);
+      for (let i = 1; i <= steps; i++) lines.lineTo(x + (i === steps ? 0 : (i % 2 === 1 ? 1 : -1) * RUB.wide * S), top + from + ((lower.y - from) * i) / steps);
+      lines.strokePath();
+    }
   }
 
   private drawPlace(layout: StaffLayout, chart: Chart, place: ChordPlace, top: number): void {
-    const bar = layout.bars[barIndexAtTick(chart.bars, place.from)]!, line = layout.systems[bar.system]!, S = layout.staffSpace;
-    const next = barIndexAtTick(chart.bars, Math.min(place.to, chart.bars.at(-1)!.endTick - 1)), sameLine = layout.bars[next]!.system === bar.system && place.to < chart.bars.at(-1)!.endTick;
-    const x = tickX(layout, chart, bar, place.from) - S, end = sameLine ? tickX(layout, chart, layout.bars[next]!, place.to) - S * 1.2 : line.right;
-    const y = top + line.topLineY - PLACE.over * S, h = line.bottomLineY - line.topLineY + 2 * PLACE.over * S;
+    const bars = chart.bars, bar = layout.bars[barIndexAtTick(bars, place.from)]!, line = layout.systems[bar.system]!, S = layout.staffSpace, end = bars.at(-1)!.endTick;
+    const next = place.to < end ? layout.bars[barIndexAtTick(bars, place.to)]! : null, staff = line.staves.at(-1)!;
+    const x = tickX(layout, chart, bar, place.from) - S, right = next && next.system === bar.system ? tickX(layout, chart, next, place.to) - 1.2 * S : line.right;
+    const y = top + staff.topLineY - PLACE.over * S, h = staff.bottomLineY - staff.topLineY + 2 * PLACE.over * S;
     const band = this.staff!.own(this.add.graphics());
-    band.fillStyle(PALETTE[C.gold]!, PLACE.fill).fillRect(x, y, end - x, h).lineStyle(Math.max(1, S * 0.15), PALETTE[C.gold]!, PLACE.edge).strokeRect(x, y, end - x, h);
+    band.fillStyle(PALETTE[C.gold]!, PLACE.fill).fillRect(x, y, right - x, h).lineStyle(Math.max(1, S * 0.18), PALETTE[C.gold]!, PLACE.edge).strokeRect(x, y, right - x, h);
   }
 }

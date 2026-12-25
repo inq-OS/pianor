@@ -25,8 +25,10 @@ describe('the chords as they are pressed under the tune (ft_1_83 rule 7, step 4)
     const hand = play();
     hand.press(48, 0);
     hand.take(settleMs);
+    hand.release(48);
     hand.press(52, gatherMs);
     expect(hand.take(gatherMs)).toEqual({ place: 0, first: false, rate: 1 });
+    hand.release(52);
     expect(hand.keys[0]).toEqual([48, 52]);
     hand.press(53, gatherMs + 500);
     expect(hand.take(gatherMs + 500 + settleMs)).toMatchObject({ place: 1, first: true });
@@ -37,6 +39,31 @@ describe('the chords as they are pressed under the tune (ft_1_83 rule 7, step 4)
     again.take(settleMs);
     again.press(48, 300);
     expect(again.keys.slice(0, 2)).toEqual([[48], [48]]);
+  });
+
+  it('ft_1_83.AC9 a small hand may roll its chord slowly while it holds a key of it, for half the time the chord has, and a finger that bounces gives no second one', () => {
+    const hand = play();
+    [48, 52, 55].forEach((midi, i) => hand.press(midi, i * 240));
+    expect(hand.keys.slice(0, 2)).toEqual([[48, 52, 55], []]);
+    // the common note still held under the next chord does not join the two
+    hand.press(57, 900);
+    expect(hand.keys.slice(0, 2)).toEqual([[48, 52, 55], [57]]);
+    const bounced = play();
+    bounced.press(48, 0);
+    bounced.release(48);
+    bounced.press(48, 120);
+    expect(bounced.keys.slice(0, 2)).toEqual([[48], []]);
+    expect(bounced.awaited).toBe(1);
+  });
+
+  it('ft_1_83.AC9 goes back to any place, to give that chord anew and leave the others', () => {
+    const hand = play();
+    for (const at of [0, 1000, 2000]) { hand.press(48, at); hand.take(at + settleMs); hand.release(48); }
+    hand.goTo(1);
+    expect([hand.awaited, hand.given]).toEqual([1, null]);
+    hand.press(53, 9000);
+    expect(hand.take(9000 + settleMs)).toMatchObject({ place: 1, first: true, rate: 1 });
+    expect(hand.keys).toEqual([[48], [53], [48], []]);
   });
 
   it('ft_1_83.AC9 the band leans toward the pace of the chords, and a pause to think slows nothing', () => {
