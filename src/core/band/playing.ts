@@ -26,7 +26,7 @@ const TOUCH = {
   breath: [0.22, 0.1],
 } as const;
 /** `AX-3 provisional:` how loud each job is beside the tune, which is heard over all of them. */
-const JOB_LEVEL: Record<Job, number> = { tune: 1, second: 0.65, chords: 0.65, bass: 0.85 };
+const JOB_LEVEL: Record<Job, number> = { tune: 1, second: 0.6, chords: 0.65, bass: 0.85 };
 /** The bars of a phrase. */
 const PHRASE_BARS = 2;
 /** A short last note keeps this share of itself beside the breath. */
