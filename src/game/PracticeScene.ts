@@ -87,6 +87,7 @@ import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { Mascot, PixelImage, type PixelButton, type PixelButtonOptions } from './ui/pixel/PixelObjects';
 import type { SceneText } from './ui/pixel/SharpText';
 import { MASCOT_SIZE } from './ui/pixel/sprites';
+import { HELPER_INKS, type HelperInk } from '../core/layout/helperInk';
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
 import { FOLLOW_DEFAULT } from '../core/layout/staffSettings';
 import { BAR_BUTTON_HEIGHT, BAR_EDGE, BAR_GAP, BUBBLE_X, TITLE_X, TOP_BAR } from './ui/pixel/playBars';
@@ -495,6 +496,8 @@ function withoutTurns(data: PracticeData): PracticeData {
 
 /** What a bar numbers choice shows in the bubble (d323): the first bar, every bar, every 2nd, every 4th; off is a cross. */
 const BAR_NUMBER_GLYPH: Readonly<Record<BarNumberMode, string>> = { off: 'x', first: '1', every: '#', every2: '2', every4: '4' };
+/** How strong the reading helps stand, as their picture: the letter thick, thin or in dots. */
+const HELPER_INK_ICON = { full: 'helpFull', soft: 'helpSoft', faint: 'helpFaint' } as const satisfies Record<HelperInk, ToolIconId>;
 const BAR_NUMBER_LABEL: Readonly<Record<BarNumberMode, StringKey>> = { off: 'settings.barNumbersOff', first: 'settings.barNumbersFirst', every: 'settings.barNumbersEvery', every2: 'settings.barNumbersEvery2', every4: 'settings.barNumbersEvery4' };
 
 /**
@@ -3452,6 +3455,8 @@ export class PracticeScene extends PixelScene {
       // a piece whose notes carry no finger numbers has nothing to show: dim, never a switch that does nothing
       { label: t('ui.hint.fingers'), icon: TOOL_ICONS.fingers, active: this.hints.fingers && fingered, disabled: !fingered, stay: true, shortcut: HOTKEYS.fingers.letter, tooltip: hotkeyLabel(t('ui.hint.fingers'), 'fingers'), onPick: () => this.toggle('fingers') },
       ...(this.chordLineOffered ? [{ label: t('ui.hint.chords'), icon: TOOL_ICONS.chordLine, active: chords, stay: true, tooltip: t('ui.hint.chordsTip'), onPick: () => { void profiles.updateStaffSettings({ chords: !chords }).then(() => this.redraw()); } }] : []),
+      // how strong they stand, with the bar numbers: they fade as the student reads more (ft_1_02d.AC61)
+      this.settingStep(t('settings.helperInk'), HELPER_INKS.map((value) => ({ value, icon: TOOL_ICONS[HELPER_INK_ICON[value]], tip: t(`settings.helperInk.${value}`) })), profiles.helperInk, (value) => profiles.updateHelperInk(value)),
     ];
     const on = this.hints.noteNames || (this.hints.fingers && fingered) || (chords && this.chordLineOffered);
     return { ...this.groupItem(t('practice.hintsGroup'), TOOL_ICONS.noteNames, items), ...(on ? { active: true } : {}) };

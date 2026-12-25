@@ -1,5 +1,7 @@
 import { C } from '../pixel/palette';
 import { QUARTER_REST_STROKE, smoothPath, type Pt } from '../staff/glyphs';
+import { BUTTON_ICONS } from './buttonIcons';
+import { EDITOR_ICONS } from './editorIcons';
 import { handRight, mirrored, PRACTICE_ICON_SHAPES, quarterNote } from './practiceIcons';
 import { ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
 
@@ -196,16 +198,16 @@ function valueGlyph(value: string, cx: number, y: number): Parts {
       line([pt(cx - 0.7, y + 0.3), pt(cx - 0.7, y + 4.7)], 0.8, W, 'butt'), line([pt(cx + 0.7, y + 0.3), pt(cx + 0.7, y + 4.7)], 0.8, W, 'butt'),
       line([pt(cx - 1.5, y + 1.6), pt(cx + 1.5, y + 1.6)], 0.8, W, 'butt'), line([pt(cx - 1.5, y + 3.4), pt(cx + 1.5, y + 3.4)], 0.8, W, 'butt'),
     ];
-    default: return [text(value, cx, y, 5, W)];
+    default: return [text(value, cx, value.length > 1 ? y + 0.4 : y, value.length > 1 ? 4.2 : 5, W)];
   }
 }
 
 /** The settings of the practice bubble that `valueIcon` writes a value under, and every glyph it may write. */
-const VALUED = ['tool.handsPair', 'tool.staff', 'tool.barNumbers', 'tool.scoreNumber', 'tool.follow', 'tool.steps', 'tool.markers', 'tool.speed', 'tool.click'] as const;
-const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '-', 'x', 'v', '#', 'A'] as const;
+const VALUED = ['tool.handsPair', 'tool.staff', 'tool.barNumbers', 'tool.scoreNumber', 'tool.follow', 'tool.steps', 'tool.markers', 'tool.speed', 'tool.click', 'tool.insertBars', 'tool.clickSound'] as const;
+const VALUE_GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', 'x', 'v', '#', 'A', '100', '75', '50'] as const;
 
 function valued(base: SharpIcon, value: string): SharpIcon {
-  const width = Math.max(base.width, 3);
+  const width = Math.max(base.width, 4 * value.length - 1);
   return icon(width, base.height + 6, [...translate([...base.parts], Math.floor((width - base.width) / 2), 0), ...valueGlyph(value, width / 2, base.height + 1)]);
 }
 
@@ -232,5 +234,5 @@ export const TRAINER_ICON_SHAPES: Readonly<Record<string, () => SharpIcon>> = {
   ...Object.fromEntries(Object.entries(REST).map(([id, shape]) => [`rest.${id}`, shape])),
   'resume.continue': () => resumeShape('continue'),
   'resume.over': () => resumeShape('over'),
-  ...Object.fromEntries(VALUED.flatMap((id) => VALUE_GLYPHS.map((value) => [`${id}.value.${value}`, () => valued(PRACTICE_ICON_SHAPES[id]!(), value)]))),
+  ...Object.fromEntries(VALUED.flatMap((id) => VALUE_GLYPHS.map((value) => [`${id}.value.${value}`, () => valued((PRACTICE_ICON_SHAPES[id] ?? BUTTON_ICONS[id] ?? EDITOR_ICONS[id])!(), value)]))),
 };
