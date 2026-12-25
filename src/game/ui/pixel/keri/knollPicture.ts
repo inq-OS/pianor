@@ -1039,7 +1039,7 @@ class KnollPainter {
       const ring = far < 0.42 ? 2 : far < 0.68 ? 1 : 0;
       out.pixels[y * w + x] = R.ember[ring]!;
     }
-    return cropTogether([out])!;
+    return cropTogether([out]);
   }
 
   /**
