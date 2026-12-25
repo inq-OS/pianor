@@ -20,6 +20,11 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     expect(recallsOf({ ...base, exchanges })[0]).toEqual({ kind: 'answers', words: { right: 3, total: 4 } });
   });
 
+  it('ft_1_36.AC19 a whole song lost was played to its last bar, so nothing is said to be left to finish', () => {
+    const lost = at('2000-01-10', 'lost');
+    expect(kinds({ exchanges: [{ ...lost, turns: lost.turns.map((turn) => ({ ...turn, pair: 'song:air@0-1+2-3' })) }] })).toEqual(['plain']);
+  });
+
   it('ft_1_22.AC14 a lost exchange is a song left to finish, and one left early is not mentioned', () => {
     expect(kinds({ exchanges: [at('2000-01-10', 'lost')] })[0]).toBe('unfinished');
     expect(kinds({ exchanges: [at('2000-01-10', 'left')] })).toEqual(['plain']);

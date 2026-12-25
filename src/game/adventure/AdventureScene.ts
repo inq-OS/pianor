@@ -2006,7 +2006,8 @@ export class AdventureScene extends PixelScene {
     const { profiles, pieces } = contextOf(this), dayOf = (iso: string) => dayString(new Date(iso));
     // a tune from a save without the day it was taught has no day to count from
     const tunes = met.taught.flatMap((piece) => {
-      const bars = pieces.find(piece)?.chart.bars.length, taughtOn = met.taughtOn?.[piece];
+      // a whole song with a part off is another chart, whose plays are not this tune's: it is not asked for meanwhile
+      const chart = pieces.find(piece)?.chart, bars = chart?.id === piece ? chart.bars.length : undefined, taughtOn = met.taughtOn?.[piece];
       return bars === undefined || taughtOn === undefined ? [] : [{ piece, taughtOn, playedOn: lastPlayDay(profiles.profile.practice, piece, bars, dayOf) }];
     });
     const missed = tuneMissed(tunes, this.todayString());
