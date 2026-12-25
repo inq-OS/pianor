@@ -5,11 +5,12 @@
  */
 import { z } from 'zod';
 import { METERS, PIECE_BPM, pulsesPerBar } from '../chart/time.ts';
+import { FIGURES, FIGURE_NAMES } from './figures.ts';
 import { numeralOf, parseNumeral, type DegreeChord } from './degree.ts';
 
 export const BACKING_SCHEMA_VERSION = 1;
-/** Held chords; bass and chord in turn; a broken chord; the swing guitars of jazz manouche; a walking bass under short chords. */
-export const FEELS = ['held', 'turns', 'broken', 'pompe', 'walk'] as const;
+/** Held chords; bass and chord in turn; a broken chord; the swing guitars of jazz manouche; a walking bass under short chords; then the styles written as figures (`figures.ts`). */
+export const FEELS = ['held', 'turns', 'broken', 'pompe', 'walk', ...FIGURE_NAMES] as const;
 export type Feel = (typeof FEELS)[number];
 /** What plays the chords; the bass is a double bass with either. */
 export const SOUNDS = ['guitar', 'piano'] as const;
@@ -129,11 +130,13 @@ export const progressionsSchema = z.object({
     /** The least it asks of a listener: 1 for two or three plain chords, up to 3 for sevenths and borrowed chords. */
     step: z.int().min(1).max(3),
     bars: z.string().min(1),
+    /** The style whose own chords these are: offered only to a track played in it, and written for its meter. */
+    feel: z.enum(FIGURE_NAMES).optional(),
   })).min(1),
 }).superRefine((file, ctx) => {
   file.progressions.forEach((p, i) => {
-    // written so that every meter has room for a bar's chords
-    if (!parseBars(p.bars, 2)) ctx.addIssue({ code: 'custom', message: 'bars that cannot be read in two beats', path: ['progressions', i, 'bars'] });
+    // written so that every meter has room for a bar's chords; a style's own only for that one's
+    if (!parseBars(p.bars, p.feel ? pulsesPerBar(FIGURES[p.feel].meter) : 2)) ctx.addIssue({ code: 'custom', message: 'bars that cannot be read in the beats they are for', path: ['progressions', i, 'bars'] });
   });
   if (new Set(file.progressions.map((p) => p.id)).size !== file.progressions.length) ctx.addIssue({ code: 'custom', message: 'ids must be unique', path: ['progressions'] });
 });

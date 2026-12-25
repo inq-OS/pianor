@@ -9,6 +9,8 @@ import { playbackNotes } from '../chart/playback.ts';
 import { PPQ, isCompound, msPerBeat, pulseTicks, ticksPerBar } from '../chart/time.ts';
 import { chordInKey, type BackingKey, type DegreeChord } from './degree.ts';
 import { BASS_TRACK, CHORD_TRACK, backingChart } from './feel.ts';
+import { Random } from '../random.ts';
+import { FIGURES, STROKES, chordHits, fitsFigure, isFigure, stepsPerBar, tapHits, type TapSound } from './figures.ts';
 import type { SongBacking } from './songBacking.ts';
 import { strum, type Stroke } from './strum.ts';
 import { guitarOf, playedBars, type PlayedBar, type BackingInstrument, type BackingTrack, type Guitar } from './track.ts';
@@ -20,6 +22,8 @@ const VELOCITY: Readonly<Record<BackingPart, number>> = { chords: 72, bass: 72, 
 
 /** The pump's stroke up between the beats: felt more than heard. */
 const UP_STROKE = 40;
+/** The light steps of a waltz under its bass. `AX-3 provisional:` */
+const LIGHT_STROKE = 56;
 
 export interface RoundNote {
   readonly part: BackingPart;
@@ -27,6 +31,13 @@ export interface RoundNote {
   readonly velocity: number;
   readonly startMs: number;
   readonly endMs: number;
+}
+
+/** One beat of hand percussion. */
+export interface RoundTap {
+  readonly sound: TapSound;
+  readonly velocity: number;
+  readonly startMs: number;
 }
 
 /** How a blown note is played: joined to the note before it or to the next, or begun from under its pitch. */
@@ -55,6 +66,8 @@ export interface Round {
   /** The track it is a round of. */
   readonly track: BackingTrack;
   readonly notes: readonly RoundNote[];
+  /** The hands beside the band, in a style that has them (ft_1_94 rule 8). */
+  readonly taps?: readonly RoundTap[];
   /** What plays the chords. */
   readonly sound: BackingInstrument;
   /** The guitar that plays the chords, or leads over a piano that does. */
@@ -86,11 +99,41 @@ export const tuneShift = (tune: BackingTune, track: BackingKey): number => shift
 /** Whether the chords go in the pump's strokes: beats of three have none and take the bass and its chords instead. */
 const pumps = (track: BackingTrack): boolean => track.feel === 'pompe' && !isCompound(track.meter);
 
+/** The stroke a style writes at a moment of the track. */
+function figureStroke(name: keyof typeof FIGURES, track: BackingTrack, tick: number): Stroke {
+  const figure = FIGURES[name];
+  const turn = figure.chords.replaceAll('|', '').length;
+  const step = Math.round((tick * stepsPerBar(figure)) / ticksPerBar(track.meter, PPQ)) % turn;
+  const written = chordHits(figure, turn).find((hit) => hit.step === step);
+  // a chord the row has no stroke for is left to ring (`figured` in feel.ts)
+  return written ? STROKES[written.sign] : 'ring';
+}
+
 /** How the guitar plays a chord: the pump's strokes, else short or left to ring as it is written. */
 function strokeOf(track: BackingTrack, note: Chart['notes'][number]): Stroke {
+  if (isFigure(track.feel) && fitsFigure(track.feel, track.meter)) return figureStroke(track.feel, track, note.tick);
   if (!note.articulations?.includes('staccato')) return 'ring';
   if (!pumps(track)) return 'short';
   return note.articulations.includes('accent') ? 'back' : 'down';
+}
+
+/** Loudness, and how the hands differ from beat to beat: ms late at most, share louder or softer. `AX-3 provisional:` */
+const TAP = { hard: 96, soft: 60, late: 7, loud: 0.12 } as const;
+/** A hard clap is two people's: the second this many ms after the first, and a little softer. */
+const SECOND_CLAP = { afterMs: 11, velocity: 0.8 } as const;
+
+/** What the hands of a track's style beat, in order; nothing in a style without them. */
+function tapsOf(track: BackingTrack, bars: number, barMs: number): RoundTap[] {
+  if (!isFigure(track.feel) || !fitsFigure(track.feel, track.meter)) return [];
+  const figure = FIGURES[track.feel];
+  const stepMs = barMs / stepsPerBar(figure);
+  return tapHits(figure, bars * stepsPerBar(figure)).flatMap(({ step, sound, hard }, i): RoundTap[] => {
+    const random = Random.derive('taps', i);
+    const startMs = step * stepMs + random.next() * TAP.late;
+    const velocity = Math.round((hard ? TAP.hard : TAP.soft) * (1 + (random.next() - 0.5) * 2 * TAP.loud));
+    const one = { sound, velocity, startMs };
+    return sound === 'clap' && hard ? [one, { sound, velocity: Math.round(velocity * SECOND_CLAP.velocity), startMs: startMs + SECOND_CLAP.afterMs }] : [one];
+  }).sort((a, b) => a.startMs - b.startMs);
 }
 
 /** The track's round, with a song's tune over it when one is given, or a voice that goes its own way. */
@@ -111,16 +154,18 @@ export function roundOf(track: BackingTrack, tune: BackingTune | null = null, le
   const written = playbackNotes(chart).map((n): RoundNote => {
     const note = chart.notes[n.noteIndexes[0]!]!;
     const part = note.track as BackingPart;
-    const light = part === 'chords' && pumps(track) && note.tick % pulseTicks(track.meter) !== 0;
-    const played: RoundNote = { part, midi: n.midi, velocity: light ? UP_STROKE : markedVelocity(VELOCITY[part], note.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, lengthMs) };
-    if (part === 'chords') strokes.set(played, light ? 'up' : strokeOf(track, note));
+    const stroke = part === 'chords' ? strokeOf(track, note) : null;
+    const light = stroke === 'up' || (part === 'chords' && pumps(track) && note.tick % pulseTicks(track.meter) !== 0);
+    const played: RoundNote = { part, midi: n.midi, velocity: light ? UP_STROKE : stroke === 'light' ? LIGHT_STROKE : markedVelocity(VELOCITY[part], note.articulations), startMs: n.startMs, endMs: Math.min(n.endMs, lengthMs) };
+    if (stroke) strokes.set(played, light ? 'up' : stroke);
     return played;
   });
   const chords = written.filter((n) => n.part === 'chords');
   // a piano's keys go down together; a guitar's strings are crossed
   const hand = track.sound === 'guitar' ? strum(chords, (n) => strokes.get(n)!, lengthMs, 'strum') : chords;
   const notes = [...written.filter((n) => n.part !== 'chords'), ...hand].sort((a, b) => a.startMs - b.startMs);
-  return { track, notes, sound: track.sound, guitar: guitarOf(track), barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
+  const taps = tapsOf(track, backing.bars.length, barMs);
+  return { track, notes, ...(taps.length > 0 ? { taps } : {}), sound: track.sound, guitar: guitarOf(track), barMs, bars: backing.bars.length, ...(lead ? { lead } : {}) };
 }
 
 /** Where in the form a time into the round lies: the bar, counted over the whole round, and the place of its chord in it. */
