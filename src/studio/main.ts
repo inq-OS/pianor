@@ -10,7 +10,7 @@ import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
 import { ProfileRepository } from '../core/progression/repository';
 import { staleTexts } from '../core/lessons/variant';
-import { editMaster, editVersion, giveVersion, keepWords, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf } from '../core/studio/variants';
+import { editMaster, editVersion, giveVersion, keepWords, lacks, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf } from '../core/studio/variants';
 import { lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { drawDesk } from './desk';
 import { h } from './dom';
@@ -142,9 +142,14 @@ async function start(): Promise<void> {
       const follow = () => { piano.trouble = keyboard.getStatus().state === 'connected' ? null : 'none'; if (piano.on) draw(); };
       keyboard.onStatus(follow);
       keyboard.onNote((event) => {
+        if (event.kind !== 'on' || !piano.on || !open) return;
+        const { desk } = open;
+        // words still being typed are kept first, as leaving their box does; the block chosen stays
+        if (document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+        open.desk = desk;
         const shown = shownIn(history.current);
-        if (event.kind !== 'on' || !piano.on || !open || !shown) return;
-        const since = event.timeMs - piano.lastMs, { desk } = open;
+        if (!shown) return;
+        const since = event.timeMs - piano.lastMs;
         piano.lastMs = event.timeMs;
         const played = playKey(shown, desk, event.midi, since);
         if (played) editOpen((lesson) => playKey(lesson, desk, event.midi, since)?.lesson ?? lesson, played.then);
@@ -235,6 +240,7 @@ async function start(): Promise<void> {
     return {
       all, players, open: version, view: version && seenAs === null ? versionView(master, version) : null, seenAs, readOnly: seenAs !== null,
       stale: new Map(all.map((v) => [v.id, staleTexts(master, v)])),
+      lacking: new Map(all.flatMap((v) => { const lack = lacks(master, v); return lack === null ? [] : [[v.id, lack] as const]; })),
       refused: open?.refused ?? null,
       choose: (id) => { go({ version: id }); draw(); },
       seeAs: (player) => { go({ seenAs: player }); draw(); },
@@ -269,7 +275,7 @@ async function start(): Promise<void> {
       const at = Math.min(desk.step, shown.steps.length - 1);
       const back = focused();
       // what the player looked at as gets: their version, or the master
-      const playedVersion = seenAs === null ? versions.open?.id : versions.all.find((v) => v.players?.includes(seenAs))?.id;
+      const playedVersion = seenAs === null ? versions.open?.id : versions.all.find((v) => v.players?.includes(seenAs) && !versions.lacking.has(v.id))?.id;
       page.replaceChildren(drawDesk(shown, { ...desk, step: at },
         (change, then) => editOpen(change, then ?? {}),
         (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...next }; open.refused = null; } draw(); },

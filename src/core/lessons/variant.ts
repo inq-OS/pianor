@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import { LESSON_TITLE_MAX, blockSchema, stepSchema, type Block, type BlockWhen, type LessonSource, type LessonStep } from './source';
 
-/** A step by its id, else by its kind (the first of that kind). */
+/** A step by its id, else by its kind (the master's first of that kind). */
 const stepRef = z.string().min(1);
 
 const opSchema = z.discriminatedUnion('op', [
@@ -17,8 +17,8 @@ const opSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('hide'), step: stepRef, block: z.number().int().min(0).optional() }).strict(),
   /** Replace a `say` or `note` block's words; `was` is the hash of the master's words it replaced (`textHash`). */
   z.object({ op: z.literal('replace'), step: stepRef, block: z.number().int().min(0), text: z.string().min(1), was: z.string().min(1) }).strict(),
-  /** Add a block after the master block at `block` (at the step's start when absent), or with a step, a new step after `step`. */
-  z.object({ op: z.literal('add'), step: stepRef, block: z.number().int().min(0).optional(), add: z.union([blockSchema, stepSchema.required({ id: true })]) }).strict(),
+  /** Add a block after the master block at `block` (at the step's start when absent), `instead` of it when it is a changed copy of it, or with a step, a new step after `step`. */
+  z.object({ op: z.literal('add'), step: stepRef, block: z.number().int().min(0).optional(), instead: z.literal(true).exactOptional(), add: z.union([blockSchema, stepSchema.required({ id: true })]) }).strict(),
 ]);
 
 export const variantSchema = z.object({
@@ -76,7 +76,7 @@ export interface WorkingStep {
 export function overlay(master: LessonSource, chain: readonly Variant[]): WorkingStep[] {
   const steps: WorkingStep[] = master.steps.map((step) => ({ step, blocks: step.blocks.map((block, origin) => ({ block, origin, hidden: false })), hidden: false }));
   const find = (variant: string, ref: string): WorkingStep => {
-    const at = steps.find((s) => s.step.id === ref) ?? steps.find((s) => s.step.kind === ref);
+    const at = steps.find((s) => s.step.id === ref) ?? steps.find((s) => s.step.kind === ref && master.steps.includes(s.step));
     if (!at) throw new Error(`variant ${variant}: no step ${ref}`);
     return at;
   };

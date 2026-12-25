@@ -13,7 +13,7 @@ import { draftLesson, studioLesson, type Studio } from './studio';
 type Op = Variant['ops'][number];
 
 /** A block of a version: its place in the master's step (null: the version's own), and whether the version hides it. */
-interface Held { block: Block; origin: number | null; hidden: boolean; /** The hash of the master's words its own replaced. */ was?: string }
+interface Held { block: Block; origin: number | null; hidden: boolean; /** The hash of the master's words its own replaced. */ was?: string; /** The version's changed copy of the master block it hides right before it. */ instead?: true }
 interface HeldStep { step: LessonStep; origin: number | null; hidden: boolean; blocks: Held[] }
 
 /** How an op names step `at` of the master: its id, else its kind (then it is the first of that kind, see `withStepIds`). */
@@ -41,7 +41,8 @@ function read(master: LessonSource, version: Variant): HeldStep[] {
       step, origin, hidden,
       blocks: blocks.map((b) => {
         const op = b.origin === null ? undefined : replaced.filter((r) => r.block === b.origin).at(-1);
-        return { ...b, ...(op?.op === 'replace' ? { was: op.was } : {}) };
+        const instead = b.origin === null && version.ops.some((o) => o.op === 'add' && o.instead && o.add === b.block);
+        return { ...b, ...(op?.op === 'replace' ? { was: op.was } : {}), ...(instead ? { instead: true as const } : {}) };
       }),
     };
   });
@@ -70,9 +71,9 @@ function write(master: LessonSource, steps: readonly HeldStep[]): Op[] {
 function blockOps(step: string, blocks: readonly Held[]): Op[] {
   const ops: Op[] = [];
   let after: number | null = null, own: Op[] = [];
-  for (const { block, origin, hidden, was } of blocks) {
+  for (const { block, origin, hidden, was, instead } of blocks) {
     if (origin === null) {
-      own.unshift({ op: 'add', step, ...(after === null ? {} : { block: after }), add: block });
+      own.unshift({ op: 'add', step, ...(after === null ? {} : { block: after }), ...(instead ? { instead } : {}), add: block });
       continue;
     }
     ops.push(...own);
@@ -131,7 +132,7 @@ function changed(master: LessonStep | null, held: Held, block: Block): Held[] {
   const of = master!.blocks[held.origin]!;
   if (same(of, block)) return [{ block: of, origin: held.origin, hidden: false }];
   if ('text' in of && 'text' in block && same({ ...of, text: block.text }, block)) return [{ ...held, block, was: held.was ?? textHash(of.text) }];
-  return [{ block: of, origin: held.origin, hidden: true }, { block, origin: null, hidden: false }];
+  return [{ block: of, origin: held.origin, hidden: true }, { block, origin: null, hidden: false, instead: true }];
 }
 
 const shownLesson = (master: LessonSource, steps: readonly HeldStep[]): LessonSource => ({
@@ -143,8 +144,8 @@ const shownLesson = (master: LessonSource, steps: readonly HeldStep[]): LessonSo
 export type Standing = 'master' | 'words' | 'copy' | 'own';
 
 export interface VersionStep {
-  /** For each block shown, how it stands, and the place in the master's step of the one it is or stands for. */
-  readonly blocks: readonly { readonly standing: Standing; readonly at: number | null }[];
+  /** For each block shown, how it stands, and the place in the master's step of the one it is or stands for, with that one as the master has it. */
+  readonly blocks: readonly { readonly standing: Standing; readonly at: number | null; readonly master: Block | null }[];
   /** Whether the whole step is the version's own. */
   readonly own: boolean;
   /** The master's blocks the version hides here, with no copy of its own in their place: their places in the master's step. */
@@ -161,7 +162,7 @@ export interface VersionView {
   readonly hiddenSteps: readonly { readonly step: LessonStep; readonly at: number }[];
 }
 
-const isCopied = (blocks: readonly Held[], i: number) => blocks[i]!.hidden && blocks[i + 1]?.origin === null && blocks[i + 1]!.block.type === blocks[i]!.block.type;
+const isCopied = (blocks: readonly Held[], i: number) => blocks[i]!.hidden && blocks[i + 1]?.instead === true;
 
 /** Whether a hidden block's copy after it was changed back to what the master has: then the master's own stands again. */
 const isUnchangedCopy = (blocks: readonly Held[], i: number) => isCopied(blocks, i) && same(blocks[i]!.block, blocks[i + 1]!.block);
@@ -169,16 +170,17 @@ const settled = (blocks: readonly Held[]): Held[] => blocks.flatMap((b, i) => (i
 
 export function versionView(master: LessonSource, version: Variant): VersionView {
   const steps = read(master, version);
-  const standing = (blocks: readonly Held[], i: number): VersionStep['blocks'][number] => {
+  const standing = ({ origin: step, blocks }: HeldStep, i: number): VersionStep['blocks'][number] => {
     const { origin, was } = blocks[i]!;
-    if (origin !== null) return { standing: was === undefined ? 'master' : 'words', at: origin };
-    return i > 0 && isCopied(blocks, i - 1) ? { standing: 'copy', at: blocks[i - 1]!.origin } : { standing: 'own', at: null };
+    const as = (how: Standing, at: number | null) => ({ standing: how, at, master: step === null || at === null ? null : master.steps[step]!.blocks[at]! });
+    if (origin !== null) return as(was === undefined ? 'master' : 'words', origin);
+    return i > 0 && isCopied(blocks, i - 1) ? as('copy', blocks[i - 1]!.origin) : as('own', null);
   };
   return {
     lesson: shownLesson(master, steps),
     steps: steps.filter((s) => !s.hidden).map((s) => ({
       own: s.origin === null, origin: s.origin,
-      blocks: s.blocks.flatMap((b, i) => (b.hidden ? [] : [standing(s.blocks, i)])),
+      blocks: s.blocks.flatMap((b, i) => (b.hidden ? [] : [standing(s, i)])),
       hidden: s.blocks.flatMap((b, i) => (b.hidden && !isCopied(s.blocks, i) ? [{ block: b.block, at: b.origin! }] : [])),
     })),
     hiddenSteps: steps.flatMap((s) => (s.hidden && s.origin !== null ? [{ step: s.step, at: s.origin }] : [])),
@@ -231,13 +233,21 @@ export function giveVersion(studio: Studio, id: string, player: string, on: bool
 /** What an edit of a version came to: the studio as it then is, or as it was with the reason it cannot be so. */
 export interface VersionEdit { readonly studio: Studio; readonly refused: 'played' | 'check' | null }
 
+/**
+ * What a version leaves out that every lesson keeps (core_17.AC3): a step to play, or the check; null when it has both. A
+ * master still being written may lack them itself: then its versions need none.
+ */
+export function lacks(master: LessonSource, version: Variant): 'played' | 'check' | null {
+  if (checkVariant(master, []) !== null) return null;
+  const why = checkVariant(master, [version]);
+  return why === null ? null : why.includes('check') ? 'check' : 'played';
+}
+
 /** Keeps `steps` as the version, unless the version would then leave the student nothing to play or no check (core_17.AC3). */
 function keepSteps(studio: Studio, master: LessonSource, version: Variant, steps: readonly HeldStep[]): VersionEdit {
   const next: Variant = { ...version, version: master.version, ops: write(master, steps.map((s) => ({ ...s, blocks: settled(s.blocks) }))) };
-  // a master still being written may have no check itself: then a version of it needs none
-  const [had, has] = [checkVariant(master, [version]), checkVariant(master, [next])];
-  if (had === null && has !== null) return { studio, refused: has.includes('check') ? 'check' : 'played' };
-  return { studio: withVersion(studio, next), refused: null };
+  const refused = lacks(master, next);
+  return refused !== null && lacks(master, version) === null ? { studio, refused } : { studio: withVersion(studio, next), refused: null };
 }
 
 function held(studio: Studio, id: string): { master: LessonSource; version: Variant } | null {
@@ -306,6 +316,7 @@ export function keepWords(studio: Studio, id: string, step: string, block: numbe
 /**
  * The master `id` as `change` makes it, kept as a draft (`draftLesson`), with every version of it still on the blocks it was
  * written for; what a version changed in a block or a step no longer there goes with it, what it added stays in its place.
+ * A version may then lack what a lesson keeps (`lacks`): the desk says so, and its players get the master until it is mended.
  */
 export function editMaster(studio: Studio, id: string, change: (lesson: LessonSource) => LessonSource): Studio {
   const before = studioLesson(studio, id)?.source;
@@ -318,7 +329,7 @@ export function editMaster(studio: Studio, id: string, change: (lesson: LessonSo
   const moved = versions.map((version): Variant => {
     const steps = follow(read(before, version), from, (i, was) => {
       const step = source.steps[i]!;
-      const blocks = follow<Held>(was?.blocks ?? [], was ? blocksFrom[i]! : step.blocks.map(() => null), (b, held) => {
+      const blocks = follow<Held>(was ? stillCopies(was.blocks, blocksFrom[i]!) : [], was ? blocksFrom[i]! : step.blocks.map(() => null), (b, held) => {
         const block = step.blocks[b]!;
         return held?.was !== undefined && 'text' in held.block && 'text' in block
           ? { block: { ...block, text: held.block.text }, origin: b, hidden: held.hidden, was: held.was }
@@ -326,10 +337,17 @@ export function editMaster(studio: Studio, id: string, change: (lesson: LessonSo
       });
       return { step, origin: i, hidden: was?.hidden ?? false, blocks };
     });
-    return { ...version, ops: write(source, steps) };
+    // the last step it showed may be gone from the master: then it shows the master's again
+    return { ...version, ops: write(source, steps.every((s) => s.hidden) ? steps.map((s) => ({ ...s, hidden: false })) : steps) };
   });
   return moved.reduce(withVersion, draftLesson(studio, source));
 }
+
+/** `blocks` where a copy whose master block is gone (`from`: the places kept) is one of the version's own. */
+const stillCopies = (blocks: readonly Held[], from: readonly (number | null)[]): Held[] => blocks.map((b, i) => {
+  if (!b.instead || from.includes(blocks[i - 1]?.origin ?? null)) return b;
+  return { block: b.block, origin: null, hidden: false };
+});
 
 /** The things of a version after the master's changed: `from` gives each master thing its old place, `make` its new form; a version's own follow the one they stood after. */
 function follow<T extends { origin: number | null }>(held: readonly T[], from: readonly (number | null)[], make: (at: number, was: T | null) => T): T[] {
@@ -343,10 +361,10 @@ function follow<T extends { origin: number | null }>(held: readonly T[], from: r
   return [...start, ...from.flatMap((was, i) => [make(i, was === null ? null : held.find((one) => one.origin === was) ?? null), ...(was === null ? [] : after.get(was) ?? [])])];
 }
 
-/** The lesson as `player` gets it (core_17 rule 4): their version, else the master, with nothing in it that is the teacher's alone. */
+/** The lesson as `player` gets it (core_17 rule 4): their version when it has what a lesson keeps, else the master, with nothing in it that is the teacher's alone. */
 export function lessonFor(studio: Studio, id: string, player: string): LessonSource | null {
   const master = studioLesson(studio, id)?.source;
   if (!master) return null;
-  const version = versionsOf(studio, id).find((v) => v.players?.includes(player));
+  const version = versionsOf(studio, id).find((v) => v.players?.includes(player) && lacks(master, v) === null);
   return resolveLesson(master, version ? [version] : [], { role: 'student', player });
 }

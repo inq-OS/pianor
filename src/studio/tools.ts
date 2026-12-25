@@ -133,7 +133,8 @@ function staffTools(desk: Desk, block: StaffBlock, i: number): Child[] {
       const measure = picked(e) as NonNullable<StaffBlock['measure']> | '';
       own((kept) => setMeasure(kept, measure === '' ? null : measure));
     } }, ...(['', 'three', 'whole'] as const).map((measure) => h('option', { value: measure, selected: measure === (block.measure ?? '') }, t(`studio.staff.lengths.${measure || 'four'}`)))))),
-    h('label', {}, `${t('studio.staff.clefs')} `, h('select', { 'aria-label': t('studio.staff.clefs'), onchange: (e) => { const clefs = picked(e) as NonNullable<StaffBlock['clefs']> | ''; own((kept) => setClefs(kept, clefs === '' ? null : clefs)); } },
+    // a rhythm's bars are drawn one by one on a staff of their own
+    block.rhythm === undefined && h('label', {}, `${t('studio.staff.clefs')} `, h('select', { 'aria-label': t('studio.staff.clefs'), onchange: (e) => { const clefs = picked(e) as NonNullable<StaffBlock['clefs']> | ''; own((kept) => setClefs(kept, clefs === '' ? null : clefs)); } },
       ...(['', 'treble', 'bass', 'both'] as const).map((clefs) => h('option', { value: clefs, selected: clefs === (block.clefs ?? '') }, t(`studio.staff.clefs.${clefs || 'auto'}`))))),
     block.rhythm !== undefined && h('p', { class: 'note', 'data-part': 'staff-rhythm' }, t(strikes(block.rhythm, block.notes) ? 'studio.staff.rhythm' : 'studio.staff.rhythmOff', { rhythm: block.rhythm })),
   ];

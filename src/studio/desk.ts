@@ -273,7 +273,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   const side = h('aside', { class: 'side' },
     ...(state.chosen === null ? versionCard(versions) : []),
     ...staleWords(versions, (at) => choose({ step: at, chosen: null })),
-    h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools, ...(state.chosen === null ? [] : standingTools(versions, at, state.chosen))),
+    h('div', { class: 'card tools', 'data-part': 'tools' }, ...tools.slice(0, 1), ...(state.chosen === null ? [] : standingTools(versions, at, state.chosen)), ...tools.slice(1)),
     ...hiddenHere(versions, at),
     h('div', { class: 'card teacherOnly', 'data-part': 'teacher-notes' },
       h('h3', {}, '📝 ', t('studio.teacherOnly')),
@@ -284,9 +284,10 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   // the steps along the foot: choose one, move it, add one after it, take it out; a version's stand in the master's order
   const steps = () => h('div', { class: 'strip', 'data-part': 'steps' }, stepCards(),
     medalAt < 0 && h('span', { class: 'note', 'data-part': 'no-medal' }, `🏅 ${t('studio.noMedal')}`),
+    versions.refused && h('p', { class: 'trouble', role: 'alert' }, t(`studio.version.refused.${versions.refused}`)),
     !readOnly && h('span', { class: 'stepTools' },
-      h('button', { title: t(view ? 'studio.version.order' : 'studio.stepEarlier'), 'aria-label': t('studio.stepEarlier'), disabled: view !== null || at === 0, onclick: () => edit((l) => moveStep(l, at, -1), { step: at - 1, chosen: null }) }, '◂ ', t('studio.earlier')),
-      h('button', { title: t(view ? 'studio.version.order' : 'studio.stepLater'), 'aria-label': t('studio.stepLater'), disabled: view !== null || at === lesson.steps.length - 1, onclick: () => edit((l) => moveStep(l, at, 1), { step: at + 1, chosen: null }) }, t('studio.later'), ' ▸'),
+      !view && h('button', { title: t('studio.stepEarlier'), 'aria-label': t('studio.stepEarlier'), disabled: at === 0, onclick: () => edit((l) => moveStep(l, at, -1), { step: at - 1, chosen: null }) }, '◂ ', t('studio.earlier')),
+      !view && h('button', { title: t('studio.stepLater'), 'aria-label': t('studio.stepLater'), disabled: at === lesson.steps.length - 1, onclick: () => edit((l) => moveStep(l, at, 1), { step: at + 1, chosen: null }) }, t('studio.later'), ' ▸'),
       h('select', { 'aria-label': t('studio.addStep'), onchange: (e) => {
         const kind = (e.target as HTMLSelectElement).value as StepKind;
         if (kind) edit((l) => addStep(l, at, kind), { step: at + 1, chosen: null });

@@ -113,6 +113,9 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .seeAs { display: flex; align-items: center; gap: 8px; margin-left: 24px; }
 .seeAs select { min-height: 44px; font: inherit; padding: 4px 8px; border: 2px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); }
 .stage .changedTag { font: 700 9px system-ui, sans-serif; fill: #00707a; }
+.standing { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #c9a46a; }
+.masterStaff { display: block; width: 100%; background: #f3e2b8; border: 1px solid #c9a46a; }
+.strip .trouble { margin: 0; flex: 1 1 0; }
 [data-standing-is] { color: #00606a; }
 .stepCard.struck { opacity: 0.75; border-style: dashed; background: transparent; }
 .hiddenRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

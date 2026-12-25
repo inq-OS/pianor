@@ -454,6 +454,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-part="stale"]')).toHaveCount(0);
     // seen as the player: their words, nothing of the teacher's, and no way to change it
     await studio.getByLabel('See it as').selectOption({ label: player });
+    await expect(studio.locator('[data-version="my-half-step-v1"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(cards.first()).toContainText('Find two neighbours.');
     await expect(studio.locator('[data-step]')).toHaveCount(5);
     await expect(studio.locator('textarea')).toHaveCount(0);

@@ -3,12 +3,15 @@
  * see it as; in a version each changed thing wears a ◆, what is left out stands struck through with a way back, and words
  * whose master changed are shown both ways until the teacher keeps one. The rules are in `src/core/studio/variants.ts`.
  */
+import { midiToSpelling } from '../core/chart/pitch';
 import { LESSON_TITLE_MAX, type Block } from '../core/lessons/source';
 import type { StaleText, Variant } from '../core/lessons/variant';
 import type { VersionView } from '../core/studio/variants';
 import { t, type StringKey } from '../core/text/strings';
 import { h, svg, type Child } from './dom';
-import { RAIL, blockName } from './tools';
+import { PAPER, PAPER_SCALE, stagedStaff } from './stage';
+import { drawStaff } from './staffSvg';
+import { RAIL, blockName, writtenName } from './tools';
 
 export interface Player { id: string; name: string }
 
@@ -24,6 +27,8 @@ export interface VersionDesk {
   readonly readOnly: boolean;
   /** The words of each version whose master changed since. */
   readonly stale: ReadonlyMap<string, readonly StaleText[]>;
+  /** The versions the master's edits left with nothing to play or no check. */
+  readonly lacking: ReadonlyMap<string, 'played' | 'check'>;
   /** Why the last edit was not made. */
   readonly refused: 'played' | 'check' | null;
   choose(version: string | null): void;
@@ -49,22 +54,24 @@ export function drawVersionBar(desk: VersionDesk): HTMLElement {
   // the first version is asked for before the rest shows (rule 1)
   if (all.length === 0) return h('div', { class: 'versionBar', 'data-part': 'versions' }, add);
   const name = (v: Variant) => versionName(v, all, players);
-  const layer = (label: string, id: string | null) => h('button', { 'aria-pressed': String(seenAs === null && (open?.id ?? null) === id), 'data-version': id ?? 'master', onclick: () => desk.choose(id) },
-    label, (desk.stale.get(id ?? '')?.length ?? 0) > 0 && ' ⚠');
-  const seen = seenAs === null ? null : { player: players.find((p) => p.id === seenAs)?.name ?? '', version: all.find((v) => v.players?.includes(seenAs)) };
+  // seen as a player, the one that player gets is lit
+  const lit = (seenAs === null ? open : all.find((v) => v.players?.includes(seenAs) && !desk.lacking.has(v.id)))?.id ?? null;
+  const layer = (label: string, id: string | null) => h('button', { 'aria-pressed': String(lit === id), 'data-version': id ?? 'master', onclick: () => desk.choose(id) },
+    label, ((desk.stale.get(id ?? '')?.length ?? 0) > 0 || desk.lacking.has(id ?? '')) && ' ⚠');
   return h('div', { class: 'versionBar', 'data-part': 'versions' },
     h('div', { class: 'choices' }, layer(t('studio.version.master'), null), ...all.map((v) => layer(name(v), v.id)), add,
       h('label', { class: 'seeAs' }, `👁 ${t('studio.version.seeAs')}`, h('select', { 'aria-label': t('studio.version.seeAs'), onchange: (e) => desk.seeAs((e.target as HTMLSelectElement).value || null) },
-        h('option', { value: '' }, t('studio.version.seeAs.none')), ...players.map((p) => h('option', { value: p.id, selected: p.id === seenAs }, p.name))))),
-    seen && h('p', { class: 'note', role: 'status', 'data-part': 'seen-as' }, seen.version ? t('studio.version.gets', { player: seen.player, version: seen.version.title ?? t('studio.version.numbered', { n: all.indexOf(seen.version) + 1 }) }) : t('studio.version.getsMaster', { player: seen.player })),
-    desk.refused && h('p', { class: 'trouble', role: 'alert' }, t(`studio.version.refused.${desk.refused}`)));
+        h('option', { value: '' }, `✎ ${t('studio.version.editing')}`), ...players.map((p) => h('option', { value: p.id, selected: p.id === seenAs }, p.name)))),
+      seenAs !== null && h('button', { 'data-action': 'back-to-editing', onclick: () => desk.seeAs(null) }, `✎ ${t('studio.version.edit')}`)));
 }
 
 /** The version's own card, while no block is chosen: its name, who gets it, and its removal. */
 export function versionCard(desk: VersionDesk): Child[] {
   const { all, players, open } = desk;
   if (!open || desk.readOnly) return [];
+  const lack = desk.lacking.get(open.id);
   return [h('div', { class: 'card tools', 'data-part': 'version' },
+    lack !== undefined && h('p', { class: 'trouble', role: 'status' }, `⚠ ${t(`studio.version.lacks.${lack}`)}`),
     h('label', {}, t('studio.version.name'), h('input', { type: 'text', maxlength: String(LESSON_TITLE_MAX), value: open.title ?? '', placeholder: versionName(open, all, players), 'aria-label': t('studio.version.name'), onchange: (e) => desk.rename((e.target as HTMLInputElement).value) })),
     h('span', {}, t('studio.version.for')),
     h('div', { role: 'group', class: 'choices', 'aria-label': t('studio.version.for') }, ...players.map((p) => {
@@ -85,8 +92,19 @@ export function standingTools(desk: VersionDesk, at: number, i: number): Child[]
   const step = desk.view?.steps[at], held = step?.blocks[i];
   if (!step || !held || held.standing === 'master') return [];
   if (held.standing === 'own') return [h('p', { class: 'note', 'data-standing-is': 'own' }, `◆ ${t('studio.version.own')}`)];
-  return [h('p', { class: 'note', 'data-standing-is': held.standing }, `◆ ${t('studio.version.changed')}`),
-    h('button', { 'data-action': 'take-master', onclick: () => desk.takeMaster(step.origin!, held.at) }, '↶ ', t('studio.version.takeMaster'))];
+  return [h('div', { class: 'standing' }, h('p', { class: 'note', 'data-standing-is': held.standing }, `◆ ${t('studio.version.changed')}`),
+    // what the press would bring back is shown beside it (d286)
+    h('div', { class: 'mastersOwn', 'data-part': 'masters-own' }, h('strong', {}, `${t('studio.version.master')}: `), held.master && masterPicture(held.master)),
+    h('button', { 'data-action': 'take-master', onclick: () => desk.takeMaster(step.origin!, held.at) }, '↶ ', t('studio.version.takeMaster')))];
+}
+
+/** A master block in small: its staff drawn, its words, or its notes by name. */
+function masterPicture(block: Block): Child {
+  if (block.type === 'staff') {
+    return svg('svg', { viewBox: `0 0 ${PAPER.w * PAPER_SCALE} ${PAPER.h * PAPER_SCALE}`, role: 'img', class: 'masterStaff', 'aria-label': block.notes.map((midi) => writtenName(midiToSpelling(midi))).join(' ') }, drawStaff(stagedStaff(block, true), block.notes, null));
+  }
+  if (block.type === 'keys' || block.type === 'sound') return block.notes.map((midi) => writtenName(midiToSpelling(midi))).join(' ');
+  return inShort(block);
 }
 
 const inShort = (block: Block) => ('text' in block ? block.text : blockName(block.type));
