@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "id": "hands-together",
+  "version": 1,
+  "topic": "P6",
+  "needs": ["B4", "C20"],
+  "encompasses": [{"from": "P6", "to": "B4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "4 4 4 4 // 2 2 | 4 4 4 4 // 4 4 4 4 | 2 4 4 // 4 4 2"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "2 2 // 4 4 4 4"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "eighths", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [71, 71, 71, 71, 71, 71, 71, 71], "marks": [], "rhythm": "8 8 8 8 2 // 4 4 2"},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["4 4 2 // 1", "2 2 // 4 4 2", "4 4 4 4 // 2 2", "2 4 4 // 4 4 2", "8 8 4 2 // 4 4 2", "4 4 2 // 2 4 4", "8 8 8 8 4 4 // 4 4 2", "4 4 4 4 // 2 4 4"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 64, 48, 55, 65, 62, 55, 53, 55, 64, 62, 60, 55, 48], "marks": [], "rhythm": "4 4 4 4 // 2 2 | 2 2 // 4 4 2 | 4 4 2 // 2 2"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "rhythm", "bars": ["4 4 2 // 1", "2 2 // 4 4 2", "4 4 4 4 // 2 2", "2 4 4 // 4 4 2", "8 8 4 2 // 4 4 2", "4 4 2 // 2 4 4", "8 8 8 8 4 4 // 4 4 2", "4 4 4 4 // 2 4 4"]}, "count": 6}
+    ] }
+  ]
+}

@@ -41,6 +41,8 @@ export interface WrittenBar {
   readonly feel?: 'swing' | 'even';
   /** The left hand's own lengths at the same time; `lengths` are then the right hand's. */
   readonly left?: readonly RhythmLength[];
+  /** The measures, from 0, that a new meter starts at, and that meter; its beat is the first one's. */
+  readonly changes?: readonly { readonly measure: number; readonly meter: Meter }[];
 }
 
 /** The lengths of one measure as written; `from`, where in its measure a pick-up starts. */
@@ -108,6 +110,33 @@ const isAskable = (lengths: readonly RhythmLength[]): boolean => !lengths.at(-1)
 
 const isClickFirst = (measures: readonly { silent: boolean }[]): boolean => !measures[0]!.silent && !measures.some((m, i) => !m.silent && measures[i - 1]?.silent);
 
+/** Each measure without the new meter written before it ("3/4: 4 4 4"), and the meter it is in; undefined for a meter the game does not read or whose beat is another. */
+function inMeters(parts: readonly string[], first: Meter): { text: string; meter: Meter }[] | undefined {
+  let meter: Meter | undefined = first;
+  const out = parts.map((part) => {
+    const [, named, text] = /^\s*(?:(\d+\/\d+):)?(.*)$/s.exec(part)!;
+    if (named !== undefined && meter) meter = named.endsWith('/4') && first.den === 4 ? meterNamed(named) : undefined;
+    return { text: text!, meter };
+  });
+  return out.every((part): part is { text: string; meter: Meter } => part.meter !== undefined) ? out : undefined;
+}
+/** The measures where the meter is another than in the one before. */
+const changesOf = (measures: readonly { meter: Meter }[]): NonNullable<WrittenBar['changes']> => measures.flatMap(({ meter }, measure) => (measure > 0 && meterName(measures[measure - 1]!.meter) !== meterName(meter) ? [{ measure, meter }] : []));
+
+/** The measures of a bar's right hand, which of them are written as repeated, how many have their click, and where the meter changes. */
+function measuresWritten(text: string, part: string, first: Meter, bar: { pickup: number; isPlain: boolean; feel: WrittenBar['feel'] }, wrong: (what: string) => Error) {
+  const { again, parts } = writtenOut(part.split('+')), each = inMeters(parts, first);
+  if (again.length > 0 && (again[0] === 0 || !bar.isPlain)) throw wrong('repeats no measure');
+  if (!each) throw wrong('changes to a meter the game does not read, or of another beat');
+  const measures = each.map((measure, i) => writtenMeasure(text, measure.text, measure.meter, ticksPerBar(measure.meter) - (i === parts.length - 1 ? bar.pickup : 0), wrong));
+  if (measures.length + (bar.pickup > 0 ? 1 : 0) > MOST_MEASURES) throw wrong(`is of more than ${MOST_MEASURES} measures`);
+  // the click is what the student goes on from: it comes first, and does not come back
+  if (!isClickFirst(measures)) throw wrong('is silent before its click');
+  const clicked = measures.filter((m) => !m.silent).length, changes = changesOf(each);
+  if (changes.length > 0 && (!bar.isPlain || bar.feel || clicked < measures.length)) throw wrong('changes its meter beside a pick-up, a left hand, a feel or a silent click');
+  return { measures, again, changes, clicked };
+}
+
 /** The bars of a rhythm as written; throws, naming it, for a length it does not know, a measure that does not fill its meter, or a bar with nothing to strike. */
 export function parseRhythm(text: string): WrittenBar[] {
   let meter = COMMON_TIME, feel: WrittenBar['feel'];
@@ -127,17 +156,12 @@ export function parseRhythm(text: string): WrittenBar[] {
     if (more !== undefined || (left !== undefined && !isOneMeasure(whole!, pickup))) throw wrong('has more for two hands than a measure each');
     const under = left === undefined ? null : measureLengths(text, left, meter);
     if (under && !(ticksOf(under) === full && isLeftHand(under))) throw wrong('has a left hand that cannot be asked');
-    const isPlain = pickup === 0 && left === undefined, { again, parts } = writtenOut(part!.split('+'));
-    if (again.length > 0 && (again[0] === 0 || !isPlain)) throw wrong('repeats no measure');
-    const measures = parts.map((measure, i) => writtenMeasure(text, measure, meter, full - (i === parts.length - 1 ? pickup : 0), wrong));
-    if (measures.length + (pickup > 0 ? 1 : 0) > MOST_MEASURES) throw wrong(`is of more than ${MOST_MEASURES} measures`);
-    const lengths = [...lead, ...measures.flatMap((m) => m.lengths)], clicked = measures.filter((m) => !m.silent).length;
-    // the click is what the student goes on from: it comes first, and does not come back
-    if (!isClickFirst(measures)) throw wrong('is silent before its click');
+    const { measures, again, changes, clicked } = measuresWritten(text, part!, meter, { pickup, isPlain: pickup === 0 && left === undefined, feel }, wrong);
+    const lengths = [...lead, ...measures.flatMap((m) => m.lengths)];
     const besides = pickup > 0 ? besidePickup(clicked < measures.length, feel) : null;
     if (besides) throw wrong(`has a pick-up and ${besides}`);
     if (!isAskable(lengths)) throw wrong('cannot be asked');
-    return { lengths, ...(meterName(meter) === meterName(COMMON_TIME) ? {} : { meter }), ...(pickup > 0 ? { pickup } : {}), ...(clicked === measures.length ? {} : { clicked }), ...(again.length > 0 ? { again } : {}), ...(feel ? { feel } : {}), ...(under ? { left: under } : {}) };
+    return { lengths, ...(meterName(meter) === meterName(COMMON_TIME) ? {} : { meter }), ...(pickup > 0 ? { pickup } : {}), ...(clicked === measures.length ? {} : { clicked }), ...(again.length > 0 ? { again } : {}), ...(feel ? { feel } : {}), ...(under ? { left: under } : {}), ...(changes.length > 0 ? { changes } : {}) };
   });
 }
 

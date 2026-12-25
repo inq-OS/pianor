@@ -80,9 +80,10 @@ const tempoOf = (meter: Meter, bpm: number): Chart['tempoMap'] => [{ tick: 0, bp
 export const bpmOf = (chart: Chart): number => chart.tempoMap[0]!.bpm / beatQuarters(chart.meterMap[0]!);
 
 /** The measures of `bar`: a pick-up first where it has one, and the last then as much shorter. */
-function measuresOf({ lengths, meter, pickup = 0 }: RhythmBar): BarSpan[] {
-  const end = lengths.reduce((sum, l) => sum + l.ticks, 0), measure = ticksPerBar(meter), bars: BarSpan[] = [];
+function measuresOf({ lengths, meter, pickup = 0, changes = [] }: RhythmBar): BarSpan[] {
+  const end = lengths.reduce((sum, l) => sum + l.ticks, 0), bars: BarSpan[] = [];
   for (let from = 0; from < end;) {
+    const measure = ticksPerBar(changes.filter((change) => change.measure <= bars.length).at(-1)?.meter ?? meter);
     const to = Math.min(end, from + (from === 0 && pickup > 0 ? pickup : measure));
     bars.push({ index: bars.length, startTick: from, endTick: to });
     from = to;
@@ -120,7 +121,7 @@ export function barChart(bar: RhythmBar, hand: BarHand, bpm: number, keys: reado
   const midis = notes.map((n) => n.midi);
   return {
     schemaVersion: 2, id: 'rhythm-trainer', contentVersion: 1, title: 'Rhythm', level: 1, ppq: PPQ,
-    tempoMap: tempoOf(bar.meter, bpm), meterMap: [{ tick: 0, ...bar.meter }], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
+    tempoMap: tempoOf(bar.meter, bpm), meterMap: [{ tick: 0, ...bar.meter }, ...(bar.changes ?? []).map(({ measure, meter }) => ({ tick: bars[measure]!.startTick, ...meter }))], keyMap: [{ tick: 0, fifths: 0, mode: 'major' }],
     tracks: [{ id: track, role: 'play', hand, clef }], notes, rests, ...(bar.feel === 'swing' ? { swing: true as const } : {}), ...(tuplets.length > 0 ? { tuplets } : {}),
     bars, phrases: [{ name: 'bar', startBar: 0, endBar: bars.length - 1 }],
     range: { low: Math.min(...midis), high: Math.max(...midis) },

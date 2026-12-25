@@ -8,6 +8,7 @@ import { keyAlters } from '../chart/key';
 import { diatonicIndex, midiToSpelling, noteName, spellingToMidi, STEPS, type Spelling } from '../chart/pitch';
 import { fifthsAt, spellingsOf } from '../lessons/lesson';
 import { KEY_RANGE, wrongArcs, wrongChange } from '../lessons/parts';
+import { wrongVoices } from '../lessons/form';
 import { wrongLead, wrongSymbols } from '../lessons/along';
 import { keptOrnaments, wrongOrnamentKeys, wrongOrnaments } from '../lessons/ornament';
 import { PHRASE_FIELDS, wrongPhrase } from '../lessons/phrase';
@@ -74,6 +75,7 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   const rolls = strikesOf(block.notes.length, block.chords), left = (was: number) => (rolls.find((strike) => strike[0] === was) ?? []).find((i) => now(i) >= 0) ?? was;
   if (block.signs) next.signs = placed(block.signs.map(([was, sign]) => [sign === 'rolled' ? left(was) : was, sign]));
   if (block.graces) next.graces = placed(block.graces);
+  if (block.lower) next.lower = block.lower.map(now).filter((at) => at >= 0).sort((a, b) => a - b);
   const moved = <T>(signs: readonly (readonly [number, T])[]) => [...new Map(signs.flatMap(([was, sign]): [number, T][] => {
     const to = flat.findIndex((note) => note.was !== null && note.was >= was);
     return to < 0 ? [] : [[to, sign]];
@@ -113,7 +115,8 @@ function writable(block: StaffBlock): StaffBlock {
   if (wrongOrnaments(count, next) !== null || wrongOrnamentKeys(spelled, next) !== null) Object.assign(next, keptOrnaments(spelled, next));
   for (const field of ['signs', 'graces'] as const) if (next[field]?.length === 0) delete next[field];
   if (wrongSymbols(count, next) !== null || wrongLead(spelled, next) !== null) delete next.symbols;
-  if (wrongPhrase(count, next) !== null) for (const field of PHRASE_FIELDS) delete next[field];
+  if (wrongVoices(count, next, next.notes) !== null) delete next.lower;
+  if (wrongPhrase(count, next, next.notes) !== null) for (const field of PHRASE_FIELDS) delete next[field];
   return next;
 }
 

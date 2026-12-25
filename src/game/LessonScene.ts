@@ -46,7 +46,7 @@ import { BAR_BUTTON_HEIGHT } from './ui/pixel/playBars';
 import { PixelImage, type PixelButton } from './ui/pixel/PixelObjects';
 import { createBitmap, type Bitmap } from './ui/pixel/bitmap';
 import { keyPictogram, type KeyPictogram } from '../core/layout/keyPictogram';
-import { markLabelX, markSides } from '../core/layout/lessonMarks';
+import { markLabelX, markPieces, markSides } from '../core/layout/lessonMarks';
 import { HAND_UNITS, handPicture } from '../core/layout/handPicture';
 import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
 import { lessonKeyRange, lessonKeys, type LessonKeys } from '../core/layout/lessonKeys';
@@ -606,7 +606,7 @@ export class LessonScene extends PixelScene {
       this.drawMarks(layout, top, now.marks, false, [], floor);
     } else if (now.read) {
       // where the way through the notes is what is asked, the cursor shows it only while the keys are lit
-      drawRead(staff, now, wrong, now.path && !now.lengths ? this.run.help().length > 0 : !!now.lengths || this.run.step() !== 'check');
+      drawRead(staff, now, wrong, now.path && (!now.lengths || now.lower) ? this.run.help().length > 0 : !!now.lengths || this.run.step() !== 'check');
     } else if (asked) {
       drawGiven(staff, chart.notes.length, now.shown.length, now);
       this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
@@ -884,18 +884,18 @@ export class LessonScene extends PixelScene {
     });
     const scaled = marks.some((mark) => isScale(mark.kind));
     // brackets stop short of a shared note so two never meet; a crowded label goes under the staff (`markSides`)
-    const placed = marks.flatMap((mark) => {
-      const a = layout.notes.find((n) => n.index === mark.from), b = layout.notes.find((n) => n.index === mark.to);
-      if (!a || !b || lines[a.system]!.page !== this.staff!.currentPage) return [];
+    // a mark that runs on to the next line of music has a bracket on each, and its name on one
+    const placed = marks.flatMap((mark) => markPieces(layout.notes, mark.from, mark.to, (system) => lines[system]!.page).flatMap(({ a, b, named }) => {
+      if (lines[a.system]!.page !== this.staff!.currentPage) return [];
       // the term in words in Show until its own lesson has a medal, its mark after: ½ or 1 (d312, ft_1_39.AC8)
       // a cadence's in every step that marks it: Try asks it by that name
       const inWords = (words || isCadence(mark.kind)) && saysTerm(mark.kind, marks, this.known);
       const label = this.sceneText(0, 0, markText(mark, { written: this.staffNames(), marks: this.run.playing()!.staff!.marks, fingers: this.run.playing()!.staff!.fingers }, inWords, contextOf(this).profiles.noteNaming), { color: MARK_LABEL[inkOf(mark.kind)] });
       // a name with its sign under the staff is long: it is over the staff while its own notes are played, so it meets no other
       const beneath = inWords ? underMark(mark) : [];
-      if (beneath.length > 0 && !now.some((i) => i >= mark.from && i <= mark.to)) label.setText('');
+      if (!named || (beneath.length > 0 && !now.some((i) => i >= mark.from && i <= mark.to))) label.setText('');
       return [{ mark, a, b, label, line: a.system, under: (scaled && !isScale(mark.kind)) || isNamedUnder(mark.kind), beneath, from: Math.round(a.x * k - S * 0.3), to: Math.round(b.x * k + S * 0.3), width: label.width }];
-    });
+    }));
     // a chord's two thirds share a note at two heights: their brackets, not only their labels, must stay apart
     const sides = markSides(placed, marks.some((mark) => isChord(mark.kind) || isNumeral(mark.kind)));
     // the two notes of a second struck together stand side by side: that is one place, with nothing to tie
@@ -923,7 +923,7 @@ export class LessonScene extends PixelScene {
         const tip = (n: typeof a) => Math.min(n.y, n.stem?.up ? n.stem.y2 : n.y);
         // over every note between its ends, not these two alone: a cadence's first chord may stand higher
         // and a chord's stem may stand on another of its notes
-        const highest = Math.min(tip(a), tip(b), ...layout.notes.filter((n) => (n.index > mark.from && n.index < mark.to) || (n.system === a.system && n.column === a.column && n.staff === a.staff)).map(tip), ...(layout.articulations ?? []).filter((sign) => sign.note >= mark.from && sign.note <= mark.to).map((sign) => sign.y - sign.height / 2));
+        const highest = Math.min(tip(a), tip(b), ...layout.notes.filter((n) => (n.index > a.index && n.index < b.index) || (n.system === a.system && n.column === a.column && n.staff === a.staff)).map(tip), ...(layout.articulations ?? []).filter((sign) => sign.note >= a.index && sign.note <= b.index).map((sign) => sign.y - sign.height / 2));
         // nor on the cursor's arrow of the line of music before
         const ceiling = lines[p.line - 1]?.page === page ? lines[p.line - 1]!.arrow + label.height + 3 : STAFF_TOP + label.height + 8;
         // and over the bracket of a first or second ending it stands on
@@ -938,7 +938,7 @@ export class LessonScene extends PixelScene {
         label.setPosition(labelX, y - label.height - 2);
       }
       // a name is wider than its note: a ring says which one it names
-      if (isTone(mark.kind)) g.lineStyle(1, MARK_INK[inkOf(mark.kind)], 1).strokeCircle(a.x * k, (a.y + top - this.mainTop) * k, S);
+      if (isTone(mark.kind) || mark.kind === 'newNote') g.lineStyle(1, MARK_INK[inkOf(mark.kind)], 1).strokeCircle(a.x * k, (a.y + top - this.mainTop) * k, S);
       layer.add(label);
       for (const { text, from, to } of beneath) {
         const sign = this.sceneText(0, 0, text, { color: MARK_LABEL[inkOf(mark.kind)] }), xs = [from, to].map((at) => layout.notes.find((n) => n.index === at)!.x * k);

@@ -5,7 +5,7 @@ import { t, type StringKey } from '../core/text/strings';
 import type { RecallCard } from '../core/recall/cards';
 import { LESSONS } from './lessonContent';
 import { doneHeads } from '../core/lessons/phrase';
-import { strikeLeft } from '../core/lessons/strikes';
+import { strikeLeft, struckPlaces } from '../core/lessons/strikes';
 import { awaitsShown } from '../core/lessons/run';
 import type { Bitmap } from './ui/pixel/bitmap';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -88,12 +88,12 @@ function drawPath(staff: StaffView, { shown, played, lengths }: Pick<LessonItem,
  * tied note (`lessonChart` writes them last) is held on from the first, and turns green with it only while the lesson `leads`: else the cursor goes to
  * it as to any other head, and whether it is struck again is the student's to know.
  */
-export function drawRead(staff: StaffView, item: Pick<LessonItem, 'shown' | 'chords' | 'ties' | 'path' | 'lengths'> & { played: number }, wrong: boolean, leads: boolean): void {
-  const { shown, chords, ties = [], path, played } = item;
+export function drawRead(staff: StaffView, item: Pick<LessonItem, 'shown' | 'chords' | 'ties' | 'path' | 'lengths'> & { answer?: readonly number[]; played: number }, wrong: boolean, leads: boolean): void {
+  const { shown, ties = [], path, played } = item;
   if (path) return drawPath(staff, item, path, wrong, leads);
   const held = leads ? -1 : ties.indexOf(played - 1);
-  const awaited = held >= 0 ? [shown.length + held] : strikeLeft(shown.length, chords, played);
-  shown.forEach((_, i) => staff.setNoteState(i, i < played ? 'correct' : 'pending'));
+  const places = struckPlaces(item), awaited = held >= 0 ? [shown.length + held] : places.awaited;
+  shown.forEach((_, i) => staff.setNoteState(i, places.struck.includes(i) ? 'correct' : 'pending'));
   ties.forEach((tie, i) => staff.setNoteState(shown.length + i, tie < played && i !== held ? 'correct' : 'pending'));
   staff.setCursor(awaited.length > 0 ? awaited : null);
   if (wrong) staff.flashWrong(awaited);

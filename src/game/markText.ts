@@ -49,6 +49,8 @@ function figureText(kind: FigureKind, from: number, to: number, { written: staff
 export function markText({ kind, from, to }: LessonMark, staff: MarkedStaff, words: boolean, naming: NoteNaming): string {
   const { written, marks } = staff;
   if (kind === 'turned') return turnedNumbers(written.slice(from, to + 1));
+  // verses have their own words each, so they are numbered; the chorus is always the same
+  if (kind === 'verse') return t('lessons.mark.verse', { number: marks.filter((mark) => mark.kind === 'verse' && mark.from <= from).length });
   if (isFigure(kind)) return figureText(kind, from, to, staff, naming);
   if (isScale(kind)) {
     const first = letterOf(written[from]!, naming);

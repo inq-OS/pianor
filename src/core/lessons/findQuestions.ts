@@ -4,9 +4,9 @@
  */
 import { DYNAMICS } from '../chart/dynamics';
 import { midiToSpelling, spellingToMidi } from '../chart/pitch';
+import { voiceLengths } from './form';
 import type { LessonItem, LessonItems } from './lesson';
-import { spelledNotes } from './parts';
-import { placesAsked } from './along';
+import { placesNamed, spelledNotes } from './parts';
 import { motifAgain } from './phrase';
 
 /** Four different notes on the treble staff. */
@@ -30,10 +30,11 @@ const loudGroups = (): LessonItem[][] => inOrder(['softToLoud', 'loudToSoft'], (
 const tempoGroups = (): LessonItem[][] => inOrder(['slowToFast', 'fastToSlow'], (order) => ({ words: order.map((l, at) => [at, TEMPOS_ASKED[l]!] as const) }));
 
 /** What is asked of each tune: the bar where its motif comes back, or its second phrase to the end. */
-const foundGroups = ({ of }: Extract<LessonItems, { kind: 'find' }>): LessonItem[][] => of.map(({ notes, beats, fifths, measure, second, words, pedals, asks }) => {
+const foundGroups = ({ of }: Extract<LessonItems, { kind: 'find' }>): LessonItem[][] => of.map((tune) => {
+  const { notes, beats, fifths, measure, second, words, pedals, chords, lower, asks } = tune;
   const written = spelledNotes(notes), shown = written.map(spellingToMidi);
-  const path = asks !== undefined ? placesAsked(shown.length, asks, { ...(words ? { words } : {}), ...(pedals ? { pedals } : {}) }) : second === undefined ? motifAgain({ notes, beats, ...(measure ? { measure } : {}) })! : shown.map((_, i) => i).slice(second);
-  return [{ shown, answer: path.map((at) => shown[at]!), spelled: { shown: written, answer: path.map((at) => written[at]!) }, read: true, path, beats, ...(fifths === undefined ? {} : { fifths }), ...(measure ? { measure } : {}), ...(words ? { words } : {}), ...(pedals ? { pedals } : {}), named: asks ?? (second === undefined ? 'motifAgain' : 'secondPhrase'), sign: '' }];
+  const path = asks !== undefined ? placesNamed(tune, asks) : second === undefined ? motifAgain({ notes, beats, ...(measure ? { measure } : {}) })! : shown.map((_, i) => i).slice(second);
+  return [{ shown, answer: path.map((at) => shown[at]!), spelled: { shown: written, answer: path.map((at) => written[at]!) }, read: true, path, beats, ...(fifths === undefined ? {} : { fifths }), ...(measure ? { measure } : {}), ...(words ? { words } : {}), ...(pedals ? { pedals } : {}), ...(lower && chords ? { lower, given: chords, lengths: path.map((at) => voiceLengths(shown.length, { beats, chords, lower })[at]!) } : {}), named: asks ?? (second === undefined ? 'motifAgain' : 'secondPhrase'), sign: '' }];
 });
 
 type PlacedItems = Extract<LessonItems, { kind: 'dynamics' | 'tempos' | 'find' }>;

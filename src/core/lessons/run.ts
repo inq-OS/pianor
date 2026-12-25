@@ -58,7 +58,7 @@ export interface PlayedStep {
 
 /** A step's own staff as it is played, without the writing that does not fit its notes. */
 function playedStaff(own: Extract<Block, { type: 'staff' }>): NonNullable<PlayedStep['staff']> {
-  const { rhythm, ties, slurs, change, ...rest } = writingOf(own), said = wrongPhrase(own.notes.length, own) === null ? phraseWriting(rest) : {};
+  const { rhythm, ties, slurs, change, ...rest } = writingOf(own), said = wrongPhrase(own.notes.length, own, own.notes) === null ? phraseWriting(rest) : {};
   const writing: StaffWriting = { ...rest };
   for (const field of PHRASE_FIELDS) delete writing[field];
   // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs, a new key, and what is written over a phrase that is not over them
