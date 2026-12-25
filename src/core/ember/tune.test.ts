@@ -44,6 +44,12 @@ describe('the tune that goes round the fire (ft_1_87.AC9)', () => {
     }
   });
 
+  it('goes on from a stop on B to C, or steps back', () => {
+    const joins = tunes.flatMap(({ bars }) => [1, 3, 5].map((i) => [bars[i]!.at(-1)!.step, bars[i + 1]![0]!.step] as const)).filter(([stop]) => degree(stop) === 6);
+    expect(joins.length).toBeGreaterThan(0);
+    for (const [stop, next] of joins) expect(Math.abs(next - stop)).toBeLessThanOrEqual(1);
+  });
+
   it('has a last bar worth playing three times over, no note as long as a bar, and a half note to breathe on in bars 2, 4 and 8', () => {
     for (const { bars } of tunes) {
       expect(bars[7]!.length).toBeGreaterThanOrEqual(3);
