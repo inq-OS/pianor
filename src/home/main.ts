@@ -32,7 +32,8 @@ import { macKey } from '../io/home/sign';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { encode as qrEncode } from 'uqr';
 import { barRange, carrierName, euros, mayRefresh, newListId, placeholderPicture } from './view';
-import { barName, firstOf, lessonsSection, nowCard, type LessonState } from './lessons';
+import { barName, firstOf, lessonsSection, liveCard, nowCard, type LessonState } from './lessons';
+import { liveShown } from '../core/errands/liveNotes';
 import { nowShown } from '../core/errands/nowPlaying';
 import { RECORD_STORE, deskStand, recordFromHash, recordKeyOf, recordStand, shareAddress, touchesCoins, type RecordStand } from './record';
 
@@ -1800,13 +1801,15 @@ function blockedLine(book: ErrandBook): HTMLElement | null {
 
 /** The folder open, under its tab: what it holds for the player picked. */
 function folderParts(book: ErrandBook, player: string | null): Child[] {
-  if (!player && !(state.view === 'errands' && state.board)) return [h('p', { class: 'note' }, t('home.noPlayers'))];
+  // the lesson being taught is nobody's in particular
+  const teaching = state.view === 'lessons' ? liveCard({ h }, book) : null;
+  if (!player && !(state.view === 'errands' && state.board)) return [teaching, h('p', { class: 'note' }, t('home.noPlayers'))];
   switch (state.view) {
     case 'lessons': {
       const notice = state.notice ? h('p', { class: 'note', role: 'status' }, state.notice) : null;
       const page = { h, render, apply, state: state.lessons, notice };
       // a sheet photo is for the whole family, not one player; at the desk the manager's own piece maker reads sheets
-      return [player && nowCard(page, book, player), player && lessonsSection(page, book, player), !desk && photoSection()];
+      return [teaching, player && nowCard(page, book, player), player && lessonsSection(page, book, player), !desk && photoSection()];
     }
     case 'delivery': return [offersSection(book, player!)];
     case 'routines': return [repeatSection(book, player!)];
@@ -1874,6 +1877,11 @@ window.addEventListener('hashchange', () => {
 if (desk) window.matchMedia(WIDE_DESK).addEventListener('change', () => render());
 // the student's ticks show up while the page is open; not while the parent is in the middle of something
 const idle = () => mayRefresh([state.draft, quick, editing, state.offer, state.repeat, state.pending, state.photo, sharing, leavingTo, state.lessons.draft, state.lessons.picking, document.hidden], document.activeElement?.tagName);
+let read = 0;
 setInterval(() => {
-  if (idle()) void refresh(idle);
-}, 5000);
+  // a lesson being taught turns its step at any time, so its notes are read more often
+  const every = state.view === 'lessons' && state.read?.ok && liveShown(state.read.book, Date.now()) ? 1500 : 5000;
+  if (Date.now() - read < every || !idle()) return;
+  read = Date.now();
+  void refresh(idle);
+}, 500);

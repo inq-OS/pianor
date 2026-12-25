@@ -12,7 +12,7 @@ import { exercisesOf } from '../core/studio/exercises';
 import { ownLessonName } from '../core/studio/names';
 import { ProfileRepository } from '../core/progression/repository';
 import { resolveLesson, staleTexts } from '../core/lessons/variant';
-import { editMaster, chainOf, editVersion, giveVersion, keepWords, lacksNow, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf, writtenOn } from '../core/studio/variants';
+import { baseOf, chainOf, editMaster, editVersion, giveVersion, keepWords, lacksNow, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf, writtenOn } from '../core/studio/variants';
 import { lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type Studio } from '../core/studio/studio';
 import { editPlan, namePlan, studioPlan } from '../core/studio/planBoard';
 import { drawDesk } from './desk';
@@ -40,6 +40,8 @@ import { changeCurricula, readStudent, turnGiving, type Changed, type Giving } f
 import { changeDays, giveDraft, heldNow, takeBackGiven } from '../game/teacher/plansForm';
 import type { RoadInput } from '../game/road/roadData';
 import { drawStartPage, type StartPage } from './startPage';
+import { LivePhone } from './livePhone';
+import { createHomeClient } from '../io/home/homeClient';
 import { startLiveDesk, type LiveDesk } from './liveDesk';
 import type { DeskState } from './tools';
 import type { VersionDesk } from './versions';
@@ -89,7 +91,7 @@ async function start(): Promise<void> {
     if (!open || !master) return null;
     if (open.seenAs !== null) return lessonFor(studio, open.id, open.seenAs);
     const version = versionIn(studio);
-    return version ? versionView(master, version).lesson : master;
+    return version ? versionView(writtenOn(studio, version) ?? master, version).lesson : master;
   };
   /** An edit on the desk, made on the lesson as kept now: of the master, or of the version open. */
   const editOpen = (change: (lesson: LessonSource) => LessonSource, then: Partial<DeskState>) => {
@@ -287,6 +289,7 @@ async function start(): Promise<void> {
         const change = (l: LessonSource) => keepDrawing(l, at, strokes);
         keep(version === null ? editMaster(history.current, id, change) : editVersion(history.current, version, change).studio);
       },
+      phone: new LivePhone(createHomeClient({ kind: 'game' })),
       leave: () => { if (live) clearInterval(live.clock); live = null; open(); draw(); },
     });
     live = { desk, clock: window.setInterval(open, 60_000) };
@@ -402,7 +405,7 @@ async function start(): Promise<void> {
     const go = (to: { version?: string | null; seenAs?: string | null }) => { if (open) open = { ...open, seenAs: null, ...to, refused: null, desk: { step: open.desk.step, chosen: null, flow: open.desk.flow ?? false } }; };
     const change = (make: (studio: Studio, id: string) => Studio) => { if (version) keep(make(history.current, version.id)); };
     return {
-      all, players, open: version, view: version && seenAs === null ? versionView(writtenOn(history.current, version) ?? master, version) : null, seenAs, readOnly: seenAs !== null,
+      all, players, open: version, base: version && baseOf(history.current, version), view: version && seenAs === null ? versionView(writtenOn(history.current, version) ?? master, version) : null, seenAs, readOnly: seenAs !== null,
       stale: new Map(all.map((v) => [v.id, staleTexts(writtenOn(history.current, v) ?? master, v)])),
       lacking: new Map(all.flatMap((v) => { const lack = lacksNow(history.current, v); return lack === null ? [] : [[v.id, lack] as const]; })),
       refused: open?.refused ?? null,

@@ -6,6 +6,7 @@
  */
 import type { ErrandBook, Step } from '../core/errands/errands';
 import { askLesson, curriculumRows, dropAsk, waitingAsks, type CurriculumRow, type LessonAsk } from '../core/errands/lessons';
+import { liveShown, type LiveNotes } from '../core/errands/liveNotes';
 import { nowShown } from '../core/errands/nowPlaying';
 import { printedSpan } from '../core/errands/printedBars';
 import { t, type StringKey } from '../core/text/strings';
@@ -303,6 +304,17 @@ export function nowCard(page: LessonsPage, book: ErrandBook, player: string, pho
     h('p', { class: 'what' }, live ? `▶ ${t('home.now.live')}` : t('home.now.last', { when })),
     h('p', { class: 'words' }, now.title),
     h('p', {}, numbers));
+}
+
+/** The lesson being taught (ft_1_43 rule 7): the teacher's notes of this step, and of the next one small; null while none is. */
+export function liveCard({ h }: Pick<LessonsPage, 'h'>, book: ErrandBook, phoneMs = Date.now()): HTMLElement | null {
+  const live = liveShown(book, phoneMs);
+  if (!live) return null;
+  const notes = (step: NonNullable<LiveNotes['now']>) => (step.notes.length > 0 ? step.notes.map((text) => h('p', { class: 'teacherNote' }, text)) : [h('p', { class: 'note' }, t('studio.live.noNotes'))]);
+  return h('section', { class: 'now card live teaching' },
+    h('p', { class: 'what' }, `🎓 ${live.lesson} · ${Math.min(live.step, live.of)}/${live.of}`),
+    ...(live.now ? [h('p', { class: 'words' }, live.now.title), ...notes(live.now)] : [h('p', { class: 'words' }, `✓ ${t('studio.live.done')}`)]),
+    live.next && h('div', { class: 'thenStep' }, h('p', {}, `${t('studio.live.then')}: ${live.next.title}`), ...notes(live.next)));
 }
 
 /** The helpers of a player as the game last wrote them: ticks to earn, and for one gone home a button that sends it again. */

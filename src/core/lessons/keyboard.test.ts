@@ -1,6 +1,6 @@
 // Covers ft_1_39.AC11.
 import { describe, expect, it } from 'vitest';
-import { blackGroups, keyboardOn, keyboardRange } from './keyboard';
+import { blackGroups, earAt, keyboardOn, keyboardRange } from './keyboard';
 import { playedSteps, type PlayedStep } from './run';
 import type { LessonSource } from './source';
 
@@ -14,6 +14,14 @@ describe('the keyboard under a lesson\'s staff', () => {
     expect(steps.map(keyboardOn)).toEqual([true, true, true, true, false, false]);
     const [words, keys] = lesson([{ kind: 'explain', blocks: [{ type: 'say', text: 'x' }] }, { kind: 'explain', blocks: [{ type: 'keys', notes: [60] }] }]);
     expect([keyboardOn(words!), keyboardOn(keys!)]).toEqual([false, true]);
+  });
+
+  it('core_17 rule 11 the ear sounds a step again, but not a rhythm to tap or a question without an example', () => {
+    const staff = { type: 'staff' as const, notes: [60], marks: [] }, task = { type: 'task' as const };
+    const rhythm = { ...task, items: { kind: 'rhythm' as const, bars: ['1/4 1/4', '1/2'] } }, ask = { ...task, ask: { notes: [60] } };
+    const at = (steps: LessonSource['steps']) => steps.map((_, i) => earAt({ schemaVersion: 2, id: 'x', version: 1, topic: 'A1', needs: [], steps }, i));
+    expect(at([{ kind: 'show', blocks: [staff] }, { kind: 'copy', blocks: [staff, task] }, { kind: 'try', blocks: [ask] }, { kind: 'try', blocks: [ask, { type: 'sound', notes: [60], shown: false }] }])).toEqual([true, true, false, true]);
+    expect(at([{ kind: 'show', blocks: [staff] }, { kind: 'try', blocks: [staff, task] }, { kind: 'check', blocks: [{ ...rhythm, count: 4 }] }])).toEqual([true, false, false]);
   });
 
   it('spans whole octaves round every note shown or asked, two at least', () => {
