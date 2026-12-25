@@ -32,8 +32,9 @@ const SERVER_COMMAND = process.env.PW_DEV_SERVER === '1'
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  // The target laptop is slow under load: generous limits, so a busy machine is not a failure.
-  timeout: 90_000,
+  // The target laptop is slow under load: generous limits, so a busy machine is not a failure. On CI, side by side, a test takes
+  // twice as long as alone.
+  timeout: process.env.CI ? 180_000 : 90_000,
   fullyParallel: true,
   // Each test runs a WebGL game with audio; too many at once on a laptop makes them time out, so two with a GPU. Without one
   // each browser's software GPU keeps about one core busy: one browser per core but one (three on a 4-core cloud session,
