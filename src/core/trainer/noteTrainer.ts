@@ -5,6 +5,7 @@
  * whose name was shown after a wrong press earns no XP when it is then found (AC9). A right name pays out of the XP
  * its note holds, by what the student has shown of that note (`ExercisePay`, ft_0_10.AC11).
  */
+import { TRAINER_LIVES } from './lives';
 import { PIECE_HIGH, PIECE_LOW, isWhiteKey } from '../chart/pitch';
 import { classifyWrongNote } from '../judge/classify';
 import type { WrongReason } from '../judge/types';
@@ -13,12 +14,15 @@ import { Random } from '../random';
 import type { AskByNeed } from './askByNeed';
 import { nextInDrill, type DrillQueue } from './noteDrill';
 
-export const NOTE_TRAINER_LIVES = 3;
-/**
- * AX-3 provisional: keys pressed within this many ms of a press's first key are one press (a slipped finger, a chord):
- * right if any key is right, else one miss (ft_0_17.AC8).
- */
-export const NOTE_TRAINER_CHORD_WINDOW_MS = 40;
+/** `AX-3 provisional:` the numbers of the note trainer's round (ft_0_17). */
+export const NOTE_ROUND_RULES = {
+  /** Keys pressed within this many ms of a press's first key are one press (a slipped finger, a chord): right if any key is right, else one miss (ft_0_17.AC8). */
+  togetherMs: 40,
+  /** How often a reading level's round asks one of its new keys: one in so many, the share the level-rise rule wants (core_22.AC14). */
+  newKeyEvery: 3,
+  /** While fewer notes than this are unsure, the round brings in the next level's (AC15). */
+  openNotes: 3,
+};
 
 export interface TrainerRange {
   /** Lowest MIDI key of the step, inclusive. */
@@ -29,12 +33,9 @@ export interface TrainerRange {
   whiteKeys?: boolean;
   /** The keys asked, when not every key of the range (a reading level's notes, ft_0_17.AC14); each inside low..high. */
   keys?: readonly number[];
-  /** The keys new at the level, asked one time in three (`NEW_KEY_SHARE`), so the round climbs the reading ladder (core_22.AC14). */
+  /** The keys new at the level, asked one time in three (`NOTE_ROUND_RULES.newKeyEvery`), so the round climbs the reading ladder (core_22.AC14). */
   newKeys?: readonly number[];
 }
-
-/** How often a reading level's round asks one of its new keys: one in three, the share the level-rise rule wants (core_22.AC14). */
-export const NEW_KEY_SHARE = 3;
 
 /** The press being made: when its first key came, and the round before it when that key was wrong (so a right key with it can stand instead). */
 interface OpenPress {
@@ -119,7 +120,7 @@ export function pickTarget(random: Random, range: TrainerRange, previous: number
   if (back) return keys.find((k) => noteItem(k) === back)!;
   // a new key, one time in three
   const fresh = (range.newKeys ?? []).filter((k) => keys.includes(k));
-  const from = fresh.length > 0 && random.int(0, NEW_KEY_SHARE - 1) === 0 ? fresh : keys;
+  const from = fresh.length > 0 && random.int(0, NOTE_ROUND_RULES.newKeyEvery - 1) === 0 ? fresh : keys;
   return needs ? needs.draw(random, from, noteItem) : random.pick(from);
 }
 
@@ -139,7 +140,7 @@ export function createRound(from: TrainerRange | (() => TrainerRange), seed: str
     step: 0,
     found: 0,
     target: targetFor(range, seed, 0, null, needs),
-    lives: NOTE_TRAINER_LIVES,
+    lives: TRAINER_LIVES.note,
     xp: 0,
     over: false,
     named: false,
@@ -191,13 +192,13 @@ function found(round: TrainerRound, press: OpenPress | null): PressResult {
 
 /**
  * Judge one key press against the shown note. `atMs` is the key's time (the note event's clock): a key within
- * `NOTE_TRAINER_CHORD_WINDOW_MS` of the last press's first key, either way (the audio clock reads two keys of one moment a few ms apart), joins that press (AC8), so a right key in it makes the press
+ * `NOTE_ROUND_RULES.togetherMs` of the last press's first key, either way (the audio clock reads two keys of one moment a few ms apart), joins that press (AC8), so a right key in it makes the press
  * right and a second wrong key costs nothing more. Without a time every key is a press of its own. A press after the round
  * is over changes nothing.
  */
 export function pressKey(round: TrainerRound, midi: number, atMs?: number): PressResult {
   const open = round.press;
-  if (atMs !== undefined && open && Math.abs(atMs - open.atMs) <= NOTE_TRAINER_CHORD_WINDOW_MS) {
+  if (atMs !== undefined && open && Math.abs(atMs - open.atMs) <= NOTE_ROUND_RULES.togetherMs) {
     // the press was wrong and this key is the right one: the press is right, as if the wrong key had not been played
     if (open.before && midi === open.before.target) return found(open.before, { atMs: open.atMs, before: null });
     return { verdict: 'joined', earned: 0, firstTry: false, round };

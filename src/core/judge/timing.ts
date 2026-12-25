@@ -32,12 +32,6 @@ export function windowsAt(beatMs: number, windows: TempoWindows = DEFAULT_TEMPO_
 }
 
 /**
- * Tempo mode ignores a press of a grace note's pitch this long (ms) before its main note's time, or less (d121,
- * core_09.AC33). AX-3 provisional: grading the grace waits for the EZ-220's measured timing (spike ft_0_01).
- */
-export const GRACE_EARLY_MS = 250;
-
-/**
  * How a press `errorMs` off its time (positive is late) counts: its verdict and a score from 100 down to 0.
  * `sideMs` is how far the note's window really reaches on that side (cut to half the gap to its neighbour at speed). The
  * score falls to 0 at that edge, and the bands keep their size in ms but fit inside it: the perfect band takes at most

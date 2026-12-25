@@ -21,7 +21,7 @@ const SCREENS = [
 type Box = { x: number; y: number; width: number; height: number };
 
 const startScene = (page: Page, key: string, data: object = {}) =>
-  page.evaluate(({ k, d }) => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d), { k: key, d: data });
+  page.evaluate(({ k, d }) => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start(k, d); }, { k: key, d: data });
 
 /** The frame as the scene drew it: the main area, Back and Settings, the strip's cells and every button, and the texts drawn on the strip. */
 const frame = (page: Page) =>

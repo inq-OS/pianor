@@ -126,3 +126,13 @@ describe('key light after a wait (ft_Y_06 rule 12)', () => {
     expect(keyLightUse(play, { enabled: true, afterWrong: 0, afterSeconds: 5 })).toBe('atOnce');
   });
 });
+
+describe('a wait after a held note', () => {
+  it('ft_1_61.AC31 the wait before a light starts when the note before it is over', () => {
+    const settings = { enabled: true, afterWrong: Number.POSITIVE_INFINITY, afterSeconds: 3 };
+    const play = keyLightAwaited(startKeyLightPlay(), 1, 1000, 4000);
+    expect(keyLightDueMs(play, settings, 1)).toBe(8000);
+    expect(keyLitNow(play, settings, 1, 7999)).toBe(false);
+    expect(keyLitNow(play, settings, 1, 8000)).toBe(true);
+  });
+});

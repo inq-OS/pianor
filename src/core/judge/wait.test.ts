@@ -129,7 +129,7 @@ describe('WaitMode: cursor and wrong notes', () => {
 
   it('mashing wrong keys never drops accuracy below the first-try count', () => {
     const mode = new WaitMode(chart);
-    // presses 100 ms apart: sooner, the same key is one press sent twice (DOUBLE_PRESS_MS)
+    // presses 100 ms apart: sooner, the same key is one press sent twice (PRESS_RULES.doubleMs)
     for (let i = 0; i < 50; i++) mode.handle(on(90, i * 100));
     const events = [...mode.handle(on(60, 5000)), ...drive(mode, chart.notes.slice(1).map((n) => on(n.midi, 6000 + n.tick * 100)))];
     const result = piece(events)!.result;
@@ -273,6 +273,18 @@ describe('WaitMode: ties, rests and bars without notes', () => {
 });
 
 describe('WaitMode: rhythm is tracked, never punished', () => {
+  it('core_12.AC2 a wrong first key of a step carries its interval error, a second one and one before any step none', () => {
+    const mode = new WaitMode(chart);
+    const base = stepMs(480);
+    const first = mode.handle(on(61, 900));
+    mode.handle(on(60, 1000));
+    const slip = mode.handle(on(63, 1000 + base + 40));
+    const again = mode.handle(on(63, 1000 + base + 300));
+    expect(first[0]).not.toHaveProperty('intervalErrorMs');
+    expect((slip[0] as { intervalErrorMs?: number }).intervalErrorMs).toBeCloseTo(40, 6);
+    expect(again[0]).not.toHaveProperty('intervalErrorMs');
+  });
+
   it('reports the interval error of each step against the chart tempo', () => {
     const mode = new WaitMode(chart);
     const base = stepMs(480); // one quarter at 70 bpm
