@@ -1,10 +1,10 @@
-import { portatoNotes, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { meterAt, portatoNotes, pulseTicks, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
 import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
-import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
+import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, weighedGain, type FollowRules, type HoldRules, type TempoWindows } from './timing';
 import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteMissed, type NoteProgress, type NoteTiming,
@@ -265,7 +265,8 @@ export class TempoMode implements PlayMode {
     const last = this.lastPlayed;
     if (last && !this.waited && pressMs > last.pressMs) {
       const written = (this.timeOf(step.index) - this.timeOf(last.index)) * rate; // the gap at the set tempo
-      rate = followRate(rate, written / (pressMs - last.pressMs), this.follow!);
+      const beat = (this.transport.timeOfTick(step.tick + pulseTicks(meterAt(this.chart.meterMap, step.tick), this.chart.ppq))! - this.timeOf(step.index)) * rate;
+      rate = followRate(rate, written / (pressMs - last.pressMs), weighedGain(this.follow!, written, beat));
     }
     this.transport.follow(step.tick, pressMs, rate);
     this.lastPlayed = { index: step.index, pressMs };
