@@ -236,7 +236,7 @@ export class KeriMapScene extends PixelScene {
   protected draw(): void {
     const { width, height } = this.px;
     const sky = contextOf(this).flags.sky;
-    this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
+    this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
     const picture = this.loaded(PAINTED.map, this.look.phase);
     if (!picture) return;
     const { palette } = picture;

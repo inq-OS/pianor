@@ -89,9 +89,9 @@ export function comingTo(scene: string): Map<string, string> {
 
 /** What the outing is settled by, as it stands now. */
 function outingNow(scene: Phaser.Scene, { day, log, world, minute }: CastHereInput, learned: number): Outing {
-  const { sky } = contextOf(scene).flags, { phase, wind } = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
+  const { sky } = contextOf(scene).flags, { phase, wind, weather } = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
   const played = practiceMinutes(log, day, (iso) => dayString(new Date(iso)));
-  return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }) };
+  return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind, weather }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }) };
 }
 
 /** The needs the player can answer (ft_1_73): with a tune learned, and the teacher's switch for its rounds on. */
