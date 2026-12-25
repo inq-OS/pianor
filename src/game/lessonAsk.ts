@@ -8,6 +8,7 @@ import { doneHeads } from '../core/lessons/phrase';
 import { strikeLeft, struckPlaces } from '../core/lessons/strikes';
 import { awaitsShown } from '../core/lessons/run';
 import type { Bitmap } from './ui/pixel/bitmap';
+import { ICONS } from './ui/pixel/iconArt';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
 import type { StaffView } from './ui/staff/StaffView';
 
@@ -42,7 +43,7 @@ function namedLine({ named, sign = '', number = 0, helped: help }: Pick<LessonIt
  * else the step's mark (none when the staff says it all), after the icon of what is asked when it is no single step: a scale, a chord, a bar tapped with the click, a hand, or notes read from the staff; `helped`, a cadence's chords after its name, or the sign with its answer filled in.
  */
 export function askLine(kind: LessonItems['kind'] | null, line: string, item: Pick<LessonItem, 'sign' | 'helped' | 'hand' | 'cadence' | 'scale' | 'named' | 'number'> | undefined, helped = false): (string | Bitmap)[] {
-  const icon = kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
+  const icon = kind === 'heard' ? [ICONS.ear] : kind !== null && ASK_ICONS[kind] ? [TOOL_ICONS[ASK_ICONS[kind]]] : item?.hand ? [item.hand === 'L' ? TOOL_ICONS.handLeft : TOOL_ICONS.handRight] : [];
   const said = item?.named ? namedLine(item, helped) : item?.scale ? `${scaleName(item.scale, item.sign!)}${!helped ? MARK.up : item.helped ? ` ${item.helped}` : ''}` : item?.cadence ? `${item.sign} ${t(`lessons.cadence.${item.cadence}`)}${helped ? ` ${cadenceSign(item.cadence)}` : ''}` : (helped ? item?.helped : undefined) ?? item?.sign ?? line;
   return said === '' ? icon : [...icon, said];
 }

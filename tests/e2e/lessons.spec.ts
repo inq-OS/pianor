@@ -95,10 +95,11 @@ test.describe('theory lessons (ft_1_39)', () => {
     await waitForScene(page, 'lessonBook');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => sceneTexts(page, 'lessonBook')).not.toContain('Half steps');
-    // every topic of areas D and E has its lesson; area F has a placeholder
-    await page.keyboard.press('ArrowRight');
-    await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Intervals by ear');
-    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Intervals by ear'));
+    // every topic of areas D and E has its lesson; area C has a placeholder
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Counting aloud');
+    await clickButton(page, 'lessonBook', await sceneButton(page, 'lessonBook', 'Counting aloud'));
     await expect.poll(() => sceneTexts(page, 'lessonBook')).toContain('Not written yet');
     expectNoErrors(errors);
   });

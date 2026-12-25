@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { noteName } from '../core/chart/pitch';
 import { lessonChart } from '../core/lessons/chart';
 import recallJson from '../../content/curriculum/recall.json';
-import { asksTouch } from '../core/lessons/lesson';
+import { staysInLesson } from '../core/lessons/lesson';
 import { lessonCards, recallItem, type RecallCard } from '../core/recall/cards';
 import { loadRecallConfig, RECALL_RULES, tunedRecall } from '../core/recall/recall';
 import { ShoulderRun } from '../core/recall/shoulder';
@@ -18,7 +18,7 @@ describe('every lesson comes back (core_15 rule 1)', () => {
 
   it('core_15 rule 1: every lesson makes a card but those on rhythm and on touch, which only their own trainer and lesson judge', () => {
     // a lesson named here that is neither is one Kiur can never bring back
-    const without = LESSONS.filter((lesson) => cardsOf(lesson).length === 0 && lesson.check.items.kind !== 'rhythm' && !asksTouch(lesson.check.items));
+    const without = LESSONS.filter((lesson) => cardsOf(lesson).length === 0 && !staysInLesson(lesson.check.items));
     expect(without.map((lesson) => lesson.id)).toEqual([]);
   });
 

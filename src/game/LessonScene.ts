@@ -4,6 +4,7 @@ import { midiToSpelling, type Spelling } from '../core/chart/pitch';
 import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, earOn, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { headOf, isLoudness, isSuddenSign, phraseWriting } from '../core/lessons/phrase';
+import { heardWhole } from '../core/lessons/heardQuestions';
 import { isNamedUnder } from '../core/lessons/signMarks';
 import { BEAT_MS, playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
@@ -103,6 +104,8 @@ const SHOW_START_MS = 600;
 const WRONG_FLASH_MS = 700;
 /** How long the right one of three stands green before the lesson goes on. */
 const PICKED_MS = 500;
+/** `AX-3 provisional:` what was found by ear stands on the staff this long, and the next question sounds so long after it is asked. */
+const FOUND_MS = 1100, HEARD_AFTER_MS = 400;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
 const PULSE_MS = 600;
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
@@ -180,6 +183,8 @@ export class LessonScene extends PixelScene {
   private showAt = -1;
   /** A step was reached and has not begun yet (`enterStep`), while how the last answer went still stands. */
   private toEnter = false;
+  /** The question found by ear that sounded last (`LessonRun.heardNow`). */
+  private heardId = '';
   /** The small staves on the answers of a pick. */
   private pickStaves: StaffView[] = [];
   private showTimers: Phaser.Time.TimerEvent[] = [];
@@ -244,6 +249,7 @@ export class LessonScene extends PixelScene {
     this.lostRun = 0;
     this.showAt = -1;
     this.toEnter = false;
+    this.heardId = '';
   }
 
   override create(): void {
@@ -275,6 +281,8 @@ export class LessonScene extends PixelScene {
         return;
       }
       if (this.bar) return this.bar.key(event);
+      // the answer being played stops what sounds of the question
+      if (event.kind === 'on' && event.velocity > 0 && this.run.heardNow()) this.hush();
       this.answered(this.run.cleanRun(), this.run.press(event));
     });
     if (this.preview?.live) {
@@ -313,7 +321,7 @@ export class LessonScene extends PixelScene {
       });
     } else if (result.verdict === 'picked') {
       this.hush();
-      this.later(PICKED_MS, () => this.answered(this.run.cleanRun(), this.run.settle()));
+      this.later(this.run.current()?.heard ? FOUND_MS : PICKED_MS, () => this.answered(this.run.cleanRun(), this.run.settle()));
     } else if (result.verdict === 'wrong') {
       this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
       this.wrongKey = result.midi;
@@ -322,6 +330,7 @@ export class LessonScene extends PixelScene {
       if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
     }
     this.redraw();
+    this.soundQuestion();
   }
 
   private keepAnswer(result: LessonPress): void {
@@ -606,10 +615,13 @@ export class LessonScene extends PixelScene {
       this.drawMarks(layout, top, now.marks, false, [], floor);
     } else if (now.read) {
       // where the way through the notes is what is asked, the cursor shows it only while the keys are lit
+      // from memory: what is still to come is seen until the first key
+      if (now.memory && now.played > 0) staff.setHidden(now.shown.map((_, i) => i).slice(now.played));
       drawRead(staff, now, wrong, now.path && (!now.lengths || now.lower) ? this.run.help().length > 0 : !!now.lengths || this.run.step() !== 'check');
     } else if (asked) {
       drawGiven(staff, chart.notes.length, now.shown.length, now);
-      this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
+      // what was found by ear stands a moment, and asks nothing more
+      if (now.played < now.answer.length) this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
     } else {
       const at = (this.showing ?? strikeLeft(now.answer.length, now.chords, now.played)).map((i) => headOf(now, i));
       staff.setLabelled(now.marks.length > 0);
@@ -1081,6 +1093,15 @@ export class LessonScene extends PixelScene {
     if (this.watched() && this.rhythmNow()) this.playBars();
     else if (this.watched() && this.showNotes().length > 0) this.playShow();
     else if (playing.sound) this.playNotes({ answer: playing.sound.notes });
+    this.soundQuestion();
+  }
+
+  /** A question found by ear sounds once by itself as it is asked; the ear button sounds it again. */
+  private soundQuestion(): void {
+    const heard = this.toEnter ? null : this.run.heardNow();
+    if (!heard || heard.id === this.heardId) return;
+    this.heardId = heard.id;
+    this.playNotes(heardWhole(heard.item), HEARD_AFTER_MS);
   }
 
   /** A watched step is over (Kiur's show cut short with it): the next one begins. */
@@ -1091,11 +1112,11 @@ export class LessonScene extends PixelScene {
     this.redraw();
   }
 
-  private playNotes(item: Heard): void {
+  private playNotes(item: Heard, afterMs = 0): void {
     const { piano } = contextOf(this).audio;
     for (const { notes, from, to, velocity } of soundsOf(item).sounds) {
-      this.later(from * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity)));
-      this.later(to * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!)));
+      this.later(afterMs + from * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity)));
+      this.later(afterMs + to * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!)));
     }
   }
 
@@ -1225,6 +1246,7 @@ export class LessonScene extends PixelScene {
     // a question of the teacher's own is not answered by the ear: only its example is heard again
     const { task, sound } = this.run.playing()!;
     if (task?.ask || task?.pick) return sound ? this.playNotes({ answer: sound.notes }) : undefined;
+    if (this.run.asked() && now.heard) return this.playNotes(heardWhole(now));
     // the shown notes of a question; the notes to copy, or a sound asked back by ear. A phrase read in the check sounds only as
     // far as it was played, since hearing it would answer it
     if (now.read && this.run.step() === 'check') this.playNotes(playedSoFar(now, now.played));

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "intervals-by-ear",
+  "version": 1,
+  "topic": "F8",
+  "needs": ["F2", "O1"],
+  "encompasses": [{"from": "F8", "to": "F1", "weight": 0.5}, {"from": "F8", "to": "F2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 60, 64, 60, 67, 60, 72], "marks": [{"from": 0, "to": 1, "kind": "second"}, {"from": 2, "to": 3, "kind": "third"}, {"from": 4, "to": 5, "kind": "fifth"}, {"from": 6, "to": 7, "kind": "octave"}], "names": "C4 D4 C4 E4 C4 G4 C4 C5", "beats": [1, 1, 1, 1, 1, 1, 1, 1]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [62, 65, 62, 67], "marks": [{"from": 0, "to": 1, "kind": "third"}, {"from": 2, "to": 3, "kind": "fourth"}], "names": "D4 F4 D4 G4", "beats": [1, 1, 1, 1]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "D4 E4", "given": 1}, {"notes": "F4 G4", "given": 1}, {"notes": "D4 F4", "given": 1}, {"notes": "F4 A4", "given": 1}, {"notes": "C4 F4", "given": 1}, {"notes": "D4 G4", "given": 1}, {"notes": "D4 A4", "given": 1}, {"notes": "F4 C5", "given": 1}, {"notes": "D4 D5", "given": 1}, {"notes": "G4 G5", "given": 1}, {"notes": "A4 F4", "given": 1}, {"notes": "C5 G4", "given": 1}, {"notes": "A4 G4", "given": 1}, {"notes": "C5 C4", "given": 1}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 72, 67, 64, 65, 69, 67, 64, 67, 62, 65, 64, 62, 60], "marks": [], "names": "C4 C5 G4 E4 F4 A4 G4 E4 G4 D4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "D4 E4", "given": 1}, {"notes": "F4 G4", "given": 1}, {"notes": "D4 F4", "given": 1}, {"notes": "F4 A4", "given": 1}, {"notes": "C4 F4", "given": 1}, {"notes": "D4 G4", "given": 1}, {"notes": "D4 A4", "given": 1}, {"notes": "F4 C5", "given": 1}, {"notes": "D4 D5", "given": 1}, {"notes": "G4 G5", "given": 1}, {"notes": "A4 F4", "given": 1}, {"notes": "C5 G4", "given": 1}, {"notes": "A4 G4", "given": 1}, {"notes": "C5 C4", "given": 1}]}, "count": 8}
+    ] }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "major-or-minor-by-ear",
+  "version": 1,
+  "topic": "O3",
+  "needs": ["G1", "O2"],
+  "encompasses": [{"from": "O3", "to": "G1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 60, 63, 67, 65, 69, 72, 65, 68, 72], "marks": [{"from": 0, "to": 2, "kind": "major"}, {"from": 3, "to": 5, "kind": "minor"}, {"from": 6, "to": 8, "kind": "major"}, {"from": 9, "to": 11, "kind": "minor"}], "names": "C4 E4 G4 C4 Eb4 G4 F4 A4 C5 F4 Ab4 C5", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [62, 65, 69, 62, 66, 69], "marks": [{"from": 0, "to": 2, "kind": "minor"}, {"from": 3, "to": 5, "kind": "major"}], "names": "D4 F4 A4 D4 F#4 A4", "chords": [3, 3]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 C4 E4 G4", "chords": [1, 3], "given": 1}, {"notes": "C4 C4 Eb4 G4", "chords": [1, 3], "given": 1}, {"notes": "D4 D4 F#4 A4", "chords": [1, 3], "given": 1}, {"notes": "D4 D4 F4 A4", "chords": [1, 3], "given": 1}, {"notes": "E4 E4 G#4 B4", "chords": [1, 3], "given": 1}, {"notes": "E4 E4 G4 B4", "chords": [1, 3], "given": 1}, {"notes": "F4 F4 A4 C5", "chords": [1, 3], "given": 1}, {"notes": "F4 F4 Ab4 C5", "chords": [1, 3], "given": 1}, {"notes": "G4 G4 B4 D5", "chords": [1, 3], "given": 1}, {"notes": "G4 G4 Bb4 D5", "chords": [1, 3], "given": 1}, {"notes": "A4 A4 C#5 E5", "chords": [1, 3], "given": 1}, {"notes": "A4 A4 C5 E5", "chords": [1, 3], "given": 1}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 57, 60, 64, 62, 65, 69, 60, 64, 67], "marks": [], "names": "C4 E4 G4 A3 C4 E4 D4 F4 A4 C4 E4 G4", "chords": [3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 C4 E4 G4", "chords": [1, 3], "given": 1}, {"notes": "C4 C4 Eb4 G4", "chords": [1, 3], "given": 1}, {"notes": "D4 D4 F#4 A4", "chords": [1, 3], "given": 1}, {"notes": "D4 D4 F4 A4", "chords": [1, 3], "given": 1}, {"notes": "E4 E4 G#4 B4", "chords": [1, 3], "given": 1}, {"notes": "E4 E4 G4 B4", "chords": [1, 3], "given": 1}, {"notes": "F4 F4 A4 C5", "chords": [1, 3], "given": 1}, {"notes": "F4 F4 Ab4 C5", "chords": [1, 3], "given": 1}, {"notes": "G4 G4 B4 D5", "chords": [1, 3], "given": 1}, {"notes": "G4 G4 Bb4 D5", "chords": [1, 3], "given": 1}, {"notes": "A4 A4 C#5 E5", "chords": [1, 3], "given": 1}, {"notes": "A4 A4 C5 E5", "chords": [1, 3], "given": 1}]}, "count": 8}
+    ] }
+  ]
+}

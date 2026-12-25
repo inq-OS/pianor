@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "cadences-by-ear",
+  "version": 1,
+  "topic": "O5",
+  "needs": ["H3", "O4"],
+  "encompasses": [{"from": "O5", "to": "H3", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 71, 74, 60, 64, 67, 67, 71, 74, 69, 72, 76], "marks": [{"from": 0, "to": 5, "kind": "perfectCadence"}, {"from": 6, "to": 11, "kind": "interruptedCadence"}], "names": "G4 B4 D5 C4 E4 G4 G4 B4 D5 A4 C5 E5", "chords": [3, 3, 3, 3]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "plagal", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [65, 69, 72, 60, 64, 67], "marks": [{"from": 0, "to": 5, "kind": "plagalCadence"}], "names": "F4 A4 C5 C4 E4 G4", "chords": [3, 3]}
+    ] },
+    { "id": "plagal-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [72, 76, 79, 65, 69, 72, 72, 76, 79, 74, 77, 81], "marks": [{"from": 0, "to": 5, "kind": "perfectCadence"}, {"from": 6, "to": 11, "kind": "interruptedCadence"}], "names": "C5 E5 G5 F4 A4 C5 C5 E5 G5 D5 F5 A5", "chords": [3, 3, 3, 3], "fifths": -1},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 E4 G4 G4 B4 D5 C4 E4 G4", "chords": [3, 3, 3], "given": 1}, {"notes": "C4 E4 G4 F4 A4 C5 C4 E4 G4", "chords": [3, 3, 3], "given": 1}, {"notes": "C4 E4 G4 G4 B4 D5 A4 C5 E5", "chords": [3, 3, 3], "given": 1}, {"notes": "F4 A4 C5 C5 E5 G5 F4 A4 C5", "chords": [3, 3, 3], "given": 1, "fifths": -1}, {"notes": "F4 A4 C5 Bb4 D5 F5 F4 A4 C5", "chords": [3, 3, 3], "given": 1, "fifths": -1}, {"notes": "F4 A4 C5 C5 E5 G5 D5 F5 A5", "chords": [3, 3, 3], "given": 1, "fifths": -1}, {"notes": "D4 F#4 A4 A4 C#5 E5 D4 F#4 A4", "chords": [3, 3, 3], "given": 1, "fifths": 2}, {"notes": "D4 F#4 A4 G4 B4 D5 D4 F#4 A4", "chords": [3, 3, 3], "given": 1, "fifths": 2}, {"notes": "D4 F#4 A4 A4 C#5 E5 B4 D5 F#5", "chords": [3, 3, 3], "given": 1, "fifths": 2}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 65, 69, 72, 67, 71, 74, 60, 64, 67], "marks": [], "names": "C4 E4 G4 F4 A4 C5 G4 B4 D5 C4 E4 G4", "chords": [3, 3, 3, 3]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 E4 G4 G4 B4 D5 C4 E4 G4", "chords": [3, 3, 3], "given": 1}, {"notes": "C4 E4 G4 F4 A4 C5 C4 E4 G4", "chords": [3, 3, 3], "given": 1}, {"notes": "C4 E4 G4 G4 B4 D5 A4 C5 E5", "chords": [3, 3, 3], "given": 1}, {"notes": "F4 A4 C5 C5 E5 G5 F4 A4 C5", "chords": [3, 3, 3], "given": 1, "fifths": -1}, {"notes": "F4 A4 C5 Bb4 D5 F5 F4 A4 C5", "chords": [3, 3, 3], "given": 1, "fifths": -1}, {"notes": "F4 A4 C5 C5 E5 G5 D5 F5 A5", "chords": [3, 3, 3], "given": 1, "fifths": -1}, {"notes": "D4 F#4 A4 A4 C#5 E5 D4 F#4 A4", "chords": [3, 3, 3], "given": 1, "fifths": 2}, {"notes": "D4 F#4 A4 G4 B4 D5 D4 F#4 A4", "chords": [3, 3, 3], "given": 1, "fifths": 2}, {"notes": "D4 F#4 A4 A4 C#5 E5 B4 D5 F#5", "chords": [3, 3, 3], "given": 1, "fifths": 2}]}, "count": 8}
+    ] }
+  ]
+}
