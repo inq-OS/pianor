@@ -4,7 +4,8 @@
  * note is, what is joined to what and where a breath is taken, so that the student can play to it; each musician does that by
  * its nature (ft_1_82 rule 11). Pure.
  */
-import { playbackNotes, MS_PER_SECOND, type Chart } from '../chart';
+import { meterAt, playbackNotes, pulseTicks, MS_PER_SECOND, type Chart } from '../chart';
+import { swingMaps } from '../chart/swing.ts';
 import type { Dials } from '../character/nature';
 import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote } from '../sound/sceneVoices';
 import type { Job } from './tune.ts';
@@ -26,7 +27,7 @@ const TOUCH = {
   breath: [0.22, 0.1],
 } as const;
 /** `AX-3 provisional:` how loud each job is beside the tune, which is heard over all of them. */
-const JOB_LEVEL: Record<Job, number> = { tune: 1, second: 0.6, chords: 0.65, bass: 0.85 };
+const JOB_LEVEL: Record<Job, number> = { tune: 1, second: 0.6, chords: 0.65, bass: 0.76 };
 /** The bars of a phrase. */
 const PHRASE_BARS = 2;
 /** A short last note keeps this share of itself beside the breath. */
@@ -57,15 +58,17 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
   const phraseEnds = new Set(chart.bars.filter((_, i) => (i + 1) % PHRASE_BARS === 0 || i === chart.bars.length - 1).map((b) => b.endTick));
   // in a chord no note is joined to another: they sound together
   const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
+  /** Beats are the meter's, counted from the bar line; a pick-up's from the one after it. */
+  const onBeat = ({ tick, bar }: { tick: number; bar: number }) => (tick - (bar === 0 ? chart.bars[0]!.endTick : chart.bars[bar]!.startTick)) % pulseTicks(meterAt(chart.meterMap, tick)) === 0;
   const together = new Map<number, number>();
   for (const { tick } of written) together.set(tick, (together.get(tick) ?? 0) + 1);
   const slurs = written.map((note, i) => {
     const before = written[i - 1];
-    return before !== undefined && alone[i] === true && alone[i - 1] === true && note.tick % chart.ppq !== 0 && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
+    return before !== undefined && alone[i] === true && alone[i - 1] === true && !onBeat(note) && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
   });
   return notes.map((note, i) => {
     const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, whole = (note.endMs - note.startMs) / MS_PER_SECOND;
-    const own = tick === chart.bars[bar]!.startTick ? LEVEL.bar : tick % chart.ppq === 0 ? LEVEL.beat : LEVEL.between;
+    const own = tick === chart.bars[bar]!.startTick ? LEVEL.bar : onBeat(written[i]!) ? LEVEL.beat : LEVEL.between;
     const begun = chart.bars[bar - (bar % PHRASE_BARS)]!, ends = chart.bars[Math.min(chart.bars.length, bar - (bar % PHRASE_BARS) + PHRASE_BARS) - 1]!;
     const through = (tick - begun.startTick) / (ends.endTick - begun.startTick);
     const level = Math.min(1, loud * (LEVEL.beat + apart * (own - LEVEL.beat)) + swell * (0.5 - (2 * through - 1) ** 2));
@@ -77,23 +80,26 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
 /** Notes of a part blown in one breath, one joined to the next: what a musician is handed at once, for the joining is in how they are played. */
 export interface Breath {
   readonly instrument: VoiceInstrument;
-  /** Where it begins and ends on the part, in ticks. */
+  /** Where it is heard to begin and end on the part, in ticks: a swung eighth later than it is written. */
   readonly tick: number;
   readonly end: number;
   /** Their times in seconds from the breath's own beginning. */
   readonly notes: readonly VoiceNote[];
 }
 
-/** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. */
-export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune'): Breath[] {
+/** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. No breath goes on over one of the ticks of `anew`, where a student who gives the beat plays a note it has to wait for. */
+export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune', anew?: readonly number[]): Breath[] {
   const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
+  const heard = swingMaps(chart)?.heard ?? ((tick: number) => tick);
   const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
+  /** Whether one of `anew` falls after the note before `i` has begun, up to where `i` begins. */
+  const parted = (i: number) => anew?.some((tick) => tick > written[i - 1]!.first.tick && tick <= written[i]!.first.tick) ?? false;
   playedPart(chart, instrument, percent, move, touch, job).forEach((note, i) => {
-    const { first, last } = written[i]!, end = last.tick + last.dur, open = breaths.at(-1);
-    if (note.slur && open) {
+    const { first, last } = written[i]!, end = heard(last.tick + last.dur), open = breaths.at(-1);
+    if (note.slur && open && !parted(i)) {
       open.notes.push(note);
       open.end = end;
-    } else breaths.push({ instrument, tick: first.tick, end, notes: [note] });
+    } else breaths.push({ instrument, tick: heard(first.tick), end, notes: [note.slur ? { ...note, slur: false } : note] });
   });
   return breaths.map((breath) => ({ ...breath, notes: breath.notes.map((n) => ({ ...n, at: n.at - breath.notes[0]!.at })) }));
 }

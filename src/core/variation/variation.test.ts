@@ -150,6 +150,12 @@ describe('octave (core_19 rule 3)', () => {
 });
 
 describe('widen (core_19 rule 3)', () => {
+  it('core_19.AC4 leaves a note with a trill where it is: its upper neighbour belongs to that place', () => {
+    const free = variation({ kind: 'widen', arg: 3 }, phraseOf('C D C E |]'), 's');
+    expect(free.ok).toBe(true);
+    expect(variation({ kind: 'widen', arg: 3 }, phraseOf('C !trill!D C E |]'), 's')).toMatchObject({ ok: false, reason: 'nothing-to-change' });
+  });
+
   const interval = (a: { step: string; octave: number }, b: { step: string; octave: number }) =>
     Math.abs('CDEFGAB'.indexOf(b.step) + 7 * b.octave - ('CDEFGAB'.indexOf(a.step) + 7 * a.octave)) + 1;
 

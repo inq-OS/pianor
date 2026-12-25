@@ -28,7 +28,7 @@ async function walkToKnoll(page: Page, lang: 'en' | 'et' = 'en'): Promise<PageEr
     const world = await profiles.worldOf(id);
     // nobody is unwell, so his talk is of nothing else
     await profiles.updateLearnSettings({ modes: false, transpose: false, ending: false });
-    await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+    await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { sailor: { on: false } } } });
     await profiles.saveWorld(id, { ...world!, flags: ['met-fisherman', 'known-fisherman', 'fisherman-taught-said'], met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['fisherman-1'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   });
   if (lang === 'et') {
