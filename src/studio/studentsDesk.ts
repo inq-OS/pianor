@@ -4,6 +4,7 @@
  * one, with the form at the left, their plans in the middle, and their topics at the right. Nothing is given before the road it
  * makes is shown (d286). The standing is in `src/core/studio/standing.ts`, the saves in `studentStore.ts`.
  */
+import { isCalendarDay } from '../core/contracts';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import type { TopicReport } from '../core/knowledge/report';
 import { topicReport } from '../core/knowledge/report';
@@ -30,6 +31,8 @@ export interface GiveForm { what: string; readonly to: Set<string>; opens: strin
 
 export interface StudentsDesk {
   readonly students: readonly Student[];
+  /** The names of players whose save cannot be read. */
+  readonly damaged: readonly string[];
   /** Each student's saves as read; one not read yet is missing. */
   readonly read: ReadonlyMap<string, RoadInput>;
   readonly shipped: readonly Plan[];
@@ -52,20 +55,32 @@ export interface StudentPageProps extends StudentsDesk {
   change(next: Partial<Omit<GiveForm, 'to'>>): void;
   tick(student: string, on: boolean): void;
   give(draft: PlanDraft, name: string): void;
+  /** Other days for an assignment this student holds. */
+  days(assignment: Assignment, opens: string, due: string | null, name: string): void;
   takeBack(plan: string, assignment: Assignment | null, name: string): void;
 }
 
 /** The first values of the form: nothing chosen, this student ticked, open from today. */
 export const newGiveForm = (student: string, today: string): GiveForm => ({ what: '', to: new Set([student]), opens: today, due: '', priority: newPlanDraft('', today).priority, grading: 'medal' });
 
-/** The draft the form writes; null while nothing (or something no longer there) is chosen. */
+/** Whether the days can be given: real days, the opening one not before `first`, the due one not before that. */
+export const daysFit = (opens: string, due: string, first: string): boolean => isCalendarDay(opens) && opens >= first && (due === '' || (isCalendarDay(due) && due >= opens));
+
+/** The draft the form writes; null while nothing (or something no longer there) is chosen, or its days do not fit. */
 export function formDraft(form: GiveForm, own: readonly Plan[], today: string): PlanDraft | null {
   const at = form.what.indexOf(':'), kind = form.what.slice(0, at), id = form.what.slice(at + 1);
   const plan = kind === 'own' ? own.find((p) => p.id === id) : undefined;
-  if (at < 0 || (kind === 'own' && !plan)) return null;
+  if (at < 0 || (kind === 'own' && !plan) || !daysFit(form.opens, form.due, today)) return null;
   const made = kind === 'lesson' ? newLessonDraft(id, today) : plan ? newOwnPlanDraft(plan, today) : newPlanDraft(id, today);
-  const opens = form.opens < today ? today : form.opens;
-  return { ...made, opens, due: form.due === '' ? null : form.due < opens ? opens : form.due, priority: form.priority, grading: form.grading };
+  return { ...made, opens: form.opens, due: form.due === '' ? null : form.due, priority: form.priority, grading: form.grading };
+}
+
+/** The last day a day box takes: without it a year of five digits can be typed. */
+const LAST_DAY = '9999-12-31';
+/** A box for a day. Typing passes through days not meant (the year 0002), so it is told only once the box is left or Enter is pressed. */
+function dayBox(label: string, value: string, min: string, set: (day: string) => void): HTMLInputElement {
+  const box = h('input', { type: 'date', min, max: LAST_DAY, value, 'aria-label': label, onblur: () => { if (box.value !== value) set(box.value); }, onkeydown: (e) => { if ((e as KeyboardEvent).key === 'Enter') box.blur(); } });
+  return box;
 }
 
 const roadPlanName = (plan: Plan, curriculum: Curriculum | null): string => (plan.id === DEFAULT_PLAN_ID ? t('studio.students.pieces') : planName(plan.id, curriculum));
@@ -75,23 +90,31 @@ const day = (iso: string) => `${Number(iso.slice(8))}.${Number(iso.slice(5, 7))}
 function steps(road: PlayerRoad, today: string, name: (id: string) => string): HTMLElement {
   const at = planStanding(road, today);
   return h('span', { class: 'stepRow', role: 'img', 'aria-label': t('studio.students.done', { done: at.done, of: at.steps.length }) }, ...at.steps.map(({ id, state }) => {
-    const late = at.late.includes(id);
+    const late = id === (at.next ?? at.late[0]) && at.late.includes(id);
     return h('span', { class: `stepSquare ${state === 'done' || state === 'ahead' ? 'done' : late ? 'late' : id === at.next ? 'next' : ''}`, title: name(id) });
   }));
 }
 
-/** The start page's row of each student: every plan on their road, how far, and what comes next. */
+/** What was given to the student for a later day, and is not on their road yet. */
+const toCome = ({ curriculum, today }: RoadInput, student: string): Assignment[] => (curriculum ? playerAssignments(curriculum, student).filter((a) => a.opens !== undefined && a.opens > today) : []);
+const givenName = (desk: StudentsDesk, a: Assignment, curriculum: Curriculum | null) => (a.plan === OWN_LESSONS_PLAN && a.node !== undefined ? ownLessonName(desk.lessons, a.node) : planName(a.plan, curriculum));
+
+/** The start page's row of each student: every plan on their road, how far, what comes next and by when, and what opens later. */
 export function drawStudents(desk: StudentsDesk, open: (student: string) => void): HTMLElement | null {
-  if (desk.students.length === 0) return null;
+  if (desk.students.length + desk.damaged.length === 0) return null;
   return h('section', { class: 'card', 'data-part': 'students' },
     h('h2', {}, '☺ ', t('studio.students')),
     ...desk.students.map((student) => {
       const input = desk.read.get(student.id), roads = input ? roadsOf(input) : [];
+      const later = input ? toCome(input, student.id).map((a) => h('div', { class: 'planLine note' }, `${givenName(desk, a, input.curriculum)}, ${t('teacher.plans.opens')} ${day(a.opens!)}`)) : [];
+      const late = input !== undefined && roads.some((r) => planStanding(r, input.today).late.length > 0);
       return h('div', { class: 'row', 'data-student': student.id },
-        h('span', { class: 'name' }, student.name),
-        h('div', { class: 'planLines' }, ...(!input ? [h('span', { class: 'note' }, '…')] : roads.length === 0 ? [h('span', { class: 'note' }, t('studio.students.noPlan'))] : roads.map((road) => standingLine(desk, input, road)))),
+        h('span', { class: 'name' }, student.name, late && h('span', { class: 'lateSign', title: t('studio.students.late') }, ' ⚠')),
+        h('div', { class: 'planLines' }, ...(!input ? [h('span', { class: 'note' }, '…')] : input.curriculum === null ? [h('span', { class: 'trouble' }, t('studio.students.unread'))]
+          : roads.length + later.length === 0 ? [h('span', { class: 'note' }, t('studio.students.noPlan'))] : [...roads.map((road) => standingLine(desk, input, road)), ...later])),
         h('button', { class: 'primary', 'aria-label': `${t('studio.open')}: ${student.name}`, onclick: () => open(student.id) }, '✎ ', t('studio.open')));
-    }));
+    }),
+    ...desk.damaged.map((name) => h('div', { class: 'row' }, h('span', { class: 'name' }, name), h('span', { class: 'trouble' }, t('studio.students.unread')))));
 }
 
 function standingLine(desk: StudentsDesk, input: RoadInput, road: PlayerRoad): HTMLElement {
@@ -99,7 +122,7 @@ function standingLine(desk: StudentsDesk, input: RoadInput, road: PlayerRoad): H
   return h('div', { class: 'planLine', 'data-standing': road.plan.id },
     h('b', {}, roadPlanName(road.plan, input.curriculum)), ' ', h('span', { class: 'count' }, `${at.done}/${at.steps.length}`), steps(road, input.today, name),
     at.next !== null && h('span', { class: 'nextStep' }, `→ ${name(at.next)}`),
-    at.late.length > 0 && h('span', { class: 'lateSign' }, `⚠ ${t('studio.students.late', { n: at.late.length })}`));
+    at.due !== null && h('span', { class: at.late.length > 0 ? 'lateSign' : 'note' }, `${at.late.length > 0 ? '⚠ ' : ''}${t('teacher.plans.due')} ${day(at.due)}`));
 }
 
 export function drawStudentPage(props: StudentPageProps): HTMLElement {
@@ -110,7 +133,7 @@ export function drawStudentPage(props: StudentPageProps): HTMLElement {
       props.said && h('p', { class: props.said.bad ? 'trouble' : 'note ready', role: 'status', 'data-part': 'said' }, props.said.text)),
     giveCard(props, input),
     h('section', { class: 'card', 'data-part': 'given' }, h('h2', {}, t('teacher.plans.given', { name })), ...(input ? [...preview(props, input), ...given(props, input)] : [h('p', { class: 'note' }, '…')])),
-    h('section', { class: 'card', 'data-part': 'topics' }, h('h2', {}, t('studio.students.topics')), ...(input ? topics(input) : [])));
+    h('section', { class: 'card', 'data-part': 'topics' }, h('h2', {}, t('studio.students.topics')), ...(input ? topics(input, props.student) : [])));
 }
 
 /** The form: what, to whom, when. The road it makes stands beside it, over the plans given. */
@@ -132,12 +155,13 @@ function giveCard(props: StudentPageProps, input: RoadInput | undefined): HTMLEl
       group(t('studio.students.shipped'), shipped.map((p) => option(`plan:${p.id}`, planName(p.id))))),
     h('fieldset', {}, h('legend', {}, t('studio.students.to')), ...props.students.map((s) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', checked: form.to.has(s.id), 'aria-label': s.name, onchange: (e) => props.tick(s.id, (e.target as HTMLInputElement).checked) }), s.name))),
     h('div', { class: 'days' },
-      field(t('teacher.plans.opens'), h('input', { type: 'date', min: today, value: form.opens, 'aria-label': t('teacher.plans.opens'), onchange: (e) => change({ opens: (e.target as HTMLInputElement).value || today }) })),
-      field(t('teacher.plans.due'), h('input', { type: 'date', min: form.opens, value: form.due, 'aria-label': t('teacher.plans.due'), onchange: (e) => change({ due: (e.target as HTMLInputElement).value }) }))),
+      field(t('teacher.plans.opens'), dayBox(t('teacher.plans.opens'), form.opens, today, (opens) => change({ opens }))),
+      field(t('teacher.plans.due'), dayBox(t('teacher.plans.due'), form.due, form.opens, (due) => change({ due })))),
+    !daysFit(form.opens, form.due, today) && h('p', { class: 'trouble', 'data-part': 'days-trouble' }, t('studio.students.daysWrong')),
     h('div', { class: 'days' },
       field(t('teacher.plans.priority'), h('input', { type: 'number', min: '1', max: '10', value: String(form.priority), 'aria-label': t('teacher.plans.priority'), onchange: (e) => change({ priority: Math.min(10, Math.max(1, Math.round(Number((e.target as HTMLInputElement).value)) || 1)) }) })),
       field(t('teacher.plans.grading'), h('select', { 'aria-label': t('teacher.plans.grading'), onchange: (e) => change({ grading: (e.target as HTMLSelectElement).value as Grading }) }, ...GRADINGS.map((g) => h('option', { value: g, selected: g === form.grading, title: t(`teacher.plans.grading.${g}.tip`) }, t(`teacher.plans.grading.${g}`)))))),
-    h('button', { class: 'primary', 'data-action': 'give', disabled: !draft || form.to.size === 0 || props.busy, onclick: () => { if (draft && what) props.give(draft, what); } }, '✓ ', t('teacher.plans.give')));
+    h('button', { class: 'primary', 'data-action': 'give', disabled: !draft || form.to.size === 0 || props.busy, onclick: () => { if (draft && what) props.give(draft, what); } }, `✓ ${t('teacher.plans.give')}: ${props.students.filter((s) => form.to.has(s.id)).map((s) => s.name).join(', ')}`));
 }
 
 /** What the student opened here will see on the day it opens (d286). */
@@ -151,33 +175,38 @@ function preview(props: StudentPageProps, input: RoadInput): Child[] {
   return [h('div', { class: 'givePreview', 'data-part': 'give-preview' }, h('b', {}, t('teacher.plans.preview', { name: props.students.find((s) => s.id === props.student)?.name ?? '' })), h('ol', {}, ...list))];
 }
 
-/** Every plan on the student's road, and the given ones still to open, each with its way back. */
+/** Every plan on the student's road, and the given ones still to open, each with its days to change and its way back. */
 function given(props: StudentPageProps, input: RoadInput): Child[] {
   const { curriculum, today } = input;
-  if (!curriculum) return [h('p', { class: 'trouble' }, t('admin.failed'))];
+  if (!curriculum) return [h('p', { class: 'trouble' }, t('studio.students.unread'))];
   const roads = roadsOf(input), mine = playerAssignments(curriculum, props.student);
   const back = (plan: string, assignment: Assignment | null, name: string) => h('button', { class: 'danger', title: t('studio.undoBrings'), 'aria-label': `${t('teacher.plans.takeBack')}: ${name}`, disabled: props.busy, onclick: () => props.takeBack(plan, assignment, name) }, '🗑 ', t('teacher.plans.takeBack'));
-  const dates = (a: Assignment | undefined) => a && [a.opens !== undefined && a.opens > today && `${t('teacher.plans.opens')} ${day(a.opens)}`, a.due !== undefined && `${t('teacher.plans.due')} ${day(a.due)}`].filter((x) => x !== false).join(', ');
+  /** The days of an assignment, changed for this student alone; days that do not fit are not kept, and the box shows the kept one again. */
+  const row = (a: Assignment, name: string) => {
+    const opens = a.opens ?? today, due = a.due ?? '', first = opens < today ? opens : today;
+    const set = (nextOpens: string, nextDue: string) => { if (daysFit(nextOpens, nextDue, first)) props.days(a, nextOpens, nextDue === '' ? null : nextDue, name); else props.change({}); };
+    const box = (label: string, value: string, min: string, change: (day: string) => void) => { const made = dayBox(`${label}: ${name}`, value, min, change); made.disabled = props.busy; return h('label', {}, `${label} `, made); };
+    return h('div', { class: 'givenDays' }, box(t('teacher.plans.opens'), opens, first, (d) => set(d, due)), box(t('teacher.plans.due'), due, opens, (d) => set(opens, d)), back(a.plan, a, name));
+  };
+  const lessonRow = (a: Assignment) => h('div', { class: 'givenLesson', 'data-given-lesson': a.node! }, h('span', {}, givenName(props, a, curriculum)), row(a, givenName(props, a, curriculum)));
   const rows = roads.map((road) => {
-    const id = road.plan.id, own = curriculum.plans?.some((p) => p.plan === id && p.own !== undefined) ?? false;
-    const whole = mine.find((a) => a.plan === id && a.node === undefined), single = id === OWN_LESSONS_PLAN;
-    return h('div', { class: 'givenPlan', 'data-given': id }, standingLine(props, input, road), dates(whole) ? h('span', { class: 'note' }, dates(whole)!) : null,
-      !single && (whole ?? own) && back(id, whole ?? null, roadPlanName(road.plan, curriculum)),
-      ...(single ? mine.filter((a) => a.plan === id).map((a) => { const name = ownLessonName(props.lessons, a.node!); return h('div', { class: 'hiddenRow', 'data-given-lesson': a.node! }, h('span', {}, name, ' ', h('span', { class: 'note' }, dates(a) ?? '')), back(id, a, name)); }) : []));
+    const id = road.plan.id, own = curriculum.plans?.some((p) => p.plan === id && p.own !== undefined) ?? false, name = roadPlanName(road.plan, curriculum);
+    const whole = mine.find((a) => a.plan === id && a.node === undefined), line = standingLine(props, input, road);
+    if (id === OWN_LESSONS_PLAN) return h('div', { class: 'givenPlan', 'data-given': id }, line, ...mine.filter((a) => a.plan === id && a.node !== undefined && (a.opens ?? today) <= today).map(lessonRow));
+    return h('div', { class: 'givenPlan', 'data-given': id }, line, whole ? row(whole, name) : own && back(id, null, name));
   });
   // given for a later day: not on the road yet
-  const later = mine.filter((a) => a.opens !== undefined && a.opens > today && !roads.some((r) => r.plan.id === a.plan)).map((a) => {
-    const name = a.plan === OWN_LESSONS_PLAN && a.node !== undefined ? ownLessonName(props.lessons, a.node) : planName(a.plan, curriculum);
-    return h('div', { class: 'givenPlan', 'data-given': a.plan }, h('b', {}, name), h('span', { class: 'note' }, dates(a) ?? ''), back(a.plan, a, name));
-  });
+  const later = toCome(input, props.student).map((a) => h('div', { class: 'givenPlan', 'data-given': a.plan }, h('b', {}, givenName(props, a, curriculum)), row(a, givenName(props, a, curriculum))));
   return rows.length + later.length === 0 ? [h('p', { class: 'note' }, t('teacher.plans.none'))] : [...rows, ...later];
 }
 
-/** The topics begun: the rung, the last three results with their trend, the answer time and the teacher's marks. */
-function topics(input: RoadInput): Child[] {
-  const begun = topicsBegun(planTopics(roadsOf(input)).map((topic) => topicReport(input.knowledge, topic)));
+/** The topics begun, of the plans still to open too: the rung, the last three results with their trend, the answer time and the teacher's marks. */
+function topics(input: RoadInput, student: string): Child[] {
+  const last = toCome(input, student).map((a) => a.opens!).sort().at(-1);
+  const begun = topicsBegun(planTopics(roadsOf(input, input.curriculum, last)).map((topic) => topicReport(input.knowledge, topic)));
   if (begun.length === 0) return [h('p', { class: 'note' }, t('studio.students.noTopics'))];
-  return [h('table', { class: 'topics' }, h('tbody', {}, ...begun.map((r) => h('tr', { 'data-topic': r.topic, class: r.trend === 'down' ? 'down' : '' },
+  const heads = ['studio.students.topic', 'studio.students.rung', 'studio.students.results', 'studio.students.time', 'teacher.marks'] as const;
+  return [h('table', { class: 'topics' }, h('thead', {}, h('tr', {}, ...heads.map((key) => h('th', { scope: 'col' }, t(key))))), h('tbody', {}, ...begun.map((r) => h('tr', { 'data-topic': r.topic, class: r.trend === 'down' ? 'down' : '' },
     h('th', { scope: 'row' }, topicName(r.topic)), h('td', {}, t(`mastery.${r.rung}`)), h('td', { class: 'results' }, results(r)), h('td', {}, r.latencyMs === null ? '' : t('teacher.marks.seconds', { s: (r.latencyMs / 1000).toFixed(1) })),
     h('td', {}, Object.entries(r.marks).map(([quality, mark]) => { const key = `teacher.marks.quality.${quality}`; return `${isStringKey(key) ? t(key) : quality} ${mark}`; }).join(', '))))))];
 }

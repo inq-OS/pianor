@@ -505,6 +505,15 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.locator('[data-action="give"]').click();
     await expect(studio.locator('[data-given="first-weeks"]')).toContainText('0/14');
     await expect(studio.locator('[data-part="said"]')).toContainText('First weeks given to');
+    // a due day typed on the keys, for this student alone
+    const due = studio.getByLabel('Due: First weeks');
+    await due.focus();
+    await studio.keyboard.type('01202099');
+    await studio.keyboard.press('Enter');
+    await expect(studio.locator('[data-part="said"]')).toContainText('the days are changed');
+    await expect(due).toHaveValue('2099-01-20');
+    await studio.getByRole('button', { name: 'Undo' }).click();
+    await expect(due).toHaveValue('');
     // undone and made again, and taken back
     await studio.getByRole('button', { name: 'Undo' }).click();
     await expect(studio.locator('[data-given]')).toHaveCount(0);

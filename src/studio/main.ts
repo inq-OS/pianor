@@ -34,8 +34,8 @@ import { playKey } from './playIn';
 import { STUDIO_OPEN, markStudioOpen, studioOpen } from './gate';
 import { previewAddress } from './preview';
 import { drawStudentPage, drawStudents, newGiveForm, type GiveForm, type StudentPageProps, type StudentsDesk } from './studentsDesk';
-import { changeCurricula, readStudent, turnGiving, type Giving } from './studentStore';
-import { giveDraft, takeBackGiven } from '../game/teacher/plansForm';
+import { changeCurricula, readStudent, turnGiving, type Changed, type Giving } from './studentStore';
+import { changeDays, giveDraft, heldNow, takeBackGiven } from '../game/teacher/plansForm';
 import type { RoadInput } from '../game/road/roadData';
 import { drawStartPage, type StartPage } from './startPage';
 import type { DeskState } from './tools';
@@ -65,8 +65,8 @@ async function start(): Promise<void> {
     page.replaceChildren(h('p', { class: 'trouble', role: 'alert' }, t('studio.damaged', { reason: read.errors.join('; ') })));
     return;
   }
-  const saves = new ProfileRepository(store, progressionConfig);
-  const players = await saves.listPlayers().then((all) => all.players).catch(() => []);
+  const saves = new ProfileRepository(store, progressionConfig, { dayOf: (iso) => dayString(new Date(iso)) });
+  const { players, damaged } = await saves.listPlayers().catch(() => ({ players: [], damaged: [] }));
   // a lesson left open when the tab was closed gets its next version now (core_17 rule 5), before anything is shown
   const started = saveDrafts(read.studio);
   const history = new History(started);
@@ -208,47 +208,60 @@ async function start(): Promise<void> {
     const read = await Promise.all(players.map((p) => readStudent(saves, p.id, { find }).catch(() => null)));
     if (turn !== reading) return;
     read.forEach((input) => { if (input) students.set(input.id, input); });
-    if (!open && !plan) { const back = focused(); draw(); back(); }
+    if (open || plan) return;
+    // a day or a name being typed is kept first, as leaving its box does
+    const back = focused();
+    if (document.activeElement instanceof HTMLInputElement && document.activeElement.type !== 'search') document.activeElement.blur();
+    draw();
+    back();
   };
   /** The student open on the students desk, its form, what its last press did, and its own way back and forth: a giving is no edit of the studio's document. */
-  let student: { id: string; form: GiveForm; said: StudentPageProps['said']; busy: boolean } | null = null;
+  let student: { id: string; form: GiveForm; said: StudentPageProps['said'] } | null = null;
+  /** A change of the students' saves under way: one at a time, whichever student is open, for each reads the save it writes. */
+  let busy = false;
   const givings: { back: Giving[][]; forward: Giving[][] } = { back: [], forward: [] };
   const namesOf = (ids: readonly string[]) => ids.map((id) => players.find((p) => p.id === id)?.name ?? '').join(', ');
   const openStudent = (id: string) => {
-    student = { id, form: newGiveForm(id, dayString(new Date())), said: null, busy: false };
+    student = { id, form: newGiveForm(id, dayString(new Date())), said: null };
     draw();
     void readStudents();
   };
-  /** One press of the students desk at a time: kept in the saves, read again, and told. */
+  /** One press of the students desk at a time: kept in the saves, read again, and told on the page it was made on. */
   const onStudents = async (act: () => Promise<StudentPageProps['said']>) => {
-    if (!student || student.busy) return;
+    if (busy) return;
     if (!studioOpen(sessionStorage, Date.now())) return closed();
     markStudioOpen(sessionStorage, Date.now());
-    student.busy = true;
+    const at = student;
+    busy = true;
     draw();
-    const said = await act();
-    if (student) { student.busy = false; student.said = said; }
+    const said = await act().catch(() => ({ text: t('admin.failed'), bad: true })).finally(() => { busy = false; });
+    if (at) at.said = said;
+    draw();
     await readStudents();
   };
-  const changeStudents = (ids: readonly string[], change: Parameters<typeof changeCurricula>[2], done: string) => onStudents(async () => {
-    const { done: kept, failed } = await changeCurricula(saves, ids, change);
-    if (kept.length > 0) { givings.back.push(kept); givings.forward.length = 0; if (student) student.form.what = ''; }
-    return failed.length > 0 ? { text: t('studio.students.notKept', { names: namesOf(failed) }), bad: true } : { text: done, bad: false };
+  const told = ({ same, failed }: Changed, done: string): StudentPageProps['said'] => (failed.length > 0 ? { text: t('studio.students.notKept', { names: namesOf(failed) }), bad: true }
+    : same.length > 0 ? { text: t('studio.students.changedSince', { names: namesOf(same) }), bad: true } : done === '' ? null : { text: done, bad: false });
+  const changeStudents = (ids: readonly string[], change: Parameters<typeof changeCurricula>[2], done: string, then?: () => void) => onStudents(async () => {
+    const made = await changeCurricula(saves, ids, change);
+    if (made.done.length > 0) { givings.back.push(made.done); givings.forward.length = 0; then?.(); }
+    return told(made, done);
   });
   const turnStudents = (back: boolean) => {
-    const last = (back ? givings.back : givings.forward).at(-1);
-    if (last) void onStudents(async () => {
-      (back ? givings.back : givings.forward).pop();
-      const left = await turnGiving(saves, last, back), turned = last.filter((g) => !left.includes(g.player));
-      if (turned.length > 0) (back ? givings.forward : givings.back).push(turned);
-      return left.length > 0 ? { text: t('studio.students.changedSince', { names: namesOf(left) }), bad: true } : { text: back ? t('studio.students.undone') : '', bad: false };
+    const from = back ? givings.back : givings.forward, to = back ? givings.forward : givings.back;
+    if (from.length > 0) void onStudents(async () => {
+      const last = from.pop()!, made = await turnGiving(saves, last, back);
+      if (made.done.length > 0) to.push(made.done);
+      // what the store refused can be tried again
+      const again = last.filter((g) => made.failed.includes(g.player));
+      if (again.length > 0) from.push(again);
+      return told(made, back ? t('studio.students.undone') : '');
     });
   };
   const studentsDesk = (): StudentsDesk => {
     const lessons = history.current.lessons.map((l) => l.source), all = history.current.plans ?? [];
     const refs = planRefs({ shipped: SHIPPED, mine: lessons, catalog: LESSON_CATALOG, tests: TEST_SPECS, prize: PLAN_PRIZE, pieces });
     const whole = (p: Plan) => planLacks(p, refs).length === 0;
-    return { students: players, read: students, shipped: [...OFFERED_PLANS.values()], own: all.filter(whole), unfinished: all.filter((p) => !whole(p)), lessons, pieces: { find: (id) => pieces?.find(id) } };
+    return { students: players, damaged: damaged.map((p) => p.name), read: students, shipped: [...OFFERED_PLANS.values()], own: all.filter(whole), unfinished: all.filter((p) => !whole(p)), lessons, pieces: { find: (id) => pieces?.find(id) } };
   };
   const step = (back: boolean) => {
     if (student && !open && !plan) return turnStudents(back);
@@ -373,13 +386,23 @@ async function start(): Promise<void> {
   function drawStudent(at: NonNullable<typeof student>): void {
     const back = focused();
     page.replaceChildren(drawStudentPage({
-      ...studentsDesk(), student: at.id, form: at.form, said: at.said, busy: at.busy,
+      ...studentsDesk(), student: at.id, form: at.form, said: at.said, busy,
       open: openStudent,
       leave: () => { student = null; draw(); void readStudents(); },
       change: (next) => { Object.assign(at.form, next); at.said = null; draw(); },
       tick: (id, on) => { if (on) at.form.to.add(id); else at.form.to.delete(id); draw(); },
-      give: (draft, what) => { const to = players.map((p) => p.id).filter((id) => at.form.to.has(id)); void changeStudents(to, (c, player) => giveDraft(c, draft, player), t('studio.students.gave', { what, names: namesOf(to) })); },
-      takeBack: (id, assignment, name) => { void changeStudents([at.id], (c, player) => takeBackGiven(c, id, assignment === null ? null : (c.assignments ?? []).find((a) => JSON.stringify(a) === JSON.stringify(assignment)) ?? null, player), t('teacher.plans.takenBack', { plan: name })); },
+      give: (draft, what) => {
+        const to = players.map((p) => p.id).filter((id) => at.form.to.has(id));
+        // the next giving starts anew: this student, from today
+        void changeStudents(to, (c, player) => giveDraft(c, draft, player), t('studio.students.gave', { what, names: namesOf(to) }), () => { at.form = newGiveForm(at.id, dayString(new Date())); });
+      },
+      takeBack: (id, assignment, name) => {
+        void changeStudents([at.id], (c, player) => {
+          const held = assignment && heldNow(c, assignment, player);
+          return assignment && !held ? c : takeBackGiven(c, id, held, player);
+        }, t('teacher.plans.takenBack', { plan: name }));
+      },
+      days: (assignment, opens, due, name) => { void changeStudents([at.id], (c, player) => changeDays(c, assignment, player, opens, due), t('studio.students.daysChanged', { what: name })); },
     }));
     back();
   }
@@ -389,8 +412,8 @@ async function start(): Promise<void> {
     if (pressing) return showSaved();
     top.replaceChildren(
       h('h1', {}, t('studio.title')),
-      h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: onStudentPage() ? givings.back.length === 0 : !history.canUndo, onclick: undo }, '↶'),
-      h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: onStudentPage() ? givings.forward.length === 0 : !history.canRedo, onclick: redo }, '↷'),
+      h('button', { class: 'ghost', title: t('studio.undo'), 'aria-label': t('studio.undo'), disabled: onStudentPage() ? busy || givings.back.length === 0 : !history.canUndo, onclick: undo }, '↶'),
+      h('button', { class: 'ghost', title: t('studio.redo'), 'aria-label': t('studio.redo'), disabled: onStudentPage() ? busy || givings.forward.length === 0 : !history.canRedo, onclick: redo }, '↷'),
       savedSign,
       h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { if (open) leaveLesson(); sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
     );

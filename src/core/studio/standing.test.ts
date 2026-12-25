@@ -22,12 +22,13 @@ describe('how a student stands (ft_1_43 rule 6)', () => {
 
   it('a step is late the day after its due day, not on it', () => {
     expect(standing({ a: 'gold' }, '1999-01-10').late).toEqual([]);
-    expect(standing({ a: 'gold' }, '1999-01-11').late).toEqual(['b', 'c']);
+    expect(standing({ a: 'gold' }, '1999-01-11')).toMatchObject({ late: ['b', 'c'], due: '1999-01-10' });
+    expect(standing({ a: 'gold', b: 'gold', c: 'gold' }, '1999-01-11').due).toBeNull();
   });
 
-  it('shows the topics begun, the ones going down first', () => {
+  it('shows the topics begun, the ones going down first, then the lowest result', () => {
     const topic = (id: string, more: Partial<TopicReport> = {}): TopicReport => ({ topic: id, rung: 'new', last: [], trend: null, latencyMs: null, marks: {}, ...more });
     const last = [{ share: 0.5, at: '1999-01-01' }];
-    expect(topicsBegun([topic('none'), topic('up', { last, trend: 'up' }), topic('seen', { rung: 'seen' }), topic('down', { last, trend: 'down' }), topic('marked', { marks: { touch: 2 } })]).map((r) => r.topic)).toEqual(['down', 'up', 'seen', 'marked']);
+    expect(topicsBegun([topic('none'), topic('well', { last: [{ share: 0.9, at: '1999-01-01' }], trend: 'up' }), topic('up', { last, trend: 'up' }), topic('seen', { rung: 'seen' }), topic('down', { last, trend: 'down' }), topic('marked', { marks: { touch: 2 } })]).map((r) => r.topic)).toEqual(['down', 'up', 'well', 'seen', 'marked']);
   });
 });

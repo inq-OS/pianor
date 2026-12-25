@@ -32,27 +32,37 @@ export function readStudent(saves: Saves, id: string, pieces: RoadSource['pieces
   } }, id);
 }
 
-/** Changes each student's curriculum; `failed` are those whose curriculum could not be read or kept, the others are done. */
-export async function changeCurricula(saves: Saves, players: readonly string[], change: (curriculum: Curriculum, player: string) => Curriculum): Promise<{ done: Giving[]; failed: string[] }> {
-  const done: Giving[] = [], failed: string[] = [];
+/** What became of each student: done, not changed (`same`: what was asked no longer fits what they hold), or not read or not kept (`failed`). */
+export interface Changed { readonly done: Giving[]; readonly same: string[]; readonly failed: string[] }
+
+/** Changes each student's curriculum as it is in the store now; a `change` that gives back the very same curriculum changes nothing. */
+export async function changeCurricula(saves: Saves, players: readonly string[], change: (curriculum: Curriculum, player: string) => Curriculum): Promise<Changed> {
+  const out: Changed = { done: [], same: [], failed: [] };
   for (const player of players) {
-    const before = await curriculumOf(saves, player);
-    const kept = before !== null && await write(saves, player, change(before, player));
-    // as the store gives it back, so that undoing can tell whether it was changed since
-    const after = kept ? await curriculumOf(saves, player) : null;
-    if (before && after) done.push({ player, before, after }); else failed.push(player);
+    try {
+      const before = await curriculumOf(saves, player), next = before && change(before, player);
+      if (before && next === before) { out.same.push(player); continue; }
+      // as the store gives it back, so that undoing can tell whether it was changed since
+      const after = next && await write(saves, player, next) ? await curriculumOf(saves, player) : null;
+      if (before && after) out.done.push({ player, before, after }); else out.failed.push(player);
+    } catch {
+      out.failed.push(player);
+    }
   }
-  return { done, failed };
+  return out;
 }
 
-/** Puts back what a change left (`back`) or makes it again; a student whose curriculum was changed elsewhere since is left as they are, and named. */
-export async function turnGiving(saves: Saves, givings: readonly Giving[], back: boolean): Promise<string[]> {
-  const left: string[] = [];
-  for (const { player, before, after } of givings) {
-    const [from, to] = back ? [after, before] : [before, after];
-    if (JSON.stringify(await curriculumOf(saves, player)) !== JSON.stringify(from) || !(await write(saves, player, to))) left.push(player);
+/** Puts back what a change left (`back`) or makes it again; a student whose curriculum was changed elsewhere since is left as they are (`same`). */
+export async function turnGiving(saves: Saves, givings: readonly Giving[], back: boolean): Promise<Changed> {
+  const out: Changed = { done: [], same: [], failed: [] };
+  for (const giving of givings) {
+    const [from, to] = back ? [giving.after, giving.before] : [giving.before, giving.after];
+    const now = await curriculumOf(saves, giving.player);
+    if (now && JSON.stringify(now) !== JSON.stringify(from)) out.same.push(giving.player);
+    else if (now && await write(saves, giving.player, to)) out.done.push(giving);
+    else out.failed.push(giving.player);
   }
-  return left;
+  return out;
 }
 
 async function write(saves: Saves, player: string, curriculum: Curriculum): Promise<boolean> {

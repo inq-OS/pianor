@@ -15,23 +15,26 @@ export interface PlanStanding {
   readonly done: number;
   /** The step to take next (the one before the test, when a test on the way is next); null when there is none. */
   readonly next: string | null;
-  /** The steps whose due day is past. */
+  /** The steps not done whose due day is past. */
   readonly late: readonly string[];
+  /** The first due day of the steps not done; null when none has one. */
+  readonly due: DayString | null;
 }
 
 const DONE: ReadonlySet<RoadState> = new Set(['done', 'ahead']);
 
 export function planStanding({ plan, road, due }: PlayerRoad, today: DayString): PlanStanding {
   const steps = road.nodes.filter((n) => n.kind !== 'group' && n.kind !== 'milestone').map(({ id, state }) => ({ id, state }));
+  const days = steps.flatMap((s) => (DONE.has(s.state) || due[s.id] === undefined ? [] : [due[s.id]!])).sort();
   return {
-    plan: plan.id, steps, done: steps.filter((s) => DONE.has(s.state)).length,
+    plan: plan.id, steps, due: days[0] ?? null, done: steps.filter((s) => DONE.has(s.state)).length,
     next: road.suggested ?? road.suggestedTest?.from ?? null,
     late: steps.filter((s) => !DONE.has(s.state) && due[s.id] !== undefined && due[s.id]! < today).map((s) => s.id),
   };
 }
 
-/** The topics worth a look: those with a result, a mark or a rung, the ones going down first, else in the plans' order. */
+/** The topics worth a look: those with a result, a mark or a rung, the ones going down first, then the lowest last result, those without one last. */
 export function topicsBegun(reports: readonly TopicReport[]): TopicReport[] {
-  const begun = reports.filter((r) => r.last.length > 0 || r.rung !== 'new' || Object.keys(r.marks).length > 0);
-  return [...begun.filter((r) => r.trend === 'down'), ...begun.filter((r) => r.trend !== 'down')];
+  const rank = (r: TopicReport) => (r.trend === 'down' ? -1 : r.last[0]?.share ?? 2);
+  return reports.filter((r) => r.last.length > 0 || r.rung !== 'new' || Object.keys(r.marks).length > 0).sort((a, b) => rank(a) - rank(b));
 }

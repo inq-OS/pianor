@@ -202,3 +202,7 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .topics th { text-align: left; }
 .topics th, .topics td { padding: 6px 8px 6px 0; border-top: 1px dashed var(--paper3); vertical-align: top; }
 .topics .down .results { color: var(--margin); font-weight: 700; }
+.givenDays { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; }
+.givenDays input { font: inherit; min-height: 36px; padding: 2px 6px; border: 1.5px solid var(--ink2); border-radius: 6px; background: var(--card); color: var(--ink); }
+.givenLesson { display: flex; flex-direction: column; gap: 4px; width: 100%; padding-left: 14px; }
+.topics thead th { border-top: 0; font-size: 13px; color: var(--ink2); }

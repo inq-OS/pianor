@@ -95,8 +95,21 @@ export function giveDraft(curriculum: Curriculum, draft: PlanDraft, player: stri
  * an own plan every assignment of it, so the road no longer shows it. A teacher's own lesson goes alone; the others stay.
  */
 export function takeBackGiven(curriculum: Curriculum, plan: string, assignment: Assignment | null, player: string): Curriculum {
-  if (plan === OWN_LESSONS_PLAN && assignment?.node !== undefined) return takeBackOwnLesson(curriculum, assignment.node, player);
+  if (plan === OWN_LESSONS_PLAN) return assignment?.node === undefined ? curriculum : takeBackOwnLesson(curriculum, assignment.node, player);
   const next = assignment ? takeBackAssignment(curriculum, assignment, player) : curriculum;
   if (!curriculum.plans?.some((p) => p.plan === plan && p.own !== undefined)) return next;
   return dropOwnPlan(playerAssignments(next, player).filter((a) => a.plan === plan).reduce((c, a) => takeBackAssignment(c, a, player), next), plan);
+}
+
+/** The assignment of the same plan or lesson the player holds now, whatever its dates have become; null when it was taken back since. */
+export const heldNow = (curriculum: Curriculum, asked: Pick<Assignment, 'plan' | 'node'>, player: string): Assignment | null =>
+  playerAssignments(curriculum, player).find((a) => a.plan === asked.plan && a.node === asked.node) ?? null;
+
+/** The curriculum with the days of an assignment changed for its player; as it was when they no longer hold it. */
+export function changeDays(curriculum: Curriculum, asked: Pick<Assignment, 'plan' | 'node'>, player: string, opens: DayString, due: DayString | null): Curriculum {
+  const held = heldNow(curriculum, asked, player);
+  if (!held) return curriculum;
+  const next: Assignment = { ...held, opens };
+  if (due === null) delete next.due; else next.due = due;
+  return { ...curriculum, assignments: curriculum.assignments!.map((a) => (a === held ? next : a)) };
 }
