@@ -15,6 +15,9 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
+import { foundGroups, loudGroups } from './findQuestions';
+import { playedPath, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import { isSignMark, signMarkRight } from './signMarks';
 import { CADENCE_KINDS, CADENCES, compoundSum, type Harmony, HARMONIES, HARMONY_NUMBERS, isSecondary, SECONDARY, type ThumbFigure, type SecondaryKind, wrongArcs, wrongChange, type StaffWriting, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, type FigureKind, isFigure, isPattern, isPlace, isScale, itemsSchema, NUMERALS, type NumeralKind, type PatternKind, PATTERNS, PLACES, type ScaleKind, SCALES, type SYMBOL_KINDS, TONE_KINDS, type ToneKind, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { isKeyItems, isKeyMark, keyGroups, keyMarkRight } from './keyQuestions';
 import { lessonFromSource, lessonSourceSchema } from './source';
@@ -54,6 +57,14 @@ export interface LessonItem {
   slurs?: readonly (readonly [number, number])[];
   /** The note a new key signature stands before, and that signature (`StaffWriting`); in an item that is asked, the answer's note, before which it is written from the start. */
   change?: readonly [number, number];
+  /** How long each strike lasts, the signs on the notes shown and the bars played twice (`StaffWriting`). */
+  beats?: readonly number[];
+  signs?: readonly (readonly [number, StaffSign])[];
+  repeats?: readonly BarsTwice[];
+  /** The places of the answer's notes among the ones shown, where they are not played once each from the first to the last. */
+  path?: readonly number[];
+  /** How the keys are held and struck is judged too (`touch.ts`). */
+  touch?: true;
   /** The finger numbers written at the notes. */
   fingers?: { shown: readonly number[]; answer: readonly number[] };
   /** A bar asked in time, whole: its lengths and its meter, and whether any key taps it or its notes are played (`rhythm.ts`). */
@@ -65,7 +76,7 @@ export interface LessonItem {
   /** The scale it asks, by name: the words are the screen's, the sign its first note's letter, small for a minor one. */
   scale?: ScaleKind;
   /** What it asks by name, for the screen's words: a figure, a tone that is not in the chord, a bar of the blues; the sign is then the chord's symbol or the key. */
-  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs`;
+  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs` | 'softToLoud' | 'loudToSoft' | 'motifAgain' | 'secondPhrase';
   /** The number of what it asks by name: a bar of the blues, a finger, a line or a space of the staff. */
   number?: number;
   /** The sign while the lesson still helps, with what is asked filled in ("4→3"). */
@@ -204,7 +215,9 @@ export function staffPlaceOf(note: Spelling, among: readonly Spelling[]): { kind
  * Whether the notes under a mark are the figure, the slash chord or the tone out of the chord it names. A tone's mark is on
  * that tone alone: a passing or a neighbour one is told by the notes beside it, a held one by the triads before and after it.
  */
-function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readonly Spelling[], { ties = [], slurs = [], fingers = [], fifths = 0 }: Pick<StaffWriting, 'ties' | 'slurs' | 'fingers' | 'fifths'>): boolean {
+function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readonly Spelling[], staff: StaffWriting): boolean {
+  const { ties = [], slurs = [], fingers = [], fifths = 0 } = staff;
+  if (isSignMark(kind)) return signMarkRight(kind, from, to, written, staff);
   if (isKeyMark(kind)) return keyMarkRight(kind, from, to, written, fifths);
   if (isSecondary(kind)) return isSecondaryOf(kind, written.slice(from, to + 1), fifths);
   if (kind === 'tie') return from === to && ties.includes(from);
@@ -310,7 +323,7 @@ export function loadLessons(jsons: readonly unknown[], catalog: Catalog, isKey: 
       if (step.rhythm !== undefined && !strikes(step.rhythm, step.notes)) throw new Error(`lesson ${lesson.id}: the rhythm ${step.rhythm} does not strike its ${step.notes.length} notes`);
       const arcs = wrongArcs(step.notes.length, step);
       if (arcs) throw new Error(`lesson ${lesson.id}: ${arcs}`);
-      const moved = wrongChange(step.notes.length, step);
+      const moved = wrongChange(step.notes.length, step) ?? wrongPhrase(step.notes.length, step);
       if (moved) throw new Error(`lesson ${lesson.id}: ${moved}`);
       for (const mark of step.marks) {
         const from = step.notes[mark.from], to = step.notes[mark.to];
@@ -614,6 +627,8 @@ function namedQuestions(items: NamedItems): LessonItem[] {
 function questions(items: LessonItems): LessonItem[] {
   if (isNamed(items)) return namedQuestions(items);
   if (isKeyItems(items)) return keyGroups(items).flat();
+  if (items.kind === 'dynamics') return loudGroups().flat();
+  if (items.kind === 'find') return foundGroups(items).flat();
   switch (items.kind) {
     case 'step': {
       const { low, high } = STEP_STARTS[items.direction];
@@ -712,8 +727,9 @@ function questions(items: LessonItems): LessonItem[] {
     case 'read':
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
-        const notes = written.map(spellingToMidi);
-        return { shown: notes, answer: notes, spelled: { shown: written, answer: written }, read: true, ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        const notes = written.map(spellingToMidi), path = playedPath(notes.length, phrase), played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
+        const { measure, beats, signs, repeats } = phrase;
+        return { shown: notes, answer: played(notes), spelled: { shown: written, answer: played(written) }, read: true, ...(path ? { path } : {}), ...(measure ? { measure } : {}), ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(repeats ? { repeats } : {}), ...(items.touch ? { touch: true } : {}), ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {
@@ -785,12 +801,14 @@ function namedGroups(items: NamedItems): LessonItem[][] {
 function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (isNamed(items)) return namedGroups(items);
   if (isKeyItems(items)) return keyGroups(items);
+  if (items.kind === 'dynamics') return loudGroups();
+  if (items.kind === 'find') return foundGroups(items);
   if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
-  // phrases with ties or a new key go round in turn, so a short check has no phrase twice
-  if (items.kind === 'read') return items.of.some((phrase) => phrase.ties ?? phrase.change) ? questions(items).map((item) => [item]) : null;
+  // phrases with ties, a new key, repeats or a touch go round in turn, so a short check has no phrase twice
+  if (items.kind === 'read') return items.touch || items.of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats) ? questions(items).map((item) => [item]) : null;
   if (items.kind === 'interval' && items.numbers.some((number) => number > 8)) return items.numbers.map((number) => questions({ ...items, numbers: [number] }));
   if (items.kind === 'scale') return items.scales.map((scale) => questions({ kind: 'scale', scales: [scale] }));
   if (items.kind === 'progression') return items.of.map((numerals) => questions({ kind: 'progression', of: [numerals] }));
@@ -828,6 +846,9 @@ function groupDraw(groups: readonly LessonItem[][], random: Random, count: numbe
   }
   return out;
 }
+
+/** Whether a step judges how the keys are held and struck: only the lesson itself asks that. */
+export const asksTouch = (items: LessonItems): boolean => items.kind === 'read' && items.touch === true;
 
 /**
  * `count` items of a generator, drawn by `seed` (the same seed gives the same items), never the same question twice in a

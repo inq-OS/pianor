@@ -802,7 +802,9 @@ describe('moving a phrase, the thumb, chords from outside the key and ninths (ft
     expect(new Set(items.map((q) => q.helped))).toEqual(new Set(['→2▲', '→2▼', '→3▲', '→3▼']));
     expect(load('C4 D4 E4 D4 E4 F4', [{ from: 0, to: 2, kind: 'motif' }, { from: 3, to: 5, kind: 'sequence' }])).not.toThrow();
     expect(load('C4 D4 E4 D4 E4 G4', [{ from: 3, to: 5, kind: 'sequence' }])).toThrow(/sequence mark/);
-    expect(load('C4 D4 E4 C4 D4 E4', [{ from: 0, to: 2, kind: 'motif' }])).toThrow(/motif mark/);
+    // a motif also comes back as it was, later in the tune
+    expect(load('C4 D4 E4 G4 C4 D4 E4', [{ from: 0, to: 2, kind: 'motif' }])).not.toThrow();
+    expect(load('C4 D4 E4 C4 E4 D4', [{ from: 0, to: 2, kind: 'motif' }])).toThrow(/motif mark/);
   });
 
   it('answers a phrase with its own notes and the first note of the key at the end, and draws all of them after it', () => {

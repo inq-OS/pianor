@@ -8,7 +8,8 @@ import { ART_DETAIL } from '../core/layout/frame';
 import { MARK } from '../core/text/marks';
 import { t, type StringKey } from '../core/text/strings';
 import type { LessonItem } from '../core/lessons/lesson';
-import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun, strikeOthers } from '../core/lessons/strikes';
+import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
+import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
 import { askLine, keysWaiting, drawGiven, drawRead, LESSON_FINGERS } from './lessonAsk';
 import { LESSONS, shortFormItem } from './lessonContent';
 import { startScene } from './scenes';
@@ -41,7 +42,6 @@ const STAFF_TOP = 22;
 /** Kiur's notes: one this long (ms of wall time), after a short breath before the first. */
 const NOTE_MS = 700;
 const START_MS = 500;
-const VELOCITY = 90;
 /** A wrong key flashes red this long (ms of wall time). */
 const WRONG_FLASH_MS = 700;
 /** How long the last answer stands when the visit raised a skill or the rank. */
@@ -173,6 +173,9 @@ export class KiurAsksScene extends PixelScene {
       const given = now.item.shown.length;
       drawGiven(this.staff, chart.notes.length, given, { ...now.item, played: now.played });
       this.drawAnswerSlot(layout, top, left, wrong, keysWaiting({ ...now.item, played: now.played }), strikeBegun({ ...now.item, played: now.played }), now.item.under);
+    } else if (now.item.read) {
+      // his copy of a lesson's phrase with its own lengths, signs or repeats: the staff stands as it is written
+      drawRead(this.staff, { ...now.item, played: this.playing?.[0] ?? now.played }, wrong, true);
     } else {
       const at = (this.playing ?? strikeLeft(now.item.answer.length, now.item.chords, now.played)).map((i) => offset + i);
       chart.notes.forEach((_, i) => this.staff!.setNoteState(i, i >= offset && i < offset + now.played ? 'correct' : 'pending'));
@@ -210,32 +213,32 @@ export class KiurAsksScene extends PixelScene {
   private startCard(): void {
     this.cardsBegun += 1;
     const now = this.run.current();
-    if (now?.card.ask.kind === 'hear') this.playNotes(now.item.shown);
+    if (now?.card.ask.kind === 'hear') this.playNotes({ answer: now.item.shown });
     this.redraw();
   }
 
   /** Kiur plays the answer to copy (the short form, `AX-3 provisional:` the item's own answer). */
   private playAnswer(): void {
     const now = this.run.current();
-    if (now?.phase === 'copy') this.playNotes(now.item.answer, now.item.chords, now.item.ties);
+    if (now?.phase === 'copy') this.playNotes(now.item);
   }
 
   /** Kiur plays `notes` one after another, each lighting its key and taking the staff's cursor. */
-  private playNotes(notes: readonly number[], chords?: readonly number[], ties?: readonly number[]): void {
+  private playNotes(item: Heard): void {
     const { piano } = contextOf(this).audio;
     this.stopPlaying();
-    const strikes = strikesOf(notes.length, chords), beats = beatsOf(strikes, ties), starts = startsOf(beats);
-    strikes.forEach((strike, i) => {
+    const { sounds, beats } = soundsOf(item);
+    for (const { notes, from, to, velocity } of sounds) {
       this.playTimers.push(
-        this.time.delayedCall(START_MS + starts[i]! * NOTE_MS, () => {
-          this.playing = strike;
-          strike.forEach((n) => piano.noteOn(notes[n]!, VELOCITY));
+        this.time.delayedCall(START_MS + from * NOTE_MS, () => {
+          this.playing = [...notes];
+          notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity));
           this.redraw();
         }),
-        this.time.delayedCall(START_MS + (starts[i]! + beats[i]!) * NOTE_MS - 50, () => strike.forEach((n) => piano.noteOff(notes[n]!))),
+        this.time.delayedCall(START_MS + to * NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!))),
       );
-    });
-    this.playTimers.push(this.time.delayedCall(START_MS + beats.reduce((sum, n) => sum + n, 0) * NOTE_MS, () => this.stopPlaying()));
+    }
+    this.playTimers.push(this.time.delayedCall(START_MS + beats * NOTE_MS, () => this.stopPlaying()));
   }
 
   private stopPlaying(): void {
@@ -254,7 +257,9 @@ export class KiurAsksScene extends PixelScene {
     const now = this.run.current();
     if (!now) return;
     // a phrase read from the staff sounds only as far as it was played: hearing it would answer it
-    this.playNotes(now.phase === 'copy' ? now.item.answer : now.item.read ? now.item.shown.slice(0, now.played) : now.item.shown, now.phase === 'ask' && !now.item.read ? now.item.given : now.item.chords, now.item.ties);
+    if (now.phase === 'copy') this.playNotes(now.item);
+    else if (now.item.read) this.playNotes(playedSoFar(now.item, now.played));
+    else this.playNotes({ answer: now.item.shown, ...(now.item.given ? { chords: now.item.given } : {}) });
   }
 
   protected override toolbarItems(): ToolbarItem[] {

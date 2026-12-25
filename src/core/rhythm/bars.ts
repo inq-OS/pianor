@@ -21,6 +21,8 @@ export interface RhythmBar {
   readonly pickup?: number;
   /** Of several bars, how many still have their click; every one when left out. */
   readonly clicked?: number;
+  /** How its pairs of eighths are played where that is what is asked: long and short, or alike. Left out, they are even and nothing tells the two apart. No rhythm the trainer draws has one. */
+  readonly feel?: 'swing' | 'even';
   readonly lengths: readonly RhythmLength[];
   readonly level: number;
   readonly weight: number;

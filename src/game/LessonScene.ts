@@ -3,7 +3,10 @@ import { knownMarks, saysTerm } from '../core/lessons/knownMarks';
 import { midiToSpelling, type Spelling } from '../core/chart/pitch';
 import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
-import { beatsOf, startsOf, strikeLeft, strikesOf, strikeBegun, strikeOthers } from '../core/lessons/strikes';
+import { headOf } from '../core/lessons/phrase';
+import { playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
+import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
+import { drawTouched } from './lessonTouch';
 import { rhythmItems } from '../core/lessons/rhythm';
 import { LessonBar } from './lessonRhythm';
 import { inkOf, MARK_INK, markText, signOf, underMark } from './markText';
@@ -15,7 +18,7 @@ import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
-import { spellingsOf, type Lesson, type LessonMark } from '../core/lessons/lesson';
+import { spellingsOf, type Lesson, type LessonItem, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
 import { layoutOnPaper } from '../core/layout/staffSettings';
@@ -59,6 +62,9 @@ export interface LessonData {
   from?: { scene: 'rhythm'; picked: number | null };
 }
 
+/** An item as its staff is written: its lengths and signs, not the order it is played in. */
+const plainly = ({ beats, signs, slurs }: LessonItem): Omit<Heard, 'answer'> => ({ ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(slurs ? { slurs } : {}) });
+
 export interface LessonPreview {
   source: LessonSource;
   step: number;
@@ -73,8 +79,6 @@ const STAFF_TOP = 30;
 /** Kiur's show: one note this long (ms of wall time), after a short breath before the first. */
 const SHOW_NOTE_MS = 700;
 const SHOW_START_MS = 600;
-/** MIDI velocity of Kiur's notes, a comfortable mezzo-forte. */
-const VELOCITY = 90;
 /** A wrong key flashes the awaited note (or the "?") this long (ms of wall time). */
 const WRONG_FLASH_MS = 700;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
@@ -421,7 +425,7 @@ export class LessonScene extends PixelScene {
     }
     // how a bar went stands before what comes next is shown
     if (this.bar?.standing) return this.drawBar();
-    const litKeys = this.showing === null ? this.run.lit() : this.showing.map((i) => this.showNotes()[i]!);
+    const litKeys = this.showing === null ? this.run.lit() : this.showing.map((i) => this.showItem()!.answer[i]!);
     lights.setLitKeys(litKeys);
 
     if (step === 'done') {
@@ -446,20 +450,25 @@ export class LessonScene extends PixelScene {
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
-    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true };
+    const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true, ...(now.touch ? { touchRoom: true } : {}) };
     const layout = layoutOnPaper(chart, options, profiles.staffSettings);
     this.staff = new StaffView(this, layout, undefined, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
-    if (now.read) {
-      drawRead(this.staff, now, wrong, step !== 'check');
+    const touched = watched ? null : this.run.touched();
+    if (touched) {
+      drawTouched(this, { staff: this.staff, layout, chart, top: top - this.mainTop, layer: this.overStaff(), scale }, touched);
+    } else if (now.read) {
+      // where the way through the notes is what is asked, the cursor shows it only while the keys are lit
+      drawRead(this.staff, now, wrong, now.path ? this.run.help().length > 0 : step !== 'check');
     } else if (asked) {
       drawGiven(this.staff, chart.notes.length, now.shown.length, now);
       this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
     } else {
-      const at = this.showing ?? strikeLeft(now.shown.length, now.chords, now.played);
+      const at = (this.showing ?? strikeLeft(now.answer.length, now.chords, now.played)).map((i) => headOf(now, i));
       this.staff.setLabelled(now.marks.length > 0);
-      drawRead(this.staff, watched ? { ...now, played: 0 } : now, wrong, true);
+      // a bar played twice turns green as Kiur plays it too, so its second time is told from the first
+      drawRead(this.staff, watched ? { ...now, played: now.path ? this.showing?.[0] ?? 0 : 0 } : now, wrong, true);
       this.staff.setCursor(at.length > 0 ? at : null);
       if (now.firstBar !== undefined) this.drawBarNumbers(layout, top, now.firstBar);
       this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, this.mainRows - keysRows - 8);
@@ -803,6 +812,12 @@ export class LessonScene extends PixelScene {
     return { right: firstTry, of };
   }
 
+  /** What Kiur plays in a watched step: its own staff. */
+  private showItem(): LessonItem | null {
+    const playing = this.run.playing();
+    return playing?.ownStaff ? staffItem(playing.staff!) : null;
+  }
+
   /** The notes Kiur plays in a watched step: its own staff's. */
   private showNotes(): number[] {
     const playing = this.run.playing();
@@ -825,7 +840,7 @@ export class LessonScene extends PixelScene {
     const playing = this.run.playing()!;
     if (this.watched() && this.rhythmNow()) this.playBars();
     else if (this.watched() && this.showNotes().length > 0) this.playShow();
-    else if (playing.sound) this.playNotes(playing.sound.notes);
+    else if (playing.sound) this.playNotes({ answer: playing.sound.notes });
   }
 
   /** A watched step is over (Kiur's show cut short with it): the next one begins. */
@@ -836,13 +851,12 @@ export class LessonScene extends PixelScene {
     this.redraw();
   }
 
-  private playNotes(notes: readonly number[], chords?: readonly number[], ties?: readonly number[]): void {
+  private playNotes(item: Heard): void {
     const { piano } = contextOf(this).audio;
-    const strikes = strikesOf(notes.length, chords), beats = beatsOf(strikes, ties), starts = startsOf(beats);
-    strikes.forEach((strike, i) => {
-      this.later(starts[i]! * SHOW_NOTE_MS, () => strike.forEach((n) => piano.noteOn(notes[n]!, VELOCITY)));
-      this.later((starts[i]! + beats[i]!) * SHOW_NOTE_MS - 50, () => strike.forEach((n) => piano.noteOff(notes[n]!)));
-    });
+    for (const { notes, from, to, velocity } of soundsOf(item).sounds) {
+      this.later(from * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity)));
+      this.later(to * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!)));
+    }
   }
 
   /** Whether the step is one of rhythm: its bars are heard, tapped or played in time. */
@@ -930,18 +944,20 @@ export class LessonScene extends PixelScene {
   private playShow(): void {
     const { piano } = contextOf(this).audio;
     this.stopShow();
-    const notes = this.showNotes(), { chords, ties } = this.run.playing()?.staff ?? {}, strikes = strikesOf(notes.length, chords), beats = beatsOf(strikes, ties), starts = startsOf(beats);
-    strikes.forEach((strike, i) => {
+    const item = this.showItem();
+    if (!item) return;
+    const { sounds, beats } = soundsOf(item);
+    for (const { notes, from, to, velocity } of sounds) {
       this.showTimers.push(
-        this.time.delayedCall(SHOW_START_MS + starts[i]! * SHOW_NOTE_MS, () => {
-          this.showing = strike;
-          strike.forEach((n) => piano.noteOn(notes[n]!, VELOCITY));
+        this.time.delayedCall(SHOW_START_MS + from * SHOW_NOTE_MS, () => {
+          this.showing = [...notes];
+          notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity));
           this.redraw();
         }),
-        this.time.delayedCall(SHOW_START_MS + (starts[i]! + beats[i]!) * SHOW_NOTE_MS - 50, () => strike.forEach((n) => piano.noteOff(notes[n]!))),
+        this.time.delayedCall(SHOW_START_MS + to * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!))),
       );
-    });
-    this.showTimers.push(this.time.delayedCall(SHOW_START_MS + beats.reduce((sum, n) => sum + n, 0) * SHOW_NOTE_MS, () => this.endShow()));
+    }
+    this.showTimers.push(this.time.delayedCall(SHOW_START_MS + beats * SHOW_NOTE_MS, () => this.endShow()));
   }
 
   /** Kiur's show is over (played through, or cut short by a key): after a Show the student copies it; another watched step waits for a key or ▶. */
@@ -968,8 +984,11 @@ export class LessonScene extends PixelScene {
     if (!now) return;
     // the shown notes of a question; the notes to copy, or a sound asked back by ear. A phrase read in the check sounds only as
     // far as it was played, since hearing it would answer it
-    const heard = now.read && this.run.step() === 'check' ? now.shown.slice(0, now.played) : this.run.asked() ? now.shown : now.answer;
-    this.playNotes(heard, this.run.asked() && !now.read ? now.given : now.chords, now.ties);
+    if (now.read && this.run.step() === 'check') this.playNotes(playedSoFar(now, now.played));
+    else if (!this.run.asked()) this.playNotes(now);
+    // a phrase to find something in sounds as it is written: the order asked is the student's to know
+    else if (!now.read || (now.path && !now.repeats)) this.playNotes({ ...(now.read ? plainly(now) : {}), answer: now.shown, ...(now.given ? { chords: now.given } : {}) });
+    else this.playNotes(now);
   }
 
   protected override toolbarItems(): ToolbarItem[] {
@@ -1022,7 +1041,7 @@ export class LessonScene extends PixelScene {
     // a bar in time tells its own, frame by frame (`update`)
     if (this.bar && !this.asking && this.showing === null && !this.watched()) return;
     if (this.asking || this.showing !== null || step === 'done') awaited(null);
-    else if (now) awaited({ keys: [now.key], strike: strikeOthers(this.run.current()!), id: `${this.runMark}:${now.id}` });
+    else if (now) awaited({ keys: [now.key], strike: strikeOthers(this.run.current()!), id: `${this.runMark}:${now.id}`, ...(now.beats ? { gapMs: now.beats.after * SHOW_NOTE_MS, holdMs: now.beats.hold * SHOW_NOTE_MS } : {}) });
     else if (this.watched()) awaited({ keys: [WATCHED_GO_KEY], id: `${this.runMark}:${this.run.at()}:watched`, gapMs: WATCHED_GO_MS });
     else awaited(null);
   }

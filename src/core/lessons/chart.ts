@@ -4,11 +4,13 @@
  * staff never gives the answer away. Pure: no DOM, no engine. Never saved.
  */
 import type { Chart, ChartNote } from '../chart/schema.ts';
+import { sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
 import type { LessonSource } from './source.ts';
-import { startsShown, strikeBegun, strikesOf } from './strikes.ts';
+import { isLoudness } from './phrase.ts';
+import { startsOf, startsShown, strikeBegun, strikesOf } from './strikes.ts';
 
 /** Of a grand staff, the notes below this go on the bass staff. */
 export const MIDDLE_C = 60;
@@ -48,10 +50,12 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const from = question ? shown.length - again : 0;
   const ties = (now.ties ?? []).map((tie) => from + tie).filter((tie) => tie < drawn.length);
   const slurs = (now.slurs ?? []).map(([first, end]) => [from + first, from + end] as const).filter(([, end]) => end < drawn.length);
-  const beatAt = (i: number) => beats[i]! + ties.filter((tie) => tie < i).length;
+  // a staff with lengths of its own: each strike begins where the ones before it end
+  const lengths = question ? undefined : now.beats, starts = lengths && startsOf(lengths);
+  const beatAt = (i: number) => (starts ? starts[beats[i]!]! : beats[i]! + ties.filter((tie) => tie < i).length);
   const last = Math.max(0, ...drawn.map((_, i) => beatAt(i) + (ties.includes(i) ? 1 : 0)));
   const moved = now.change ? changeBeat(now.change[0], question ? over : null, from, beatAt, drawn.length) : null;
-  const bars = Math.max(1, Math.ceil((Math.max((question ? nextBeat(now, last) : last) + 1, (moved ?? 0) + 1) * STRIKE) / BAR));
+  const bars = lengths ? Math.ceil(lengths.reduce((sum, n) => sum + n, 0) / BEATS) : Math.max(1, Math.ceil((Math.max((question ? nextBeat(now, last) : last) + 1, (moved ?? 0) + 1) * STRIKE) / BAR));
   const midis = drawn.map((n) => n.midi);
   const low = Math.min(...midis), high = Math.max(...midis);
   // a slash chord is asked with both staves there from the start: its bass has a place to be read in
@@ -59,8 +63,13 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const tracks: Chart['tracks'] = grand
     ? [{ id: 'play', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'left', role: 'play', hand: 'LH', clef: 'bass' }]
     : [{ id: 'play', role: 'play', hand: now.hand === 'L' ? 'LH' : 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }];
+  const signs = question ? [] : now.signs ?? [];
+  const signed = (i: number): Pick<ChartNote, 'articulations' | 'dynamic'> => {
+    const own = signs.filter(([at]) => at === i).map(([, sign]) => sign), touches = own.filter((sign): sign is Articulation => !isLoudness(sign)), dynamic = own.find(isLoudness);
+    return { ...(touches.length > 0 ? { articulations: sortedMarks(touches) } : {}), ...(dynamic ? { dynamic } : {}) };
+  };
   const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
-    ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), tick: k * STRIKE, dur: STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
+    ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), ...signed(i), tick: k * STRIKE, dur: lengths ? lengths[beats[i]!]! * PPQ : STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
   }));
   // the second heads of the tied notes come after all the others, so a note keeps its place in the lesson's list
   const held = ties.map((i): ChartNote => {
@@ -82,6 +91,7 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
     notes,
     rests: [],
     ...(slurs.length > 0 ? { slurs: slurs.map(([first, end]) => ({ track: heads[first]!.track, voice: 1, startTick: heads[first]!.tick, endTick: heads[end]!.tick })) } : {}),
+    ...(now.repeats && !question ? { repeats: now.repeats.map(({ from, to, endings }) => ({ startBar: from, endBar: to, ...(endings ? { endings: { first: { startBar: to, endBar: to }, second: { startBar: to + 1, endBar: to + 1 } } } : {}) })) } : {}),
     bars: Array.from({ length: bars }, (_, index) => ({ index, startTick: index * BAR, endTick: (index + 1) * BAR })),
     phrases: [{ name: 'lesson', startBar: 0, endBar: bars - 1 }],
     range: { low, high },

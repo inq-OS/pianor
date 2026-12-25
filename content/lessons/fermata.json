@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 2,
+  "id": "fermata",
+  "version": 1,
+  "topic": "K7",
+  "needs": ["C2"],
+  "encompasses": [{"from": "K7", "to": "C2", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 69, 67, 64, 60], "marks": [{"from": 4, "to": 4, "kind": "fermata"}], "names": "E4 F4 G4 A4 G4 E4 C4", "beats": [1, 1, 1, 1, 2, 1, 1], "signs": [[4, "fermata"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [64, 62, 60, 62, 64], "marks": [{"from": 1, "to": 1, "kind": "fermata"}], "names": "E4 D4 C4 D4 E4", "beats": [1, 1, 1, 1, 4], "signs": [[1, "fermata"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 D4 E4 F4 D4 C4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[2, "fermata"]]}, {"notes": "G4 E4 F4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[3, "fermata"]]}, {"notes": "E4 G4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[5, "fermata"]]}, {"notes": "A4 G4 F4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[3, "fermata"]]}, {"notes": "D4 F4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "fermata"]]}, {"notes": "C5 B4 A4 G4 A4 G4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[5, "fermata"]]}, {"notes": "F4 E4 D4 G4 F4 E4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[2, "fermata"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [60, 64, 67, 64, 65, 62, 67, 64, 65, 67, 64, 62, 60], "marks": [], "names": "C4 E4 G4 E4 F4 D4 G4 E4 F4 G4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2, 2], "signs": [[6, "fermata"], [12, "fermata"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "touch": true, "of": [{"notes": "C4 D4 E4 F4 D4 C4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[2, "fermata"]]}, {"notes": "G4 E4 F4 D4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[3, "fermata"]]}, {"notes": "E4 G4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[5, "fermata"]]}, {"notes": "A4 G4 F4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[3, "fermata"]]}, {"notes": "D4 F4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[1, "fermata"]]}, {"notes": "C5 B4 A4 G4 A4 G4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[5, "fermata"]]}, {"notes": "F4 E4 D4 G4 F4 E4", "beats": [1, 1, 2, 1, 1, 2], "signs": [[2, "fermata"]]}]}, "count": 6}
+    ] }
+  ]
+}

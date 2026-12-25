@@ -8,12 +8,12 @@ import rests from '../../../content/lessons/rests.json';
 import type { NoteEvent } from '../judge';
 import { lessonGenerators } from '../plans/testRun';
 import { lessonCards } from '../recall/cards';
-import { RhythmRun, TAP_MIDI } from '../rhythm';
+import { placesOf, RhythmRun, runOf, TAP_MIDI } from '../rhythm';
 import { isStringKey } from '../text/strings';
 import { loadCatalog } from './catalog';
 import { keyboardOn } from './keyboard';
 import { lessonItems, loadLessons } from './lesson';
-import { isRhythm, parseRhythm, rhythmItems, rhythmQuestion } from './rhythm';
+import { isRhythm, parseRhythm, rhythmItems, rhythmQuestion, strikes } from './rhythm';
 import { LESSON_RULES, LessonRun, playedSteps } from './run';
 import { lessonSourceSchema } from './source';
 
@@ -231,5 +231,53 @@ describe('a lesson on rhythm (ft_1_39.AC13)', () => {
   it('a new batch of bars does not open with the bar just asked', () => {
     const items = { kind: 'rhythm' as const, bars: ['4 4 2', '2 4 4', '1'] }, [last] = rhythmItems('1');
     for (let seed = 0; seed < 50; seed++) expect(lessonItems(items, `${seed}`, 1, last)[0]!.rhythm).not.toEqual(last!.rhythm);
+  });
+});
+
+describe('swing and both hands', () => {
+  const run = (text: string) => runOf(rhythmQuestion(rhythmItems(text)[0]!, 60));
+  const on = (midi: number, timeMs: number) => ({ kind: 'on' as const, midi, velocity: 80, timeMs, source: 'test' });
+  const off = (midi: number, timeMs: number) => ({ ...on(midi, timeMs), kind: 'off' as const, velocity: 0 });
+  /** Taps a bar at 60 beats a minute, its second eighths `share` of a beat after the first. */
+  function tapped(text: string, share: number): { counts: boolean; marks: readonly string[] } {
+    const bar = run(text) as RhythmRun;
+    bar.key(on(60, 0));
+    const start = bar.transport.timeOfTick(0)!;
+    for (const { from, to } of placesOf(bar.question.chart).sounds) {
+      const at = (tick: number) => start + (Math.floor(tick / 480) + (tick % 480 === 0 ? 0 : share)) * 1000;
+      bar.key(on(60, at(from)));
+      bar.key(off(60, at(to) - 40));
+    }
+    bar.advance(start + 4001);
+    return { counts: bar.counts, marks: bar.marks() };
+  }
+
+  it('ft_1_39.AC13 a swung bar counts long and short, and tells an even pair as early', () => {
+    expect(tapped('swing: 8 8 4 8 8 4', 2 / 3).counts).toBe(true);
+    expect(tapped('swing: 8 8 4 8 8 4', 1 / 2)).toEqual({ counts: false, marks: ['right', 'early', 'right', 'right', 'early', 'right'] });
+    expect(tapped('even: 8 8 4 8 8 4', 1 / 2).counts).toBe(true);
+    expect(tapped('even: 8 8 4 8 8 4', 2 / 3).marks[1]).toBe('late');
+  });
+
+  it('ft_1_39.AC13 a bar of two hands takes each hand on its own side of the keyboard', () => {
+    const [item] = rhythmItems('3/4: 4 4 4 // 4. 4.');
+    expect(item!.answer).toHaveLength(5);
+    const tap = (left: number) => {
+      const bar = runOf(rhythmQuestion(item!, 60));
+      bar.key(on(60, 0));
+      const start = bar.transport.timeOfTick(0)!;
+      for (const [midi, from] of [[72, 0], [left, 0], [72, 1000], [left, 1500], [72, 2000]] as const) bar.key(on(midi, start + from));
+      for (const midi of [72, left]) bar.key(off(midi, start + 2950));
+      bar.advance(start + 3001);
+      return bar.counts;
+    };
+    expect(tap(48)).toBe(true);
+    // both rhythms with one hand
+    expect(tap(74)).toBe(false);
+  });
+
+  it('refuses a left hand that is no whole measure', () => {
+    for (const text of ['4 4 4 4 // 4 4', '4 ^ 4 4 4 // 1', '4 4 4 4 // r1', '1 // 1 // 1']) expect(isRhythm(text)).toBe(false);
+    expect(strikes('3/4: 4 4 4 // 4. 4. | 2. // 4 4 4', [60, 62, 64, 48, 50, 60, 48, 50, 52])).toBe(true);
   });
 });

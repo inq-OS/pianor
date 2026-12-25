@@ -10,7 +10,9 @@ import { loadLessons, standingMarks, type LessonItem } from '../../src/core/less
 import { rhythmQuestion } from '../../src/core/lessons/rhythm';
 import { LessonRun, playedSteps } from '../../src/core/lessons/run';
 import { lessonSourceSchema } from '../../src/core/lessons/source';
-import { RhythmRun } from '../../src/core/rhythm';
+import type { NoteEvent } from '../../src/core/judge/types';
+import { soundsOf } from '../../src/core/lessons/sounds';
+import { handRuns, runOf } from '../../src/core/rhythm';
 import { isStringKey } from '../../src/core/text/strings';
 import { LESSON_SOURCES, LESSONS } from '../../src/game/lessonContent';
 import { shippedLessonJsons } from '../fixtures/shippedLessons';
@@ -19,15 +21,28 @@ const sources = shippedLessonJsons().map((json) => lessonSourceSchema.parse(json
 
 /** Whether the rhythm trainer's judge counts a bar whose every note is struck and held as written. */
 function tappedAsWritten(item: LessonItem): boolean {
-  const run = new RhythmRun(rhythmQuestion(item, 72));
+  const run = runOf(rhythmQuestion(item, 72));
   const key = (kind: 'on' | 'off', midi: number, timeMs: number) => run.key({ kind, midi, velocity: 80, timeMs, source: 'test' });
   key('on', 60, 0);
-  run.asked().forEach(({ from, to }, i) => {
-    key('on', item.answer[i]!, run.transport.timeOfTick(from)!);
-    key('off', item.answer[i]!, run.transport.timeOfTick(to)! - 40);
-  });
-  run.advance(run.transport.timeOfTick(run.length)! + 1);
+  const hands = handRuns(run), taps = hands.flatMap((hand, h) => hand.asked().map(({ from, to }, i) => {
+    // notes are played on their own keys; two hands tap each on its side
+    const midi = hands.length === 1 ? item.answer[i]! : hand.question.step === 'play' ? hand.question.chart.notes[i]!.midi : [72, 48][h]!;
+    return [['on', midi, hand.transport.timeOfTick(from)!], ['off', midi, hand.transport.timeOfTick(to)! - 40]] as const;
+  }));
+  for (const [kind, midi, at] of taps.flat().sort((a, b) => a[2] - b[2])) key(kind, midi, at);
+  run.advance(hands[0]!.transport.timeOfTick(hands[0]!.length)! + 1);
   return run.counts;
+}
+
+/** Plays a phrase whose touch is asked the way Kiur plays it, half a second a beat, on the keyboard with touch. */
+function playedAsWritten(run: LessonRun, item: LessonItem, from: number): void {
+  const { sounds } = soundsOf(item);
+  const keys = sounds.flatMap((s) => s.notes.map((i) => item.answer[i]!).flatMap((midi) => [
+    { kind: 'on', midi, velocity: s.velocity, loudness: s.velocity / 127, timeMs: from + s.from * 500 },
+    { kind: 'off', midi, velocity: 0, timeMs: from + s.to * 500 },
+  ]));
+  const last = keys.sort((a, b) => a.timeMs - b.timeMs).map((key) => run.press({ ...key, source: 'test' } as NoteEvent)).filter((said) => said.verdict !== 'ignored').at(-1);
+  expect(last, item.spelled ? JSON.stringify(item.answer) : '').toMatchObject({ verdict: 'right', itemDone: true });
 }
 
 describe('the shipped lessons', () => {
@@ -55,12 +70,17 @@ describe('the shipped lessons', () => {
         }
         const chart = lessonChart(now, run.asked());
         for (const note of chart.notes) expect(spellingToMidi(note.spelling)).toBe(note.midi);
+        if (now.touch) {
+          for (const midi of now.answer) expect(midi >= range.low && midi <= range.high, `${midi} on the keyboard`).toBe(true);
+          playedAsWritten(run, now, guard * 20_000);
+          continue;
+        }
         const key = run.awaited()!.key;
         expect(key >= range.low && key <= range.high, `${key} on the keyboard`).toBe(true);
         run.press({ kind: 'on', midi: key, velocity: 80, timeMs: guard * 500 } as never);
       }
       // what does not fit on one staff is shown and copied in two rounds
-      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords'].includes(source.id) ? 2 : 1;
+      const rounds = ['modes', 'non-chord-tones', 'accompaniment-patterns', 'lines-and-spaces', 'hand-positions', 'chord-symbols', 'double-sharps-and-flats', 'five-finger-patterns', 'whole-tone-scale', 'thumb-under', 'scale-fingerings', 'arpeggio-fingerings', 'ninth-chords', 'motif-and-phrase'].includes(source.id) ? 2 : 1;
       expect(steps).toEqual([...Array.from({ length: rounds }, () => ['show', 'copy']).flat(), 'pitfall', 'try', 'playAlong', 'check']);
       expect(run.medal()).toBe('gold');
     }

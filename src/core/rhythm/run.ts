@@ -6,7 +6,7 @@
  */
 import { awaitedStep } from '../autoplay/awaited.ts';
 import type { AwaitedStep } from '../autoplay/player.ts';
-import { fullBarTicks, pulsesPerBar, pulseTicks } from '../chart';
+import { fullBarTicks, PPQ, pulsesPerBar, pulseTicks, swingMaps, swungTick } from '../chart';
 import { DOUBLE_PRESS_MS, SentTwice, TempoMode, type NoteEvent } from '../judge';
 import { DEFAULT_TEMPO_WINDOWS, RELEASES } from '../judge/timing';
 import { VIRTUAL_SOURCE } from '../judge/types';
@@ -56,6 +56,8 @@ export class RhythmRun {
   private readonly mode: TempoMode;
   private readonly sounds: RhythmPlace[];
   private readonly rests: RhythmPlace[];
+  /** Where a written tick is heard: a swung eighth stands later than it is written. */
+  private readonly heard: (tick: number) => number;
   /** The rhythm's end and its meter's beat, in ticks. */
   readonly length: number;
   private readonly beat: number;
@@ -81,6 +83,7 @@ export class RhythmRun {
     // the clicks, and in `hear` the game's own playing, whose pick-up and short last bar make one
     this.counted = pulsesPerBar(meter) < FEWEST_CLICKS && question.bar.pickup === undefined ? 2 : 1;
     this.transport = new Transport(chart, { countInBars: this.counted + (step === 'hear' ? Math.round(this.length / fullBarTicks(chart.meterMap)) : 0) });
+    this.heard = swingMaps(chart)?.heard ?? ((tick) => tick);
     this.mode = new TempoMode(chart, this.transport, { gradeHold: false });
     ({ sounds: this.sounds, rests: this.rests } = placesOf(chart));
     this.sounds.forEach((sound, i) => sound.notes.forEach((note) => this.soundOf.set(note, i)));
@@ -224,8 +227,10 @@ export class RhythmRun {
   private markOf(press: Press): RhythmMark {
     if (press.sound === null) return 'extra';
     if (press.side !== 'right') return press.side;
+    const uneven = this.otherFeel(press);
+    if (uneven) return uneven;
     if (!RELEASES.told) return 'right'; // how long it was held is not known (ft_Y_25 rule 7)
-    const { from, to } = this.sounds[press.sound]!, slack = RHYTHM_TRAINER.holdSlack * this.beat;
+    const from = this.heard(this.sounds[press.sound]!.from), to = this.heard(this.sounds[press.sound]!.to), slack = RHYTHM_TRAINER.holdSlack * this.beat;
     const upAt = press.offMs === null ? null : this.tick(press.offMs);
     // a sound struck a little early or late may end as much so: what counts is how long it was held
     const off = this.tick(press.onMs) - from;
@@ -234,9 +239,17 @@ export class RhythmRun {
     return silence > 0 && heldTo - to - Math.max(0, off) > Math.min(slack, silence / 2) ? 'long' : 'right';
   }
 
-  /** The rests from `tick` to the next sound or the bar's end, in ticks. */
+  /** Where the bar asks for a feel: a beat's second eighth struck nearer to its place in the other one, and which way that lies; null for one in its own. */
+  private otherFeel(press: Press): 'early' | 'late' | null {
+    const { feel } = this.question.bar, written = this.sounds[press.sound!]!.from;
+    if (feel === undefined || written % PPQ !== PPQ / 2) return null;
+    const at = this.tick(press.onMs), even = Math.abs(at - written), swung = Math.abs(at - swungTick(written));
+    return feel === 'swing' ? (even < swung ? 'early' : null) : swung < even ? 'late' : null;
+  }
+
+  /** The rests from `tick`, as heard, to the next sound or the bar's end, in ticks. */
   private silenceAfter(tick: number): number {
-    return (this.sounds.find((s) => s.from >= tick)?.from ?? this.length) - tick;
+    return (this.sounds.map((s) => this.heard(s.from)).find((from) => from >= tick) ?? this.length) - tick;
   }
 
   /** Each sound of the bar as it was met so far. */
@@ -265,7 +278,7 @@ export class RhythmRun {
 
   /** The places the bar asks a sound, for the lane's empty boxes. */
   asked(): { from: number; to: number }[] {
-    return this.sounds.map(({ from, to }) => ({ from, to }));
+    return this.sounds.map(({ from, to }) => ({ from: this.heard(from), to: this.heard(to) }));
   }
 
   /** Whether the bar counts (rule 8): played to its end, every sound in its window and held, nothing struck where nothing stands. */
