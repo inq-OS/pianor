@@ -151,6 +151,7 @@ import { Random } from '../../core/random';
 import { phraseBook } from '../../core/exchange/phraseBook';
 import { agreeToCarry, carriedHeard, tuneUnderWay } from '../../core/island/carriedTunes';
 import { carriedFrom, carryFacts, characterName, sentTo, tuneOnItsWay } from './carriedTune';
+import { turnAbout, type AskedKind } from '../../core/dialogue/turnAbout';
 import { tuneMissed } from '../../core/exchange/tuneMissed';
 import { lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
@@ -356,8 +357,8 @@ export class AdventureScene extends PixelScene {
   private readonly helpPutOff = new Set<string>();
   /** Those who told on this visit which tune they were humming (ft_1_82.AC13): once, so the other things they say get their turn. */
   private readonly tuneSaid = new Set<string>();
-  /** Those who asked at the last press for the tune on its way to them, though their band has something to say too (ft_1_95): that has the next press, turn about. */
-  private readonly carryAsked = new Set<string>();
+  /** What each character asked for at the last presses of this visit, so that the other things it has to ask get theirs (ft_1_22.AC21). */
+  private readonly askedLast = new Map<CharacterId, readonly AskedKind[]>();
   private wandererTimer: Phaser.Time.TimerEvent | null = null;
   private wandererLineImage: PixelImage | null = null;
   /** When the ask's board showed (the scene's clock): a press on it this soon after is a double tap, and is ignored. */
@@ -481,7 +482,7 @@ export class AdventureScene extends PixelScene {
     this.waitSaid.clear();
     this.helpPutOff.clear();
     this.tuneSaid.clear();
-    this.carryAsked.clear();
+    this.askedLast.clear();
     this.tuneHeard = null;
     this.curriculum = null;
     this.today = null;
@@ -1578,8 +1579,8 @@ export class AdventureScene extends PixelScene {
     const known = talkFactsOf(meetCharacter(before, def.id, this.todayString()), false);
     const tune = this.tuneToTeach(def, before);
     const conversation = tune === null ? written : talkTeaching(written, { piece: tune, line: storyOf(tune) });
-    const band = this.bandFacts(def.id);
-    const facts = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...band, ...this.carryFacts(def.id, before, band), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
+    const all = { ...known, taught: taughtInTalk(known.taught, CHARACTERS.get(def.id) ?? def, this.curriculum ?? undefined), teachable: tune === null ? [] : [tune], exchange: this.exchangeQuestions(def.id) !== null, ...this.healthFacts(def.id), ...this.tuneFacts(def.id, before), ...this.carryFacts(def.id, before), ...this.bandFacts(def.id), half: halfHeldFor(profiles.profile.rounds ?? [], def.id), ...this.recallFacts(def, before) };
+    const { facts, asked } = turnAbout(all, this.askedLast.get(def.id) ?? []);
     const save = () => { if (this.world && this.worldSaves) void this.watchSave(`world:${id}`, profiles.saveWorld(id, this.world)); };
     this.talkLayer ??= this.overlayLayer();
     this.partner = def.id;
@@ -1611,6 +1612,7 @@ export class AdventureScene extends PixelScene {
       this.talkLayer = null;
       return false;
     }
+    if (about === def.conversation) this.askedLast.set(def.id, asked);
     this.noteTuneAsked(def.id, conversation);
     // the student met the character: only once its talk has opened (A.8 `firstDay`, `lastDay`)
     this.world = meetCharacter(this.world ?? before, def.id, this.todayString());
@@ -1894,17 +1896,13 @@ export class AdventureScene extends PixelScene {
   private noteTuneAsked(id: CharacterId, conversation: Conversation): void {
     const opened = conversation.nodes[this.talk?.state?.node ?? ''];
     if (opened?.when && 'tuneMissed' in opened.when) this.tuneAsked.add(this.tuneAskKey(id));
-    if (opened?.when && 'carry' in opened.when) {
-      if (opened.when.carry === 'asks') this.tuneAsked.add(this.tuneAskKey('carry'));
-      if (opened.when.carry === 'arrives') this.carryAsked.add(id);
-    }
+    if (opened?.when && 'carry' in opened.when && opened.when.carry === 'asks') this.tuneAsked.add(this.tuneAskKey('carry'));
   }
 
   /** Where `id` stands with a tune sent from one to another (ft_1_95): one is asked for a day, whoever asks. */
-  private carryFacts(id: CharacterId, world: WorldState, { band }: Pick<TalkFacts, 'band'>): Pick<TalkFacts, 'carry'> {
+  private carryFacts(id: CharacterId, world: WorldState): Pick<TalkFacts, 'carry'> {
     const heard = this.tuneHeard;
     if (heard?.id === id && !heard.carried) return {};
-    if (heard?.id !== id && this.carryAsked.delete(id) && band !== undefined) return {};
     return carryFacts(this, id, {
       world, curriculum: this.curriculum, today: this.todayString(), standing: this.standingNow(), mayAsk: !this.tuneAsked.has(this.tuneAskKey('carry')),
       heard: heard?.id === id && heard.carried ? { tune: heard.carried, right: heard.right, total: heard.total } : null,
