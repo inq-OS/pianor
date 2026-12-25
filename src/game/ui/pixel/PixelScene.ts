@@ -280,8 +280,8 @@ const MORE_PULSE_VISITS = 3;
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_SLIP = 12;
 
-const MENU_GAP = 2;
-const MENU_PAD = 3;
+export const MENU_GAP = 2;
+export const MENU_PAD = 3;
 
 /**
  * A scene drawn in art pixels. It works out the whole-number zoom for the screen (`frameView`), puts everything in a
@@ -2396,7 +2396,10 @@ export abstract class PixelScene extends Phaser.Scene {
         this.bubbleTouchLifts = 0;
       } else if (e.touches.length > 1) this.manyFingers = true;
       for (const touch of Array.from(e.changedTouches)) this.touches.set(touch.identifier, { ...at(touch), t: now, palm: Math.max(touch.radiusX, touch.radiusY) > PALM });
-      if (e.touches.length !== 2 || this.touches.size !== 2 || this.sys.isPaused() || !this.screenFrame?.band || this.menuOpen) return;
+      // the game stood still between two fingers that landed together, and the first one's long press opened the bubble
+      // before the second was heard: the tap of the two takes that bubble over
+      const pressedOpen = this.bubbleFreshTouch && this.bubbleIsOpen;
+      if (e.touches.length !== 2 || this.touches.size !== 2 || this.sys.isPaused() || !this.screenFrame?.band || (this.menuOpen && !pressedOpen)) return;
       const [one, two] = Array.from(e.touches);
       const first = this.touches.get(one!.identifier), second = this.touches.get(two!.identifier);
       if (!first || !second || first.palm || second.palm) return;
@@ -2406,6 +2409,8 @@ export abstract class PixelScene extends Phaser.Scene {
       const art = this.artPoint(onCanvas(middle));
       if (!this.hasBubbleAt(art) && this.stripOverflow.length === 0) return;
       this.cancelLongPress();
+      if (pressedOpen) this.closeMenu();
+      this.bubbleFreshTouch = false;
       this.twoFinger = { ids: [one!.identifier, two!.identifier], start: [first, second].map((f) => ({ x: f.x, y: f.y })) };
       // both lifts pick nothing, whichever frames they come on (the count is cleared once every finger is up)
       this.bubbleTouchLifts = 2;
