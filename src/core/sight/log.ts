@@ -10,7 +10,7 @@ import type { SightMeasures } from './measures';
 import type { SightRules } from './rules';
 import type { Frame } from './staircase';
 
-/** The log keeps this many passages; older ones fall out (the staircase and the XP look at far fewer). */
+/** The log keeps this many passages; older ones fall out (the staircase looks at far fewer; the XP's best median forgets with them, a TODO in ft_1_49). */
 export const SIGHT_LOG_LIMIT = 200;
 
 const count = z.int().nonnegative();

@@ -441,8 +441,11 @@ export function composePassage(request: PassageRequest, context: PassageContext)
     const { repo } = context;
     const cells = fewCells(wish, repo, ladders, levels, asked, random);
     const fits = (c: Cell) => cells.has(c.id);
+    // the books' loads (core_21 rule 25) hold the first tries alone: they were read in the books' easy keys and hold no
+    // chromatic neighbour, so a key of many signs or a neighbour would be refused as too hard until no try is left
+    const { found, ...unheld } = context;
     const made: PoolContext = {
-      ...context, ladders, keys: [wish.reading.fifths], bpm: frame.bpm, maxAttempts: wish.chromatic ? DRAWS / 2 : DRAWS, selfBand: false,
+      ...unheld, ...(found && stage === 0 && !wish.chromatic ? { found } : {}), ladders, keys: [wish.reading.fifths], bpm: frame.bpm, maxAttempts: wish.chromatic ? DRAWS / 2 : DRAWS, selfBand: false,
       repo: { ...repo, ...onePlan(repo, half, random), cells: repo.cells.filter(fits), handCells: (repo.handCells ?? []).filter(fits) },
     };
     const drawn = poolFor({ ...asked, levels, count: wish.chromatic ? TUNES_FOR_NEIGHBOURS : 1, seed: `${seed}-${attempt}` }, made);
