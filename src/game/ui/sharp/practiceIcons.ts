@@ -1,6 +1,6 @@
 import { C } from '../pixel/palette';
 import { smoothPath, type Pt } from '../staff/glyphs';
-import { arc, ellipse, line, loop, polygon, pt, rect, text, type SharpIcon, type SharpPart } from './shapes';
+import { arc, ellipse, line, loop, polygon, pt, rect, scaleParts, text, type SharpIcon, type SharpPart } from './shapes';
 
 /**
  * The practice screen's, the score screens' and the trainers' button icons as sharp shapes (d338), in the one flat set of
@@ -134,6 +134,13 @@ const pageDown = (): Parts => [rect(3, 0, 3, 4, W), polygon([pt(0, 3.2), pt(9, 3
 
 /** The three voices of a chord from column `x`, `w` long, in a picture of how a backing is played. */
 const chordAt = (x: number, w: number): Parts => [0, 2.5, 5].map((y) => rect(x, y, w, 1.3, W, 0.5));
+
+/** The picture of `barsAgainIcon` by its id: the loop, and under it the bars' numbers, smaller when they are long; null for any other id. */
+export function barsAgainPicture(id: string): SharpIcon | null {
+  const bars = /^tool\.barsAgain\.(\d+(?:-\d+)?)$/.exec(id)?.[1];
+  if (bars === undefined) return null;
+  return icon(18, 14, [...scaleParts(repeatLoop(), 1, pt(0, 0), pt(3, 0)), letter(bars, 9, 9, Math.min(4.8, 20 / bars.length))]);
+}
 
 /** The open ring of the letter C, from its lower end round the left to its upper end. */
 const NAME_ARC = [0.25 * Math.PI, 1.75 * Math.PI] as const;

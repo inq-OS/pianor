@@ -1,7 +1,8 @@
-// Covers ft_1_36.AC1, ft_1_36.AC14, ft_1_36.AC15, ft_1_36.AC21, ft_1_36.AC6, ft_1_36.AC7, ft_1_36.AC8, ft_1_36.AC9, ft_1_36.AC10, ft_1_36.AC11, ft_1_36.AC12, ft_1_36.AC20, ft_1_36.AC22, ft_1_36.AC23, ft_1_36.AC24.
+// Covers ft_1_36.AC1, ft_1_36.AC14, ft_1_36.AC15, ft_1_36.AC21, ft_1_36.AC6, ft_1_36.AC7, ft_1_36.AC8, ft_1_36.AC9, ft_1_36.AC10, ft_1_36.AC11, ft_1_36.AC12, ft_1_36.AC16, ft_1_36.AC17, ft_1_36.AC19, ft_1_36.AC20, ft_1_36.AC22, ft_1_36.AC23, ft_1_36.AC24.
+import { readFile } from 'node:fs/promises';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, allMenuTitles, bookTool, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, pressInBubble, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { activeScenes, allMenuTitles, bookTool, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, playAtPace, pressInBubble, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const partsOff = (page: Page) => page.evaluate(() => [...window.__game.registry.get('context').profiles.songPartsOff('morning-song')] as string[]);
 const rowLabels = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('song').buttons as { options: { label: string; align?: string } }[]).filter((b) => b.options.align === 'left').map((b) => b.options.label));
@@ -748,5 +749,255 @@ test.describe('songs made of pieces', () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'songs');
     expectNoErrors(errors);
+  });
+
+  test('ft_1_36.AC19 a song is learned with Kiur piece by piece, each leading on to the next, then whole, and its page shows how far it is', async ({ page }) => {
+    // two pieces and the whole song are played to their end
+    test.slow();
+    const errors = await openGame(page, '?device=virtual&learn=1');
+    const shot = async (name: string) => { if (process.env.SONG_SHOTS) await page.screenshot({ path: `${process.env.SONG_SHOTS}/${name}.png` }); };
+    const page_ = () => page.evaluate(() => {
+      const scene = window.__game.scene.getScene('song');
+      return { selected: scene.selected as string | null, play: (scene.buttons as { options: { label: string } }[]).map((b) => b.options.label).filter((l) => l.startsWith('Learn ')) };
+    });
+    const learned = (scene: string) => page.evaluate((key) => (window.__game.scene.getScene(key).root.list as { name: string; text?: string }[]).filter((o) => o.name === 'songLearned').map((o) => o.text), scene);
+    const clefs = () => page.evaluate(() => (window.__game.scene.getScene('song').root.list as { name: string }[]).filter((o) => o.name.startsWith('clefPrize')).map((o) => o.name.slice(10)));
+    /** Plays the last run that learns what is on the practice screen, and goes on with a press. */
+    const learnToEnd = async () => {
+      await waitForScene(page, 'practice');
+      const notes = await page.evaluate(async () => {
+        const scene = window.__game.scene.getScene('practice');
+        const { profiles, pieces } = window.__game.registry.get('context');
+        // a new piece is heard first: this is about its last run
+        scene.listen(false);
+        await new Promise((done) => setTimeout(done, 500));
+        const { fullChart, startData } = window.__game.scene.getScene('practice');
+        const { plan } = window.__game.scene.getScene('practice').learn as { plan: { runs: number }[] };
+        await profiles.saveLearnProgress(fullChart.id, { ...profiles.learnProgressOf(fullChart.id), step: plan.length - 1, wholeStreak: plan.at(-1)!.runs - 1, recall: false, confirm: false, bpm: [300] });
+        const data = { ...startData, resumeAsked: true };
+        window.__game.scene.stop('practice');
+        window.__game.scene.start('practice', data);
+        return (pieces.find(fullChart.id)!.chart.notes as { midi: number; tick: number }[]).map(({ midi, tick }) => ({ midi, tick }));
+      });
+      await waitForScene(page, 'practice');
+      await page.waitForFunction(() => window.__game.scene.getScene('practice').learn?.run.lastBar === window.__game.scene.getScene('practice').fullChart.bars.length - 1);
+      await playAtPace(page, notes, 200);
+      await expect.poll(() => page.evaluate(() => window.__game.scene.getScene('practice').learnedGoOn !== null), { timeout: 10_000 }).toBe(true);
+      await page.keyboard.press('Escape');
+      await waitForScene(page, 'song');
+    };
+
+    await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('menu', { forKiur: 'learn' }); });
+    await waitForScene(page, 'menu');
+    await clickButton(page, 'menu', await bookTool(page, 'Songs'));
+    await waitForScene(page, 'songs');
+    await expect.poll(() => learned('songs')).toContain('0/2');
+    await shot('songs-list');
+    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
+    await waitForScene(page, 'song');
+    // the first piece to learn is ready, and the whole song's button learns it too
+    expect(await page_()).toEqual({ selected: 'intro', play: ['Learn Intro', 'Learn Intro', 'Learn Outro', 'Learn Intro'] });
+    expect(await clefs()).toEqual(['empty', 'empty', 'empty']);
+    await shot('song-start');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Learn Intro'));
+    await learnToEnd();
+    // back on the song page: its clef won, the next piece ready
+    expect(await page_()).toMatchObject({ selected: 'outro', play: ['Learn Outro', 'Learn Intro', 'Learn Outro', 'Learn Outro'] });
+    expect((await clefs())[1]).not.toBe('empty');
+    expect(await learned('song')).toEqual(['1/2']);
+    await shot('song-one-learned');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Learn Outro'));
+    await learnToEnd();
+    // every piece learned: the whole song, three plays, with its parts named and its map over the staff
+    expect(await page_()).toMatchObject({ selected: null, play: ['Learn Made-up Morning', 'Learn Intro', 'Learn Outro', 'Learn Made-up Morning'] });
+    expect(await learned('song')).toEqual(['2/2']);
+    expect(await page.evaluate(() => (window.__game.scene.getScene('song').root.list as { name: string }[]).filter((o) => o.name.startsWith('songPlay')).map((o) => o.name.slice(9)))).toEqual(['left', 'left', 'left']);
+    await shot('song-whole-next');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Learn Made-up Morning'));
+    await waitForScene(page, 'practice');
+    expect((await practising(page)).bars).toBe(24);
+    expect(await page.evaluate(() => window.__game.scene.getScene('practice').hearing as boolean)).toBe(false);
+    expect((await songMap(page)).names).toEqual(['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Outro']);
+    await shot('whole-practice');
+    await learnToEnd();
+    expect(await clefs()).not.toContain('empty');
+    await shot('song-learned');
+    // the song never becomes the piece in hand
+    expect(await page.evaluate(() => window.__game.registry.get('context').profiles.chosenInHand as string | undefined)).toBeUndefined();
+    expectNoErrors(errors);
+  });
+
+  /** An own song on its page: Intro and Verse (a group of one piece) in C at 80, a blank, and a piece in no song. */
+  const openOwnSong = (page: Page) => page.evaluate(async () => {
+    const { ownPieces, ownSongs } = window.__game.registry.get('context') as unknown as {
+      ownPieces: { save(piece: object, options: { author: string }): Promise<{ id: string }> };
+      ownSongs: { createFrom(title: string, make: (id: string) => object): Promise<{ song: { id: string } }> };
+    };
+    const tune = async (title: string, steps: string[]) => (await ownPieces.save({
+      title, hands: 'RH', beats: 4, bars: 4, bpm: 80, fifths: 0, mode: 'major',
+      notes: steps.map((step, k) => ({ hand: 'RH', bar: Math.floor(k / 4), start: (k % 4) * 480, length: 'quarter', step, octave: 4, alter: 0 })),
+    }, { author: 'Test' })).id;
+    const intro = await tune('Bells', ['C', 'D', 'E', 'F', 'G']), verse = await tune('River', ['E', 'E', 'G', 'C']);
+    await tune('Alone', ['C']);
+    const { song } = await ownSongs.createFrom('Evening Tune', (id) => ({
+      schemaVersion: 1, id, title: 'Evening Tune', contentVersion: 1, status: 'approved', source: 'own', license: 'NaN', bpm: 80, key: { fifths: 0, mode: 'major' }, meter: { num: 4, den: 4 },
+      nodes: [
+        { kind: 'piece', id: 'intro', piece: intro, name: 'Intro' },
+        { kind: 'group', id: 'verse', name: 'Verse', nodes: [{ kind: 'piece', id: 'river', piece: verse, name: 'River' }] },
+        { kind: 'blank', id: 'later', name: 'Later', bars: 8 },
+      ],
+    }));
+    window.__game.scene.stop('menu');
+    window.__game.scene.start('song', { songId: song.id });
+  });
+  const ownPiecesNow = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').ownPieces.list() as { piece: { title: string; bpm: number; fifths: number; notes: { step: string }[] } }[]).map(({ piece }) => `${piece.title} ${piece.bpm} ${piece.fifths} ${piece.notes.map((n) => n.step).join('')}`));
+  /** Where a value of a row stands on the screen: a press there opens its choices. */
+  const valueAt = (page: Page, name: string) => page.evaluate((n) => {
+    const scene = window.__game.scene.getScene('song') as unknown as { root: { x: number; y: number; list: { name: string; x: number; y: number; width: number; height: number }[] }; px: { scale: number } };
+    const zone = scene.root.list.find((o) => o.name === `value:${n}`)!;
+    const canvas = document.querySelector('canvas')!, rect = canvas.getBoundingClientRect(), css = rect.width / canvas.width;
+    return { x: rect.left + (scene.root.x + (zone.x + zone.width / 2) * scene.px.scale) * css, y: rect.top + (scene.root.y + (zone.y + zone.height / 2) * scene.px.scale) * css };
+  }, name);
+  const pressValue = async (page: Page, name: string) => {
+    const { x, y } = await valueAt(page, name);
+    await page.mouse.click(x, y);
+  };
+  const choices = (page: Page) => page.evaluate(() => ((window.__game.scene.getScene('song') as unknown as { menu: { buttons: { options: { label: string } }[] } | null }).menu?.buttons ?? []).map((b) => b.options.label));
+  const shownNames = (page: Page, name: string) => page.evaluate((n) => (window.__game.scene.getScene('song').root.list as { name: string; text?: string }[]).filter((o) => o.name === n).map((o) => o.text ?? ''), name);
+  const songShot = async (page: Page, name: string) => { if (process.env.SONG_SHOTS) await page.screenshot({ path: `${process.env.SONG_SHOTS}/${name}.png` }); };
+
+  test('ft_1_36.AC10 ft_1_36.AC16 a press on the song\'s tempo or key changes it in every piece that follows, a new key shown before Apply, and one Undo takes back both', async ({ page }) => {
+    const errors = await openGame(page);
+    await openOwnSong(page);
+    await waitForScene(page, 'song');
+    await songShot(page, 'own-song');
+    await pressValue(page, ':bpm');
+    await expect.poll(() => choices(page)).toContain('♩100');
+    await page.waitForTimeout(100);
+    await songShot(page, 'own-tempo');
+    await clickButton(page, 'song', await lastButton(page, 'song', '♩100'));
+    await expect.poll(() => ownPiecesNow(page)).toEqual(['Alone 80 0 C', 'Bells 100 0 CDEFG', 'River 100 0 EEGC']);
+    // the key from the circle of fifths, nothing changed before Apply
+    await pressValue(page, ':key');
+    await waitForScene(page, 'circle');
+    await page.evaluate(() => (window.__game.scene.getScene('circle') as unknown as { choose(key: { fifths: number; mode: string }, play: boolean): void }).choose({ fifths: 2, mode: 'major' }, false));
+    await clickButton(page, 'circle', await sceneButton(page, 'circle', 'Set the key: D major'));
+    await waitForScene(page, 'song');
+    await expect.poll(() => choices(page)).toEqual(['Apply: 2 pieces', 'Leave as it is']);
+    // the song, its two pieces, their group and the blank show the new key, and the first piece's first bar is drawn in it
+    expect(await shownNames(page, 'changePreview')).toEqual(['D', 'D', 'D', 'D', 'D']);
+    expect(await shownNames(page, 'barSlip')).toHaveLength(1);
+    await songShot(page, 'own-key-apply');
+    expect(await ownPiecesNow(page)).toContain('Bells 100 0 CDEFG');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Apply: 2 pieces'));
+    await expect.poll(() => ownPiecesNow(page)).toEqual(['Alone 80 0 C', 'Bells 100 2 DEFGA', 'River 100 2 FFAD']);
+    expect(await shownNames(page, 'changePreview')).toEqual([]);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => ownPiecesNow(page)).toEqual(['Alone 80 0 C', 'Bells 100 0 CDEFG', 'River 100 0 EEGC']);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => ownPiecesNow(page)).toEqual(['Alone 80 0 C', 'Bells 80 0 CDEFG', 'River 80 0 EEGC']);
+    // one piece's own tempo, by its row; then the blank's planned bars
+    await pressValue(page, 'intro:bpm');
+    await expect.poll(() => choices(page)).toContain('Follow the song');
+    await clickButton(page, 'song', await lastButton(page, 'song', '♩60'));
+    await expect.poll(() => ownPiecesNow(page)).toEqual(['Alone 80 0 C', 'Bells 60 0 CDEFG', 'River 80 0 EEGC']);
+    await pressValue(page, 'later:bars');
+    await expect.poll(() => choices(page)).toContain('16 bars');
+    await clickButton(page, 'song', await lastButton(page, 'song', '16 bars'));
+    await expect.poll(() => sceneTexts(page, 'song')).toContain('9-24');
+    await songShot(page, 'own-values');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_36.AC14 a part moves to any place: with Elsewhere and a press on a row, or Alt and the arrows', async ({ page }) => {
+    const errors = await openGame(page);
+    await openOwnSong(page);
+    await waitForScene(page, 'song');
+    await clickButton(page, 'song', await sceneButton(page, 'song', '3 Later'));
+    await pressInBubble(page, 'song', 'Move');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Elsewhere'));
+    await expect.poll(() => shownNames(page, 'songNotice')).toEqual(['Pick where Later goes.']);
+    await clickButton(page, 'song', await sceneButton(page, 'song', '1 Intro'));
+    await expect.poll(() => choices(page)).toEqual(['After this']);
+    await clickButton(page, 'song', await lastButton(page, 'song', 'After this'));
+    await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Intro', '2 Later', '3 Verse', '3.1 River']);
+    expect(await shownNames(page, 'songNotice')).toEqual([]);
+    await press(page, 'Alt+ArrowUp');
+    await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Later', '2 Intro', '3 Verse', '3.1 River']);
+    // given up, the song stays as it is
+    await pressInBubble(page, 'song', 'Move');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Elsewhere'));
+    await expect.poll(() => shownNames(page, 'songNotice')).toHaveLength(1);
+    await page.keyboard.press('Escape');
+    await expect.poll(() => shownNames(page, 'songNotice')).toEqual([]);
+    expect(await activeScenes(page)).toContain('song');
+    expect(await rowLabels(page)).toEqual(['Evening Tune', '1 Later', '2 Intro', '3 Verse', '3.1 River']);
+    // Undo while a place is asked for takes back the last move and ends the asking
+    await pressInBubble(page, 'song', 'Move');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Elsewhere'));
+    await expect.poll(() => shownNames(page, 'songNotice')).toHaveLength(1);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Intro', '2 Later', '3 Verse', '3.1 River']);
+    expect(await shownNames(page, 'songNotice')).toEqual([]);
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_36.AC17 an own song saved as a file and added from it is a second song with pieces of its own', async ({ page }) => {
+    const errors = await openGame(page);
+    await openOwnSong(page);
+    await waitForScene(page, 'song');
+    const [download] = await Promise.all([page.waitForEvent('download'), clickButton(page, 'song', await sceneButton(page, 'song', 'Save as a file'))]);
+    expect(download.suggestedFilename()).toBe('own-song-evening-tune.pianor-song.json');
+    const path = await download.path();
+    await clickToolbar(page, 'back');
+    await waitForScene(page, 'songs');
+    const add = async (file: { name: string; mimeType: string; buffer: Buffer }) => {
+      const [chooser] = await Promise.all([page.waitForEvent('filechooser'), clickButton(page, 'songs', await sceneButton(page, 'songs', 'Add a song from a file'))]);
+      await chooser.setFiles(file);
+    };
+    await add({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await expect.poll(() => sceneTexts(page, 'songs')).toContain('Not a Pianor song file.');
+    await songShot(page, 'songs-refused');
+    await add({ name: 'song.json', mimeType: 'application/json', buffer: await readFile(path) });
+    await waitForScene(page, 'song');
+    await expect.poll(async () => (await rowLabels(page)).slice(1)).toEqual(['1 Intro', '2 Verse', '2.1 River', '3 Later']);
+    expect((await rowLabels(page))[0]).not.toBe('Evening Tune');
+    const all = await page.evaluate(() => {
+      const { ownSongs, ownPieces } = window.__game.registry.get('context');
+      return { songs: (ownSongs.list() as { nodes: { piece?: string }[] }[]).map((s) => s.nodes[0]!.piece), pieces: (ownPieces.list() as unknown[]).length };
+    });
+    expect(new Set(all.songs).size).toBe(2);
+    expect(all.pieces).toBe(5);
+    expectNoErrors(errors);
+  });
+
+  test.describe('by touch', () => {
+    test.use({ hasTouch: true });
+
+    test('ft_1_36.AC14 a finger\'s first tap on a choice shows where the part lands or what changes, the second picks it', async ({ page }) => {
+      const errors = await openGame(page);
+      await openOwnSong(page);
+      await waitForScene(page, 'song');
+      const at = await valueAt(page, ':bpm');
+      await page.touchscreen.tap(at.x, at.y);
+      await expect.poll(() => choices(page)).toContain('♩100');
+      const tap = async () => {
+        const c = await page.evaluate(() => {
+          const button = (window.__game.scene.getScene('song') as unknown as { menu: { buttons: { options: { label: string }; screenCenter(): { x: number; y: number } }[] } }).menu.buttons.find((b) => b.options.label === '♩100')!;
+          const canvas = document.querySelector('canvas')!, rect = canvas.getBoundingClientRect(), p = button.screenCenter();
+          return { x: rect.left + (p.x / canvas.width) * rect.width, y: rect.top + (p.y / canvas.height) * rect.height };
+        });
+        await page.touchscreen.tap(c.x, c.y);
+      };
+      await tap();
+      await songShot(page, 'own-touch');
+      // the song and its rows; the first part's line holds the first visit's hint in place of its values
+      await expect.poll(() => shownNames(page, 'changePreview')).toHaveLength(4);
+      expect(await ownPiecesNow(page)).toContain('Bells 80 0 CDEFG');
+      await tap();
+      await expect.poll(() => ownPiecesNow(page)).toContain('Bells 100 0 CDEFG');
+      expect(await shownNames(page, 'changePreview')).toEqual([]);
+      expectNoErrors(errors);
+    });
   });
 });

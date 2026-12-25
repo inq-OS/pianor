@@ -1,6 +1,8 @@
 // Covers ft_1_43.AC2, ft_1_43 rule 3.
 import { describe, expect, it } from 'vitest';
 import { emptyStudio, newLesson } from '../core/studio/studio';
+import { addBlock } from '../core/studio/edit';
+import { editVersion, newVersion } from '../core/studio/variants';
 import { writeStudio } from '../core/studio/studioStore';
 import { MemoryStore } from '../io/storage/MemoryStore';
 import { markStudioOpen } from './gate';
@@ -25,6 +27,18 @@ describe('Play this step opens the game in the studio\'s lesson (ft_1_43 rule 3)
     markStudioOpen(marked, 1000);
     const params = new URL(previewAddress(id, 2, 'en'), 'http://x/').searchParams;
     expect(await studioPreview(store, params, marked, 1000)).toMatchObject({ source: { id }, step: 2 });
+  });
+
+  it('ft_1_43.AC6 plays the version named, without what is the teacher\'s alone; one it does not hold plays the master', async () => {
+    const { store, id } = await withLesson();
+    const marked = storage();
+    markStudioOpen(marked, 1000);
+    let studio = newVersion(newLesson(emptyStudio(), 'D1'), id);
+    studio = editVersion(studio, `${id}-v1`, (l) => addBlock(addBlock(l, 0, { type: 'say', text: 'Mine.' }), 0, { type: 'note', text: 'Slowly.', teacherOnly: true })).studio;
+    await writeStudio(store, studio);
+    const show = async (version: string | null) => (await studioPreview(store, new URL(previewAddress(id, 0, 'en', version), 'http://x/').searchParams, marked, 1000))!.source.steps[0]!.blocks;
+    expect(await show(`${id}-v1`)).toEqual([{ type: 'say', text: 'Mine.' }]);
+    expect([await show(null), await show('other')]).toEqual([[], []]);
   });
 
   it('ft_1_43.AC1 a tab not marked, an unknown lesson or a step that is no number starts as usual', async () => {

@@ -30,10 +30,14 @@ const nextBeat = (now: LessonItem & { played: number }, last: number): number =>
 /** The beat a new key signature is written at: before the staff's note it names, or in a question before the answer's first note (`after` the ones given) though that is not played yet; null when its note is not drawn. */
 const changeBeat = (note: number, after: number | null, from: number, beatAt: (i: number) => number, drawn: number): number | null => (after !== null && note === 0 ? after : from + note < drawn ? beatAt(from + note) : null);
 
-/** The staves of a phrase: both, or the one its notes lie on. */
-const tracksOf = (grand: boolean, hand: LessonItem['hand'], high: number): Chart['tracks'] => (grand
+/** Both staves, or the bass one alone: as the lesson names them (`clefs`), else as the notes lie, two hands always on both. */
+const stavesOf = (now: LessonItem, low: number, high: number, question: boolean): { grand: boolean; bass: boolean } => (now.clefs
+  ? { grand: now.clefs === 'both', bass: now.clefs === 'bass' }
+  : { grand: (question && inTwoHands(now)) || (low <= GRAND_FROM && high >= MIDDLE_C), bass: high < MIDDLE_C });
+/** The staves of a phrase: both, or the one it stands on. */
+const tracksOf = (grand: boolean, hand: LessonItem['hand'], bass: boolean): Chart['tracks'] => (grand
   ? [{ id: 'play', role: 'play', hand: 'RH', clef: 'treble' }, { id: 'left', role: 'play', hand: 'LH', clef: 'bass' }]
-  : [{ id: 'play', role: 'play', hand: hand === 'L' ? 'LH' : 'RH', clef: high < MIDDLE_C ? 'bass' : 'treble' }]);
+  : [{ id: 'play', role: 'play', hand: hand === 'L' ? 'LH' : 'RH', clef: bass ? 'bass' : 'treble' }]);
 
 /** The signs of the note at `i`, as a chart's note carries them. */
 function signedAs(i: number, signs: LessonItem['signs'] = []): Pick<ChartNote, 'articulations' | 'dynamic'> {
@@ -46,7 +50,7 @@ const repeatsOf = (repeats: LessonItem['repeats']): Pick<Chart, 'repeats'> => (r
 
 /**
  * The notes of `now` on the staff: quarters in 4/4 (or as its `measure` says), written as the item spells them (else sharps for the black keys) under its
- * key signature; notes far on both sides of middle C on the grand staff.
+ * key signature; notes far on both sides of middle C on the grand staff, unless the lesson names the staff (`clefs`).
  */
 export function lessonChart(now: LessonItem & { played: number }, asked: boolean): Chart {
   const write = (midis: readonly number[], spelled: readonly Spelling[] | undefined, fingers: readonly number[] | undefined) => midis.map((midi, i) => ({ midi, spelling: spelled?.[i] ?? midiToSpelling(midi), ...(fingers?.[i] === undefined ? {} : { finger: fingers[i] }) }));
@@ -75,8 +79,8 @@ export function lessonChart(now: LessonItem & { played: number }, asked: boolean
   const midis = drawn.map((n) => n.midi);
   const low = Math.min(...midis), high = Math.max(...midis);
   // a slash chord is asked with both staves there from the start: its bass has a place to be read in
-  const grand = (question && inTwoHands(now)) || (low <= GRAND_FROM && high >= MIDDLE_C);
-  const tracks = tracksOf(grand, now.hand, high);
+  const { grand, bass } = stavesOf(now, low, high, question);
+  const tracks = tracksOf(grand, now.hand, bass);
   const heads: ChartNote[] = drawn.map(({ midi, spelling, finger }, i) => ({ i, k: beatAt(i), midi, spelling, finger })).map(({ i, k, midi, spelling, finger }) => ({
     ...(ties.includes(i) ? { tieNext: true } : {}), ...(finger === undefined ? {} : { finger }), ...signedAs(i, own.signs), tick: k * STRIKE, dur: lengths ? lengths[beats[i]!]! * PPQ : STRIKE, midi, spelling, track: grand && midi < MIDDLE_C ? 'left' : 'play', voice: 1, bar: Math.floor((k * STRIKE) / BAR),
   }));

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { blockSchema } from '../lessons/source';
 import { midiToSpelling } from '../chart/pitch';
-import { addNote, alterNote, fingerNote, keyedPitch, moveNote, removeNote, setMeasure, setSignature, type StaffBlock } from './staffEdit';
+import { addNote, alterNote, fingerNote, keyedPitch, moveNote, playNote, removeNote, setMeasure, setSignature, type StaffBlock } from './staffEdit';
 
 const staff = (over: Partial<StaffBlock> = {}): StaffBlock => ({ type: 'staff', notes: [60, 64, 67], marks: [], ...over });
 /** What an edit made, checked to be a block the lesson format takes. */
@@ -75,6 +75,15 @@ describe('the notes of a lesson\'s staff (ft_1_43 rule 3)', () => {
     expect(block(made).fingers).toEqual([1, 2, 3, 5]);
     expect(removeNote(made.block, 0).block.fingers).toEqual([2, 3, 5]);
     expect(fingerNote(fingered, 1, 2).block.fingers).toEqual([1, 2, 5]);
+  });
+
+  it('a key played is written after the chosen note as the key signature writes it, and one played with it joins its chord', () => {
+    const one = playNote(staff({ notes: [60, 67], fifths: -1 }), 70, 0, false);
+    expect([one.block.notes, one.block.names, one.at]).toEqual([[60, 70, 67], 'C4 Bb4 G4', 1]);
+    const two = playNote(one.block, 65, one.at, true);
+    expect([two.block.notes, two.block.chords, two.at]).toEqual([[60, 65, 70, 67], [1, 2, 1], 1]);
+    // with no note chosen, at the end
+    expect(playNote(staff(), 72, null, false).block.notes).toEqual([60, 64, 67, 72]);
   });
 
   it('ties and slurs stay with their notes, and go where they can no longer be written', () => {

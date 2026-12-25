@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest';
+import { keepDrawing, LiveBoard, liveMessage, notesFor, thinned, type PenStroke } from './live';
+import { lessonSourceSchema, type LessonSource } from '../lessons/source';
+
+const stroke = (x: number): PenStroke => ({ ink: 'red', points: [[x, 0.5], [x + 0.1, 0.5]] });
+
+describe('the pen of live mode (ft_1_43 rule 7)', () => {
+  it('keeps the drawing of each step: another step shows its own, going back shows it again', () => {
+    const board = new LiveBoard();
+    board.add(0, stroke(0.1));
+    expect(board.on(1).strokes).toEqual([]);
+    board.add(1, stroke(0.2));
+    expect(board.on(0).strokes).toEqual([stroke(0.1)]);
+    expect(board.steps()).toEqual([0, 1]);
+  });
+
+  it('takes the last stroke back, and a cleared drawing back whole', () => {
+    const board = new LiveBoard();
+    board.add(0, stroke(0.1));
+    board.add(0, stroke(0.2));
+    board.clear(0);
+    expect(board.on(0).strokes).toEqual([]);
+    board.undo(0);
+    expect(board.on(0).strokes).toHaveLength(2);
+    board.undo(0);
+    expect(board.on(0).strokes).toEqual([stroke(0.1)]);
+    board.undo(0);
+    expect(board.canUndo(0)).toBe(false);
+    board.undo(0);
+    expect(board.on(0).strokes).toEqual([]);
+  });
+
+  it('a new stroke after clearing leaves the cleared drawing gone', () => {
+    const board = new LiveBoard();
+    board.add(0, stroke(0.1));
+    board.clear(0);
+    board.add(0, stroke(0.2));
+    board.undo(0);
+    expect(board.on(0).strokes).toEqual([]);
+    expect(board.canUndo(0)).toBe(false);
+  });
+
+  it('the other window takes a drawing over as it stands, with its way back', () => {
+    const one = new LiveBoard(), other = new LiveBoard();
+    one.add(2, stroke(0.1));
+    one.clear(2);
+    other.take(2, one.on(2));
+    other.undo(2);
+    expect(other.on(2).strokes).toEqual([stroke(0.1)]);
+  });
+});
+
+describe('what the two windows of live mode tell each other', () => {
+  it('reads its own messages and nothing else', () => {
+    expect(liveMessage({ type: 'step', step: 2 })).toEqual({ type: 'step', step: 2 });
+    expect(liveMessage({ type: 'screen', step: 6, count: 6, shape: 0.56 })).not.toBeNull();
+    expect(liveMessage({ type: 'step', step: -1 })).toBeNull();
+    expect(liveMessage({ type: 'drawing', step: 0, drawing: { strokes: [{ ink: 'pink', points: [] }], cleared: null } })).toBeNull();
+    expect(liveMessage('changed')).toBeNull();
+  });
+});
+
+describe('the teacher\'s own notes in live mode', () => {
+  const lesson = { steps: [
+    { kind: 'show', blocks: [{ type: 'say', text: 'Listen' }, { type: 'note', text: 'Play it slowly', teacherOnly: true }, { type: 'note', text: '…', teacherOnly: true }] },
+    { kind: 'copy', blocks: [{ type: 'say', text: 'Ask first', teacherOnly: true }] },
+  ] } as unknown as LessonSource;
+  it('are the notes and words meant for the teacher alone, without the empty ones', () => {
+    expect(notesFor(lesson, 0)).toEqual(['Play it slowly']);
+    expect(notesFor(lesson, 1)).toEqual(['Ask first']);
+    expect(notesFor(lesson, 2)).toEqual([]);
+  });
+});
+
+it('ft_1_43 rule 7: a drawing is kept in its step after what was kept there, with only the points its lines need', () => {
+  const lesson = lessonSourceSchema.parse({ schemaVersion: 2, id: 'mine', version: 1, topic: 'D1', needs: [], steps: [{ kind: 'show', blocks: [{ type: 'say', text: 'Look' }] }] });
+  const stroke = { ink: 'red', on: 'page', points: [[0, 0], [1, 1]] } as const, kept = { ...stroke, points: [[0, 0], [1, 1]] as [number, number][] };
+  const once = keepDrawing(lesson, 0, [kept]), twice = keepDrawing(once, 0, [{ ...kept, ink: 'blue' }]);
+  expect(lessonSourceSchema.parse(twice)).toEqual(twice);
+  expect(twice.steps[0]!.blocks.map((b) => (b.type === 'drawing' ? b.strokes.map((s) => s.ink) : b.type))).toEqual(['say', ['red', 'blue']]);
+  expect(keepDrawing(lesson, 0, [])).toBe(lesson);
+  expect(keepDrawing(lesson, 4, [kept])).toBe(lesson);
+  expect(thinned({ ink: 'red', points: [[0, 0], [0.001, 0], [0.002, 0], [0.01, 0], [0.011, 0]] }).points).toEqual([[0, 0], [0.01, 0], [0.011, 0]]);
+});
