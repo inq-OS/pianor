@@ -2,9 +2,9 @@
 id: "ft_1_80"
 title: "Versions of one song"
 scope: "A song with several arrangements (a beginner's, the full one) is one entry of the piece book; the practice screen switches between them, each keeping its own records; the player joins and separates versions by hand where the title cannot tell"
-effort: "medium"
-status: "all three slices built: pieces of one title are one card in the book, the button beside the title in practice and learning switches between them, the song opens at the version used last, a workset and a pin hold the song, and the versions tab of the details screen turns between versions and lets a superuser join and separate them. The drawers of all pieces and the teacher's lists tell pieces of one title apart. Open: a key for the versions in practice. Not verified: with the maintainer's own arrangements, and on a tablet"
-completeness: 90
+effort: "done"
+status: "all three slices built: pieces of one title are one card in the book, the button beside the title in practice and learning switches between them, the song opens at the version used last, a workset and a pin hold the song, and the versions tab of the details screen turns between versions and lets a superuser join and separate them. The drawers of all pieces and the teacher's lists tell pieces of one title apart; Shift+V opens the versions in practice. Not verified: AC7, with the maintainer's own arrangements, and on a tablet"
+completeness: 100
 depends_on: ["ft_1_12", "ft_0_09", "ft_1_65"]
 ---
 # ft_1_80: Versions of one song
@@ -15,10 +15,10 @@ A song may be here as a beginner arrangement, one with eighth notes and the full
 
 ## Rules
 
-1. **One card.** Pieces with the same title are versions of one song (`versionGroups`, `src/core/piece/versions.ts`): case, accents, punctuation and a version's word in brackets ("(beginner)") do not count, and versions never name two different composers. The book shows the song once, with a sign of stacked sheets (two or three) before its other signs; the card's difficulty, prizes and level are those of the version it opens at. The piece maker's list and the Drafts bookmark still list every piece, as each is edited or approved on its own.
+1. **One card.** Pieces with the same title are versions of one song (`versionGroups`, `src/core/piece/versions.ts`): case, accents, punctuation and a version's word in brackets ("(beginner)") do not count, and versions never name two different composers. The book shows the song once, with a sign of stacked sheets of music (two or three, `versionSign`) before its other signs; the card's difficulty, prizes and level are those of the version it opens at. The piece maker's list and the Drafts bookmark still list every piece, as each is edited or approved on its own.
 2. **Which version opens:** the teacher's unfinished one, so homework is what is played; else the one the player switched to last; else the one played last; else the easiest. Under a bookmark of single pieces (the teacher's, the characters', own) and in Kiur's tug only versions listed there count.
 3. **Kept per player** (`settings.pieces.versions`, one id a song; optional, no version bump, d069.3). A version is a piece of its own: its stars, XP, level, learning, records, start tempo and notes to practice stay its own, and nothing kept before versions existed changes.
-4. **The switch** stands beside the title in practice and learning: the difficulty insignia of the version played and an arrow down. A press opens the versions, easiest first, the one played lit; each shows its insignia, its shortest note and its number of bars between two barlines, and, when two would look the same, its number of notes; the words only in the tooltip (d312). A piano key closes it, as it closes the bubble. No level locks one. It is not there when somebody asked for this piece (the check-up, a character, a helper, a mission, the intro) or when it was opened from a song page.
+4. **The switch** stands beside the title in practice and learning: the sheets the song's card has in the book, the difficulty insignia of the version played and an arrow down. A press opens the versions, easiest first, the one played lit; each shows its insignia, its shortest note and its number of bars between two barlines, and, when two would look the same, its number of notes; the words only in the tooltip (d312), which stands beside the list so it covers no other version. **Shift+V** (V alone is a piano key) opens it with the keyboard on the version played, and closes it; the arrows walk it, Enter or Space picks, Esc closes. A piano key closes it, as it closes the bubble. No level locks one. It is not there when somebody asked for this piece (the check-up, a character, a helper, a mission, the intro) or when it was opened from a song page.
 5. **Switching during play** opens the other version from its first bar at its own tempo; learning goes on in that version's own learning. Whole passes were saved as they ended; the unfinished one is dropped, as the space bar drops it. The score screen then counts the passes of the version left last.
 6. **Worksets and pins hold the song:** a card in a workset or a pinned card shows the version the song opens at, whichever was put in; taking it out takes every version out. The tidy card offers a song only when none of its versions is in use, and the score screen does not offer a song a workset holds.
 7. A version the player turned off (ft_1_02c) is not offered; with one left the song is a plain piece.
@@ -47,9 +47,5 @@ A song may be here as a beginner arrangement, one with eighth notes and the full
 - **ft_1_80.AC10** The record of what was joined and separated is read back; a missing or broken one leaves the versions to the titles.
 - **ft_1_80.AC11** The versions tab turns the details screen between versions; a player who is no superuser changes nothing there, and a piece with one version has no tab for them.
 - **ft_1_80.AC12** In the drawers of all pieces and in the teacher's lists every piece of a shared title carries a note no twin has; a title only one piece has carries none.
-- **ft_1_80.AC7** Does the student find the other versions, and does the stack of sheets say there are some? [human]
-
-## TODO
-
-- TODO(R2): from the ergonomics review: a key for the versions with arrows and Enter (practice has no keyboard walk to the button); the sheets' sign on the practice button too, so book and button are seen to be one thing; watch whether the stars are read as a grade.
-- TODO(painter, R2): the stack of sheets (`versionSign`, `src/game/ui/sharp/versionShapes.ts`) is a plain sketch.
+- **ft_1_80.AC13** In practice and learning Shift+V opens and closes the versions, the arrows walk them, Enter picks one and Esc leaves the piece as it was; a version's name covers no other.
+- **ft_1_80.AC7** Does the student find the other versions, and does the stack of sheets say there are some, and are the stars on the button read as the piece's difficulty, not a grade? [human]
