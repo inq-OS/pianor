@@ -130,7 +130,7 @@ Lessons are content (`content/lessons/`, zod-validated, `schemaVersion`), each n
 ## TODO
 
 - TODO(painter, R2): the book's picture on the stand (`lessonKeys` in `standArt.ts`) is a first sketch from shapes; paint it in the house manner.
-- TODO(R2): **the rest of the catalog's lessons**, in the path's order: the next ones are those whose sign the staff now draws: the courtesy accidentals (D7), the bracketed tuplets (C15), odd and changing meters (C18, C19: the rhythm run takes one meter only), chord symbols over a tune (H14), rolled chords (G16), the ornaments (J1 to J6), character words and the pedal (K5, K9, L1 to L3), shorthand signs (M5, M6); the lesson on major and minor intervals (F2) has the thirds only.
+- TODO(R2): **the rest of the catalog's lessons**, in the path's order: the next ones are those whose sign the staff now draws: the bracketed tuplets (C15), odd and changing meters (C18, C19: the rhythm run takes one meter only), chord symbols over a tune (H14), character words and the pedal (K9, L1 to L3), shorthand signs (M5, M6); the lesson on major and minor intervals (F2) has the thirds only.
 - TODO(R3): in a piece on one staff the cursor's arrow can cover a loudness sign under a low note; a lesson keeps the room (`dynamicRoom` in `src/core/layout/staffTypes.ts`), a piece would get a smaller staff for it.
 - TODO(R2): the cut-time sign (¢) in `cut-time`: the staff draws it now (`sign: "cut"` in the meter map, core_09.AC102).
 - TODO(R2): the letters under the notes in a lesson are small and grey, and a staff line runs through some; dark ink in one row under the staff would read better.
