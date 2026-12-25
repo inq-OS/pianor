@@ -475,6 +475,7 @@ export class MenuScene extends PixelScene {
     if (this.workset !== null && this.flight && !profiles.worksetIds(this.workset).includes(this.flight.chartId)) this.workset = null;
     this.markPressed = false;
     this.toolsOut = false;
+    this.toolsByHover = false;
     const player = profiles.profile.id;
     if (player !== this.curriculumPlayer) this.curriculumMarks = new Map();
     this.curriculumPlayer = player;
@@ -817,6 +818,8 @@ export class MenuScene extends PixelScene {
   private toolsShut: Phaser.Time.TimerEvent | null = null;
   /** Whether the drawer is out: it stays out over a redraw, so a press on its way never lands on the page under it. */
   private toolsOut = false;
+  /** The pointer's arrival drew the ribbon out: the press that follows means "open", so it does not shut it again, also when the page was drawn anew in between. */
+  private toolsByHover = false;
 
   /**
    * The tools bookmark (the book's one ribbon for what the strip held): a closed ribbon at the top of the column; the
@@ -843,16 +846,15 @@ export class MenuScene extends PixelScene {
       return kept && at.x >= 0 && at.x < wide && at.y >= top && at.y < top + TAB.h;
     };
     let out = false;
-    /** The pointer's arrival drew the ribbon out: the press that follows it means "open", so it does not shut it again. */
-    let byHover = false;
     const press = (): void => {
-      if (out && byHover) byHover = false;
+      if (out && this.toolsByHover) this.toolsByHover = false;
       else draw(!out);
     };
     const draw = (open: boolean) => {
       if (open === out) return;
       out = open;
       this.toolsOut = open;
+      if (!open) this.toolsByHover = false;
       silk.setPosition(open ? 0 : TAB.out, top);
       silk.setBitmap(open ? drawn : shut, BOOK_PALETTE);
       for (const b of buttons) b.setShown(open);
@@ -862,7 +864,7 @@ export class MenuScene extends PixelScene {
         inside.add(name);
         this.toolsShut?.remove();
         this.toolsShut = null;
-        if (!out) byHover = true;
+        if (!out) this.toolsByHover = true;
         draw(true);
         return;
       }

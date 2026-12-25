@@ -32,16 +32,18 @@ async function playTune(page: Page, wrong = false): Promise<void> {
     const { chart } = (window.__game.scene.getScene('kiurTunes') as unknown as Tunes).now!.tune;
     const ticks = [...new Set(chart.notes.map((n) => n.tick))].sort((a, b) => a - b);
     const start = performance.now();
-    const hit = (midi: number) => {
-      window.__virtualDevice!.press(midi, 80);
+    // each key carries its meant moment, so a timer that fires late on a busy machine makes no key late
+    const hit = (midi: number, at: number) => {
+      window.__virtualDevice!.press(midi, 80, at);
       window.__virtualDevice!.release(midi);
     };
     for (const tick of ticks) {
-      const wait = start + (tick / chart.ppq) * 240 - performance.now();
+      const at = start + (tick / chart.ppq) * 240;
+      const wait = at - performance.now();
       if (wait > 0) await new Promise((done) => setTimeout(done, wait));
       const keys = chart.notes.filter((n) => n.tick === tick).map((n) => n.midi);
-      if (bad) hit(keys[0]! + 6);
-      keys.forEach(hit);
+      if (bad) hit(keys[0]! + 6, at);
+      keys.forEach((midi) => { hit(midi, at); });
     }
   }, wrong);
 }

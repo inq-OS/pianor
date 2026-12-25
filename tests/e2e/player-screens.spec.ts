@@ -1340,6 +1340,21 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_12.AC11 the press after the pointer drew the tools bookmark out leaves it out also when the page was drawn anew in between', async ({ page }) => {
+    const errors = await openGame(page);
+    const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
+    const pressHere = async () => { await page.mouse.down(); await page.mouse.up(); };
+    await bookTool(page, 'Songs');
+    await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
+    await letGameRun(page, 2);
+    await pressHere();
+    await letGameRun(page, 5, 300);
+    expect(await out()).toBe(true);
+    await pressHere();
+    await expect.poll(out).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_12.AC11 a press on the tools bookmark that the pointer has just drawn out leaves it out; the next press shuts it', async ({ page }) => {
     const errors = await openGame(page);
     const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
