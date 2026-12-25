@@ -4,7 +4,7 @@
  * note is, what is joined to what and where a breath is taken, so that the student can play to it; each musician does that by
  * its nature (ft_1_82 rule 11). Pure.
  */
-import { playbackNotes, MS_PER_SECOND, type Chart } from '../chart';
+import { beamTicks, meterAt, pickupTicks, playbackNotes, MS_PER_SECOND, type Chart } from '../chart';
 import type { Dials } from '../character/nature';
 import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote } from '../sound/sceneVoices';
 import type { Job } from './tune.ts';
@@ -49,27 +49,31 @@ export const moveOf = (whole: Chart, instrument: VoiceInstrument): number => oct
 
 /** The part as `instrument` plays it at `percent` of the tune's tempo: times in seconds from the first beat. `move` is the whole part's when `chart` is only some bars of it, `touch` the nature of who plays, `job` what the part is in the band. The notes of a chord share the loudness of one. */
 export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), { pace, firm }: Touch = NO_NATURE, job: Job = 'tune'): VoiceNote[] {
-  const joined = Math.round(between(TOUCH.joined, pace)), held = between(TOUCH.held, pace), breath = between(TOUCH.breath, pace);
+  const joined = Math.round(between(TOUCH.joined, pace)), share = between(TOUCH.held, pace), breath = between(TOUCH.breath, pace);
   // under the tune a firm one holds back, or it would cover a soft one's tune
   const loud = Math.min(job === 'tune' ? Infinity : 1, between(TOUCH.loud, firm)), apart = between(TOUCH.apart, firm), swell = between(TOUCH.swell, firm);
   const notes = playbackNotes(chart, { tempoScale: percent / 100 }).filter((note) => note.noteIndexes.length > 0);
   const written = notes.map((note) => chart.notes[note.noteIndexes[0]!]!);
-  const phraseEnds = new Set(chart.bars.filter((_, i) => (i + 1) % PHRASE_BARS === 0 || i === chart.bars.length - 1).map((b) => b.endTick));
+  // beats and phrases are counted from the first whole bar, and a tune with a pick-up has one before each of its phrases
+  const pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq), beat = beamTicks(meterAt(chart.meterMap, 0), chart.ppq);
+  const onBeat = (tick: number) => (tick - pickup) % beat === 0;
+  const whole = pickup > 0 ? chart.bars.slice(1) : chart.bars, end = chart.bars.at(-1)!.endTick;
+  const phraseEnds = [...whole.filter((_, i) => (i + 1) % PHRASE_BARS === 0).map((b) => b.endTick - pickup).filter((tick) => tick < end), end];
   // in a chord no note is joined to another: they sound together
   const alone = written.map((note, i) => written[i - 1]?.tick !== note.tick && written[i + 1]?.tick !== note.tick);
   const together = new Map<number, number>();
   for (const { tick } of written) together.set(tick, (together.get(tick) ?? 0) + 1);
   const slurs = written.map((note, i) => {
     const before = written[i - 1];
-    return before !== undefined && alone[i] === true && alone[i - 1] === true && note.tick % chart.ppq !== 0 && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
+    return before !== undefined && alone[i] === true && alone[i - 1] === true && !onBeat(note.tick) && !phraseEnds.includes(note.tick) && note.midi !== before.midi && Math.abs(note.midi - before.midi) <= joined;
   });
   return notes.map((note, i) => {
-    const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, whole = (note.endMs - note.startMs) / MS_PER_SECOND;
-    const own = tick === chart.bars[bar]!.startTick ? LEVEL.bar : tick % chart.ppq === 0 ? LEVEL.beat : LEVEL.between;
-    const begun = chart.bars[bar - (bar % PHRASE_BARS)]!, ends = chart.bars[Math.min(chart.bars.length, bar - (bar % PHRASE_BARS) + PHRASE_BARS) - 1]!;
-    const through = (tick - begun.startTick) / (ends.endTick - begun.startTick);
+    const { tick, bar } = written[i]!, last = chart.notes[note.noteIndexes.at(-1)!]!, at = note.startMs / MS_PER_SECOND, held = (note.endMs - note.startMs) / MS_PER_SECOND;
+    const own = tick >= pickup && tick === chart.bars[bar]!.startTick ? LEVEL.bar : onBeat(tick) ? LEVEL.beat : LEVEL.between;
+    const phrase = phraseEnds.findIndex((to) => tick < to), begun = phraseEnds[phrase - 1] ?? 0;
+    const through = (tick - begun) / (phraseEnds[phrase]! - begun);
     const level = Math.min(1, loud * (LEVEL.beat + apart * (own - LEVEL.beat)) + swell * (0.5 - (2 * through - 1) ** 2));
-    const length = slurs[i + 1] ? whole : phraseEnds.has(last.tick + last.dur) ? Math.max(whole * SHORTEST, whole - breath) : whole * held;
+    const length = slurs[i + 1] ? held : phraseEnds.includes(last.tick + last.dur) ? Math.max(held * SHORTEST, held - breath) : held * share;
     return { at, length, midi: note.midi + move, level: (level * JOB_LEVEL[job]) / Math.sqrt(together.get(tick)!), slur: slurs[i]!, slide: 0 };
   });
 }

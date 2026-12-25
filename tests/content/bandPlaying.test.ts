@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { meetingTune } from '../../src/core/band/meeting';
 import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
-import { playbackLengthMs, playbackNotes, sliceChart } from '../../src/core/chart';
+import { fullBarTicks, meterAt, pickupTicks, playbackLengthMs, playbackNotes, pulseTicks, sliceChart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
 import { MUSICIANS as BAND } from '../../src/game/adventure/scenesData';
@@ -37,6 +37,34 @@ describe('a musician playing its part', () => {
     expect(octaveFor('harmonica', [60, 62, 64])).toBe(12);
     expect(octaveFor('harmonica', [67, 72, 76])).toBe(0);
     expect(octaveFor('nylon', [60, 62, 74])).toBe(0);
+  });
+});
+
+describe('a musician feeling the beat', () => {
+  const jig = () => new Map(tunes).get('the-black-nag')!.get('the-black-nag-tune')!;
+  /** A firm one, whose beats lie far apart, and slow, whose breaths are long. */
+  const NATURE = { pace: 0, firm: 0.7 };
+  /** The chart's struck notes with what was played for each, and how far each lies from the first full bar. */
+  const told = (chart: ReturnType<typeof jig>) => {
+    const part = playedPart(chart, 'harmonica', 100, undefined, NATURE), pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+    return playbackNotes(chart).filter((n) => n.noteIndexes.length > 0).map((n, i) => ({ ...part[i]!, from: chart.notes[n.noteIndexes[0]!]!.tick - pickup, held: n.endMs - n.startMs }));
+  };
+
+  it('ft_1_82.AC15 a jig after a pick-up is louder on its two beats than on any eighth between them', () => {
+    const chart = jig(), beat = pulseTicks(meterAt(chart.meterMap, 0), chart.ppq), notes = told(chart), bar = 2 * beat;
+    const second = notes.filter((n) => n.from % bar === beat), between = notes.filter((n) => n.from % beat !== 0);
+    expect(second.length).toBeGreaterThan(5);
+    expect(between.length).toBeGreaterThan(20);
+    // the swell of a phrase moves a note by less than a tenth
+    expect(Math.min(...second.map((n) => n.level))).toBeGreaterThan(Math.max(...between.map((n) => n.level)));
+  });
+
+  it.each(['greensleeves', 'the-black-nag', 'blow-the-man-down', 'the-water-is-wide'])('ft_1_82.AC15 %s, which begins with a pick-up, is breathed in before the pick-up of its next phrase', (tune) => {
+    const chart = new Map(tunes).get(tune)!.get(`${tune}-tune`)!, notes = told(chart), bar = fullBarTicks(chart.meterMap, chart.ppq), pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
+    const msPerTick = playbackLengthMs(chart) / chart.bars.at(-1)!.endTick;
+    const breathed = notes.filter((n) => n.length * 1000 < n.held - 100).map((n) => n.from + n.held / msPerTick);
+    expect(breathed.length).toBeGreaterThan(3);
+    for (const end of breathed) expect(Math.abs(((end + pickup + bar) % (2 * bar)) - bar)).toBeLessThan(1);
   });
 });
 
