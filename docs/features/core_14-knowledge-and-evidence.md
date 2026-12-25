@@ -82,7 +82,18 @@ Each topic of a play gets the whole play's first-try share. Giving it only the n
 - **What did not get better:** the share a topic is given for a play lies 5.1 to 5.5 points from the student's true one when split, 4.1 to 4.7 today, because a topic's own bars hold few notes; over 24 plays together it is 1.8 to 1.9 points against 1.6 to 2.4 (30 percent nearer was asked). An axis of the skill chart moves by under 1 point, the credit a played piece gives a recall card by 2 to 3 points in 100.
 - **What did:** over 24 plays the weak topic is among the three lowest 90 to 97 times in 100 when split, 59 to 68 today. Over the last three results, which the teacher's Marks page shows, 60 to 73 against 31 to 33. Nothing in the game looks for a weak topic yet.
 
-- IDEA: a finder of the student's weakest topic (what to practise, a character's ask) reads the practice log, which keeps every bar's notes and first tries, with the piece's topics by bar (`PieceTopicCache`), and sums many plays. It needs no change of the evidence or the save.
+## The weakest topic steers nothing
+
+A finder of the student's weakest topic (the practice log's first tries on the bars that hold each topic, newest days first) was tried with two users before building, and left out. 103 simulated students a theory of memory, not tuned on, each with one topic that comes hard and is learned slowly, lived 60 days with the game's choice of the next piece; then came their wrong first tries on the weak topic's bars in pieces never offered to them (15 percent fewer was asked, under all three theories):
+
+| What the finder steers | weak topic's bars | all bars |
+|---|---|---|
+| A character's questions: two of four book pairs hold the topic | 0 to 1% fewer | the same |
+| The next piece: of those within two levels of the nearest, the one with most of the topic | 2 to 6% fewer | 4 to 7% fewer |
+| The same, told the true weak topic | 7 to 8% fewer | 8 to 10% fewer |
+| The same with a topic drawn by lot | 7 to 9% fewer | 7 to 11% fewer |
+
+A topic drawn by lot does at least as well, so what helps is the somewhat bigger step (2.3 to 2.5 levels in place of 2.0), not the topic: the pieces hold most topics anyway. The finder named the planted topic for only 19 to 26 of 100 students, since ordinary practice evens a weak topic out. The learners are invented, and what is learned of a topic is taken to carry over to other pieces.
 
 ## Acceptance criteria
 
