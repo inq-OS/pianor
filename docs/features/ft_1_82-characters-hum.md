@@ -4,7 +4,7 @@ title: "Characters hum: each makes up its own music in the background"
 scope: "What a character plays into a place's quiet music, phrase after phrase without a gap, is made anew each time from three things kept apart: its style (the lines of its own tunes), its nature (a few dials, from slow to quick and from few words to many) and the moment (alone, in company, later the weather and its mood); so each is known by ear, does not repeat itself, and hums the tunes it will ask the student to play"
 effort: "large"
 status: "built and heard in the game: the oak spirit, the fisherman and the traveler play on through their own tunes, line after line, wherever the quiet music plays; they answer each other, join each other with a second voice, hum the tunes the student has learned and the piece that comes next, tell which tune they hummed when pressed, and night and storm change how each plays; what they ask, teach and tug with is played by the same nature, as is their part in the student's band, and those of it who meet strike up one of its tunes together, and on Saturdays the whole band plays on the plaza; on some calm evenings three play dances and sea songs by the fire, and on a stormy one the traveler plays old ballads alone in the docks' hut; the border guard's saxophone is ready, half songs of his time and half lines of his own, for when he comes to the island; the next to play answers what the student has just played; blind readers find most of it natural and tell them apart; eight have four to six habits each round a tune, which come and rest with the line, the hour, the weather and the company, so each is known by how it plays, not only by what; the admin turns a character's dials by ear; left: mood, rain; the maintainer has heard them in clips, not yet in the game"
-completeness: 84
+completeness: 85
 depends_on: ["ft_1_41", "ft_1_70"]
 ---
 # ft_1_82: Characters hum
@@ -119,6 +119,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 12 | (built) Four to six habits each, after what players do: a tune that gathers them, a rest before one returns, the hour, the weather and the company | medium |
 | 13 | (built) A jolly evening by the fire: the tune of the day calls the people | medium |
 | 14 | (built) A stormy evening: one plays old ballads alone in the docks' hut | medium |
+| 15 | (built) More tunes for the guard (23), the technician (27) and the fiddler (27), so that a long evening comes round to the same line later | small |
 
 - NEEDS-HUMAN: listen to the characters alone and together (clips in the project's files, `character-music/`) and say who is who, and whose dials are wrong.
 - IDEA: **skill as a library of phrases** (rule 18 plays from one; the skill itself is not built). A solo is joined from short cells kept free of key, with an idea that comes back changed; a character's skill is how it takes an idea up again, how smooth its joints are and how many cells it knows, and the student's own could grow the same way. Tried and read blind, with what real solos do, in [joined-solos.md](../knowledge/joined-solos.md). In the repository only phrases we write; those cut from protected solos stay in `private/`.
