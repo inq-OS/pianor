@@ -275,28 +275,31 @@ function fiddle(on: Easel, strings: number): void {
   }
   on.rect(17, 9, 27, 15, P.ink);
   // the sound holes, the bridge, the tailpiece
-  for (const y of [6, 18]) { on.rect(9, y, 11, y, P.ink); on.put(8, y + 1, P.ink); on.put(12, y - 1, P.ink); }
+  for (const y of [7, 17]) on.rect(7, y, 10, y, P.ink);
   on.rect(1, 10, 6, 14, P.ink);
   on.rect(13, 8, 13, 16, P.pith[1]);
   for (let k = 3 - strings; k < 3; k++) on.rect(7, 10 + 2 * k, 30, 10 + 2 * k, P.wall[2]);
 }
 
-/** The boat with its net down beside it, the net's rim at `depth`, `fish` in it or none. */
-function net(on: Easel, depth: number, fish: boolean): void {
-  on.bands([P.sky[1], P.sky[2]], [5]);
-  water(on, 9, P.sea);
-  rowingBoat(on, 1, 9, FISHERMAN);
-  on.limb([14, 9], [25, 4], 0.5, 0.5, [P.bark[3]]);
-  for (let y = 5; y < depth; y++) on.put(25, y, P.wall[2]);
-  for (let j = 0; j < 10; j++) {
-    const half = Math.min(8, 3 + j) - (j > 7 ? j - 7 : 0);
-    for (let i = -half; i <= half; i++) on.put(25 + i, depth + j, Math.abs(i) >= half - (j > 7 ? 1 : 0) || j === 0 || j === 9 ? P.wall[2] : (i + j + 60) % 6 === 0 || (i - j + 60) % 6 === 0 ? P.wall[0] : P.sea[0]);
+/** The boat with its net beside it: hanging slack and empty in a grey sea, or `full`, hauled up out of a bright one. */
+function net(on: Easel, full: boolean): void {
+  if (full) on.bands([P.sky[1], P.sky[2]], [5]);
+  else on.bands([P.grey[1], P.grey[2]], [5]);
+  const level = full ? 14 : 10, top = full ? 5 : 13, deep = full ? 13 : 11;
+  water(on, level, full ? P.sea : P.murk);
+  rowingBoat(on, 0, level, FISHERMAN);
+  on.limb([12, level], [25, 2], 0.6, 0.6, [P.bark[3]]);
+  on.rect(25, 3, 25, top - 1, P.wall[2]);
+  const half = (j: number) => (full ? Math.round(8.4 * Math.sin((Math.PI * (j + 2.4)) / (deep + 3))) : [1, 2, 2, 3, 3, 3, 3, 3, 2, 2, 1][j]!);
+  for (let j = 0; j < deep; j++) for (let i = -half(j) - 1; i <= half(j) + 1; i++) {
+    const rim = Math.abs(i) === half(j) || j === deep - 1;
+    on.put(25 + i, top + j, Math.abs(i) > half(j) ? P.ink : rim ? P.wall[2] : (i + j + 60) % 6 === 0 || (i - j + 60) % 6 === 0 ? (full ? P.sea[1] : P.wall[0]) : full ? P.sea[0] : P.murk[0]);
   }
-  if (fish) for (const [x, y] of [[23, 5], [27, 7]] as const) {
-    on.ball(x, depth + y, 3, 1.6, P.cloud, false);
-    on.put(x - 2, depth + y - 1, P.ink);
-    for (const d of [-1, 0, 1]) on.put(x + 3 + Math.abs(d), depth + y + d, P.cloud[1]);
-  }
+  if (!full) return;
+  const fish = ['..kkkk..k', '.klllkkkl', 'kkllllll.', '.kmmmkkkm', '..kkkk..k'], paint: Record<string, number> = { k: P.ink, l: P.cloud[2], m: P.cloud[0] };
+  for (const [x, y] of [[21, 6], [20, 11]] as const) fish.forEach((row, j) => [...row].forEach((c, i) => { if (paint[c] !== undefined) on.put(x + i, y + j, paint[c]); }));
+  // what runs off it
+  for (const [x, y] of [[22, 20], [25, 19], [28, 20], [25, 22]] as const) on.rect(x, y, x, y + 1, P.sea[3]);
 }
 
 /** A clear night over a dark rise, the moon at the upper right. */
@@ -493,7 +496,9 @@ const SCENES = {
     ill: (on) => {
       on.bands([P.murk[1], P.murk[2]], [13]);
       fiddle(on, 2);
-      for (const [x, y] of [[21, 9], [22, 7], [23, 6], [24, 5], [25, 4], [26, 4], [27, 5], [27, 6], [26, 7], [25, 7], [14, 10], [13, 8], [12, 6], [11, 5], [10, 4], [9, 4], [8, 5], [22, 8]] as const) on.put(x, y, P.lamp[2]);
+      // its two ends sprung up off the body, two pixels thick
+      for (const [x, y] of [[23, 9], [23, 8], [24, 7], [25, 6], [26, 5], [27, 4], [28, 3], [29, 2], [31, 2], [32, 3], [32, 5], [30, 6], [29, 5]] as const) on.rect(x, y, x + 1, y, P.lamp[2]);
+      for (const [x, y] of [[12, 9], [12, 8], [12, 7], [12, 6], [12, 5], [13, 4], [14, 3], [15, 2], [17, 2], [18, 3], [17, 4]] as const) on.rect(x, y, x + 1, y, P.lamp[2]);
     },
     // all drawn tight again
     well: (on) => {
@@ -503,9 +508,9 @@ const SCENES = {
   },
   // the net deep under the boat, empty
   net: {
-    ill: (on) => net(on, 15, false),
+    ill: (on) => net(on, false),
     // hauled up, fish in it
-    well: (on) => net(on, 8, true),
+    well: (on) => net(on, true),
   },
   // a bird silent on its twig
   call: {
