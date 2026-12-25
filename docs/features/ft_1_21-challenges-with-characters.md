@@ -105,6 +105,7 @@ All AX-3 provisional (d129) until it has been playtested.
 
 ## TODO
 
+- TODO(R2): the traveler asks plainly so far; a move of its own (AC37), one no other character has.
 - TODO(painter, R3): the ✓ and ✗ of the exchange tables drawn with one weight (they are the text font's).
 - TODO(R2): slice 1.6, the tug goes (AC31): waits on the maintainer's word (asked). With it go the tug's painter work and Kiur's Tug, which becomes an exchange about the piece picked. Why the exchange replaces it ([concepts programme](../architect/program-concepts.md)): a playtest run of level 1 as a young non-reader showed that nothing shows which phrase is the student's (the heard phrase is echoed), a wrong key at a phrase's start puts every later key on the wrong note, the role swap makes the same playing win on one pass and lose on the next, and keys pressed out of turn give no sign.
 - NEEDS-HUMAN: the home trial of the exchange (AC30, AC22), with no word of help; then the Trial page.
