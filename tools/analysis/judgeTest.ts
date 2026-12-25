@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 import type { Chart } from '../../src/core/chart/index.ts';
-import { factSheet, FACTS_LEGEND, findingLines, type FindingRates, readMusic } from '../../src/core/musicality/index.ts';
+import { aboutEnd, factSheet, FACTS_LEGEND, findingLines, type FindingRates, readMusic } from '../../src/core/musicality/index.ts';
 import { Random } from '../../src/core/random.ts';
 import { compilePiece } from '../../src/core/piece/compile.ts';
 import { boardAbc, type Mark } from './boardControls.ts';
@@ -58,14 +58,17 @@ export function judgeBoards(passages: readonly Passage[], counts: Readonly<Recor
       const piece = p.from.split(' ')[0]!;
       if (pieces.has(piece)) continue;
       if (copies < extra) {
-        const kind = HARMLESS_KINDS[copies % HARMLESS_KINDS.length]!;
-        const copy = harmless(kind, p.chart, random);
-        if (!copy || boardAbc(copy) === null) continue;
-        sides[copies % 2]!.push({ entry: { from: p.from, style, done: kind }, chart: copy, cut: p.cut });
+        // The kinds in turn; where one cannot be made of this passage (a passing note in a tune with ties), the next.
+        const made = HARMLESS_KINDS.map((_, i) => HARMLESS_KINDS[(copies + i) % HARMLESS_KINDS.length]!).flatMap((kind) => {
+          const chart = harmless(kind, p.chart, random);
+          return chart && boardAbc(chart) !== null ? [{ kind, chart }] : [];
+        })[0];
+        if (!made) continue;
+        sides[copies % 2]!.push({ entry: { from: p.from, style, done: made.kind }, chart: made.chart, cut: p.cut });
         copies++;
       } else if (pairs < count) {
         const made = leastUsed(used, random).flatMap((kind) => {
-          const chart = spoil(kind, p.chart, random);
+          const chart = spoil(kind, p.chart, random, style);
           return chart && boardAbc(chart) !== null ? [{ kind, chart }] : [];
         })[0];
         if (!made) continue;
@@ -93,7 +96,7 @@ interface Shown {
 
 function board(tunes: readonly Shown[], name: string, rates?: FindingRates): JudgeBoard {
   const shown = tunes.map((t, i) => ({ ...t, id: `p${String(i + 1).padStart(2, '0')}`, abc: boardAbc(t.chart)!.trim() }));
-  const text = (t: (typeof shown)[number]) => `== ${t.id} (${t.entry.style}${t.cut ? ', cut after its last bar here' : ''}) ==\n${t.abc}\n`;
+  const text = (t: (typeof shown)[number]) => `== ${t.id} (${t.entry.style}${t.cut ? ', cut after its last bar here' : ''}) ==\n${t.chart.chords ? `Chords, bar by bar: ${t.chart.chords}\n` : ''}${t.abc}\n`;
   const parts = Array.from({ length: Math.ceil(shown.length / READ_AT_ONCE) }, (_, i) => shown.slice(i * READ_AT_ONCE, (i + 1) * READ_AT_ONCE));
   return {
     key: { schemaVersion: 1, board: name, tunes: shown.map(({ id, entry }) => ({ id, ...entry })) },
@@ -115,8 +118,8 @@ export function looseAbc(text: string): { chart: Chart | null; errors: string[] 
 
 /** The facts of a passage and the places to look at again, as a reviewer reads them: all of it, or `bars` (0-based) in their place in the whole. The end of a `cut` piece is not its own, so nothing is said of it. */
 export function factsText(chart: Chart, rates?: FindingRates, style?: string, bars: readonly [number, number] = [0, chart.bars.length - 1], cut = false): string {
-  const read = readMusic(chart);
-  const lines = findingLines(chart, read.findings.filter((f) => f.bar >= bars[0] && f.bar <= bars[1] && !(cut && f.kind.endsWith('-end'))), rates, style);
+  const read = readMusic(chart, style);
+  const lines = findingLines(chart, read.findings.filter((f) => f.bar >= bars[0] && f.bar <= bars[1] && !(cut && aboutEnd(f.kind))), rates, style);
   return `FACTS: ${factSheet(read, ...bars)}\nLOOK AGAIN: ${lines.length === 0 ? 'nothing found' : `\n${lines.join('\n')}`}`;
 }
 

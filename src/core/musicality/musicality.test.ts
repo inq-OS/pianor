@@ -1,4 +1,4 @@
-// Covers the facts and findings a judge of written music reads (core_25 rules 1 to 6), on small tunes written for each case.
+// Covers the facts and findings a judge of written music reads (core_25 rules 1 to 6 and 10), on small tunes written for each case.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
@@ -110,7 +110,7 @@ describe('the lines a reviewer reads (core_25 rules 5 and 6)', () => {
   });
 
   it('core_25.AC4 counts the share of passages with a finding, not the findings', () => {
-    expect(ratesOf([clash, HOME, HOME, HOME])).toMatchObject({ passages: 4, share: { grind: 0.25, foreign: 0 } });
+    expect(ratesOf([clash, HOME, HOME, HOME].map((chart) => ({ chart })))).toMatchObject({ passages: 4, share: { grind: 0.25, foreign: 0 } });
   });
 
   it('core_25.AC5 writes every tune note with its beat, degree, length and move, and the notes under it', () => {
