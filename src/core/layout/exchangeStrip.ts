@@ -5,6 +5,8 @@
  * question, with ▲ beside it for one of the next level's. Pure; pixels from the parchment's top left corner, the leaf's from
  * the staff's.
  */
+import type { Move } from '../exchange/moveIds.ts';
+import type { Rect } from './rect.ts';
 import type { StaffLayout } from './staffTypes.ts';
 
 /** The parchment's size. */
@@ -125,6 +127,42 @@ export function tallyRings(parchment: Parchment, count: number): { readonly visi
   const last = parchment.width - (STRIP.side + STRIP.ring) * u;
   const row = (end: number): Ring[] => Array.from({ length: count }, (_, i) => ({ x: end - (count - 1 - i) * pitch, y: STRIP.middle * u, r: STRIP.ring * u }));
   return { visitor: row(last - count * pitch - STRIP.between * u), student: row(last) };
+}
+
+/** One playing of a turn, as the strip shows it: whose, how long, and its lane; `dark` for notes that go dark as they are played. */
+export interface TurnBlock extends Rect {
+  readonly who: 'visitor' | 'student';
+  /** Its place in the turn's order; two with the same place are two answers to choose from. */
+  readonly step: number;
+  readonly dark: boolean;
+}
+
+/** Each turn's blocks by the character's move (ft_1_21.AC37): who plays (v, s), how many halves of the pair; `2` two answers to choose from. */
+const TURN_ORDER: Readonly<Record<Move | 'plain', readonly (readonly ['v' | 's' | '2', number])[]>> = {
+  plain: [['v', 1], ['s', 1]], lead: [['s', 1], ['v', 1]], whole: [['s', 2], ['v', 2]], known: [['v', 1], ['2', 1]], heard: [['v', 2], ['2', 1]], ahead: [['v', 1], ['s', 1]],
+};
+const BLOCK = { w: 2, h: 0.95, gap: 0.35, tear: 1.6 } as const;
+
+/** The turn in blocks in the middle of the strip: who plays when, the character's and the student's in their order from the left. */
+export function turnBlocks(parchment: Parchment, move: Move | undefined): TurnBlock[] {
+  const u = unitOf(parchment), order = TURN_ORDER[move ?? 'plain'], gap = BLOCK.gap * u;
+  const widths = order.map(([, halves]) => halves * BLOCK.w * u);
+  // two answers lie on two sheets: right of the tear between them, in every phase of such a turn
+  let x = order.some(([who]) => who === '2') ? parchment.width / 2 + BLOCK.tear * u : (parchment.width - widths.reduce((a, b) => a + b, 0) - gap * (order.length - 1)) / 2;
+  return order.flatMap(([who], step) => {
+    const w = widths[step]!, at = x, middle = STRIP.middle * u, h = BLOCK.h * u;
+    x += w + gap;
+    const block = (y: number, high: number): TurnBlock => ({ x: at, y, w, h: high, who: who === 'v' ? 'visitor' : 'student', step, dark: move === 'ahead' && who === 's' });
+    if (who !== '2') return [block(middle - h / 2, h)];
+    const half = h * 0.8, apart = 0.12 * u;
+    return [block(middle - apart - half, half), block(middle + apart, half)];
+  });
+}
+
+/** The again button after a lost exchange, on the picture right over the middle of the parchment, from its top left corner. */
+export function againButton(parchment: Parchment): Ring {
+  const u = unitOf(parchment), r = 2.4 * u;
+  return { x: parchment.width / 2, y: -r - 0.6 * u, r };
 }
 
 /** Half an oak leaf's outline, foot to tip: how far along the rib and how far out from it, in shares of its length. */

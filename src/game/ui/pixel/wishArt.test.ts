@@ -44,9 +44,9 @@ describe('ft_1_83.AC4 the wishes of a host in pictures', () => {
   });
 
   it('an instrument without a picture yet is left out, and its place with it', () => {
-    expect(instrumentShape('harp')).toBeNull();
+    expect(instrumentShape('saxophone')).toBeNull();
     const wish = { days: null, kind: 'sea', met: null } as const;
-    expect(wishCard({ ...wish, instrument: 'harp' }).width).toBe(wishCard({ ...wish, instrument: null }).width);
+    expect(wishCard({ ...wish, instrument: 'saxophone' }).width).toBe(wishCard({ ...wish, instrument: null }).width);
   });
 
   it('ft_1_83.AC5 the plate on the band\'s page shows a chair for each musician who may come, in the color of the one who has it', () => {

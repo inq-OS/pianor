@@ -89,7 +89,7 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
   });
 
   it('ft_1_73.AC3 ft_1_73.AC8 may be homesick or seasick where it stands, but asks for the piece the teacher named and nothing else', () => {
-    const id = 'traveller', day = '1998-11-18';
+    const id = 'sailor', day = '1998-11-18';
     const ill = [{ id, ailments: [{ need: 'home', picture: 'far-home' }, { need: 'pulse', picture: 'rough-sea' }], visitor: true }];
     const sent = sendWanderer(plain, id, day);
     expect(wanderersAiling(sent, day, [id], rules)).toEqual(ill);
@@ -103,19 +103,19 @@ describe('a wanderer the teacher sends (ft_1_37)', () => {
   });
 
   it('ft_1_25.AC10 with nothing to ask it says once a visit how many more pieces it waits for, then that it gave its keepsake or is passing by', () => {
-    const idle = (learned: number | null, kept = true, said = false) => wandererIdle(rules, 'traveller', { kept, learned, said });
-    expect([0, 2].map((learned) => idle(learned))).toEqual([{ key: 'wanderer.traveller.waits', left: 3 }, { key: 'wanderer.traveller.waits', left: 1 }]);
-    expect(idle(0, false)).toEqual({ key: 'wanderer.traveller.waits', left: 3 });
+    const idle = (learned: number | null, kept = true, said = false) => wandererIdle(rules, 'sailor', { kept, learned, said });
+    expect([0, 2].map((learned) => idle(learned))).toEqual([{ key: 'wanderer.sailor.waits', left: 3 }, { key: 'wanderer.sailor.waits', left: 1 }]);
+    expect(idle(0, false)).toEqual({ key: 'wanderer.sailor.waits', left: 3 });
     // said once, its habit open, or the log not read yet
     for (const done of [idle(0, true, true), idle(3), idle(null)]) expect(done).toEqual({ key: 'wanderer.thanks' });
     expect(idle(3, false)).toEqual({ key: 'wanderer.passing' });
     // one without such a line of its own
     const plainOne = { wanderers: rules.wanderers.map((w) => ({ ...w, waits: undefined })) };
-    expect(wandererIdle(plainOne, 'traveller', { kept: true, learned: 0, said: false })).toEqual({ key: 'wanderer.thanks' });
+    expect(wandererIdle(plainOne, 'sailor', { kept: true, learned: 0, said: false })).toEqual({ key: 'wanderer.thanks' });
   });
 
   it('ft_1_82.AC13 with nothing to ask it tells first which tune it was humming', () => {
-    const idle = (as: Hummed['as']) => wandererIdle(rules, 'traveller', { kept: true, learned: 0, said: false, hummed: { title: 'Annie Laurie', as } });
+    const idle = (as: Hummed['as']) => wandererIdle(rules, 'sailor', { kept: true, learned: 0, said: false, hummed: { title: 'Annie Laurie', as } });
     expect(idle('hummed')).toEqual({ key: 'wanderer.hummed', tune: 'Annie Laurie' });
     expect(idle('hummedBook')).toEqual({ key: 'wanderer.hummedBook', tune: 'Annie Laurie' });
     expect(idle('hummedYours')).toEqual({ key: 'wanderer.hummedYours', tune: 'Annie Laurie' });

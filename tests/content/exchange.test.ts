@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { sliceChart, type Chart } from '../../src/core/chart';
 import { answer, countAnswer, EXCHANGE_RULES, exchangeXp, startExchange, type ExchangeState } from '../../src/core/exchange/answer';
 import { answerable } from '../../src/core/exchange/exchangePlay';
+import { MOVES, moveTurn, type MovePair } from '../../src/core/exchange/moves';
 import { pairBook, recordAnswers } from '../../src/core/exchange/pairBook';
 import { pickQuestions } from '../../src/core/exchange/picker';
 import { conceptQuestions, type ConceptDef } from '../../src/core/exchange/concept';
@@ -153,5 +154,24 @@ describe('the four simulated players over every shipped piece (ft_1_21.AC25)', (
       expect(['won', 'lost']).toContain(state.done);
       expect(state.turns.length).toBeLessThanOrEqual(5);
     }
+  });
+});
+
+describe('the characters\' own moves over every shipped piece (ft_1_21.AC37)', () => {
+  const book = pairs.map((pair): MovePair => ({ pair, chart: charts.get(pair.piece)! }));
+
+  it.each(MOVES)('ft_1_21.AC37 %s: every pair it can ask is played to its end by a perfect player with no wrong key, and most pairs can be asked so', (move) => {
+    const turns = book.flatMap((asked) => moveTurn(move, asked, book, 'day') ?? []);
+    expect(turns.length / book.length).toBeGreaterThan(0.9);
+    for (const { turn } of turns) {
+      const events = perfect(turn.answer, turn.question, new Random('move'));
+      expect(events.some((e) => e.type === 'PieceCompleted'), turn.piece).toBe(true);
+      expect(countAnswer(events).wrong, turn.piece).toBe(0);
+    }
+  });
+
+  it('ft_1_21.AC37 a beginner\'s book of three easy pieces already gives a second answer to choose from', () => {
+    const easy = book.filter((p) => ['chord-steps', 'pebble-hop', 'cave-rumble'].includes(p.pair.piece));
+    expect(easy.filter((asked) => moveTurn('known', asked, easy, 'day')).length).toBeGreaterThanOrEqual(1);
   });
 });

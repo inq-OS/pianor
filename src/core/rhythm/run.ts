@@ -47,6 +47,8 @@ interface Press {
   last: number;
   /** The sound it met, by its place in the bar; null: none. */
   sound: number | null;
+  /** A wrong key struck in the time of a sound: no beat of its own, however far it came before or after that sound's time. */
+  wrongKey: boolean;
   side: 'right' | 'early' | 'late';
 }
 
@@ -166,7 +168,7 @@ export class RhythmRun {
       // the next tap ends the one before, whatever finger still lies on its key
       before.offMs ??= event.timeMs;
     }
-    const press: Press = { onMs: event.timeMs, offMs: null, keys: new Set([event.midi]), last: event.midi, sound: null, side: 'right' };
+    const press: Press = { onMs: event.timeMs, offMs: null, keys: new Set([event.midi]), last: event.midi, sound: null, wrongKey: false, side: 'right' };
     const awaited = this.mode.getState().awaiting[0];
     // a key sent twice was told above, so the judge takes every press as meant
     for (const judged of this.mode.handle({ ...event, midi: tapped ? this.question.chart.notes[0]!.midi : event.midi, source: VIRTUAL_SOURCE })) {
@@ -177,6 +179,7 @@ export class RhythmRun {
       } else if (awaited !== undefined) {
         const sound = this.soundOf.get(awaited)!;
         this.mistaken.add(sound);
+        press.wrongKey = true;
         if (!this.outOfTime(sound, event)) this.misread.add(sound);
       }
     }
@@ -301,11 +304,13 @@ export class RhythmRun {
   /** What the bar tells of each note value and rest (core_22 rule 14), for the practice record. */
   answers(): ItemAnswer[] {
     if (!this.touched) return [];
-    const marks = this.marks(), stray = this.presses.flatMap((p) => (p.sound === null ? [this.tick(p.onMs)] : []));
-    const clean = ({ from, to }: RhythmPlace) => !stray.some((tick) => tick >= from && tick < to);
+    const marks = this.marks(), noSound = this.presses.filter((p) => p.sound === null);
+    const holds = ({ from, to }: RhythmPlace, wrongKey: boolean) => noSound.some((p) => p.wrongKey === wrongKey && this.tick(p.onMs) >= from && this.tick(p.onMs) < to);
+    const clean = (place: RhythmPlace) => !holds(place, false);
     const sounds = this.sounds.flatMap((sound, i) => (this.mistaken.has(i) ? [] : sound.items.map((item) => ({ item, firstTry: marks[i] === 'right' && clean(sound) }))));
-    // a rest is read by the silence: nothing struck in it, and the sound before it let go
+    // a rest is read by the silence: nothing struck in it, and the sound before it let go; a wrong key for the note after it says neither
     const rests = this.rests.flatMap((rest) => {
+      if (clean(rest) && holds(rest, true)) return [];
       const held = this.sounds.some((s, i) => marks[i] === 'long' && s.to <= rest.from && !this.sounds.some((o) => o.from >= s.to && o.from <= rest.from));
       return rest.items.map((item) => ({ item, firstTry: clean(rest) && !held }));
     });
