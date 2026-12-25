@@ -194,6 +194,19 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 3. **Heard:** the rounds follow one another without a gap, the one sounding framed, the notes of who rests in it faint. Where nobody rests the tune is heard once, for the others would be the same.
 4. **Played:** on the practice screen each pass of the whole tune is the next round, ↻2/3 over its first bar, and it begins anew after the last. Between two passes stands the pass's score as always. Where only some bars are practiced everybody plays.
 
+### Who gives the beat, as built
+
+Step 3 of the conducting (rule 7), `AX-3 provisional:` in every number. The rules are `src/core/band/following.ts`, the clock is the following clock of [core_01](core_01-tempo-mode.md) (AC12).
+
+1. **A switch on the band's page,** the picture of the tempo that follows the student: the band keeps the beat, or it takes the student's. It is kept with the room, and the practice screen's way to play changes it for the visit; how the student plays alone stays as they chose. Nothing locks it: an uneven beat is heard in the band, which is the lesson (AX-2: feedback that is the music itself).
+2. **The first key begins,** with no count. Only a part that begins with a rest is counted in, for the others play before it.
+3. **Each note of the band hangs on the student's nearest one,** as musicians do who go with a soloist (Antescofo calls it tight). What falls together with a note of the student's sounds with that key and never before it, so the band waits as long as the student does. What lies between two of them runs at the pace just played. What the student has gone past stays silent.
+4. **The pace leans half way to the last gap** at each key and may leave the set tempo by half (`LEAD_RULES`). Tried on a simulated player who is steady, slow, fast, slowing down, wavering and stopping, with 20 and 45 ms of a hand's own unevenness: at the keys the band is 3 ms off where the following clock alone was 30 to 530; between them 30 to 65 ms with a steady beat. A pace that leaps the whole way each time shakes twice as much.
+5. **A practiced section goes round at the pace it was left at,** and the band begins no lap before the student does.
+6. **The play is judged and paid as with the following clock:** no note is missed, and the pace really played counts.
+
+Not yet: at an evening with a host the band still keeps the beat; the student does not count the band in; how even the beat was is heard, not shown.
+
 ## Slices
 
 | Slice | What | Effort |
@@ -204,7 +217,7 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 | 3 | Built. Who plays when: the rounds set out as a picture and heard at once (step 2) | medium |
 | 4 | The first villagers with their instruments, each with its character: the cast is in [band-cast.md](../architect/band-cast.md); the accordionist, the Tartu student, the birdwatcher, the fiddler, the lamp technician, the oak spirit and the traveler can be won | large |
 | 4b | Built but for keepsakes. Evenings with wishes: every musician of the band asks for an instrument and a kind of tune, and the band comes as it is set in the room | large |
-| 5 | The band follows the student's beat (step 3), then chords (step 4) | large |
+| 5 | Built: the band follows the student's beat (step 3). Left: then their chords (step 4) | large |
 | 6 | More tunes (written: a sea waltz, a polka, a jig, a renaissance dance, a slow song, an old ballad, a lullaby, a hymn-like classic theme, a sleigh song, a waltz and a love song, the last four with a plain part of level 1 or 3), fuller parts; the whole band on the plaza on Saturdays is built ([ft_1_82](ft_1_82-characters-hum.md) rule 19), the student's own part there is not | large |
 
 - TODO(R4): a look at the staff before the count-in of a round under a musician's tune (the chords of a dance, a second voice); now it begins at once.
@@ -230,3 +243,4 @@ Step 2 of the conducting (rule 7), `AX-3 provisional:` in the number of rounds. 
 - **ft_1_83.AC5** Seats limit only who plays at an event: no piece, part, musician or place is closed by them, and the room takes any number of the musicians persuaded. Built for the room and for evenings with wishes.
 - **ft_1_83.AC6** The student sets in which rounds of a tune each musician plays; the band is heard and played with in just those rounds, one leading into the next, and begins anew after the last. Built for the room.
 - **ft_1_83.AC7** The tune is heard over the other parts, whoever plays which: a chord is as loud as one note, the parts under the tune are softer than it, and a firm musician holds back there (`JOB_LEVEL` in `playing.ts`, `AX-3 provisional:` numbers).
+- **ft_1_83.AC8** Where the student gives the beat, a note of the band that falls together with one of theirs sounds with that key, however late or early it comes; the band plays between two keys at the pace just played, leaves out what was gone past, and plays on by itself after the last. The switch is on the band's page and kept.
