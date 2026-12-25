@@ -6,6 +6,7 @@ import { COLOURS, linesOf, SAYINGS_SCHEMA_VERSION, VOICE_PACK_SCHEMA_VERSION, ty
 import type { MakingRepository } from '../../src/core/templates';
 import { referenceWindows } from '../../src/core/generate/similarity';
 import { mineTemplates } from '../analysis/templateMine';
+import { BALLADS_SCHEMA_VERSION, balladIn, type BalladsFile } from '../../src/core/band/ballad';
 import { colourOf, degreesOf, type Tune } from './tunebook';
 
 /** AX-3 provisional: a shape belongs to a voice once two of its tunes play it; one tune's own turn is a quote, not a habit. */
@@ -81,3 +82,9 @@ export function buildVoices(sets: ReadonlyMap<string, readonly Tune[]>, books: P
 
 /** The lines a character hums in the music of a place (ft_1_82 rule 2): those of its tunes, one after the other. */
 export const buildSayings = (id: string, tunes: readonly Tune[]): SayingsFile => ({ schemaVersion: SAYINGS_SCHEMA_VERSION, id, titles: Object.fromEntries(tunes.map((t) => [t.id, t.title])), lines: tunes.flatMap((t) => linesOf(t.id, t.chart)) });
+
+/** The tunes of the tunebook that have their chords, to be played whole by one alone (ft_1_82 rule 23); null where none has. */
+export function buildBallads(id: string, tunes: readonly Tune[]): BalladsFile | null {
+  const ballads = tunes.flatMap((t) => balladIn(t.id, t.chart) ?? []);
+  return ballads.length > 0 ? { schemaVersion: BALLADS_SCHEMA_VERSION, id, ballads } : null;
+}
