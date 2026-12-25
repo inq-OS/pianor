@@ -7,7 +7,7 @@ import { PixelImage } from '../ui/pixel/PixelObjects';
 export const NUDGE_MS = 20_000;
 
 /**
- * The press catcher of a tug or a teaching drawn over a scene: it takes every press on the screen, so the scene and the
+ * The press catcher of an exchange or a teaching drawn over a scene: it takes every press on the screen, so the scene and the
  * band under it take none, except on the corner door (`door`, the screen's Back): there the press reaches Back, which
  * leaves as Esc does. The door is drawn clear over the catcher so it is seen to be there.
  */

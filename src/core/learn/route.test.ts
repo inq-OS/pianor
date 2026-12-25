@@ -19,7 +19,7 @@ describe('where a piece is learned bar by bar', () => {
     expect(learnsOnOpen({ route: 'kiur', mustLearn: true })).toBe(true);
   });
 
-  it('ft_1_32.AC14 a piece is learned for the tug only once its whole plan is done, never from free plays', () => {
+  it('ft_1_32.AC14 a piece is learned for his questions only once its whole plan is done, never from free plays', () => {
     const piece = bars(4);
     const plan = learnPlan(piece, 1, true);
     expect(pieceLearned(piece, START_PROGRESS, DEFAULT_LEARN_SETTINGS)).toBe(false);
@@ -46,7 +46,7 @@ describe('where a piece is learned bar by bar', () => {
     expect(pieceClef(piece, { ...learned, step: plan.length - 1 }, DEFAULT_LEARN_SETTINGS, plays('1998-11-23'))).toBeNull();
   });
 
-  it('ft_1_32.AC24 a piece learned again stays learned for the tug, its clef never lower than before', () => {
+  it('ft_1_32.AC24 a piece learned again stays learned for his questions, its clef never lower than before', () => {
     const piece = bars(4);
     const plan = learnPlan(piece);
     const learned = { ...START_PROGRESS, step: plan.length, lastDay: '1998-11-22', stepBars: 1 as const, medals: plan.map(() => 'silver' as const), learnedAt: '1998-11-22T10:00:00.000Z' };

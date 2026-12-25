@@ -1,5 +1,5 @@
 /**
- * The string keys shown while the student plays (d312): on or by the staff in practice, learning, the tug, teaching, the
+ * The string keys shown while the student plays (d312): on or by the staff in practice, learning, the exchange, teaching, the
  * trainers and the theory lessons. Each is a mark or a number, never a sentence, in every language; most of what play
  * shows is built from the marks in `marks.ts` and needs no key at all. Character talk between rounds, tooltips, menus and
  * teacher pages are not here: they may be words. Pure: no DOM, no engine.

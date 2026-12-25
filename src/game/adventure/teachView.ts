@@ -2,9 +2,8 @@ import type Phaser from 'phaser';
 import type { Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTeach, startTeach, type TeachState } from '../../core/exchange/teach';
-import type { TugRules } from '../../core/exchange/tug';
-import { studentShare, tugFact, tugFactLine } from '../../core/exchange/tugPlay';
-import type { NoteJudged, PieceResult, PlayState } from '../../core/judge';
+import { countMark } from '../../core/text/marks';
+import type { PieceResult, PlayState } from '../../core/judge';
 import { lineSpot, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
@@ -19,7 +18,7 @@ import type { StaffView } from '../ui/staff/StaffView';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { choiceNote, spokenLine, spokenPages, talkColour } from '../ui/pixel/talkArt';
 import type { TalkPlace } from './talkView';
-import type { TugDevices } from './tugView';
+import type { SceneDevices } from './sceneDevices';
 import { NUDGE_MS, overlayCatcher } from './overlayExit';
 import { motionAllowed } from '../motion';
 
@@ -80,9 +79,8 @@ export class TeachView {
     private layer: Phaser.GameObjects.Container,
     private readonly chart: Chart,
     private readonly character: { readonly id: string },
-    private readonly rules: TugRules,
     private readonly place: TalkPlace,
-    private readonly devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'>,
+    private readonly devices: Pick<SceneDevices, 'piano' | 'clock' | 'keyboard'>,
     private readonly makeStaff: (chart: Chart) => StaffView,
     private readonly handlers: TeachHandlers,
     level: 1 | 2 | 3,
@@ -98,10 +96,10 @@ export class TeachView {
   static open(
     scene: Phaser.Scene,
     layer: Phaser.GameObjects.Container,
-    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; rules: TugRules; place: TalkPlace; devices: Pick<TugDevices, 'piano' | 'clock' | 'keyboard'>; staff: (chart: Chart) => StaffView; door?: Rect; plays?: Plays },
+    input: { chart: Chart; character: { readonly id: string }; level: 1 | 2 | 3; place: TalkPlace; devices: Pick<SceneDevices, 'piano' | 'clock' | 'keyboard'>; staff: (chart: Chart) => StaffView; door?: Rect; plays?: Plays },
     handlers: TeachHandlers,
   ): TeachView {
-    const view = new TeachView(scene, layer, input.chart, input.character, input.rules, input.place, input.devices, input.staff, handlers, input.level, input.door, input.plays ?? playsPlainly);
+    const view = new TeachView(scene, layer, input.chart, input.character, input.place, input.devices, input.staff, handlers, input.level, input.door, input.plays ?? playsPlainly);
     view.play();
     return view;
   }
@@ -221,7 +219,6 @@ export class TeachView {
   /** The student's try: Wait mode on the staff, the notes marked as they are played. */
   private listen(): void {
     this.playingNow = 'student';
-    const reasons: string[] = [];
     const notesRead = notesReadInto(this.scene);
     const mark = phraseMark('teach');
     this.controller = new PracticeController(this.chart, this.devices.keyboard, {
@@ -230,11 +227,8 @@ export class TeachView {
         tellAwaited(this.scene, awaitedStep(this.chart, state, mark), this.chart);
         this.showPlayed(state.awaiting);
       },
-      onJudged: (event: NoteJudged) => {
-        this.notePlayed();
-        if (event.verdict === 'wrong') reasons.push(event.reason);
-      },
-      onCompleted: (result: PieceResult) => this.afterStudent(result, reasons),
+      onJudged: () => this.notePlayed(),
+      onCompleted: (result: PieceResult) => this.afterStudent(result),
       // every judge event goes to the MIDI timing log's open session, the screen's own (ft_Y_27 rule 1)
       onEvents: (events) => {
         const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
@@ -276,16 +270,15 @@ export class TeachView {
     this.nudge = null;
   }
 
-  private afterStudent(result: PieceResult, reasons: readonly string[]): void {
+  private afterStudent(result: PieceResult): void {
     this.controller?.dispose();
     this.controller = null;
     tellAwaited(this.scene, null);
     this.stopNudge();
     this.playingNow = null;
-    this.state = advanceTeach(this.state, studentShare(result, 'wait'), this.rules);
-    const fact = tugFact(result, reasons, 'wait');
+    this.state = advanceTeach(this.state, result.accuracy);
     // the count only: the staff shows where the wrong keys were (d312)
-    this.saying = tugFactLine(fact, 'wait');
+    this.saying = countMark(result.firstTryCorrect, result.notes);
     this.sayingFact = true;
     this.page = 0;
     this.draw();
@@ -293,16 +286,16 @@ export class TeachView {
       this.timer = null;
       if (this.done) return;
       if (this.state.outcome === undefined) return this.play();
-      this.close(fact);
+      this.close(result);
     });
   }
 
   /** The character's line on the result (its content's `talk.<id>.teachHeard` or `teachNotYet`); a press ends it. */
-  private close(fact: { right: number; total: number }): void {
+  private close({ firstTryCorrect, notes }: PieceResult): void {
     const key = knownKey(`talk.${this.character.id}.${this.state.outcome === 'heard' ? 'teachHeard' : 'teachNotYet'}`);
     if (key === null) return this.finish();
     this.closing = true;
-    this.saying = t(key, { right: fact.right, total: fact.total });
+    this.saying = t(key, { right: firstTryCorrect, total: notes });
     this.sayingFact = false;
     this.page = 0;
     this.handlers.playing(true);

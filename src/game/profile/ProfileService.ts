@@ -60,8 +60,8 @@ import type { Medal } from '../../core/learn/progress';
 import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staffSettings';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addTugRecord, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
-  type BarPlay, type PracticeLog, type TugInput, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  type BarPlay, type PracticeLog, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
   type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
   barsReadIn,
@@ -97,7 +97,7 @@ export interface CompletionOutcome {
   after: ProgressSummary;
   /** False when writing the save failed (full or blocked storage): progress still counts for this session. */
   saved: boolean;
-  /** After a piece (not a tug): what the history now says about it. */
+  /** After a piece (not an exchange): what the history now says about it. */
   stats?: PieceStats;
   /** The piece's first sight, when this play was the first of it ever (ft_1_49 rule 9). */
   sight?: PieceSight;
@@ -825,7 +825,7 @@ export class ProfileService {
     return this.active.settings.pieces.hidden;
   }
 
-  /** Whether a piece is on for the active player. Off pieces are hidden from the menu and the tugs but keep their stars. */
+  /** Whether a piece is on for the active player. Off pieces are hidden from the menu but keep their stars. */
   isPieceOn(pieceId: string): boolean {
     return isPieceOn(this.active.settings.pieces, pieceId);
   }
@@ -971,7 +971,7 @@ export class ProfileService {
     return this.persist();
   }
 
-  /** Take a finished piece's or tug's new profile, save it, and say what changed. */
+  /** Take a finished piece's or exchange's new profile, save it, and say what changed. */
   private async commit(outcome: { profile: ProfileData; events: ProgressEvent[]; before: ProgressSummary; after: ProgressSummary }): Promise<CompletionOutcome> {
     this.active = outcome.profile;
     this.derived = outcome.after;
@@ -1411,15 +1411,6 @@ export class ProfileService {
   /** Change a player's knowledge and write it; changes run one after another, so none is lost to another. */
   private updateKnowledge(change: (k: Knowledge) => Knowledge, id: string = this.active.id): Promise<KnowledgeOutcome> {
     return this.keeper.changeKnowledge(id, change);
-  }
-
-  /**
-   * Record a finished tug and its XP and save (ft_1_21.AC9). Kept in memory even if the save fails.
-   */
-  async completeTug(input: TugInput): Promise<CompletionOutcome> {
-    const now = this.options.now?.() ?? new Date();
-    const outcome = addTugRecord(this.active, input, this.options.config, now, dayString(now));
-    return this.commit(outcome);
   }
 
   /** Save a finished exchange of question and answer (ft_1_21.AC28): its XP counts, won or lost. */

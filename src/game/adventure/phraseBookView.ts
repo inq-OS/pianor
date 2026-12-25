@@ -216,7 +216,7 @@ export class PhraseBookView {
     else this.close();
   }
 
-  /** As the tug and the other views over a screen name it. */
+  /** As the exchange and the other views over a screen name it. */
   leave(): void {
     this.back();
   }

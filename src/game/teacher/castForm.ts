@@ -1,7 +1,7 @@
 import type { DayString, PieceId } from '../../core/contracts';
 import type { Curriculum } from '../../core/curriculum/curriculum';
 import { turned, type Dial, type Dials, type Nature } from '../../core/character/nature';
-import { ALL_WEEKDAYS, castSettingOf, onAtFirst, DEFAULT_NEEDINESS, NEEDINESS, neededShare, setCast, type CastDefaults, type CastHolder, type CastSetting, type HourWindow } from '../../core/island/cast';
+import { ALL_WEEKDAYS, castSettingOf, onAtFirst, DEFAULT_NEEDINESS, NEEDINESS, exchangeRulesFor, neededShare, setCast, type CastDefaults, type CastHolder, type CastSetting, type HourWindow } from '../../core/island/cast';
 import { hoursOn, JITTER_STEPS, setHour } from '../../core/island/castHours';
 import { recallWanderer, sendWanderer, type WandererRules } from '../../core/island/wanderer';
 import { WEEK_ORDER } from './testsForm';
@@ -33,16 +33,15 @@ const OFTEN = { min: 10, max: 100 } as const;
 export interface CastFormRules {
   readonly presence: CastDefaults;
   readonly wanderers: Pick<WandererRules, 'share'>;
-  /** A tug's level shares, 1 to 3 (content/challenge/rules.json). */
-  readonly tugShares: readonly number[];
+  /** The wrong key that loses an answer to a character (`EXCHANGE_RULES`). */
+  readonly wrongToLose: number;
 }
 
-/** What the page shows for one of the cast. `shares`: what a play needs at this neediness, in whole per cent (per tug level for a character). */
+/** What the page shows for one of the cast. `needs`: at this neediness, the wrong key that loses an answer to a character (`✗2`), or the share right a wanderer needs (`80%`). */
 export function castValues(curriculum: CastHolder, id: string, kind: CastKind, today: DayString, rules: CastFormRules, base: CastSetting = {}): {
-  on: boolean; days: number[]; hours: Record<number, HourWindow[]>; jitter: number; often: number; piece: PieceId | undefined; needy: number; shares: number[]; sent: boolean;
+  on: boolean; days: number[]; hours: Record<number, HourWindow[]>; jitter: number; often: number; piece: PieceId | undefined; needy: number; needs: string; sent: boolean;
 } {
   const set = castSettingOf(curriculum, id, rules.presence, base);
-  const shares = kind === 'character' ? rules.tugShares : [rules.wanderers.share];
   return {
     on: set.on,
     days: WEEK_ORDER.filter((d) => set.weekdays.includes(d)),
@@ -51,7 +50,7 @@ export function castValues(curriculum: CastHolder, id: string, kind: CastKind, t
     often: Math.round(set.chance * 100),
     piece: set.piece,
     needy: set.neediness,
-    shares: shares.map((share) => Math.round(neededShare(share, set.neediness) * 100)),
+    needs: kind === 'character' ? `✗${exchangeRulesFor(rules, set.neediness).wrongToLose}` : `${Math.round(neededShare(rules.wanderers.share, set.neediness) * 100)}%`,
     sent: sentToday(curriculum, id, today),
   };
 }

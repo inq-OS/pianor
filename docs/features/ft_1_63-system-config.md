@@ -3,7 +3,7 @@ id: "ft_1_63"
 title: "System config page"
 scope: "A plain page from the admin menu that lists every number the game's rules are tuned by, found in the code itself, and lets a grown-up change the ones that need tuning on the real keyboard (the keyboard's delay, the keyboards' velocity ranges, Tempo mode's windows, holds and following clock, the touch bands, Learn's rules) without a new build, tried live in the running game before they are saved, each shown with related read-only parameters and what was measured; the values are kept on the computer and taken by the game when it starts; a player's touch is measured there"
 effort: "done"
-status: "built: the sweep, the tunables in twelve groups (input, Tempo, touch bands, playback, Learn, the trainers, their pay, the levels, the young player, the book and the next piece, the exchange with the tug, the island) with context, a filter, every change tried live for 15 minutes before it is saved, the record with its schema version, the keyboard's delay taken off MIDI keys and the timing lab's result taken with one press, the players' touch measured, export and import, backups in the browser and on disk; not tried on the real keyboard (AC10, the maintainer's)"
+status: "built: the sweep, the tunables in twelve groups (input, Tempo, touch bands, playback, Learn, the trainers, their pay, the levels, the young player, the book and the next piece, the exchange, the island) with context, a filter, every change tried live for 15 minutes before it is saved, the record with its schema version, the keyboard's delay taken off MIDI keys and the timing lab's result taken with one press, the players' touch measured, export and import, backups in the browser and on disk; not tried on the real keyboard (AC10, the maintainer's)"
 completeness: 100
 depends_on: ["ft_1_07", "ft_Y_27", "core_01", "core_23"]
 ---
@@ -20,7 +20,7 @@ the game runs on.
    in capitals in `src/core` and `src/io` whose value is a number, or an object or array of numbers, is listed with its value,
    the first sentences of its doc comment, its file and its area (`core/judge`, `io/midi`), read-only. Screen geometry
    (`core/layout`), text, the mock keyboards, format versions, storage keys and units are left out. A `*_RULES` object may hold
-   words among its numbers (the tug's play modes); it is listed too. A new rule's numbers show up
+   words among its numbers (play modes); it is listed too. A new rule's numbers show up
    with no list to keep. A filter finds a name, file or word.
 2. **Values you can change** (`src/core/system/tunables.ts`, `pressTunables.ts`, `playTunables.ts`): the tunables, in groups
    (`TUNABLE_GROUPS`), each with its value, unit, the code's value, bounds, what it does and its feature. Beside each rules object stand read-only parameters it works with
@@ -67,7 +67,7 @@ the game runs on.
    Save writes the record (and its backups, rule 8). `AX-3 provisional:` the 15 minutes and 60 seconds, as asked.
    What a save never lowers (a topic practised, a skill's best value) stays as a tried value raised it.
 10. **What is tunable:** a number the person at the keyboard can feel and set right by playing: when a press, a chord or a
-   strike counts, what a trainer asks and pays, when a level rises, how the tug and the island's games are won. Read-only on
+   strike counts, what a trainer asks and pays, when a level rises, how the exchange and the island's games are won. Read-only on
    purpose: a number whose change would lose or reread what a save holds (how long a record is kept, the points of an ear star,
    the rounds a saved count is checked against), one that is set on its own screen, and the generators' and simulated players'
    own numbers, which their boards and sweeps judge. A new rules object joins with a `fieldsOf` block;

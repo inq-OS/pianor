@@ -190,7 +190,7 @@ export interface RoomPicture {
   flames: Overlay;
   shimmer: Overlay;
   kiur: Overlay;
-  /** Kiur's second look: awake on the bed, while the pointer is on him once a practice tug is his to play. */
+  /** Kiur's second look: awake on the bed, while the pointer is on him once a character was met. */
   kiurAwake: Overlay;
   /**
    * The lighthouse window open (ft_1_66): two frames, the sashes swung into the room with the curtains at rest, and the same with the

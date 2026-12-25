@@ -78,8 +78,6 @@ export type Effect =
   | { readonly give: ItemId } | { readonly take: ItemId }
   /** Starts a teaching exchange (A.10). */
   | { readonly teach: PieceId }
-  /** Starts the tug at that level (the show, d135). */
-  | { readonly tug: 1 | 2 | 3 }
   /** Starts the exchange of question and answer (ft_1_21.AC26). */
   | { readonly exchange: true }
   /** Starts the last word, a song sung line by line in turns (ft_1_85); `calls`: it opens on a bird's call. */
@@ -137,7 +135,6 @@ const effectSchema = z.union([
   z.strictObject({ give: idSchema }),
   z.strictObject({ take: idSchema }),
   z.strictObject({ teach: pieceIdSchema }),
-  z.strictObject({ tug: z.union([z.literal(1), z.literal(2), z.literal(3)]) }),
   z.strictObject({ exchange: z.literal(true) }),
   z.strictObject({ lastWord: z.union([z.literal(true), z.literal('calls')]) }),
   z.strictObject({ boatRound: z.union([z.literal(true), z.literal('sung'), z.literal('made')]) }),

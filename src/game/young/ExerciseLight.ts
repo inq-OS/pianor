@@ -11,14 +11,14 @@ import { giveLightKeepsake } from './lightKeepsake';
 export interface ExerciseLightOptions {
   /** Every frame: how far the wait before the light has run, 0 to 1, for the ring; null for none (no wait, or the teacher's ring switch off). */
   readonly showWait: (fraction: number | null) => void;
-  /** A teaching run (a character's tug): lit only as the teacher's policy leaves it for a young player (rule 2). Absent: a run of the student's own. */
+  /** A teaching run (a character's exchange): lit only as the teacher's policy leaves it for a young player (rule 2). Absent: a run of the student's own. */
   readonly teaching?: { readonly character: CharacterId; readonly piece: PieceId };
 }
 
 const asWritten = (midi: number): number => midi;
 
 /**
- * A young player's key light outside the practice screen (ft_1_61 rule 20): the note trainer, scales and chords, and a tug's
+ * A young player's key light outside the practice screen (ft_1_61 rule 20): the note trainer, scales and chords, and an exchange's
  * reading turns tell it what they ask, and it lights those keys once they have waited, on the screen's own frames. For every
  * other player it does nothing. The rule is `core/young/awaitedLight.ts`; the wait grows as on the practice screen (rule 4).
  */

@@ -11,7 +11,7 @@
   "phrases": { "1": ["border-guard-1"] },
   "prizes": ["signal-whistle"],
   "lessons": ["talk.border-guard.who"],
-  "meet": { "practiceMinutes": 180, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 180 },
   "scenes": ["docks"],
   "places": { "docks": "jetty" }
 }

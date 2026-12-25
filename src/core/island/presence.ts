@@ -25,8 +25,6 @@ export interface PresenceInput {
   readonly curriculum: Curriculum;
   /** A.11, for the teacher's schedule and Kiur. */
   readonly statuses: readonly PieceStatus[];
-  /** From the practice log: clean plays of `lastLostTug.piece` after `lastLostTug.at`, per character with one. */
-  readonly cleanPlaysSinceLostTug: Readonly<Record<CharacterId, number>>;
   /** Who plays and what, for an evening by the fire (ft_1_82 rule 22); absent, there is none. */
   readonly fireBook?: FireBook | undefined;
   /** Who an evening in a style calls to its scene to play with the traveler (ft_1_82 rule 24); absent, nobody. */

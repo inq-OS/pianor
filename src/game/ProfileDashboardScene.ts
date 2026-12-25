@@ -38,6 +38,7 @@ import type { RecallCard } from '../core/recall/cards';
 import { feedsAxis } from '../core/knowledge/skills';
 import { KNOWLEDGE_RULES } from './lessonContent';
 import { STAND_GAP, STAND_ROW, WORDED_GAP, standPanel, wordedPanel } from '../core/layout/standPanel';
+import { learnedHand } from '../core/learn/progress';
 import { pieceLearned } from '../core/learn/route';
 import { gameBlock } from '../core/errands/block';
 import { deliverList, lineSaid, openListOf, prizeGiven, takeoverList, takeoverWaiting, tickErrand, untickErrand, type Carrier, type ErrandBook, type ErrandList, type ErrandStep, type Step } from '../core/errands/errands';
@@ -69,7 +70,7 @@ import { DEFAULT_BOARD_RINGS, claimTask, tasksFor, unseenTasks, type BoardTask }
 import { telephoneCall, type TelephoneCall } from '../core/curriculum/phoneCall';
 import { assignedReminder } from '../core/island/kiur';
 import { nodeName } from './road/nodeName';
-import { learnBook, tugRope } from './ui/pixel/standArt';
+import { learnBook, takeTurns } from './ui/pixel/standArt';
 import { tunePile, tunesPicture } from './ui/pixel/tuneSheets';
 import { tunesWait } from '../core/placing';
 import { KIUR_PERCHED } from './ui/pixel/kiur/kiurFrames';
@@ -81,17 +82,17 @@ import { idleLongEnough } from '../core/visit/islandVisit';
 import { SCENE_SCREENS, sceneKinds, visitable, visitNext } from './visit/islandVisit';
 import { helperToday } from '../core/plans/helper';
 import type { WorldState } from '../core/island/worldState';
-import { trainerLevel, trainerRules } from '../core/exchange/tugPlay';
-import { tugGate } from '../core/exchange/tugGate';
-import { playResultsFromLog } from '../core/curriculum/fromLog';
-import { ACTORS, CHARACTERS, TUG_RULES, WANDERER_RULES } from './adventure/scenesData';
+import { answerBarPlays } from '../core/exchange/exchangePlay';
+import { trainerQuestions, trainerRules } from '../core/exchange/trainer';
+import type { BarSpan } from '../core/phrases';
+import { ACTORS, CHARACTERS, WANDERER_RULES } from './adventure/scenesData';
 import { characterKnown } from '../core/character/character';
 import { postcard } from './room/postcard';
 import { lineText } from './adventure/sceneScript';
-import { TugView } from './adventure/tugView';
+import { ExchangeView } from './adventure/exchangeView';
 import { goOnByKey } from './adventure/goOnByKey';
 import { ExerciseLight } from './young/ExerciseLight';
-import { bandStaff, tugStaff } from './adventure/tugStaff';
+import { answerStaves, bandStaff, exchangeStaff } from './adventure/sceneStaff';
 import type { Curriculum } from '../core/curriculum/curriculum';
 import { sightToday } from '../core/sight/assigned';
 import { localDay } from '../core/sight/log';
@@ -143,8 +144,8 @@ import { totemPalette } from './ui/pixel/paint/totem';
 /** What the room is opened with: the teacher's check-up just played (ft_1_27.AC2), its piece and when it began. */
 export interface RoomData {
   checkup?: { piece: string; since: string };
-  /** The piece picked for Kiur the trainer (ft_1_21.AC14): his tug on it opens in the room. */
-  kiurTug?: string;
+  /** The piece picked for Kiur the trainer (ft_1_21.AC14): his questions about it open in the room. */
+  kiurAsks?: string;
   /** The first-run intro goes on at this stage (ft_1_31): back from one of its plays, or from the map; `skip`: Esc there skipped it. */
   intro?: RoomStage | 'skip';
   /** Back from the play the carrier of errands from home asked for (ft_Y_17.AC3): the list, the piece and when the play began. */
@@ -252,7 +253,7 @@ function boardHeard(player: string): Set<string> {
 }
 
 export class ProfileDashboardScene extends RoomPictureScene {
-  /** The power user's hand (ft_1_57): Kiur's tug opens over the room, so a grade can be set before it starts. */
+  /** The power user's hand (ft_1_57): Kiur's exchange opens over the room, so a grade can be set before it starts. */
   protected override autoPlayHere = true;
   protected override keyboardNavigation = true;
   protected override pianoSign = true;
@@ -273,7 +274,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** The stand's panel of trainers is open over the room (ft_1_08.AC11): its pictures are then the only buttons the keyboard reaches. */
   private standOpen = false;
   private standButtons: PixelButton[] = [];
-  /** Kiur's question is open over the room (ft_1_32 rule 14): learn a song bar by bar, or tug one; its two buttons are then the only ones the keyboard reaches. */
+  /** Kiur's question is open over the room (ft_1_32 rule 14): learn a song bar by bar, or answer questions about one; its two buttons are then the only ones the keyboard reaches. */
   private kiurOpen = false;
   private kiurButtons: PixelButton[] = [];
   /** The open window pressed (ft_1_66 rule 14): Kiur is on his way out and back, then the faces of who can be met lie over the room; one picked, he takes the student there. */
@@ -297,9 +298,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private phoneTop: { x: number; y: number } | null = null;
   /** The player's curriculum, for the telephone's call (ft_1_34); null until read, or when there is none. */
   private curriculum: Curriculum | null = null;
-  /** The player's world (ft_1_21.AC14: whose tug Kiur practises); null until read. */
+  /** The player's world (ft_1_25); null until read. */
   private world: WorldState | null = null;
-  /** False when the world could not be read: then a practice tug's cool-down is not written over it. */
+  /** False when the world could not be read: then nothing is written over it. */
   private worldSaves = false;
   /** The player's road (ft_1_45), read once a visit; null until read. */
   private road: RoadData | null = null;
@@ -309,8 +310,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private weekWritten = false;
   /** True while the phone's asks are being applied, so a read meanwhile does not apply them twice (ft_Y_18.AC9). */
   private settling = false;
-  /** Kiur's practice tug over the room (ft_1_21.AC14), and the layer it draws on. */
-  private tug: TugView | null = null;
+  /** Kiur's or the teacher's questions over the room (ft_1_21.AC14), and the layer they draw on. */
+  private trainer: ExchangeView | null = null;
   /** A list that takes over being handed over (ft_Y_17.AC35), so a read meanwhile does not hand it over twice. */
   private handingOver = false;
   /** The student's phrase book open over the room (ft_1_22.AC20). */
@@ -318,11 +319,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** The pages it opens at again as the student comes back from one of its tunes; null when they come from anywhere else. */
   private bookBack: number | null = null;
   /** What is played or read over the room now, one at a time: the room's own things wait meanwhile. */
-  private get over(): TugView | PhraseBookView | null {
-    return this.tug ?? this.book;
+  private get over(): ExchangeView | PhraseBookView | null {
+    return this.trainer ?? this.book;
   }
-  private tugLayer: Phaser.GameObjects.Container | null = null;
-  /** The piece picked for Kiur the trainer on the way here (`RoomData.kiurTug`), until his tug on it opens. */
+  private trainerLayer: Phaser.GameObjects.Container | null = null;
+  /** The piece picked for Kiur the trainer on the way here (`RoomData.kiurAsks`), until his questions about it open. */
   private kiurPiece: string | null = null;
   /** The check-up played just before this visit (`RoomData.checkup`); the teacher gives her verdict on it. */
   private heard: RoomData['checkup'] | null = null;
@@ -339,7 +340,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** What Kiur and the teacher say on this visit (ft_1_27.AC2, AC3), and the layer it draws on; null when nothing is said. */
   private talk: RoomTalkView | null = null;
   private talkLayer: Phaser.GameObjects.Container | null = null;
-  /** The intro's skip button over the teacher's talk and the tug, as drawn now. */
+  /** The intro's skip button over the teacher's talk and questions, as drawn now. */
   private skipLayer: Phaser.GameObjects.Container | null = null;
   /** The skip button was pressed: the stage running now ends the intro instead of going on. */
   private introSkipped = false;
@@ -352,7 +353,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** The errands, and the teacher in the doorway and her call, as the room last showed them, until read on this visit (`roomLeft`). */
   private errandsLeft: RoomErrands | null = null;
   private worldLeft: Pick<RoomShown, 'teacher' | 'call'> | null = null;
-  /** Her head while she stands there, where her lines and her tug are said. */
+  /** Her head while she stands there, where her lines are said. */
   private teacherHead: { x: number; y: number } | null = null;
   /** The intro's stage to go on with on this visit (`RoomData.intro`), until the world is read; then the stage running, or null. */
   private introNext: RoomStage | 'skip' | null = null;
@@ -369,7 +370,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   private errandRev = -1;
   /** The telephone ringing for a new errand (ft_Y_17.AC18): the timer that plays it, until its rings are done or it is pressed. */
   private errandRing: Phaser.Time.TimerEvent | null = null;
-  /** An errand came during a tug: the telephone rings once the tug is over (ft_Y_17.AC29). */
+  /** An errand came during an exchange: the telephone rings once it is over (ft_Y_17.AC29). */
   private ringHeld = false;
   /** The telephone rings for an open task on the whiteboard (ft_Y_17.AC40): answered or rung out, the tasks show in its bubble. */
   private boardRing = false;
@@ -425,7 +426,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // Phaser starts a scene with its last data when none is given: a check-up is heard once
     const checkup = data?.checkup ?? null;
     this.heard = checkup !== null && checkup.since !== this.heardSince ? checkup : null;
-    this.kiurPiece = data?.kiurTug ?? null;
+    this.kiurPiece = data?.kiurAsks ?? null;
     this.introNext = data?.intro ?? null;
     this.bookBack = data?.book ?? null;
     const errand = data?.errand ?? null;
@@ -517,11 +518,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.redraw();
   }
 
-  /** Kiur's practice tug, or a pair of the phrase book, played over the room. */
+  /** Kiur's or the teacher's exchange, or a pair of the phrase book, played over the room. */
   protected override playedHere(): PianoPlay | null {
-    const { tug } = this;
+    const { trainer } = this;
     if (this.book) return this.book.listening ? {} : null;
-    return tug && { when: () => !tug.atEnd, held: () => tug.hold(), back: () => tug.goOn() };
+    return trainer && { when: () => !trainer.atEnd, held: () => trainer.hold(), back: () => trainer.goOn() };
   }
 
   /** Between the intro's steps nothing is to be chosen (ft_1_90 rule 13). */
@@ -542,11 +543,11 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** From the room itself there is no way back but the door's question, which has a note of its own. */
   protected override pianoHome(): boolean {
-    return (this.roomFree || this.tug !== null) && !this.menuOpen;
+    return (this.roomFree || this.trainer !== null) && !this.menuOpen;
   }
 
   protected override focusables(): PixelButton[] {
-    // under the tug the corner is still the way out, ringed when its note points at it
+    // under an exchange the corner is still the way out, ringed when its note points at it
     if (this.over) return this.toolbarButtons.back ? [this.toolbarButtons.back] : [];
     if (this.talk) return [];
     if (this.leaveOpen) return this.leaveButtons;
@@ -695,7 +696,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.held = undefined;
     this.suggested = null;
     this.exercise = null;
-    this.tug = null;
+    this.trainer = null;
     this.book = null;
     this.talk = null;
     this.checkupPiece = null;
@@ -742,18 +743,18 @@ export class ProfileDashboardScene extends RoomPictureScene {
       const board = this.deskBoard;
       if (board && todayOf(new Date(contextOf(this).flags.sky.now ?? Date.now())).minute !== board.clock.minute) void this.openDesk();
     } });
-    // while the practice tug plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
+    // while an exchange plays, or Kiur or the teacher speaks, the keys are theirs, ahead of the room's keyboard navigation
     this.onWindowKey((e) => {
       if (!this.over?.key(e) && !this.talk?.key(e)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
     });
-    goOnByKey(this, () => this.tug);
-    // a practice tug still playing when the room closes is silenced and not kept
+    goOnByKey(this, () => this.trainer);
+    // an exchange still playing when the room closes is silenced and not kept
     this.events.once('shutdown', () => {
       if (this.over) contextOf(this).placeSounds?.setPlaying(false);
       this.over?.stop();
-      this.tug = null;
+      this.trainer = null;
       this.book = null;
     });
     super.create();
@@ -761,13 +762,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   override update(time: number): void {
     super.update(time);
-    // the practice tug's judge follows the song clock (Tempo mode); while it is open the room is not left alone
-    if (this.tug) {
-      this.tug.update();
-      this.touched = true;
-    }
-    // nor while the phrase book is open or someone speaks
-    if (this.book || this.talk) this.touched = true;
+    // while Kiur or the teacher asks or speaks, or the phrase book is open, the room is not left alone
+    if (this.over || this.talk) this.touched = true;
     // left alone long enough, the room goes visiting the island's open scenes by itself (ft_1_17.AC4); never in the
     // self-playing demo, never with reduced motion
     if (this.touched || this.lastInput === null) this.lastInput = time;
@@ -780,8 +776,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   protected override clear(): void {
     this.over?.clear();
-    this.tugLayer?.destroy();
-    this.tugLayer = null;
+    this.trainerLayer?.destroy();
+    this.trainerLayer = null;
     this.talk?.clear();
     this.talkLayer?.destroy();
     this.talkLayer = null;
@@ -848,8 +844,8 @@ export class ProfileDashboardScene extends RoomPictureScene {
     // the door's question stands over a held sheet (ft_Y_17.AC44); No brings the sheet back
     this.sheetButtons = this.sheetDrawn() ? this.errandSheet() : [];
     if (this.over) {
-      this.tugLayer = this.overlayLayer();
-      this.over.redrawIn(this.tugLayer);
+      this.trainerLayer = this.overlayLayer();
+      this.over.redrawIn(this.trainerLayer);
     }
     if (this.introStage && (this.talk || this.over)) this.introSkipButton();
   }
@@ -990,7 +986,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * The intro's skip button (the intro needs a skip button) in the top right corner, over
-   * the teacher's talk and the tug, which take every press on the screen under it; Kiur's spotlight has its own.
+   * the teacher's talk and questions, which take every press on the screen under it; Kiur's spotlight has its own.
    */
   private introSkipButton(): void {
     const label = t('intro.skip');
@@ -1000,7 +996,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.buttons.push(button);
   }
 
-  /** The skip button: the talk or the tug running now is left, and the intro ends there, kept as done. */
+  /** The skip button: the talk or the exchange running now is left, and the intro ends there, kept as done. */
   private skipIntro(): void {
     if (!this.introStage) return;
     this.introSkipped = true;
@@ -1021,7 +1017,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * The active player's world, curriculum and practice log, read once a visit (`visit`, so a read that finishes after the
-   * room was opened again is dropped); once here, Kiur can offer a practice tug, and Kiur and the teacher speak.
+   * room was opened again is dropped); once here, Kiur can ask questions about a piece, and Kiur and the teacher speak.
    */
 
   private async readWorld(visit: number, late = false): Promise<void> {
@@ -1175,7 +1171,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * The teacher comes at `next` (minutes after midnight) today: the room reads again then and she arrives, unless the
-   * student is busy with a tug or a talk then (she comes on the next visit).
+   * student is busy with an exchange or a talk then (she comes on the next visit).
    */
   private waitForTeacher(next: number | null, now: Date): void {
     this.teacherTimer?.remove();
@@ -1243,7 +1239,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   /**
-   * Kiur asks the due recall cards on the day's first visit (ft_1_46.AC1), never while a tug, the intro or the teacher's
+   * Kiur asks the due recall cards on the day's first visit (ft_1_46.AC1), never while an exchange, the intro or the teacher's
    * check-up is on (AC4); after the lines said now, when there are some. The cards are read once the world is, on every
    * visit, for the skill chart's axes (ft_1_47 rule 4).
    */
@@ -1314,7 +1310,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return { x: r.x + Math.round(r.w / 2), y: r.y };
   }
 
-  /** He keeps still, turned to the student, while he speaks, is asked or tugs, and while a board lies over the room. */
+  /** He keeps still, turned to the student, while he speaks, is asked or asks, and while a board lies over the room. */
   protected override get kiurHeld(): boolean {
     return !this.roomFree;
   }
@@ -1326,7 +1322,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /**
    * Kiur is pressed to teach or to train, wherever he sits or flies (ft_1_32 rule 14, ft_1_21.AC14, ft_1_66): he asks whether to learn a
-   * song bar by bar or to tug one (`kiurAsks`); the piece book opens for that, and a piece picked to tug comes back here for his tug. A
+   * song bar by bar or to answer his questions about one (`kiurAsks`); the piece book opens for that, and a piece picked for questions comes back here. A
    * clear box that goes with him; under the pointer he looks up and stays (`wake`), and wakes if he slept. Sitting he takes the press
    * before the thing he sits on (`last`, the button made before his); in flight the room's things take theirs first, so none meant for
    * the piano is lost to a bird passing.
@@ -1343,27 +1339,27 @@ export class ProfileDashboardScene extends RoomPictureScene {
       passing = flying;
       button.layOver(flying ? picture : last.objects[0]!);
     });
-    // back from the piece book with a piece: his tug opens once the room is drawn
+    // back from the piece book with a piece: his questions open once the room is drawn
     const piece = this.kiurPiece;
     if (piece === null) return;
     this.kiurPiece = null;
-    this.time.delayedCall(0, () => { if (this.sys.isActive() && !this.over && !this.talk) this.kiurTug(head(), piece); });
+    this.time.delayedCall(0, () => { if (this.sys.isActive() && !this.over && !this.talk) this.kiurQuestions(head(), piece); });
   }
 
   /**
    * Kiur's question (ft_1_32 rule 14): a board over the room with two pictures, an open music book to learn a song bar by
-   * bar and a rope with its rag to tug one, each opening the piece book for it, each with its word written under it (a
+   * bar and two phrases, one in each player's ink, to take turns on one, each opening the piece book for it, each with its word written under it (a
    * tablet has no hover to show a bubble; AX-3 provisional). A press beside the board closes it. Placement is the stand's (`standPanel`).
    */
   private kiurAsks(at: Rect): PixelButton[] {
-    const choices: readonly { id: 'learn' | 'tug' | 'tunes' | 'meet'; name: TextKey; picture: () => Bitmap | RgbaArt }[] = [
-      { id: 'learn', name: 'room.kiur.learn', picture: learnBook }, { id: 'tug', name: 'room.kiur.tug', picture: tugRope },
+    const choices: readonly { id: 'learn' | 'turns' | 'tunes' | 'meet'; name: TextKey; picture: () => Bitmap | RgbaArt }[] = [
+      { id: 'learn', name: 'room.kiur.learn', picture: learnBook }, { id: 'turns', name: 'room.kiur.turns', picture: takeTurns },
       // the tunes put off wait here (ft_1_74 rule 7)
       ...(tunesWait(contextOf(this).profiles.placing) ? [{ id: 'tunes', name: 'room.kiur.tunes', picture: tunesPicture } as const] : []),
       // on the open window's sill he lies over half of it: whoever meant the window finds the same here (ft_1_66 rule 14)
       ...this.toMeet().slice(0, 1).map(({ art }) => ({ id: 'meet', name: 'room.kiur.meet', picture: () => art }) as const),
     ];
-    const open = { learn: () => startScene(this, 'menu', { forKiur: 'learn' }), tug: () => startScene(this, 'menu', { forKiur: 'tug' }), tunes: () => startScene(this, 'kiurTunes'), meet: () => { this.showKiur(false); this.pressWindow(); } };
+    const open = { learn: () => startScene(this, 'menu', { forKiur: 'learn' }), turns: () => startScene(this, 'menu', { forKiur: 'turns' }), tunes: () => startScene(this, 'kiurTunes'), meet: () => { this.showKiur(false); this.pressWindow(); } };
     return this.kiurBoard(at, 'kiur', choices.map(({ id, name, picture }) => ({ id, word: t(name), label: t(name), art: picture(), pick: open[id] })), () => this.showKiur(false));
   }
 
@@ -1483,7 +1479,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /** Reads the errand book (a server without the helper answers nothing, and nothing shows); a play the carrier asked for is heard then. */
   private async readErrands(visit: number): Promise<void> {
     const read = await contextOf(this).teacher.home.readBook();
-    // an unchanged book is read again only while a list that takes over waits to be handed over (after a tug, a failed write)
+    // an unchanged book is read again only while a list that takes over waits to be handed over (after an exchange, a failed write)
     const pending = this.errandBook ? takeoverWaiting(this.errandBook, contextOf(this).profiles.profile.id) : undefined;
     // and while a list's time is over and it still has to close by itself (a timed block, ft_Y_17.AC38; a failed write)
     const lapsing = read.ok && lapseLists(read.book, Date.now()) !== read.book;
@@ -1518,14 +1514,14 @@ export class ProfileDashboardScene extends RoomPictureScene {
       await this.hearErrandPlay(back, visit);
       return;
     }
-    // a list that takes over is handed over at once, with no ring to answer (ft_Y_17.AC35); a tug ends first
+    // a list that takes over is handed over at once, with no ring to answer (ft_Y_17.AC35); an exchange ends first
     const waiting = takeoverWaiting(read.book, contextOf(this).profiles.profile.id);
     if (waiting && !this.over) {
       void this.handOverTakeover(waiting.id, visit);
       return;
     }
     if (ring) {
-      // a new errand waits for the end of a tug, unless the parent let it ring over play (ft_Y_17.AC29)
+      // a new errand waits for the end of an exchange, unless the parent let it ring over play (ft_Y_17.AC29)
       const overPlay = (read.book.ringOverPlay ?? []).includes(contextOf(this).profiles.profile.id);
       if (this.over && !overPlay) this.ringHeld = true;
       else this.ringForErrand(this.over !== null);
@@ -1535,7 +1531,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** A read that rings for no errand: an open task on the whiteboard may ring, a ring for nothing any more stops, a change redraws. */
   private quietRead(book: ErrandBook, before: string): void {
-    // an open task on the whiteboard rings once for this player, then shows by itself (ft_Y_17.AC40); never over a tug
+    // an open task on the whiteboard rings once for this player, then shows by itself (ft_Y_17.AC40); never over an exchange
     if (!this.errandRing && !this.over && this.freshTasks(book).length > 0) this.ringForBoard(book);
     // ringing for nothing any more (the parent took the list back): it stops
     else if (this.errandRing && !this.boardRing && !this.phoneErrand() && !errandsInBackpack(book, contextOf(this).profiles.profile.id).list) this.stopErrandRing();
@@ -1605,14 +1601,14 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.phoneBubbleAt = null;
   }
 
-  /** A tug is over: an errand that came during it rings now (ft_Y_17.AC29). */
-  private afterTug(): void {
+  /** An exchange is over: an errand that came during it rings now (ft_Y_17.AC29). */
+  private afterTrainer(): void {
     if (!this.ringHeld || !this.sys.isActive()) return;
     this.ringHeld = false;
     this.ringForErrand();
   }
 
-  /** Test handle: an errand came during a tug and waits for its end. */
+  /** Test handle: an errand came during an exchange and waits for its end. */
   get errandRingHeld(): boolean {
     return this.ringHeld;
   }
@@ -2657,10 +2653,10 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   /**
-   * A piece picked to tug with Kiur: his tug opens once the piece is learned (ft_1_32 rule 15); before that he says to learn
-   * it with him first, and nothing is played. With learning off (`?learn=0`) every piece may be tugged.
+   * A piece picked for Kiur's questions: they open once the piece is learned (ft_1_32 rule 15); before that he says to learn
+   * it with him first, and nothing is played. With learning off (`?learn=0`) every piece may be asked about.
    */
-  private kiurTug(head: { x: number; y: number }, piece: string): void {
+  private kiurQuestions(head: { x: number; y: number }, piece: string): void {
     const { pieces, profiles, flags } = contextOf(this);
     const chart = pieces.find(piece)?.chart;
     if (!chart) return;
@@ -2669,7 +2665,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       this.redraw();
       return;
     }
-    this.openPractice(head, piece);
+    this.openTrainer({ who: 'kiur', chart, head }, () => this.redraw());
   }
 
   /**
@@ -2703,7 +2699,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   /**
    * One stage of the first-run intro in the room (ft_1_31.AC2, AC4): its steps said in runs, Kiur's under the spotlight
    * overlay (`IntroScene`), the teacher's from the doorway; then what follows (`afterRoom`): the next stage, a play on the
-   * practice screen with the lesson, the tug over the room, or the end. Esc in a spotlight or a talk skips the rest of the
+   * practice screen with the lesson, the teacher's questions over the room, or the end. Esc in a spotlight or a talk skips the rest of the
    * intro, kept as done (AX-3 provisional).
    */
   private async runIntro(player: string, stage: RoomStage, visit: number): Promise<void> {
@@ -2735,7 +2731,15 @@ export class ProfileDashboardScene extends RoomPictureScene {
       startScene(this, 'practice', { chartId: piece, section: { first, last }, intro: { stage: next.stage, passes: next.passes } });
       return;
     }
-    this.introTug(player, lesson, visit);
+    // the teacher asks about the lesson's bars, on the whole piece so its bars go into the log under their own numbers
+    const { piece, first, last } = lessonBars(INTRO), chart = contextOf(this).pieces.find(piece)?.chart;
+    const over = () => {
+      if (visit !== this.worldVisit) return;
+      if (this.introSkipped) this.endIntro(player);
+      else void this.runIntro(player, 'end', visit);
+    };
+    const head = this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 };
+    if (!chart || !this.openTrainer({ who: 'teacher', chart, head, within: { from: first, to: last } }, over)) over();
   }
 
   /** The intro's text for a line: every line may name the passes practise asks for. */
@@ -2769,35 +2773,6 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
   }
 
-  /** The intro's tug: the teacher against the student on the lesson, at level 1, keeping nothing (as Kiur's practice tug). */
-  private introTug(player: string, lesson: Chart, visit: number): void {
-    const context = contextOf(this);
-    // the place and its effects fall silent while the student plays (ft_1_40.AC3, ft_1_42.AC3)
-    context.placeSounds?.setPlaying(true);
-    this.tug = TugView.open(this, this.overlayLayer(), {
-      chart: lesson,
-      character: { id: 'teacher' },
-      kind: 'practiceTug',
-      level: 1,
-      rules: trainerRules(TUG_RULES),
-      place: { area: { w: this.px.width, h: this.mainRows }, head: this.teacherHead ?? { x: Math.round(this.px.width / 2), y: 20 } },
-      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: 'teacher', piece: lesson.id } }) },
-      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
-      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
-    }, {
-      playing: () => undefined,
-      ended: () => {
-        this.tug = null;
-        context.placeSounds?.setPlaying(false);
-        if (visit !== this.worldVisit || !this.sys.isActive()) return;
-        this.afterTug();
-        if (this.introSkipped) this.endIntro(player);
-        else void this.runIntro(player, 'end', visit);
-      },
-    });
-    this.redraw();
-  }
-
   /** The intro is over, played to its end or skipped: kept as done, and the room is the player's again. */
   private endIntro(player: string): void {
     this.keepIntro(player, 'done');
@@ -2815,38 +2790,41 @@ export class ProfileDashboardScene extends RoomPictureScene {
   }
 
   /**
-   * Kiur the trainer's tug over the room on `piece` (AC14): the tug's rules won and lost at `practiceSteps`, at the
-   * highest level the piece is practised for (`trainerLevel`), never shut by the practice gate; nothing is kept.
+   * Kiur the trainer's questions about a piece over the room (ft_1_21.AC14), or the teacher's about the first lesson's bars
+   * (ft_1_31): the exchange first to two, always asked plainly. What is answered is practice of the piece's bars; nothing is
+   * won or lost, no XP and no record. False for a piece with nothing to ask. `over`: it ended and the room is still open.
    */
-  private openPractice(head: { x: number; y: number }, piece: string): void {
-    const context = contextOf(this);
-    const chart = context.pieces.find(piece)?.chart;
-    if (!chart) return;
-    const plays = playResultsFromLog(context.profiles.profile.practice, chart.id, chart.bars.length, (iso) => dayString(new Date(iso)), DEFAULT_EVALUATION_RULES);
-    const level = trainerLevel((l) => tugGate({ plays, piece: chart.id, level: l, rules: TUG_RULES, lastPlays: DEFAULT_EVALUATION_RULES.lastPlays, cleanPlaysSinceLost: 0, cooldownCleanPlays: 0 }).open);
+  private openTrainer(ask: { readonly who: 'kiur' | 'teacher'; readonly chart: Chart; readonly head: { x: number; y: number }; readonly within?: BarSpan }, over: () => void): boolean {
+    const context = contextOf(this), { profiles, audio } = context, { who, chart, head, within } = ask;
+    const player = profiles.profile.id, piece = chart.id, seed = `${who}|${new Date().toISOString()}`;
+    const questions = trainerQuestions(chart, piece, seed, { ...(within ? { within } : {}), hand: learnedHand(profiles.learnProgressOf(piece)) });
+    if (!questions) return false;
+    const frame = { top: this.mainTop, rows: this.mainRows, scale: this.px.scale };
+    // the place and its effects fall silent while the student plays (ft_1_40.AC3, ft_1_42.AC3)
     context.placeSounds?.setPlaying(true);
-    this.tug = TugView.open(this, this.overlayLayer(), {
-      chart,
-      character: { id: 'kiur' },
-      kind: 'practiceTug',
-      level,
-      rules: trainerRules(TUG_RULES),
+    this.trainer = ExchangeView.open(this, this.overlayLayer(), {
+      visitor: who, seed, questions, rules: trainerRules(), once: who === 'teacher',
       place: { area: { w: this.px.width, h: this.mainRows }, head },
-      devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: context.profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: 'kiur', piece: chart.id } }) },
-      // the student reads the phrases on the staff, never from memory (ft_1_21.AC33)
-      staff: (c) => tugStaff(this, c, { top: this.mainTop, rows: this.mainRows, scale: this.px.scale }),
-      ...(this.cornerDoor ? { door: this.cornerDoor } : {}),
+      devices: { piano: audio.piano, clock: audio.clock, keyboard: context.keyboard, naming: profiles.noteNaming, light: (showWait) => new ExerciseLight(this, { showWait, teaching: { character: who, piece } }) },
+      staff: (c, level) => exchangeStaff(this, c, frame, level),
+      answers: (charts) => answerStaves(this, charts, frame),
+      // the intro's corner holds its skip button
+      ...(this.cornerDoor && who === 'kiur' ? { door: this.cornerDoor } : {}),
     }, {
       playing: () => undefined,
-      ended: () => {
-        this.tug = null;
+      answered: (events, turn) => { if (profiles.profile.id === player) void profiles.recordBarPlays(answerBarPlays(events, turn, new Date().toISOString())); },
+      ended: (_state, again) => {
+        this.trainer = null;
         context.placeSounds?.setPlaying(false);
         if (!this.sys.isActive()) return;
-        this.afterTug();
-        this.redraw();
+        // asked again at once, the ring held meanwhile waits on
+        if (again && this.openTrainer(ask, over)) return;
+        this.afterTrainer();
+        over();
       },
     });
     this.redraw();
+    return true;
   }
 
   /** The phrase book opened from the backpack over the room (ft_1_22.AC20), at the pages `at`. */
@@ -2863,7 +2841,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
       ended: () => {
         this.book = null;
         if (!this.sys.isActive()) return;
-        this.afterTug();
+        this.afterTrainer();
         this.redraw();
       },
     });
@@ -2881,14 +2859,19 @@ export class ProfileDashboardScene extends RoomPictureScene {
     return this.book?.phrase ?? null;
   }
 
-  /** Kiur's practice tug open now, for the tests. */
-  get tugState(): TugView['view'] | null {
-    return this.tug?.view ?? null;
+  /** Kiur's or the teacher's exchange open now, for the tests and the self-playing demo. */
+  get trainerState(): ExchangeView['view'] | null {
+    return this.trainer?.view ?? null;
   }
 
-  /** Ends the phrase playing now in the practice tug, for the tests. */
-  endTugPhrase(): void {
-    this.tug?.endPhrase();
+  /** The answer the student plays now, for the tests. */
+  get trainerPhrase(): Chart | null {
+    return this.trainer?.studentPhrase ?? null;
+  }
+
+  /** Ends the question playing now, for the tests. */
+  endTrainerPhrase(): void {
+    this.trainer?.endPhrase();
   }
 
   /** Whether a musician has joined the student's band (ft_1_83): then the stand has the band's page. */
@@ -3095,7 +3078,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     });
     const stats = playerStats(profiles.profile, profiles.progress);
     const counts: [string, number][] = skill === 'repertoire'
-      ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.tugsWon'), stats.tugsWon]]
+      ? [[t('card.pieces'), stats.piecesPlayed], [t('card.passes'), stats.passes], [t('card.fiveStars'), stats.fiveStarPieces], [t('card.wins'), stats.wins]]
       : [];
     counts.forEach(([label, value], i) => {
       const lineY = top + CARD_ROW * lines + CARD_LINE * i + 1;

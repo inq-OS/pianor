@@ -16,16 +16,12 @@
       "talk.border-guard.recall.newTune"
     ],
     "answers": [
-      "talk.border-guard.recall.answers"
+      "talk.border-guard.recall.answers",
+      "talk.border-guard.recall.answers3"
     ],
     "unfinished": [
-      "talk.border-guard.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.border-guard.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.border-guard.recall.tugLost"
+      "talk.border-guard.recall.unfinished",
+      "talk.border-guard.recall.unfinished3"
     ],
     "away": [
       "talk.border-guard.recall.away"
@@ -539,17 +535,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.border-guard.askTug",
+          "text": "talk.border-guard.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "border-guard-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -567,17 +556,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.border-guard.askTug",
+          "text": "talk.border-guard.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "border-guard-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -599,22 +581,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.border-guard.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.border-guard.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

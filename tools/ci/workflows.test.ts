@@ -102,11 +102,13 @@ describe('the CI workflows (d042, d090)', () => {
     expect(text).not.toContain('actions/checkout');
     const script = shell(job('rerun-browser.yml', 'rerun'), 'Rerun when');
     const list = (jobs: string[]): string => jobs.length > 0 ? `printf '%s\\n' ${jobs.map((j) => `"${j}"`).join(' ')}` : 'true';
-    const reran = (jobs: string[], earlier: string[] = []): boolean =>
-      runStep(script, `case "$*" in *POST*rerun-failed-jobs) echo yes >> "$GITHUB_OUTPUT" ;; *filter=all*) ${list(earlier)} ;; *) ${list(jobs)} ;; esac`, { RUN: '7', ATTEMPT: '2' }).output === 'yes\n';
+    const reran = (jobs: string[], earlier: string[] = [], newest = 7): boolean =>
+      runStep(script, `case "$*" in *POST*rerun-failed-jobs) echo yes >> "$GITHUB_OUTPUT" ;; *workflows/ci.yml/runs*'branch=claude/a/b'*) echo ${newest} ;; *filter=all*) ${list(earlier)} ;; *) ${list(jobs)} ;; esac`, { RUN: '7', ATTEMPT: '2', BRANCH: 'claude/a/b' }).output === 'yes\n';
     const passed = ['success static checks', 'success unit tests'];
     const red = [...passed, 'failure browser / e2e (3/10)', 'failure check'];
     expect(reran(red)).toBe(true);
+    // a newer push has a run of its own, which a second try of this one would stop
+    expect(reran(red, [], 8)).toBe(false);
     expect(reran(red, [...passed, 'failure browser / e2e (4/10)', 'failure check'])).toBe(false);
     for (const end of ['cancelled', 'timed_out']) expect(reran(red, [...passed, `${end} browser / e2e (3/10)`, 'failure check'])).toBe(false);
     // the first attempt ended at the quick checks: this was the browser tests' first try
