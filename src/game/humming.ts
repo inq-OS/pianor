@@ -91,9 +91,9 @@ export function auditionAlike(character: string, a: Dials, b: Dials): boolean {
 }
 
 /** How a character with this voice plays written music here and now (rule 11), `nature` the dials the admin turned for it; one without a voice plays it plainly. */
-export function playsLike(voice: string | undefined, now: PlaceNow, { nature, keepsTime = false }: { nature?: Nature | undefined; keepsTime?: boolean } = {}): Plays {
+export function playsLike(voice: string | undefined, now: PlaceNow, nature?: Nature): Plays {
   const own = voice === undefined ? undefined : repertoires.get(voice);
-  return own ? playsAs(mannerNow({ ...own.manner, ...nature }, now), { keepsTime }) : playsPlainly;
+  return own ? playsAs(mannerNow({ ...own.manner, ...nature }, now)) : playsPlainly;
 }
 
 /** How the tunes of a character's voice move (`movesIn`); null for one without a voice. */

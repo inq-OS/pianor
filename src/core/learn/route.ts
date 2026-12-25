@@ -19,7 +19,7 @@ export function learnsOnOpen(play: { readonly route: PlayRoute; readonly mustLea
 
 /**
  * Whether the player has learned `piece`: every step of its plan done (`isLearned`). Free plays of the piece never count,
- * so a tug (which needs a learned piece) is earned by learning it. A piece with nothing to play has nothing to learn. A
+ * so an exchange with Kiur (which needs a learned piece) is earned by learning it. A piece with nothing to play has nothing to learn. A
  * learned piece being learned again (`relearn`, ft_1_32.AC24) stays learned.
  */
 export function pieceLearned(piece: Chart, kept: LearnProgress, settings: LearnSettings): boolean {

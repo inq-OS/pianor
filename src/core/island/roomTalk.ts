@@ -35,7 +35,7 @@ export interface RoomTalkInput {
   /** Visits to the room today before this one. */
   readonly visit: number;
   readonly kiurRules: KiurRules;
-  readonly presenceRules: Pick<PresenceRules, 'boatDays' | 'appearChance'>;
+  readonly presenceRules: Pick<PresenceRules, 'boatDays' | 'appearChance' | 'offAtFirst'>;
   readonly minPlays: number;
   /** The assigned node Kiur reminds of (`assignedReminder`), read from the player's road; none when absent. */
   readonly assigned?: AssignedReminder | null;

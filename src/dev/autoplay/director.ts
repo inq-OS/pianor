@@ -5,6 +5,7 @@
  * It holds no game rules: the scenes and the judge decide everything; this only presses what a person could press.
  * Scene fields are read through the narrow `SceneLike` view below (the same ones the end-to-end tests read).
  */
+import { START_PROGRESS } from '../../core/learn/progress';
 import { mayStandIn } from '../../core/island/haunts';
 import type Phaser from 'phaser';
 import type { Chart } from '../../core/chart';
@@ -77,13 +78,11 @@ interface ChallengeScene extends SceneLike {
   talkTo(id: string): Promise<boolean>;
   talkState: unknown;
   pressTalk(): void;
-  chooseTug(outcome?: 'tug' | 'teach'): boolean;
+  choose(outcome: 'teach' | 'exchange'): boolean;
   teachState: { who: 'character' | 'student' | null; outcome?: string; saying: string | null; closing: boolean } | null;
   teachPhrase: Chart | null;
-  tugState: { who: 'character' | 'student' | null; turn: number; standing: number; outcome?: string; saying: string | null; closing: boolean } | null;
-  tugPhrase: Chart | null;
-  /** Tempo mode (levels 2 and 3): when the student's phrase plays. */
-  tugTransport: TransportLike | null;
+  exchangeState: { turn: number; student: number; visitor: number; done?: string } | null;
+  exchangePhrase: Chart | null;
 }
 
 class Stopped extends Error {}
@@ -285,7 +284,7 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
     if (scenario.activity === 'script') return playScript();
     if (scenario.activity === 'teacher') await putOnCurriculum(scenario.piece!);
     if (scenario.activity === 'week') await setUpWeek(scenario.piece!);
-    // a challenge practises the character's phrase in the room first, so its gate opens (ft_1_21.AC19)
+    if (scenario.activity === 'challenge') await setUpLearned(scenario.learned!);
     const order = offeredIds();
     let pieceId: string | undefined = scenario.piece;
     for (let run = 1; run <= scenario.maxRuns; run++) {
@@ -316,6 +315,14 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
     const curriculum = await context.profiles.curriculumOf(player);
     if (curriculum === null) throw new Error("The player's curriculum cannot be read");
     if (!(await context.profiles.saveCurriculum(player, withPiece(curriculum, { ...newCurriculumPiece(pieceId, today), priority: 7 }, new Date().toISOString())))) throw new Error("The player's curriculum was not saved");
+  }
+
+  /** The pieces the challenge's student has learned already (synthetic): the characters ask from them. */
+  async function setUpLearned(pieces: readonly string[]): Promise<void> {
+    const now = new Date();
+    for (const piece of pieces) {
+      if (!(await context.profiles.saveLearnProgress(piece, { ...START_PROGRESS, lastDay: dayString(now), learnedAt: now.toISOString() }))) throw new Error(`${piece} was not saved as learned`);
+    }
   }
 
   /**
@@ -383,9 +390,8 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
   }
 
   /**
-   * The challenge (ft_1_21.AC10): after the runs in the room, the scene where the character stands, its talk opened, the
-   * tug picked from its choices and played to the end: the character's phrases heard, the student's played by the
-   * scenario's player; then its closing line pressed away.
+   * The challenge (ft_1_21.AC10): after the runs in the room, the scene where the character stands: it teaches its
+   * phrase, and in a later talk its exchange is played to the end, the questions heard, the answers played by the scenario's player.
    */
   async function playChallenge(): Promise<void> {
     await sleep(lingerMs);
@@ -409,14 +415,8 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
       return false;
     };
     if (!(await opened())) throw new Error(`${character.id} has nothing to say`);
-    // learn, then show (d135): it teaches its piece first; the next talk sends the student to practise, and the one after
-    // that offers the tug
-    for (let presses = 0; !place.chooseTug('teach'); presses++) {
-      if (presses > 20 || place.talkState === null) throw new Error(`${character.id} offered no teaching`);
-      await sleep(leadMs / 2);
-      check();
-      place.pressTalk();
-    }
+    // it teaches its piece first; the next talk sends the student to practise, and the one after that asks
+    await choose(place, 'teach', character.id);
     await waitUntil('the teaching', () => {
       if (place.teachState) return true;
       place.pressTalk();
@@ -440,48 +440,40 @@ export function startAutoplay(options: AutoplayOptions): AutoplayHandle {
         await waitUntil('the try judged', () => (place.teachPhrase === phrase ? undefined : true), 20000);
       } else await sleep(100);
     }
-    // the talk after teaching: the character sends the student to practise
-    if (!(await opened())) throw new Error(`${character.id} has nothing to say after teaching`);
-    await waitUntil('the talk after teaching', () => {
-      if (place.talkState === null) return true;
-      place.pressTalk();
-      return undefined;
-    });
-    if (!(await opened())) throw new Error(`${character.id} has nothing to say`);
-    // its lines a press at a time, until the tug's choice shows; then its invitation until the tug starts
-    for (let presses = 0; !place.chooseTug(); presses++) {
-      if (presses > 20 || place.talkState === null) throw new Error(`${character.id} offered no tug`);
-      await sleep(leadMs / 2);
-      check();
-      place.pressTalk();
-    }
-    await waitUntil('the tug', () => {
-      if (place.tugState) return true;
-      // the choice may lead to one more list first
-      if (!place.chooseTug()) place.pressTalk();
+    // the talks after teaching: the character may send the student to practise first, or ask at once
+    await waitUntil('the exchange', () => {
+      if (place.exchangeState) return true;
+      if (place.talkState === null) void place.talkTo(character.id);
+      else if (!place.choose('exchange')) place.pressTalk();
       return undefined;
     });
     status.run = 1;
     for (;;) {
       check();
-      const tug = place.tugState;
-      if (!tug) break;
-      if (tug.closing) {
-        if (tug.outcome === undefined) throw new Error(`The tug did not start: ${tug.saying ?? ''}`);
-        say('results', `The tug is ${tug.outcome}: ${tug.saying ?? ''}`);
+      const exchange = place.exchangeState;
+      if (!exchange) break;
+      if (exchange.done) {
+        say('results', `The exchange is ${exchange.done}: ${exchange.student} to ${exchange.visitor}`);
         await sleep(lingerMs);
-        await pressThrough(() => place.tugState !== null, () => place.pressTalk());
+        await pressThrough(() => place.exchangeState !== null, () => place.pressTalk());
         break;
       }
-      const phrase = place.tugPhrase;
+      const phrase = place.exchangePhrase;
       if (phrase) {
-        say('playing', `The student's phrase, turn ${tug.turn + 1}, standing ${tug.standing}`);
-        // Tempo mode: the phrase goes on the beat after the character's, on the tug's own clock, at the piece's tempo
-        const transport = place.tugTransport;
-        const firstMs = transport?.timeOfTick(0) ?? null;
-        await (firstMs !== null ? perform(phrase, firstMs, 1) : perform(phrase, clock.nowMs() + leadMs));
-        await waitUntil('the next turn', () => (place.tugPhrase === phrase ? undefined : true), 20000);
+        say('playing', `The student's answer, turn ${exchange.turn + 1}, ${exchange.student} to ${exchange.visitor}`);
+        await perform(phrase, clock.nowMs() + leadMs);
+        await waitUntil('the next turn', () => (place.exchangePhrase === phrase ? undefined : true), 20000);
       } else await sleep(100);
+    }
+  }
+
+  /** Presses through a talk's lines until it offers `outcome`, and picks it. */
+  async function choose(place: ChallengeScene, outcome: 'teach' | 'exchange', who: string): Promise<void> {
+    for (let presses = 0; !place.choose(outcome); presses++) {
+      if (presses > 20 || place.talkState === null) throw new Error(`${who} offered no ${outcome}`);
+      await sleep(leadMs / 2);
+      check();
+      place.pressTalk();
     }
   }
 

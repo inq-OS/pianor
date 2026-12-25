@@ -10,7 +10,7 @@ import { wholePlaces, type ScenePlace } from '../world/openScenes';
 import itemsJson from '../../../content/items/items.json';
 import { bandInventory, parseItems } from '../item/item';
 import { conceptSchema } from '../exchange/concept';
-import { characterDefSchema, knownFlag, prizeFor, winPrize } from './character';
+import { characterDefSchema, knownFlag, prizeFor } from './character';
 
 const characters = import.meta.glob<unknown>('../../../content/characters/*.json', { eager: true, import: 'default' });
 const concepts = import.meta.glob<unknown>('../../../content/concepts/*.json', { eager: true, import: 'default' });
@@ -48,13 +48,10 @@ describe('every character in content/characters (ft_1_22.AC2)', () => {
   });
 });
 
-/** Who still asks plainly, a move of its own to come (ft_1_21, the `TODO` on the traveler's move). */
-const PLAIN_SO_FAR = ['traveller'];
-
 it('ft_1_21.AC37 every character asks by something of its own, a concept, a move or both, and no two by the same', () => {
   const carried = new Map(Object.values(concepts).map((raw) => conceptSchema.parse(raw)).map((c) => [c.carrier, c.id]));
   const own = Object.values(characters).map((raw) => characterDefSchema.parse(raw)).map((c) => ({ id: c.id, by: [carried.get(c.id), c.move].filter((x) => x !== undefined) }));
-  expect(own.filter((c) => c.by.length === 0).map((c) => c.id)).toEqual(PLAIN_SO_FAR);
+  expect(own.filter((c) => c.by.length === 0)).toEqual([]);
   const ways = own.flatMap((c) => c.by);
   expect(new Set(ways).size).toBe(ways.length);
 });
@@ -125,14 +122,6 @@ describe('the prize ladder (ft_1_21.AC18)', () => {
   const items = parseItems(itemsJson);
   const puuvaim = characterDefSchema.parse(Object.entries(characters).find(([path]) => fileId(path) === 'puuvaim')![1]);
 
-  it('ft_1_21.AC18 the win line names the rung of the level won: Puuvaim gives the oak leaf, the acorn and the golden leaf for levels 1 to 3', () => {
-    expect([1, 2, 3].map((level) => winPrize(puuvaim, level, items)?.id)).toEqual(['oak-leaf', 'acorn', 'golden-leaf']);
-    for (const level of [1, 2, 3]) expect(winPrize(puuvaim, level, items)?.name).toBe(items.get(puuvaim.prizes![level - 1]!)!.name);
-    // past the ladder, or a rung that is no item: no prize in the line
-    expect(winPrize(puuvaim, 6, items)).toBeUndefined();
-    expect(winPrize({ prizes: ['no-such-item'] }, 1, items)).toBeUndefined();
-  });
-
   it('ft_1_21.AC18 an old save holding the golden leaf (the top rung when the ladder had three) reads as rung 3 of 5 with no migration: the rung it was won for', () => {
     const band = bandInventory(['oak-leaf', 'acorn', 'golden-leaf'], items, [puuvaim.prizes!]);
     expect(band).toEqual([{ item: items.get('golden-leaf'), rung: { at: 3, of: 5 } }]);
@@ -164,7 +153,7 @@ describe("Puuvaim, the first character", () => {
     for (const id of Object.values(puuvaim.phrases).flat()) expect(['draft', 'approved'], id).toContain(pieces.get(id)!.status);
   });
 
-  it('plays its first talk, a later talk, the invitation to the tug and the talk after teaching as cast-and-phrases.md section 5 drafts them', () => {
+  it('plays its first talk, a later talk, the invitation to take turns and the talk after teaching as cast-and-phrases.md section 5 drafts them', () => {
     const conv = conversationSchema.parse(Object.entries(conversations).find(([p]) => fileId(p) === 'puuvaim')![1]);
     const facts: TalkFacts = { flags: [], items: [], met: [], taught: [], knowledge: false };
     const lines = (step: ReturnType<typeof startTalk>, picks: number[]): string[] => {
@@ -177,7 +166,7 @@ describe("Puuvaim, the first character", () => {
       return seen;
     };
     const first = startTalk(conv, facts)!;
-    // the first talk: his greeting and his music tie, then his menu: who he is, teach or leave; no tug before he taught (ft_1_22.AC1, AC10)
+    // the first talk: his greeting and his music tie, then his menu: who he is, teach or leave; no taking turns before he taught (ft_1_22.AC1, AC10)
     expect(lines(first, [1])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.menu', 'piece.both-hands.about']);
     // asked who he is, he answers and offers his menu again
     expect(lines(startTalk(conv, facts), [0, 0])).toEqual(['talk.puuvaim.hello', 'character.puuvaim.music', 'talk.puuvaim.menu', 'talk.puuvaim.who', 'piece.both-hands.about']);
@@ -186,11 +175,11 @@ describe("Puuvaim, the first character", () => {
     const after = startTalk(conv, { ...facts, flags: ['met-puuvaim'], taught: ['both-hands'] })!;
     expect(after.line).toBe('talk.puuvaim.taught');
     expect(after.outcome).toEqual({ leave: true });
-    // a later talk: under what to play together he offers the tug, the invitation
-    const games = continueTalk(conv, startTalk(conv, { ...after.facts, flags: [...after.facts.flags, 'known-puuvaim'] })!, 1)!;
+    // a later talk: under what to play together he offers to take turns, the invitation
+    const games = continueTalk(conv, startTalk(conv, { ...after.facts, exchange: true, flags: [...after.facts.flags, 'known-puuvaim'] })!, 1)!;
     expect(games.line).toBe('talk.puuvaim.play');
-    const tug = continueTalk(conv, games, 0)!;
-    expect(tug.line).toBe('talk.puuvaim.tug');
-    expect(tug.outcome).toEqual({ tug: 1 });
+    const turns = continueTalk(conv, games, 0)!;
+    expect(turns.line).toBe('talk.puuvaim.exchange');
+    expect(turns.outcome).toEqual({ exchange: true });
   });
 });

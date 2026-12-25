@@ -40,9 +40,8 @@ import { roundsOf, seatsInRound } from '../core/band/rounds';
 import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
 import { ownChordNames } from './band/ownChordNames';
 import { loadBand, playUnder } from './band/songBandUnder';
-import { VISITOR_INK } from './adventure/exchangeView';
+import { VISITOR_BOX, VISITOR_INK } from './adventure/exchangeView';
 import { CHARACTER_PIECES } from './adventure/scenesData';
-import { CHARACTER_BOX } from './adventure/tugView';
 import { dayString } from '../io/teacher/teacherDesk';
 import { PLAY_CHOICES, choiceSettings, followsPlayer, playChoiceOf, type PlayChoice, type PlaySettings } from '../core/judge/playSettings';
 import { barAtPoint } from '../core/layout/barPick';
@@ -1744,11 +1743,11 @@ export class PracticeScene extends PixelScene {
 
   /**
    * The lit notes, not the Tempo playhead, turn the pages while the game plays the piece; a new staff lights them again. The
-   * piece played before it is learned has the cursor of a character who plays (as in the tug), so it does not read as the student's turn.
+   * piece played before it is learned has the cursor of a character who plays (as in an exchange), so it does not read as the student's turn.
    */
   private followListening(staffView: StaffView): void {
     staffView.followPlayhead(false);
-    if (this.hearing) staffView.setCursorInk({ box: CHARACTER_BOX, arrow: VISITOR_INK });
+    if (this.hearing) staffView.setCursorInk({ box: VISITOR_BOX, arrow: VISITOR_INK });
     this.listenAlong?.relight();
   }
 
@@ -2590,7 +2589,7 @@ export class PracticeScene extends PixelScene {
   /**
    * Where a learned piece goes on: the book, where its clef drops onto its card (ft_1_32.AC22), then a character's piece
    * back to the character, who has taught it (ft_1_32.AC15), and a piece Kiur was asked to teach back to the room, where
-   * Kiur waits with the tug (rule 15); a piece learned at the piano stays in the book. With no clef shown, straight there
+   * Kiur waits with his questions (rule 15); a piece learned at the piano stays in the book. With no clef shown, straight there
    * (a piece learned at the piano opens for practice).
    */
   private afterLearned(): void {

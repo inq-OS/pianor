@@ -969,8 +969,8 @@ export const roundsKept = (page: Page) => page.evaluate(() => {
   return rounds.map(({ kind, step, of, right, wrong, counted, plays, left }) => ({ kind, step, of, right, wrong, counted, ...(plays ? { plays } : {}), ...(left ? { left } : {}) }));
 });
 
-/** How many loudnesses the phrase a character plays now has, in the scene's exchange, teaching or tug: one when it is played plainly. */
-export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach' | 'tug'): Promise<number> =>
+/** How many loudnesses the phrase a character plays now has, in the scene's exchange or teaching: one when it is played plainly. */
+export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach'): Promise<number> =>
   page.evaluate(([key, of]) => {
     const { player } = (window.__game.scene.getScene(key!) as unknown as Record<string, { player: { notes: { velocity: number }[] } }>)[of!]!;
     return new Set(player.notes.map((n) => n.velocity)).size;
@@ -982,4 +982,22 @@ export async function setShortPiano(page: Page, low: number, high: number): Prom
     const { pianos } = window.__game.registry.get('context');
     await pianos!.save(pianos!.attached()!.key, { low: low!, high: high!, light: null, sound: null, drums: false, delay: null });
   }, [low, high]);
+}
+
+/** What Kiur's or the teacher's exchange over the room shows (ft_1_21.AC14); null when none is open. */
+export const trainerState = (page: Page) =>
+  page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { trainerState: { who: 'visitor' | 'student' | null; turn: number; done: string | null } | null }).trainerState);
+/** Cuts the question playing over the room short. */
+export const endTrainerPhrase = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { endTrainerPhrase(): void }).endTrainerPhrase());
+/** The keys of the answer the student plays now over the room. */
+export const trainerKeys = (page: Page) =>
+  page.evaluate(() => ((window.__game.scene.getScene('profile') as unknown as { trainerPhrase: { notes: { midi: number }[] } | null }).trainerPhrase?.notes ?? []).map((n) => n.midi));
+/** One question over the room, the `turn`th from 0: cut short, then answered with `wrong` wrong keys first. */
+export async function answerInRoom(page: Page, turn: number, wrong = 0): Promise<void> {
+  await expect.poll(async () => { const now = await trainerState(page); return [now?.who, now?.turn]; }, { timeout: 15_000 }).toEqual(['visitor', turn]);
+  await endTrainerPhrase(page);
+  await expect.poll(async () => (await trainerState(page))?.who).toBe('student');
+  const keys = await trainerKeys(page);
+  await playWithVirtualPiano(page, [...Array.from({ length: wrong }, () => (keys.includes(61) ? 63 : 61)), ...keys]);
+  await expect.poll(async () => (await trainerState(page))?.turn).toBe(turn + 1);
 }

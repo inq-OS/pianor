@@ -5,7 +5,7 @@ import { DEFAULT_PRESENCE_RULES } from '../core/island/presenceRules';
 import type { CastHolder, CastSetting } from '../core/island/cast';
 import { t, type StringKey } from '../core/text/strings';
 import { dayString } from '../io/teacher/teacherDesk';
-import { CHARACTERS, TUG_RULES, WANDERER_RULES } from './adventure/scenesData';
+import { CHARACTERS, EXCHANGE_RULES, WANDERER_RULES } from './adventure/scenesData';
 import { lineText } from './adventure/sceneScript';
 import { contextOf } from './context';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -35,7 +35,7 @@ const DAY = { w: 16, gap: 2 } as const;
 /** The week's grid: a weekday a row this high, its hours in 24 cells across both pages after the weekday's button. */
 const GRID = { row: 12, head: 7, after: 4, every: 3 } as const;
 
-export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, get tugShares() { return TUG_RULES.levels.map((l) => l.share); } };
+export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, get wrongToLose() { return EXCHANGE_RULES.wrongToLose; } };
 
 /** Every character the cast holds (never the teacher herself), then the wanderers. */
 export function castMembers(): CastMember[] {
@@ -246,7 +246,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       piece: values.piece !== undefined ? pieceNames(contextOf(this).pieces).fit(values.piece, this.valueRoom(left, t('teacher.cast.line.piece')), (v) => this.textWidth(v)) : t(member.kind === 'character' ? 'teacher.cast.own' : 'teacher.cast.learned'),
       hard: this.hardness(draft, member),
       nature: this.natureWord(draft, member),
-      needy: t('teacher.cast.needs', { n: values.needy, shares: values.shares.join(' ') }),
+      needy: t('teacher.cast.needs', { n: values.needy, needs: values.needs }),
       send: t(values.sent ? 'teacher.cast.sent' : 'teacher.cast.notSent'),
     };
     this.linesOf(member.kind).forEach((line, row) => {
@@ -255,7 +255,7 @@ export abstract class CastPage<T extends CastHolder> extends TeacherPage {
       const box = (i: number, label: string, onClick: () => void, w: number = STEP.w, disabled = false) => this.button({
         x: right.x + i * (w + STEP.gap) + w / 2, y: y + 3, width: w, height: REGISTER.row, look: 'ink', inkBox: true, label, onClick, disabled,
       });
-      if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, base)), 40);
+      if (line === 'on') box(0, t(values.on ? 'teacher.cast.off' : 'teacher.cast.on'), () => change(toggleOn(draft, id, FORM_RULES, base)), 40);
       if (line === 'when') box(0, t('teacher.cast.hours'), () => { this.timing = true; this.redraw(); }, 40);
       if (line === 'nature') box(0, t('admin.cast.dials'), () => this.openNature(), 40);
       if (line === 'needy') [-1, 1].forEach((by, i) => box(i, by > 0 ? '+1' : '-1', () => change(stepNeediness(draft, id, by, base))));

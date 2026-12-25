@@ -1,7 +1,7 @@
 ---
 id: "ft_Y_16"
 title: "The sea chart: islets beyond Keri"
-scope: "Keri is the home port of a painted sea chart of the student's whole curriculum: a route between two islands is a piece, each buoy on it a bar lit by learning bar by bar; crossings are played (rowing on the beat, sailing on held notes, riding with the fisherman as a tug); each islet is a region of one musical skill, opened by real progress"
+scope: "Keri is the home port of a painted sea chart of the student's whole curriculum: a route between two islands is a piece, each buoy on it a bar lit by learning bar by bar; crossings are played (rowing on the beat, sailing on held notes, riding with the fisherman as an exchange); each islet is a region of one musical skill, opened by real progress"
 effort: "large"
 status: "idea, Later pool; vision written"
 completeness: 0

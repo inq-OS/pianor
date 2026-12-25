@@ -17,7 +17,7 @@ Who on Keri can join the student's band (ft_1_83), what each plays, and what per
 | Fisherman | harmonica | tune, second | a beat steady enough to haul a net to | yes |
 | Oak spirit | harp | chords, tune | an old tune played from memory | yes; can be won (ft_1_83, "The seventh musician, as built") |
 | Traveler | guitar | chords, bass, tune | an answer to a phrase | yes; can be won (ft_1_83, "The eighth musician, as built") |
-| Border guard | tenor saxophone | tune, second | bars traded in fours | his voice in the scenes is built (ft_1_82 rule 18); he himself waits for ft_1_22 |
+| Border guard | tenor saxophone | tune, second | bars traded in fours | built, not on the island until the maintainer opens it (ft_1_83 rule 1 of the ninth musician) |
 | Accordionist | button accordion | tune, chords, second | the chords kept going under a dance, on time to the end | yes; can be won |
 | Tartu student | clarinet | second, tune | a page never seen before, read at sight | yes; can be won |
 | Birdwatcher | flute | tune, second | a call heard and played back by ear | yes; can be won |

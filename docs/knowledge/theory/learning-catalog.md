@@ -268,7 +268,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Q4 | Playing from memory | trained | recall check (ft_1_32) |
 | Q5 | Writing music | trained | piece maker (ft_1_02) |
 | Q6 | Improvising over chords | needs a feature | |
-| Q7 | Playing with another player | trained | tug with characters (ft_1_21) |
+| Q7 | Playing with another player | trained | exchange with characters (ft_1_21) |
 
 ## R. Styles and history
 

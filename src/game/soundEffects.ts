@@ -1,6 +1,6 @@
 /**
  * Plays the sound effects (ft_1_42) on the game's piano: the figure of an effect, note by note on the song clock, as hard
- * as the player's step says. Nothing plays while the student plays, or a tug or a teaching is on (AX-0): an effect then is
+ * as the player's step says. Nothing plays while the student plays, or an exchange or a teaching is on (AX-0): an effect then is
  * let go, not kept for later. Holds no rule of its own (`core/sound/effects.ts`).
  */
 import { EFFECTS, effectVelocity, type EffectId, type EffectNote, type EffectsVolume } from '../core/sound/effects';
