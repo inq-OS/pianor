@@ -130,6 +130,15 @@ describe('composing a First sight passage', () => {
     }
   });
 
+  it('the last levels of the frame bring the left hands of whole chords, the ones before them none', () => {
+    const atOnce = (level: number) => Math.max(...Array.from({ length: 25 }, (_, s) => {
+      const { chart } = composePassage({ seed: `whole-${s}`, frame: frame(level), focus: { kind: 'staves' } }, context);
+      return Math.max(...chart.notes.filter((n) => chart.tracks.find((t) => t.id === n.track)!.hand === 'LH').map((n) => chart.notes.filter((m) => m.track === n.track && m.tick === n.tick).length));
+    }));
+    expect(atOnce(7)).toBe(4);
+    expect(atOnce(6)).toBeLessThan(4);
+  }, 60_000);
+
   it.each(['manouche', 'cool'] as const)('ft_1_58.AC14 a passage in the %s style is swung, or a waltz, at the tempo and length asked, from level 5 up', (style) => {
     for (const [level, bars] of [[1, 4], [5, 8], [6, 4], [7, 8]] as const) {
       const made = composePassage({ seed: 'st', frame: frame(level, bars, 90), focus: { kind: 'style', style } }, context);
