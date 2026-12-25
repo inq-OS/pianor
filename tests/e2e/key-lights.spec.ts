@@ -138,7 +138,7 @@ test.describe('key-light hints (ft_Y_06)', () => {
     await openSettings(page);
     const withLights = await buttonCount();
     await page.evaluate(() => { window.__game.registry.get('context').adminSettings = { ...window.__game.registry.get('context').adminSettings, keyboard: 'acoustic' }; });
-    await page.evaluate(() => (window.__game.scene.getScene('settings') as unknown as { scene: { restart(): void } }).scene.restart());
+    await page.evaluate(() => { (window.__game.scene.getScene('settings') as unknown as { scene: { restart(): void } }).scene.restart(); });
     await expect.poll(buttonCount).toBe(withLights - 2);
     // the switch is the player's own, and stays on; the device still lights nothing
     await openGame(page);
@@ -154,7 +154,7 @@ test.describe('key-light hints (ft_Y_06)', () => {
     const errors = await openGame(page, '?learn=1');
     await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyLights({ enabled: true, afterWrong: 0 }));
     await page.evaluate(() => window.__game.registry.get('context').keyboardSwitch.toggle());
-    const learning = () => page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    const learning = () => page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await learning();
     await waitForScene(page, 'practice');
     await page.waitForTimeout(600);
@@ -179,7 +179,7 @@ test.describe('key-light hints (ft_Y_06)', () => {
       const curriculum = await profiles.curriculumOf(profiles.profile.id);
       await profiles.saveCurriculum(profiles.profile.id, { ...(curriculum ?? { base: 85, pieces: [], calendar: [] }), keyLights: { sanctuary: { after: 2, unit: 'bar' } } });
     });
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     await page.waitForTimeout(600);
     expect(await litKeys(page)).toEqual([]);
@@ -227,7 +227,7 @@ test.describe('key-light hints (ft_Y_06)', () => {
     test.slow();
     const errors = await openGame(page, '?learn=1&device=virtual');
     const learning = async () => {
-      await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+      await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
       await waitForScene(page, 'practice');
     };
     const hintsAt = () => page.evaluate(() => (window.__game.scene.getScene('practice').buttons as { options: { label: string }; rect: { x: number } }[]).find((b) => b.options.label === 'Hints')!.rect.x);
@@ -262,7 +262,7 @@ test.describe('key-light hints (ft_Y_06)', () => {
       profiles.curriculumOf = () => new Promise((done) => { waiting.push(() => done(curriculum)); });
       (window as unknown as { __readPolicy: () => void }).__readPolicy = () => { for (const read of waiting.splice(0)) read(); };
     });
-    await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }));
+    await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('practice', { chartId: 'little-steps', learn: true }); });
     await waitForScene(page, 'practice');
     expect(await barLight(page)).toBeNull();
     await page.evaluate(() => (window as unknown as { __readPolicy: () => void }).__readPolicy());
@@ -307,6 +307,8 @@ test.describe("the teacher's key-light page (ft_Y_06 slice 4)", () => {
     const labels = await page.evaluate(() => (window.__game.scene.getScene('teacherKeyLights').buttons as { options: { label: string } }[]).map((b) => b.options.label));
     const others = labels.slice(labels.indexOf('No') + 1, labels.indexOf('-1')).filter((name) => name !== 'Oak spirit');
     expect(others).toContain('Fisherman');
+    // every name is whole on its box, none cut short
+    expect(await sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(others));
     for (const name of others) await press(name);
     await press('-1');
     await expect.poll(() => sceneTexts(page, 'teacherKeyLights')).toEqual(expect.arrayContaining(['yes', 'Oak spirit', '1, now 1', 'Not saved yet']));
@@ -346,7 +348,7 @@ test.describe("the teacher's key-light page (ft_Y_06 slice 4)", () => {
     await openTeacher(page);
     await expect.poll(() => sceneButton(page, 'teacher', 'Characters')).toBeGreaterThan(-1);
     expect(await sceneButton(page, 'teacher', 'Key lights')).toBe(-1);
-    await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('teacherKeyLights', { player: window.__game.registry.get('context').profiles.profile.id }));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacher') as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('teacherKeyLights', { player: window.__game.registry.get('context').profiles.profile.id }); });
     await waitForScene(page, 'teacher');
     expectNoErrors(errors);
   });

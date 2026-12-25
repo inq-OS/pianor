@@ -84,6 +84,16 @@ export const SAME_FINGER = 12;
 export const REPEAT_CHANGE = 4;
 /** The same finger on two keys when a chord is on either side: the hand moves as a block, so it costs less (not in the paper). */
 export const SAME_FINGER_CHORD = 6;
+/**
+ * A bass note and the chord after it, or a chord and the note after it, with one finger on two keys, all of them within a
+ * minor seventh: a hop where another finger lies ready (4 then 4 1, where 5 then 4 1 is at hand). Wider apart the hand jumps
+ * anyway, and a waltz bass keeps its 5 then 5 3 1 (not in the paper).
+ */
+export const SHARED_FINGER = 5;
+const AT_HAND = 10;
+/** An octave from one note to the next on other fingers than the thumb and the 5th, which reach it with no jump (not in the paper). */
+export const OCTAVE_JUMP = 5;
+const OCTAVE = 12;
 /** Two keys together sliding to the next two on the same pair of fingers: thirds walk 1 3, 2 4, 3 5 (not in the paper). */
 export const SLIDING_PAIR = 3;
 /**
@@ -236,6 +246,22 @@ export function placeCost(from: number, to: number, gap: number): number {
   return (PLACE_MOVE + PLACE_KEY * Math.min(Math.abs(to - from), PLACE_FAR)) * (gap >= REST_TICKS ? REST_RELIEF : 1);
 }
 
+/** One note and a chord, one after the other, that take one finger to two keys though the hand covers them all. */
+function hops(from: Placed, to: Placed): boolean {
+  if ((from.pitches.length === 1) === (to.pitches.length === 1)) return false;
+  const keys = [...from.pitches, ...to.pitches];
+  if (Math.max(...keys) - Math.min(...keys) > AT_HAND) return false;
+  return from.fingers.some((f, i) => to.fingers.some((g, j) => f === g && from.pitches[i] !== to.pitches[j]));
+}
+
+/** Two single notes an octave apart that the hand does not span with the thumb and the 5th finger, each on its own side. */
+function jumpsOctave(hand: FingerHand, from: Placed, to: Placed): boolean {
+  if (from.pitches.length !== 1 || to.pitches.length !== 1 || Math.abs(to.pitches[0]! - from.pitches[0]!) !== OCTAVE) return false;
+  const [low, high] = from.pitches[0]! < to.pitches[0]! ? [from, to] : [to, from];
+  const [thumb, little] = hand === 'RH' ? [low, high] : [high, low];
+  return thumb.fingers[0] !== 1 || little.fingers[0] !== 5;
+}
+
 /**
  * What moving from one placing to the next costs: the span and move rules for every finger of the first to every finger of
  * the second, as their mean (so a chord weighs like a note), eased after a rest of `REST_TICKS` or more (`gap` in ticks).
@@ -254,6 +280,6 @@ export function transitionCost(hand: FingerHand, from: Placed, to: Placed, gap: 
       pairs++;
     }
   }
-  const mean = (pairs === 0 ? 0 : total / pairs) + (slides(from, to) ? SLIDING_PAIR : 0);
+  const mean = (pairs === 0 ? 0 : total / pairs) + (slides(from, to) ? SLIDING_PAIR : 0) + (hops(from, to) ? SHARED_FINGER : 0) + (jumpsOctave(hand, from, to) ? OCTAVE_JUMP : 0);
   return gap >= REST_TICKS ? mean * REST_RELIEF : mean;
 }

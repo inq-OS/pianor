@@ -452,6 +452,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'blue-eggshell': blueEggshell,
   rosin,
   'lamp-prism': lampPrism,
+  'key-lamp': keyLamp,
 };
 
 /** The pictures whose look grows with how many the student holds: the coins, by their metal. */
@@ -478,6 +479,39 @@ function rosin(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 26 }, { x: 16, y: 9 }, C.ink, (u, v) => (u + v > 0.6 ? C.blueDark : C.blue));
   blob(out, { x: 28, y: 20 }, { x: 11, y: 9 }, C.orangeDark, (u, v) => (Math.abs(v + 0.1) < 0.14 ? C.goldDark : u + v < -0.7 ? C.goldLight : u + v > 0.6 ? C.orangeDark : C.gold));
+  return out;
+}
+
+/**
+ * The keepsake of a student who no longer needs the key light (`key-lamp`, ft_1_61 rule 6): a little brass hand lamp, its flame in a
+ * round glass, a ring to carry it by, and its glow round it.
+ */
+function keyLamp(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const [brassDark, brass, brassLight] = BELL_INK.brass, line = BELL_INK.line, cx = 26;
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  const metal = (u: number) => (u < -0.45 ? brassLight : u > 0.35 ? brassDark : brass);
+  // the ring at its side
+  blob(out, { x: cx + 13, y: 29 }, { x: 6, y: 5.6 }, line, () => brass);
+  blob(out, { x: cx + 13, y: 29 }, { x: 3.4, y: 3 }, line, () => 0);
+  // the foot: a dish, and the oil's round belly on it
+  blob(out, { x: cx, y: 35 }, { x: 14, y: 4 }, line, (u, v) => (v < -0.2 ? metal(u) : brassDark));
+  blob(out, { x: cx, y: 30 }, { x: 10, y: 5.6 }, line, (u, v) => (u + v > 0.75 ? brassDark : u + v < -0.5 ? brassLight : brass));
+  // the glass: a globe narrowing to its chimney, the flame in it
+  blob(out, { x: cx, y: 8 }, { x: 4, y: 6 }, C.blueDark, (u) => (u < -0.3 ? C.white : C.goldLight));
+  blob(out, { x: cx, y: 17.5 }, { x: 8.5, y: 8 }, C.blueDark, (u, v) => (Math.hypot(u, v - 0.15) < 0.62 ? C.goldLight : u + v < -0.75 ? C.white : C.downLight));
+  for (let y = 9; y <= 12; y++) for (let x = cx - 3; x <= cx + 2; x++) set(x, y, x === cx - 3 ? C.white : C.goldLight);
+  for (let y = 11; y <= 23; y++) {
+    const half = y < 18 ? ((y - 10) / 8) * 3 : 3 - ((y - 18) / 6) * 1.6;
+    for (let x = Math.ceil(cx - half); x <= Math.floor(cx + half); x++) set(x, y, Math.abs(x - cx) > half - 1.1 || y > 21 ? C.orange : y > 16 ? C.white : C.gold);
+  }
+  for (const [x, y] of [[cx - 5, 13], [cx - 6, 14], [cx - 6, 15], [cx - 6, 16]] as const) set(x, y, C.white);
+  // the collar that holds the glass
+  for (let y = 24; y <= 26; y++) for (let x = cx - 6; x <= cx + 5; x++) set(x, y, y === 26 || x === cx - 6 || x === cx + 5 ? line : metal((x - cx) / 6));
+  // its light round it
+  const [glow, spark] = BELL_INK.light;
+  for (const [ax, ay] of [[11, 11], [42, 9]] as const) for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const) set(ax + x, ay + y, x === 0 && y === 0 ? spark : glow);
+  for (const [x, y] of [[8, 22], [44, 18], [15, 4], [37, 3]] as const) set(x, y, glow);
   return out;
 }
 

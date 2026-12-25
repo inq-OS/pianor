@@ -35,7 +35,7 @@ const DAY = { w: 16, gap: 2 } as const;
 /** The week's grid: a weekday a row this high, its hours in 24 cells across both pages after the weekday's button. */
 const GRID = { row: 12, head: 7, after: 4, every: 3 } as const;
 
-export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, tugShares: TUG_RULES.levels.map((l) => l.share) };
+export const FORM_RULES: CastFormRules = { presence: DEFAULT_PRESENCE_RULES, wanderers: WANDERER_RULES, get tugShares() { return TUG_RULES.levels.map((l) => l.share); } };
 
 /** Every character the cast holds (never the teacher herself), then the wanderers. */
 export function castMembers(): CastMember[] {

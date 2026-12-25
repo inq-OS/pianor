@@ -12,7 +12,7 @@ import type { SkyPhase } from '../sky/skyPhase';
 import type { Moment } from './habits';
 
 /**
- * `AX-3 provisional:` the scene, the hours of the sky, the most wind it bears, how many of such evenings are jolly, how many come,
+ * `AX-3 provisional:` the scene, the hours of the sky, the most wind it bears (and never rain), how many of such evenings are jolly, how many come,
  * the kinds of tune, how many of them in a row before a quiet one, how loud beside their parts in the student's room, how much
  * quicker than the band plays them, who has a log before the others (seated, the fisherman roasts his herring), and where the one stands who finds none.
  */
@@ -40,13 +40,17 @@ export interface FireHere extends FireEvening { readonly guests: readonly Charac
 /** The tunes that go with such an evening. */
 export const jollyTunes = ({ tunes }: Pick<FireBook, 'tunes'>): string[] => tunes.filter(({ kind }) => FIRE_RULES.kinds.includes(kind)).map(({ id }) => id);
 
+const drawOf = (day: DayString) => { const random = Random.derive('fire', dayNumber(day)); return { random, jolly: random.chance(FIRE_RULES.chance) }; };
+/** Whether `day` is one drawn for the fire, come its evening or not. */
+export const jollyDay = (day: DayString): boolean => drawOf(day).jolly;
+
 /**
- * The evening by the fire on `day`, or null: only on the days drawn for it, at dusk or night, in little wind, and with enough of
+ * The evening by the fire on `day`, or null: only on the days drawn for it, at dusk or night, dry and in little wind, and with enough of
  * `free`, who could be met today. The owner of the tune comes if it can, then whoever has the chords, so that all have something to play.
  */
-export function fireEvening(day: DayString, { phase, wind }: Pick<Moment, 'phase' | 'wind'>, book: FireBook, free: readonly CharacterId[]): FireEvening | null {
-  const random = Random.derive('fire', dayNumber(day)), jolly = random.chance(FIRE_RULES.chance), tunes = jollyTunes(book);
-  if (!jolly || tunes.length === 0 || wind > FIRE_RULES.wind || !FIRE_RULES.phases.includes(phase)) return null;
+export function fireEvening(day: DayString, { phase, wind, weather }: Pick<Moment, 'phase' | 'wind' | 'weather'>, book: FireBook, free: readonly CharacterId[]): FireEvening | null {
+  const { random, jolly } = drawOf(day), tunes = jollyTunes(book);
+  if (!jolly || tunes.length === 0 || wind > FIRE_RULES.wind || weather === 'rain' || !FIRE_RULES.phases.includes(phase)) return null;
   const tune = random.pick(tunes);
   const rank = (id: CharacterId) => { const m = book.musicians.get(id)!; return m.tune === tune ? 0 : m.jobs.includes('chords') ? 1 : 2; };
   const who = random.shuffle([...book.musicians.keys()]).filter((id) => free.includes(id)).sort((a, b) => rank(a) - rank(b)).slice(0, FIRE_RULES.players);

@@ -49,7 +49,7 @@ mixes that delay with the player's own timing (`docs/hardware-notes.md`). Fair t
    press, since the keyboard sends nothing by itself; the page says so.
 6. **Results and the proposal.** Every result is kept on this computer (`pianor-admin/timing-runs`, the newest 50). The page
    proposes an offset for Tempo mode: the newest 1 + 3, else the newest metronome match by taps. It is never applied from here:
-   the judge's windows stay as they are until the maintainer decides (core_01 slice d). The keyboard's own key-to-sound time is
+   the System config page tries it with one press (ft_1_63 rule 11). The keyboard's own key-to-sound time is
    not in 1 + 3; no test here can see it.
 7. `AX-3 provisional:` the tries, gaps, windows and onset thresholds (`MIC` in `src/timing/main.ts`, `ONSET_RULES`,
    `MIN_BEAT_TAPS`, `MIN_FOUND_SHARE`, `MATCH_AGREE_MS`) are first guesses; the first real runs set test 3's least gap between presses to 1.5 s (ringing notes hid the onsets). The others stand: each test says itself how many of its tries it heard. TODO(R2): find why the keyboard tests move about 15 ms between sessions.

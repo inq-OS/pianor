@@ -90,7 +90,7 @@ const made: MadeSource = (request) => {
   for (const q of questions) madeById.set(q.id, q);
   return questions;
 };
-const stepsAndLeaps: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2 };
+const stepsAndLeaps: ConceptDef = { schemaVersion: 1, id: 'steps-and-leaps', ladder: 'intervals', change: { kind: 'widen', arg: 3 }, carrier: 'puuvaim', madeQuestions: 2, aheadQuestions: 2 };
 const conceptRun = (player: Player, week: string) => {
   // a level from the ladder's first steps to its octave, two days' music at each
   const at = weekPieces.indexOf(week);

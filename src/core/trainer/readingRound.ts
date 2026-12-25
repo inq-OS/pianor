@@ -1,15 +1,15 @@
 /**
  * The note-name trainer on the reading ladder's branches (ft_0_17.AC14, core_22 rules 6 and 19): a round at the student's
  * levels asks every note they have met on any branch and the notes the next level adds, those new ones one time in three
- * (`NEW_KEY_SHARE`), so the answers are what the level-rise rule reads (core_22.AC14). The next level is on the first branch,
+ * (`NOTE_ROUND_RULES.newKeyEvery`), so the answers are what the level-rise rule reads (core_22.AC14). The next level is on the first branch,
  * in teaching order, whose ground is laid (what it grows from is read) and that still adds a note. At the top of every branch
- * it asks every note. With the student's needs (AC15) it goes on ahead of the level reached: while fewer than `OPEN_NOTES`
+ * it asks every note. With the student's needs (AC15) it goes on ahead of the level reached: while fewer than `NOTE_ROUND_RULES.openNotes`
  * notes are unsure, the level after comes in too, so a quick student does not wait for the level's own proof, and a slow one
  * is given no more than a few new notes at a time. Pure. AX-3 provisional: asking the next level's notes from the start (the
- * stretch), the share, one branch at a time to its top, and `OPEN_NOTES`.
+ * stretch), the share, one branch at a time to its top, and `NOTE_ROUND_RULES.openNotes`.
  */
 import { branchItems, branchOpen, levelItems, readingBranches, type Ladder } from '../concepts';
-import type { TrainerRange } from './noteTrainer';
+import { NOTE_ROUND_RULES, type TrainerRange } from './noteTrainer';
 
 type Levels = Readonly<Record<string, number>>;
 
@@ -28,17 +28,14 @@ export function nextNoteLevel(branches: readonly Ladder[], levels: Levels): { re
   return null;
 }
 
-/** While fewer notes than this are unsure, the round brings in the next level's (AC15). */
-export const OPEN_NOTES = 3;
-
 /** A reading level's range, and the branch and level it climbs to. */
 export type ReadingRange = TrainerRange & { readonly keys: readonly number[]; readonly to: { readonly ladder: string; readonly level: number } | null };
 type Unsure = (item: string) => boolean;
 
-/** The levels `reached`, taken on while fewer than `OPEN_NOTES` of their notes are unsure. */
+/** The levels `reached`, taken on while fewer than `NOTE_ROUND_RULES.openNotes` of their notes are unsure. */
 function goAhead(branches: readonly Ladder[], reached: Levels, unsure: Unsure): Levels {
   let levels = reached;
-  while (keysOf(branchItems(branches, levels)).filter((k) => unsure(`note:${k}`)).length < OPEN_NOTES) {
+  while (keysOf(branchItems(branches, levels)).filter((k) => unsure(`note:${k}`)).length < NOTE_ROUND_RULES.openNotes) {
     const next = nextNoteLevel(branches, levels);
     if (!next) break;
     levels = { ...levels, [next.ladder]: next.level };

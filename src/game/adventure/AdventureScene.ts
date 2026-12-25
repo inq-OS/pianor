@@ -1,8 +1,10 @@
+import { inWeather } from '../ui/pixel/rain';
 import { bandTitle } from '../band/bandTitle';
 import { partPieceId } from '../../core/band/tune';
 import { playedTogether } from '../band/playedTogether';
 import { bandGain } from '../../core/backing/book';
 import { ART_DETAIL } from '../../core/layout/frame';
+import type { VoiceInstrument } from '../../core/sound/sceneVoices';
 import { fullAccess, seesAllOfKeri } from '../fullAccess';
 import { rectCentre, type Rect } from '../../core/layout/rect';
 import { STRIP_ROWS } from '../../core/layout/room';
@@ -61,7 +63,7 @@ import { helperTicks } from '../../core/plans/helper';
 import { giveKeepsake, keptToday, playedFor, wandererAsks, wandererVerdict, wandererIdle, wandererWords, wanderersAiling } from '../../core/island/wanderer';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { castChanges, castHere, changeCast, comingTo, forgetCastChanges, needsAnswered, needsMastered } from '../visit/castHere';
-import { atShelter, wandererSpot } from '../../core/island/stormEvening';
+import { atShelter, keptAlone, wandererSpot } from '../../core/island/stormEvening';
 import { castHereNow, castStates, changed, scenePeople, withChanges, type CastChanges, type CastScene, type CastState } from '../../core/island/sceneCast';
 import { castPanel } from '../../core/layout/castPanel';
 import { TOOL_ICONS } from '../ui/pixel/toolArt';
@@ -94,13 +96,14 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
+import { circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
+import type { Player } from '../../core/turns/players';
 import roundsJson from '../../../content/music/rounds.json';
 import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
 import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
-import { BoatRoundView } from './boatRoundView';
+import { BoatRoundView, type ThirdVoice } from './boatRoundView';
 import { TradeView } from './tradeView';
 import { phraseContent } from '../backing/phraseContent';
 import { touchOf } from '../band/musiciansUnder';
@@ -546,7 +549,7 @@ export class AdventureScene extends PixelScene {
     this.time.addEvent({ delay: HOURS_LOOK_MS, loop: true, callback: () => this.followHours() });
     // whoever stands here adds a voice to the scene's music (ft_1_41.AC6), silent while somebody talks
     const leaves = contextOf(this).placeSounds?.peopled(() => (this.talk || this.wandererLine || this.helperAsking || this.scripted ? null : [...this.characterSpots.keys(), ...this.wanderersHere.ids]),
-      // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and in a storm the one in the shelter (rule 23)
+      // of those the ones of the student's band play together (ft_1_82 rule 17), by the fire whoever plays (rule 22), and on their evenings the one in the shelter (rule 23) or whoever plays in a style (rule 24)
       (...asked) => (this.world ? playedTogether(this, this.world, { fair: this.fairHere, fire: this.sceneData.id === FIRE_RULES.scene ? this.castNow.fire : undefined, lone: this.castScene === this.castNow.lone?.scene ? this.castNow.lone : undefined }, ...asked) : null));
     if (leaves) this.events.once('shutdown', leaves);
     // a tug still playing when the scene closes is silenced and not kept
@@ -699,15 +702,15 @@ export class AdventureScene extends PixelScene {
     const sky = context.flags.sky;
     const now = sky.now ?? Date.now();
     // an evening has its own hour, whenever it is played
-    this.look ??= currentLook(now, this.bandBack?.evening?.hour ?? sky.phase, sky.wind);
-    const picture = this.loaded(this.life.pictures, this.look.phase);
-    if (!picture) return;
-    const { palette } = picture;
+    this.look ??= currentLook(now, this.bandBack?.evening?.hour ?? sky.phase, sky.wind, sky.weather);
+    const dry = this.loaded(this.life.pictures, this.look.phase);
+    if (!dry) return;
+    // what burns is on the layers over the picture (`lit`), and goes on glowing in the rain
+    const { wind, weather } = this.look, { picture, lit } = inWeather(dry, weather), { palette } = picture;
     const { tower } = this.life;
     // the whole picture's corner: a tall one starts far above the screen until one looks up
     const origin = { x: at.x * ART_DETAIL, y: at.y * ART_DETAIL - (tower ? tower[this.deep ? 'top' : 'foot'] : 0) };
-    const { wind } = this.look;
-    const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, palette));
+    const laid = (o: { x: number; y: number; frames: readonly Bitmap[] }, colours = palette) => o.frames.map((frame) => this.fineImage(origin.x + o.x, origin.y + o.y, frame, colours));
     const dive = this.life.dive;
 
     if (this.deep && dive) {
@@ -737,15 +740,19 @@ export class AdventureScene extends PixelScene {
     this.liveWater(picture.water, origin, palette, GUST_MS[wind]!, seed, air);
     // each cloud on its own course; one higher in the sky is nearer and goes faster
     const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / this.life.horizon) }));
-    const courses = cloudCourses(painted, width, wind, daySky(now, wind), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
+    const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
     this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, palette, air);
     this.flight(picture, origin, air, seed);
+    const whole = { ...origin, w: width, h: picture.frames[0]!.height };
+    this.rainOver('beyond', whole, air, seed);
     this.beyond = this.add.container();
     this.root.add(this.beyond);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
-    const behind = this.layers(this.life.layers(picture, this.look, seed), laid, origin, palette, air);
-    this.living(picture, origin, air, seed);
+    const behind = this.layers(this.life.layers(lit, this.look, seed), (o) => laid(o, lit.palette), origin, lit.palette, air);
+    this.living(lit, origin, air, seed);
+    this.rainOver('far', whole, air, seed);
     if (tower) {
+      this.rainOver('near', whole, air, seed);
       this.standBefore(root, tower, at, strip);
       this.drawOverScene();
       return;
@@ -757,11 +764,23 @@ export class AdventureScene extends PixelScene {
     if (this.scripted) this.stage(this.scripted, origin, at, { figures: this.life.figures?.(picture) ?? {}, palette, behind });
     else if (context.flags.actors) this.cast(origin);
     if (!this.scripted) this.standing(origin, at);
+    this.rainOver('near', whole, air, seed);
     // the look line is said over the figures standing in front of the spot
     if (!this.scripted) this.lookLine(origin, at);
     this.drawOverScene();
     // a script is watched where it plays: the view does not dive away from it
     if (dive && !this.scripted) this.hotspot(at, dive.diveAt, t('scene.dive'), () => this.pan(true));
+  }
+
+  /**
+   * On a day of rain, its part at this depth over the `whole` picture: behind the people and bursting on the ground, or before them. From
+   * under a roof there is only what falls `beyond`, over the sea and behind the posts.
+   */
+  private rainOver(depth: 'beyond' | 'far' | 'near', whole: Rect, air: Air, seed: number): void {
+    const { look, life: { horizon, roofed = false } } = this;
+    if (look?.weather !== 'rain' || roofed !== (depth === 'beyond')) return;
+    if (depth === 'beyond') this.rain('far', { ...whole, h: horizon }, air, look.phase, seed);
+    else this.rain(depth, whole, air, look.phase, seed, depth === 'far' ? { ...whole, y: whole.y + horizon, h: whole.h - horizon } : undefined);
   }
 
   /** Draws again, over every view of the scene, what plays or talks over it: the phrase book opens anywhere, high up a tower too. */
@@ -1269,8 +1288,8 @@ export class AdventureScene extends PixelScene {
   /** Who stands where by the day: `today`, and every character for a power user (ft_Y_20) and the dev switches. */
   private get dayCast(): CastToday {
     const day = atShelter(this.today ?? NOBODY_YET, this.castIn);
-    // on a stormy evening one is alone here for them too
-    if (!this.everyoneHere || day.lone?.scene === this.castScene) return day;
+    // where one plays alone this evening nobody else is for them either
+    if (!this.everyoneHere || keptAlone(day.lone) === this.castScene) return day;
     const all = [...CHARACTERS.values()].filter((c) => mayStandIn(c, this.castScene)).map((c) => [c.id, this.castScene] as const);
     return { ...day, characters: { ...day.characters, ...Object.fromEntries(all) } };
   }
@@ -1629,7 +1648,7 @@ export class AdventureScene extends PixelScene {
     const opened = this.openOutcome(def, head, facts, outcome);
     // what was made meanwhile for a game not chosen must not go on working under the one that was
     this.songMaker?.song.stop();
-    this.roundMaker?.tune.stop();
+    this.stopRoundMaker();
     if (opened) return;
     this.talkLayer?.destroy();
     this.talkLayer = null;
@@ -1684,10 +1703,10 @@ export class AdventureScene extends PixelScene {
     return tune ? toldOf(tune, pieces.list(), profiles.hiddenPieces, bandTitleOf) : null;
   }
 
-  /** The hour and the wind the scene shows. */
-  private lookNow(): Pick<SceneLook, 'phase' | 'wind'> {
+  /** The hour, the wind and the weather the scene shows. */
+  private lookNow(): Pick<SceneLook, 'phase' | 'wind' | 'weather'> {
     const { sky } = contextOf(this).flags;
-    return this.look ?? currentLook(sky.now ?? Date.now(), sky.phase, sky.wind);
+    return this.look ?? currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
   }
 
   /** How a character plays its written music now, by the dials the admin turned for it too (ft_1_82 rule 11). */
@@ -2773,36 +2792,52 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
-  /** The tune of the boat round (ft_1_86) or of the ember (ft_1_87), made while the character talks: when its talk can come to one. */
-  private roundMaker: { readonly seed: string; readonly tune: MadeInSteps<RoundTune> } | null = null;
-  private prepareRound(conversation: Conversation, def: CharacterDef): void {
-    this.roundMaker?.tune.stop();
-    this.roundMaker = null;
-    const starts = (game: 'boatRound' | 'ember' | 'halves') => Object.values(conversation.nodes).some((node) => node.effects?.some((e) => game in e));
-    // the ember's and the halves' want no note as long as a bar; such a tune does for the boat too
-    const make = starts('ember') || starts('halves') ? emberTuneInSteps : starts('boatRound') ? tuneInSteps : null;
-    if (!make) return;
-    const seed = `${def.id}|${new Date().toISOString()}`;
-    const apart = starts('boatRound') && this.boatAsk().hands !== undefined;
-    const lower = apart || (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
-    this.roundMaker = { seed, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
+  /** The tunes of the boat round (ft_1_86), and of the ember and the halves (ft_1_87, ft_1_88), made while the character talks: those its talk can come to. */
+  private roundMaker: { readonly seed: string; readonly boat: BoatAsk; readonly circle: readonly CharacterId[]; readonly round: MadeInSteps<RoundTune> | null; readonly ember: MadeInSteps<RoundTune> | null } | null = null;
+  private stopRoundMaker(): void {
+    this.roundMaker?.round?.stop();
+    this.roundMaker?.ember?.stop();
   }
 
-  /** The step of the boat round now. */
-  private boatAsk(): BoatStep {
+  private prepareRound(conversation: Conversation, def: CharacterDef): void {
+    this.stopRoundMaker();
+    this.roundMaker = null;
+    const starts = (game: 'boatRound' | 'ember' | 'halves') => Object.values(conversation.nodes).some((node) => node.effects?.some((e) => game in e));
+    const rounds = starts('boatRound'), ember = starts('ember'), halves = starts('halves');
+    if (!rounds && !ember && !halves) return;
+    const seed = `${def.id}|${new Date().toISOString()}`;
+    // settled now, for who stands by may walk on while they talk
+    const boat = this.boatAsk(def), apart = boat.step.hands !== undefined;
+    if (rounds && boat.third) void contextOf(this).audio.musicians.load(boat.third.instrument);
+    const circle = ember ? circleOf(def.id, this.fireside.map((f) => f.def.id), (id) => MUSICIANS.has(id)) : [def.id];
+    for (const id of ember || halves ? circle : []) {
+      const musician = MUSICIANS.get(id);
+      if (musician) void contextOf(this).audio.musicians.load(musician.instrument);
+    }
+    const ask = (hands: Parameters<typeof tuneRequest>[2]) => tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, hands);
+    const lower = (ember && this.emberAsk().left) || (halves && this.halvesAsk().hands !== undefined);
+    const round = rounds ? new MadeInSteps(this, tuneInSteps(ask({ lower: apart, apart }), Random.derive(seed, 'round'))) : null;
+    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember')), round ?? undefined) : null };
+  }
+
+  /** The step of the boat round with `def` now, and in the one for three who joins in: the first musician of those here and well. */
+  private boatAsk(def: CharacterDef): BoatAsk {
     const { profiles } = contextOf(this);
-    return boatStepAfter(profiles.profile.rounds ?? [], leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together);
+    const [third] = this.fireside.flatMap(({ def: { id } }) => { const musician = MUSICIANS.get(id); return musician && id !== def.id ? [{ id, instrument: musician.instrument }] : []; });
+    const step = boatStepAfter(profiles.profile.rounds ?? [], { bothHands: leftHand(GENERATOR_LADDERS, profiles.ladderLevels).together, third: third !== undefined });
+    return step.third && third ? { step, third } : { step };
   }
 
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
   private openBoatRound(def: CharacterDef, head: { x: number; y: number }, kind: RoundKind): boolean {
-    const { roundMaker: maker } = this, step = this.boatAsk(), { profiles } = contextOf(this);
-    if (!maker) return false;
+    const { roundMaker: maker } = this, { profiles } = contextOf(this);
+    if (!maker?.round) return false;
+    const { boat, round } = maker, { step } = boat;
     const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, kind);
-    return sung ? this.playBoatRound(def, head, { tune: sung, step }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), step }, maker.seed);
+    return sung ? this.playBoatRound(def, head, { tune: sung, ...boat }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: round.made(), ...boat }, maker.seed);
   }
 
-  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, game: { readonly tune: RoundPage; readonly step: BoatStep }, seed: string, again = false): boolean {
+  private playBoatRound(def: CharacterDef, head: { x: number; y: number }, { third, ...game }: { readonly tune: RoundPage } & BoatAsk, seed: string, again = false): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
@@ -2813,6 +2848,7 @@ export class AdventureScene extends PixelScene {
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
       page: (chart, rect) => this.pageStaff(chart, rect),
       ...(door ? { door } : {}),
+      ...(third ? { third: this.thirdVoice(third) } : {}),
     }, {
       playing: (on) => this.figures.get(def.id)?.(on ? 'talk' : 'idle'),
       ended: ({ round, firstTry, again }) => {
@@ -2821,10 +2857,20 @@ export class AdventureScene extends PixelScene {
         this.talkLayer?.destroy();
         this.talkLayer = null;
         if (profiles.profile.id === player && (round.of > 0 || firstTry > 0)) this.keeping = this.keepGame(def, round, seed, firstTry, startedMs);
-        if (again && this.sys.isActive() && !isLeaving(this)) this.playBoatRound(def, head, game, seed, true);
+        if (again && this.sys.isActive() && !isLeaving(this)) this.playBoatRound(def, head, { ...game, ...(third ? { third } : {}) }, seed, true);
       },
     });
     return true;
+  }
+
+  /** How `id` joins the boat round: on its instrument, by its nature, its face over its boat. */
+  private thirdVoice({ id, instrument }: NonNullable<BoatAsk['third']>): ThirdVoice {
+    const actor = this.actorOf(id);
+    return {
+      instrument, touch: touchOf(this, id, this.lookNow()), musicians: contextOf(this).audio.musicians,
+      face: (side) => (actor ? actorFace(actor, side) : null),
+      playing: (on) => this.figures.get(id)?.(on ? 'talk' : 'idle'),
+    };
   }
 
   /** The ember's step now, and whether its later rounds are the left hand's: not in the first game, which has enough that is new. */
@@ -2842,20 +2888,25 @@ export class AdventureScene extends PixelScene {
   /** The fire's `ember` outcome (ft_1_87): a tune goes round it, a bar at a time. */
   private openEmber(def: CharacterDef, head: { x: number; y: number }): boolean {
     const { roundMaker: maker } = this;
-    if (!maker) return false;
-    const others = [def.id, ...this.fireside.map((f) => f.def.id).filter((id) => id !== def.id)];
-    const { step, left } = this.emberAsk();
-    return this.openTurns(def, head, emberGame(maker.tune.made(), step, others.length, left), others, maker.seed);
+    if (!maker?.ember) return false;
+    const { circle } = maker, { step, left } = this.emberAsk();
+    return this.openTurns(def, head, emberGame(maker.ember.made(), step, circle.length, left), circle, maker.seed);
   }
 
   /** The conversation's `halves` outcome (ft_1_88): the half `def` knows, or, with the other's half carried here, both; the log keeps the tune itself, for the other to go on with. */
   private openHalves(def: CharacterDef, head: { x: number; y: number }): boolean {
     const held = heldHalf(contextOf(this).profiles.profile.rounds ?? []);
     if (held && held.by !== def.id) return this.openTurns(def, head, twoHalvesGame(held.tune, held.step), [def.id], held.text);
-    const tune = held?.tune ?? this.roundMaker?.tune.made();
+    const tune = held?.tune ?? this.roundMaker?.ember?.made();
     // a half just learned: it says whose the other one is
     const learned = () => { if (this.free) void this.openTalk(def, head, `${def.id}-half`); };
     return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? this.halvesAsk()), [def.id], tuneText(tune), learned);
+  }
+
+  /** How `id` plays in a game: on their instrument, by their nature; null: they have none. */
+  private playerOf(id: CharacterId): Player | null {
+    const musician = MUSICIANS.get(id);
+    return musician ? { instrument: musician.instrument, touch: touchOf(this, id, this.lookNow()) } : null;
   }
 
   /** A game of rounds in time with `def` and who else plays; what was played is kept in the round log, with what it `asked`, and pays. A counted one leads to what is `next`; else its page comes once more. */
@@ -2864,7 +2915,7 @@ export class AdventureScene extends PixelScene {
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
     this.exchange = TurnsView.open(this, (this.talkLayer ??= this.overlayLayer()), {
-      game, again,
+      game, again, players: others.map((id) => this.playerOf(id)), musicians: context.audio.musicians,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },
@@ -3087,6 +3138,9 @@ export class AdventureScene extends PixelScene {
     return this.openTalk(def, head());
   }
 }
+
+/** What a boat round asks, and in the step for three who joins in. */
+interface BoatAsk { readonly step: BoatStep; readonly third?: { readonly id: CharacterId; readonly instrument: VoiceInstrument } }
 
 /** Who asks for its rounds today, and with what; `pleasure`, its steps are all known, so it is well and asks for the pleasure of it (ft_1_73.AC11). */
 interface Unwell { readonly id: CharacterId; readonly ailment: Ailment; readonly pleasure: boolean }

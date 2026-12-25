@@ -162,6 +162,32 @@ describe('barPlaysFromEvents, per hand (core_12.AC2)', () => {
     expect(barPlaysFromEvents(events, two, waitInfo)[0]!.hands).toEqual({ RH: { notes: 2, firstTry: 2 }, LH: { notes: 2, firstTry: 1 } });
   });
 
+  it('core_12.AC2 a wrong key counts for rhythm: the note is timed by its first try, not by the press that puts it right', () => {
+    // C4 tried 26 ms late with a wrong key and put right 400 ms late; E4 tried on the beat with a wrong key and never found
+    const late = { ...wrong(0), expectedMidi: 60, intervalErrorMs: 26 };
+    const again = { ...late, intervalErrorMs: 200 };
+    const never = { ...wrong(0), expectedMidi: 64, stepIndex: 1, intervalErrorMs: 0 };
+    const events: JudgeEvent[] = [
+      late, again, timed(0, false, 400, 'late'), never, { ...base, type: 'NoteMissed', midi: 64, noteIndex: 1, stepIndex: 1, bar: 0, hints },
+      barDone(0, stats({ notes: 2, firstTryCorrect: 0, timing: timingStats })),
+    ];
+    const hands = barPlaysFromEvents(events, two, { ...waitInfo, mode: 'tempo', tempoPercent: 80 })[0]!.hands;
+    expect(hands).toEqual({ RH: { notes: 2, firstTry: 0, onTime: 0, onsets: { n: 2, sum: 20, sumSq: 400 } } });
+  });
+
+  it('core_12.AC2 a wrong key of an older event, which says no time, leaves the note its own', () => {
+    const events: JudgeEvent[] = [wrong(0), timed(0, false, 104, 'late'), barDone(0, stats({ notes: 1, firstTryCorrect: 0, timing: timingStats }))];
+    expect(barPlaysFromEvents(events, two, { ...waitInfo, mode: 'tempo', tempoPercent: 80 })[0]!.hands!.RH!.onsets).toEqual({ n: 1, sum: 80, sumSq: 6400 });
+  });
+
+  it('core_12.AC2 in Wait mode a step begun with a wrong key is measured once, by that key', () => {
+    const two2 = { ...timed(2, false, 0, 'on-time'), stepIndex: 0, intervalErrorMs: 900 };
+    const rh = { ...timed(0, false, 0, 'on-time'), stepIndex: 0, intervalErrorMs: null };
+    const events: JudgeEvent[] = [{ ...wrong(0), expectedMidi: 60, intervalErrorMs: 30 }, two2, rh, barDone(0, stats({ notes: 2, firstTryCorrect: 0 }))];
+    const hands = barPlaysFromEvents(events, two, waitInfo)[0]!.hands;
+    expect(hands).toEqual({ RH: { notes: 1, firstTry: 0, intervals: { n: 1, sum: 30, sumSq: 900 } }, LH: { notes: 1, firstTry: 0 } });
+  });
+
   it('a bar played with one hand has only that hand', () => {
     const events: JudgeEvent[] = [correct(4, true), correct(5, true), barDone(1, stats({ notes: 2, firstTryCorrect: 2 }))];
     expect(barPlaysFromEvents(events, chart, waitInfo)[0]!.hands).toEqual({ RH: { notes: 2, firstTry: 2 } });
