@@ -1,6 +1,6 @@
 import { hatOn, underHat } from './hats';
 import {
-  bootTop, browsShow, byHand, CHILD_FACE_LOW, fade, fingers, fringeOf, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, onlyPart, paint, rigOf, smile,
+  accordionShapes, bootTop, browsShow, byHand, CHILD_FACE_LOW, fade, fingers, fringeOf, ik, INK, lerp, LIFE_GRID, LIPS, MOUTH, onlyPart, paint, rigOf, smile,
   type Body, type Figure, type FigurePart, type Fine, type Look, type Mat, type P, type Pose, type Put, type Rig,
 } from './figureModel';
 
@@ -256,7 +256,11 @@ function arms(r: Rig, pose: FacingPose, away: boolean): { left: P; right: P } {
     let at: P = [S[0] + s * (2.2 - near * 1.8) * b * size, S[1] - reach * (0.95 + near * 0.04)];
     let over = near > -0.3;
     let bend: number = s;
-    if (s > 0 && holdsUp(k)) {
+    if (k.held === 'accordion') {
+      // both round it, before the chest
+      at = [AXIS + s * 8.5 * size, shY - 18 * size];
+      over = !away;
+    } else if (s > 0 && holdsUp(k)) {
       // the rod lies on the shoulder, the hand up at the collar and the elbow down; what is shown is held before the chest
       at = k.held === 'rod' ? [S[0] + 4.8 * size, S[1] + 1.6] : [S[0] + 1, S[1] - 9 * size];
       if (k.held === 'rod') bend = -1;
@@ -305,6 +309,11 @@ function held(r: Rig, hands: { left: P; right: P }, away: boolean): void {
   if (k.held === 'sax') {
     add({ kind: 'cap', z: 9.1, mat: 'held', gloss: true, a: [h[0], h[1] + 2], b: [h[0], h[1] - 11], r1: 1.2, r2: 2.4 });
     add({ kind: 'cap', z: 9.1, mat: 'held', gloss: true, a: [h[0], h[1] - 11], b: [h[0] + 3.6, h[1] - 6.5], r1: 2.4, r2: 3 });
+  }
+  if (k.held === 'accordion') {
+    // from behind only its two straps show, over the shoulders
+    if (away) for (const s of SIDES) add({ kind: 'cap', z: 5.2, mat: 'feet', band: 1, a: [AXIS + s * sh * 0.5, shY - 1], b: [AXIS + s * sh * 0.92, shY - 13], r1: 1, r2: 1 });
+    else accordionShapes(r, AXIS);
   }
   if (away) return;
   if (k.held === 'reel') {

@@ -1,3 +1,5 @@
+import { blazeLight } from '../ui/pixel/keri/knollFeast';
+import { cloudTones, rainClouds } from '../ui/pixel/overcast';
 import { inWeather } from '../ui/pixel/rain';
 import { bandTitle } from '../band/bandTitle';
 import { partPieceId } from '../../core/band/tune';
@@ -57,6 +59,8 @@ import { castCharacter, castSettingOf, castTeachPiece, onAtFirst, taughtInTalk, 
 import { tunesAwaited } from '../../core/island/habits';
 import { characterPlace, mayStandIn, wandererPlace } from '../../core/island/haunts';
 import { comesToday, inHours, keptStanding, standingElsewhere, wandererPlay, type CastToday } from '../../core/island/castToday';
+import { KNOLL_FIRE } from '../../core/layout/knoll';
+import { TendedFire } from '../../core/scene/tendedFire';
 import { FIRE_RULES, placesByFire } from '../../core/island/fireEvening';
 import { FAIR_RULES, fairGoers } from '../../core/island/fairDay';
 import { DEFAULT_PRESENCE_RULES, placeKey } from '../../core/island/presenceRules';
@@ -165,7 +169,7 @@ import { songQuestions, songRules } from '../../core/exchange/songRound';
 import { songIdOfChart } from '../../core/song/chartId';
 import { lastPlayDay } from '../../core/curriculum/fromLog';
 import { dayString } from '../../io/teacher/teacherDesk';
-import { type LifeLayer, type PictureFigure, type SceneDive, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
+import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, type SceneLife, type ScenePicture, type SceneTower } from './sceneLife';
 
 /** How long the view takes to pan down into a place's second view, or up out of it (ft_1_19). */
 const PAN_MS = 900;
@@ -297,6 +301,7 @@ export class AdventureScene extends PixelScene {
   private readonly characterSpots = new Map<string, () => { x: number; y: number }>();
   /** Where everybody stands and walks on this visit (ft_1_24.AC10); kept while the scene is drawn again. */
   private walkers: SceneWalkers;
+  private bonfire = new TendedFire(KNOLL_FIRE);
   /** Who looks at whom, and listens (ft_1_24.AC12). */
   private noticing = new Noticing('');
   /** How each moves by its nature, on this visit (ft_1_24.AC13). */
@@ -511,6 +516,7 @@ export class AdventureScene extends PixelScene {
     this.talkVisit += 1;
     const seed = [contextOf(this).profiles.profile.id, this.todayString(), this.talkVisit].join('#');
     this.bearings.clear();
+    this.bonfire = new TendedFire(KNOLL_FIRE);
     this.walkers = new SceneWalkers(this.sceneData, seed, (id) => this.bearingNow(id));
     this.noticing = new Noticing(seed, (id) => this.bearingNow(id));
     this.partner = null;
@@ -829,17 +835,19 @@ export class AdventureScene extends PixelScene {
     this.cycle(laid({ x: 0, y: 0, frames: picture.frames }), sway, undefined, gusting);
     // the water's strokes, glints, bands and surf, each on its own course (`paint/live.ts`)
     this.liveWater(picture.water, origin, palette, GUST_MS[wind]!, seed, air);
+    // in the rain the sky is closed, the day's clouds hanging before it
+    if (weather === 'rain') this.overcast({ ...origin, w: width, h: picture.frames[0]!.height }, this.life.horizon, cloudTones(picture.clouds, palette), air, seed);
     // each cloud on its own course; one higher in the sky is nearer and goes faster
     const painted = picture.clouds.map((c) => ({ x: c.x, y: c.y, width: c.bitmap.width, height: c.bitmap.height, near: Math.max(0, 1 - c.y / this.life.horizon) }));
     const courses = cloudCourses(painted, width, wind, daySky(now, wind, weather), this.life.leastClouds, this.life.clearAt?.(this.look.phase) ?? []);
-    this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, palette, air);
+    this.drift(picture.clouds.map((c, i) => ({ bitmap: c.bitmap, course: courses[i]! })), { ...origin, w: width }, this.life.way, weather === 'rain' ? rainClouds(picture.clouds, palette) : palette, air);
     this.flight(picture, origin, air, seed);
     const whole = { ...origin, w: width, h: picture.frames[0]!.height };
     this.rainOver('beyond', whole, air, seed);
     this.beyond = this.add.container();
     this.root.add(this.beyond);
     this.cycle(laid(picture.fore), sway, undefined, gusting);
-    const behind = this.layers(this.life.layers(lit, this.look, seed), (o) => laid(o, lit.palette), origin, lit.palette, air);
+    const behind = this.layers(this.life.layers(lit, this.look, seed, this.fireNow), (o) => laid(o, lit.palette), origin, lit.palette, air);
     this.living(lit, origin, air, seed);
     this.rainOver('far', whole, air, seed);
     if (tower) {
@@ -944,6 +952,26 @@ export class AdventureScene extends PixelScene {
     this.gulls(this.flocks.gulls, looks, body, origin, picture.palette, air);
   }
 
+  /** Whether this is the scene of a jolly evening by the fire (ft_1_82 rule 22). */
+  private get feast(): boolean {
+    return this.sceneData.id === FIRE_RULES.scene && this.castNow.fire !== undefined;
+  }
+
+  /** The place's bonfire as those around it keep it (ft_1_19.AC16). */
+  private get fireNow(): SceneFire {
+    return { high: () => this.bonfire.high, still: !motionAllowed(), feast: this.feast };
+  }
+
+  /** The bonfire `ms` later, with whoever is here now: those who live here, or those a script brings on. */
+  private keepFire(ms: number): void {
+    // until it is known who is here today, nobody has looked at it yet
+    if (this.sceneData.id !== FIRE_RULES.scene || (!this.scripted && this.today === null)) return;
+    const before = this.bonfire.high, still = !motionAllowed();
+    this.bonfire.tick(ms, this.scripted ? this.scripted.view().actors.map(({ x, y, state }) => ({ x, y, walking: state === 'walk' })) : [...this.people.keys()].flatMap((id) => this.walkers.stance(id) ?? []), still);
+    // with reduced motion nothing is drawn again by itself
+    if (still && this.bonfire.high !== before) this.time.delayedCall(0, () => this.redraw());
+  }
+
   /**
    * What lives over the layers on the place's wind: what the scene draws afresh (smoke), the motes that glow (sparks,
    * fireflies), and the spray off the rocks where the surf breaks when a gust comes.
@@ -951,8 +979,8 @@ export class AdventureScene extends PixelScene {
   private living(picture: ScenePicture, origin: { x: number; y: number }, air: Air, seed: number): void {
     const look = this.look;
     if (!look) return;
-    for (const layer of this.life.live?.(picture, look, air, seed) ?? []) this.liveLayer(layer, origin, picture.palette);
-    for (const { source, most } of this.life.motes?.(picture, look, air, seed) ?? []) this.motes(source, origin, most);
+    for (const layer of this.life.live?.(picture, look, air, seed, this.fireNow) ?? []) this.liveLayer(layer, origin, picture.palette);
+    for (const { source, most } of this.life.motes?.(picture, look, air, seed, this.fireNow) ?? []) this.motes(source, origin, most);
     const rocks = picture.water ? surfPoints(picture.water) : [];
     if (rocks.length > 0 && air.wind > 0) this.motes((time) => sprayAt(time, rocks, air, seed), origin, 16);
   }
@@ -1304,6 +1332,8 @@ export class AdventureScene extends PixelScene {
 
     const show = (time: number): void => {
       script.tick(time);
+      this.keepFire(Math.min(LONGEST_STEP_MS, Math.max(0, time - this.walkedAt)));
+      this.walkedAt = time;
       const view = script.view();
       // back to front: the view lists the actors by their feet; the line and the dark go over them all
       const front = [...figures].sort((a, b) => order(view, a.def.id) - order(view, b.def.id));
@@ -1480,7 +1510,7 @@ export class AdventureScene extends PixelScene {
   private standing(origin: { x: number; y: number }, at: Rect): void {
     const layer = this.add.container();
     this.root.add(layer);
-    this.figureStage = { layer, area: at, hour: this.look?.phase ?? 'day', image: (art) => this.fineImage(0, 0, art), box: boxOf };
+    this.figureStage = { layer, area: at, hour: this.look?.phase ?? 'day', ...(this.sceneData.id === FIRE_RULES.scene ? { fire: () => blazeLight(this.look?.phase ?? 'day', this.bonfire.high) } : {}), image: (art) => this.fineImage(0, 0, art), box: boxOf };
     const here = Object.entries(this.castNow.characters).filter(([, scene]) => scene === this.castScene).map(([id]) => id);
     this.characters(at, new Set(here));
     this.wanderers(at);
@@ -1513,6 +1543,7 @@ export class AdventureScene extends PixelScene {
       this.walkers.tick(ms, held);
     }
     if (motionAllowed()) this.noticing.tick(ms, this.noticed(live, held), this.heard);
+    this.keepFire(ms);
     for (const [id, show] of this.people) show(time, live && !held.has(id));
     const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a)), order = front.join();
     if (order === this.pressOrder || !this.figureStage) return;

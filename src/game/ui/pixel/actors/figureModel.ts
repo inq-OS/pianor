@@ -78,7 +78,7 @@ export interface Look {
   bottom: 'trousers' | 'skirt' | 'longskirt';
   feet: 'boots' | 'shoes';
   neckwear: 'none' | 'scarf';
-  held: 'none' | 'folder' | 'sax' | 'lantern' | 'rod' | 'reel' | 'cone' | 'fish' | 'guitar';
+  held: 'none' | 'folder' | 'sax' | 'lantern' | 'rod' | 'reel' | 'cone' | 'fish' | 'guitar' | 'accordion';
   /** girth: 0.85 thin to 1.3 stout */
   build?: number;
   /** height: 0.9 short to 1.08 tall (legs and torso) */
@@ -222,7 +222,7 @@ export function rigOf(B0: Body, k: Look, pose: Pose, g: number) {
   // things, which keep their size; 72 x 104 at size 1
   const size = B0.head / BODY_A.head;
   const below = Math.ceil((pose.room?.below ?? 0) / g) * g;
-  const W = Math.ceil((56 * size + 16 + Math.max(pose.room?.right ?? 0, k.held === 'fish' ? FISH_ROOM : k.held === 'guitar' ? GUITAR_ROOM : 0)) / g) * g;
+  const W = Math.ceil((56 * size + 16 + Math.max(pose.room?.right ?? 0, k.held === 'fish' ? FISH_ROOM : k.held === 'guitar' ? GUITAR_ROOM : k.held === 'accordion' ? ACCORDION_ROOM * size : 0)) / g) * g;
   // seated, the frame is as much lower as the person is
   const sunk = (pose.seat === undefined ? 0 : B.foot + B.leg - pose.seat) + (pose.room?.less ?? 0);
   const H = Math.ceil((96 * size + 8 - sunk) / g) * g + below;
@@ -497,11 +497,34 @@ function guitarOf({ B, hipY, hp }: Rig): { along: P; at: (d: number, up?: number
   return { along, at, hole: at(3.4 * size), neck: at(19 * size, -1 * size) };
 }
 
+/** How much further than an empty hand an accordion drawn wide open reaches. */
+const ACCORDION_ROOM = 6;
+/**
+ * An accordion before the chest of whoever wears it, on its straps: the box with the keys against the body, the bellows and the outer box, `open` as far as `Pose.sway` draws it.
+ * `at` is a place in it, `d` out from the body (0 to 1 over its whole width) and `up` over its middle; drawn open, it hangs down a little at its outer end. Seen from the front, `middle` is where its middle is.
+ */
+function accordionOf({ B, shY, sh, sway }: Rig, middle?: number): { size: number; keys: number; bass: number; at: (d: number, up?: number) => P } {
+  const size = B.head / BODY_A.head, wide = 21 * size + sway * 2.2 * size, from = middle === undefined ? sh * 0.28 : middle - wide / 2, mid = shY - 14.5 * size;
+  return { size, keys: 0.36, bass: 0.72, at: (d, up = 0) => [from + d * wide, mid + up * size - d * d * (1.5 + sway) * size] };
+}
+
+/** Where the hands are on a guitar: the near one at the strings, the far one round the neck. */
+function guitarHands(r: Rig): { strings: P; neck: P } {
+  const { hole, neck } = guitarOf(r), size = r.B.head / BODY_A.head, [dx, dy] = r.pose.grip ?? [0, 0];
+  return { strings: [hole[0] - 4 * size, hole[1] + 1.5 - r.sway * 1.6 * size], neck: [neck[0] + dx, neck[1] + dy] };
+}
+
+/** Where the hands are on an accordion: the near one on the keys, but for a word it goes with; the far one in the strap of the outer box. */
+function accordionHands(r: Rig): { keys: P | null; strap: P } {
+  const { at } = accordionOf(r), keys = at(0.24, r.sway * 0.6 - 2.5);
+  return { keys: r.pose.mouth === undefined ? [keys[0] - 1, keys[1]] : null, strap: at(0.84, -1) };
+}
+
 /** A rod goes through the near fist: before the sleeve and the far hand, behind the near hand and its fingers. */
 export const ROD_Z = 9.15;
 
 function armShapes(r: Rig): P {
-  const { B, k, pose, b, hipY, shY, sh, hp, T, coat, topMat, playing, sway, sxN, sxB, g, add } = r;
+  const { B, k, pose, b, hipY, shY, sh, hp, T, coat, topMat, playing, sxN, sxB, g, add } = r;
   // --- arms
   const ua = B.upperArm;
   const fa = B.foreArm;
@@ -541,11 +564,16 @@ function armShapes(r: Rig): P {
     if (pose.seat !== undefined) farHandZ = 8.5;
   } else if (k.held === 'guitar') {
     // the near hand at the strings, the far one round the neck
-    const { hole, neck } = guitarOf(r);
-    near = ik(shN, [hole[0] - 4 * r.B.head / BODY_A.head, hole[1] + 1.5 - sway * 1.6 * B.head / BODY_A.head], ua, fa, -1);
-    far = ik(shF, [neck[0] + (pose.grip?.[0] ?? 0), neck[1] + (pose.grip?.[1] ?? 0)], ua, fa, -1);
+    const { strings, neck } = guitarHands(r);
+    near = ik(shN, strings, ua, fa, -1);
+    far = ik(shF, neck, ua, fa, -1);
     // the arm goes behind it, and the hand comes round the neck
     farHandZ = 8;
+  } else if (k.held === 'accordion') {
+    const { keys, strap } = accordionHands(r);
+    near = keys ? ik(shN, keys, ua, fa, -1) : near;
+    far = ik(shF, strap, ua, fa, -1);
+    farHandZ = 8.05;
   } else if ((k.held === 'reel' || k.held === 'cone') && !pose.near?.at) {
     // shown in front of the chest, as a visitor at a door shows what it brings (ft_Y_17)
     near = ik(shN, k.held === 'reel' ? [sh + 5, shY - 14] : [sh + 6, shY - 10], ua, fa, -1);
@@ -567,6 +595,25 @@ function armShapes(r: Rig): P {
   const handN = arm(shN, near, 9, 9, 0);
 
   return handN;
+}
+
+/** The accordion before the chest: a box with a row of keys, the bellows in folds, and the outer box with its rows of buttons, edged in the pale of its keys. */
+export function accordionShapes(r: Rig, middle?: number): void {
+  const { add } = r, z = 8.1, { at, size, keys, bass } = accordionOf(r, middle);
+  const box = (a: number, b: number, tall: number): P[] => [at(a, tall), at(b, tall - 0.6), at(b, -tall + 0.6), at(a, -tall)];
+  // as many folds as can be told apart, dark in between
+  const folds = Math.max(1, Math.min(5, Math.floor((at(bass)[0] - at(keys)[0]) / (2 * r.g))));
+  add({ kind: 'poly', z, mat: 'pale', band: 2, flat: true, pts: box(keys, bass, 8.6) });
+  for (let i = 0; i < folds; i++) {
+    const d = keys + ((bass - keys) * (i + 0.5)) / folds;
+    add({ kind: 'cap', z: z + 0.05, mat: 'feet', band: 0, flat: true, a: at(d, 7.8), b: at(d, -7.8), r1: r.g * 0.4, r2: r.g * 0.4 });
+  }
+  add({ kind: 'poly', z: z + 0.1, mat: 'held', gloss: true, pts: box(0, keys, 10.5) });
+  add({ kind: 'poly', z: z + 0.1, mat: 'held', gloss: true, pts: box(bass, 1, 9.8) });
+  // the keys, with the gaps between them, and the outer box's grille
+  add({ kind: 'poly', z: z + 0.2, mat: 'pale', band: 4, flat: true, pts: box(0.12, 0.27, 8.6) });
+  for (let up = -5.4; up <= 6; up += 2.7) add({ kind: 'cap', z: z + 0.25, mat: 'feet', band: 0, flat: true, a: at(0.1, up), b: at(0.2, up), r1: 0.5 * size, r2: 0.5 * size });
+  for (const up of [-4.5, 0, 4.5]) add({ kind: 'ell', z: z + 0.2, mat: 'pale', band: 3, flat: true, c: at(0.89, up), rx: 0.7 * size, ry: 0.7 * size });
 }
 
 function heldShapes(r: Rig, handN: P): void {
@@ -635,6 +682,7 @@ function heldShapes(r: Rig, handN: P): void {
     add({ kind: 'cap', z: 8.4, mat: 'feet', a: at(7 * size), b: at(27 * size), r1: 1.3 * size, r2: 1.1 * size });
     add({ kind: 'cap', z: 8.45, mat: 'feet', band: 1, a: at(27.5 * size, 0.2), b: at(31 * size, along[1] * size), r1: 1.6 * size, r2: 1.9 * size });
   }
+  if (k.held === 'accordion') accordionShapes(r);
   if (k.held === 'reel') {
     // a film reel held by its rim: a metal disc with six windows round the hub, film hanging from it
     const c: P = [handN[0] + 5, handN[1] + 1];
