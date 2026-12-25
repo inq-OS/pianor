@@ -2168,10 +2168,10 @@ export class PracticeScene extends PixelScene {
     this.metronomeOn = true;
   }
 
-  /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys. */
+  /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys, nor under chords of the student's own, which it does not have. */
   private get bandOffered(): boolean {
     if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
-    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || this.backingOffered);
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || (this.backingOffered && !this.ownLeft));
   }
 
   private get backingOffered(): boolean {

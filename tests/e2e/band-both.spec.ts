@@ -89,12 +89,32 @@ test('ft_1_83.AC12 the student plays the tune and its chords: the chords\' music
   const own = await practice(page);
   expect([third(written.notes), third(own.notes)]).toEqual([[0, 4, 7], [0, 5, 9]]);
   await shot(page, 'both-6-own-chords');
-  await page.keyboard.press('Escape');
+  // a bar of them is no bar of the piece as it is written
+  const bars = () => page.evaluate((id) => window.__game.registry.get('context').profiles.practiceFor(id).length, PIECE);
+  const before = await bars();
+  expect(before).toBeGreaterThan(0);
+  await playAtPace(page, own.notes, 600);
+  await expect.poll(plays, { timeout: 15_000 }).toBe(2);
+  expect(await bars()).toBe(before);
+  await page.evaluate(() => { window.__game.scene.stop('practice'); window.__game.scene.start('band', {}); });
   await waitForScene(page, 'band');
   await press(page, 'Learn my part');
   await waitForScene(page, 'practice');
   expect(third((await practice(page)).notes)).toEqual([0, 4, 7]);
   await page.keyboard.press('Escape');
+  await waitForScene(page, 'band');
+
+  // with nobody on the other parts the song's own band, which has the written chords, is not offered under the student's
+  const offered = (chords?: number[][]) => page.evaluate(async ({ id, given }) => {
+    for (const scene of ['band', 'practice']) window.__game.scene.stop(scene);
+    window.__game.scene.start('practice', { chartId: id, fromSong: { bandTune: 'ode-to-joy', seats: { tune: 'student', chords: 'student' }, ...(given ? { chords: given } : {}) } });
+    await new Promise((done) => { window.setTimeout(done, 1500); });
+    const { bandOffered, turnsOffered } = window.__game.scene.getScene('practice') as unknown as { bandOffered: boolean; turnsOffered: boolean };
+    return { bandOffered, turnsOffered };
+  }, { id: PIECE, given: chords });
+  expect(await offered()).toEqual({ bandOffered: true, turnsOffered: true });
+  expect(await offered([[48, 52, 55], [55], [53, 57, 60]])).toEqual({ bandOffered: false, turnsOffered: false });
+  await page.evaluate(() => { window.__game.scene.stop('practice'); window.__game.scene.start('band', {}); });
   await waitForScene(page, 'band');
 
   // the accordionist called back to the chords leaves the student the tune
