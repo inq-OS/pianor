@@ -30,8 +30,8 @@ export const isSignMark = (kind: string): kind is SignKind => (SIGN_KINDS as rea
 /** The sign each mark of a single note names. */
 const signNamed = (kind: SignKind): StaffSign | null => (kind in NOTE_MARKS ? NOTE_MARKS[kind as keyof typeof NOTE_MARKS] : kind in LOUDNESS_MARKS ? LOUDNESS_MARKS[kind as keyof typeof LOUDNESS_MARKS] : null);
 
-/** The marks whose sign stands over the staff itself (words, the road's signs, 8va, an ornament): their names go under it, clear of the sign. */
-const NAMED_UNDER: readonly string[] = ['octaveUp', 'twoOctavesUp', 'metronome', 'trill', 'upperMordent', 'lowerMordent', 'ornamentTurn'];
+/** The marks whose sign stands over the staff itself (words, the road's signs, 8va, an ornament), and the lower of two voices: their names go under it. */
+const NAMED_UNDER: readonly string[] = ['octaveUp', 'twoOctavesUp', 'metronome', 'trill', 'upperMordent', 'lowerMordent', 'ornamentTurn', 'lowerVoice'];
 export const isNamedUnder = (kind: string): boolean => NAMED_UNDER.includes(kind) || kind in TEMPO_MARKS || (PACE_MARKS as readonly string[]).includes(kind) || kind in ROAD_MARKS || isWordMark(kind) || kind === 'simile';
 
 const OCTAVE_LINES = { octaveUp: '8va', octaveDown: '8vb', twoOctavesUp: '15ma' } as const;

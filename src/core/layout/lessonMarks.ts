@@ -39,3 +39,14 @@ export function markSides(marks: readonly MarkSpan[], brackets = false): MarkSid
     return 'above';
   });
 }
+
+interface PlacedNote { readonly index: number; readonly system: number }
+/** The stretches of one mark over the notes `from` to `to`, one on each line of music it runs over, by its first and last note there; `named`, the one its name stands on (the one over the most notes). */
+export function markPieces<N extends PlacedNote>(notes: readonly N[], from: number, to: number): { a: N; b: N; named: boolean }[] {
+  const start = notes.find((n) => n.index === from), end = notes.find((n) => n.index === to);
+  if (!start || !end) return [];
+  if (start.system === end.system) return [{ a: start, b: end, named: true }];
+  const over = notes.filter((n) => n.index >= from && n.index <= to), lines = [...new Set(over.map((n) => n.system))].sort((x, y) => x - y).map((system) => over.filter((n) => n.system === system).sort((x, y) => x.index - y.index));
+  const most = Math.max(...lines.map((line) => line.length)), named = lines.findIndex((line) => line.length === most);
+  return lines.map((line, i) => ({ a: line[0]!, b: line.at(-1)!, named: i === named }));
+}
