@@ -229,7 +229,7 @@ export const IN_PLAY_WORDS: Readonly<Partial<Record<StringKey, string>>> = {
   'lessons.named.partC': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
   'lessons.named.partAgain': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
   'lessons.named.verseTwo': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
-  'lessons.named.themeNotes': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
+  'lessons.named.newNotes': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
   'lessons.named.upperVoice': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
   'lessons.named.lowerVoice': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',
   'lessons.named.pedalUp': 'the order to play four notes in, or the place to find in a tune, has no sign but its name (ft_1_39.AC15)',

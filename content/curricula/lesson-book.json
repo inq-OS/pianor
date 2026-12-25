@@ -412,6 +412,9 @@
     { "from": "finger-numbers", "to": "hand-signs", "kind": "needs" },
     { "from": "grand-staff", "to": "hands-together", "kind": "needs" },
     { "from": "eighth-notes", "to": "hands-together", "kind": "needs" },
+    { "from": "rests", "to": "with-a-click", "kind": "needs" },
+    { "from": "dotted-notes", "to": "with-a-click", "kind": "needs" },
+    { "from": "time-signatures", "to": "with-a-click", "kind": "needs" },
     { "from": "pulse", "to": "with-a-click", "kind": "needs" },
     { "from": "eighth-notes", "to": "with-a-click", "kind": "needs" },
     { "from": "motif-and-phrase", "to": "binary-form", "kind": "needs" },
@@ -422,6 +425,8 @@
     { "from": "ternary-form", "to": "rondo", "kind": "needs" },
     { "from": "motif-and-phrase", "to": "theme-and-variations", "kind": "needs" },
     { "from": "eighth-notes", "to": "theme-and-variations", "kind": "needs" },
+    { "from": "eighth-notes", "to": "meter-changes", "kind": "needs" },
+    { "from": "dotted-notes", "to": "meter-changes", "kind": "needs" },
     { "from": "time-signatures", "to": "meter-changes", "kind": "needs" }
   ]
 }

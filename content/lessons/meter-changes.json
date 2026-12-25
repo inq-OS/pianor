@@ -3,7 +3,7 @@
   "id": "meter-changes",
   "version": 1,
   "topic": "C19",
-  "needs": ["C8"],
+  "needs": ["C8", "C20", "C4"],
   "encompasses": [{"from": "C19", "to": "C8", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [

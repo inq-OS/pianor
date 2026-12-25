@@ -331,7 +331,7 @@ export function standingMarks(staff: StaffWriting & { notes: readonly number[]; 
 
 /** What is wrong with what is written over a step's notes, or null. */
 const wrongWriting = (written: readonly Spelling[], step: StaffWriting): string | null =>
-  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step) ?? wrongOrnamentKeys(written, step) ?? wrongLead(written, step);
+  wrongArcs(written.length, step) ?? wrongChange(written.length, step) ?? wrongPhrase(written.length, step, written.map(spellingToMidi)) ?? wrongOrnamentKeys(written, step) ?? wrongLead(written, step);
 
 /**
  * Validate lessons against the catalog: each lesson's shape, a topic and needs the catalog knows, one lesson per topic,

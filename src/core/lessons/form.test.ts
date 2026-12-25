@@ -7,6 +7,7 @@ import { itemsSchema, lessonItems, standingMarks } from './lesson';
 import { spelledNotes } from './parts';
 import { staffItem, type PlayedStep } from './run';
 import { soundsOf } from './sounds';
+import { struckPlaces, takeKey } from './strikes';
 
 type Staff = NonNullable<PlayedStep['staff']>;
 const staff = (names: string, over: Partial<Staff> = {}): Staff => ({ notes: spelledNotes(names).map(spellingToMidi), names, marks: [], ...over });
@@ -21,14 +22,16 @@ describe('the parts of a tune', () => {
     expect(part('C4 E4 A4 G4', [2], 'partAgain')).toBeNull();
     expect(part('C4 E4 A4 G4 D4 F4 A4 G4', [2, 4, 6], 'chorus')).toEqual([2, 3]);
     expect(part('C4 E4 A4 G4 D4 F4 A4 G4', [2, 4, 6], 'verseTwo')).toEqual([4, 5]);
+    // a chorus may come first, and more than twice
+    expect(part('A4 G4 C4 E4 A4 G4 D4 F4 A4 G4', [2, 4, 6, 8], 'chorus')).toEqual([0, 1]);
     // a part comes back only with the same lengths
     expect(part('C4 E4 A4 G4 C4 E4', [2, 4], 'partAgain', [1, 3, 2, 2, 3, 1])).toBeNull();
   });
 
-  it('ft_1_39.AC15 the theme is found in its variation on its own beats', () => {
-    expect(part('C4 E4 C4 D4 E4 G4', [2], 'themeNotes', [2, 2, 1, 1, 1, 1])).toEqual([2, 4]);
-    expect(part('C4 E4 C4 E4 D4 G4', [2], 'themeNotes', [2, 2, 1, 1, 1, 1])).toBeNull();
-    const of = [{ notes: 'C4 E4 C4 E4 D4 G4', beats: [2, 2, 1, 1, 1, 1], parts: [2], asks: 'themeNotes' }];
+  it('ft_1_39.AC15 the notes a variation adds are those that are not its theme’s on their own beats', () => {
+    expect(part('C4 E4 C4 D4 E4 G4', [2], 'newNotes', [2, 2, 1, 1, 1, 1])).toEqual([3, 5]);
+    expect(part('C4 E4 C4 E4 D4 G4', [2], 'newNotes', [2, 2, 1, 1, 1, 1])).toBeNull();
+    const of = [{ notes: 'C4 E4 C4 E4 D4 G4', beats: [2, 2, 1, 1, 1, 1], parts: [2], asks: 'newNotes' }];
     expect(() => itemsSchema.parse({ kind: 'find', of: [of[0], of[0]] })).toThrow();
   });
 
@@ -39,8 +42,11 @@ describe('the parts of a tune', () => {
     const sung = [{ from: 0, to: 1, kind: 'verse' }, { from: 2, to: 3, kind: 'chorus' }] as Staff['marks'];
     expect(standingMarks(staff('C4 E4 A4 G4 D4 F4 A4 G4', { marks: sung }))).toHaveLength(2);
     expect(standingMarks(staff('C4 E4 A4 G4 D4 F4 A4 F4', { marks: sung })).map((m) => m.kind)).toEqual(['verse']);
+    // a note held on is not the note struck once
+    expect(standingMarks(staff('C4 E4 G4 C4 E4 G4 A4', { ties: [0], marks: [{ from: 3, to: 5, kind: 'partAgain' }] }))).toHaveLength(0);
     const varied = [{ from: 0, to: 1, kind: 'theme' }, { from: 2, to: 5, kind: 'variation' }] as Staff['marks'];
-    expect(standingMarks(staff('C4 E4 C4 D4 E4 G4', { beats: [2, 2, 1, 1, 1, 1], marks: varied }))).toHaveLength(2);
+    expect(standingMarks(staff('C4 E4 C4 D4 E4 G4', { beats: [2, 2, 1, 1, 1, 1], marks: [...varied, { from: 3, to: 3, kind: 'newNote' }] }))).toHaveLength(3);
+    expect(standingMarks(staff('C4 E4 C4 D4 E4 G4', { beats: [2, 2, 1, 1, 1, 1], marks: [{ from: 4, to: 4, kind: 'newNote' }] }))).toHaveLength(0);
     expect(standingMarks(staff('C4 E4 C4 D4 F4 G4', { beats: [2, 2, 1, 1, 1, 1], marks: varied }))).toHaveLength(1);
   });
 });
@@ -64,9 +70,24 @@ describe('two voices in one hand', () => {
     expect(items.find((i) => i.named === 'upperVoice')!.answer).toEqual([65, 67, 69, 65, 64]);
   });
 
+  it('ft_1_39.AC12 the upper key first: each note keeps its place, its voice and its mark, and the one struck turns green', () => {
+    const now = takeKey(staffItem(two), 0, 64)!;
+    expect([now.shown, now.answer.slice(0, 2)]).toEqual([[60, 64, 65, 67, 64], [64, 60]]);
+    expect(lessonChart({ ...now, played: 1 }, false).notes.slice(0, 2).map((n) => [n.midi, n.voice])).toEqual([[60, 2], [64, 1]]);
+    expect(struckPlaces({ ...now, played: 1 })).toEqual({ struck: [1], awaited: [0] });
+    expect(struckPlaces({ ...now, played: 2 }).awaited).toEqual([2]);
+  });
+
   it('refuses voices one staff cannot write', () => {
     const wrong = (over: Parameters<typeof wrongVoices>[1]) => wrongVoices(5, { chords: [2, 1, 1, 1], beats: [1, 1, 1, 1], lower: [0], ...over });
     expect(wrong({})).toBeNull();
+    // no lengths, a slur, a lower voice on top, or a key the other hand of the voice still holds
+    expect(wrongVoices(5, { chords: [2, 1, 1, 1], lower: [0] })).not.toBeNull();
+    expect(wrong({ slurs: [[1, 3]] })).not.toBeNull();
+    const keys = (midis: number[]) => wrongVoices(5, { chords: [2, 1, 1, 1], beats: [1, 1, 1, 1], lower: [0] }, midis);
+    expect([keys([60, 64, 65, 67, 64]), keys([67, 64, 65, 67, 64]), keys([60, 64, 60, 67, 64])].map((w) => w === null)).toEqual([true, false, false]);
+    const twice = { notes: 'C4 E4 F4 G4 E4 C4 E4 F4 G4 E4', chords: [2, 1, 1, 1, 2, 1, 1, 1], beats: [1, 1, 1, 1, 1, 1, 1, 1], lower: [0, 5] };
+    expect(itemsSchema.safeParse({ kind: 'find', of: [{ ...twice, second: 5 }, { ...twice, second: 5 }] }).success).toBe(false);
     expect([wrong({ lower: [1] }), wrong({ lower: [0, 5] }), wrong({ chords: [1, 2, 1, 1] }), wrong({ signs: [[0, 'accent']] }), wrong({ measure: 'three', beats: [1, 1, 1, 3] })].every((w) => w !== null)).toBe(true);
   });
 });

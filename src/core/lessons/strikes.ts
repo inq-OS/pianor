@@ -41,6 +41,13 @@ export function strikeOthers({ answer, chords, played }: Pick<LessonItem, 'answe
   return strikeLeft(answer.length, chords, played).filter((at) => at !== played).map((at) => answer[at]!);
 }
 
+/** The places on the staff of the `played` notes struck so far and of those awaited, the keys of a strike in whatever order they came: in two voices the staff keeps its notes' places. */
+export function struckPlaces({ shown, answer, chords, played }: Pick<LessonItem, 'shown' | 'chords'> & { answer?: readonly number[]; played: number }): { struck: number[]; awaited: number[] } {
+  const strikes = strikesOf(shown.length, chords), turned = answer?.length === shown.length ? answer : shown;
+  const struck = strikes.flatMap((strike) => strike.filter((i) => i < played).map((i) => strike.find((at) => shown[at] === turned[i]) ?? i));
+  return { struck, awaited: (strikes.find((strike) => strike.includes(played)) ?? []).filter((at) => !struck.includes(at)) };
+}
+
 /** Whether some but not all keys of the chord awaited are down: its "?" then stands at the notes already struck, not in a column of its own. */
 export function strikeBegun({ answer, chords, played }: Pick<LessonItem, 'answer' | 'chords'> & { played: number }): boolean {
   return strikesOf(answer.length, chords).some((strike) => strike[0]! < played && strike.at(-1)! >= played);
@@ -116,7 +123,8 @@ export function takeKey(item: LessonItem, played: number, midi: number): LessonI
   const turn = <T>(list: readonly T[]) => moved(list, at, played);
   const { spelled, fingers } = item;
   // notes played as they stand on the staff are drawn from `shown`, so they turn along
-  const own = item.shown.length === item.answer.length && item.shown.every((note, i) => note === item.answer[i]);
+  // but in two voices the staff keeps them: which note is the lower voice's is told by its place
+  const own = !item.lower && item.shown.length === item.answer.length && item.shown.every((note, i) => note === item.answer[i]);
   return {
     ...item,
     answer: turn(item.answer),

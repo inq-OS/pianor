@@ -246,7 +246,7 @@ const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOp
   .refine((phrase) => wrongChange(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its new key does not start a bar' })
   .refine((phrase) => wrongArcs(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its ties or slurs are not over its notes' })
   .refine(strikesHold, { message: 'its chords hold other than its notes' })
-  .refine((phrase) => wrongPhrase(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its lengths, signs, repeats or what goes along them are not over its notes' })
+  .refine((phrase) => wrongPhrase(spelledNotes(phrase.notes).length, phrase, spelledNotes(phrase.notes).map(spellingToMidi)) === null, { message: 'its lengths, signs, repeats or what goes along them are not over its notes' })
   .refine((phrase) => wrongOrnamentKeys(spelledNotes(phrase.notes), phrase) === null, { message: 'a slide or a trill its notes do not go with' })
   .refine((phrase) => wrongLead(spelledNotes(phrase.notes), phrase) === null, { message: 'a chord symbol with no room for its chord under the tune' });
 type Tune = { notes: string; beats: number[]; chords?: number[]; lower?: number[]; parts?: number[]; words?: [number, string][]; pedals?: [number, number][] };
@@ -263,7 +263,8 @@ const isFound = (tune: Tune, asked: AlongAsked | FormAsked | VoiceAsked): boolea
 const findSchema = z.object({ notes: namesSchema, beats: beatsSchema, fifths: fifthsSchema.exactOptional(), measure: staffWriting.measure, second: z.number().int().min(2).exactOptional(), words: staffWriting.words, pedals: staffWriting.pedals, chords: staffWriting.chords, lower: staffWriting.lower, parts: z.array(z.number().int().min(1)).min(1).exactOptional(), asks: z.enum([...ALONG_ASKED, ...FORM_ASKED, ...VOICE_ASKED]).exactOptional() }).strict()
   .refine((tune) => strikesHold(tune) && (tune.chords === undefined) === (tune.lower === undefined), { message: 'chords that are no two voices' })
   .refine((tune) => !tune.parts || wrongParts(tune.parts, tune.beats, tune.measure) === null, { message: 'its parts do not start at bar lines' })
-  .refine((tune) => wrongPhrase(spelledNotes(tune.notes).length, tune) === null, { message: 'its lengths do not fill its bars' })
+  .refine((tune) => wrongPhrase(spelledNotes(tune.notes).length, tune, spelledNotes(tune.notes).map(spellingToMidi)) === null, { message: 'its lengths do not fill its bars' })
+  .refine((tune) => !tune.lower || (tune.asks !== undefined && isVoiceAsked(tune.asks)), { message: 'of two voices one is asked' })
   .refine((tune) => (tune.asks !== undefined ? tune.second === undefined && isFound(tune, tune.asks) : tune.second === undefined ? motifAgain(tune) !== null : tune.second < tune.beats.length), { message: 'what is asked is not in it' });
 
 export const itemsSchema = z.discriminatedUnion('kind', [

@@ -11,7 +11,7 @@ import type { StaffWriting } from './parts';
 import { FORM_MARKS, formMarkRight, isFormMark, isVoiceAsked, VOICE_ASKED } from './form';
 import { isSimile, isWordMark, WORD_MARKS, type WordMark } from './along';
 import { isPortato, metronomeOf, type StaffSign } from './phrase';
-import { beatsInBar, startBars, strikesOf } from './strikes';
+import { beatsInBar, beatsOf, startBars, strikesOf } from './strikes';
 
 /** Each loudness by its name in a mark. */
 export const LOUDNESS_MARKS = { pianissimo: 'pp', piano: 'p', mezzoPiano: 'mp', mezzoForte: 'mf', forte: 'f', fortissimo: 'ff' } as const satisfies Readonly<Record<string, Dynamic>>;
@@ -30,8 +30,8 @@ export const isSignMark = (kind: string): kind is SignKind => (SIGN_KINDS as rea
 /** The sign each mark of a single note names. */
 const signNamed = (kind: SignKind): StaffSign | null => (kind in NOTE_MARKS ? NOTE_MARKS[kind as keyof typeof NOTE_MARKS] : kind in LOUDNESS_MARKS ? LOUDNESS_MARKS[kind as keyof typeof LOUDNESS_MARKS] : null);
 
-/** The marks whose sign stands over the staff itself (words, the road's signs, 8va, an ornament), and the lower of two voices: their names go under it. */
-const NAMED_UNDER: readonly string[] = ['octaveUp', 'twoOctavesUp', 'metronome', 'trill', 'upperMordent', 'lowerMordent', 'ornamentTurn', 'lowerVoice'];
+/** The marks whose sign stands over the staff itself (words, the road's signs, 8va, an ornament), the lower of two voices, and a variation's new notes under its bracket: their names go under it. */
+const NAMED_UNDER: readonly string[] = ['octaveUp', 'twoOctavesUp', 'metronome', 'trill', 'upperMordent', 'lowerMordent', 'ornamentTurn', 'lowerVoice', 'newNote'];
 export const isNamedUnder = (kind: string): boolean => NAMED_UNDER.includes(kind) || kind in TEMPO_MARKS || (PACE_MARKS as readonly string[]).includes(kind) || kind in ROAD_MARKS || isWordMark(kind) || kind === 'simile';
 
 const OCTAVE_LINES = { octaveUp: '8va', octaveDown: '8vb', twoOctavesUp: '15ma' } as const;
@@ -67,7 +67,7 @@ function alongRight(kind: SignKind, from: number, to: number, written: readonly 
 /** Whether a part of the tune, a voice, an ornament or a metronome mark is what the mark says; null for a mark of something else. */
 function noteRight(kind: SignKind, from: number, to: number, written: readonly Spelling[], staff: StaffWriting): boolean | null {
   const { signs = [], beats } = staff;
-  if (isFormMark(kind)) return !staff.chords && formMarkRight(kind, from, to, { written, beats: beats ?? written.map(() => 1) });
+  if (isFormMark(kind)) return !staff.chords && formMarkRight(kind, from, to, { written, beats: beats ?? beatsOf(written.map((_, i) => [i]), staff.ties) });
   if (isVoiceAsked(kind)) return from === to && staff.lower !== undefined && staff.lower.includes(from) === (kind === 'lowerVoice');
   if (kind === 'metronome') return from === to && staff.words?.some(([at, text]) => at === from && metronomeOf(text) !== null) === true;
   if (kind === 'graceNote') return from === to && staff.graces?.some(([at]) => at === from) === true;

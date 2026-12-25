@@ -120,8 +120,8 @@ function wrongTwice(repeats: readonly BarsTwice[], bars: number): string | null 
   const wrong = repeats.some((r, i) => r.to < r.from || (r.endings && r.to === r.from) || last(r) >= bars || (i > 0 && r.from <= last(repeats[i - 1]!)));
   return wrong ? 'a repeat that is not over its bars, or meets another' : null;
 }
-/** What is wrong with the lengths, the signs or the repeats written over `count` notes, or null. */
-export const wrongPhrase = (count: number, staff: Written): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongAlong(count, staff) ?? wrongRepeats(count, staff) ?? wrongOrnaments(count, staff) ?? wrongPedals(count, staff) ?? wrongSymbols(count, staff) ?? wrongVoices(count, staff);
+/** What is wrong with the lengths, the signs or the repeats written over `count` notes (`midis`, their keys), or null. */
+export const wrongPhrase = (count: number, staff: Written, midis?: readonly number[]): string | null => wrongLengths(count, staff) ?? wrongSigns(count, staff) ?? wrongAlong(count, staff) ?? wrongRepeats(count, staff) ?? wrongOrnaments(count, staff) ?? wrongPedals(count, staff) ?? wrongSymbols(count, staff) ?? wrongVoices(count, staff, midis);
 
 /** The notes of a staff with repeats or with signs that send the player round it by their places, in the order they are played; undefined where they are played as they stand. */
 export function playedPath(count: number, { repeats, road, beats, measure }: Pick<Written, 'repeats' | 'road' | 'beats' | 'measure'>): number[] | undefined {

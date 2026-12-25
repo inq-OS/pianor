@@ -344,6 +344,8 @@ describe('a meter that changes on the way (ft_1_39.AC13)', () => {
     const turns = [{ beat: 0, beatsPerBar: plan.beatsPerBar }, ...plan.changes!];
     for (let n = 0; n < own + 18; n++) { const at = turns.filter((t) => t.beat <= n).at(-1)!; if ((n - at.beat) % at.beatsPerBar === 0) downs.push(n - own); }
     expect(downs.filter((n) => n >= 0)).toEqual([0, 2, 6, 9, 11, 15]);
+    // the count before it is whole bars of the first meter: 1 2 1 2
+    expect(downs.filter((n) => n < 0)).toEqual([-4, -2]);
     // the student's own bars begin where the game's end
     expect(run.playing((own + 8.9) * 1000)).toBe(true);
     expect(run.playing((own + 9.1) * 1000)).toBe(false);

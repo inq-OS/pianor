@@ -112,9 +112,10 @@ const SHORT_PHRASE_BARS = 6;
 /** A staff that is all on its paper: a phrase just over four bars on one line where that makes its notes bigger; music too long for the paper is laid out in pages of two lines, or one, that turn with the cursor. */
 export function layoutOnPaper(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
   const whole = layoutForSettings(chart, options, settings), count = chart.bars.length;
+  const paged = whole.fits ? whole : ([2, 1] as const).map((lines) => layoutForSettings(chart, options, { ...settings, lines })).find((each) => each.fits) ?? whole;
   if (settings.barsPerLine === 'auto' && count > 4 && count <= SHORT_PHRASE_BARS) {
     const line = layoutStaff(chart, { ...options, barsPerLine: count });
-    if (line.fits && (!whole.fits || line.staffSpace > whole.staffSpace)) return line;
+    if (line.fits && (!paged.fits || line.staffSpace > paged.staffSpace)) return line;
   }
-  return whole.fits ? whole : ([2, 1] as const).map((lines) => layoutForSettings(chart, options, { ...settings, lines })).find((paged) => paged.fits) ?? whole;
+  return paged;
 }

@@ -3,7 +3,7 @@
   "id": "with-a-click",
   "version": 1,
   "topic": "P7",
-  "needs": ["C1", "C20"],
+  "needs": ["C1", "C20", "C3", "C4", "C8"],
   "encompasses": [{"from": "P7", "to": "C1", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [

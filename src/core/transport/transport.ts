@@ -6,6 +6,8 @@ export interface TransportOptions {
   tempoPercent?: number;
   /** Whole bars counted in before tick 0, and with a pick-up also the beats it lacks (core_09.AC23). Default 1. */
   countInBars?: number;
+  /** Ticks counted in besides, whole beats that need not fill a bar: a rhythm played first whose bars change meter (ft_1_39.AC13). */
+  countInMore?: number;
 }
 
 /** What the browser metronome needs to click along (`Metronome.start`). */
@@ -133,6 +135,7 @@ export function metronomeFor(chart: Chart, tempoPercent = 100): ClickPlan {
 export class Transport {
   readonly tempoPercent: number;
   readonly countInBars: number;
+  private readonly countInMore: number;
   private startedAtMs: number | null = null;
   /** The following clock (core_01.AC12): where the piece was last pinned to the clock; null while it runs as started. */
   private pin: { chartMs: number; atMs: number } | null = null;
@@ -146,6 +149,7 @@ export class Transport {
     if (!(percent > 0) || !Number.isFinite(percent)) throw new Error('tempoPercent must be a positive number');
     this.tempoPercent = percent;
     this.countInBars = Math.max(0, Math.floor(options.countInBars ?? 1));
+    this.countInMore = options.countInMore ?? 0;
   }
 
   get started(): boolean {
@@ -346,7 +350,7 @@ export class Transport {
   private get clickChanges(): ClickChange[] {
     const map = this.chart.meterMap;
     const out: ClickChange[] = [];
-    let tick = -(this.countInBars * this.barTicks + this.leadTicks);
+    let tick = -(this.countInTicks || this.leadTicks);
     let beat = 0;
     let pulse = pulseTicks(map[0]!, this.chart.ppq);
     for (const m of map.slice(1)) {
@@ -369,7 +373,7 @@ export class Transport {
     const evenMs = ticksMs(this.firstBpm, ppq), ms = (tick: number) => (tick < 0 ? tick * evenMs : tickToMs(tempoMap, tick, ppq));
     const end = Math.max(bars.at(-1)!.endTick, tempoMap.at(-1)!.tick);
     let quarters = this.pulse.beatQuarters ?? 1, rate = 1;
-    for (let beat = 0, tick = -(this.countInBars * this.barTicks + this.leadTicks); tick < end; beat++) {
+    for (let beat = 0, tick = -(this.countInTicks || this.leadTicks); tick < end; beat++) {
       quarters = changes.find((c) => c.beat === beat)?.beatQuarters ?? quarters;
       const next = tick + quarters * ppq, now = ((next - tick) * evenMs) / (ms(next) - ms(tick));
       if (Math.abs(now - rate) > 1e-9) out.push({ beat, rate: now });
@@ -387,7 +391,7 @@ export class Transport {
 
   /** Whole bars, then the beats a pick-up lacks (core_09.AC23); none at all with no count-in bars. */
   private get countInTicks(): number {
-    return this.countInBars === 0 ? 0 : this.barTicks * this.countInBars + this.leadTicks;
+    return this.countInBars === 0 ? 0 : this.barTicks * this.countInBars + this.countInMore + this.leadTicks;
   }
 
   /** The clicks of the count-in: a part beat before a pick-up that starts off the beat is clicked as a whole one. */

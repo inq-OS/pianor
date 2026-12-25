@@ -115,8 +115,8 @@ function writable(block: StaffBlock): StaffBlock {
   if (wrongOrnaments(count, next) !== null || wrongOrnamentKeys(spelled, next) !== null) Object.assign(next, keptOrnaments(spelled, next));
   for (const field of ['signs', 'graces'] as const) if (next[field]?.length === 0) delete next[field];
   if (wrongSymbols(count, next) !== null || wrongLead(spelled, next) !== null) delete next.symbols;
-  if (wrongVoices(count, next) !== null) delete next.lower;
-  if (wrongPhrase(count, next) !== null) for (const field of PHRASE_FIELDS) delete next[field];
+  if (wrongVoices(count, next, next.notes) !== null) delete next.lower;
+  if (wrongPhrase(count, next, next.notes) !== null) for (const field of PHRASE_FIELDS) delete next[field];
   return next;
 }
 

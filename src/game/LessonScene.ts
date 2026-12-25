@@ -606,7 +606,7 @@ export class LessonScene extends PixelScene {
       this.drawMarks(layout, top, now.marks, false, [], floor);
     } else if (now.read) {
       // where the way through the notes is what is asked, the cursor shows it only while the keys are lit
-      drawRead(staff, now, wrong, now.path && !now.lengths ? this.run.help().length > 0 : !!now.lengths || this.run.step() !== 'check');
+      drawRead(staff, now, wrong, now.path && (!now.lengths || now.lower) ? this.run.help().length > 0 : !!now.lengths || this.run.step() !== 'check');
     } else if (asked) {
       drawGiven(staff, chart.notes.length, now.shown.length, now);
       this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
@@ -885,7 +885,7 @@ export class LessonScene extends PixelScene {
     const scaled = marks.some((mark) => isScale(mark.kind));
     // brackets stop short of a shared note so two never meet; a crowded label goes under the staff (`markSides`)
     // a mark that runs on to the next line of music has a bracket on each, and its name on one
-    const placed = marks.flatMap((mark) => markPieces(layout.notes, mark.from, mark.to).flatMap(({ a, b, named }) => {
+    const placed = marks.flatMap((mark) => markPieces(layout.notes, mark.from, mark.to, (system) => lines[system]!.page).flatMap(({ a, b, named }) => {
       if (lines[a.system]!.page !== this.staff!.currentPage) return [];
       // the term in words in Show until its own lesson has a medal, its mark after: ½ or 1 (d312, ft_1_39.AC8)
       // a cadence's in every step that marks it: Try asks it by that name
@@ -938,7 +938,7 @@ export class LessonScene extends PixelScene {
         label.setPosition(labelX, y - label.height - 2);
       }
       // a name is wider than its note: a ring says which one it names
-      if (isTone(mark.kind)) g.lineStyle(1, MARK_INK[inkOf(mark.kind)], 1).strokeCircle(a.x * k, (a.y + top - this.mainTop) * k, S);
+      if (isTone(mark.kind) || mark.kind === 'newNote') g.lineStyle(1, MARK_INK[inkOf(mark.kind)], 1).strokeCircle(a.x * k, (a.y + top - this.mainTop) * k, S);
       layer.add(label);
       for (const { text, from, to } of beneath) {
         const sign = this.sceneText(0, 0, text, { color: MARK_LABEL[inkOf(mark.kind)] }), xs = [from, to].map((at) => layout.notes.find((n) => n.index === at)!.x * k);

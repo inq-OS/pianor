@@ -36,5 +36,7 @@ describe('a mark over two lines of music', () => {
     expect(markPieces(notes, 1, 4).map(({ a, b, named }) => [a.index, b.index, named])).toEqual([[1, 1, false], [2, 4, true]]);
     expect(markPieces(notes, 0, 1).map(({ a, b, named }) => [a.index, b.index, named])).toEqual([[0, 1, true]]);
     expect(markPieces(notes, 3, 9)).toEqual([]);
+    // each page turned to says the name
+    expect(markPieces(notes, 1, 4, (system) => system).map(({ named }) => named)).toEqual([true, true]);
   });
 });
