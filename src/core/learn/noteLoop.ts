@@ -97,7 +97,7 @@ export function barSpan(piece: Chart, step: Pick<LearnStep, 'firstBar' | 'lastBa
 /** The failed runs with this one, when it failed: a wrong key was played and nothing moved on. */
 function failedAfter(before: LearnProgress, after: LearnProgress, outcomes: readonly StepOutcome[]): FailedRuns | undefined {
   const wrong = new Set(outcomes.filter((o) => o.slip !== null).map((o) => o.bar));
-  if (wrong.size === 0 || after.misses === before.misses && !before.recall || after.wholeStreak !== before.wholeStreak) return before.failed;
+  if (wrong.size === 0 || after.wholeStreak !== before.wholeStreak) return before.failed;
   const bars = new Map(before.failed?.bars.map((b) => [b.bar, b.runs]));
   for (const bar of wrong) bars.set(bar, (bars.get(bar) ?? 0) + 1);
   return { runs: (before.failed?.runs ?? 0) + 1, bars: [...bars].map(([bar, runs]) => ({ bar, runs })).sort((a, b) => a.bar - b.bar) };

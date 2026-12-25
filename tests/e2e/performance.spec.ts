@@ -122,6 +122,32 @@ test('ft_1_67.AC5 ft_1_67.AC9 the Performance gate plays the whole piece after o
   expectNoErrors(errors);
 });
 
+test('ft_1_67.AC11 a run left halfway leaves the bars it finished in the practice log, each once', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = await toRoom(page);
+  await press(page, 'profile', 'The piece\'s map');
+  await waitForScene(page, 'pieceMap');
+  await press(page, 'pieceMap', 'Performance');
+  await waitForScene(page, 'practice');
+  const run = playRun(page, -1).catch(() => undefined);
+  const held = () => page.evaluate(() => (window.__game.scene.getScene('practice').heldBars as unknown[]).length);
+  const logged = () => page.evaluate((id) => (window.__game.registry.get('context').profiles.practiceFor(id) as { bar: number }[]).map((b) => b.bar), PIECE);
+  await expect.poll(held, { timeout: 20_000 }).toBeGreaterThanOrEqual(2);
+  expect(await logged()).toEqual([]);
+  // the page goes away for good: what was played is kept then, and not again as the student leaves
+  const kept = await page.evaluate(() => {
+    const { length } = window.__game.scene.getScene('practice').heldBars as unknown[];
+    window.dispatchEvent(new Event('pagehide'));
+    return length;
+  });
+  await expect.poll(async () => (await logged()).slice(0, kept)).toEqual([0, 1, 2, 3].slice(0, kept));
+  await page.keyboard.press('Escape');
+  await expect.poll(() => page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'practice'))).toBe(false);
+  expect(new Set(await logged()).size).toBe((await logged()).length);
+  await run;
+  expectNoErrors(errors);
+});
+
 for (const [side, lag] of [['behind', 75], ['ahead of', -75]] as const) test(`ft_1_67.AC10 a fast run steadily 75 ms ${side} the clock ends clean once it is over: no bracket, no wrong key, no late or missed note left in colour, gold`, async ({ page }) => {
   test.setTimeout(90_000);
   const piece = 'chopin-fantaisie-impromptu-intro';

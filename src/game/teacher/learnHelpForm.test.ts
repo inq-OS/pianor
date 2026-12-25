@@ -44,9 +44,9 @@ describe('the teacher\'s Learn help page', () => {
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, noteLoop: false });
     expect(setLearnHelp(off, 'noteLoop', true)).toEqual(DEFAULT_LEARN_SETTINGS);
     expect(learnHelpNote('noteLoop')).toContain('missed 2 times in a row is repeated with the notes around it until right 2 times in a row, 6 tries at most');
-    expect(learnHelpNote('noteLoop')).toContain('hardest bar of a step that fails 5 times, a long one 3'); // ft_1_32.AC33
+    expect(learnHelpNote('noteLoop')).toContain('hardest bar of a step that fails 5 times in a row (3 for a long step)'); // ft_1_32.AC33
     setLanguage('et');
-    expect(learnHelpNote('noteLoop')).toContain('2 korda järjest eksitud nooti');
+    expect(learnHelpNote('noteLoop')).toContain('2 korda järjest valesti mängitud nooti');
   });
 
   it('ft_1_32.AC31 a new piece is heard once unless the teacher turns it off for the player', () => {

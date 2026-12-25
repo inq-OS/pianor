@@ -142,14 +142,20 @@ describe('ft_1_32.AC33 the hardest bar of a step that will not come', () => {
     const long = chartWith(Array.from({ length: 48 }, (_, i) => ({ tick: i * Q, dur: Q, midi: 60 + (i % 5) })));
     const steps = learnPlan(long), join = steps.findIndex((s) => s.kind === 'join');
     let progress: LearnProgress = { ...START_PROGRESS, step: join, lastDay: DAY };
-    const fail = (...missed: number[]) => {
-      progress = afterMisses(long, currentRun(steps, progress)!, progress, afterRun(steps, progress, 'stopped', DAY), Array.from({ length: 32 }, (_, i) => ({ bar: Math.floor(i / 4), tick: i * Q, slip: missed.includes(i) ? 'notes' as const : null })));
+    const play = (outcome: 'stopped' | 'unsteady', ...missed: number[]) => {
+      progress = afterMisses(long, currentRun(steps, progress)!, progress, afterRun(steps, progress, outcome, DAY), Array.from({ length: 32 }, (_, i) => ({ bar: Math.floor(i / 4), tick: i * Q, slip: missed.includes(i) ? 'notes' as const : null })));
     };
+    const fail = (...missed: number[]) => play('stopped', ...missed);
     fail(4, 21);
     fail(5, 12);
     expect(progress.loop).toBeUndefined();
+    const two = progress;
     fail(6, 30);
     expect(progress.loop).toMatchObject({ bar: 1, from: 4 * Q, to: 8 * Q });
+    // a play within its accuracy line that is asked again for its uneven pace moved nothing on either
+    progress = two;
+    play('unsteady', 6, 30);
+    expect(progress.loop).toMatchObject({ bar: 1 });
   });
 
   it('is none for a run of one bar, nor for a play that counted, and is forgotten when the step is done or on a new day', () => {
@@ -158,7 +164,7 @@ describe('ft_1_32.AC33 the hardest bar of a step that will not come', () => {
     const four = wander(second, [Q, 5 * Q, 2 * Q, 6 * Q]);
     expect(afterMisses(piece, currentRun(plan, four)!, four, afterRun(plan, four, 'perfect', DAY), []).failed).toBeUndefined();
     expect(sitDown(plan, four, '1998-11-23').failed).toBeUndefined();
-    // a run asked again for its pace had no wrong key
+    // a run asked again for its pace alone had no wrong key
     expect(afterMisses(piece, currentRun(plan, four)!, four, afterRun(plan, four, 'unsteady', DAY), []).failed).toEqual(four.failed);
     // the first plays of the whole piece count with their mistakes: none of them failed
     const whole = { ...START_PROGRESS, step: plan.length - 1, lastDay: DAY };

@@ -1458,7 +1458,13 @@ export class PracticeScene extends PixelScene {
     }));
     this.nowPlaying = nowWriter;
     this.events.once('shutdown', () => void nowWriter?.end());
-    this.events.once('shutdown', () => this.saveBars(this.heldBars.splice(0)));
+    // a run left halfway, also by closing the page, is logged as heard so far
+    const leave = () => this.saveBars(this.heldBars.splice(0));
+    window.addEventListener('pagehide', leave);
+    this.events.once('shutdown', () => {
+      window.removeEventListener('pagehide', leave);
+      leave();
+    });
     this.events.once('shutdown', () => {
       // a curriculum read still on its way is dropped, so it puts no stickers back after they came off
       this.keyLightRead++;

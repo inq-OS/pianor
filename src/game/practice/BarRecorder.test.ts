@@ -110,6 +110,8 @@ describe('BarRecorder (core_10.AC1)', () => {
     const again = [0, 1, 2, 3].map((n) => correct(n, true));
     const plays = recorder.settled([...again, barDone(0, 4, 4), correct(4, true), correct(5, true), barDone(1, 2, 2)], heard);
     expect(plays.map((p) => [p.bar, p.at, p.firstTry, p.misses.length, p.auto])).toEqual([[0, early, 4, 0, undefined], [1, at.toISOString(), 2, 0, true]]);
+    // the first bar is in the log by now: only the second is made
+    expect(recorder.settled([...again, barDone(0, 4, 4), correct(4, true), correct(5, true), barDone(1, 2, 2)], heard.slice(1)).map((p) => p.bar)).toEqual([1]);
   });
 
   it('logs the bar a learning run stopped in, and keeps nothing of it for the next push (ft_1_32.AC5)', () => {
