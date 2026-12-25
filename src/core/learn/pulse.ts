@@ -265,7 +265,8 @@ class PulseClock {
     const scale = this.scale;
     const beat = writtenBeatMs(chart, b.tick);
     const expected = (written * scale) / this.rate;
-    if (played >= TEMPO_RULES.haltFactor * expected) {
+    // against a guess nothing is a stop yet: it may be the guess that was far too short (`finish` tells)
+    if (played >= TEMPO_RULES.haltFactor * expected && !(this.guessed && this.locked === null)) {
       b.deviation = (played - expected) / ((beat * scale) / this.rate);
       b.band = 'stop';
       return;
@@ -329,8 +330,7 @@ class PulseClock {
 
   /** The waits before the first pace that were as long as a stop at it; every one of them in a run that never had a pace. */
   earlySearches(): number {
-    const { scale } = this;
-    return this.early.filter(({ played, written }) => scale === null || played >= TEMPO_RULES.haltFactor * written * scale).length;
+    return this.early.filter(({ played, written }) => this.scale === null || played >= TEMPO_RULES.haltFactor * written * this.pace()).length;
   }
 
   /** A quarter note on the clock at `note` (ms), or null before it has a pace. */
