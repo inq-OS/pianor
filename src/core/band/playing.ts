@@ -5,6 +5,7 @@
  * its nature (ft_1_82 rule 11). Pure.
  */
 import { meterAt, playbackNotes, pulseTicks, MS_PER_SECOND, type Chart } from '../chart';
+import { swingMaps } from '../chart/swing.ts';
 import type { Dials } from '../character/nature';
 import { VOICE_SAMPLES, type VoiceInstrument, type VoiceNote } from '../sound/sceneVoices';
 import type { Job } from './tune.ts';
@@ -79,7 +80,7 @@ export function playedPart(chart: Chart, instrument: VoiceInstrument, percent: n
 /** Notes of a part blown in one breath, one joined to the next: what a musician is handed at once, for the joining is in how they are played. */
 export interface Breath {
   readonly instrument: VoiceInstrument;
-  /** Where it begins and ends on the part, in ticks. */
+  /** Where it is heard to begin and end on the part, in ticks: a swung eighth later than it is written. */
   readonly tick: number;
   readonly end: number;
   /** Their times in seconds from the breath's own beginning. */
@@ -89,13 +90,14 @@ export interface Breath {
 /** The part of `playedPart` breath by breath, for a play that may begin anywhere, go round or be left. No breath goes on over one of the ticks of `anew`, where a student who gives the beat plays a note it has to wait for. */
 export function breathsOf(chart: Chart, instrument: VoiceInstrument, percent: number, move = moveOf(chart, instrument), touch: Touch = NO_NATURE, job: Job = 'tune', anew?: ReadonlySet<number>): Breath[] {
   const written = playbackNotes(chart).filter((note) => note.noteIndexes.length > 0).map((n) => ({ first: chart.notes[n.noteIndexes[0]!]!, last: chart.notes[n.noteIndexes.at(-1)!]! }));
+  const heard = swingMaps(chart)?.heard ?? ((tick: number) => tick);
   const breaths: { instrument: VoiceInstrument; tick: number; end: number; notes: VoiceNote[] }[] = [];
   playedPart(chart, instrument, percent, move, touch, job).forEach((note, i) => {
-    const { first, last } = written[i]!, end = last.tick + last.dur, open = breaths.at(-1);
+    const { first, last } = written[i]!, end = heard(last.tick + last.dur), open = breaths.at(-1);
     if (note.slur && open && !anew?.has(first.tick)) {
       open.notes.push(note);
       open.end = end;
-    } else breaths.push({ instrument, tick: first.tick, end, notes: [note.slur ? { ...note, slur: false } : note] });
+    } else breaths.push({ instrument, tick: heard(first.tick), end, notes: [note.slur ? { ...note, slur: false } : note] });
   });
   return breaths.map((breath) => ({ ...breath, notes: breath.notes.map((n) => ({ ...n, at: n.at - breath.notes[0]!.at })) }));
 }

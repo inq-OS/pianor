@@ -5,6 +5,7 @@ import type { BandNote, BandScore } from '../../core/band/score';
 import { STUDENT, type Seats } from '../../core/band/seats';
 import { jobOf, JOBS, partPieceId, type PartId } from '../../core/band/tune';
 import { playbackNotes, sliceChart, type Chart } from '../../core/chart';
+import { swingMaps } from '../../core/chart/swing';
 import type { PlaceNow, VoiceInstrument, VoiceNote } from '../../core/sound/sceneVoices';
 import type { Transport } from '../../core/transport';
 import type { GameAudio } from '../../io/audio';
@@ -65,9 +66,9 @@ export async function loadMusicians(parts: readonly PartTaken[], audio: Pick<Gam
 }
 
 /** A part on the piano, its tied notes held on. */
-const pianoNotes = (chart: Chart): BandNote[] => playbackNotes(chart).flatMap(({ midi, noteIndexes }) => {
+const pianoNotes = (chart: Chart, heard = swingMaps(chart)?.heard ?? ((tick: number) => tick)): BandNote[] => playbackNotes(chart).flatMap(({ midi, noteIndexes }) => {
   const first = chart.notes[noteIndexes[0] ?? -1], last = chart.notes[noteIndexes.at(-1) ?? -1];
-  return first && last ? [{ job: 'tune', midi, velocity: PIANO_VELOCITY, tick: first.tick, end: last.tick + last.dur }] : [];
+  return first && last ? [{ job: 'tune', midi, velocity: PIANO_VELOCITY, tick: heard(first.tick), end: heard(last.tick + last.dur) }] : [];
 });
 
 /** A student the band follows: where they stand now, and the ticks of their notes, which no breath of the band goes over. */

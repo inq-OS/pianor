@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { meetingTune } from '../../src/core/band/meeting';
 import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
-import { meterAt, playbackLengthMs, playbackNotes, pulseTicks, sliceChart } from '../../src/core/chart';
+import { meterAt, playbackLengthMs, playbackNotes, pulseTicks, sliceChart, tickToMs } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
 import { MUSICIANS as BAND } from '../../src/game/adventure/scenesData';
@@ -50,7 +50,7 @@ describe('a musician playing its part', () => {
 
 describe('a part breath by breath', () => {
   it.each(tunes)('ft_1_83.AC2 the breaths of %s together are the whole part, each beginning on a note of the page and none running into the next', (tune, charts) => {
-    for (const job of ['tune', 'second', 'chords'] as const) {
+    for (const job of ['tune', 'tune-full', 'second', 'second-full', 'chords', 'chords-full'] as const) {
       const chart = charts.get(`${tune}-${job}`)!, whole = playedPart(chart, 'harmonica', 80), breaths = breathsOf(chart, 'harmonica', 80);
       expect(breaths.flatMap((b) => b.notes.map((n) => n.midi))).toEqual(whole.map((n) => n.midi));
       let i = 0;
@@ -60,7 +60,8 @@ describe('a part breath by breath', () => {
         expect(notes.map((n) => n.slur)).toEqual(notes.map((_, at) => at > 0));
         const start = whole[i]!.at;
         for (const n of notes) expect(start + n.at).toBeCloseTo(whole[i++]!.at, 6);
-        expect(chart.notes.some((n) => n.tick === tick)).toBe(true);
+        // where it is heard, on a clock that runs even: in swing the second eighth of a beat comes late
+        expect(tickToMs(chart.tempoMap, tick, chart.ppq) / 1000 / 0.8).toBeCloseTo(start, 6);
         expect(end).toBeGreaterThan(tick);
         const next = breaths[k + 1];
         if (next && next.tick !== tick) expect(end).toBeLessThanOrEqual(next.tick);
