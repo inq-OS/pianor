@@ -18,7 +18,7 @@ export const loudGroups = (): LessonItem[][] => (['softToLoud', 'loudToSoft'] as
   // three of the orders for each four notes, so all come and none always with the same notes
   if ((i + k) % 2 !== 0) return [];
   const path = [0, 1, 2, 3].sort((a, b) => (loud[a]! - loud[b]!) * (named === 'softToLoud' ? 1 : -1)), shown = [...notes], written = shown.map((midi) => midiToSpelling(midi));
-  return [{ shown, answer: path.map((at) => shown[at]!), spelled: { shown: written, answer: path.map((at) => written[at]!) }, read: true, path, beats: [2, 2, 2, 2], signs: loud.map((l, at) => [at, DYNAMICS[l]!] as const), named, sign: '' }];
+  return [{ shown, answer: path.map((at) => shown[at]!), spelled: { shown: written, answer: path.map((at) => written[at]!) }, read: true, path, beats: [2, 2, 2, 2], signs: loud.map((l, at) => [at, DYNAMICS[l]] as const), named, sign: '' }];
 })));
 
 /** What is asked of each tune: the bar where its motif comes back, or its second phrase to the end. */
