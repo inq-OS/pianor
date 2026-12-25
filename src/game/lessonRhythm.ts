@@ -1,6 +1,6 @@
 import type { NoteEvent } from '../core/judge';
 import type { LessonItem } from '../core/lessons/lesson';
-import { rhythmQuestion } from '../core/lessons/rhythm';
+import { beatsFor, rhythmQuestion } from '../core/lessons/rhythm';
 import type { BarPlayed } from '../core/lessons/run';
 import { msPerBeat, PPQ } from '../core/chart';
 import { handRuns, runOf, type BarRun } from '../core/rhythm';
@@ -35,7 +35,7 @@ export class LessonBar {
   private done = false;
 
   constructor(readonly id: string, item: LessonItem, private readonly audio: GameContext['audio'], private readonly heard: boolean, private readonly on: { readonly judged?: (played: BarPlayed) => void; readonly over: () => void }) {
-    this.run = runOf(rhythmQuestion(item, LESSON_BPM, heard));
+    this.run = runOf(rhythmQuestion(item, beatsFor(item, LESSON_BPM), heard));
   }
 
   /** The game's own bar begins by itself, with its count. */

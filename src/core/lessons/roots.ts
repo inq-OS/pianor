@@ -4,6 +4,7 @@
  * how many half steps the notes stand from how they are written; letters, signs, the key signature and the finger marks follow.
  * The step with the medal and generated questions never move. Pure: no DOM, no engine.
  */
+import { movedSymbol } from './along';
 import { movedGraces } from './ornament';
 import { diatonicIndex, isBlackKey, midiToSpelling, noteName, spellingToMidi, type Spelling } from '../chart/pitch';
 import { spellingsOf } from './lesson';
@@ -115,9 +116,11 @@ function movedStaff(block: StaffBlock, by: number): StaffBlock {
   const more = signsMore(by, letters), graces = block.graces?.flatMap(([at, names]): [number, string][] => { const up = movedGraces(names, (note) => movedNote(note, by, letters)); return up === null ? [] : [[at, up]]; });
   const plain = { ...block };
   delete plain.graces;
+  delete plain.symbols;
+  const symbols = block.symbols?.flatMap(([at, text]): [number, string][] => { const up = movedSymbol(text, (note) => movedNote(note, by, letters)); return up === null ? [] : [[at, up]]; });
   return {
     ...plain, notes, names: written.map((n) => noteName(movedNote(n, by, letters)!)).join(' '),
-    ...(graces && graces.length > 0 ? { graces } : {}),
+    ...(graces && graces.length > 0 ? { graces } : {}), ...(symbols && symbols.length > 0 ? { symbols } : {}),
     ...(block.fifths === undefined ? {} : { fifths: block.fifths + more }), ...(block.change ? { change: [block.change[0], block.change[1] + more] } : {}),
   };
 }

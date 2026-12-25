@@ -121,7 +121,6 @@ Format: `### <id>: <title>`, then list items `Where`, `Keys` (string keys, `*` f
 - Where: the list of lessons
 - Keys: `lessons.topic.*`, `lessons.area.*`
 - Doubt: `lessons.topic.C15` "Muud rütmi erijaotused" The usual school term.
-- Doubt: `lessons.topic.C18` "Segataktimõõdud 5/4, 7/8" The usual school term.
 - Doubt: `lessons.topic.B7` "Sammud ja hüpped" The marks in the lesson say "Samm".
 - Doubt: `lessons.topic.H8` "Vahedominandid" Which term do Estonian music schools use?
 - Doubt: `lessons.topic.P3` "Pöidla allapanek ja käe ülevõte" What a teacher says.

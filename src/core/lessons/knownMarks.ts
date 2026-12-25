@@ -12,6 +12,7 @@ const TAUGHT_BY: Readonly<Record<MarkKind, string>> = {
   legato: 'I1', lift: 'I1', staccato: 'I3', accent: 'I4', fermata: 'K7', pianissimo: 'K1', piano: 'K1', mezzoPiano: 'K1', mezzoForte: 'K1', forte: 'K1', fortissimo: 'K1', twice: 'M1', firstTime: 'M2', secondTime: 'M2', motifAgain: 'N1', phrase: 'N1',
   tenuto: 'I5', staccatissimo: 'I6', marcato: 'I6', portato: 'I6', crescendo: 'K2', diminuendo: 'K2', sforzando: 'K3', sforzato: 'K3', fortePiano: 'K3', largo: 'K4', adagio: 'K4', andante: 'K4', moderato: 'K4', allegro: 'K4', presto: 'K4', ritardando: 'K6', accelerando: 'K6', aTempo: 'K6', daCapo: 'M3', fine: 'M3', dalSegno: 'M4', segno: 'M4', toCoda: 'M4', coda: 'M4', trebleClef: 'B10', bassClef: 'B10', octaveUp: 'B11', octaveDown: 'B11', twoOctavesUp: 'B11',
   courtesy: 'D7', rolled: 'G16', phraseMark: 'I7', graceNote: 'J1', leaningNote: 'J2', upperMordent: 'J3', lowerMordent: 'J3', trill: 'J4', ornamentTurn: 'J5', glissando: 'J6', metronome: 'K5',
+  dolce: 'K9', cantabile: 'K9', leggiero: 'K9', maestoso: 'K9', agitato: 'K9', tranquillo: 'K9', unaCorda: 'L2', treCorde: 'L2', leftHand: 'L3', rightHand: 'L3', sustainPedal: 'L1', simile: 'M6',
 };
 
 export function knownMarks(lessons: readonly { id: string; topic: string }[], medals: Readonly<Record<string, unknown>>): ReadonlySet<MarkKind> {

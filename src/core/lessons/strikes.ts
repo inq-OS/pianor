@@ -66,7 +66,9 @@ const OVER_BASS_FROM = 52;
 const octavesOf = (key: number): number[] => Array.from({ length: 11 }, (_, i) => (key % 12) + 12 * i).filter((midi) => midi >= KEY_RANGE.low && midi <= KEY_RANGE.high);
 
 /** Whether a chord's keys, its bass first when it is a slash chord, stand as the item lets them turn. */
-function mayStand(keys: readonly number[], turns: LessonItem['turns'], low: number): boolean {
+function mayStand(keys: readonly number[], turns: LessonItem['turns'], low: number, tune: number): boolean {
+  // under a tune only the chord turns
+  if (turns === 'underTune') return keys.at(-1) === tune && (keys.length === 1 || (keys.at(-2)! < tune && mayStand([...keys.slice(0, -1)].sort((a, b) => a - b), 'anywhere', low, tune)));
   // a slash chord's bass is a hand of its own: any octave under the chord
   const over = turns === 'overBass' ? keys.slice(1) : keys, lowest = Math.min(...over), span = Math.max(...over) - lowest;
   if (turns === 'open') return lowest === low && span > 12 && span < 24;
@@ -90,7 +92,7 @@ function turnedTo(item: LessonItem, played: number, midi: number): LessonItem | 
   let ways: (readonly number[])[] = [[]];
   for (const i of notes) ways = ways.flatMap((way) => octavesOf(item.answer[i]!).map((key) => [...way, key]));
   const moves = (way: readonly number[]) => way.reduce((sum, key, i) => sum + (key === item.answer[notes[i]!] ? 0 : 100 + Math.abs(key - item.answer[notes[i]!]!)), 0);
-  const [best] = ways.filter((way) => struck.every((key) => way.includes(key)) && mayStand(way, item.turns, item.shown[0]!)).sort((a, b) => moves(a) - moves(b));
+  const [best] = ways.filter((way) => struck.every((key) => way.includes(key)) && mayStand(way, item.turns, item.shown[0]!, item.answer[notes.at(-1)!]!)).sort((a, b) => moves(a) - moves(b));
   if (!best) return null;
   // the keys struck keep their places, the others follow
   const order = [...struck.map((key) => best.indexOf(key)), ...best.flatMap((key, i) => (struck.includes(key) ? [] : [i]))];

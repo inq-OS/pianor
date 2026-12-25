@@ -9,8 +9,9 @@
 import { wordKind } from '../chart/words';
 import { TOUCH_RULES, touchOf } from '../trainer/touch';
 import type { LessonItem } from './lesson';
+import { withSimile } from './along';
 import { isQuick, ornamentOf } from './ornament';
-import { hasSign, headOf, isJoined, isLoudness, isPortato, isStrong, metronomeOf, type StaffSign } from './phrase';
+import { hasSign, headOf, isJoined, isLoudness, isPortato, isStrong, metronomeOf, paceWords, type StaffSign } from './phrase';
 
 /** What a note's writing asks of its key: `joined` to the next one, `lifted` before it, `tight`, shorter than a dot, `short`, `apart`, held on but not to the next one, `held` nearly its length, `full`, all of it, or `long` past it. */
 export type HoldAsk = 'joined' | 'lifted' | 'tight' | 'short' | 'apart' | 'held' | 'full' | 'long';
@@ -43,10 +44,14 @@ export interface NoteTouched {
   readonly slower: boolean;
 }
 
-type Written = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'path' | 'beats' | 'hairpins' | 'words' | 'lengths' | 'given'>;
+type Written = Pick<LessonItem, 'answer' | 'slurs' | 'signs' | 'path' | 'beats' | 'hairpins' | 'words' | 'lengths' | 'given' | 'measure'>;
+
+/** The phrase with what a *simile* goes on with written in. */
+const continued = (item: Written): Written => withSimile(item, 1 + Math.max(...item.answer.map((_, i) => headOf(item, i))));
 
 /** What the writing asks of the key of each note played. */
-export function holdAsks(item: Written): (HoldAsk | null)[] {
+export function holdAsks(written: Written): (HoldAsk | null)[] {
+  const item = continued(written);
   const dotted = item.signs?.some(([, sign]) => sign === 'staccato' || sign === 'staccatissimo') === true;
   return item.answer.map((_, i) => {
     const head = headOf(item, i), last = i === item.answer.length - 1;
@@ -149,7 +154,7 @@ function loudOf(item: Written, keys: readonly KeyHeld[]): Loud[] {
 interface Pace { pace: number | null; paceRight: boolean; slower: boolean }
 /** Whether the notes went slower, faster or back to their first pace where a word says so, each by its second half: a change of pace is made on the way. */
 function pacesOf(item: Written, keys: readonly KeyHeld[]): Pace[] {
-  const { words = [] } = item, asks = holdAsks(item), free = keys.map((): Pace => ({ pace: null, paceRight: true, slower: false }));
+  const words = paceWords(item.words ?? []), asks = holdAsks(item), free = keys.map((): Pace => ({ pace: null, paceRight: true, slower: false }));
   if (words.length === 0) return free;
   const times = keys.map((key, i) => (keys[i + 1] && !key.slipped && asks[i] !== 'long' ? (keys[i + 1]!.onMs - key.onMs) / (item.beats?.[headOf(item, i)] ?? 1) : null));
   const told = (from: number, to: number) => times.slice(from, to).filter((ms): ms is number => ms !== null && ms > TOUCH_RULES.slipMs), before = told(0, words[0]![0]);
@@ -190,7 +195,7 @@ function ornamentPaces(item: Written, keys: readonly KeyHeld[]): Pace[] {
 
 /** Whether the notes under each metronome mark went as fast as it says, by their middle: nothing of one note alone. */
 function metronomePaces(item: Written, keys: readonly KeyHeld[]): Pace[] {
-  const { words = [] } = item, length = lengthIn(item);
+  const words = paceWords(item.words ?? []), length = lengthIn(item);
   return keys.map((_, at): Pace => {
     const w = words.filter(([from]) => from <= at).length - 1, quarter = 60_000 / metronomeOf(words[w]![1])!, to = words[w + 1]?.[0] ?? keys.length;
     const paces = keys.map((key, i) => (i < words[w]![0] || i >= to || !keys[i + 1] || key.slipped ? null : (keys[i + 1]!.onMs - key.onMs) / length(i) / quarter));
@@ -221,7 +226,8 @@ export function onHeads(item: Pick<LessonItem, 'shown'> & Written, notes: readon
 }
 
 /** How a phrase was touched, note by note in the order played, and whether all of it is as written. `told`: the keyboard says when a key comes up. */
-export function touchedAs(item: Written, keys: readonly KeyHeld[], told: boolean): { notes: NoteTouched[]; right: boolean } {
+export function touchedAs(written: Written, keys: readonly KeyHeld[], told: boolean): { notes: NoteTouched[]; right: boolean } {
+  const item = continued(written);
   const holds = told ? holdsOf(item, keys) : keys.map(() => ({ ask: null, held: null, heldRight: true })), loud = loudOf(item, keys), paces = item.lengths || item.signs?.some(([, sign]) => sign === 'leaning') ? ornamentPaces(item, keys) : item.words?.some(([, text]) => metronomeOf(text) !== null) ? metronomePaces(item, keys) : pacesOf(item, keys);
   const notes = holds.map((hold, i): NoteTouched => ({ ...hold, ...loud[i]!, ...paces[i]! }));
   return { notes, right: notes.every((note) => note.heldRight && note.loudRight && note.paceRight) };

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "character-words",
+  "version": 1,
+  "topic": "K9",
+  "needs": ["K1", "K4", "I1"],
+  "encompasses": [{"from": "K9", "to": "K1", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 67, 65, 62, 60, 64, 62, 67, 64, 62, 60], "marks": [{"from": 0, "to": 0, "kind": "dolce"}, {"from": 4, "to": 4, "kind": "leggiero"}], "names": "E4 G4 F4 D4 C4 E4 D4 G4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "words": [[0, "dolce"], [4, "leggiero"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "grand", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 64, 67, 72, 69, 67, 65, 64, 62, 64, 60], "marks": [{"from": 0, "to": 0, "kind": "maestoso"}, {"from": 4, "to": 4, "kind": "cantabile"}], "names": "C4 E4 G4 C5 A4 G4 F4 E4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "words": [[0, "maestoso"], [4, "cantabile"]]}
+    ] },
+    { "id": "grand-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "calm", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [69, 72, 71, 67, 64, 65, 67, 64, 62, 60], "marks": [{"from": 0, "to": 0, "kind": "agitato"}, {"from": 4, "to": 4, "kind": "tranquillo"}], "names": "A4 C5 B4 G4 E4 F4 G4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 2, 2], "words": [[0, "agitato"], [4, "tranquillo"]]}
+    ] },
+    { "id": "calm-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [67, 65, 64, 67, 60, 64, 67, 64, 60], "marks": [{"from": 0, "to": 0, "kind": "dolce"}, {"from": 4, "to": 4, "kind": "maestoso"}], "names": "G4 F4 E4 G4 C4 E4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 4], "words": [[0, "dolce"], [4, "maestoso"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "E4 F4 G4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "maestoso"], [4, "dolce"]], "asks": "dolce"}, {"notes": "C4 G4 E4 C4 D4 E4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "maestoso"], [4, "leggiero"]], "asks": "maestoso"}, {"notes": "G4 A4 G4 E4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "cantabile"], [4, "leggiero"]], "asks": "leggiero"}, {"notes": "E4 G4 A4 G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "cantabile"], [4, "agitato"]], "asks": "cantabile"}, {"notes": "A4 F4 G4 E4 D4 E4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "agitato"], [4, "tranquillo"]], "asks": "tranquillo"}, {"notes": "D4 F4 A4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "agitato"], [4, "dolce"]], "asks": "agitato"}, {"notes": "C5 B4 A4 G4 F4 A4 G4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tranquillo"], [4, "cantabile"]], "asks": "cantabile"}, {"notes": "G4 E4 C4 E4 F4 G4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tranquillo"], [4, "maestoso"]], "asks": "tranquillo"}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 67, 64, 62, 64, 65, 60, 64, 67, 64, 65, 62, 60], "marks": [], "names": "E4 F4 G4 E4 D4 E4 F4 C4 E4 G4 E4 F4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2], "words": [[0, "dolce"], [7, "maestoso"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "find", "of": [{"notes": "E4 F4 G4 E4 D4 F4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "maestoso"], [4, "dolce"]], "asks": "dolce"}, {"notes": "C4 G4 E4 C4 D4 E4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "maestoso"], [4, "leggiero"]], "asks": "maestoso"}, {"notes": "G4 A4 G4 E4 F4 E4 D4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "cantabile"], [4, "leggiero"]], "asks": "leggiero"}, {"notes": "E4 G4 A4 G4 F4 D4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "cantabile"], [4, "agitato"]], "asks": "cantabile"}, {"notes": "A4 F4 G4 E4 D4 E4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "agitato"], [4, "tranquillo"]], "asks": "tranquillo"}, {"notes": "D4 F4 A4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "agitato"], [4, "dolce"]], "asks": "agitato"}, {"notes": "C5 B4 A4 G4 F4 A4 G4 E4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tranquillo"], [4, "cantabile"]], "asks": "cantabile"}, {"notes": "G4 E4 C4 E4 F4 G4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 1, 1], "words": [[0, "tranquillo"], [4, "maestoso"]], "asks": "tranquillo"}]}, "count": 8}
+    ] }
+  ]
+}

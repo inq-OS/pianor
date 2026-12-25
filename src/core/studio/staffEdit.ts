@@ -69,6 +69,7 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   const placed = <T>(signs: readonly (readonly [number, T])[]) => signs.flatMap(([was, sign]): [number, T][] => (now(was) < 0 ? [] : [[now(was), sign]]));
   if (block.hairpins) next.hairpins = along(block.hairpins);
   if (block.octaves) next.octaves = along(block.octaves);
+  if (block.pedals) next.pedals = block.pedals.flatMap(([from, to]) => over({ from, to }).map((span): [number, number] => [span.from, span.to]));
   // a chord is still rolled when its lowest note, which has the sign, is taken off
   const rolls = strikesOf(block.notes.length, block.chords), left = (was: number) => (rolls.find((strike) => strike[0] === was) ?? []).find((i) => now(i) >= 0) ?? was;
   if (block.signs) next.signs = placed(block.signs.map(([was, sign]) => [sign === 'rolled' ? left(was) : was, sign]));
@@ -78,6 +79,7 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
     return to < 0 ? [] : [[to, sign]];
   }))];
   if (block.words) next.words = moved(block.words);
+  if (block.symbols) next.symbols = moved(block.symbols);
   if (block.clefChanges) next.clefChanges = realChanges(moved(block.clefChanges), block.clefChanges[0]?.[1] === 'bass' ? 'treble' : 'bass');
   const made = writable(next);
   madeFrom.set(made, { of: block, places: flat.map((note) => note.was) });

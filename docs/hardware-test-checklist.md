@@ -192,7 +192,7 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 
 ### lesson-touch: The lessons on touch (15 min)
 
-- Press: The lesson book on the stand, the lessons on slurs (legato), dots (staccato), accents, the fermata, tenuto, the wedge and portato, the hairpins (crescendo), sf and fp, rit. and accel., rolled chords, grace notes, the appoggiatura, mordents, trills, turns, the slide (glissando) and the metronome mark. In each, play the phrase as it is written, then once wrong on purpose: with gaps, too long, all alike, let go too soon, an ornament slowly.
+- Press: The lesson book on the stand, the lessons on slurs (legato), dots (staccato), accents, the fermata, tenuto, the wedge and portato, the hairpins (crescendo), sf and fp, rit. and accel., sim., rolled chords, grace notes, the appoggiatura, mordents, trills, turns, the slide (glissando) and the metronome mark. In each, play the phrase as it is written, then once wrong on purpose: with gaps, too long, all alike, let go too soon, an ornament slowly.
 - Expect: As written it counts. Wrong on purpose it is asked again, and the bars over the staff (triangles for loudness, lines with arrows for the pace) show what your fingers did.
 - Ask: Notes under a slur? [right / too strict / too easy]
 - Ask: Notes with a dot? [right / too strict / too easy]
