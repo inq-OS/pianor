@@ -10,7 +10,8 @@ import type { Chart } from '../chart';
 import { WaitMode } from '../judge/wait';
 import type { LearnStep } from '../learn/plan';
 import { DEFAULT_LEARN_SETTINGS, type LearnProgress } from '../learn/progress';
-import { afterPulseRun, currentPulseRun, pulseByLine, pulseHelpDue, pulsePlan, pulseRun, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseAt, type PulseProgress, type PulseRun } from '../learn/pulse';
+import { afterPulseRun, currentPulseRun, pulseByLine, pulseHelpDue, pulsePlan, pulseRun, pulseRunAsWritten, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE, type PulseAt, type PulseProgress, type PulseRun } from '../learn/pulse';
+import { afterPulseLap, afterUnevenRun, loopedPulseRun } from '../learn/pulseLoop';
 import { LearnRunJudge } from '../learn/run';
 import { pulseDue } from '../learn/stageOrder';
 import { baselineBpm } from '../learn/tempo';
@@ -29,7 +30,7 @@ export function pulseByGate(gate: LearnGate, at: Pick<PulseAt, 'kind' | 'step'>,
 }
 
 /** The runs of the Pulse stage of `piece` (`PulseSession`'s moves); `learn` is where Notes stands. */
-function pulseRuns(piece: Chart, student: PieceStudent, learn: () => Pick<LearnProgress, 'bpm'>, gate: LearnGate): StageRuns & { readonly steps: number; readonly progress: () => PulseProgress } {
+function pulseRuns(piece: Chart, student: PieceStudent, learn: () => Pick<LearnProgress, 'bpm'>, gate: LearnGate, loop = true): StageRuns & { readonly steps: number; readonly progress: () => PulseProgress } {
   const plan: readonly LearnStep[] = pulsePlan(piece);
   let progress: PulseProgress = START_PULSE;
   return {
@@ -38,12 +39,17 @@ function pulseRuns(piece: Chart, student: PieceStudent, learn: () => Pick<LearnP
     sitDown: (today) => (progress = pulseSitDown(plan, progress, today)),
     won: () => pulseWon(plan, progress),
     run: (at, today) => {
-      const now = currentPulseRun(plan, progress);
-      const step = now.kind === 'step' ? progress.step : null;
-      const section = student.sectionOf(now.step);
-      const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }));
-      const run = pulseRun(section.chart, events, pulseStartBpm(progress, learn().bpm ?? []));
-      progress = afterPulseRun(plan, progress, run, today, { helped: pulseHelpDue(progress, true), read: (step, played) => pulseByGate(gate, step, played) });
+      const now = loopedPulseRun(currentPulseRun(plan, progress), progress.loop);
+      const section = student.sectionOf(now);
+      const { events, reached } = student.play(section, { first: now.firstBar, last: now.lastBar }, at, new LearnRunJudge(undefined, { playOn: true }), !now.loop);
+      const run = pulseRunAsWritten(pulseRun(section.chart, events, pulseStartBpm(progress, learn().bpm ?? [])), section.written.map((bar) => bar - now.firstBar));
+      if (now.loop) {
+        progress = afterPulseLap(progress, run, today);
+        return { reached, step: null };
+      }
+      const step = now.kind === 'step' ? progress.step : null, before = progress;
+      progress = afterPulseRun(plan, before, run, today, { helped: pulseHelpDue(before, true), read: (step, played) => pulseByGate(gate, step, played) });
+      if (loop) progress = afterUnevenRun(plan, now, before, progress, run);
       return { reached, step, passed: step !== null && progress.step > step };
     },
   };

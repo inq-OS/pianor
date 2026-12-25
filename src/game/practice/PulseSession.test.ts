@@ -5,6 +5,7 @@ import { buildSteps } from '../../core/judge/steps';
 import { WaitMode } from '../../core/judge/wait';
 import { DEFAULT_LEARN_SETTINGS, START_PROGRESS, type LearnProgress, type LearnSettings } from '../../core/learn/progress';
 import { PULSE_RULES } from '../../core/learn/pulse';
+import { PULSE_LOOP_RULES } from '../../core/learn/pulseLoop';
 import type { LearnProfile } from './LearnSession';
 import { PulseSession } from './PulseSession';
 
@@ -12,12 +13,12 @@ import { PulseSession } from './PulseSession';
 const piece = chartWith(Array.from({ length: 32 }, (_, i) => ({ tick: i * 480, dur: 480, midi: [60, 62, 64, 65][i % 4]! })));
 
 function open(saved: LearnProgress = { ...START_PROGRESS, bpm: [120] }, settings: LearnSettings = DEFAULT_LEARN_SETTINGS) {
-  const kept = { progress: saved };
+  const kept = { progress: saved }, rounds: object[] = [];
   const profile: LearnProfile = {
-    learnSettings: settings, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined,
+    learnSettings: settings, learnProgressOf: () => kept.progress, practiceFor: () => [], recordFor: () => undefined, logRound: (round) => { rounds.push(round); return Promise.resolve(true); },
     saveLearnProgress: (_, progress) => { kept.progress = progress; return Promise.resolve(true); },
   };
-  return { kept, session: () => PulseSession.open(profile, piece, '2000-01-05')! };
+  return { kept, rounds, session: () => PulseSession.open(profile, piece, '2000-01-05')! };
 }
 
 /** The run's steps played at `quarterMs` a quarter, `late` steps moved, an optional wrong key before a step. */
@@ -56,7 +57,13 @@ describe('PulseSession', () => {
     const { session } = open(due);
     const layers: string[] = [], gave: boolean[] = [];
     for (let i = 0; i < PULSE_RULES.chunkTries; i++) {
-      const s = session();
+      let s = session();
+      // a lap of the hardest bars comes between the tries and is none (rule 19)
+      while (s.run.loop) {
+        await s.finish(playRun(s, 500).outcome);
+        expect([s.nextLayer, s.gaveWay]).toEqual(['pulse', false]);
+        s = session();
+      }
       await s.finish(playRun(s, 500, { 5: 200 }).outcome);
       layers.push(s.nextLayer);
       gave.push(s.gaveWay);
@@ -68,6 +75,10 @@ describe('PulseSession', () => {
     let hidden = false, runs = 0, last = 'pulse';
     while (last === 'pulse' && runs < 50) {
       const s = named.session();
+      if (s.run.loop) {
+        await s.finish(playRun(s, 500).outcome);
+        continue;
+      }
       s.namesHidden = hidden;
       if (!s.namesHidden) s.namesShown();
       await s.finish(playRun(s, 500, { 5: 200 }).outcome);
@@ -192,6 +203,46 @@ describe('PulseSession', () => {
     const at = (tests: ReturnType<typeof test>[]) => open({ ...START_PROGRESS, bpm: [120], pulse: { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 5, lastDay: '2000-01-05', units: [], chunks: [], bpm: 110, tests } }).session().helpBpm;
     expect(at([test(1), test(1), test(1)])).toBe(110);
     expect(at([test(1), test(96), test(1)])).toBe(96);
+  });
+
+  it('ft_1_64.AC17 a step that failed again and again brings its hardest bars alone, which paint and count nothing, and then the step again', async () => {
+    const { kept, rounds, session } = open();
+    for (let i = 0; i < PULSE_LOOP_RULES.after; i++) {
+      const s = session();
+      expect(s.run.kind).toBe('step');
+      await s.finish(playRun(s, 500, { 10: 200 }).outcome);
+    }
+    const before = kept.progress.pulse!, lap = session();
+    expect(lap.run).toMatchObject({ kind: 'loop', firstBar: 1, lastBar: 2, loop: { clean: 0, laps: 0 } });
+    expect(lap.chart.bars).toHaveLength(2);
+    // the whole piece stays on the staff, the lap's bars alone in ink
+    expect(lap.shown.faint).toEqual([{ from: 0, to: 0 }, { from: 3, to: 7 }]);
+    expect(lap.pulseFocus(lap.pulseRewards())).toMatchObject({ units: [], chunks: [], signature: false });
+    // note names shown: no lap at all
+    lap.namesShown();
+    await lap.finish(playRun(lap, 500).outcome);
+    expect(kept.progress.pulse).toEqual(before);
+    const uneven = session();
+    await uneven.finish(playRun(uneven, 500, { 5: 200 }).outcome);
+    expect(uneven.unevenBars).toEqual([2]);
+    const even = session();
+    expect(even.run.loop).toMatchObject({ clean: 0, laps: 1 });
+    await even.finish(playRun(even, 500).outcome);
+    expect(kept.progress.pulse).toMatchObject({ step: 0, uneven: PULSE_LOOP_RULES.after, units: before.units });
+    expect(kept.progress.pulse!.tests).toHaveLength(PULSE_LOOP_RULES.after);
+    expect(rounds).toEqual([{ kind: 'pulse-loop', step: 'confirm', piece: piece.id, asked: '1', of: 2, right: 1, wrong: 1, counted: true }]);
+    expect(session().run).toMatchObject({ kind: 'step', firstBar: 0, lastBar: 3 });
+  });
+
+  it('ft_1_64.AC17 never loops with the teacher\'s switch off, not even a loop begun before', async () => {
+    const failing = { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 5, lastDay: '2000-01-05', units: [], chunks: [], loop: { firstBar: 1, lastBar: 2, clean: 0, laps: 0 } };
+    const { kept, session } = open({ ...START_PROGRESS, bpm: [120], pulse: failing }, { ...DEFAULT_LEARN_SETTINGS, pulseLoop: false });
+    for (let i = 0; i <= PULSE_LOOP_RULES.after; i++) {
+      const s = session();
+      expect(s.run.kind).toBe('step');
+      await s.finish(playRun(s, 500, { 10: 200 }).outcome);
+    }
+    expect(kept.progress.pulse).not.toHaveProperty('failed');
   });
 
   it('ft_1_64.AC9 never brings the click with the teacher\'s switch off', async () => {

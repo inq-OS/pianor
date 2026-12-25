@@ -18,6 +18,7 @@ import { PERFORMANCE_RULES } from '../learn/performance';
 import { ACCURACY_RULES } from '../learn/accuracy';
 import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { NOTE_LOOP_RULES } from '../learn/noteLoop';
+import { PULSE_LOOP_RULES } from '../learn/pulseLoop';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
@@ -220,6 +221,12 @@ export const TUNABLES: readonly Tunable[] = [
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
     chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
   }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
+  ...fieldsOf('learn', 'PULSE_LOOP_RULES', 'pulseLoop', PULSE_LOOP_RULES, {
+    after: { feature: 'ft_1_64', note: 'Pulse: runs of a step in a row that did not count before its hardest bars are looped', unit: 'count', min: 2, max: 30, step: 1 },
+    bars: { feature: 'ft_1_64', note: 'Pulse: bars in that loop, the hardest last', unit: 'bars', min: 1, max: 4, step: 1 },
+    clean: { feature: 'ft_1_64', note: 'Pulse: even laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
+    most: { feature: 'ft_1_64', note: 'Pulse: the loop ends after this many laps, even or not', unit: 'count', min: 1, max: 20, step: 1 },
+  }, { context: ['PULSE_RULES', 'NOTE_LOOP_RULES'] }),
   ...fieldsOf('learn', 'STUCK_RULES', 'stuck', STUCK_RULES, {
     runs: { feature: 'ft_1_64', note: 'Notes and Pulse: runs in a row that did not count at one step before the teacher sees the student as stuck there', unit: 'count', min: 2, max: 50, step: 1 },
   }, { context: ['PULSE_RULES', 'MEDAL_RULES'] }),

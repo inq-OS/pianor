@@ -28,7 +28,7 @@ const CHOICE_GAP = 9;
 /** A step button (an inked box, d130), as on the young-player page. */
 const STEP = { w: 22, gap: 3 } as const;
 /** Each part's heading. */
-const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', rhythm: 'teacher.learnHelp.stand', band: 'teacher.learnHelp.band', laps: 'teacher.learnHelp.laps', piano: 'teacher.learnHelp.piano', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', counts: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', rhythm: 'teacher.learnHelp.stand', band: 'teacher.learnHelp.band', laps: 'teacher.learnHelp.laps', piano: 'teacher.learnHelp.piano', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
 /** A number's line: what it shows, and what its buttons do to the draft. */
 interface SteppedLine {
   name: string;

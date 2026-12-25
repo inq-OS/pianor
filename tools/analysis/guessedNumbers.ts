@@ -299,7 +299,7 @@ export const GUESSED_NUMBERS: readonly GuessedNumber[] = [
     under: 'its rounds are too hard: lower the share it asks right, or make its first steps easier', over: 'its rounds ask too little: raise the share it asks right, or its rounds in a row',
     // a step has its own line once it has the answers, so an easy first step hides no hard last one
     read: ({ profile, dayOf }) => {
-      const rounds = (profile.rounds ?? []).filter((round) => round.kind !== 'note-loop' && round.kind !== 'bar-loop' && !round.left && winsQuest(round));
+      const rounds = (profile.rounds ?? []).filter((round) => round.kind !== 'note-loop' && round.kind !== 'bar-loop' && round.kind !== 'pulse-loop' && !round.left && winsQuest(round));
       const answer = (round: (typeof rounds)[number]) => yes(dayOf(round.at), round.counted);
       const kinds = parted(rounds, (round) => round.kind, answer);
       const steps = [...parted(rounds, (round) => `${round.kind}, ${round.step}`, answer)].filter(([part, answers]) => answers.length >= 20 && answers.length < kinds.get(part.split(',')[0]!)!.length);

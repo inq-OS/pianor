@@ -10,6 +10,7 @@ import { slipLines } from './accuracy';
 import { isLongStep, LEARN_RULES, learnPlan, learnUnits, type LearnStep } from './plan';
 import type { GateNumber, LayerStatus } from './pieceMap';
 import type { ChunkNote, LearnProgress, Medal } from './progress';
+import { pulseLoopSchema, unevenRunsSchema, withoutPulseLoop, type PulseLoop, type UnevenRuns } from './pulseLoop';
 import { baselineBpm, TEMPO_RULES } from './tempo';
 
 /**
@@ -223,6 +224,28 @@ function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<nu
   }
   const times = new Map([...firstByHand].map(([step, hands]) => [step, [...hands.values()].reduce((a, b) => a + b, 0) / hands.size]));
   return { times, wrongBars, wrongSteps };
+}
+
+/**
+ * A run of bars with a repeat, played out bar after bar, read by the bars as written: `writtenBar` is the written bar of each
+ * bar played (`unrollRepeats`). A bar played twice is even only when both plays were, in the lower medal, so each bar paints
+ * its own unit and is marked where it stands.
+ */
+export function pulseRunAsWritten(run: PulseRun, writtenBar: readonly number[]): PulseRun {
+  if (writtenBar.every((bar, i) => bar === i)) return run;
+  const bars: (PulseBar | null)[] = Array.from({ length: Math.max(...writtenBar) + 1 }, () => null);
+  run.bars.forEach((b, i) => {
+    const at = writtenBar[i]!, known = bars[at];
+    bars[at] = !b || !known ? b ?? known ?? null : {
+      even: known.even && b.even, wrong: known.wrong || b.wrong, stopped: known.stopped || b.stopped,
+      medal: known.medal && b.medal ? lowest([known.medal, b.medal]) : null,
+      paceBpm: known.paceBpm !== null && b.paceBpm !== null ? (known.paceBpm + b.paceBpm) / 2 : known.paceBpm ?? b.paceBpm,
+    };
+  });
+  return {
+    ...run, bars, notes: run.notes.map((n) => ({ ...n, bar: writtenBar[n.bar]! })),
+    wrongSteps: run.wrongSteps.map((w) => ({ ...w, bar: writtenBar[w.bar]! })),
+  };
 }
 
 /** The Pulse clock over one run's gaps (rule 4): it locks on, then holds, and judges each gap as it comes. */
@@ -450,6 +473,9 @@ export interface PulseProgress {
   bpm?: number;
   spread?: number;
   tests?: PulseTest[];
+  /** The runs of the current step that did not count, and the loop of its hardest bars while it goes on (rule 19, `pulseLoop.ts`). */
+  failed?: UnevenRuns;
+  loop?: PulseLoop;
 }
 
 export const START_PULSE: PulseProgress = { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 0, lastDay: null, units: [], chunks: [] };
@@ -483,6 +509,8 @@ export const pulseProgressSchema = z.object({
     bars: z.array(z.int().nonnegative()),
     helped: z.literal(true).exactOptional(),
   })).exactOptional(),
+  failed: unevenRunsSchema.exactOptional(),
+  loop: pulseLoopSchema.exactOptional(),
 });
 
 export function pulseWon(plan: readonly LearnStep[], progress: PulseProgress): boolean {
@@ -495,6 +523,8 @@ export interface PulseAt {
   step: LearnStep;
   firstBar: number;
   lastBar: number;
+  /** The step's hardest bars alone (rule 19): `firstBar` to `lastBar` are the loop's. */
+  loop?: PulseLoop;
 }
 
 /** As in Notes, a recall of a join plays its last chunk only (`AX-3 provisional`, ft_1_32 rule 4). */
@@ -516,13 +546,14 @@ export function currentPulseRun(plan: readonly LearnStep[], progress: PulseProgr
 function withoutStrayRuns(plan: readonly LearnStep[], progress: PulseProgress): PulseProgress {
   const step = plan[progress.step];
   const tests = progress.tests?.filter((t) => !step || t.step !== progress.step || (t.kind === step.kind && t.firstBar === step.firstBar));
-  return tests === undefined || tests.length === progress.tests?.length ? progress : { ...progress, tests, uneven: 0 };
+  return tests === undefined || tests.length === progress.tests?.length ? progress : { ...withoutPulseLoop(progress), tests, uneven: 0 };
 }
 
 /** The player opens the layer on `today`: on a later day than the last run the recall check is due (rule 11). */
 export function pulseSitDown(plan: readonly LearnStep[], kept: PulseProgress, today: DayString): PulseProgress {
-  const progress = withoutStrayRuns(plan, kept);
-  const later = progress.lastDay !== null && today > progress.lastDay;
+  const known = withoutStrayRuns(plan, kept);
+  const later = known.lastDay !== null && today > known.lastDay;
+  const progress = later ? withoutPulseLoop(known) : known;
   return later && progress.step > 0 && !pulseWon(plan, progress) ? { ...progress, recall: true } : progress;
 }
 
@@ -564,7 +595,7 @@ export function pulseByLine(at: Pick<PulseAt, 'kind' | 'step'>, run: PulseRun): 
 }
 
 /**
- * A Pulse run of the current run (`currentPulseRun`) played to its end. Every bar that was even paints its unit's quarter
+ * A Pulse run of the current run (`currentPulseRun`) played to its end, its bars as written (`pulseRunAsWritten`). Every bar that was even paints its unit's quarter
  * rest or raises it (rule 9); a run that counts moves the step on, paints its chunk's rest when the step is one chunk, and
  * the time signature once the whole piece counted `wholeRuns` times; a run that does not count is asked again. `helped`: the
  * click was on, so every prize of the run is bronze at most (rule 10). `read` is how a step reads its runs, for trying another

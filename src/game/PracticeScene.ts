@@ -17,6 +17,7 @@ import { MissedBars, type Hints, type NoteEvent, type JudgeEvent, type NoteJudge
 import { backingOn, learnBeatFlash, learnBeatLanes, learnBeatLine, learnLiveTempo, pulseHelpLanes, learnPaceClick, settingHands, type LearnProgress, type LearnRewards, type LearnRun, type Medal, type RunOutcome } from '../core/learn/progress';
 import { hearsFirst } from '../core/learn/hearFirst';
 import { NOTE_LOOP_RULES } from '../core/learn/noteLoop';
+import { PULSE_LOOP_RULES } from '../core/learn/pulseLoop';
 import type { AskedAgain } from '../core/learn/askedAgain';
 import { PlayingOn, PressSettle } from '../core/learn/pressSettle';
 import { learnPace, paceClick, waveQuarterMs, type LearnPace } from '../core/learn/livePace';
@@ -2290,7 +2291,7 @@ export class PracticeScene extends PixelScene {
     contextOf(this).soundEffects?.playNotes(EFFECTS[SHIMMER], 0, true);
   }
 
-  /** A lap of a missed note's loop is played (ft_1_32 rule 24): it earns nothing and is no play of its bars; the loop keeps one record when it ends. */
+  /** A lap of a missed note's loop or of Pulse's hardest bars is played (ft_1_32 rule 24, ft_1_64 rule 19): it earns nothing and is no play of its bars; the loop keeps one record when it ends. */
   private get looping(): boolean {
     return this.learn?.run.kind === 'loop';
   }
@@ -4555,9 +4556,9 @@ export class PracticeScene extends PixelScene {
     if (this.learn instanceof AutotrainSession) return this.tempoRunMarks(this.learn);
     // the grind's loop framed (ft_1_67 rule 11); while its ends are marked, the marks of a section
     if (this.learn instanceof GrindSession && this.picking === null) return { tint: [], letters: [], run: { first: this.learn.tempoRun.firstBar, last: this.learn.tempoRun.lastBar, text: '' } };
-    // a missed note's loop framed, with the clean laps made and still to make (ft_1_32 rule 24, d312)
+    // a missed note's loop, or Pulse's hardest bars, framed, with the clean laps made and still to make (ft_1_32 rule 24, ft_1_64 rule 19, d312)
     const run = this.looping ? this.learn!.run : null;
-    if (run?.loop) return { tint: [], letters: [], run: { first: run.firstBar, last: run.lastBar, text: `${MARK.lap} ${helperTicks(run.loop.clean, NOTE_LOOP_RULES.clean)}` } };
+    if (run?.loop) return { tint: [], letters: [], run: { first: run.firstBar, last: run.lastBar, text: `${MARK.lap} ${helperTicks(run.loop.clean, (this.learn instanceof PulseSession ? PULSE_LOOP_RULES : NOTE_LOOP_RULES).clean)}` } };
     if (this.picking === 'last') {
       return { tint: [this.firstPicked], letters: [{ bar: this.firstPicked, text: t('practice.markStart') }] };
     } else if (this.picking === null && this.startData.section?.from) {
