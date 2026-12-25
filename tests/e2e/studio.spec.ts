@@ -863,8 +863,15 @@ test.describe('the lesson studio (ft_1_43)', () => {
     const press = async (words: string) => clickButton(game, 'lesson', await sceneButton(game, 'lesson', words));
     const order = async () => (await run()).options.map((o) => o.place).join();
     const first = await order();
+    // red for a moment only, which a slow page may be past when it is asked: every frame is looked at
+    await game.evaluate(() => {
+      const scene = window.__game.scene.getScene('lesson') as unknown as Phaser.Scene & { run: { picks(): { options: { place: number; wrong: boolean }[] } | null } };
+      const seen = new Set<number>();
+      Object.assign(window, { wentRed: seen });
+      scene.events.on('postupdate', () => { for (const o of scene.run.picks()?.options ?? []) if (o.wrong) seen.add(o.place); });
+    });
     await press('C minor');
-    expect((await run()).options.find((o) => o.wrong)?.place).toBe(0);
+    await expect.poll(() => game.evaluate(() => [...(window as unknown as { wentRed: Set<number> }).wentRed])).toEqual([0]);
     await game.screenshot({ path: 'test-results/lesson-pick-wrong.png' });
     await expect.poll(async () => (await run()).options.some((o) => o.wrong)).toBe(false);
     expect(await order()).not.toBe(first);
