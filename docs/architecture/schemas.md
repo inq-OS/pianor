@@ -54,6 +54,7 @@ A new format gets a row in `PERSISTED_FORMATS` in `tools/docs/schemaVersions.ts`
 | Backing track | the player's profile (`backings`) | 1 | `backingTrackSchema` in `src/core/backing/track.ts` | none yet | none yet |
 | Band tune meta | `content/band/*/tune.meta.json` | 1 | `bandTuneMetaSchema` in `src/core/band/tune.ts` | none yet | none yet |
 | Bird calls | `content/band/bird-calls.json` | 1 | `birdCallsSchema` in `src/core/band/birdCall.ts` | none yet | none yet |
+| Questions to answer | `content/band/questions.json` | 1 | `questionsSchema` in `src/core/band/answerRound.ts` | none yet | none yet |
 | Band musicians | `content/band/musicians.json` | 1 | `musiciansSchema` in `src/core/band/persuade.ts` | none yet | none yet |
 | Piece styles | `content/pieces/styles.json` | 1 | `styleListSchema` in `src/core/properties/styles.ts` | none yet | none yet |
 | World model of Keri | `content/world/keri.json` | 1 | `worldSchema` in `src/core/world/world.ts` | none yet | none yet |

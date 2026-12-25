@@ -452,6 +452,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   'blue-eggshell': blueEggshell,
   rosin,
   'lamp-prism': lampPrism,
+  'tuning-fork': tuningFork,
   'key-lamp': keyLamp,
 };
 
@@ -479,6 +480,20 @@ function rosin(): Bitmap {
   const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
   blob(out, { x: 28, y: 26 }, { x: 16, y: 9 }, C.ink, (u, v) => (u + v > 0.6 ? C.blueDark : C.blue));
   blob(out, { x: 28, y: 20 }, { x: 11, y: 9 }, C.orangeDark, (u, v) => (Math.abs(v + 0.1) < 0.14 ? C.goldDark : u + v < -0.7 ? C.goldLight : u + v > 0.6 ? C.orangeDark : C.gold));
+  return out;
+}
+
+/** A tuning fork (`tuning-fork`), standing: two prongs, the bend, the stem and its ball, and beside the prongs the hum they give. */
+function tuningFork(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  const bar = (x: number, from: number, to: number) => { for (let y = from; y <= to; y++) for (let i = 0; i < 4; i++) set(x + i, y, i === 0 ? C.white : i === 3 ? C.silverDark : C.silver); };
+  bar(18, 5, 20);
+  bar(28, 5, 20);
+  for (let x = 18; x <= 31; x++) for (let y = 20; y <= 23; y++) if (!((x === 18 || x === 31) && y > 21)) set(x, y, y === 20 ? C.white : y === 23 ? C.silverDark : C.silver);
+  bar(23, 24, 33);
+  blob(out, { x: 25, y: 34 }, { x: 4, y: 3 }, C.silverDark, (u, v) => (u + v < -0.5 ? C.white : C.silver));
+  for (const [x, side] of [[13, -1], [36, 1]] as const) for (let i = 0; i < 2; i++) for (let y = 7 - i; y <= 15 + i; y++) set(x + side * i * 4 + (Math.abs(y - 11) > 2 + i ? -side : 0), y, C.goldLight);
   return out;
 }
 

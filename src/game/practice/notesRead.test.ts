@@ -59,4 +59,21 @@ describe('what a character\'s phrase leaves in the record (ft_1_51 rule 1, core_
     log = { bars: [...log.bars, at(4)] };
     expect(phrase()).toEqual([]);
   });
+
+  it('ft_1_51.AC12 a bar in which one hand rests or holds a note on is known by heart after two plays with both hands', () => {
+    const both = chartWith([
+      { tick: 0, dur: 1920, midi: 60 }, { tick: 0, dur: 1920, midi: 48, track: 'lh', tieNext: true },
+      { tick: 1920, dur: 1920, midi: 62 }, { tick: 1920, dur: 1920, midi: 48, track: 'lh' },
+      { tick: 3840, dur: 1920, midi: 64 },
+    ]);
+    const share = { notes: 1, firstTry: 1 };
+    const play = (bar: number): BarPlay => ({
+      at: '2000-01-01T10:00:00.000Z', pieceId: 'p', bar, notes: bar === 0 ? 2 : 1, firstTry: bar === 0 ? 2 : 1, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [],
+      hands: bar === 0 ? { LH: share, RH: share } : { RH: share },
+    });
+    const plays = (times: number): PracticeLog => ({ bars: Array.from({ length: times }, () => [0, 1, 2].map(play)).flat() });
+    const read = (log: PracticeLog) => [0, 1, 2].map(barReader(() => log, 'p', both, (bar) => bar));
+    expect(read(plays(1))).toEqual([true, true, true]);
+    expect(read(plays(2))).toEqual([false, false, false]);
+  });
 });
