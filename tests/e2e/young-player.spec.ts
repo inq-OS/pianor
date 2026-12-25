@@ -261,6 +261,8 @@ test.describe('young player (ft_1_61)', () => {
     if ((await tug())?.who === 'character') await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { endTugPhrase(): void }).endTugPhrase());
     await expect.poll(async () => (await tug())?.who, { timeout: 10_000 }).toBe('student');
     const keys = await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { studentPhrase: { notes: { midi: number }[] } } }).tug.studentPhrase.notes.map((n) => n.midi));
+    // the arrow stands on the phrase's first note before any key
+    expect(await page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { staff: { view: { cursors: Set<number> } } } }).tug.staff.view.cursors.size)).toBe(1);
     expect(await litKeys(page)).toEqual([]);
     const ring = () => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { tug: { staff: { view: { ringShown: string } } | null } }).tug.staff?.view.ringShown);
     await expect.poll(ring).toMatch(/^\d+:[1-9]\d*$/);
@@ -382,6 +384,42 @@ test.describe('young player (ft_1_61)', () => {
     expect(await sticker(60)).toBe('');
     expectNoErrors(errors);
   });
+
+  for (const marks of [false, true]) {
+    test(`ft_1_61.AC30 in Tempo mode a bubble played early or late shows which side of the beat its key came${marks ? ', in place of the tick' : ''}`, async ({ page }) => {
+      test.slow();
+      const errors = await openGame(page);
+      await makeYoung(page, 15, marks ? { marks } : {});
+      await page.evaluate((view) => window.__game.registry.get('context').profiles.updatePlaySettings({ mode: 'tempo', scoreView: view }), marks ? 'number' : 'colour');
+      await openPiece(page, 'Little Steps');
+      type Shown = { marks: Record<string, number>; glows: Record<string, number> } | null;
+      const shown = () => page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourShown: Shown }).colourShown);
+      await expect.poll(async () => (await shown()) !== null).toBe(true);
+      // the first key starts the count-in; then on the beat, early, late, and the fourth left out
+      await page.evaluate(() => { window.__virtualDevice!.press(60); window.__virtualDevice!.release(60); });
+      await page.evaluate((midis) => new Promise<void>((resolve) => {
+        const { transport, chart } = window.__game.scene.getScene('practice') as unknown as { transport: { timeOfTick(tick: number): number }; chart: { notes: { tick: number }[] } };
+        const clock = window.__game.registry.get('context').audio.clock;
+        const off = [0, -230, 230];
+        let next = 0;
+        const timer = setInterval(() => {
+          if (clock.nowMs() < transport.timeOfTick(chart.notes[next]!.tick) + off[next]!) return;
+          window.__virtualDevice!.press(midis[next]!);
+          window.__virtualDevice!.release(midis[next]!);
+          next += 1;
+          if (next === off.length) { clearInterval(timer); resolve(); }
+        }, 5);
+      }), LITTLE_STEPS.slice(0, 3));
+      await expect.poll(async () => (await shown())?.marks).toMatchObject({ early: 1, late: 1, ...(marks ? { tick: 1 } : {}) });
+      // the run goes on and every note left out adds one: at least the fourth, never an exact count
+      await expect.poll(async () => (marks ? (await shown())?.marks['cross'] : (await shown())?.glows['faded']) ?? 0).toBeGreaterThanOrEqual(1);
+      if (!marks) expect((await shown())?.glows['shone']).toBe(3);
+      // the second note's key came early, the third's late
+      expect(await page.evaluate(() => (window.__game.scene.getScene('practice').playSession.staffView as unknown as { colourMarks: (string | null)[] }).colourMarks.slice(1, 3))).toEqual(['early', 'late']);
+      await page.screenshot({ path: `test-results/colour-staff-tempo${marks ? '-marks' : ''}.png` });
+      expectNoErrors(errors);
+    });
+  }
 
   test('ft_1_61.AC11 a young player is answered in light and sound: a note right at first try shines with its shimmer, one after a wrong key lights alone', async ({ page }) => {
     const errors = await openGame(page);
@@ -559,6 +597,13 @@ test.describe('young player (ft_1_61)', () => {
     await playWithVirtualPiano(page, [tune.dots[0]!.midi]);
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.pointsAt ?? null)).toBe(keyOf(tune.dots[1]!.midi));
     await expect.poll(() => rowView(page, (v) => v.kiurShown?.hopping ?? true)).toBe(false);
+    // his wing goes out to the side of the bubble the key lies on
+    const side = (midi: number) => page.evaluate((m) => {
+      const scene = window.__game.scene.getScene('colourRow') as unknown as { awaitedAt: { x: number }; scale: { width: number }; game: { canvas: HTMLCanvasElement } };
+      const canvas = scene.game.canvas.getBoundingClientRect(), key = document.querySelector(`[data-midi="${m}"]`)!.getBoundingClientRect();
+      return ((key.left + key.width / 2 - canvas.left) / canvas.width) * scene.scale.width < scene.awaitedAt.x ? 'left' : 'right';
+    }, midi);
+    expect(await rowView(page, (v) => v.kiurShown?.wing ?? null)).toBe(await side(keyOf(tune.dots[1]!.midi)));
     await page.screenshot({ path: 'test-results/colour-row-kiur-points.png' });
     // the keys hidden: he points at nothing
     await clickButton(page, 'colourRow', await sceneButton(page, 'colourRow', 'Show the keyboard'));
@@ -946,7 +991,7 @@ type RowView = {
   tune: { id: string; dots: { letter: string; midi: number; beats: number; under?: { letter: string; midi: number } }[] } | null;
   shown: { marks: (string | null)[]; fills: number[]; texts: string[]; shining: boolean[]; half: string | null };
   wrongShown: boolean;
-  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null; points: number[] } | null;
+  kiurShown: { dot: number; hopping: boolean; pointsAt: number | null; points: number[]; wing: string | null } | null;
   rowView: { layout: { dots: { x: number; y: number; end?: number; under?: number }[] }; look: { arrow: boolean } } | null;
   turn: { phase: string; phrase: number; beads: string[] } | null;
 };
