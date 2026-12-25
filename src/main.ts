@@ -210,7 +210,7 @@ async function startGame(): Promise<void> {
   });
   await systemConfig.start();
   // the real weather over Keri, an experiment a grown-up switches on there (ft_1_14.AC12)
-  if (WEATHER_RULES.online === 1 && !autoplay) observe(await onlineDays());
+  const online = WEATHER_RULES.online === 1 && !autoplay ? onlineDays() : null;
   // the MIDI timing log (ft_Y_27 rule 1): on unless the timing page switched it off; every screen's keys and each piece played
   // are saved as sessions, the newest few kept, each with what it was played in
   const timing = createTimingStore(store);
@@ -364,6 +364,7 @@ async function startGame(): Promise<void> {
 
   // the staff's font is in before the first text is drawn (d288)
   await loadStaffFont();
+  if (online) observe(await online);
   gameUp = true;
   const game = new Phaser.Game({
     type: Phaser.AUTO,

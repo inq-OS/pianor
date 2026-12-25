@@ -34,9 +34,9 @@ describe('the weather follows the records of the sea by Keri (ft_1_14.AC11)', ()
 
   it('ft_1_14.AC11 every month leaves enough calm, dry evenings for the fire, and none is wet or stormy for weeks', () => {
     for (let month = 0; month < 12; month++) expect(share(inMonth(month), (d) => d.wind <= 1 && !d.wet), `month ${month + 1}`).toBeGreaterThan(0.3);
-    let run = 0, longest = 0;
-    for (const day of DAYS) longest = Math.max(longest, run = day.wet || day.wind === 3 ? run + 1 : 0);
-    expect(longest).toBeLessThan(21);
+    const longest = (of: (d: Day) => boolean): number => { let run = 0; return Math.max(...DAYS.map((d) => (run = of(d) ? run + 1 : 0))); };
+    expect(longest((d) => d.wet || d.wind === 3)).toBeLessThan(21);
+    expect(longest((d) => d.wet)).toBeLessThan(16);
   });
 
   it('ft_1_14.AC11 a day is the same whichever day was asked for before it', () => {

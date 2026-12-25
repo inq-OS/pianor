@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { observe } from '../../core/sky/climate';
 import { weatherOfDay } from '../../core/sky/weather';
 import { windOfDay } from '../../core/sky/wind';
-import { daysOf, onlineDays } from './onlineWeather';
+import { daysOf, onlineDays, WAIT_MS } from './onlineWeather';
 
 /** A synthetic answer in the service's form: two days, the first a wet storm, the second calm and dry. */
 function answer(change: (hourly: Record<string, unknown[]>) => void = () => undefined): unknown {
@@ -32,6 +32,24 @@ describe('the real weather over Keri, an experiment (ft_1_14.AC12)', () => {
   it('ft_1_14.AC12 snow is not rain, and a day with too few hours is left out', () => {
     expect(daysOf(answer((h) => { h.temperature_2m = h.temperature_2m!.map(() => -4); }))[0]![1].wet).toBe(false);
     expect(daysOf(answer((h) => { h.wind_speed_10m = h.wind_speed_10m!.map((v, i) => (i < 6 ? null : v)); })).map(([day]) => day)).toEqual([FIRST / DAY + 1]);
+  });
+
+  it('ft_1_14.AC12 gives up on an answer that does not come, after two seconds', async () => {
+    const stalled: typeof fetch = (_url, init) => new Promise((_, refuse) => init!.signal!.addEventListener('abort', () => refuse(new DOMException('late', 'TimeoutError'))));
+    const from = performance.now();
+    expect(await onlineDays(stalled)).toEqual([]);
+    expect(performance.now() - from).toBeLessThan(WAIT_MS + 1_000);
+  });
+
+  it('ft_1_14.AC12 sends the lighthouse\'s place, rounded, and nothing else', async () => {
+    const calls: { url: string; init: RequestInit | undefined }[] = [];
+    await onlineDays((url, init) => { calls.push({ url: url as string, init }); return Promise.resolve(new Response('{}')); });
+    const [{ url, init }] = calls as [(typeof calls)[number]], asked = new URL(url);
+    expect(asked.origin).toBe('https://api.open-meteo.com');
+    expect([...asked.searchParams.keys()].sort()).toEqual(['forecast_days', 'hourly', 'latitude', 'longitude', 'timezone', 'wind_speed_unit']);
+    expect([asked.searchParams.get('latitude'), asked.searchParams.get('longitude')]).toEqual(['59.70', '25.02']);
+    expect(init).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer' });
+    expect([init!.body, init!.headers]).toEqual([undefined, undefined]);
   });
 
   it('ft_1_14.AC12 no internet, a refusal and a strange answer give no days and no error', async () => {
