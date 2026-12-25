@@ -67,6 +67,12 @@ export function chordSymbols(chart: Pick<Chart, 'directions'>): { tick: number; 
 /** The directions of the piece without its chord symbols, for a tune moved to another key, whose chords would be wrong. */
 export const withoutChordSymbols = <D extends Pick<Direction, 'kind'>>(directions: readonly D[]): D[] => directions.filter((d) => !isChordSymbol(d));
 
+/** A chart without its chord symbols. */
+export function chartWithoutSymbols<C extends Pick<Chart, 'directions'>>(chart: C): C {
+  const { directions, ...rest } = chart, kept = withoutChordSymbols(directions ?? []);
+  return { ...rest, ...(kept.length > 0 ? { directions: kept } : {}) } as C;
+}
+
 /** The symbol in force at the start of a stretch that begins inside a chord, so a section says which chord it starts in. */
 export function chordInForce(directions: readonly Direction[], from: number): Direction[] {
   const symbols = directions.filter((d) => isChordSymbol(d) && d.startTick <= from), last = symbols.sort((a, b) => a.startTick - b.startTick).at(-1);

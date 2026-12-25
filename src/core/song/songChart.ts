@@ -1,6 +1,7 @@
 import { barSignsIn, joinBarSigns } from '../chart/barSigns.ts';
 import { clefsIn, withClefs, type ClefChange } from '../chart/clefs.ts';
-import { directionsIn } from '../chart/directions.ts';
+import { isChordSymbol, NO_CHORD } from '../chart/chordSymbols.ts';
+import { directionsIn, type Direction } from '../chart/directions.ts';
 import { CHART_SCHEMA_VERSION, type Chart, type ChartPhrase } from '../chart/schema.ts';
 import { beatQuarters, meterAt, PPQ, sameMeter } from '../chart/time.ts';
 import { firstBar } from '../backing/songBacking.ts';
@@ -173,6 +174,9 @@ export function songChart(song: Song, chartOf: (pieceId: string) => Chart | unde
     for (const o of chart.ornaments ?? []) out.ornaments.push({ ...o, tick: o.tick + t0 });
     for (const u of chart.tuplets ?? []) out.tuplets.push({ ...u, startTick: u.startTick + t0, endTick: u.endTick + t0 });
     out.clefs.push(...clefsIn(chart, 0, Infinity, t0));
+    const symbols = (of: readonly Direction[] | undefined) => of?.some(isChordSymbol) === true;
+    // `AX-3 provisional:` a part with no chord symbols after one that has them says so, or its lines would name the last chord
+    if (symbols(out.directions) && !symbols(chart.directions)) out.directions.push({ track: chart.tracks[0]!.id, kind: 'chord', text: NO_CHORD, startTick: t0, endTick: t0 });
     out.directions.push(...directionsIn(chart.directions, 0, Infinity, t0));
     level = Math.max(level, chart.level);
     low = Math.min(low, chart.range.low);

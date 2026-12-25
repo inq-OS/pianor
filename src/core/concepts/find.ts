@@ -61,16 +61,16 @@ export function findThings(chart: Chart, kind: Ladder['kind']): Found[] {
     if (known === undefined || bar < known) first.set(thing, bar);
   };
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
-  const notes = chart.notes.filter((n) => play.has(n.track));
+  const notes = chart.notes.filter((n) => play.has(n.track)), printed = asPrinted(chart);
   switch (kind) {
     case 'reading':
-      findReading(asPrinted(chart), play, add);
+      findReading(printed, play, add);
       break;
     case 'values':
       findValues(chart, notes, play, add);
       break;
     case 'intervals':
-      findIntervals(chart, notes, play, add);
+      findIntervals(printed, play, add);
       break;
     case 'hands':
       for (const f of handsThings(chart)) add(f.thing, f.bar);
@@ -106,7 +106,7 @@ export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals' | 'hand
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const played = chart.notes.filter((n) => play.has(n.track));
   if (kind === 'values') findValues(chart, played, play, add);
-  else if (kind === 'intervals') findIntervals(chart, played, play, add);
+  else if (kind === 'intervals') findIntervals(asPrinted(chart), play, add);
   else for (const f of handsThings(chart)) add(f.thing, f.bar, { note: f.note });
   return { notes, rests };
 }
@@ -185,16 +185,16 @@ export function soundsOn(chart: Chart, note: ChartNote): number {
 }
 
 /**
- * The melodic step from one note to the next in each hand, as the distance on the staff ("interval 0" the same note again,
+ * The melodic step from one note to the next in each hand, as the distance on the staff, where the notes are printed ("interval 0" the same note again,
  * "interval 1" a step, "interval 2" a third), in the bar it lands in. A chord is no step, and the line after it starts
  * afresh, as core_08 counts leaps; a tied-on note is no new note. A step wider than two octaves is "interval wider".
  */
-function findIntervals(chart: Chart, notes: readonly ChartNote[], play: Tracks, add: Add): void {
+function findIntervals(chart: Chart, play: Tracks, add: Add): void {
   const continued = new Set([...tieLinks(chart, new Set(play.keys())).continuations].map((i) => chart.notes[i]!));
   const indexOf = new Map(chart.notes.map((n, i) => [n, i]));
   const byHand = new Map<string, Map<number, ChartNote[]>>();
-  for (const n of notes) {
-    if (continued.has(n)) continue;
+  for (const n of chart.notes) {
+    if (!play.has(n.track) || continued.has(n)) continue;
     const hand = play.get(n.track)!.hand ?? n.track;
     const groups = byHand.get(hand) ?? new Map<number, ChartNote[]>();
     groups.set(n.tick, [...(groups.get(n.tick) ?? []), n]);

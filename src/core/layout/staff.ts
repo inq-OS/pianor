@@ -28,16 +28,16 @@ import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { ROLL_GAP, ROLL_WIDTH, SLIDE_ROOM, layoutWaves } from './rolls.ts';
 import { touchRoomAbove } from './touchMarks.ts';
 import { ROAD_MIDDLE, ROAD_ROOM, layoutRoad } from './roadSigns.ts';
-import { chordNameText, chordSymbols, isChordSymbol } from '../chart/chordSymbols.ts';
+import { chordNameText, chordSymbols } from '../chart/chordSymbols.ts';
 import { placeChords } from './chordLine.ts';
 import { asPrinted } from '../chart/octaveLines.ts';
-import { clearEndings, layoutOctaveLines, octaveRoom } from './octaveLines.ts';
+import { clearEndings, hasInnerOctave, layoutOctaveLines, octaveRoom } from './octaveLines.ts';
 import { PEDAL_ROOM, hasPedal, layoutPedals, lowestUnder } from './pedal.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
 import { ACCIDENTAL_BOX, COURTESY_BRACKET, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
-import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
+import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, HairpinGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
 
 export type { AccidentalGlyph, RollGlyph, SlideGlyph, NoteValue, StaffLayoutOptions, BarSpacing, NoteGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, BarLayout, StaffLayout } from './staffTypes.ts';
 export { LABEL_LINE } from './staffGap.ts';
@@ -105,6 +105,8 @@ function headReach(position: number, halfWidth: number): number {
 const SYSTEM_GAP = 0.8;
 /** The short gap between the staves of a grand staff, from the bottom line of one to the top line of the other. */
 const SHORT_GAP = 2;
+/** The room for the dynamic marks and hairpins between the staves beside an octave line there, in staff spaces. */
+const MARK_ROOM = 1.6;
 /** What the short gap grows by where the top staff has hairpins, so one stands clear of a middle C of either hand (core_09.AC86). */
 const HAIRPIN_GAP = 2;
 /** How far under the hint labels a dynamic mark sits, in staff spaces (core_09.AC15). */
@@ -943,6 +945,20 @@ function rowsOver(chart: Chart, staves: readonly StaffSpec[], room: { aboveBars(
   return { above: endings.length > 0 ? Math.max(own + ENDING_ROOM, 2 + ENDING_ROOM) : own, feet: {} };
 }
 
+/** The rooms on the two sides of the gap between the staves of a grand staff, set in `below` of the top one and `above` of the bottom one. */
+function gapRooms(chart: Chart, staves: readonly StaffSpec[], rooms: readonly { above: number }[], options: StaffLayoutOptions, below: number[], above: number[]): void {
+  if (hasInnerOctave(chart, staves.map((s) => s.track.id))) {
+    // an octave line between the staves: the names, the marks and the line each keep their room, in the short gap too
+    if (marksUnder(chart, staves[0]!)) below[0]! += MARK_ROOM;
+  } else if (options.staffGap === 'short') {
+    // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
+    const pins = hairpinRoom(chart, staves[0]!);
+    below[0] = SHORT_GAP / 2 + pins;
+    // the bottom staff's touch bars keep their room over it
+    above[1] = options.touchRoom === true ? rooms[1]!.above : SHORT_GAP / 2 + pins;
+  }
+}
+
 /** Rooms per staff and the staff size: the largest that fits the viewport, or the one asked for. */
 function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, meters: MeterPlan, options: StaffLayoutOptions): Frame {
   const barCount = chart.bars.length;
@@ -1017,16 +1033,10 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const roomWithKey = (bar: number) => (accidentalPlan.roomTotalOf.get(bar) ?? 0) + (keyRoomOf.get(bar) ?? 0);
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
-  const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true || (chart.directions ?? []).some(isChordSymbol));
+  const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true || chordSymbols(chart).length > 0);
   above[0] = rows.above;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + (hasPedal(chart) ? PEDAL_ROOM : 0) : 0));
-  if (grand && options.staffGap === 'short') {
-    // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
-    const pins = hairpinRoom(chart, staves[0]!);
-    below[0] = SHORT_GAP / 2 + pins + octaveRoom(chart, staves[0]!.track.id, 'under');
-    // the bottom staff's touch bars keep their room over it
-    above[1] = options.touchRoom === true ? rooms[1]!.above : SHORT_GAP / 2 + pins + octaveRoom(chart, staves[1]!.track.id, 'over');
-  }
+  if (grand) gapRooms(chart, staves, rooms, options, below, above);
   const systemUnits = staves.reduce((sum, _, i) => sum + above[i]! + 4 + below[i]!, 0);
 
   const vp = options.viewport;
@@ -1941,8 +1951,11 @@ function addChordSymbols(layout: StaffLayout, chart: Chart, naming: NoteNaming =
   if (symbols.length > 0) layout.chordSymbols = symbols;
 }
 
+/** The chart with its notes where they are printed under an octave line (core_09.AC103), the line itself still to be drawn. */
+const asDrawn = (sounding: Chart): Chart => ({ ...asPrinted(sounding), ...(sounding.directions ? { directions: sounding.directions } : {}) });
+
 export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): StaffLayout {
-  const chart = asPrinted(sounding); // under an octave line the notes stand where they are printed (core_09.AC103)
+  const chart = asDrawn(sounding);
   const vp = options.viewport;
   const tracks = pickTracks(chart, options.trackId, options.allPlayTracks, options.restingTracks);
   const keys = keyPlanOf(chart);
@@ -1997,23 +2010,29 @@ export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): Staff
   const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
   const waves = layoutWaves(chart, noteGlyphs, graceGlyphs, placed.bars, S);
   const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
+  const trackIds = staves.map((s) => s.track.id);
+  const octavesOf = (slurs: SlurGlyph[], hairpins: HairpinGlyph[], inner: boolean) =>
+    layoutOctaveLines(chart, trackIds, { notes: noteGlyphs, graces: graceGlyphs, beams, tuplets, slurs, hairpins, marks: [...ornaments, ...articulations], systems: placed.systems, staffSpace: S }, inner);
+  let between: ReturnType<typeof octavesOf> = { octaves: [], words: [] }, inGap: NonNullable<GapInk['lines']> = [];
   if (staves.length > 1) {
     const ink: GapInk = { notes: noteGlyphs, beams, slurs: slursOf(), marks: [...ornaments, ...articulations], bars: placed.bars, systems: placed.systems, staffSpace: S };
     clearNames(ink, (n) => chart.notes[n.index]!.tick);
-    placeGapDynamics(ink);
+    between = octavesOf(slursOf(), [], true);
+    inGap = between.octaves.map((o, i) => ({ system: o.system, x1: between.words[i]!.x, x2: o.x2, y: o.y }));
+    placeGapDynamics({ ...ink, lines: inGap });
   }
   const spans = (chart.directions ?? []).flatMap((d, index) => {
     const staff = staves.findIndex((st) => st.track.id === d.track);
     return staff >= 0 && isHairpin(d.kind) ? [{ index, staff, kind: d.kind, startTick: d.startTick, endTick: d.endTick }] : [];
   });
-  const hairpins = layoutHairpins({ notes: noteGlyphs, beams, bars: placed.bars, systems: placed.systems, staffSpace: S }, spans, (n) => chart.notes[n.index]!.tick, DYNAMIC_DROP);
+  const hairpins = layoutHairpins({ notes: noteGlyphs, beams, bars: placed.bars, systems: placed.systems, staffSpace: S, lines: inGap }, spans, (n) => chart.notes[n.index]!.tick, DYNAMIC_DROP);
   const barRepeats = layoutBarRepeats(chart, noteGlyphs, placed.bars, placed.systems), restRuns = layoutRestRuns(frame.runOf, placed.bars, placed.systems, S);
   const drop = (n: NoteGlyph) => n.labelY + ((n.labelLines - 1) * LABEL_LINE + DYNAMIC_DROP) * S;
   const words = layoutWords(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, hairpins, staffSpace: S }, staves.map((s) => s.track.id), drop);
   const road = layoutRoad(chart, { systems: placed.systems, bars: placed.bars, staffSpace: S });
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
-  const lines = layoutOctaveLines(chart, staves.map((s) => s.track.id), { notes: noteGlyphs, graces: graceGlyphs, beams, tuplets, slurs, hairpins, marks: [...ornaments, ...articulations], systems: placed.systems, staffSpace: S });
+  const outer = octavesOf(slurs, hairpins, false), lines = { octaves: [...between.octaves, ...outer.octaves], words: [...between.words, ...outer.words] };
   words.push(...lines.words);
   const pedals = layoutPedals(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S }, (system) => lowestUnder(system, { notes: noteGlyphs, beams, slurs, hairpins, words, staffSpace: S }));
   words.push(...pedals.words);

@@ -8,6 +8,9 @@ import { chartToAbc } from '../import/toAbc';
 import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
 import { CHORD_SUFFIXES, chordNameOf, chordNameText, chordSymbols } from './chordSymbols';
+import { songChart } from '../song/songChart';
+import { transposePage } from '../transpose';
+import { MODE_COLOURS, variation, type KnownPhrase } from '../variation';
 import { chartSchema, type Chart } from './schema';
 import { sliceChart } from './section';
 
@@ -79,7 +82,7 @@ describe('chord symbols (core_09.AC104)', () => {
     const onTop = { ...two, directions: two.directions!.map((d) => ({ ...d, track: two.tracks.find((t) => t.hand === 'RH')!.id })) };
     expect(again(onTop, ['RH', 'LH'])).toEqual({ warnings: [], names: names(two) });
     const held = chartOf('"C"c4 |]');
-    expect(again({ ...held, directions: [...held.directions!, { ...held.directions![0]!, text: 'F', startTick: 960, endTick: 960 }] }, ['RH']).warnings).toEqual(['a chord symbol inside a held note left out']);
+    expect(again({ ...held, directions: [...held.directions!, { ...held.directions![0]!, text: 'F', startTick: 960, endTick: 960 }] }, ['RH']).warnings).toEqual(["a chord symbol inside a held note or a tuplet's rest left out"]);
   });
 
   it('come in from MusicXML', () => {
@@ -90,6 +93,28 @@ describe('chord symbols (core_09.AC104)', () => {
     expect(names(out.chart)).toEqual([[0, 'Bbmaj7'], [480, 'F#m7b5'], [960, 'C/E']]);
     expect(out.warnings.join()).toContain('chord symbols the game does not know left out');
     expect(out.chart.chords).toBe('Bbmaj7:1 F#m7b5:1 C/E:2 | C/E:4');
+  });
+
+  it('are not printed over a line that moved to another key or mode, and leave no chord over a part without any', () => {
+    const chart = chartOf('"C"c d e f | g f e d | c e d f | "G"e d c2 |]');
+    const phrase: KnownPhrase = { chart, bars: { from: 0, to: 3 } };
+    for (const change of [{ kind: 'mode', arg: MODE_COLOURS.minor }, { kind: 'key', arg: 2 }] as const) {
+      const made = variation(change, phrase, 'x');
+      if (!made.ok) throw new Error(JSON.stringify(made));
+      expect(chordSymbols(made.phrase.chart)).toEqual([]);
+    }
+    const page = transposePage({ written: chart, moved: chart, asked: [], starts: [] });
+    expect(drawn(page.chart)).toEqual([]);
+    const parts: Record<string, Chart> = { a: chart, b: chartOf('c d e f | c4 |]') };
+    const song = { schemaVersion: 1 as const, id: 's', title: 'S', nodes: ['a', 'b'].map((id) => ({ kind: 'piece' as const, id, piece: id, name: id })) };
+    expect(names(songChart(song as never, (id) => parts[id])!.chart).at(-1)).toEqual([4 * 1920, 'N.C.']);
+  });
+
+  it('on a rest a tuplet begins with are written back, and one on a later rest of it is counted as left out', () => {
+    const chart = chartOf('"C"c2 "F"(3z/d/e/ f | c4 |]'), out = chartToAbc(chart);
+    expect(out.ok && out.abc).toContain('"F"');
+    const inside = chartToAbc(chartOf('"C"(3c/"F"z/d/ c3 | c4 |]'));
+    expect(inside.ok && inside.warnings).toEqual(["a chord symbol inside a held note or a tuplet's rest left out"]);
   });
 
   it('are refused where they are none, and named where they cannot be kept', () => {

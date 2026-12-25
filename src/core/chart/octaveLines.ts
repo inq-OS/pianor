@@ -27,13 +27,15 @@ export function octavesUpAt({ directions }: Pick<Chart, 'directions'>): (track: 
   };
 }
 
-/** The chart with every note, grace note and ornament's neighbour spelled where it is printed; the same chart where it has no octave line. Its `midi` still says what sounds. */
+/** The chart with every note, grace note and ornament's neighbour spelled where it is printed; the same chart where it has no octave line. Its `midi` still says what sounds, and the lines are gone, so a second reading moves nothing twice. */
 export function asPrinted(chart: Chart): Chart {
   const up = octavesUpAt(chart);
   if (up === NONE) return chart;
   const lower = <T extends { spelling: Chart['notes'][number]['spelling'] }>(x: T, by: number): T => (by === 0 ? x : { ...x, spelling: { ...x.spelling, octave: x.spelling.octave - by } });
+  const { directions, ...rest } = chart, others = directions!.filter((d) => !isOctaveLine(d));
   return {
-    ...chart,
+    ...rest,
+    ...(others.length > 0 ? { directions: others } : {}),
     notes: chart.notes.map((n) => lower(n, up(n.track, n.tick))),
     ...(chart.graces ? { graces: chart.graces.map((g) => ({ ...g, pitch: lower(g.pitch, up(g.track, g.tick)) })) } : {}),
   };

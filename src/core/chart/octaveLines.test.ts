@@ -80,6 +80,33 @@ describe('octave lines (core_09.AC103)', () => {
     expect(timingTruthRun('octave', chart).findings).toEqual([]);
   });
 
+  it('between the staves stand clear of both hands, the names and the marks, in the short gap too', () => {
+    const two = (rh: string, lh: string) => chartOf(`V:RH clef=treble\nV:LH clef=bass\nV:RH\n${rh}\nV:LH\n${lh}`, ['RH', 'LH']);
+    const charts = [
+      two('!8vb(!C, D, E, F,!8vb)! |]', 'C, D, E, F, |]'), two('!p!!8vb(!C, D, !f!E, F,!8vb)! |]', 'F, A, C B, |]'),
+      two('!p!c d e f |]', '!8va(!G A B G!8va)! |]'), two('!p!!<(!C D!<)! !mf!E F |]', '!8va(!G A B G!8va)! |]'),
+    ];
+    for (const chart of charts) for (const staffGap of ['short', 'wide'] as const) {
+      const layout = staffOf(chart, { staffGap }), S = layout.staffSpace, line = layout.octaves![0]!, from = layout.words!.find((w) => w.text === line.kind)!.x;
+      const [top, bottom] = layout.systems[0]!.staves;
+      expect(line.y - top!.bottomLineY).toBeGreaterThan(0.6 * S);
+      expect(bottom!.topLineY - line.y).toBeGreaterThan(0.6 * S);
+      const clear = (y1: number, y2: number) => expect(y1 - 0.5 * S >= line.y || y2 + 0.5 * S <= line.y, `${staffGap}: ${(line.y - top!.bottomLineY) / S} against ${(y1 - top!.bottomLineY) / S} to ${(y2 - top!.bottomLineY) / S}`).toBe(true);
+      for (const n of layout.notes.filter((x) => x.column > from - S && x.column < line.x2 + S)) {
+        clear(n.y - n.headRy, n.y + n.headRy);
+        if (n.staff === 0 && n.label !== '') clear(n.labelY - 0.4 * S, n.labelY + 0.4 * S);
+        if (n.staff === 0 && n.dynamic) clear(n.dynamic.y - 0.4 * S, n.dynamic.y + 0.4 * S);
+      }
+      for (const p of layout.hairpins ?? []) clear(p.y - 0.4 * S, p.y + 0.4 * S);
+    }
+  });
+
+  it('give the steps between notes as they are printed', () => {
+    const chart = chartOf("e f !8va(!g' a'!8va)! | b4 |]");
+    expect(findThings(chart, 'intervals')).toEqual(findThings(asPrinted(chart), 'intervals'));
+    expect(findThings(chart, 'intervals').map((f) => f.thing)).toEqual(['interval 1']);
+  });
+
   it('are cut with a section and played on each pass of a repeat', () => {
     const chart = chartOf("|: c d !8va(!c' d' | e' g'!8va)! e d :|]");
     expect(linesIn(sliceChart(chart, 1, 1))).toEqual([['8va', 0, 960]]);

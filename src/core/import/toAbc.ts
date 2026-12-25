@@ -729,6 +729,10 @@ function placeMarks(chart: Chart, frame: Frame, hand: EditorHand, onsets: Onset[
 
 /** The next tick from `tick` on where a word can stand in a hand's line: the start of a note, or a place in a rest outside a tuplet. */
 function wordTick(frame: Frame, onsets: readonly Onset[], tick: number): number | undefined {
+  const barAt = frame.bars.findIndex((x) => tick < x.end), at = barAt < 0 ? 0 : tick - frame.bars[barAt]!.start + frame.bars[barAt]!.lead;
+  // a tuplet that begins with a rest: a sign stands before it or on its next note, never on a later rest of it
+  const led = onsets.find((o) => o.bar === barAt && (o.group ? at > o.group.start && at < o.group.start + o.group.span : o.triplet ? at > o.triplet.start && at < o.triplet.start + 3 * o.triplet.unit : false));
+  if (led) return onsets.find((x) => x.tick >= tick)?.tick;
   for (const o of onsets) {
     if (o.tick >= tick) break;
     const inBar = tick - frame.bars[o.bar]!.start + frame.bars[o.bar]!.lead, end = o.group ? o.group.start + o.group.span : o.triplet ? o.triplet.start + 3 * o.triplet.unit : 0;
@@ -841,7 +845,7 @@ function placeChordSymbols(chart: Chart, frame: Frame, hands: readonly { track: 
     else if (at) at.lines.restMarks.push({ tick, mark: `"${name}"` });
     else lost++;
   }
-  if (lost > 0) warnings.push(`${lost === 1 ? 'a chord symbol' : `${lost} chord symbols`} inside a held note left out`);
+  if (lost > 0) warnings.push(`${lost === 1 ? 'a chord symbol' : `${lost} chord symbols`} inside a held note or a tuplet's rest left out`);
 }
 
 /** The octave lines of a hand (core_09.AC103) round the notes of its first line; one that holds none of them is left out: its notes stand where they sound. */
@@ -997,6 +1001,8 @@ function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => 
     const cuts = [...new Set([from, ...said.map((w) => w.at).filter((w) => w >= from && w < to), to])].sort((x, y) => x - y);
     return cuts.slice(0, -1).flatMap((cut, i) => [...said.filter((w) => w.at === cut && cut < to).map((w) => w.mark), ...restsFor(cuts[i + 1]! - cut)]);
   };
+  // what is written over the rest a tuplet begins with stands before the tuplet
+  const marksOnRest = (first: Onset, start: number) => (offsetIn(frame, b, first.tick) > start ? said.filter((w) => w.at === start).map((w) => w.mark) : []);
   let at = 0;
   for (const o of inBar) {
     const start = offsetIn(frame, b, o.tick);
@@ -1013,7 +1019,7 @@ function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => 
       }
       tokens2.push(...restsFor(writtenIn(g, g.start + g.span - inside)));
       const plain = g.actual === 3 && g.normal === 2 && tokens2.length === 3;
-      tokens.push(...restsTo(at, g.start), `${plain ? '(3' : `(${g.actual}:${g.normal}:${tokens2.length}`}${tokens2.join(' ')}`);
+      tokens.push(...restsTo(at, g.start), ...marksOnRest(members[0]!, g.start), `${plain ? '(3' : `(${g.actual}:${g.normal}:${tokens2.length}`}${tokens2.join(' ')}`);
       at = g.start + g.span;
       continue;
     }
@@ -1023,7 +1029,7 @@ function barText(frame: Frame, b: number, inBar: readonly Onset[], marks: () => 
         const x = inBar.find((y) => offsetIn(frame, b, y.tick) === t.start + k * t.unit);
         return x ? onsetText(x, marks) : `z${TRIPLET_WRITTEN.get(t.unit)}`;
       });
-      tokens.push(...restsTo(at, t.start), `(3${slots.join('')}`);
+      tokens.push(...restsTo(at, t.start), ...marksOnRest(o, t.start), `(3${slots.join('')}`);
       at = t.start + t.unit * 3;
       continue;
     }
