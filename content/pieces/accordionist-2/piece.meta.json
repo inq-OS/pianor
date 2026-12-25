@@ -1,0 +1,41 @@
+{
+  "id": "accordionist-2",
+  "title": "The Skaters' Waltz",
+  "titles": {
+    "et": "Uisutajate valss"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH"
+  ],
+  "phrases": [
+    {
+      "name": "Off on the ice",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "phrase",
+    "accordionist"
+  ],
+  "chords": "C | C | F | F | Dm | Dm | G7 | G7 | G7 | C | C | Dm | C | G7 | C | C",
+  "source": "Émile Waldteufel (died 1915), \"Les Patineurs\", published 1882, public domain; the first strain, moved to C major",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

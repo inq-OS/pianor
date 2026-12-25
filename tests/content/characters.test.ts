@@ -88,6 +88,19 @@ describe('every character keeps the character rules (content/characters)', () =>
     }
   });
 
+  /** The teachers with one tune so far (the TODO in ft_1_22): a name goes from here once its tunes are in. */
+  const ONE_TUNE = ['border-guard', 'traveller'];
+
+  it('ft_1_22.AC23 whoever teaches has three tunes or more, one of them for both hands, so there is something new to ask for', () => {
+    const teachers = characters.filter((c) => Object.values(c.phrases).flat().length > 0);
+    expect(teachers.filter((c) => Object.values(c.phrases).flat().length < 3).map((c) => c.id).sort()).toEqual(ONE_TUNE);
+    for (const def of teachers.filter((c) => !ONE_TUNE.includes(c.id))) {
+      const taught = Object.values(def.phrases).flat(), hands = taught.map((id) => (read(`content/pieces/${id}/piece.meta.json`) as { hands: string[] }).hands.length);
+      expect(taught.length, def.id).toBeGreaterThanOrEqual(3);
+      expect(hands, def.id).toContain(2);
+    }
+  });
+
   /** The memories a character can never have: of habits that wait for the student, of help to one never unwell. */
   const neverRecalls = (def: CharacterDef): readonly RecallKind[] => [...(tunesAwaited(def, 0) === null ? ['waits' as const] : []), ...(def.ailments ? [] : ['healed' as const])];
 

@@ -8,7 +8,7 @@
   "actor": "fiddler",
   "conversation": "fiddler",
   "move": "lead",
-  "phrases": { "1": ["fiddler-1"] },
+  "phrases": { "1": ["fiddler-1", "fiddler-2", "fiddler-3"] },
   "prizes": ["rosin"],
   "lessons": ["talk.fiddler.who"],
   "meet": { "practiceMinutes": 120 },
