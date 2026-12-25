@@ -90,6 +90,8 @@ describe('how a phrase is touched', () => {
     expect(paces(back, [1, 1, 1, 1.1, 1.3, 1.5, 1.5, 1.5, 1])).toBe('.......>.');
     expect(paces([[3, 'accel.']], [1, 1, 1, 0.9, 0.8, 0.8, 0.7, 0.7, 1])).toBe('.........');
     expect(paces([[3, 'accel.']], [1, 1, 1, 1, 1, 1.2, 1.2, 1.2, 1])).toContain('>');
+    // a tempo after a rit. that was already back at the first pace has nothing to come back from
+    expect(paces([[3, 'accel.'], [6, 'rit.'], [9, 'a tempo']], [1, 1, 1, 0.8, 0.7, 0.7, 0.8, 0.98, 0.98], ).includes('<')).toBe(false);
     // a rit. after an accel. is slower than that, not than the start
     expect(paces([[3, 'accel.'], [6, 'rit.']], [1, 1, 1, 0.8, 0.7, 0.7, 0.8, 0.95, 1])).toBe('.........');
   });

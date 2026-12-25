@@ -76,8 +76,8 @@ export function drawGiven(staff: StaffView, count: number, given: number, item: 
  * Notes played in an order the student is to know (bars repeated, the softest first): the cursor stands on the awaited one while the lesson
  * `leads`, else on the last one played, and a wrong key flashes every note, for which one was meant is the question.
  */
-function drawPath(staff: StaffView, { shown, played }: Pick<LessonItem, 'shown'> & { played: number }, path: readonly number[], wrong: boolean, leads: boolean): void {
-  const done = doneHeads({ path }, played), at = path[leads ? played : played - 1];
+function drawPath(staff: StaffView, { shown, played, lengths }: Pick<LessonItem, 'shown' | 'lengths'> & { played: number }, path: readonly number[], wrong: boolean, leads: boolean): void {
+  const done = doneHeads({ path, ...(lengths ? { lengths } : {}) }, played), at = path[leads ? played : played - 1];
   shown.forEach((_, i) => staff.setNoteState(i, done.has(i) ? 'correct' : 'pending'));
   staff.setCursor(at === undefined ? null : [at]);
   if (wrong) staff.flashWrong(leads && at !== undefined ? [at] : shown.map((_, i) => i));
@@ -88,7 +88,7 @@ function drawPath(staff: StaffView, { shown, played }: Pick<LessonItem, 'shown'>
  * tied note (`lessonChart` writes them last) is held on from the first, and turns green with it only while the lesson `leads`: else the cursor goes to
  * it as to any other head, and whether it is struck again is the student's to know.
  */
-export function drawRead(staff: StaffView, item: Pick<LessonItem, 'shown' | 'chords' | 'ties' | 'path'> & { played: number }, wrong: boolean, leads: boolean): void {
+export function drawRead(staff: StaffView, item: Pick<LessonItem, 'shown' | 'chords' | 'ties' | 'path' | 'lengths'> & { played: number }, wrong: boolean, leads: boolean): void {
   const { shown, chords, ties = [], path, played } = item;
   if (path) return drawPath(staff, item, path, wrong, leads);
   const held = leads ? -1 : ties.indexOf(played - 1);

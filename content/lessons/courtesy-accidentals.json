@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "courtesy-accidentals",
+  "version": 1,
+  "topic": "D7",
+  "needs": ["D4", "E3", "E4"],
+  "encompasses": [{"from": "D7", "to": "D4", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [67, 66, 67, 69, 65, 64, 62], "marks": [{"from": 4, "to": 4, "kind": "courtesy"}], "names": "G4 F#4 G4 A4 F4 E4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "key", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [64, 65, 67, 64, 66, 67, 69], "marks": [{"from": 4, "to": 4, "kind": "courtesy"}], "names": "E4 F4 G4 E4 F#4 G4 A4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}
+    ] },
+    { "id": "key-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [69, 70, 69, 67, 71, 69, 67], "marks": [{"from": 4, "to": 4, "kind": "courtesy"}], "names": "A4 Bb4 A4 G4 B4 A4 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "key", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [62, 60, 59, 62, 61, 64, 62], "marks": [{"from": 4, "to": 4, "kind": "courtesy"}], "names": "D4 C4 B3 D4 C#4 E4 D4", "fifths": 2, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 D#4 E4 G4 D4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "G4 A4 Bb4 A4 B4 C5 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "D4 C#4 D4 E4 F4 C4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[5, "courtesy"]]}, {"notes": "A4 G#4 A4 B4 G4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "G4 F4 E4 D4 F#4 A4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "A4 B4 C5 A4 Bb4 G4 F4", "fifths": -1, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "C4 Eb4 D4 C4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[5, "courtesy"]]}, {"notes": "A4 C5 B4 A4 C#5 B4 A4", "fifths": 2, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [67, 66, 67, 69, 65, 64, 62, 61, 62, 64, 60, 60], "marks": [], "names": "G4 F#4 G4 A4 F4 E4 D4 C#4 D4 E4 C4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2], "signs": [[4, "courtesy"], [10, "courtesy"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 D#4 E4 G4 D4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "G4 A4 Bb4 A4 B4 C5 G4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "D4 C#4 D4 E4 F4 C4 D4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[5, "courtesy"]]}, {"notes": "A4 G#4 A4 B4 G4 F4 E4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "G4 F4 E4 D4 F#4 A4 G4", "fifths": 1, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "A4 B4 C5 A4 Bb4 G4 F4", "fifths": -1, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}, {"notes": "C4 Eb4 D4 C4 G4 E4 C4", "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[5, "courtesy"]]}, {"notes": "A4 C5 B4 A4 C#5 B4 A4", "fifths": 2, "beats": [1, 1, 1, 1, 1, 1, 2], "signs": [[4, "courtesy"]]}]}, "count": 8}
+    ] }
+  ]
+}

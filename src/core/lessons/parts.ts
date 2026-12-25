@@ -2,17 +2,19 @@
  * The parts a lesson is written of, in both formats (format 1 in `lesson.ts`, format 2 in `source.ts`): a key, a mark between
  * two of a step's notes, an encompassing link, and the generators that make a step's items. Pure: no DOM, no engine.
  */
+import { KEY_RANGE } from './keyRange';
+import { wrongOrnamentKeys } from './ornament';
 import { isRhythm } from './rhythm';
 import { z } from 'zod';
 import type { Hairpin } from '../chart/directions';
 import type { OctaveLine } from '../chart/octaveLines';
 import type { RoadMark } from '../chart/roadMap';
-import { beatsSchema, clefChangesSchema, hairpinsSchema, motifAgain, octavesSchema, repeatsSchema, roadSchema, signsSchema, untoldTouch, wordsSchema, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import { beatsSchema, clefChangesSchema, hairpinsSchema, gracesSchema, motifAgain, octavesSchema, repeatsSchema, roadSchema, signsSchema, untoldTouch, wordsSchema, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import { strikesOf } from './strikes';
 import { isSignMark, SIGN_KINDS, type SignKind } from './signMarks';
 import { noteName, parseNoteName, spellingToMidi, type Spelling } from '../chart/pitch';
 
-/** The lowest and highest key a lesson may write: the EZ-220's range. */
-export const KEY_RANGE = { low: 36, high: 96 } as const;
+export { KEY_RANGE };
 
 export const keySchema = z.number().int().min(KEY_RANGE.low).max(KEY_RANGE.high);
 /** What lies between two notes: a half or a whole step (keys), or an interval by its number (letters, both ends counted), or on one note the sign its key signature gives it; a third and a perfect fourth or fifth by its half steps; and on a chord its kind, whichever of its notes is lowest; `same`, one key by two names; `augmentedSecond`, the harmonic minor's wide step, a next letter three half steps on. On one note, its place in the key (`tonic` 1 to `leading` 7), and on a chord of the key the place its root has (`one` to `seven`: I, ii, iii, IV, V, vi, vii°). The tritone as a fourth or a fifth (six half steps), and over two chords the cadence they make. A suspended chord has a fourth or a second in place of its third. `signature`, on one note, the sharps or flats of the major key that begins on it. `turned`, over an interval and the same one with its lower note an octave up. A chord with a note added to its triad (`addedSixth`, `minorAddedSixth`, `addedNinth`). Over a whole scale, first note to its octave, the scale's name (`SCALES`); `flatFifth`, on one note, the fifth of the key a half step lower, the blues scale's own note. Over a chord's notes in a figure, the figure's name (`PATTERNS`). `slash`, a chord over a bass note of its own. The tones of a melody that are not in the chord: each on the one note it names, `passing` and `neighbour` between two of the chord's, `suspension` held over from the chord before. `line` and `space`, on one note, where on the staff it stands, counted from the bottom; `position`, over five neighbouring letters under one hand, the place named by its lowest. `ninth` to `twelfth`, an interval wider than an octave. `tie`, on a note held on into a second one, and `slur`, over the notes joined under its bow. `consonant` and `dissonant`, over the two notes of an interval; `fiveOfTwo` to `fiveOfSix`, over the major chord a fifth above that chord of the key; `thumbUnder` and `crossOver`, from one finger to the next where the thumb goes under it, or it over the thumb. `borrowedFour` to `germanSixth`, over a chord from outside the major key (`ALTERED`); a ninth, an eleventh or a thirteenth chord. `motif`, over the notes the next ones copy higher or lower, or that come again later, `sequence`, over such a copy; `question` and `reply`, over a phrase that ends off the key's first note, or on it. How a phrase is played and built: `signMarks.ts`. */
@@ -178,7 +180,7 @@ export function wrongChange(count: number, { change, fifths = 0, chords, ties, r
 }
 /** Bars of rhythm as text (`rhythm.ts`): "4 4 2 | r4 4 2.". */
 const rhythmSchema = z.string().refine(isRhythm, { message: 'not whole bars of rhythm' });
-/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, `chords`, how many of the notes each strike holds, `rhythm`, the bars its notes are struck in: then a step is tapped or played in time, and `measure`, how the strikes fill the bars where they are no quarters in 4/4: `three` in 3/4, `whole` a strike a bar. `firstBar`, the number of its first bar, where the bars are counted: then each has its number over it. `ties`, the notes held on into a second one, and `slurs`, the first and last note under each. `change`, the note a new key signature stands before, and that signature. `clefs`, the staff its notes stand on: the treble or the bass one alone, or both; without it the notes decide. `beats`, how long each strike lasts (`phrase.ts`), `signs`, the dots, accents, fermatas and loudness on its notes, and `repeats`, the bars played twice. `hairpins`, `words` (of the tempo), `octaves` (8va, 8vb), each along its notes; `road`, the signs that send the player round the piece (D.C., D.S., Fine, the coda); `clefChanges`, the notes a new clef stands before. */
+/** How a step's staff writes its notes: `names` (as many as its notes; without them a black key is a sharp), the key signature, the finger number of each note, `chords`, how many of the notes each strike holds, `rhythm`, the bars its notes are struck in: then a step is tapped or played in time, and `measure`, how the strikes fill the bars where they are no quarters in 4/4: `three` in 3/4, `whole` a strike a bar. `firstBar`, the number of its first bar, where the bars are counted: then each has its number over it. `ties`, the notes held on into a second one, and `slurs`, the first and last note under each. `change`, the note a new key signature stands before, and that signature. `clefs`, the staff its notes stand on: the treble or the bass one alone, or both; without it the notes decide. `beats`, how long each strike lasts (`phrase.ts`), `signs`, the dots, accents, fermatas and loudness on its notes, and `repeats`, the bars played twice. `hairpins`, `words` (of the tempo), `octaves` (8va, 8vb), each along its notes; `road`, the signs that send the player round the piece (D.C., D.S., Fine, the coda); `clefChanges`, the notes a new clef stands before; `graces`, the small notes before a note. */
 export const staffWriting = {
   names: namesSchema.exactOptional(),
   fifths: fifthsSchema.exactOptional(),
@@ -199,6 +201,7 @@ export const staffWriting = {
   road: roadSchema.exactOptional(),
   clefChanges: clefChangesSchema.exactOptional(),
   octaves: octavesSchema.exactOptional(),
+  graces: gracesSchema(namesSchema).exactOptional(),
 };
 /** What `staffWriting` may say, read from a staff. */
 export interface StaffWriting {
@@ -221,18 +224,22 @@ export interface StaffWriting {
   road?: RoadMark[];
   clefChanges?: [number, 'treble' | 'bass'][];
   octaves?: [number, number, OctaveLine][];
+  graces?: [number, string][];
 }
 
 /** Practising the lesson's topic exercises `to` by `weight` (core_14 rule 1); `from` is always the lesson's own topic. */
 export const encompassesSchema = z.object({ from: z.string().min(1), to: z.string().min(1), weight: z.number().min(0).max(1) }).strict();
 
 const strikesHold = ({ notes, chords }: { notes: string; chords?: number[] }): boolean => !chords || chords.reduce((sum, n) => sum + n, 0) === spelledNotes(notes).length;
+/** Whether every chord of a phrase is rolled: its notes are then struck one by one. */
+const rollsAll = ({ notes, chords, signs = [] }: { notes: string; chords?: number[]; signs?: [number, string][] }): boolean => strikesOf(spelledNotes(notes).length, chords).every(([at, ...more]) => more.length === 0 || signs.some(([on, sign]) => on === at && sign === 'rolled'));
 /** A phrase to read, written out. */
-const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional(), chords: staffWriting.chords, ties: staffWriting.ties, slurs: staffWriting.slurs, change: staffWriting.change, measure: staffWriting.measure, beats: staffWriting.beats, signs: staffWriting.signs, repeats: staffWriting.repeats, hairpins: staffWriting.hairpins, words: staffWriting.words, road: staffWriting.road, clefChanges: staffWriting.clefChanges, octaves: staffWriting.octaves }).strict()
+const phraseSchema = z.object({ notes: namesSchema, fifths: fifthsSchema.exactOptional(), chords: staffWriting.chords, ties: staffWriting.ties, slurs: staffWriting.slurs, change: staffWriting.change, measure: staffWriting.measure, beats: staffWriting.beats, signs: staffWriting.signs, repeats: staffWriting.repeats, hairpins: staffWriting.hairpins, words: staffWriting.words, road: staffWriting.road, clefChanges: staffWriting.clefChanges, octaves: staffWriting.octaves, graces: staffWriting.graces }).strict()
   .refine((phrase) => wrongChange(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its new key does not start a bar' })
   .refine((phrase) => wrongArcs(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its ties or slurs are not over its notes' })
   .refine(strikesHold, { message: 'its chords hold other than its notes' })
-  .refine((phrase) => wrongPhrase(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its lengths, signs, repeats or what goes along them are not over its notes' });
+  .refine((phrase) => wrongPhrase(spelledNotes(phrase.notes).length, phrase) === null, { message: 'its lengths, signs, repeats or what goes along them are not over its notes' })
+  .refine((phrase) => wrongOrnamentKeys(spelledNotes(phrase.notes), phrase) === null, { message: 'a slide or a trill its notes do not go with' });
 /** A tune with something to find in it. */
 const findSchema = z.object({ notes: namesSchema, beats: beatsSchema, fifths: fifthsSchema.exactOptional(), measure: staffWriting.measure, second: z.number().int().min(2).exactOptional() }).strict()
   .refine((tune) => wrongPhrase(spelledNotes(tune.notes).length, tune) === null, { message: 'its lengths do not fill its bars' })
@@ -248,7 +255,7 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('relativeMinor') }),
   /** Phrases read from the staff whole, each written out, `chords` how many of the notes each strike holds, with its `ties` and `slurs`, or a `change` of key, its lengths, signs and repeats: the student plays every note shown, in its order. With `touch` how the keys are held and struck is judged too (`touch.ts`), of single notes written once. */
   z.object({ kind: z.literal('read'), touch: z.literal(true).exactOptional(), of: z.array(phraseSchema).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) })
-    .refine(({ touch, of }) => !touch || !of.some((p) => p.chords ?? p.ties ?? p.repeats ?? p.road), { message: 'touch is judged of single notes written once: no chords, ties or repeats' })
+    .refine(({ touch, of }) => !touch || !of.some((p) => (p.chords && !rollsAll(p)) || p.ties || p.repeats || p.road), { message: 'touch is judged of single notes and rolled chords written once: no other chords, ties or repeats' })
     .refine(({ touch, of }) => !touch || of.every((p) => untoldTouch(spelledNotes(p.notes).length, p) === null), { message: 'a hairpin or a change of pace over too few notes to tell' }),
   /** Four notes, each as loud as the sign under it says ("p", "ff"): played from the softest to the loudest, or back. */
   z.object({ kind: z.literal('dynamics') }),
