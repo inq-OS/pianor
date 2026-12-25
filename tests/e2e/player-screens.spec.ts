@@ -1145,12 +1145,12 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const first = await page.evaluate(() => (window.__game.scene.getScene('teacherCast') as unknown as { chosen: string }).chosen);
     await expect.poll(saved).toEqual({ characters: { [first]: { on: false, weekdays: [1, 2, 3, 4, 5, 6], chance: 0.6, neediness: 4 } } });
     // the wanderer: sent for today
-    await press('Traveler');
+    await press('Sailor');
     await expect.poll(() => sceneTexts(page, 'teacherCast')).toEqual(expect.arrayContaining(['a learned piece', '3: 80%', 'not sent']));
     await press('Send');
     await expect.poll(() => sceneTexts(page, 'teacherCast')).toContain('sent');
     await press('Save');
-    await expect.poll(async () => ((await saved()) as { sent?: { wanderer: string }[] }).sent?.map((s) => s.wanderer)).toEqual(['traveller']);
+    await expect.poll(async () => ((await saved()) as { sent?: { wanderer: string }[] }).sent?.map((s) => s.wanderer)).toEqual(['sailor']);
     await page.screenshot({ path: 'test-results/teacher-cast.png' });
     // Back with something not saved says so first, and leaves without saving on a second press
     await press('+1');
@@ -1158,7 +1158,7 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     await expect.poll(() => sceneTexts(page, 'teacherCast')).toContain('Not saved. Back again leaves without saving.');
     await clickToolbar(page, 'back');
     await waitForScene(page, 'teacher');
-    expect(await saved()).not.toHaveProperty('characters.traveller');
+    expect(await saved()).not.toHaveProperty('characters.sailor');
     expectNoErrors(errors);
   });
 

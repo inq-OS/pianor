@@ -36,6 +36,8 @@ export const staffSettingsSchema = z.object({
 });
 
 export type StaffSettings = z.infer<typeof staffSettingsSchema>;
+/** The settings as a screen of its own may ask them: any number of bars on a line, as a tune whose lines begin with a pick-up. */
+export type StaffAsked = Omit<StaffSettings, 'barsPerLine'> & { readonly barsPerLine: number | 'auto' };
 
 /**
  * Two lines on the screen: more bars ahead of the cursor, so the student can prepare what comes next. Notes are
@@ -51,13 +53,13 @@ export const DEFAULT_STAFF_SETTINGS: StaffSettings = { lines: 2, barsPerLine: 'a
 export const FOLLOW_DEFAULT: NonNullable<StaffSettings['follow']> = 1;
 
 /** The follow the settings ask for, as the strip's scrolling takes it (`core/layout/sheetScroll`). */
-export function followOf(settings: StaffSettings): ScrollFollow {
+export function followOf(settings: Pick<StaffSettings, 'follow'>): ScrollFollow {
   const follow = settings.follow ?? FOLLOW_DEFAULT;
   return follow === 'hidden' ? { mode: 'hidden' } : { mode: 'ahead', lines: follow };
 }
 
 /** Lay a chart out the way the settings ask. `options` gives the viewport and anything else `layoutStaff` takes. */
-export function layoutForSettings(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+export function layoutForSettings(chart: Chart, options: StaffLayoutOptions, settings: StaffAsked): StaffLayout {
   const lines = settings.lines === 'all' ? {} : { linesPerPage: settings.lines };
   if (settings.barsPerLine === 'auto' && settings.lines === 'all') return layoutStaff(chart, options);
   const choices = settings.barsPerLine === 'auto' ? [4, 2] : [settings.barsPerLine];
@@ -78,7 +80,7 @@ export function layoutForSettings(chart: Chart, options: StaffLayoutOptions, set
  * A short tune that goes round with no time to turn a page (ft_1_83): the whole of it on one page whatever the player's lines
  * are, in two lines when that holds it, else in as many as fit. The bars on a line stay the player's where they can.
  */
-export function layoutOnOnePage(chart: Chart, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+export function layoutOnOnePage(chart: Chart, options: StaffLayoutOptions, settings: StaffAsked): StaffLayout {
   const two = layoutForSettings(chart, options, { ...settings, lines: 2 });
   return two.fits && two.pageCount === 1 ? two : layoutForSettings(chart, options, { ...settings, lines: 'all', barsPerLine: 'auto' });
 }
@@ -98,7 +100,7 @@ export function layoutInRect(chart: Chart, options: StaffLayoutOptions, perLine:
  * the notes keep their size, the same bars per line and the same lines per page. Choosing a section changes which bars
  * are shown, not how big they are. `whole` is the whole piece laid out with the same viewport and settings.
  */
-export function layoutSection(section: Chart, whole: StaffLayout, options: StaffLayoutOptions, settings: StaffSettings): StaffLayout {
+export function layoutSection(section: Chart, whole: StaffLayout, options: StaffLayoutOptions, settings: StaffAsked): StaffLayout {
   const lines = settings.lines === 'all' ? {} : { linesPerPage: settings.lines };
   return layoutStaff(section, { ...options, ...lines, barsPerLine: whole.systems[0]!.barCount, staffSpace: whole.staffSpace, keepBarWidth: true });
 }

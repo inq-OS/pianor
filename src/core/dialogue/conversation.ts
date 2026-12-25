@@ -98,7 +98,7 @@ export type Effect =
   | { readonly playTune: true }
   /** The student takes the tune to its friend, or plays it there (ft_1_95). */
   | { readonly carry: 'take' | 'play' }
-  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance, of new pages read at sight, of calls found by ear, of a second voice against its tune or of that tune played softly, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
+  /** What wins the character for the student's band (ft_1_83): the rounds of its beat, of the chords under its dance, of new pages read at sight, of calls found by ear, of a second voice against its tune, of that tune played softly or from memory, or of questions answered, learning its part of a job, going on with the part begun, practising the one learned, playing it to the character; then saying yes to its evening, trying the tune together before it, and the evening itself. */
   | { readonly band: Asking | Job | 'resume' | 'practice' | 'play' | 'agree' | 'rehearse' | 'evening' | 'room' }
   /** The teacher's check-up (ft_1_27). */
   | { readonly checkup: PieceId }
