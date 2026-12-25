@@ -28,6 +28,7 @@ import { SongCatalogue } from '../game/songCatalogue';
 import { PieceCatalogue } from '../game/pieceCatalogue';
 import { CONTEXT_KEY, type GameContext } from '../game/context';
 import { PracticeScene } from '../game/PracticeScene';
+import { checkOnce } from './checkOnce';
 import {
   PREVIEW_HINTS, PREVIEW_LISTEN, PREVIEW_MARKS, PREVIEW_PRACTICE, PREVIEW_READY, PREVIEW_SHOW, PREVIEW_STATUS, PREVIEW_STOP,
   PreviewScene, type PreviewStatus,
@@ -141,7 +142,7 @@ export async function startPreview(): Promise<void> {
     }
   };
 
-  const analyse = (e: Entry): PieceCheck => checkPiece({ styles: contentStyles, folder: e.folder, abc: e.abc, meta: e.meta, levels });
+  const analyse = checkOnce((e): PieceCheck => checkPiece({ styles: contentStyles, folder: e.folder, abc: e.abc, meta: e.meta, levels }));
   const isDirty = (e: Entry) => e.abc !== e.diskAbc || e.meta !== e.diskMeta;
   const count = (d: Diagnostic[], severity: Diagnostic['severity']) => d.filter((x) => x.severity === severity).length;
 
