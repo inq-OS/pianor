@@ -14,7 +14,7 @@ const shot = async (page: Page, name: string) => {
 const STAND = 'Your band: who plays what';
 /** A picture every player has on the stand. */
 const EAR = 'Ear training';
-const page_ = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { page: { tune: string; seats: Record<string, string | null>; full: boolean; rests: Record<string, number[]>; playing: boolean; round: number | null } }).page);
+const page_ = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('band') as unknown as { page: { tune: string; seats: Record<string, string | null>; full: boolean; leads: boolean; rests: Record<string, number[]>; playing: boolean; round: number | null } }).page);
 const kept = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   return (await profiles.worldOf(profiles.profile.id))?.band?.room ?? null;
@@ -150,6 +150,53 @@ test.describe("the student's band in their room (ft_1_83, slice 2)", () => {
     await page.keyboard.press('Escape');
     await waitForScene(page, 'practice');
     expect((await practice()).mark).toBe('↻2/3');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_83.AC8 the student gives the beat: the band waits for the key it falls together with, and the switch is kept', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&learn=1');
+    await joined(page);
+    await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('band', { tune: 'ode-to-joy' }); });
+    await waitForScene(page, 'band');
+    await press(page, 'The band follows your beat');
+    await expect.poll(async () => (await page_(page)).leads).toBe(true);
+    await expect.poll(() => kept(page)).toMatchObject({ leads: true });
+    await shot(page, 'leads-1-page');
+    await press(page, 'Play with the band');
+    await waitForScene(page, 'practice');
+    await page.evaluate(() => {
+      const { clock, musicians } = (window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number }; musicians: { play(instrument: string, notes: readonly object[], atMs: number): void } } }).audio, play = musicians.play.bind(musicians), heard: number[] = [];
+      musicians.play = (instrument, notes, atMs) => { heard.push(atMs); play(instrument, notes, atMs); };
+      Object.assign(window, { __led: { heard, now: () => clock.nowMs() } });
+    });
+    const now = () => page.evaluate(() => (window as unknown as { __led: { heard: number[]; now(): number } }).__led.now());
+    const heard = () => page.evaluate(() => (window as unknown as { __led: { heard: number[] } }).__led.heard);
+    const midis = await page.evaluate(() => window.__game.registry.get('context').pieces.find('ode-to-joy-tune')!.chart.notes.map(({ midi }: { midi: number }) => midi));
+    const strike = (midi: number) => page.evaluate((key) => { window.__virtualDevice!.press(key, 70); window.setTimeout(() => window.__virtualDevice!.release(key), 200); }, midi);
+    await page.waitForTimeout(1000);
+    expect(await heard()).toEqual([]);
+    for (const midi of midis.slice(0, 4)) {
+      await strike(midi);
+      await page.waitForTimeout(700);
+    }
+    const before = (await heard()).length;
+    expect(before).toBeGreaterThan(0);
+    // the student stops: so does the band, for as long as it takes
+    await page.waitForTimeout(3000);
+    expect((await heard()).length).toBe(before);
+    await shot(page, 'leads-2-waits');
+    const from = await now();
+    for (const midi of midis.slice(4, 9)) {
+      await strike(midi);
+      await page.waitForTimeout(500);
+    }
+    const after = (await heard()).slice(before);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after[0]).toBeGreaterThanOrEqual(from - 5);
+    expect(after[0]).toBeLessThan(from + 400);
+    await page.keyboard.press('Escape');
+    await waitForScene(page, 'band');
+    await expect.poll(async () => (await page_(page)).leads).toBe(true);
     expectNoErrors(errors);
   });
 

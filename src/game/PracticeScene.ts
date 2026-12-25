@@ -2609,6 +2609,12 @@ export class PracticeScene extends PixelScene {
     return pace === null ? { percentPlayed: tempoPercent, saved: { tempoPercent } } : { percentPlayed: pace, saved: { tempoPercent, pacePercent: pace } };
   }
 
+  /** Where the next lap goes on: on the beat, at the student's own pace where the band follows it. */
+  private wrapOn(): NonNullable<PracticeData['wrap']> {
+    const { transport } = this;
+    return { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), transport?.endMs ?? null), ...(this.leads && transport ? { rate: transport.rate } : {}), keys: this.playSession.controller.keysAfterEnd };
+  }
+
   private onCompleted(result: PieceResult): void {
     if (this.leaving) return;
     this.leaving = true;
@@ -2623,7 +2629,7 @@ export class PracticeScene extends PixelScene {
       // over to its first bar at once, on the beat, and the click keeps ticking. One hand alone is practice too
       // (ft_0_15 rule 6): only both hands play the piece. `AX-3 provisional:` no XP or score for one hand
       // `keys` goes on filling until the scene has started again: the keys pressed meanwhile are the next lap's
-      const wrap = { atMs: nextLapStartMs(contextOf(this).audio.clock.nowMs(), this.transport?.endMs ?? null), ...(this.leads && this.transport ? { rate: this.transport.rate } : {}), keys: this.playSession.controller.keysAfterEnd };
+      const wrap = this.wrapOn();
       this.wrapping = true;
       const base = this.chart.tempoMap[0]!.bpm;
       const clean = cleanLap(result);

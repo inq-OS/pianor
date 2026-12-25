@@ -38,7 +38,11 @@ export const bandOf = (from: SongReturn | undefined): BandReturn | null => (type
 export const placeOf = (from: SongReturn | undefined): PlaceReturn | null => (typeof from === 'object' && 'place' in from ? from : null);
 
 /** The same, the band keeping the beat itself. */
-export const withoutLead = ({ leads: _, ...band }: BandReturn): BandReturn => band;
+export function withoutLead(band: BandReturn): BandReturn {
+  const rest: { -readonly [K in keyof BandReturn]: BandReturn[K] } = { ...band };
+  delete rest.leads;
+  return rest;
+}
 
 export function goBackFrom(scene: Phaser.Scene, to: SongReturn | undefined): void {
   if (to === undefined) startScene(scene, 'menu');

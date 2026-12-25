@@ -5,6 +5,7 @@ import { chartWith } from '../helpers/charts';
 import { chartSchema, sliceChart } from '../../src/core/chart';
 import { defaultLaneLook } from '../../src/core/layout/beatLane';
 import type { NoteEvent, NoteJudged, PieceResult } from '../../src/core/judge';
+import { DEFAULT_FOLLOW_RULES } from '../../src/core/judge/timing';
 import { PIANO_SHIFT } from '../../src/core/piano/shiftWatch';
 import { PIANO_KEYS } from '../../src/core/piano/standIn';
 import { composePerformance } from '../../src/io/mock/performance';
@@ -222,7 +223,7 @@ describe('PlaySession', () => {
       const { scene, advance } = fakeScene();
       const told: (boolean | undefined)[] = [];
       const session = new PlaySession(scene, {
-        chart, keyboard: new ScriptedKeyboard([]), tempo: { percent: 100, scoreView: 'number', startAtMs: 0, follow },
+        chart, keyboard: new ScriptedKeyboard([]), tempo: { percent: 100, scoreView: 'number', startAtMs: 0, ...(follow ? { follow: DEFAULT_FOLLOW_RULES } : {}) },
         awaitedKeys: (step) => { if (step) told.push(step.movesOn); },
         callbacks: { onJudged: () => undefined, onCompleted: () => undefined },
       });
