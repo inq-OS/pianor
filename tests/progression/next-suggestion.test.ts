@@ -50,6 +50,17 @@ describe('the piece suggested to play next', () => {
     expect(await hand()).toEqual({ held: 'easy', from: 'suggested', next: undefined });
   });
 
+  it('core_26.AC1 a piece the student knows still shows what they can play once the teacher has switched it off', async () => {
+    const { profiles, hand } = await game();
+    await profiles.saveLearnProgress('hard', { ...START_PROGRESS, learnedAt: '1998-10-01T12:00:00.000Z' });
+    const before = (await hand()).held;
+    const { profiles: other, hand: later } = await game();
+    await other.saveLearnProgress('hard', { ...START_PROGRESS, learnedAt: '1998-10-01T12:00:00.000Z' });
+    await other.setPieceOn('hard', false);
+    expect((await later()).held).toBe(before);
+    expect(before).not.toBe('easy');
+  });
+
   it('core_26.AC2 a teacher\'s plan with a next step silences it, homework past its day too; a plan all done does not', async () => {
     const { profiles, hand } = await game();
     await teacherGives(profiles, [{ piece: 'hard', deadline: '1998-10-09' }]);

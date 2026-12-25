@@ -57,6 +57,8 @@ export interface SuggestInput {
   /** The pieces learned, or played whole well enough (`knownShare`), and those with every stage won. */
   readonly known: ReadonlySet<string>;
   readonly won: ReadonlySet<string>;
+  /** The pieces they know that are not offered: they tell where the student stands, and are never suggested. */
+  readonly beside?: readonly OfferedPiece[] | undefined;
   readonly inHand?: string | undefined;
   readonly log: readonly Suggested[];
   readonly today: DayString;
@@ -70,7 +72,7 @@ export function suggestToday(input: SuggestInput, rules: SuggestRules = SUGGEST_
   const { offered, known, won, inHand, log, today } = input;
   const last = log.at(-1);
   if (last?.day === today && last.piece !== inHand && !won.has(last.piece) && (last.again || !known.has(last.piece)) && offered.some((p) => p.id === last.piece)) return { shown: last, log };
-  const standing = standingOf({ levels: input.levels, levelled: input.levelled, offered, known }, rules);
+  const standing = standingOf({ levels: input.levels, levelled: input.levelled, offered, known, beside: input.beside }, rules);
   const choice = choosePiece({ offered, standing, known, won, inHand, resting: resting(log, today, rules) }, rules);
   if (choice === null) return null;
   const shown: Suggested = { day: today, ...choice };
