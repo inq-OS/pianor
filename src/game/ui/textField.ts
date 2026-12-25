@@ -2,6 +2,9 @@ import type Phaser from 'phaser';
 import { C, css } from './pixel/palette';
 import { STAFF_FONT } from './staff/staffFont';
 
+/** Sent to a text field when its text is done, by a way of writing without an Enter (ft_1_90 rule 20); a field that is kept in its own way prevents the default. */
+export const WRITING_DONE = 'pianorwritingdone';
+
 /** Where the field lies, in art pixels of the scene's root, and how the root sits on the canvas. */
 export interface FieldPlace {
   scene: Phaser.Scene;
@@ -85,6 +88,10 @@ export function openTextField(place: FieldPlace, options: TextFieldOptions): () 
       close();
       options.onCancel();
     }
+  });
+  input.addEventListener(WRITING_DONE, (e) => {
+    e.preventDefault();
+    keep(true);
   });
   window.addEventListener('resize', lay);
   scene.events.once('shutdown', () => {

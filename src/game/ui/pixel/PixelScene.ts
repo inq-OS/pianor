@@ -12,6 +12,7 @@ import { rowTooltipBox } from '../../../core/layout/tooltip';
 import { t, type StringKey } from '../../../core/text/strings';
 import { clipToWidth, fitToWidth } from '../../../core/text/clip';
 import { PianoNavigator, type PianoPlay, type PianoTarget } from '../piano/PianoNavigator';
+import { BOARD_H, PianoWriting } from '../piano/PianoWriting';
 import { FOCUS_LAYOUT, initialFocus, moveFocus, refocus, type FocusLayout, type FocusMove } from '../../../core/layout/focus';
 import { panelBitmap } from './frames';
 import { CORNER_LOOKS, REPORT_BEETLE, type CornerSymbol } from './cornerArt';
@@ -1104,6 +1105,7 @@ export abstract class PixelScene extends Phaser.Scene {
   create(): void {
     this.screenOpenedAt = performance.now();
     this.pianoLine = null;
+    this.keepScreenTime();
     const visit = ++this.visit;
     // the MIDI timing log keeps each screen's keys as a session of its own (ft_Y_27 rule 1)
     const timingLog = (this.registry as Phaser.Data.DataManager | undefined) ? contextOf(this)?.timingLog : undefined;
@@ -1175,6 +1177,39 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.keyboardNavigation || this.pianoNavigation;
   }
 
+  /** How long this run of the screen stood still, and since when it does now. */
+  private stoodMs = 0;
+  private stoodSince: number | null = null;
+  private timeKept = false;
+
+  /** Once in the scene's life, since it is used again: each run begins its time anew before its `init`, so a question asked before `super.create()` is on this run's time. */
+  private keepScreenTime(): void {
+    if (this.timeKept) return;
+    this.timeKept = true;
+    this.events.on('pause', () => { this.stoodSince ??= performance.now(); });
+    this.events.on('resume', () => {
+      if (this.stoodSince !== null) this.stoodMs += performance.now() - this.stoodSince;
+      this.stoodSince = null;
+    });
+    this.events.on('start', () => {
+      this.stoodMs = 0;
+      this.stoodSince = null;
+    });
+  }
+
+  /**
+   * The time on this screen in ms, which stands still with it: under the piano's notes, Kiur at the door or any other layer
+   * (ft_1_90 rule 11). How long the student took for something is told by it, never by `performance.now()`.
+   */
+  protected playNow(): number {
+    return (this.stoodSince ?? performance.now()) - this.stoodMs;
+  }
+
+  /** A moment of another clock (a key's, the song's) with the time this screen stood still left out, so the moments before and after a stop can be compared. */
+  protected playTime(ms: number): number {
+    return ms - this.stoodMs;
+  }
+
   /** What this screen does as it stops for the piano's notes; null on a screen that does not play. */
   private pianoPlay: PianoPlay | null = null;
 
@@ -1190,6 +1225,20 @@ export abstract class PixelScene extends Phaser.Scene {
     return this.pianoPlay;
   }
 
+  private readonly pianoWriting = new PianoWriting();
+
+  /** A text field has the typing: the notes are its letters (ft_1_90 rule 20). */
+  protected get pianoWrites(): boolean {
+    return !this.menuOpen && this.pianoWriting.on;
+  }
+
+  /** Where the letters stand: at the foot of the screen, or at its head while the field is down there. */
+  private pianoBoard(): Rect {
+    const field = document.activeElement?.getBoundingClientRect(), canvas = this.game.canvas.getBoundingClientRect();
+    const low = field !== undefined && field.top + field.height / 2 > canvas.top + canvas.height / 2;
+    return { x: 0, y: low ? 0 : this.mainRows - BOARD_H, w: this.px.width, h: BOARD_H };
+  }
+
   /** Under a play that lies over the scene only the way out can be pressed: the corner's Back, by its note twice. */
   protected pianoWayOut(): PianoTarget[] {
     const { back } = this.toolbarButtons;
@@ -1201,10 +1250,15 @@ export abstract class PixelScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.pianoNavigator = null; });
     this.pianoNavigator = new PianoNavigator({
       scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
-      free: () => this.pianoFree(), targets: () => [...this.pianoTargets(), ...this.pianoReport()], firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), asking: () => this.pianoAsking(), back: () => this.pianoBack(), closed: () => { this.pianoLine = null; },
+      free: () => this.pianoFree(), asking: () => this.pianoAsking(),
+      targets: () => (this.pianoWrites ? this.pianoWriting.targets(this.pianoBoard()) : [...this.pianoTargets(), ...this.pianoReport()]),
+      firstPage: () => (this.pianoWrites ? Infinity : this.pianoFirstPage()),
+      home: () => !this.pianoWrites && this.pianoHome(),
+      back: () => { if (!this.pianoWrites || !this.pianoWriting.back()) this.pianoBack(); },
+      closed: () => this.pianoClosed(),
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
-        x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(), ...(this.pianoLine ? { line: this.pianoLine.rect } : {}),
+        x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoWrites && this.pianoBoard().y > 0 ? this.pianoBoard().y : this.pianoSignFoot(), ...(this.pianoWrites ? { board: this.pianoBoard() } : this.pianoRow() ? { line: this.pianoRow()! } : {}),
       }),
     });
   }
@@ -1280,6 +1334,17 @@ export abstract class PixelScene extends Phaser.Scene {
   /** The line chosen, by the middle of its row and its left end, whose things have the notes now. */
   private pianoLine: { readonly x: number; readonly y: number; readonly rect: Rect } | null = null;
 
+  /** The line whose things alone have the notes now, the rest of the page dimmed. */
+  protected pianoRow(): Rect | null {
+    return this.pianoLine?.rect ?? null;
+  }
+
+  /** The notes were put away: what was half chosen with them is given up. */
+  protected pianoClosed(): void {
+    this.pianoLine = null;
+    this.pianoWriting.closed();
+  }
+
   private pianoLines(buttons: readonly PixelButton[]): PianoTarget[] {
     const width = this.px.width;
     const plan = planLines(buttons.map((b) => ({ x: b.rect.x, y: b.rect.y, w: b.rect.width, h: b.rect.height, boxed: b.boxed, ...(b.wordsEnd === undefined ? {} : { end: b.wordsEnd }), bar: b.rect.y + b.rect.height / 2 < 0 })), NAV_TAG_SMALL, width, this.pianoByLine === 'before');
@@ -1309,7 +1374,7 @@ export abstract class PixelScene extends Phaser.Scene {
   }
 
   /** The ring round a line while its key is down. */
-  private markPianoLine(rect: Rect | null): void {
+  protected markPianoLine(rect: Rect | null): void {
     this.pianoLineMark?.destroy();
     this.pianoLineMark = null;
     if (!rect) return;

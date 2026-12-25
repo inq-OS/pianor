@@ -231,7 +231,7 @@ export class LessonScene extends PixelScene {
     // shipped lesson on its topic, else as the middle of the list
     const like = lesson ?? (this.ownLesson ? LESSONS.find((l) => l.topic === master.topic) ?? LESSONS[Math.floor(LESSONS.length / 2)] : undefined);
     const pay = like && !this.preview ? this.linePay() : flatPay;
-    this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => performance.now());
+    this.run = new LessonRun(this.source, `${master.id}-${Date.now()}`, pay, () => this.playNow());
     if (this.preview) this.run.startAt(this.preview.step);
     this.riseFrom();
     this.keptMedal = null;
@@ -301,7 +301,7 @@ export class LessonScene extends PixelScene {
     if (result.verdict === 'right' && result.stepDone) this.later(0, () => this.enterStep());
     if (result.verdict === 'missed') {
       this.lostRun = runBefore;
-      this.wrongUntil = performance.now() + WRONG_FLASH_MS;
+      this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
       this.wrongKey = null;
       // the step is left: its example does not sound on into the next
       if (result.away) this.hush();
@@ -314,7 +314,7 @@ export class LessonScene extends PixelScene {
       this.hush();
       this.later(PICKED_MS, () => this.answered(this.run.cleanRun(), this.run.settle()));
     } else if (result.verdict === 'wrong') {
-      this.wrongUntil = performance.now() + WRONG_FLASH_MS;
+      this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
       this.wrongKey = result.midi;
       this.lostRun = runBefore;
       this.later(WRONG_FLASH_MS, () => (result.away ? this.takeWrongWay() : this.redraw()));
@@ -545,7 +545,7 @@ export class LessonScene extends PixelScene {
     if (playing.drawing.length > 0) this.drawKept(playing.drawing, picture);
     if (rhythm) return;
     if (picks) this.drawPicks(picks, cards.map((c) => ({ ...c, y: c.y + STAFF_TOP })));
-    if (performance.now() < this.cardUntil) this.drawPitfallCard();
+    if (this.playNow() < this.cardUntil) this.drawPitfallCard();
   }
 
   /** The staff of the step with its marks and what is asked on it, `under` rows left free at the foot; null for a step with nothing on the staff. */
@@ -568,7 +568,7 @@ export class LessonScene extends PixelScene {
     const theme = now.signs?.some(([, sign]) => isLoudness(sign)) ? { ...DEFAULT_THEME, hint: SIGN_INK } : undefined;
     this.staff = new StaffView(this, layout, theme, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
-    const wrong = performance.now() < this.wrongUntil;
+    const wrong = this.playNow() < this.wrongUntil;
     this.drawStep(this.staff, now, { layout, chart, top, asked, watched, wrong, floor: this.mainRows - under - 8 });
     if (runs) this.drawRunUnder(layout, top, wrong, runFloor);
     return layout;
@@ -767,7 +767,7 @@ export class LessonScene extends PixelScene {
     this.drawnKeys = { lit: [...lit], groups: groups ? blackGroups(range).map((group) => group.length) : [] };
     const g = this.add.graphics();
     layer.add(g);
-    this.drawKeyShapes(g, laid.keys, lit, performance.now() < this.wrongUntil ? this.wrongKey : null);
+    this.drawKeyShapes(g, laid.keys, lit, this.playNow() < this.wrongUntil ? this.wrongKey : null);
     if (hands) this.drawHands(g, layer, box, lit.length > 0);
     if (groups) this.drawGroups(g, layer, laid, range, box.y - 2);
     // a tie: the finger's colour over a dark edge, so it reads on the white keys
@@ -1141,7 +1141,7 @@ export class LessonScene extends PixelScene {
     if (!tries) return;
     const g = this.add.graphics();
     this.overStaff().add(g);
-    this.drawCleanRun(g, this.px.width / 2, this.mainRows - BAR_RUN_ROWS, BAR_RUN_ROWS / 4, performance.now() < this.wrongUntil);
+    this.drawCleanRun(g, this.px.width / 2, this.mainRows - BAR_RUN_ROWS, BAR_RUN_ROWS / 4, this.playNow() < this.wrongUntil);
   }
 
   /** Every frame of a bar in time: its clock, its sound, its lanes, and the tap the auto-player awaits. */

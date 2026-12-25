@@ -19,6 +19,8 @@ import { contextOf } from './context';
 import { startScene } from './scenes';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelScene } from './ui/pixel/PixelScene';
+import { END_SIGN, endSign } from './ui/sharp/pianoNavShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 
 /** Where the setup was opened: the offer on the main menu (default), or the admin page. */
 export interface PianoSetupData {
@@ -73,6 +75,8 @@ const MIC_NOTES: Record<MicrophoneState, StringKey> = {
 
 /** The questions that ask for no key of the piano, once its end keys are known and stand where their notes say. */
 const ANSWERED_BY_NOTE: ReadonlySet<SetupStep> = new Set(['hasLights', 'sound', 'click', 'review']);
+/** Those that hear the piano's keys themselves: the lowest key goes back there, and the highest says that no light is seen or skips the taps. */
+const ANSWERED_BY_END: ReadonlySet<SetupStep> = new Set(['lights', 'lightsCheck', 'tap']);
 
 interface Answer {
   key: StringKey;
@@ -158,6 +162,7 @@ export class PianoSetupScene extends PixelScene {
         if (this.ear.proven) this.tell({ kind: 'echo' });
         return;
       }
+      if (this.endKey(event.midi)) return;
       if (this.walk.step === 'tap' && this.connected) return this.tap(event);
       this.tell({ kind: 'key', midi: event.midi });
     });
@@ -186,6 +191,23 @@ export class PianoSetupScene extends PixelScene {
     this.stopMic();
     this.darken();
     this.ask();
+  }
+
+  /** The two end keys at a question that hears the keys itself; null at any other, and an end key that is lit is its answer. */
+  private endKeys(): EndKeys | null {
+    const { low, high, step } = this.walk;
+    if (!this.connected || low === null || high === null || !ANSWERED_BY_END.has(step)) return null;
+    return this.lit.some(({ midi }) => midi === low || midi === high) ? null : { low, high };
+  }
+
+  private endKey(midi: number): boolean {
+    const ends = this.endKeys();
+    if (!ends || (midi !== ends.low && midi !== ends.high)) return false;
+    // a key too many of the taps before does not leave the page
+    if (this.walk.step === 'tap' && performance.now() < this.quietUntil) return true;
+    if (midi === ends.low) this.back();
+    else this.tell({ kind: 'no' });
+    return true;
   }
 
   /** The walk from its first question, for the piano attached now. */
@@ -436,7 +458,19 @@ export class PianoSetupScene extends PixelScene {
     this.drawPiano({ x: MARGIN, y: PICTURE.y, w: width - 2 * MARGIN, h: PICTURE.h });
     if (setup) this.drawReview(setup);
     else this.drawQuestion();
+    const ends = this.endKeys();
+    if (ends) this.drawEndKeys(ends);
   }
+
+  /** What the two end keys do at a question that hears the keys itself: back, where its sign stands at any other, and the last answer, beside it. */
+  private drawEndKeys(ends: EndKeys): void {
+    for (const [end, x, y, does] of [['low', 2, PICTURE.y + PICTURE.h - END_SIGN.h - 2, 'back'], ['high', this.answersEnd, ANSWER.y + (ANSWER.h - END_SIGN.h) / 2, 'skip']] as const) {
+      this.root.add(new SharpImage(this, x, y, endSign(end, { does }, ends, [ends[end]]), new Map(), this.px.scale).setName(`pianoNav:${does}`));
+    }
+  }
+
+  /** Where the row of answers ends. */
+  private answersEnd = 0;
 
   /** One key asked for, and the key heard shown on the picture and by its name before the microphone is kept (d286). */
   private drawMic({ heard, hint }: NonNullable<typeof this.mic>): void {
@@ -507,6 +541,7 @@ export class PianoSetupScene extends PixelScene {
       this.button({ x: x + w / 2, y: ANSWER.y + ANSWER.h / 2, width: w, height: ANSWER.h, label, disabled: this.sounding, onClick });
       x += w + ANSWER.gap;
     }
+    this.answersEnd = x;
   }
 
   /** What was found, a line each, before anything is kept. */

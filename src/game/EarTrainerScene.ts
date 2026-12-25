@@ -69,11 +69,6 @@ const WRONG_OCTAVE_Y = 50;
 const VELOCITY = 90;
 /** How often the repeat check runs, ms. The rule itself is exact; this only decides how soon a repeat is noticed. */
 const REPEAT_CHECK_MS = 250;
-/**
- * The clock for key timing (ft_1_10.AC11), wall time in ms. Not the scene clock: that one only moves once per frame and falls
- * behind real time when frames are slow, while key presses arrive in real time.
- */
-const keyClock = () => performance.now();
 /** Keys that are never pressed alone on purpose: they do not continue (ft_1_10.AC11). */
 /** A note event this soon after a quiz answer key is the same key (the computer keyboard piano uses the digits). */
 const ANSWER_KEY_MS = 250; // a slow or busy machine delivers the two events of one key far apart (a stall of 40 ms was enough to continue instead of answer)
@@ -135,9 +130,12 @@ export class EarTrainerScene extends PixelScene {
   markTip: string | null = null;
   private unsubscribe: (() => void) | null = null;
   private repeatTimer: Phaser.Time.TimerEvent | null = null;
-  /** When the question was found, on `keyClock` (ms); null while it is open (ft_1_10.AC11). */
+  /**
+   * When the question was found, on `playNow` (ms); null while it is open (ft_1_10.AC11). Not on the scene's clock: that one
+   * moves once a frame and falls behind when frames are slow, while keys arrive in real time.
+   */
   private doneAtMs: number | null = null;
-  /** When the open question starts to sound, on `keyClock` (ms); keys before it are not answers (ft_1_10.AC11). */
+  /** When the open question starts to sound, on `playNow` (ms); keys before it are not answers (ft_1_10.AC11). */
   private soundsAtMs = 0;
   /** A two-note question's slots as last drawn, found or not (read by the end-to-end test). */
   private shownSlots: boolean[] = [];
@@ -170,7 +168,7 @@ export class EarTrainerScene extends PixelScene {
   private quiz: 'off' | 'open' | 'answered' = 'off';
   /** The number the student named, and whether it was right; null while none. */
   private quizGiven: { number: number; right: boolean } | null = null;
-  /** Until when a note event from a computer key that is also a quiz answer is not a key press, on `keyClock`. */
+  /** Until when a note event from a computer key that is also a quiz answer is not a key press, on `playNow`. */
   private answerKeyUntil = 0;
   /** The quiz's number buttons, for tests. */
   quizShown: number[] = [];
@@ -182,9 +180,9 @@ export class EarTrainerScene extends PixelScene {
   override create(): void {
     this.leaving = false; // the scene object is kept between visits
     this.input.keyboard?.on('keydown-ESC', () => this.leave());
-    this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear');
+    this.keeper = new SessionKeeper(contextOf(this).profiles, 'ear', () => this.playNow());
     this.needs = new AskByNeed('ear', QUICK_MS.earTwo);
-    const waited = () => this.asked.waited(keyClock());
+    const waited = () => this.asked.waited(this.playNow());
     this.pay = this.needs.hears(this.exercisePay(waited), waited);
     this.book = null;
     this.drill = null;
@@ -210,18 +208,18 @@ export class EarTrainerScene extends PixelScene {
       // a digit key that answers the quiz is also a piano key on the computer keyboard: it is the quiz's, not a note (AC17). The
       // two events of one key may come in either order, so a note met while the quiz is open waits a moment for the digit's
       if (this.quiz === 'open') {
-        const at = keyClock();
+        const at = this.playNow();
         window.setTimeout(() => {
           if (at >= this.answerKeyUntil && this.scene.isActive()) this.onKey(event.midi);
         }, ANSWER_KEY_WAIT_MS);
-      } else if (keyClock() >= this.answerKeyUntil) this.onKey(event.midi);
+      } else if (this.playNow() >= this.answerKeyUntil) this.onKey(event.midi);
     });
     // any other computer key (Space, Enter, ...) can only continue; a note key also arrives above, and is ignored there
     this.onWindowKey((e) => {
       // a key on an overlay over the trainer (Kiur at the door) is the overlay's
       if (e.repeat || MODIFIER_KEYS.has(e.key) || !this.scene.isActive()) return;
       const answer = this.quiz !== 'off' ? quizAnswerOf(e.key) : null;
-      if (answer !== null) this.answerKeyUntil = keyClock() + ANSWER_KEY_MS;
+      if (answer !== null) this.answerKeyUntil = this.playNow() + ANSWER_KEY_MS;
       this.onKey(null, answer);
     });
     // a click or touch on the screen (not on a button) goes on too, for a mouse or a tablet without the on-screen keys
@@ -515,9 +513,9 @@ export class EarTrainerScene extends PixelScene {
     this.earned = 0;
     this.keeper.session.nextItem();
     this.doneAtMs = null;
-    this.soundsAtMs = keyClock() + pauseMs;
+    this.soundsAtMs = this.playNow() + pauseMs;
     this.evidence?.keep();
-    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'ear', mode: this.row.mode }, this.soundsAtMs);
+    this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'ear', mode: this.row.mode }, () => this.playNow(), this.soundsAtMs);
     // the answer time runs from the last note's sound (ft_1_51 rule 1)
     const pair = earPairItem(this.notes);
     this.asked.show(earItem(this.notes), this.soundsAtMs + (this.notes.length - 1) * this.seconds * MS_PER_SECOND, pair === null ? [] : [pair]);
@@ -551,7 +549,7 @@ export class EarTrainerScene extends PixelScene {
    * after a found one, or is ignored; the key that continued is never an answer in the next round (ft_1_10.AC11).
    */
   private onKey(midi: number | null, answerKey: number | null = null): void {
-    const action = earKeyAction({ done: this.question.done, doneAtMs: this.doneAtMs, soundsAtMs: this.soundsAtMs, quiz: this.quiz }, keyClock(), answerKey !== null);
+    const action = earKeyAction({ done: this.question.done, doneAtMs: this.doneAtMs, soundsAtMs: this.soundsAtMs, quiz: this.quiz }, this.playNow(), answerKey !== null);
     if (action === 'quiz' && answerKey !== null) this.answerQuiz(answerKey);
     else if (action === 'continue') this.nextQuestion(EAR_TIMES.nextPauseMs);
     else if (action === 'answer' && midi !== null) this.press(midi);
@@ -589,7 +587,7 @@ export class EarTrainerScene extends PixelScene {
       awaited({ keys: [this.notes[0]!], id: `${id}:next`, gapMs: EAR_TIMES.answerMinMs * 2 });
       return;
     }
-    const sounding = this.question.index === 0 ? Math.max(0, this.soundsAtMs - keyClock()) + this.notes.length * this.seconds * 1000 : EAR_TIMES.answerMinMs;
+    const sounding = this.question.index === 0 ? Math.max(0, this.soundsAtMs - this.playNow()) + this.notes.length * this.seconds * 1000 : EAR_TIMES.answerMinMs;
     awaited({ keys: [this.question.notes[this.question.index]!], id, gapMs: sounding });
   }
 
@@ -610,7 +608,7 @@ export class EarTrainerScene extends PixelScene {
     } else if (result.verdict === 'next' || result.verdict === 'done') this.evidence?.right();
     if (result.verdict === 'done') {
       this.evidence?.keep();
-      this.doneAtMs = keyClock();
+      this.doneAtMs = this.playNow();
       // the player's XP, by what the student has shown of this note or interval; fractions wait in the buffer and `earned` is
       // the whole XP it moved on (ft_1_10.AC14, ft_0_10.AC8). Paid before the answer's time is taken out of the tally
       const { progress } = contextOf(this).profiles;
