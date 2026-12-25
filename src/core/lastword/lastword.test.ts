@@ -230,4 +230,9 @@ describe('the birdwatcher\'s songs (ft_1_85.AC11)', () => {
       expect(lengthsOf(asked.rhythm, 5)).toEqual(lengthsOf(asked.rhythm, 0));
     }
   });
+
+  it('comes half way home at the fourth line in most songs', () => {
+    const home = seeds.filter((seed) => makeSong(ask(seed % 2 ? far : {}, seed), Random.derive('birds half', seed)).lines[3]!.at(-1)! % 7 === 0);
+    expect(home.length).toBeGreaterThanOrEqual(20);
+  });
 });

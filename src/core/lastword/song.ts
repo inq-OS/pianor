@@ -77,7 +77,7 @@ const PLANS: Ground['plans'] = [
 ];
 /** The chords a bar can stand on, by degrees: the home chord, the one a step below, the third, the fifth, the fourth; the last two count a little less. */
 const CHORDS: Ground['chords'] = [[0, 2, 4], [6, 1, 3], [2, 4, 6], [4, 6, 1], [3, 5, 0]];
-/** At home on C, in major: no line rests on the fourth or the seventh degree, which pull on; the home chord, the fifth and the fourth, then the two small ones. */
+/** At home on C, in major: no plan has a line rest on the fourth or the seventh degree, which pull on; the home chord, the fifth and the fourth, then the two small ones. */
 const MAJOR: Ground = { plans: [[4, 1, 4, 0, 4, 2, 1, 0], [2, 1, 2, 0, 4, 2, 1, 0], [4, 2, 1, 0, 4, 1, 4, 0], [2, 4, 1, 0, 2, 4, 1, 0]], chords: [[0, 2, 4], [4, 6, 1], [3, 5, 0], [5, 0, 2], [1, 3, 5]] };
 const groundOf = ({ home }: SongRequest): Ground => (home % 7 === 0 ? MAJOR : { plans: PLANS, chords: CHORDS });
 const LESSER_CHORD = 0.08;
