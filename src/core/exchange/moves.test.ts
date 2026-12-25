@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { buildSteps } from '../judge';
+import { compilePiece } from '../piece/compile';
+import { choiceOf, forkOf, moveDue, moveTurn, type MovePair } from './moves';
+
+const tune = (id: string, abc: string, key = 'C') => compilePiece({
+  abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:${key}\n${abc}`,
+  meta: JSON.stringify({ id, title: 'T', level: 7, status: 'draft', hands: ['RH'], phrases: [{ name: 'a', bars: [1, 4] }], source: 'test', license: 'CC0-1.0', generator: { kind: 'manual' } }),
+}).chart!;
+const span = (from: number, to: number) => ({ bars: { from, to } }) as MovePair['pair']['question'];
+const pairOf = (id: string, abc: string, key?: string): MovePair => ({ pair: { id, piece: id, question: span(0, 1), answer: span(2, 3) }, chart: tune(id, abc, key) });
+const keys = (chart: ReturnType<typeof tune>) => buildSteps(chart).map((s) => chart.notes[s.noteIndices[0]!]!.midi);
+
+const asked = pairOf('a', 'C D E F | G2 G2 | E D C D | C4 |]');
+const other = pairOf('b', 'E E F G | G2 D2 | G F E D | C4 |]');
+const farKey = pairOf('c', 'D E F G | A2 A2 | A G F E | D4 |]', 'D');
+const same = pairOf('d', 'G G G G | G2 G2 | E D C E | C4 |]');
+
+describe('a character\'s own move in the exchange (ft_1_21.AC37)', () => {
+  it('ft_1_21.AC37 comes after an answer with no wrong key, never first and never after a wrong key', () => {
+    expect(moveDue([])).toBe(false);
+    expect(moveDue([{ wrong: 0 }])).toBe(true);
+    expect(moveDue([{ wrong: 0 }, { wrong: 1 }])).toBe(false);
+  });
+
+  it('ft_1_21.AC37 lead: the student plays the question and the character the answer; whole: the student plays both, the character all of it back', () => {
+    const lead = moveTurn('lead', asked, [], 's')!.turn;
+    expect(keys(lead.answer)).toEqual([60, 62, 64, 65, 67, 67]);
+    expect(keys(lead.question)).toEqual([64, 62, 60, 62, 60]);
+    expect(lead.answerInPiece).toEqual({ first: 0, last: 1 });
+    const whole = moveTurn('whole', asked, [], 's')!.turn;
+    expect(keys(whole.answer)).toEqual([...keys(lead.answer), ...keys(lead.question)]);
+    expect(whole.answerOnStaff).toHaveLength(11);
+    expect(whole.questionOnStaff).toHaveLength(11);
+  });
+
+  it('ft_1_21.AC37 two answers: the second is another pair\'s that parts from the right one at the beginning, in the same key before others; none in the book, the question is asked plainly', () => {
+    for (const move of ['known', 'heard'] as const) {
+      const turn = moveTurn(move, asked, [asked, farKey, other, same], 's')!;
+      expect(keys(turn.turn.answer)).toEqual([64, 62, 60, 62, 60]);
+      expect(keys(turn.other!.chart)).toEqual([67, 65, 64, 62, 60]);
+      expect(turn.other!.fork).toEqual({ step: 0, right: [64], other: [67] });
+      expect(moveTurn(move, asked, [asked, same], 's')).toBeNull();
+    }
+    // the same day draws the same sides
+    expect(moveTurn('known', asked, [other], 's')).toEqual(moveTurn('known', asked, [other], 's'));
+  });
+
+  it('ft_1_21.AC37 the first key only one answer has chooses it; one both have, or none, chooses nothing yet', () => {
+    const fork = forkOf(tune('x', 'C E G2 | C4 | C4 | C4 |]'), tune('y', 'C G E2 | C4 | C4 | C4 |]'))!;
+    expect(fork.step).toBe(1);
+    expect(choiceOf(fork, 0, 60)).toBeNull();
+    expect(choiceOf(fork, 1, 62)).toBeNull();
+    expect(choiceOf(fork, 1, 67)).toBe('other');
+    expect(choiceOf(fork, 1, 64)).toBe('right');
+    // past the fork the right one was found, whichever keys it took
+    expect(choiceOf(fork, 2, 67)).toBe('right');
+  });
+});

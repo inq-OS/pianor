@@ -353,6 +353,7 @@ export const TUNABLES: readonly Tunable[] = [
     wrongToLose: { feature: 'ft_1_21', note: 'The answer\'s wrong key that sends the token to the visitor (one fewer cracks it)', unit: 'count', min: 1, max: 5, step: 1 },
     weekShare: { feature: 'ft_1_21', note: 'At least this share of the questions come from the piece in hand', unit: 'share', min: 0, max: 1, step: 0.1 },
     minPairs: { feature: 'ft_1_21', note: 'A visitor offers the exchange from this many askable pairs; fewer, it offers teaching', unit: 'count', min: 1, max: 9, step: 1 },
+    moves: { feature: 'ft_1_21', note: 'After an answer with no wrong key a character asks the next question in its own way (1), or always plainly (0)', unit: 'count', min: 0, max: 1, step: 1 },
   }, { context: ['TEACH_TRIES', 'TRIAL_LAST', 'TRIAL_DAYS'] }),
   ...fieldsOf('exchange', 'CONCEPT_RULES', 'concept', CONCEPT_RULES, {
     on: { feature: 'ft_1_52', note: 'The oak spirit asks new music at the player\'s level beside the book\'s (1), or the book\'s pairs only (0); the teacher\'s Learn help page sets it per player', unit: 'count', min: 0, max: 1, step: 1 },
