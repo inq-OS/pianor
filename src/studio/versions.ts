@@ -11,7 +11,7 @@ import { t, type StringKey } from '../core/text/strings';
 import { h, svg, type Child } from './dom';
 import { PAPER, PAPER_SCALE, stagedStaff } from './stage';
 import { drawStaff } from './staffSvg';
-import { RAIL, blockName, writtenName } from './tools';
+import { blockName, blockSymbol, writtenName } from './tools';
 
 export interface Player { id: string; name: string }
 
@@ -114,7 +114,7 @@ export function hiddenHere(desk: VersionDesk, at: number): Child[] {
   const step = desk.view?.steps[at];
   if (!step || step.hidden.length === 0) return [];
   return [h('div', { class: 'card tools', 'data-part': 'hidden' }, h('h3', {}, t('studio.version.hidden')),
-    ...step.hidden.map(({ block, at: origin }) => h('div', { class: 'hiddenRow' }, h('s', {}, `${RAIL.find((r) => r.type === block.type)!.symbol} ${inShort(block)}`),
+    ...step.hidden.map(({ block, at: origin }) => h('div', { class: 'hiddenRow' }, h('s', {}, `${blockSymbol(block.type)} ${inShort(block)}`),
       h('button', { title: t('studio.version.back'), 'aria-label': `${t('studio.version.back')}: ${inShort(block)}`, onclick: () => desk.takeMaster(step.origin!, origin) }, '↶'))))];
 }
 

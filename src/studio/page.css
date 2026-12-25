@@ -281,3 +281,8 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .flow .dragged { stroke: var(--margin); }
 .wrongDot .dotInk { fill: var(--margin); stroke: var(--card); }
 .wrongDot .dotSign { fill: none; stroke: var(--card); stroke-width: 2; pointer-events: none; }
+/* the step looked at on another root: a picture only, with its way back under it */
+.stageWrap.looking .stage { pointer-events: none; }
+.lookNote { margin: 0; padding: 6px 10px; background: #fff3cf; color: #381a0a; font-size: 14px; }
+.choices.roots button { min-width: 44px; }
+.choices.roots sup { margin-left: 3px; color: #1f7a3a; }

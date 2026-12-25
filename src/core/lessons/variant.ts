@@ -7,6 +7,7 @@
  * lesson's `short` blocks in order, else its Show step. Pure: no DOM, no engine.
  */
 import { z } from 'zod';
+import { keepGroups } from './roots';
 import { LESSON_TITLE_MAX, blockSchema, stepSchema, type Block, type BlockWhen, type LessonSource, type LessonStep } from './source';
 
 /** A step by its id, else by its kind (the master's first of that kind). */
@@ -116,6 +117,10 @@ export function namedByKind(master: LessonSource, step: LessonStep): LessonStep 
   return { ...step, id: step.kind };
 }
 
+/** The steps a version shows (`of`: each as the master or the version holds it), the master's that go round roots together still together (rule 11). */
+export const regroupedAs = (master: LessonSource, steps: readonly LessonStep[], of: readonly LessonStep[]): LessonStep[] =>
+  keepGroups(master.steps, steps, of.map((step) => { const at = master.steps.indexOf(step); return at < 0 ? null : at; }));
+
 /** Whether a block's condition holds for the viewer; a condition on something not known of them does not. */
 function meets(when: BlockWhen | undefined, who: LessonViewer): boolean {
   if (when === undefined || who.role === 'teacher') return true;
@@ -131,15 +136,14 @@ function meets(when: BlockWhen | undefined, who: LessonViewer): boolean {
  * then the conditions; for a student, teacher-only blocks and the teacher's notes are dropped.
  */
 export function resolveLesson(master: LessonSource, chain: readonly Variant[], who: LessonViewer): LessonSource {
-  const steps = overlay(master, chain)
-    .filter((s) => !s.hidden)
-    .map((s) => ({
+  const shown = overlay(master, chain).filter((s) => !s.hidden);
+  const steps = shown.map((s) => ({
       ...(chain.length === 0 ? s.step : namedByKind(master, s.step)),
       blocks: s.blocks
         .filter((b) => !b.hidden && meets(b.block.when, who) && (who.role === 'teacher' || (!b.block.teacherOnly && b.block.type !== 'note')))
         .map((b) => b.block),
     }));
-  return { ...master, steps };
+  return { ...master, steps: chain.length === 0 ? steps : regroupedAs(master, steps, shown.map((s) => s.step)) };
 }
 
 /**
