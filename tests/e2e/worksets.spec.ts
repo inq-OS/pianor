@@ -54,11 +54,25 @@ test('ft_1_65.AC1 ft_1_65.AC5 a piece is put into workset 2 from All, listed alo
   // its card's eye takes it out of the workset at one press, and it stays in the book
   await press(page, 'hideButtons', id);
   await expect.poll(() => inWorkset(page, 2)).toEqual([]);
-  await expect.poll(async () => (await menu(page)).ids).toEqual([]);
-  await shot(page, '4-workset-2-empty');
+  // its card stays faint where it stood, its button putting it back as it was
+  await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { putBackOf: { card: string } | null }).putBackOf?.card)).toBe(id);
+  expect((await menu(page)).ids).toEqual([id]);
+  await shot(page, '4-taken-out-faint');
+  await expect.poll(() => page.evaluate((k) => ((window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { options: { label: string } }> }).hideButtons.get(k)?.options.label), id)).toBe('Put back in workset 2');
+  await press(page, 'hideButtons', id);
+  await expect.poll(() => inWorkset(page, 2)).toEqual([id]);
+  await expect.poll(() => page.evaluate((k) => ((window.__game.scene.getScene('menu') as unknown as { hideButtons: Map<string, { options: { label: string } }> }).hideButtons.get(k)?.options.label), id)).toBe('Take out of workset 2');
+  // out again: once the book opens elsewhere and comes back, the card is gone
+  await press(page, 'hideButtons', id);
+  await expect.poll(() => inWorkset(page, 2)).toEqual([]);
   await press(page, 'bookmarkButtons', 'all');
   await expect.poll(async () => (await menu(page)).workset).toBeNull();
   expect(await allMenuTitles(page)).toEqual(all);
+  await expect(async () => {
+    await press(page, 'worksetButtons', 2);
+    expect((await menu(page)).workset).toBe(2);
+  }).toPass({ timeout: 20_000 });
+  await expect.poll(async () => (await menu(page)).ids).toEqual([]);
   expectNoErrors(errors);
 });
 
@@ -84,7 +98,6 @@ test('ft_1_65.AC3 the book opens at the workset used last on the next visit, and
   // emptied, the next visit opens at All
   await press(page, 'hideButtons', ids[0]!);
   await expect.poll(() => inWorkset(page, 1)).toEqual([]);
-  await expect.poll(async () => (await menu(page)).ids).toEqual([]);
   await page.keyboard.press('Escape');
   await waitForScene(page, 'profile');
   await openRoomPiano(page);

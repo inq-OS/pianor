@@ -65,7 +65,7 @@ import { staffSettingsSchema, type StaffSettings } from '../../core/layout/staff
 import { DEFAULT_HELPER_INK, helperInkSchema, type HelperInk } from '../../core/layout/helperInk';
 import { DEFAULT_DURATION_HELP, durationHelpSchema, type DurationHelp } from '../../core/layout/durationHelp';
 import {
-  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
+  DEFAULT_PLAY_INFO, addEarPoints, keyLightSettingsSchema, addTrainerXp, addTrainerSession, payLine, payExercise, earnedLevels, heldLevels, withLadderLevels, canTurnOff, deriveProgress, pinnedPieces, withPiecePinned, withPinsReleased, chosenVersions, withVersionChosen, worksetIds, withInWorkset, lastWorkset, withWorksetOpened, worksetsMade, withFirstFill, withOutOfWorkset, withPutBack, takenOut, type TakenOut, withTidyShown, tidyDueToday, type Workset, type PiecesSettings, profileSettingsSchema, isPieceOn, pieceHistory, pieceStats, recordAttempt, addExchangeRecord, type ExchangeRecordData, setPieceOn, songPartsOff, startPercent, withSongPartsOff,
   type BarPlay, type PracticeLog, type HistoryPoint, type PieceStats, type PlayInfo, appendBarPlays, piecePlays, roundLasted, withRound, type Round,
   markedBars, sameMarkedBars, type MarkedBars, type PieceRecord, type ProfileData, type ProfileRepository, type ProfileSummary, type ProgressEvent, type ProgressionConfig,
   type ProgressSummary,
@@ -946,6 +946,16 @@ export class ProfileService {
   /** Take every piece of `ids` out of the active player's workset `n` at once (the tidy card, ft_1_65 rule 8). */
   takeOutOfWorkset(n: Workset, ids: readonly string[]): Promise<boolean> {
     return this.changePieces(withOutOfWorkset(this.active.settings.pieces, n, ids));
+  }
+
+  /** What taking `ids` out of the active player's workset `n` would leave to put back (ft_1_65 rule 5), or null. */
+  takenOut(n: Workset, ids: readonly string[]): TakenOut | null {
+    return takenOut(this.active.settings.pieces, n, ids);
+  }
+
+  /** Put back what a take-out took, at its old place with its old put-in times (ft_1_65 rule 5). */
+  putBack(back: TakenOut): Promise<boolean> {
+    return this.changePieces(withPutBack(this.active.settings.pieces, back));
   }
 
   /** When each piece in the active player's worksets was put in (ISO, by id; ft_1_65 rule 8). */

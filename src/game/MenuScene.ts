@@ -58,7 +58,7 @@ import type { Medal as LearnMedal } from '../core/learn/progress';
 import type { KeriScreen } from './visit/islandVisit';
 import { motionAllowed } from './motion';
 import { pinnedFirst } from '../core/progression/pieceSwitch';
-import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, tidySongs, type Workset } from '../core/progression/worksets';
+import { TIDY_RULES, WORKSETS, firstFill, tidyCandidates, tidySongs, type TakenOut, type Workset } from '../core/progression/worksets';
 import { learnedHand, tidyCardOn } from '../core/learn/progress';
 import { trainerAsks } from '../core/exchange/trainer';
 import { drawTidyCard, type TidyRow } from './menu/TidyCard';
@@ -194,6 +194,8 @@ const STYLE_CELL = { w: 80, h: 13 } as const;
 const CHIP = { h: 11 } as const;
 /** While an order choice is under the pointer, the cards it would move are drawn this faint (d286). */
 const PREVIEW_FADE = 0.12;
+/** The card just taken out of a workset, faint where it stood while it can be put back (ft_1_65 rule 5). */
+const TAKEN_OUT_FADE = 0.55;
 
 /**
  * A ribbon's symbol, drawn sharp (d338) at the ribbon's outer end (`right`: the right page's) where every ribbon shows it, open
@@ -273,6 +275,13 @@ export class MenuScene extends PixelScene {
   protected workset: Workset | null = null;
   /** The worksets' ribbons as drawn, by workset (for the tests and the keyboard). */
   protected worksetButtons = new Map<Workset, PixelButton>();
+  /**
+   * The piece last taken out of the open workset (ft_1_65 rule 5): its card stays faint where it stood, its button putting
+   * it back, until the book turns a page, opens elsewhere or is left; null for none. Kept for the tests.
+   */
+  protected putBackOf: (TakenOut & { card: string }) | null = null;
+  /** A workset whose ribbon rings once as the book is drawn: a piece just went in or out of it (ft_1_65 rule 4). */
+  private ringOn: Workset | null = null;
   /** The tidy card over the book (ft_1_65 rule 8): the workset and the pieces it offers, or null; kept for the tests. */
   protected tidy: { n: Workset; rows: TidyRow[] } | null = null;
   /** The tidy card's buttons while it is open: the keys reach only them. */
@@ -451,6 +460,8 @@ export class MenuScene extends PixelScene {
   init(data?: MenuData): void {
     this.setsOpenFor = null;
     this.tidy = null;
+    this.putBackOf = null;
+    this.ringOn = null;
     this.maker = this.registry.get(MAKER_KEY) === true && contextOf(this).flags.editor;
     this.forKiur = this.maker ? null : (data?.forKiur ?? null);
     this.holds = this.forKiur === 'learn' && data?.holds === true;
@@ -740,8 +751,27 @@ export class MenuScene extends PixelScene {
     // a workset lists its pieces in the order they were put in (ft_1_65 rule 1)
     const marked = this.workset === null
       ? piecesUnderBookmark(shelved, (p) => this.groups(p), this.bookmark)
-      : profiles.worksetIds(this.workset).flatMap((id) => shelved.find((p) => p.chart.id === id) ?? []);
+      : this.worksetListed(this.workset).flatMap((id) => shelved.find((p) => p.chart.id === id) ?? []);
     return piecesByStyle(piecesByComposer(marked, this.composer), this.style);
+  }
+
+  /** The card just taken out of the open workset is drawn faint, all but its button that puts it back (ft_1_65 rule 5). */
+  private fadeTakenOut(): void {
+    const id = this.putBackOf?.card;
+    if (id === undefined) return;
+    for (const { card, id: shown } of this.slots) {
+      if (shown !== id) continue;
+      for (const b of [card, this.starsButtons.get(id), this.partsButtons.get(id), this.editButtons.get(id), this.pinButtons.get(id)]) b?.setAlpha(TAKEN_OUT_FADE);
+    }
+  }
+
+  /** The ids workset `n` lists: its own, and the card just taken out at the place it stood, until it is put back or the book moves on (ft_1_65 rule 5). */
+  private worksetListed(n: Workset): string[] {
+    const ids = [...contextOf(this).profiles.worksetIds(n)];
+    const back = this.putBackOf;
+    if (back === null || back.n !== n || ids.includes(back.card)) return ids;
+    ids.splice(Math.min(back.index, ids.length), 0, back.card);
+    return ids;
   }
 
   /** The pieces in the order chosen (ft_1_12.AC11). */
@@ -921,6 +951,7 @@ export class MenuScene extends PixelScene {
           if (open) return;
           this.bookmark = mark;
           this.workset = null;
+          this.putBackOf = null;
           this.markPressed = true;
           this.page = 0;
           this.setsOpenFor = null;
@@ -954,6 +985,7 @@ export class MenuScene extends PixelScene {
         onClick: this.orGoOn(() => {
           if (open) return;
           this.workset = n;
+          this.putBackOf = null;
           this.markPressed = true;
           this.page = 0;
           this.setsOpenFor = null;
@@ -969,6 +1001,11 @@ export class MenuScene extends PixelScene {
         silk.setAlpha(EMPTY_WORKSET_ALPHA.silk);
       }
       this.worksetButtons.set(n, button);
+      // a piece just went in or out of this workset: its ribbon blinks three times, so the choice and the ribbon read as one
+      if (this.ringOn === n) {
+        this.ringOn = null;
+        this.tweens.add({ targets: silk, alpha: { from: 0.3, to: silk.alpha }, duration: 220, yoyo: false, repeat: 2 });
+      }
     }
   }
 
@@ -1130,6 +1167,7 @@ export class MenuScene extends PixelScene {
 
     this.inkWriting = false;
     this.raiseTools();
+    this.fadeTakenOut();
     this.startFlight();
     this.drawTidy();
   }
@@ -1255,13 +1293,33 @@ export class MenuScene extends PixelScene {
   private worksetButton(id: string, at: { x: number; y: number }, places: readonly { x: number; y: number }[]): void {
     const { profiles } = contextOf(this);
     const open = this.workset;
+    const back = this.putBackOf;
+    if (open !== null && back !== null && back.n === open && back.card === id) {
+      // the card just taken out, faint where it stood: its button puts it back as it was (rule 5)
+      const again = this.own(new PixelButton(this, this.root, {
+        ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.putBack', { n: open }), ...SHARP_INK_BOX, icon: TOOL_ICONS.toWorkset, iconOnly: true,
+        onClick: this.orGoOn(() => {
+          this.putBackOf = null;
+          this.ringOn = open;
+          void profiles.putBack(back);
+          this.redraw();
+        }),
+      }));
+      // drawn lit (black ink), so it stands out of the faint card
+      again.setActive(true);
+      this.hideButtons.set(id, again);
+      return;
+    }
     if (open !== null) {
       const out = this.own(new PixelButton(this, this.root, {
         ...at, width: INFO_SIZE, height: INFO_SIZE, label: t('menu.outOfWorkset', { n: open }), ...SHARP_INK_BOX, icon: TOOL_ICONS.fromWorkset, iconOnly: true,
         onClick: this.orGoOn(() => {
-          void profiles.takeOutOfWorkset(open, this.versionsOf(id)).then(() => {
-            if (this.scene.isActive()) this.redraw();
-          });
+          const taken = profiles.takenOut(open, this.versionsOf(id));
+          this.putBackOf = taken === null ? null : { ...taken, card: id };
+          this.ringOn = open;
+          // the change holds at once (its save follows): the card is drawn faint with its way back now
+          void profiles.takeOutOfWorkset(open, this.versionsOf(id));
+          this.redraw();
         }),
       }));
       this.hideButtons.set(id, out);
@@ -1293,6 +1351,7 @@ export class MenuScene extends PixelScene {
         ...xs[i]!, width: INFO_SIZE, height: INFO_SIZE, label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }), ...SHARP_INK_BOX,
         icon: WORKSET_ICON[n], iconOnly: true, inkFilled: true,
         onClick: this.orGoOn(() => {
+          this.ringOn = n;
           void (inside ? profiles.takeOutOfWorkset(n, versions) : profiles.setInWorkset(n, id, true)).then(() => {
             if (this.scene.isActive()) this.redraw();
           });

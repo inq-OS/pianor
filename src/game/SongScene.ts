@@ -1285,8 +1285,8 @@ export class SongScene extends PixelScene {
 
   /**
    * A part row's workset button, left of its play button and twice the name's gap from it, so a press meant for one never plays (ft_1_65 rule 6), as on a book card: the ribbon with a plus, lit
-   * while the piece is in a workset; a press opens the choices 1 2 3 to its left on a slip over the row's name (which keeps
-   * its room, ft_1_65 rule 6), the one the piece is in drawn solid, and a press on a choice puts the piece in or takes it out.
+   * while the piece is in a workset; a press opens the choices 1 2 3 on a slip hanging from it over the row's second line,
+   * so the part's name stays readable (ft_1_65 rule 6), the one the piece is in drawn solid, and a press on a choice puts the piece in or takes it out.
    */
   private worksetButtons(pieceId: string, x: number, y: number): void {
     const { profiles } = contextOf(this);
@@ -1295,19 +1295,23 @@ export class SongScene extends PixelScene {
       x, y, width: SMALL, height: SMALL, ...SHARP_INK_BOX, icon: TOOL_ICONS.toWorkset, iconOnly: true, label: t('menu.toWorkset'),
       onClick: () => {
         this.setsOpenFor = shown ? null : pieceId;
+        // the first visit's line on what a tick does stands where the slip hangs: it has been read by now
+        if (this.tickHint) this.notice = null;
         this.redraw();
       },
     });
     toggle.setActive(shown || WORKSETS.some((n) => profiles.worksetIds(n).includes(pieceId)));
     if (!shown) return;
-    const slipLeft = x - WORKSETS.length * (SMALL + GAP) - SMALL / 2 - 3, slipTop = y - SMALL / 2 - 3;
-    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(x - SMALL / 2 - slipLeft, SMALL + 6, 'bubble')).setName('worksetSlip');
-    slip.setInteractive(); // a press on the slip between the choices never reaches the name under it
+    // the slip hangs from the button over the row's second line (bars, tempo, key), so the part's name stays readable
+    const below = y + SMALL + 2;
+    const slipLeft = x - (WORKSETS.length - 1) * (SMALL + GAP) - SMALL / 2 - 3, slipTop = below - SMALL / 2 - 3;
+    const slip = new PixelImage(this, slipLeft, slipTop, panelBitmap(x + SMALL / 2 + 3 - slipLeft, SMALL + 6, 'bubble')).setName('worksetSlip');
+    slip.setInteractive(); // a press on the slip between the choices never reaches the row under it
     this.root.add(slip);
     WORKSETS.forEach((n, i) => {
       const inside = profiles.worksetIds(n).includes(pieceId);
       const choice = this.button({
-        x: x - (WORKSETS.length - i) * (SMALL + GAP), y, width: SMALL, height: SMALL, ...SHARP_INK_BOX, iconOnly: true,
+        x: x - (WORKSETS.length - 1 - i) * (SMALL + GAP), y: below, width: SMALL, height: SMALL, ...SHARP_INK_BOX, iconOnly: true,
         icon: WORKSET_ICON[n], inkFilled: true, label: t(inside ? 'menu.outOfWorkset' : 'menu.intoWorkset', { n }),
         onClick: () => {
           void profiles.setInWorkset(n, pieceId, !inside).then(() => {

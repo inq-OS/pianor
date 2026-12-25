@@ -270,6 +270,7 @@ export const stringsEt: Record<StringKey, string> = {
   'menu.toWorkset': 'Pane valikusse',
   'menu.intoWorkset': 'Pane valikusse {n}',
   'menu.outOfWorkset': 'Võta valikust {n} välja',
+  'menu.putBack': 'Pane tagasi valikusse {n}',
   'menu.tidy.all': 'Võta kõik need valikust {n} välja',
   'menu.tidy.done': 'Ülejäänud jäävad',
   'menu.worksetEmpty': 'Selles valikus pole veel lugusid. Pane need siia kaardi lindiga järjehoidja Kõik all.',

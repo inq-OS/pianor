@@ -288,6 +288,7 @@ export const strings = {
   'menu.toWorkset': 'Put in a workset',
   'menu.intoWorkset': 'Put in workset {n}',
   'menu.outOfWorkset': 'Take out of workset {n}',
+  'menu.putBack': 'Put back in workset {n}',
   'menu.tidy.all': 'Take all these out of workset {n}',
   'menu.tidy.done': 'Keep the rest',
   'menu.worksetEmpty': 'No pieces in this workset yet. Put them in with the ribbon on their card under All.',
