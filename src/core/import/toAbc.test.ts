@@ -68,6 +68,7 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
 
   it('ft_Y_04.AC9 keeps meter, key, tempo, fingerings, dynamics, ties, slurs, grace notes and repeats', () => {
     roundTrip(head('', '3/4', 'Dm') + '!p!!1!D2 (!2!E2 F2 | {/^G}A6- | A2) !f!{B}c2 (d2 | e2 d2) c2 |: [D^F]6- | [DF]6 :|: A2 G2 F2 | E6 :|]');
+    expect(roundTrip(head('', '4/4', 'Gdor') + 'G2 B2 d2 e2 |\nK:Cmix\nc2 B2 c4 |]').abc).toContain('K:Gdor');
   });
 
   it('ft_Y_04.AC9 keeps a pick-up, and breaks long voices into lines of four bars', () => {

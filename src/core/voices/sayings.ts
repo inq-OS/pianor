@@ -4,6 +4,7 @@
  * `content/voices/<id>/sayings.json`, built by `npm run voices:build`. Pure.
  */
 import { z } from 'zod';
+import { homeClass, homeStep } from '../chart/key.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { swungTick } from '../chart/swing.ts';
 import { pulseTicks } from '../chart/time.ts';
@@ -56,10 +57,8 @@ const SEMITONES = [0, 2, 4, 5, 7, 9, 11];
 /** The lines of one tune: cut after a long note or a rest, too short a line joined to the next (the last one to the one before), too long a one cut again after its longest notes; each with the beat it begins on. */
 function cutLines(chart: Chart): { from: number; notes: SayingsFile['lines'][number]['notes'] }[] {
   const beat = pulseTicks(chart.meterMap[0]!);
-  const { fifths, mode } = chart.keyMap[0]!;
-  const letter = (((fifths * 4 + (mode === 'minor' ? 5 : 0)) % 7) + 7) % 7;
-  const signed = fifths * 7 + (mode === 'minor' ? 9 : 0);
-  const homePc = ((signed % 12) + 12) % 12;
+  const letter = LETTERS.indexOf(homeStep(chart.keyMap[0]!));
+  const homePc = homeClass(chart.keyMap[0]!);
   const notes = struck(chart);
   const heard = (tick: number) => (chart.swing ? swungTick(tick) : tick);
   const lines: (typeof notes)[] = [];

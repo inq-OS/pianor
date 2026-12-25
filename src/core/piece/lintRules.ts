@@ -1,6 +1,6 @@
 import { OWN_PIECE_LICENSE, PPQ, inMeterNotes, meterName, meterNotes, pickupTicks, printedBar, ticksPerBar, noteLengthOf, tupletOf, writtenDurOf, diatonicIndex, midiToSpelling, noteName, type Chart, type ChartNote, type ChartRest, type LevelDefinition, type PieceMeta } from '../chart/index.ts';
 import type { StyleList } from '../properties/styles.ts';
-import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
+import { keyAlters, keyAt, homeStep } from '../chart/key.ts';
 import type { SourceLocation } from './compile.ts';
 import type { Diagnostic } from './diagnostics.ts';
 import { costlyFingers, searchedFingers, type CostlyFinger } from '../fingering/chart.ts';
@@ -342,7 +342,7 @@ function checkMeta({ input, meta, metaFile, error, warn }: LintContext): void {
 /** Warnings for a human to review: the ending, repeated bars, one rhythm throughout. */
 function checkMusicality({ chart, meta, playTracks, playNotes, warn }: LintContext): void {
   const key = chart.keyMap.at(-1)!;
-  const tonic = tonicStep(key.fifths, key.mode);
+  const tonic = homeStep(key);
   // a part of a song (a phrase of a call and answer, an excerpt) is meant to end open: the ending is the whole song's to judge
   const ends = !meta.tags.includes('song-part');
   for (const track of ends ? playTracks.values() : []) {

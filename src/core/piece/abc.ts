@@ -1,5 +1,5 @@
 import { METERS, PPQ, inMeterNotes, meterName, meterNotes, spellingToMidi, ticksPerBar, type Clef, type Meter, type Spelling } from '../chart/index.ts';
-import { keyAlters } from '../chart/key.ts';
+import { inMode, keyAlters, MODE_COLOURS, sameKey, type KeyName, type ModeName } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
 import { tempoFromWords, wordKind } from '../chart/words.ts';
 import { ABC_ROAD_SIGNS, abcRoadSign, atBarStart, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
@@ -9,18 +9,20 @@ import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { MAX_GRACE_GROUP } from '../chart/schema.ts';
 
-/** Key signatures by name, for K: lines. Major keys: C G D A E B F# C# F Bb Eb Ab Db Gb Cb. */
-const MAJOR_KEYS: Record<string, number> = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': 7, F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7 };
-/** Minor keys by tonic; the signature is the one of the relative major. */
-const MINOR_KEYS: Record<string, number> = { A: 0, E: 1, B: 2, 'F#': 3, 'C#': 4, 'G#': 5, 'D#': 6, 'A#': 7, D: -1, G: -2, C: -3, F: -4, Bb: -5, Eb: -6, Ab: -7 };
+/** How many fifths a natural letter lies from C; a sharp puts it seven more up, a flat seven down. */
+const LETTER_FIFTHS: Readonly<Record<string, number>> = { F: -1, C: 0, G: 1, D: 2, A: 3, E: 4, B: 5 };
+/** The words of a mode after the home note, by the three letters ABC reads. */
+const MODE_WORDS: Readonly<Record<string, ModeName>> = { maj: 'major', ion: 'major', min: 'minor', aeo: 'minor', mix: 'mixolydian', dor: 'dorian', phr: 'phrygian', lyd: 'lydian', loc: 'locrian' };
+const MOST_SIGNS = 7;
 
-/** Reads a K: name such as `C`, `Cmaj`, `G`, `F#m`, `Bb`, `Dmin`: its signature (fifths) and mode. Undefined for anything else (modes such as Dor). */
-export function readKey(name: string): { fifths: number; mode: 'major' | 'minor' } | undefined {
-  const m = /^([A-G][#b]?)(maj|major|min|minor|m)?$/.exec(name);
-  if (!m) return undefined;
-  const minor = ['min', 'minor', 'm'].includes(m[2] ?? '');
-  const fifths = (minor ? MINOR_KEYS : MAJOR_KEYS)[m[1]!];
-  return fifths === undefined ? undefined : { fifths, mode: minor ? 'minor' : 'major' };
+/** Reads a K: name such as `C`, `Cmaj`, `F#m`, `Bb`, `Dmin`, `Ddor`, `GMixolydian`: its signature (fifths) and mode. Undefined for anything else. */
+export function readKey(name: string): KeyName | undefined {
+  const m = /^([A-G])([#b]?)(m|(maj|min)(?:or)?|(ion|aeol|dor|phryg|lyd|mixolyd|locr)ian|(ion|aeo|dor|phr|lyd|mix|loc))?$/i.exec(name);
+  if (!m || !/^[A-G]/.test(name)) return undefined;
+  const word = m[3] ?? 'maj', mode = word === 'm' ? 'minor' : MODE_WORDS[word.slice(0, 3).toLowerCase()];
+  if (mode === undefined) return undefined;
+  const home = LETTER_FIFTHS[m[1]!]! + (m[2] === '#' ? 7 : m[2] ? -7 : 0), fifths = home - MODE_COLOURS[mode];
+  return Math.abs(fifths) > MOST_SIGNS ? undefined : { fifths, ...inMode(mode) };
 }
 
 /** Reads an accidental before a note: ^ sharp, ^^ double sharp, _ flat, __ double flat, = natural. `alter` is undefined when none is written. */
@@ -139,9 +141,9 @@ export interface ParsedAbc {
   /** `R:swing`: even eighths played long and short (ft_1_58 rule 5, core_09.AC80). */
   swing?: true;
   /** The K: signature; C major when the piece has none yet. */
-  key: { fifths: number; mode: 'major' | 'minor' };
+  key: KeyName;
   /** The keys a K: line in the music changes to, each from a bar line, in time order (core_09.AC56); absent when the key never changes. */
-  keyChanges?: { tick: number; fifths: number; mode: 'major' | 'minor' }[];
+  keyChanges?: (KeyName & { tick: number })[];
   /** The meters an M: line in the music changes to, each from a bar line, in time order (core_09.AC78); absent when the meter never changes. */
   meterChanges?: { tick: number; num: number; den: number }[];
   voices: AbcVoice[];
@@ -228,11 +230,9 @@ interface MeterChangeWritten extends Meter {
   column: number;
 }
 
-interface KeyChange {
+interface KeyChange extends KeyName {
   tick: number;
   bar: number;
-  fifths: number;
-  mode: 'major' | 'minor';
   name: string;
   line: number;
   column: number;
@@ -966,7 +966,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   const swingMark: { at?: { line: number; column: number } } = {};
   let unit: { num: number; den: number } | undefined;
   let keySeen = false;
-  let keyInfo: { fifths: number; mode: 'major' | 'minor' } = { fifths: 0, mode: 'major' };
+  let keyInfo: KeyName = { fifths: 0, mode: 'major' };
   let signature = keyAlters(0);
   let meterBroken = false;
   let barTicks = 0;
@@ -1051,7 +1051,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   };
 
   /** The key in force for `voice` where it stands: its latest change, or the header's. */
-  const keyNowOf = (voice: VoiceState): { fifths: number; mode: 'major' | 'minor' } => voice.keyChanges[voice.keyChanges.length - 1] ?? keyInfo;
+  const keyNowOf = (voice: VoiceState): KeyName => voice.keyChanges[voice.keyChanges.length - 1] ?? keyInfo;
 
   /**
    * A K: line in the music (core_09.AC56): the key changes from the bar line the voice stands at. Every voice writes it at
@@ -1069,12 +1069,11 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     const [key, ...rest] = words;
     if (rest.length > 0) return error(line, column, `"${rest[0]}" is not supported in a key change (write only the key and a clef, e.g. K:G clef=bass)`);
     const named = readKey(key ?? '');
-    if (!named) return error(line, column, `key "${key ?? ''}" is not supported yet (use a major or minor key such as C, G, F#m or Bb)`);
+    if (!named) return error(line, column, `key "${key ?? ''}" is not supported yet (use a key such as C, G, F#m, Bb or Ddor)`);
     const voice = current;
     if (!voice || voice.tick === 0) return error(line, column, 'the first key goes in the header: write it in the K: line before the music');
     if (voice.tick !== voice.barStart || voice.layer === 2) return error(line, column, 'a key change must stand at a bar line: write the K: line on its own line after a |');
-    const now = keyNowOf(voice);
-    if (now.fifths === named.fifths && now.mode === named.mode) return;
+    if (sameKey(keyNowOf(voice), named)) return;
     voice.keyChanges.push({ tick: voice.tick, bar: voice.bars, ...named, name: key!, line, column });
   };
 
@@ -1086,7 +1085,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
     if (named) {
       keyInfo = named;
       signature = keyAlters(named.fifths);
-    } else error(line, column, `key "${key ?? ''}" is not supported yet (use a major or minor key such as C, G, F#m or Bb)`);
+    } else error(line, column, `key "${key ?? ''}" is not supported yet (use a key such as C, G, F#m, Bb or Ddor)`);
     for (const token of rest) {
       const clef = /^clef=(\S+)$/.exec(token);
       if (clef) clefFromKey = setClef(null, clef[1]!, line, column);
@@ -1444,14 +1443,14 @@ function checkKeyChanges(written: readonly VoiceState[], error: (line: number, c
   for (const change of [...all.values()].sort((a, b) => a.tick - b.tick)) {
     for (const voice of voices) {
       const own = voice.keyChanges.find((c) => c.tick === change.tick);
-      if (own && own.fifths === change.fifths && own.mode === change.mode) continue;
+      if (own && sameKey(own, change)) continue;
       agree = false;
       const where = own ?? change;
       error(where.line, where.column, `every voice changes key at the same bar: voice ${voice.id} has no K:${change.name} at bar ${printedIn(voice, change.bar)}`);
     }
   }
   if (!agree || all.size === 0) return {};
-  return { keyChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, fifths, mode }) => ({ tick, fifths, mode })) };
+  return { keyChanges: [...all.values()].sort((a, b) => a.tick - b.tick).map(({ tick, fifths, mode, colour }) => ({ tick, fifths, mode, ...(colour ? { colour } : {}) })) };
 }
 
 /**

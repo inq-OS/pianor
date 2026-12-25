@@ -528,12 +528,18 @@ describe('accidentals', () => {
     expect(chord.notes.map((n) => n.midi)).toEqual([61, 63]);
   });
 
-  it('reads key names: major, minor, and refuses modes and unknown tonics', () => {
+  it('reads key names: major, minor and the old modes, and refuses unknown home notes', () => {
     expect(readKey('G')).toEqual({ fifths: 1, mode: 'major' });
     expect(readKey('Cmaj')).toEqual({ fifths: 0, mode: 'major' });
     expect(readKey('F#m')).toEqual({ fifths: 3, mode: 'minor' });
     expect(readKey('C#min')).toEqual({ fifths: 4, mode: 'minor' });
+    expect(readKey('Ddor')).toEqual({ fifths: 0, mode: 'minor', colour: 'dorian' });
+    expect(readKey('CMixolydian')).toEqual({ fifths: -1, mode: 'major', colour: 'mixolydian' });
+    expect(readKey('F#phr')).toEqual({ fifths: 2, mode: 'minor', colour: 'phrygian' });
+    expect(readKey('Bblyd')).toEqual({ fifths: -1, mode: 'major', colour: 'lydian' });
+    expect(readKey('Aaeo')).toEqual({ fifths: 0, mode: 'minor' });
     expect(readKey('Dor')).toBeUndefined();
+    expect(readKey('Cbloc')).toBeUndefined();
     expect(readKey('H')).toBeUndefined();
     expect(readKey('Cbm')).toBeUndefined();
   });

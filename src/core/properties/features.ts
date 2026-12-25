@@ -1,3 +1,4 @@
+import { sameKey } from '../chart/key.ts';
 import type { Chart } from '../chart/schema.ts';
 import { noteLengthOf, type NoteLength } from '../chart/time.ts';
 import { isBlackKey } from '../chart/pitch.ts';
@@ -61,7 +62,7 @@ export function pieceFeatures(chart: Chart): FeatureId[] {
     features.push(`fastest.${noteLengthOf(shortest) ?? 'other'}`);
   }
 
-  if (changes(chart.keyMap, (a, b) => a.fifths === b.fifths && a.mode === b.mode) > 0) features.push('keyChange');
+  if (changes(chart.keyMap, sameKey) > 0) features.push('keyChange');
   if (changes(chart.meterMap, (a, b) => a.num === b.num && a.den === b.den) > 0) features.push('meterChange');
   if (chart.meterMap.some((meter) => !COMMON_METERS.has(`${meter.num}/${meter.den}`))) features.push('oddMeter');
   if (changes(chart.tempoMap, (a, b) => a.bpm === b.bpm) > 0) features.push('tempoChange');

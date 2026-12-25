@@ -24,7 +24,7 @@ const VIEWPORT = { width: 1920, height: 850 };
 describe('turning the shipped pieces minor and major', () => {
   it.each(MODE_STEPS.map((s) => [s.id, s] as const))('ft_1_76.AC2 ft_1_76.AC5 step %s: rounds in either colour lie on the page and are played to the end by their own keys, each wrong key named', (_id, step) => {
     const pieces = new Set<string>();
-    for (const to of [MODE_COLOURS.minor, MODE_COLOURS.major]) {
+    for (const to of step.pair.map((m) => MODE_COLOURS[m])) {
       let last: string | undefined;
       for (let i = 0; i < 25; i++) {
         const round = nextModeRound(tunes, { level: 1 + (i % 6), inHand: null, last }, step, to, `${to}-${i}`)!;

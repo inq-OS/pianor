@@ -13,7 +13,7 @@ import { changesTempo, tempoFromWords, tempoMapWith, wordKind } from '../chart/w
 import { chordFingersUpright } from './chordFingers.ts';
 import { PPQ } from '../chart/time.ts';
 import { spellingToMidi, type Spelling, type Step, STEPS } from '../chart/pitch.ts';
-import { keyAlters, keyAt, type KeyEntry } from '../chart/key.ts';
+import { inMode, keyAlters, keyAt, MODE_COLOURS, sameKey, type KeyEntry, type KeyName, type ModeName } from '../chart/key.ts';
 import { neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
 import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '../chart/schema.ts';
 import { isDynamic, isSudden } from '../chart/dynamics.ts';
@@ -156,7 +156,13 @@ interface Mark<T> {
   value: T;
 }
 type Meter = { num: number; den: number };
-type Key = { fifths: number; mode: 'major' | 'minor' };
+type Key = KeyName;
+
+/** The mode a MusicXML key names; major where it names none, or one of no signature. */
+function modeWritten(word: string | undefined): ModeName {
+  if (word === 'aeolian') return 'minor';
+  return word !== undefined && Object.hasOwn(MODE_COLOURS, word) ? word as ModeName : 'major';
+}
 
 /** The words a score writes for the signs of the road (core_09.AC91). */
 const ROAD_WORDS = { capo: /(?<![\w.])D(?:\.\s*)?C\b|\bda\s*capo\b/i, segno: /(?<![\w.])D(?:\.\s*)?S\b|\bdal\s+segno\b/i, toCoda: /\b(?:to|al)\s+coda\b/i, coda: /^\W*coda\W*$/i, fine: /^\W*(?:al\s+)?fine\W*$/i };
@@ -279,7 +285,7 @@ function keysAndOrnaments(r: ScoreReader, notes: Chart['notes'], at: (mk: { meas
     // no key signature before the first one written is C: a key first written later is a change there (Beyer Op. 101
     // No. 56, where the reader put a flat on the second system only, ft_Y_04.AC58), not the key from the start
     r.keys.find((k) => at(k) === 0)?.value ?? { fifths: 0, mode: 'major' },
-    (a, b) => a.fifths === b.fifths && a.mode === b.mode,
+    sameKey,
   );
   const found = chartOrnaments(r, notes, keyMap);
   return { keyMap, ornaments: found.length > 0 ? { ornaments: found } : {} };
@@ -477,7 +483,7 @@ class ScoreReader {
       const next = this.systems[i + 1];
       const keyAt = next ? this.keys.find((k) => k.measure === next.first) : undefined;
       const before = [...this.keys].reverse().find((k) => next !== undefined && k.measure < next.first);
-      const courtesy = keyAt !== undefined && (before === undefined || before.value.fifths !== keyAt.value.fifths || before.value.mode !== keyAt.value.mode);
+      const courtesy = keyAt !== undefined && (before === undefined || !sameKey(before.value, keyAt.value));
       const last = sys.first + sys.widths.length - 1;
       if (courtesy && sys.widths.length > 1 && sys.widths.at(-1)! <= COURTESY_KEY) this.courtesyBars.add(last);
       // a system that ends a page before a new key cannot know it, and stays short: a lost measure can be as narrow
@@ -537,7 +543,7 @@ class ScoreReader {
     }
     const key = keys.find((k) => (k.attrs.number ?? '1') === '1');
     const fifths = num(child(key, 'fifths'));
-    if (fifths !== undefined) this.keys.push({ measure: this.measure, at: this.place(this.cursor), value: { fifths: Math.max(-7, Math.min(7, Math.round(fifths))), mode: textOf(child(key, 'mode')) === 'minor' ? 'minor' : 'major' } });
+    if (fifths !== undefined) this.keys.push({ measure: this.measure, at: this.place(this.cursor), value: { fifths: Math.max(-7, Math.min(7, Math.round(fifths))), ...inMode(modeWritten(textOf(child(key, 'mode')))) } });
     else if (key) this.warn.add('keys without fifths (non-traditional keys) read as C');
     const time = child(el, 'time');
     if (time) {

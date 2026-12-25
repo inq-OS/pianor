@@ -230,7 +230,7 @@ function frameOf(chart: Chart, options: ChartAbcOptions, warnings: string[]): Fr
   for (const k of chart.keyMap.slice(1)) {
     const bar = chart.bars.findIndex((b) => b.startTick <= k.tick && k.tick < b.endTick);
     if (chart.bars[bar]?.startTick !== k.tick) return `the key changes inside bar ${bar + bars.printedOffset}: the game changes key at a bar line`;
-    if (bar > 0) keyChanges.set(bar, abcKey(k.fifths, k.mode));
+    if (bar > 0) keyChanges.set(bar, abcKey(k.fifths, k.mode, k.colour));
   }
   // a meter change at a bar line (core_09.AC78); a chart's meter map holds every change to a bar line
   const meterChanges = new Map<number, string>();
@@ -987,7 +987,7 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
   const key = chart.keyMap[0]!;
   const lines = [
     'X:1', `T:${cleanTitle(options.title ?? chart.title)}`, `M:${frame.meter.num}/${frame.meter.den}`, 'L:1/8',
-    `Q:${tempoLines.get(0)!}`, ...(chart.swing ? ['R:swing'] : []), `K:${abcKey(key.fifths, key.mode)}`,
+    `Q:${tempoLines.get(0)!}`, ...(chart.swing ? ['R:swing'] : []), `K:${abcKey(key.fifths, key.mode, key.colour)}`,
   ];
   for (const hand of hands) lines.push(`V:${hand} clef=${frame.tracks.get(hand)!.clef}`);
   for (const hand of hands) lines.push(`V:${hand}`, voiceText(frame, written.get(hand)!, chart.keyMap, tempoLines, hand === hands[0] ? frame.roadMap : []));
