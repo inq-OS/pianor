@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import musiciansJson from '../../content/band/musicians.json';
 import cellsJson from '../../content/templates/rhythm-cells.json';
+import soloCellsJson from '../../content/solo/jazz-cells.json';
 import tonalJson from '../../content/bank/tonal-model.json';
 import { playedPart } from '../../src/core/band/playing';
 import { chordInKey } from '../../src/core/backing/degree';
@@ -12,7 +13,10 @@ import { playedBars } from '../../src/core/backing/track';
 import { canTrade, Trade } from '../../src/core/backing/trade';
 import { VOICE_SAMPLES, type VoiceInstrument } from '../../src/core/sound/sceneVoices';
 import { parseTemplates, type RhythmCell } from '../../src/core/templates';
+import { loadCells } from '../../src/core/solo/cells';
+import { canSolo } from '../../src/core/solo/saxLead';
 import { answerLine, answersOver, TRADING, TRADING_BARS, tradeSong } from '../../src/core/trading';
+import { formSong } from '../../src/core/trading/form';
 import { BAND_DIR, checkBandTune } from '../../tools/piece/band';
 import { loadLevelsFile } from '../../tools/piece/levels';
 
@@ -47,6 +51,28 @@ describe('bars traded with a character (ft_1_93)', () => {
     expect(told).toHaveLength(TRADING.answers);
     expect(told[2]).toBe(told[0]);
     expect(new Set([told[0], told[1], told[3]]).size).toBe(3);
+  });
+
+  it('ft_1_93.AC1 the border guard\'s saxophone takes up an answer in riffs, in swing over a walking bass', () => {
+    const { song } = songs.find(({ character }) => character === 'border-guard')!, riffs = loadCells(soloCellsJson);
+    expect(song.track).toMatchObject({ swing: true, feel: 'walk' });
+    expect(canSolo(song.track)).toBe(true);
+    const told = (blown: boolean) => {
+      const trade = new Trade({ ...content, riffs }, 'seed', 'eighth', song.tune, blown), round = roundOf(song.track, null, trade);
+      trade.alternates = true;
+      return Array.from({ length: 2 * TRADE_BARS + 1 }, (_, bar) => { trade.notesAt(bar, bar % round.bars, round); return bar % (2 * TRADE_BARS) === 0 ? trade.now(bar).game!.notes : null; }).filter((notes) => notes !== null);
+    };
+    const [opening, riff] = told(true), [same, plain] = told(false);
+    expect(opening).toEqual(same);
+    expect(riff!.length).toBeGreaterThan(3);
+    expect(riff).not.toEqual(plain);
+  });
+
+  it('ft_1_83.AC1 the form is heard over the chords as they sound in the tune: a note is home over one and not over the next', () => {
+    const { song } = songs.find(({ character }) => character === 'border-guard')!, { beats, tonesAt } = formSong(song.track);
+    expect(beats).toBe(4);
+    // bar 2 goes from C to G on its last beat; bar 17 is the tune's first again
+    expect([tonesAt(1), tonesAt(1.74), tonesAt(1.75), tonesAt(16)].map((tones) => tones.includes(0))).toEqual([true, true, false, false]);
   });
 
   it.each(songs)('ft_1_93.AC3 the last chord of $character\'s trade is the home of the tune, whatever its mode', ({ song, chart }) => {

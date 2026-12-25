@@ -5,10 +5,9 @@
 import { bandMembers } from '../band/persuade';
 import type { CharacterId, DayString, SceneId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
-import { castSettingOf, mayComeOn } from './cast';
+import { castSettingOf, mayComeOn, type CastDefaults } from './cast';
 import { windowsToday } from './castHours';
 import { mayStandIn, type Roamer } from './haunts';
-import type { PresenceRules } from './presenceRules';
 import { weekdayOf } from './teacher';
 import type { WorldState } from './worldState';
 
@@ -25,7 +24,7 @@ export const FAIR_BAND: CharacterId = 'band';
  */
 export function fairGoers(
   { world, curriculum, day, openScenes, characters }: { readonly world: Pick<WorldState, 'band'>; readonly curriculum: Curriculum; readonly day: DayString; readonly openScenes?: readonly { readonly id: SceneId }[] | undefined; readonly characters?: Iterable<Roamer & { readonly id: CharacterId }> },
-  rules: Pick<PresenceRules, 'appearChance'>,
+  rules: CastDefaults,
 ): readonly CharacterId[] {
   if (weekdayOf(day) !== FAIR_RULES.weekday || (openScenes && !openScenes.some((s) => s.id === FAIR_RULES.scene))) return [];
   const rooted = new Set([...characters ?? []].filter((c) => !mayStandIn(c, FAIR_RULES.scene)).map((c) => c.id));

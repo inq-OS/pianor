@@ -3,7 +3,7 @@ id: "ft_1_22"
 title: "Conversations with characters, the phrases they teach and the phrase book"
 scope: "Pressing a character in a scene opens a short conversation in the manner of the classic adventure games; the character says who it is and how it ties to music, offers to teach a phrase of its style (three tries, on the staff and heard), and the phrases learned fill the student's phrase book; an optional knowledge layer per player (the character's field, gated by playing, with control questions and a level per subject); the tug of ft_1_21 is one outcome of a conversation"
 effort: "large"
-status: "in progress: dialogue engine, its linter, Puuvaim and the fisherman (character, conversation, their tunes, face), the conversation view in the scene and teaching a phrase over the scene (AC3) and ??? until asked who they are (AC10) built; the border guard's conversation is to come; pairs in the book built in the core (AC11, AC12), the book in the backpack built (AC13), the taught tunes first in it (AC18); characters remember the student (AC14) tell of each other (AC15) ask for the tune they taught again (AC17) and teach their next tune once one is known (AC19)"
+status: "in progress: dialogue engine, its linter, Puuvaim and the fisherman (character, conversation, their tunes, face), the conversation view in the scene and teaching a phrase over the scene (AC3) and ??? until asked who they are (AC10) built; the border guard's conversation is built, he is not on the island yet (ft_1_83); pairs in the book built in the core (AC11, AC12), the book in the backpack built (AC13), the taught tunes first in it (AC18); characters remember the student (AC14) tell of each other (AC15) ask for the tune they taught again (AC17) and teach their next tune once one is known (AC19)"
 completeness: 47
 depends_on: ["ft_1_21", "ft_1_19", "ft_1_20", "core_18"]
 ---
@@ -61,11 +61,10 @@ All AX-3 provisional (d132) until it has been playtested.
 
 - TODO(R3): a way out of a talk that is seen on a tablet: in a list whose lines all begin a game only Esc leaves.
 - TODO(painter, R2): the phrase book's home mark (`homeMark` in `phraseBookArt.ts`, a plain 9x9 house built without a sketch) drawn properly; its place over the answer's last note is AX-3 provisional until the maintainer confirms it.
-- TODO(R3): the border guard, the third character, after the fisherman (d135): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
 - IDEA(Later): the student's figure (d154, `content/actors/student.json`) stands in the scene facing the character, their line over their head; needs a place for the student in each scene.
 
 - TODO(R2): the phrase book (AC13, the ergonomics review's later points; waits on the home trial, ft_1_21.AC30): a pair or a taught tune lit under the pointer, a pair with a play mark, the book's notes as big as the play staff, a shape cue beside the two colours for a student who cannot tell violet from blue.
-- TODO(R3): the student's style, the one that fills most of the book, shown there (AC8). Waits on ft_1_22 "the border guard, the third character": every teacher so far is of one style, so there is nothing to see yet.
+- TODO(R3): the student's style, the one that fills most of the book, shown there (AC8). Waits on ft_1_83 "put him on the island for everybody": every teacher the student meets so far is of one style, so there is nothing to see yet.
 - TODO(R3): the phrase book in the room's backpack too (AC5): it opens only in the places on Keri. Waits on the home trial of the book (ft_1_21.AC30).
 
 - NEEDS-HUMAN: read the Estonian of the lines characters open with (`talk.*.recall.*`, `talk.*.sees.*`), the accordionist's `tugWon`, `tugLost`, `teachHeard` and `teachNotYet`, and those the traveler asks with (`wanderer.askAfter`, `wanderer.askAgain`), and those a character asks for its tune with (`talk.*.tuneAgain`, `listening`, `tuneWhole`, `tuneSlips`), `talk.tuneChosen`, `piece.runo-song.about` and `piece.brother-john-round.about`.
