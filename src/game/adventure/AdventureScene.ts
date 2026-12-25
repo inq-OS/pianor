@@ -120,7 +120,7 @@ import { bandStaff, tugStaff } from './tugStaff';
 import { exchangeRecord, type ExchangeState, type MadeAt } from '../../core/exchange/answer';
 import { markShown, showWanted } from '../../core/exchange/show';
 import { moveFlag, moveTurn, type MovePair } from '../../core/exchange/moves';
-import { answerable, answerBarPlays, exchangeAfter, pairBarPlays, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
+import { answerable, answerBarPlays, exchangeAfter, turnCharts, type TurnCharts } from '../../core/exchange/exchangePlay';
 import { notesMistakes, spotsAfterAnswer } from '../../core/exchange/mistakeSpots';
 import type { PhraseBookView } from './phraseBookView';
 import { phraseBookPicture } from '../ui/pixel/phraseBookArt';
