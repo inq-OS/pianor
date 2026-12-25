@@ -4441,6 +4441,8 @@ export const strings = {
   'band.job.second': 'second voice',
   'band.job.chords': 'the chords',
   'band.job.bass': 'the bass',
+  'band.job.both': 'tune and chords',
+  'band.both': 'The tune with your right hand, the chords with your left',
   'band.nobody': 'nobody',
   'band.you': 'you',
   'band.tunes': 'The band\'s tunes',

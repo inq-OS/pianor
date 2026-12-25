@@ -168,7 +168,7 @@ function bassOf(midi: number, { chord }: ChordPlace, { root, tones }: GivenChord
 const once = (notes: readonly ChartNote[]): ChartNote[] => notes.filter((note, i) => !notes.slice(0, i).some((n) => n.tick === note.tick && n.midi === note.midi && n.track === note.track));
 
 /** The notes with a tie only where the next one is still the same key. */
-const untied = (notes: readonly ChartNote[]): ChartNote[] => notes.map((note) => {
+export const untied = (notes: readonly ChartNote[]): ChartNote[] => notes.map((note) => {
   if (!note.tieNext || notes.some((n) => n.midi === note.midi && n.track === note.track && n.tick === note.tick + note.dur)) return note;
   const alone = { ...note };
   delete alone.tieNext;
