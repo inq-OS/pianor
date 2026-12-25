@@ -262,13 +262,14 @@ describe('made pairs (core_21.AC9 to AC12)', () => {
     const only = (id: string) => ({ ...repo.cells.find((c) => c.id === id)! });
     const [halves, quarters] = [only('4-4-h-h'), only('4-4-q-q-q-q')].map((c) => ({ ...c, from: { ...c.from, pieces: 5 } }));
     const small = { ...context, selfBand: false, repo: { ...repo, cells: [halves!, quarters!], handCells: [] } };
-    const pairs = ['a', 'b', 'c'].flatMap((seed) => poolFor({ ladder: 'values', level: 2, count: 20, seed }, small).pairs);
+    // enough pairs for the share to hold still: over 60 it moves by more than the rule does
+    const pairs = [...'abcdefghijklmnop'].flatMap((seed) => poolFor({ ladder: 'values', level: 2, count: 20, seed }, small).pairs);
     const share = (last: boolean) => {
       const bars = pairs.flatMap((p) => p.derivation.bars.filter((_, i) => ((i + 1) % (p.derivation.bars.length / 2) === 0) === last));
       return bars.filter((b) => b.cell === quarters!.id).length / bars.length;
     };
-    expect(pairs.length).toBe(60);
-    expect(share(false)).toBeGreaterThan(0.68); // by the pieces alone: 0.62
+    expect(pairs.length).toBe(320);
+    expect(share(false)).toBeGreaterThan(0.645); // by the pieces alone: 0.624
     expect(share(true)).toBeLessThan(0.38); // weighed by its notes too: 0.49
   });
 

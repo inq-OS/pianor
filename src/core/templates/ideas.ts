@@ -4,6 +4,7 @@
  * one that reads best is kept, as the tunes in a style of jazz are (`solo/chorus.ts`), with the templates' own rhythm cells,
  * figures and cadences, so a voice or a level changes what is drawn as before. Pure: one seed gives one tune.
  */
+import { FOLK_FORMS } from '../folkForms.ts';
 import type { Random } from '../random.ts';
 import type { PlacedBar, Slot } from './instantiate.ts';
 
@@ -62,12 +63,18 @@ export interface IdeaRequest {
 
 /** What a bar does: says the idea, says it again moved or changed, the same notes, its rhythm on other notes, runs on, or closes. */
 type Part = 'idea' | 'again' | 'same' | 'rhythm' | 'line' | 'close';
+/** For each bar that plays an earlier one again, note for note: which, and moved by how many letters. */
+type Copies = ReadonlyMap<number, { readonly from: number; readonly by: number }>;
+interface Planned { readonly parts: readonly Part[]; readonly copies: Copies }
 interface Plan {
   readonly question: readonly Part[];
   readonly answer: readonly Part[];
   readonly weight: number;
 }
-/** `AX-3 provisional:` how a question and its answer go, by the bars of a phrase. */
+/** `AX-3 provisional:` how many rhythms a tune of eight bars is tried in a folk form before one without, and how a question and its answer go there and in four bars, by the bars of a phrase. */
+const FORM_RHYTHMS = 12;
+/** The forms a tune of eight bars is made in, with how often each is drawn. */
+const FORMS = [[FOLK_FORMS.thrice, 2], [FOLK_FORMS.answered, 3], [FOLK_FORMS.lifted, 3]] as const;
 const PLANS: Readonly<Record<number, readonly Plan[]>> = {
   2: [
     { question: ['idea', 'close'], answer: ['again', 'close'], weight: 5 },
@@ -107,6 +114,11 @@ const SHOWS = 5;
 const CLOSES_ALIKE = 0.6;
 /** How much likelier a line runs on in a rhythm already heard than in a new one. */
 const HEARD = 6;
+/** The same in a folk form, where what is new between the bars that return would else be of another tune. */
+const FORM_HEARD = 40;
+/** What a tune of eight bars costs that jumps into its last bar, and one whose high point does not come once, after the question. */
+const JUMPS_HOME = 0.9;
+const EARLY_TOP = 0.5;
 /** The widest a tune lies, and the narrowest before it is dull, in letters. */
 const WIDE = 9;
 const NARROW = 4;
@@ -165,9 +177,9 @@ export class IdeaComposer {
     return this.r.degree(last) === target[1] && (target[0] === null || (pen !== null && this.r.degree(pen) === target[0]));
   }
 
-  private pick(id: string, list: readonly IdeaNotes[], slots: readonly Slot[], chord: number | null, before: number | null, target: readonly [number | null, number] | null): IdeaNotes | null {
+  private pick(id: string, list: readonly IdeaNotes[], slots: readonly Slot[], chord: number | null, before: number | null, target: readonly [number | null, number] | null, onto: number | null): IdeaNotes | null {
     const fit = this.fit(id, list, slots, chord);
-    const weights = list.map((o, i) => (fit[i]! > 0 && this.endsOn(o.notes, before, target) ? fit[i]! * this.joint(before, o.notes[0]!) : 0));
+    const weights = list.map((o, i) => (fit[i]! > 0 && this.endsOn(o.notes, before, target) ? fit[i]! * this.joint(before, o.notes[0]!) * (onto === null ? 1 : this.joint(o.notes.at(-1)!, onto)) : 0));
     const all = weights.reduce((a, b) => a + b, 0);
     if (!(all > 0)) return null;
     let at = this.random.next() * all;
@@ -175,12 +187,12 @@ export class IdeaComposer {
     return list[found >= 0 ? found : weights.lastIndexOf(Math.max(...weights))]!;
   }
 
-  /** New notes for a bar: one figure of the whole bar, or one a beat. */
-  private fresh(c: IdeaCell, own: readonly Slot[], chord: number | null, before: number | null, target: readonly [number | null, number] | null): { notes: number[]; figures: string[] } | null {
+  /** New notes for a bar: one figure of the whole bar, or one a beat; `onto` is the note after it, where that is known. */
+  private fresh(c: IdeaCell, own: readonly Slot[], chord: number | null, before: number | null, target: readonly [number | null, number] | null, onto: number | null): { notes: number[]; figures: string[] } | null {
     const as = (parts: readonly IdeaNotes[]) => ({ notes: parts.flatMap((o) => o.notes), figures: parts.flatMap((o) => (o.figure ? [o.figure.id] : [])) });
     const { id } = c.cell;
     const whole = this.r.whole.get(own.length);
-    const one = whole && this.pick(`${id}/${own.length}`, whole, own, chord, before, target);
+    const one = whole && this.pick(`${id}/${own.length}`, whole, own, chord, before, target, onto);
     if (one) return as([one]);
     const groups = new Map<number, Slot[]>();
     for (const s of own) groups.set(Math.floor(s.tick / this.r.beat), [...(groups.get(Math.floor(s.tick / this.r.beat)) ?? []), s]);
@@ -188,12 +200,18 @@ export class IdeaComposer {
     let last = before;
     for (const [i, slots] of [...groups.values()].entries()) {
       const list = this.r.beats.get(slots.length);
-      const next = list && this.pick(`${id}/${own.length}/${i}`, list, slots, chord, last, i === groups.size - 1 ? target : null);
+      const next = list && this.pick(`${id}/${own.length}/${i}`, list, slots, chord, last, ...(i === groups.size - 1 ? [target, onto] as const : [null, null] as const));
       if (!next) return null;
       parts.push(next);
       last = next.notes.at(-1)!;
     }
     return as(parts);
+  }
+
+  /** A bar's notes again, moved by some letters, where the tune can go on to them. */
+  private moved(from: Bar, by: number, before: number | null): { notes: readonly number[]; figures: readonly string[] } | null {
+    const notes = from.notes.map((n) => n + by);
+    return this.joint(before, notes[0]!) > 0 && (by === 0 || this.r.placed(notes)?.ok) ? { notes, figures: from.figures } : null;
   }
 
   /** The idea again: moved by some letters, or moved with another last note. */
@@ -213,42 +231,56 @@ export class IdeaComposer {
     return ways.length > 0 ? this.random.weighted(ways) : null;
   }
 
-  /** The bar an earlier one's idea or rhythm comes from. */
-  private static sourceOf(parts: readonly Part[], i: number): number {
-    return parts[i] === 'same' ? 0 : Math.max(parts.slice(0, i).lastIndexOf('idea'), parts.slice(0, i).lastIndexOf('again'));
+  /** The bar a later one's notes, idea or rhythm come from. */
+  private static sourceOf({ parts, copies }: Planned, i: number): number {
+    return copies.get(i)?.from ?? Math.max(parts.slice(0, i).lastIndexOf('idea'), parts.slice(0, i).lastIndexOf('again'));
   }
 
   /** A cell for every bar, or null where the plan has none. */
-  private rhythm(parts: readonly Part[]): IdeaCell[] | null {
+  private rhythm(plan: Planned): IdeaCell[] | null {
     const { half, showAt, cells } = this.r;
+    const { parts } = plan;
     const copies = (i: number) => parts[i] === 'again' || parts[i] === 'rhythm' || parts[i] === 'same';
     // a bar that must show the new value and copies another asks it of that one
     const shows = new Set(showAt < 0 ? [] : [showAt, half + showAt]);
-    for (let i = parts.length - 1; i > 0; i--) if (shows.has(i) && copies(i)) shows.add(IdeaComposer.sourceOf(parts, i));
+    for (let i = parts.length - 1; i > 0; i--) if (shows.has(i) && copies(i)) shows.add(IdeaComposer.sourceOf(plan, i));
     const out: IdeaCell[] = [];
+    // a bar played again is tied into as it was the first time
+    const goesOn = (c: IdeaCell, i: number) => { const next = plan.copies.get(i + 1); return !next || c.tied === (out[next.from - 1]?.tied ?? false); };
     for (const [i, part] of parts.entries()) {
-      if (copies(i)) { out.push(out[IdeaComposer.sourceOf(parts, i)]!); continue; }
+      if (copies(i)) { out.push(out[IdeaComposer.sourceOf(plan, i)]!); continue; }
       const closing = part === 'close';
       const asked = out[half - 1];
       if (closing && asked && this.random.chance(CLOSES_ALIKE)) { out.push(asked); continue; }
       const heard = new Set(out.filter((_, at) => parts[at] !== 'close'));
-      const ways = cells.filter((c) => (!shows.has(i) || c.shows) && !(closing && c.tied)).map((c) => [c, closing ? c.closing : c.inside * (heard.has(c) ? HEARD : 1)] as const).filter(([, w]) => w > 0);
+      const ways = cells.filter((c) => (!shows.has(i) || c.shows) && !(closing && c.tied) && goesOn(c, i)).map((c) => [c, closing ? c.closing : c.inside * (heard.has(c) ? (plan.copies.size > 1 ? FORM_HEARD : HEARD) : 1)] as const).filter(([, w]) => w > 0);
       if (ways.length === 0) return null;
       out.push(this.random.weighted(ways));
     }
     return out;
   }
 
-  private planned(): Part[] {
-    const plan = this.random.weighted(PLANS[this.r.half]!.map((p) => [p, p.weight] as const));
+  /** What each bar does: in a folk form its first piece is the idea, a piece heard before is played again, and what is new runs on. */
+  private planned(formed: boolean): Planned {
+    const { half, repeated } = this.r;
+    if (half === 4 && formed) {
+      const bars = this.random.weighted(FORMS.filter(([form]) => !repeated || form !== FOLK_FORMS.thrice));
+      const copies = new Map(bars.flatMap(({ piece, by }, i) => {
+        const from = bars.findIndex((b) => b.piece === piece);
+        return from < i ? [[i, { from, by }] as const] : [];
+      }));
+      return { copies, parts: bars.map((_, i) => (copies.has(i) ? 'same' : i === 0 ? 'idea' : i === half - 1 || i === 2 * half - 1 ? 'close' : 'line')) };
+    }
+    const plan = this.random.weighted(PLANS[half]!.map((p) => [p, p.weight] as const));
     const parts = [...plan.question, ...plan.answer];
-    if (this.r.repeated) parts[this.r.half] = 'same';
-    return parts;
+    if (repeated) parts[half] = 'same';
+    return { parts, copies: new Map(repeated ? [[half, { from: 0, by: 0 }]] : []) };
   }
 
   /** A tune in a rhythm, bar by bar over a row of chords, or null where it finds no way. */
-  private draft(parts: readonly Part[], rhythm: readonly IdeaCell[]): Bar[] | null {
+  private draft(plan: Planned, rhythm: readonly IdeaCell[]): Bar[] | null {
     const { half, question, answer } = this.r;
+    const { parts, copies } = plan;
     const open = question ? OPEN_CHORDS.find((c) => [0, 2, 4].includes((question[1] - c + 7) % 7))! : 5;
     const rows = CHORDS[half]!;
     const chords = [...this.random.pick(rows.question), open, ...this.random.pick(rows.answer)];
@@ -261,16 +293,19 @@ export class IdeaComposer {
       const c = rhythm[i]!;
       if (tiedIn[i] && (c.slots[0]!.rest || before === null)) return null;
       const own = ownOf(i);
+      const copy = copies.get(i), then = copies.get(i + 1);
+      if (copy) chords[i] = ((((chords[copy.from]! - 1 + copy.by) % 7) + 7) % 7) + 1;
+      const onto = then && then.from < i ? bars[then.from]!.notes[0]! + then.by : null;
       // a close of one note is stepped to from the bar before
       const next = targets[i + 1];
       const target = targets[i] ?? (next && next[0] !== null && ownOf(i + 1).length === 1 ? [null, next[0]] as const : null);
       let said: { notes: readonly number[]; figures: readonly string[] } | null;
-      const from = bars[IdeaComposer.sourceOf(parts, i)];
+      const from = bars[IdeaComposer.sourceOf(plan, i)];
       if (own.length === 0) said = target ? null : { notes: [], figures: [] };
-      else if (part === 'same') said = this.joint(before, from!.notes[0]!) > 0 && !tiedIn[i] && own.length === from!.notes.length ? from! : null;
+      else if (part === 'same') said = own.length !== from!.notes.length ? null : this.moved(from!, copy!.by, before);
       else {
         said = part === 'again' && from!.notes.length === own.length ? this.again(from!, own, chords[i]!, before, target, bars[i - 1]!.notes) : null;
-        said ??= this.fresh(c, own, targets[i] ? null : chords[i]!, before, target);
+        said ??= this.fresh(c, own, targets[i] ? null : chords[i]!, before, target, onto ?? null);
       }
       if (!said) return null;
       const pitches: (number | null)[] = c.slots.map(() => null);
@@ -283,6 +318,13 @@ export class IdeaComposer {
       before = pitches.reduce((last, p) => p ?? last, before);
     }
     return bars;
+  }
+
+  /** What reads badly in the way a tune of eight bars goes to its high point and home. */
+  private arc(bars: readonly Bar[], top: number): number {
+    const [close, before] = [bars[7]!.notes, bars[6]!.notes];
+    const early = bars.findIndex((b) => b.notes.includes(top)) < 4 || close.includes(top);
+    return (before.length > 0 && Math.abs(close[0]! - before.at(-1)!) >= 3 ? JUMPS_HOME : 0) + (early ? EARLY_TOP : 0);
   }
 
   /** What reads badly in a tune, 0 for nothing; Infinity for one that may not be shown. */
@@ -321,9 +363,9 @@ export class IdeaComposer {
     if (!bars.slice(half, -1).some((b) => asked.some((a) => a.cell.id === b.cell.id || (b.notes.length > 2 && shape(a) === shape(b))))) cost += 1;
     const said = new Map<string, number>();
     for (const b of bars) said.set(b.notes.join(), (said.get(b.notes.join()) ?? 0) + 1);
-    cost += [...said.values()].reduce((sum, n) => sum + 1.5 * Math.max(0, n - 2), 0);
+    cost += [...said.values()].reduce((sum, n) => sum + 1.5 * Math.max(0, n - 3), 0);
     // the end rests: its last note is the bar's longest, begins on a strong beat, and is not kept waiting by a rest
-    for (const [b, much] of [[bars[half - 1]!, 0.6], [bars[2 * half - 1]!, 1.5]] as const) {
+    for (const [b, much] of [[bars[half - 1]!, 0.6], [bars[2 * half - 1]!, half === 4 ? 2.5 : 1.5]] as const) {
       const { lengths } = b.cell;
       const last = lengths.at(-1)!;
       // a rest at the end is no rest on the note before it
@@ -335,6 +377,7 @@ export class IdeaComposer {
       const last = b.cell.lengths.at(-1)!;
       if (b.notes.length > 0 && this.r.degree(b.notes.at(-1)!) === 1) cost += !last.rest && last.ticks >= 2 * this.r.beat ? 1.2 : 0.4;
     }
+    if (half === 4) cost += this.arc(bars, top);
     // the question's end stands apart from the bar before it
     if (bars[half - 1]!.notes.join() === bars[half - 2]!.notes.join()) cost += 1;
     return cost;
@@ -343,10 +386,10 @@ export class IdeaComposer {
   compose(): IdeaTune | null {
     let best: { cost: number; bars: Bar[] } | null = null;
     for (let i = 0; i < RHYTHMS && !(best && best.cost < GOOD); i++) {
-      const parts = this.planned();
-      const rhythm = this.rhythm(parts);
+      const plan = this.planned(best !== null || i < FORM_RHYTHMS);
+      const rhythm = this.rhythm(plan);
       for (let j = 0; rhythm && j < DRAFTS; j++) {
-        const bars = this.draft(parts, rhythm);
+        const bars = this.draft(plan, rhythm);
         const cost = bars ? this.cost(bars) : Infinity;
         if (bars && cost < (best?.cost ?? Infinity)) best = { cost, bars };
       }
