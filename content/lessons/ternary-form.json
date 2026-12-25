@@ -7,7 +7,7 @@
   "encompasses": [{"from": "N5", "to": "N4", "weight": 0.5}],
   "steps": [
     { "kind": "show", "blocks": [
-      {"type": "staff", "notes": [60, 64, 67, 65, 62, 60, 69, 67, 65, 69, 60, 64, 67, 65, 62, 60], "marks": [{"from": 0, "to": 5, "kind": "partA"}, {"from": 6, "to": 9, "kind": "partB"}, {"from": 10, "to": 15, "kind": "partAgain"}], "names": "C4 E4 G4 F4 D4 C4 A4 G4 F4 A4 C4 E4 G4 F4 D4 C4", "beats": [1, 1, 2, 1, 1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1, 2]}
+      {"type": "staff", "notes": [60, 64, 67, 69, 67, 65, 69, 67, 65, 64, 62, 60, 64, 67], "marks": [{"from": 0, "to": 2, "kind": "partA"}, {"from": 3, "to": 10, "kind": "partB"}, {"from": 11, "to": 13, "kind": "partAgain"}], "names": "C4 E4 G4 A4 G4 F4 A4 G4 F4 E4 D4 C4 E4 G4", "beats": [1, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]}
     ] },
     { "kind": "copy", "blocks": [
       {"type": "task"}

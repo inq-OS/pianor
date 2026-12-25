@@ -153,4 +153,13 @@ describe('ft_1_39.AC12 a lesson\'s staff stays on its paper', () => {
     const room = { viewport: LAPTOP };
     expect(layoutOnPaper(steps, room, settings)).toEqual(layoutForSettings(steps, room, settings));
   });
+
+  it('a phrase of five bars on a low paper goes on one line, where its notes are bigger; one of four stays as it was', () => {
+    const settings: StaffSettings = { lines: 2, barsPerLine: 'auto' }, options = { viewport: { width: 1900, height: 420 }, maxStaffSpace: 40, minStaffSpace: 6 };
+    const bars = (count: number) => chartWith(Array.from({ length: count * 4 }, (_, i) => ({ tick: i * 480, dur: 480, midi: 60 + (i % 3) * 2 })));
+    const five = layoutOnPaper(bars(5), options, settings);
+    expect(five.systems).toHaveLength(1);
+    expect(five.staffSpace).toBeGreaterThan(layoutForSettings(bars(5), options, settings).staffSpace);
+    expect(layoutOnPaper(bars(4), options, settings)).toEqual(layoutForSettings(bars(4), options, settings));
+  });
 });
