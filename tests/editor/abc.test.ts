@@ -87,7 +87,7 @@ describe('ABC from the editor', () => {
         for (const w of wanted) {
           // one in five is a rest the author placed
           const edit = w.rest === 0
-            ? placeRest(piece, { hand: w.hand, bar: w.bar, start: w.slot * 120, length: restLengthFor(w.length) })
+            ? placeRest(piece, { hand: w.hand, bar: w.bar, start: w.slot * 120, length: restLengthFor(w.length, w.length) })
             : placeNote(piece, { hand: w.hand, bar: w.bar, start: w.slot * 120, length: w.length, step: steps[w.pitch % 7]!, octave: 2 + Math.floor(w.pitch / 7) });
           if (edit.ok) piece = edit.piece;
           if (!edit.ok || w.rest === 0) continue;
