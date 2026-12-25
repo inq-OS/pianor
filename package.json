@@ -31,7 +31,7 @@
     "typecheck": "node node_modules/typescript-native/bin/tsc --noEmit",
     "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ .",
     "analyze": "npm run analyze:types && npm run analyze:unused && npm run analyze:dupes",
-    "analyze:types": "eslint -c eslint.analyze.config.js .",
+    "analyze:types": "node --max-old-space-size=6144 node_modules/eslint/bin/eslint.js -c eslint.analyze.config.js .",
     "analyze:unused": "knip --no-progress",
     "analyze:dupes": "jscpd",
     "story:check": "tsx tools/story/check-cli.ts",
