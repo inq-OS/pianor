@@ -62,5 +62,4 @@ A pull request merges once its checks pass; none waits for the maintainer's appr
 
 ## TODO
 
-- TODO(R2): take `npm run main:take` and `tools/git/` out again (the update workflow then merges plainly) once no open branch was built on a squashed pull request.
 - TODO(R2): after the `researcher` agent's first real job (d364), check its table against what the job then found, and tighten its steps if it missed a source.

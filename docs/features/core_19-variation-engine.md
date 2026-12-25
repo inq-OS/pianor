@@ -61,7 +61,7 @@ TODO(R2): of the shipped pieces' 155 pairs, `key` serves 148, `slip` 125 (by eit
 - **core_19.AC2** The gate refuses each case of rule 2 with its own reason, each in a unit test.
 - **core_19.AC3** `octave` moves every note of one hand twelve semitones and is refused at the keyboard's edge and past the staff's ledger lines (rule 3).
 - **core_19.AC4** `widen` turns exactly one second into a third or more within the key, never the first or last note, and its changed phrase's steps-and-leaps demand rises to the widened interval's level (rule 3).
-- **core_19.AC5** The board tool prints twenty variations of a change and band, plain and changed (rule 5), listed in `docs/commands.md`.
+- **core_19.AC5** The board tool prints twenty variations of a change and band, plain and changed (rule 5), listed in `docs/commands-music.md`.
 - **core_19.AC6** The first board of each change passed the board-reviewer agent; its marks are named in the pull request (rule 5, d262).
 - **core_19.AC7** Each tune rule of rule 6 refuses its case in its own unit test, and `widen` draws only among the steps that pass them (rule 6).
 - **core_19.AC8** The warm-up chooser takes a whole book pair changed by the concept's change, with the answer's bars to echo and its recipe, the same for the same book and seed, passing over pairs the change cannot take (slice 2).
