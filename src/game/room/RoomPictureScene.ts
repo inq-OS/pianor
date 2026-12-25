@@ -29,7 +29,7 @@ import { lensPlace } from '../ui/pixel/paint/painter';
 import { phoneRinging, RING_DROP } from '../ui/pixel/phoneArt';
 import { LiveImage, PixelImage } from '../ui/pixel/PixelObjects';
 import { PixelScene } from '../ui/pixel/PixelScene';
-import { currentLook } from '../ui/pixel/sky/skyLooks';
+import { lookNow } from '../visit/lookNow';
 import { inWeather, windowCut } from '../ui/pixel/rain';
 import { airOf } from '../ui/pixel/windField';
 import { daySky } from '../ui/pixel/windMotion';
@@ -137,7 +137,7 @@ export abstract class RoomPictureScene extends PixelScene {
     // under the band the band itself is the strip kept free (ft_1_20)
     const { picture: at, strip } = roomView({ w: this.px.width, h: this.px.height }, this.bandShown ? 0 : STRIP_ROWS);
     const sky = contextOf(this).flags.sky;
-    const look = (this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather));
+    const look = (this.look ??= lookNow(contextOf(this)));
     // the room is painted for the sky phase of the hour (ft_1_14.AC8): the same switches as the map of Keri
     const picture = this.loaded(PAINTED.room, look.phase);
     if (!picture) return null;

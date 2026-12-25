@@ -28,7 +28,7 @@ import { PixelScene } from './ui/pixel/PixelScene';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { SCROLL_SLOPE } from './ui/pixel/paint/parchmentScroll';
 import { onSheet, scrollGear, scrollHat, scrollPiano } from './ui/pixel/scrollTools';
-import { currentLook } from './ui/pixel/sky/skyLooks';
+import { lookNow, readPlans } from './visit/lookNow';
 import { GUST_MS, cloudCourses, daySky, lookMs } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
 import { glowAt } from './ui/pixel/flicker';
@@ -256,6 +256,7 @@ export class ProfilesScene extends PixelScene {
       this.redraw();
       return;
     }
+    await readPlans(this);
     startScene(this, 'profile');
   }
 
@@ -264,7 +265,7 @@ export class ProfilesScene extends PixelScene {
     const plan = lanternPlan();
     const sky = contextOf(this).flags.sky;
     const now = sky.now ?? Date.now();
-    this.look ??= currentLook(now, sky.phase, sky.wind, sky.weather);
+    this.look ??= lookNow(contextOf(this));
     const dry = this.loaded(PAINTED.lantern, this.look.phase, at);
     if (!dry) return;
     const { wind, weather, phase } = this.look, { picture, lit } = inWeather(dry, weather);

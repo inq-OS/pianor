@@ -28,7 +28,7 @@ import { SoundEffects } from './game/soundEffects';
 import { watchErrandsOverPlay } from './game/errandsOverPlay';
 import { watchErrandTakeover } from './game/errandTakeover';
 import { isOpenOverlay } from './game/scenes';
-import { currentLook } from './game/ui/pixel/sky/skyLooks';
+import { lookNow } from './game/visit/lookNow';
 import { createPowerUsers } from './io/admin/powerUsers';
 import { createCastDefaults } from './io/admin/castDefaults';
 import { createGeneratorMarks } from './io/admin/generatorMarks';
@@ -499,7 +499,7 @@ async function startGame(): Promise<void> {
     volume: () => profiles.ambienceVolume,
     music: audio.music,
     musicVolume: () => profiles.musicVolume,
-    look: () => currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather),
+    look: () => lookNow(context),
   });
   context.placeSounds = placeSounds;
   context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });

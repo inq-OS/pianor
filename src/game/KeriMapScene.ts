@@ -38,7 +38,7 @@ import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf, tunePages } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
 import { inWeather } from './ui/pixel/rain';
-import { currentLook } from './ui/pixel/sky/skyLooks';
+import { lookNow } from './visit/lookNow';
 import { cloudCourses, daySky } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
 import { glowAt } from './ui/pixel/flicker';
@@ -387,7 +387,7 @@ export class KeriMapScene extends PixelScene {
   protected draw(): void {
     const { width, height } = this.px;
     const sky = contextOf(this).flags.sky;
-    this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
+    this.look ??= lookNow(contextOf(this));
     const dry = this.loaded(PAINTED.map, this.look.phase);
     if (!dry) return;
     // a day of rain dulls the island and lets the lighthouse's lamp glow, as in every place (ft_1_14.AC10)
