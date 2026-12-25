@@ -98,6 +98,9 @@ export interface SceneTower {
   readonly arrow: Rect;
 }
 
+/** Whether the fireflies fly: not by day, and never in the rain. */
+const firefliesOut = ({ phase, weather }: Pick<SceneLook, 'phase' | 'weather'>): boolean => phase !== 'day' && weather !== 'rain';
+
 /**
  * How one painted place lives (ft_1_24.AC1): what is the picture's and not the scene data's. Where the picture sits
  * on the screen, its wind and clouds, the layers that move over it (embers, smoke, a lamp).
@@ -111,6 +114,8 @@ export interface SceneLife<P extends ScenePicture = ScenePicture> {
   readonly horizon: number;
   /** The way the wind blows in this view. */
   readonly way: WindWay;
+  /** The place is looked at from under a roof: rain falls beyond it. */
+  readonly roofed?: true;
   /** However little of the sky the day's cover leaves, at least this many clouds show. */
   readonly leastClouds: number;
   /** Boxes of the sky (fine pixels) the clouds start off at this hour, so something is not hidden the moment the scene opens. */
@@ -197,7 +202,7 @@ const KNOLL_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.knoll.ready>>>
     // sparks off the whole bed of embers, more when they flare, swirling up; steady, never a burst
     { source: (time) => sparksAt(time, knoll.fire, air, (t) => glowAt(t, picture.embers.frames.length, 3) / (picture.embers.frames.length - 1), seed, 48, KNOLL_COALS), most: 96 },
     // fireflies over the grass from dusk to dawn
-    ...(look.phase === 'day' ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
+    ...(!firefliesOut(look) ? [] : [{ source: (time: number) => firefliesAt(time, KNOLL_FIREFLIES, 7, seed), most: 7 }]),
   ],
   gulls: { n: 3, span: 4, box: { x: 150, y: 28, w: 470, h: 46 } },
 };
@@ -251,6 +256,7 @@ const DOCKS_HUT_INSIDE_LIFE: SceneLife<NonNullable<ReturnType<(typeof PAINTED)['
   living: SCENE_LIVING['docks-hut-inside']!,
   view: docksHutView,
   horizon: DOCKS_HUT_INSIDE_HORIZON,
+  roofed: true,
   way: DOCKS_HUT_WAY,
   leastClouds: 2,
   clearAt: offMoon(DOCKS_HUT_MOON),
@@ -270,7 +276,7 @@ const lighthouseLife = (scene: 'lighthouse-foot' | 'lighthouse-back'): SceneLife
     { overlay: { x: 0, y: 0, frames: [createBitmap(1, 1)] }, ms: 0, blown: flowers.bunches.map(({ x, y, frames }) => ({ kind: 'weed' as const, x, y, bitmap: frames[0]! })) },
     { overlay: flowers.leaves, ms: 0 },
   ],
-  motes: (_picture, look, _air, seed) => (look.phase === 'day' ? [] : [{ source: (time) => firefliesAt(time, { x: 60, y: LIGHTHOUSE_FOOT_DEPTH + 215, w: 520, h: 120 }, 8, seed), most: 8 }]),
+  motes: (_picture, look, _air, seed) => (!firefliesOut(look) ? [] : [{ source: (time) => firefliesAt(time, { x: 60, y: LIGHTHOUSE_FOOT_DEPTH + 215, w: 520, h: 120 }, 8, seed), most: 8 }]),
   gulls: { n: 4, span: 5, box: LIGHTHOUSE_GULLS },
   tower: { foot: LIGHTHOUSE_FOOT_DEPTH, top: LIGHTHOUSE_TOP, wall: LIGHTHOUSE_WALL, arrow: scene === 'lighthouse-back' ? { ...LIGHTHOUSE_WALL, w: 200 } : LIGHTHOUSE_WALL },
 });
@@ -287,7 +293,7 @@ const CROSSROADS_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.crossroad
   way: -1,
   leastClouds: 4,
   layers: () => [],
-  motes: (_picture, look, _air, seed) => (look.phase === 'day' ? [] : [{ source: (time) => firefliesAt(time, { x: 20, y: 180, w: 560, h: 110 }, 8, seed), most: 8 }]),
+  motes: (_picture, look, _air, seed) => (!firefliesOut(look) ? [] : [{ source: (time) => firefliesAt(time, { x: 20, y: 180, w: 560, h: 110 }, 8, seed), most: 8 }]),
   gulls: { n: 2, span: 3, box: { x: 60, y: 44, w: 520, h: 64 } },
 };
 
@@ -307,7 +313,7 @@ const PLAZA_LIFE: SceneLife<NonNullable<ReturnType<typeof PAINTED.plaza.ready>>>
   ],
   // as on the knoll itself, no smoke at night
   live: (picture, look, air) => (look.phase === 'night' ? [] : [smokeLayer(air, plaza.fire, picture.smoke, PLAZA_SMOKE)]),
-  motes: (_picture, look, _air, seed) => (look.phase === 'day' ? [] : [{ source: (time) => firefliesAt(time, { x: 10, y: 262, w: 200, h: 50 }, 7, seed), most: 7 }]),
+  motes: (_picture, look, _air, seed) => (!firefliesOut(look) ? [] : [{ source: (time) => firefliesAt(time, { x: 10, y: 262, w: 200, h: 50 }, 7, seed), most: 7 }]),
   gulls: { n: 4, span: 3, box: { x: 60, y: 52, w: 270, h: 46 } },
 };
 

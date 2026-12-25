@@ -1,7 +1,7 @@
-// Covers ft_1_30.AC1 to AC6 and AC16 (the minimum-cost fingering search).
+// Covers ft_1_30.AC1 to AC6, AC16 and AC17 (the minimum-cost fingering search).
 import { describe, expect, it } from 'vitest';
 import { bestFingering, fingeringCost, freedSearch, type FingerSlice } from './search';
-import { handPlaces, pairCost, placeCost, reachCost, sliceCost, transitionCost, type Finger } from './costs';
+import { handPlaces, OCTAVE_JUMP, pairCost, placeCost, reachCost, SHARED_FINGER, sliceCost, transitionCost, type Finger } from './costs';
 import { handSlices } from './slices';
 
 const QUARTER = 480;
@@ -207,6 +207,24 @@ describe('chords (ft_1_30.AC5)', () => {
     const tonic = [[48], [52, 55], [52, 55]];
     expect(played([...tonic, [43], [53, 55], [53, 55], ...tonic])).toEqual(['5', '31', '31', '5', '21', '21', '5', '31', '31']);
     expect(played([36, 39, 43, 48, 51, 55, 60].map((p) => [p]))).toEqual(['5', '4', '2', '1', '3', '2', '1']);
+  });
+
+  it('takes no finger of a chord for the bass note before it or the note after it where the hand covers them all (ft_1_30.AC17)', () => {
+    const line = [[60, 65], [64], [55], [67], [57], [67]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('LH', line).fingers.slice(0, 2)).toEqual([[5, 2], [1]]);
+    const shares = (hand: 'RH' | 'LH', note: number, one: Finger, chord: number[], fingers: Finger[]) => transitionCost(hand, { pitches: [note], fingers: [one] }, { pitches: chord, fingers }, 0);
+    expect(shares('LH', 48, 4, [52, 55], [4, 1]) - shares('LH', 48, 5, [52, 55], [4, 1])).toBeGreaterThanOrEqual(SHARED_FINGER);
+    // a waltz bass far below: the hand jumps anyway, and the 5th finger comes back as taught
+    const waltz = [[36], [48, 52, 55], [48, 52, 55]].map((pitches, i) => ({ pitches, start: i * QUARTER, end: (i + 1) * QUARTER }));
+    expect(bestFingering('LH', waltz).fingers).toEqual([[5], [5, 3, 1], [5, 3, 1]]);
+  });
+
+  it('takes an octave from note to note with the thumb and the 5th finger, in both hands and directions', () => {
+    for (const [hand, low, high] of [['RH', 1, 5], ['LH', 5, 1]] as const) {
+      expect(firsts(bestFingering(hand, line([55, 67, 55])))).toEqual([low, high, low]);
+      const cost = (a: Finger, b: Finger) => transitionCost(hand, { pitches: [55], fingers: [a] }, { pitches: [67], fingers: [b] }, 0);
+      expect(cost(hand === 'RH' ? 2 : 5, hand === 'RH' ? 5 : 2) - cost(low, high)).toBeGreaterThanOrEqual(OCTAVE_JUMP);
+    }
   });
 
   it('leaves a chord of more than five keys unfingered', () => {
