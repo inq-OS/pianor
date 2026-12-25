@@ -1,7 +1,7 @@
 /**
  * "Pass the ember" (ft_1_87): a tune goes round the fire in time, two bars the student's and then one of somebody else's.
- * With every round the turns move on by a bar, so in three rounds the student has played all of it twice; a clean round goes faster, and at the end all play the
- * last bar three times together. Whose bar it is, how the ember glows and what counts is decided here; how rounds follow each other in `core/turns`. Pure.
+ * With every round the turns move on by a bar, so in three rounds the student has played all of it twice; a clean round goes faster, and at the end the
+ * last bar comes three times, the student's with one of the others each time. Whose bar it is, how the ember glows and what counts is decided here; how rounds follow each other in `core/turns`. Pure.
  */
 import type { RoundTune } from '../boatround/index.ts';
 import { inLeftHand, OCTAVE, pageNotes, soundOf, TURN_BAR, type TurnGame, type TurnRound } from '../turns/index.ts';
@@ -57,7 +57,7 @@ export const isStudents = (bar: number, round: number): boolean => (bar + round)
 export const whoPlays = (bar: number, round: number, characters: number): number => Math.floor((bar + round) / TURN + round) % characters;
 
 /**
- * The game for a tune, with so many characters by the fire: its rounds, then the last bar over and over, all together. `left`:
+ * The game for a tune, with so many characters by the fire: its rounds, then the last bar over and over, one of them with the student each time. `left`:
  * the later half of the rounds and the end are the left hand's, from the bass staff. Somebody else ends the round before and
  * begins the one after, so there are two bars to change hands in; and in either hand every bar is played as often.
  */

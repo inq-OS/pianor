@@ -67,9 +67,9 @@ describe('the rounds (ft_1_88.AC2)', () => {
     expect([twoHalvesGame(tune, beats).whole, twoHalvesGame(tune, own).whole]).toEqual([true, false]);
   });
 
-  it('has the character\'s face once, over the first bar, while they play', () => {
-    const first = firstHalfGame(tune, beats), once = [0, null, null, null, null, null, null, null];
-    expect([facesOver(first, 0, 0), facesOver(first, 0, 5), facesOver(first, 1, 0)]).toEqual([once, once, once.map(() => null)]);
+  it('has the character\'s face at the start of the page while they play, over no bar, for in every bar the student plays too', () => {
+    const first = firstHalfGame(tune, beats), none = Array.from({ length: 8 }, () => null);
+    expect([facesOver(first, 0, 0), facesOver(first, 0, 5), facesOver(first, 1, 0)]).toEqual([{ start: 0, bars: none }, { start: 0, bars: none }, { start: null, bars: none }]);
   });
 
   it('a coin is two bars with nothing amiss', () => {

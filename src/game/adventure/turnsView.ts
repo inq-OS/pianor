@@ -29,8 +29,8 @@ const OTHERS_INKS = [0x8a4b1f, 0x5b5b66, VISITOR_INK] as const;
 const COUNT_INK = `#${STUDENT_INK.toString(16).padStart(6, '0')}`;
 /** The ember over its bar: staff spaces over the staff, its size, how long it flies to the next bar. AX-3 provisional. */
 const FLY = { over: 2.4, times: 1, ms: 220 } as const;
-/** The face of who plays a bar, in fine pixels, at the bar's end over the staff: staff spaces from the bar line and over the staff, and how far it rises while they play. AX-3 provisional. */
-const FACE = { side: 20, in: 0.3, over: 0.3, rises: 0.5 } as const;
+/** The face of who plays a bar, in fine pixels, at the bar's end over the staff, or after the clef: staff spaces from the bar line, from the clef to its far side and over the staff, and how far it rises while they play. AX-3 provisional. */
+const FACE = { side: 20, in: 0.3, start: 3.2, over: 0.3, rises: 0.5 } as const;
 
 /** What was played, and whether the student went to the end and did not press to leave there: then the page comes once more. */
 export interface TurnsEnd { readonly round: ReturnType<typeof turnsRoundOf>; readonly firstTry: number; readonly again: boolean }
@@ -471,20 +471,22 @@ export class TurnsView extends SheetGame {
     this.showFaces(round, this.phase === 'over' ? 0 : sounds);
   }
 
-  /** The face of each of the others over the bars that are theirs; whose bar sounds rises a little, but not by ear: there the student keeps the place. */
+  /** The face of each of the others over the bars that are theirs, or at the page's start; who plays now rises a little, but not by ear: there the student keeps the place. */
   private showFaces(round: number, sounds: number): void {
-    const { game, face } = this.input, { view, layout } = this.sheet!, over = facesOver(game, round, sounds);
-    const plays = game.guided && this.counted && this.phase === 'round' && this.now?.round === round ? sounds : -1, key = `${plays}:${over.join()}`;
+    const { game, face } = this.input, { view, layout } = this.sheet!, { start, bars } = facesOver(game, round, sounds);
+    const plays = game.guided && this.counted && this.phase === 'round' && this.now?.round === round ? sounds : null, key = JSON.stringify([start, bars, start === null ? plays : plays !== null]);
     if (key === this.facesAt) return;
     this.facesAt = key;
     this.faces.splice(0).forEach((old) => old.destroy());
-    over.forEach((who, i) => {
-      const art = who === null ? null : face(who, FACE.side), bar = layout.bars[i]!;
+    const put = (who: number | null, right: number, system: number, rises: boolean) => {
+      const art = who === null ? null : face(who, FACE.side), side = FACE.side / ART_DETAIL;
       if (!art) return;
-      const rises = plays >= 0 && (over[plays] === null ? 0 : plays) === i && game.rounds[round]!.whoSounds(plays) === who ? FACE.rises : 0;
-      const to = this.art.at(view.origin.x + bar.x + bar.width - FACE.in * layout.staffSpace, view.origin.y + layout.systems[bar.system]!.topLineY - (FACE.over + rises) * layout.staffSpace), side = FACE.side / ART_DETAIL;
-      this.faces.push(this.art.add(new PixelImage(this.scene, Math.round((to.x - side) * ART_DETAIL) / ART_DETAIL, Math.round((to.y - side) * ART_DETAIL) / ART_DETAIL, art).setScale(1 / ART_DETAIL).setName('turnsFace')));
-    });
+      const to = this.art.at(view.origin.x + right, view.origin.y + layout.systems[system]!.topLineY - (FACE.over + (rises ? FACE.rises : 0)) * layout.staffSpace), fine = (n: number) => Math.round((n - side) * ART_DETAIL) / ART_DETAIL;
+      this.faces.push(this.art.add(new PixelImage(this.scene, fine(to.x), fine(to.y), art).setScale(1 / ART_DETAIL).setName('turnsFace')));
+    };
+    const clef = layout.clefs[0]!;
+    put(start, clef.x + clef.w + FACE.start * layout.staffSpace, 0, plays !== null);
+    bars.forEach((who, i) => put(who, layout.bars[i]!.x + layout.bars[i]!.width - FACE.in * layout.staffSpace, layout.bars[i]!.system, plays === i));
   }
 
   /** Where the ember lies: over the middle of its bar, or over the clef while it waits beside the page. */

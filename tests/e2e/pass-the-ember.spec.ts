@@ -114,17 +114,25 @@ test.describe('pass the ember (ft_1_87)', () => {
       musicians.stop = () => { noted.__own.push('stop'); stop(); };
     });
     await openEmber(page, [], 'scholar');
-    // ft_1_87.AC11: a face over each of the three bars that are not the student's
+    // ft_1_87.AC11: a face over each of the three bars that are not the student's; the heights of them all
     const faces = () => page.evaluate((k) => {
-      const count = (o: { name?: string; list?: unknown[] }): number => (o.name === 'turnsFace' ? 1 : 0) + (o.list ?? []).reduce<number>((sum, c) => sum + count(c as typeof o), 0);
-      return window.__game.scene.getScene(k).children.list.reduce((sum: number, o: unknown) => sum + count(o as { name?: string }), 0);
+      type Drawn = { name?: string; y?: number; list?: Drawn[] };
+      const heights = (o: Drawn): number[] => [...(o.name === 'turnsFace' ? [o.y!] : []), ...(o.list ?? []).flatMap(heights)];
+      return (window.__game.scene.getScene(k).children.list as Drawn[]).flatMap(heights);
     }, KNOLL);
-    expect(await faces()).toBe(3);
+    const lying = await faces();
+    expect(lying).toHaveLength(3);
     const own = () => page.evaluate(() => (window as unknown as { __own: string[] }).__own);
     // fetched while the talk goes on
     const fetched = () => page.evaluate((all) => all.filter((one) => window.__game.registry.get('context').audio.musicians.has(one)), INSTRUMENTS);
     await expect.poll(async () => (await fetched()).length).toBeGreaterThan(1);
     await playOnTime(page, 1);
+    // who plays the first bar rose while it sounded, and now, in the student's, lies again
+    await expect.poll(faces).toEqual(lying);
+    await expect.poll(async () => (await state(page))!.bar, { timeout: 20_000 }).toBe(3);
+    // the first bar is drawn as the next round has it: the student's; who has the fourth rises
+    const [fourth, seventh, more] = await faces();
+    expect([fourth! < lying[1]!, seventh, more]).toEqual([true, lying[2], undefined]);
     // nobody plays, and the clock runs on through other bars of theirs
     await expect.poll(async () => new Set(await own()).size, { timeout: 40_000 }).toBeGreaterThan(1);
     const heard = new Set(await own());

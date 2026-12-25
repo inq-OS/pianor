@@ -43,11 +43,11 @@ describe('whose bar it is (ft_1_87.AC1)', () => {
   });
 
   it('has a face over every bar of somebody else\'s, the bars gone by as they come next, and over each bar of the end (ft_1_87.AC11)', () => {
-    expect(facesOver(game, 0, 0)).toEqual([0, null, null, 1, null, null, 0, null]);
-    expect(facesOver(game, 0, 5)).toEqual([null, null, 0, null, null, null, 0, null]);
-    expect(facesOver(emberGame(tune, EMBER_STEPS[0]!, 3), END, 0)).toEqual([0, 1, 2]);
-    // one who plays on is there once
-    expect(facesOver(emberGame(tune, EMBER_STEPS[0]!, 1), END, 0)).toEqual([0, null, null]);
+    expect(facesOver(game, 0, 0)).toEqual({ start: null, bars: [0, null, null, 1, null, null, 0, null] });
+    expect(facesOver(game, 0, 5).bars).toEqual([null, null, 0, null, null, null, 0, null]);
+    expect(facesOver(emberGame(tune, EMBER_STEPS[0]!, 3), END, 0).bars).toEqual([0, 1, 2]);
+    // one alone with the student plays all of the end
+    expect(facesOver(emberGame(tune, EMBER_STEPS[0]!, 1), END, 0)).toEqual({ start: 0, bars: [null, null, null] });
   });
 
   it('gives every note of the page to one of them', () => {
