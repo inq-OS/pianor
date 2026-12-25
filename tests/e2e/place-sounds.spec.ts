@@ -170,8 +170,12 @@ test.describe('place sounds (ft_1_40)', () => {
     await clickButton(page, 'menu', await menuButton(page, 'Back'));
     await waitForScene(page, 'profile');
     await expect.poll(async () => (await set()).rainIndoors).toBeGreaterThan(0);
+    // it rains behind the room's windows, and over the island seen from above
+    await expect.poll(() => sheets('profile')).toEqual(['rain:window']);
     await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
+    await waitForScene(page, 'keriMap');
+    await expect.poll(() => sheets('keriMap')).toEqual(['rain:far']);
     for (const [from, way, to, drawn] of [['keriMap', 'The jetty', 'docks', ['rain:far', 'rain:near']], ['docks', 'The thatched hut', 'docks-hut', ['rain:far', 'rain:near']], ['docks-hut', 'Inside the hut', 'docks-hut-inside', ['rain:far']]] as const) {
       await waitForScene(page, from);
       await expect.poll(() => sceneButton(page, from, way)).toBeGreaterThanOrEqual(0);
