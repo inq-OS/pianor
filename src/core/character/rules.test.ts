@@ -30,6 +30,7 @@ const facts = (over: Partial<CharacterFacts> = {}): CharacterFacts => ({
     return bars === undefined ? undefined : { bars, source: 'Folk song, Kuusalu parish', license: 'public-domain' };
   },
   conversation: (id) => (id === 'tree' ? conv : undefined),
+  song: () => undefined,
   item: (id) => (id === 'leaf' || id === 'seed' ? { name: `item.${id}`, picture: id } : undefined),
   text: (key) => (key in text ? { et: text[key]!, en: `${text[key]!} (en)` } : undefined),
   keys: Object.keys(text),
@@ -50,6 +51,24 @@ describe('characterProblems: the rules every character keeps (d169)', () => {
       'tree: level 3 comes with no level 2 before it', 'tree: level 3: piece gone does not exist or does not compile', "tree: piece gone's background: no text for piece.gone.about"]);
     expect(characterProblems({ ...def, phrases: {}, prizes: ['leaf'] }, facts())).toEqual(['tree: teaches no level']);
     expect(characterProblems({ ...def, phrases: { 1: [] }, prizes: ['leaf'] }, facts())).toEqual(['tree: level 1 teaches no piece']);
+  });
+
+  it('ft_1_36.AC19 a character that teaches a song teaches each of its pieces, in song order, and the whole song last, and its talk asks it whole', () => {
+    const asking = (exchange: true | 'song'): Conversation => ({ ...conv, nodes: { ...conv.nodes, whole: { speaker: 'character', line: 'talk.tree.bye', effects: [{ exchange }] } } });
+    let whole = asking('song');
+    const song = facts({
+      conversation: () => whole, song: (id) => (id === 'air' ? ['tree-1', 'tree-2'] : undefined),
+      text: (key) => { const said = text[key === 'piece.song-air.about' ? 'piece.tree-1.about' : key]; return said === undefined ? undefined : { et: said, en: `${said} (en)` }; },
+    });
+    const teaching = (...tunes: string[]) => characterProblems({ ...def, phrases: { 1: tunes } }, song);
+    const wrong = ['tree: it does not teach song air piece by piece and then whole, its last tune (tree-1, tree-2, song:air)'];
+    expect(teaching('tree-1', 'tree-2', 'song:air')).toEqual([]);
+    expect(teaching('tree-2', 'tree-1', 'song:air')).toEqual(wrong);
+    expect(teaching('tree-1', 'song:air')).toEqual(wrong);
+    expect(teaching('tree-1', 'tree-2', 'song:air', 'tree-1')).toEqual(wrong);
+    expect(characterProblems({ ...def, phrases: { 1: ['song:gone'] } }, song)).toContain('tree: song gone does not exist');
+    whole = asking(true);
+    expect(teaching('tree-1', 'tree-2', 'song:air')).toEqual(['tree: its talk never asks song air whole (a node with exchange "song")']);
   });
 
   it('each piece is a real public-domain piece, not one made for the game unless approved', () => {

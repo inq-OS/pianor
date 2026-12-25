@@ -30,6 +30,15 @@ describe('the readout of a student\'s book (ft_1_21.AC32)', () => {
     expect(exchangeReadout(book, 2 * sure + 1)).toMatchObject({ offered: false, missing: 1 });
   });
 
+  it('ft_1_21.AC32 a whole song learned beside its pieces brings only the pairs its pieces have not', () => {
+    const learned = { learnedAt: '1999-01-02T10:00:00.000Z' }, all: typeof charts = { ...charts, 'song:air': chart('C D E F | G2 G2 | A G F E | D4 | C D E F | G2 G2 | F E D B, | C4 | G G A B | c2 G2 | A G F D | C4 |]') };
+    const ids = (learning: Record<string, typeof learned>) => studentBook({ learning, practice: EMPTY_PRACTICE_LOG, world: null, chartOf: (id) => all[id], dayOf }).pairs.map((p) => p.pair.id);
+    const alone = ids({ 'song:air': learned }), beside = ids({ a: learned, 'song:air': learned });
+    const twice = alone.filter((id) => !beside.includes(id));
+    expect(twice.length).toBeGreaterThan(0);
+    expect(twice.map((id) => id.replace('song:air', 'a')).filter((id) => !beside.includes(id))).toEqual([]);
+  });
+
   it('a taught piece is heard, and a piece whose chart is gone asks nothing', () => {
     const world = { flags: [], items: [], met: { oak: { taught: ['a', 'gone'], lastDay: '1999-01-02', visits: 1 } as never }, teacherVisits: [] };
     const book = studentBook({ learning: {}, practice: EMPTY_PRACTICE_LOG, world, chartOf: (id) => charts[id], dayOf });

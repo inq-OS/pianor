@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { activeScenes, allMenuTitles, bookTool, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, playAtPace, pressInBubble, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { activeScenes, allMenuTitles, bookTool, clickButton, clickToolbar, expectNoErrors, lastButton, menuButton, openBubbleFromMore, openGame, playAtPace, pressInBubble, sceneButton, sceneTexts, songsButton, waitForScene } from './helpers';
 
 const partsOff = (page: Page) => page.evaluate(() => [...window.__game.registry.get('context').profiles.songPartsOff('morning-song')] as string[]);
 const rowLabels = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('song').buttons as { options: { label: string; align?: string } }[]).filter((b) => b.options.align === 'left').map((b) => b.options.label));
@@ -42,7 +42,7 @@ const songMap = (page: Page) => page.evaluate(() => {
 async function openSongPage(page: Page, title = 'Made-up Morning'): Promise<void> {
   await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', title));
+  await clickButton(page, 'songs', await songsButton(page, title));
   await waitForScene(page, 'song');
 }
 
@@ -53,9 +53,9 @@ test.describe('songs made of pieces', () => {
     expect(titles.some((t) => t.startsWith('Made-up Morning'))).toBe(false);
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
-    const texts = await sceneTexts(page, 'songs');
-    expect(texts).toEqual(expect.arrayContaining(['24 of 82 bars, 3 parts', '♩80 C']));
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Play Made-up Morning'));
+    const play = await songsButton(page, 'Play Made-up Morning');
+    expect(await sceneTexts(page, 'songs')).toEqual(expect.arrayContaining(['24 of 82 bars, 3 parts', '♩80 C']));
+    await clickButton(page, 'songs', play);
     await waitForScene(page, 'practice');
     // the intro and the outro, joined: the blanks between are folded out
     expect(await practising(page)).toEqual({ id: 'song:morning-song', bars: 24 });
@@ -341,7 +341,7 @@ test.describe('songs made of pieces', () => {
     await expect.poll(() => sceneTexts(page, 'song')).not.toContain('Ticked parts are played.');
     await page.keyboard.press('Escape');
     await waitForScene(page, 'songs');
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
+    await clickButton(page, 'songs', await songsButton(page, 'Made-up Morning'));
     await waitForScene(page, 'song');
     expect(await sceneTexts(page, 'song')).not.toContain('Ticked parts are played.');
     // told is kept: after a reload the hint does not come back
@@ -390,7 +390,7 @@ test.describe('songs made of pieces', () => {
     await openGame(page);
     await clickButton(page, 'menu', await bookTool(page, 'Songs'));
     await waitForScene(page, 'songs');
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Evening Tune'));
+    await clickButton(page, 'songs', await songsButton(page, 'Evening Tune'));
     await waitForScene(page, 'song');
     await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Verse']);
     expectNoErrors(errors);
@@ -793,7 +793,7 @@ test.describe('songs made of pieces', () => {
     await waitForScene(page, 'songs');
     await expect.poll(() => learned('songs')).toContain('0/2');
     await shot('songs-list');
-    await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
+    await clickButton(page, 'songs', await songsButton(page, 'Made-up Morning'));
     await waitForScene(page, 'song');
     // the first piece to learn is ready, and the whole song's button learns it too
     expect(await page_()).toEqual({ selected: 'intro', play: ['Learn Intro', 'Learn Intro', 'Learn Outro', 'Learn Intro'] });

@@ -78,6 +78,14 @@ describe('the strip over the exchange (ft_1_21.AC26, ft_1_52 rule 8)', () => {
     for (const s of stems) expect(s.y2).toBeGreaterThanOrEqual(lines[0]!.y);
   });
 
+  it('ft_1_36.AC19 the tally of a whole song keeps clear of the turn\'s blocks, on a squarer screen too', () => {
+    for (const parchment of [PARCHMENT, { width: 1024, height: 384 }, { width: 1280, height: 480 }]) {
+      const { visitor, student } = tallyRings(parchment, 7), blocks = turnBlocks(parchment, undefined);
+      expect(visitor[0]!.x - visitor[0]!.r).toBeGreaterThan(Math.max(...blocks.map((b) => b.x + b.w)));
+      expect(student.at(-1)!.x + student.at(-1)!.r).toBeLessThan(parchment.width);
+    }
+  });
+
   it.each([1, 3, 5])('ft_1_21.AC26 the level and the tally (%i tokens a side) lie inside the strip, apart, so the tally never covers a note of the staff under it', (count) => {
     const { visitor, student } = tallyRings(PARCHMENT, count);
     const plate = plateAt(4);

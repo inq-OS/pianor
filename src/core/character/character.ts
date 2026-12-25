@@ -9,6 +9,7 @@ import {
   idSchema, pieceIdSchema, stringKeySchema, styleTagSchema,
   type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type PlaceId, type SceneId, type StringKey, type StyleTag,
 } from '../contracts';
+import { songIdOfChart } from '../song/chartId';
 import { MOVES, type Move } from '../exchange/moveIds';
 import { habitSchema, type Habit } from '../island/habits';
 import { likesSchema, type Likes } from '../island/haunts';
@@ -74,6 +75,11 @@ const characterNameSchema = z.discriminatedUnion('kind', [
 
 const minutes = z.number().min(0);
 
+/** The string key of a taught piece's story, one line (d263); a whole song's id has a colon, which no key holds. */
+export function aboutKey(piece: PieceId): string {
+  return `piece.${piece.replace(':', '-')}.about`;
+}
+
 export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   schemaVersion: z.literal(1),
   id: idSchema,
@@ -105,12 +111,13 @@ export function prizeFor(def: Pick<CharacterDef, 'prizes'>, level: number): Item
 
 /**
  * Which character teaches each phrase piece (the piece book's character group): every piece any
- * character lists under `phrases`, at any level, by its id; the first character listed wins a piece two share.
+ * character lists under `phrases`, at any level, by its id; the first character listed wins a piece two share. A whole song
+ * is no piece of theirs: played from the songs list it is not learned first (its pieces come first, ft_1_36 rule 15).
  */
 export function phrasePieceCharacters(characters: Iterable<Pick<CharacterDef, 'id' | 'phrases'>>): ReadonlyMap<PieceId, CharacterId> {
   const owners = new Map<PieceId, CharacterId>();
   for (const character of characters) {
-    for (const pieces of Object.values(character.phrases)) for (const piece of pieces ?? []) if (!owners.has(piece)) owners.set(piece, character.id);
+    for (const pieces of Object.values(character.phrases)) for (const piece of pieces ?? []) if (songIdOfChart(piece) === null && !owners.has(piece)) owners.set(piece, character.id);
   }
   return owners;
 }

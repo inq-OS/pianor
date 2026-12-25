@@ -1047,3 +1047,19 @@ export async function answerInRoom(page: Page, turn: number, wrong = 0): Promise
   await playWithVirtualPiano(page, [...Array.from({ length: wrong }, () => (keys.includes(61) ? 63 : 61)), ...keys]);
   await expect.poll(async () => (await trainerState(page))?.turn).toBe(turn + 1);
 }
+
+/** The button `label` of the songs list, on whichever of its pages it stands (the page is turned to first). */
+export async function songsButton(page: Page, label: string): Promise<number> {
+  let index = await sceneButton(page, 'songs', label);
+  for (let at = 0; index < 0 && at < 10; at++) {
+    await page.evaluate((n) => {
+      const songs = window.__game.scene.getScene('songs') as unknown as { page: number; redraw(): void };
+      songs.page = n;
+      songs.redraw();
+    }, at);
+    index = await sceneButton(page, 'songs', label);
+  }
+  expect(index, `"${label}" is in the songs list`).toBeGreaterThanOrEqual(0);
+  await buttonDrawn(page, 'songs', index);
+  return index;
+}

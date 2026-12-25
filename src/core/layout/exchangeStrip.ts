@@ -132,12 +132,14 @@ export function conceptPlate(parchment: Parchment, ladder: string, dotStates: re
   };
 }
 
-/** The tally's rings at the strip's right end, `count` a side: the visitor's, then the student's. */
+/** The tally's rings at the strip's right end, `count` a side: the visitor's, then the student's; smaller where so many would reach the turn's blocks. */
 export function tallyRings(parchment: Parchment, count: number): { readonly visitor: readonly Ring[]; readonly student: readonly Ring[] } {
-  const u = unitOf(parchment);
+  const strip = unitOf(parchment), right = parchment.width - STRIP.side * strip;
+  const wide = (2 * STRIP.ring + (2 * count - 1) * STRIP.pitch + STRIP.between) * strip;
+  const u = strip * Math.min(1, (right - parchment.width / 2 - (BLOCK.w + 2 * BLOCK.gap) * strip) / wide);
   const pitch = STRIP.pitch * u;
-  const last = parchment.width - (STRIP.side + STRIP.ring) * u;
-  const row = (end: number): Ring[] => Array.from({ length: count }, (_, i) => ({ x: end - (count - 1 - i) * pitch, y: STRIP.middle * u, r: STRIP.ring * u }));
+  const last = right - STRIP.ring * u;
+  const row = (end: number): Ring[] => Array.from({ length: count }, (_, i) => ({ x: end - (count - 1 - i) * pitch, y: STRIP.middle * strip, r: STRIP.ring * u }));
   return { visitor: row(last - count * pitch - STRIP.between * u), student: row(last) };
 }
 
