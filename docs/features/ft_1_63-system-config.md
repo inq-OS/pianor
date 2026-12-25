@@ -65,6 +65,7 @@ the game runs on.
    the page asks the three, and the game asks only Revert or 15 more minutes (Save stays on the page, so the student at the screen cannot keep a grown-up's trial), in a box over the screen (sharp text, d338); Revert is chosen by itself after
    `TRIAL_RULES.answerSeconds` (60), and a trial left running when the game closed reverts when it starts after its time. Only
    Save writes the record (and its backups, rule 8). `AX-3 provisional:` the 15 minutes and 60 seconds, as asked.
+   What a save never lowers (a topic practised, a skill's best value) stays as a tried value raised it.
 10. **What is tunable:** a number the person at the keyboard can feel and set right by playing: when a press, a chord or a
    strike counts, what a trainer asks and pays, when a level rises, how the tug and the island's games are won. Read-only on
    purpose: a number whose change would lose or reread what a save holds (how long a record is kept, the points of an ear star,
@@ -77,7 +78,8 @@ the game runs on.
 12. **Finding a value:** the groups are closed, with their count and how many differ from the code, and open while one does; a
    filter by name, feature or word and `only changed` narrow all groups at once. Tab goes from value to value.
    What is typed, Try (Ctrl+Enter) and an order that is broken stay in view at the bottom; a value not taken stays in its field with why.
-13. **IDEA(Later):** the content tables (`content/curriculum/*.json`) on the page.
+13. **IDEA(Later):** the rest of the content tables (`content/curriculum/*.json`) on the page. When a piece holds, when a topic is
+   practised and how far back a skill reads are there: the code holds the tables' numbers, and a test keeps the two equal.
 
 ## Acceptance criteria
 
