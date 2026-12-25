@@ -1,0 +1,23 @@
+X:314
+T:Minuet in B flat
+M:3/4
+L:1/8
+Q:1/4=112
+K:Bb
+% A proud minuet: the left hand walks in eighths all the way.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!mf!!5!B2 B2 !2!F3/2 !3!G/2 | {F}!1!E4 !2!D2 | !1!C2 (!3!c3 !4!d/2 !5!e/2) | {B}!1!A4 B2 |
+c2 !1!F2 !5!e2 | d c B A B2 | (!3!e/2 f/2 g) f e d e | !2!c6 |
+!p!!1!A2 A3/2 B/2 (!trill!B3/2 A/4 !3!B/4) | !5!c2 B A G F | !5!B2 !4!A !3!G !4!A !2!F | !3!G !2!F !1!=E !3!D !4!E !2!C |
+!1!C D =E F !1!G A | B2 !1!=e2 (e/2 f/2 !5!g) | !5!c2 B A G A | !1!F6 |
+!f!!1!F2 !3!B2 (B/2 c/2 d) | !1!F2 !5!c2 (!1!c/2 d/2 e) | d f e d c !3!B | A2 G A !1!F2 |
+B2 B2 A2 | G2 F !2!E D2 | !5!e2 d2 c2 | B6 |]
+V:LH
+!3!B,, C, D, C, D, !2!B,, | C, B,, C, F,, B,,2 | !5!E,, !1!G, F, E, D, C, | F, C, E, D, !1!C, B,, |
+A,, C, B,, A,, G,, F,, | !3!B,,2 C,2 D,2 | !4!G,,2 A,,2 B,,2 | F,,2 A,,2 !2!C,2 |
+!1!F, !2!E, !3!D, !4!C, !3!D, !5!B,, | !1!F, !5!F,, G,, A,, B,, C, | !4!D,2 =E,2 F,2 | C,2 !1!C2 B,2 |
+A,2 !1!G,2 F,2 | =E, D, !1!C, B,, A,, G,, | A,,2 B,,2 C,2 | !5!F,, !2!C, !1!F, !3!D, !2!E, !4!C, |
+!3!D, F, E, D, !1!C, B,, | A,, C, B,, A,, G,, F,, | B,,2 !3!G,,2 E,,2 | !5!F,, !1!F, !2!E, !3!D, !2!E, !4!C, |
+!3!D, !4!C, !3!D, !5!B,, !4!C, !3!D, | !2!E, !1!F, !3!G, !2!A, !1!B, !2!A, | !1!G,2 !2!E,2 F,2 | !4!B,,6 |]

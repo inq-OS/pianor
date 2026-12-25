@@ -208,6 +208,7 @@ export const TUNABLES: readonly Tunable[] = [
     bandSilver: { feature: 'ft_1_64', note: 'Pulse: within this share: silver', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
     bandBronze: { feature: 'ft_1_64', note: 'Pulse: within this share: bronze, and the least for a bar to be even', unit: 'share', min: 0.02, max: 0.5, step: 0.01 },
     floorMs: { feature: 'ft_1_64', note: 'Pulse: no band is narrower than this, for the keyboard\'s jitter', unit: 'ms', min: 0, max: 100, step: 1 },
+    floorBronzeMs: { feature: 'ft_1_64', note: 'Pulse: the bronze band is no narrower than this, for two hands a little apart on a quick beat', unit: 'ms', min: 0, max: 150, step: 1 },
     driftMax: { feature: 'ft_1_64', note: 'Pulse: largest tempo change from a run\'s start to its end that still counts', unit: 'share', min: 0, max: 0.5, step: 0.01 },
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },

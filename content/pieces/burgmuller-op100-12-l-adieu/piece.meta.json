@@ -1,0 +1,70 @@
+{
+  "id": "burgmuller-op100-12-l-adieu",
+  "title": "L'adieu, Op. 100 No. 12",
+  "titles": {
+    "et": "Hüvastijätt, op. 100 nr 12"
+  },
+  "composer": "Friedrich Burgmüller",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "Farewell",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "Hurrying",
+      "bars": [
+        5,
+        16
+      ]
+    },
+    {
+      "name": "A bright thought",
+      "bars": [
+        17,
+        24
+      ]
+    },
+    {
+      "name": "Hurrying again",
+      "bars": [
+        25,
+        36
+      ]
+    },
+    {
+      "name": "Gone",
+      "bars": [
+        37,
+        41
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-minor",
+    "four-four",
+    "triplets",
+    "fast",
+    "two-hands"
+  ],
+  "source": "Friedrich Burgmüller (1806-1874), 25 Études faciles et progressives Op. 100 (1851), No. 12, public domain; from the public-domain typesetting of the Mutopia Project (BurgmullerJFF/O100/25EF-12, after the Collection Litolff), converted by our own script and equal note for note to its MIDI file; the second note of bar 10 set as in bars 6, 26 and 30, where the file differs",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "burgmuller-op100-12-l-adieu.xml"
+    }
+  }
+}
