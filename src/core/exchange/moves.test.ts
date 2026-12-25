@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSteps } from '../judge';
 import { compilePiece } from '../piece/compile';
-import { choiceOf, forkOf, moveDue, moveTurn, openAnswers, type MovePair } from './moves';
+import { characterEnds, choiceOf, forkOf, moveDue, moveTurn, openAnswers, type Move, type MovePair } from './moves';
 
 const tune = (id: string, abc: string, key = 'C') => compilePiece({
   abc: `X:1\nT:T\nM:4/4\nL:1/4\nK:${key}\n${abc}`,
@@ -32,6 +32,26 @@ describe('a character\'s own move in the exchange (ft_1_21.AC37)', () => {
     expect(keys(whole.answer)).toEqual([...keys(lead.answer), ...keys(lead.question)]);
     expect(whole.answerOnStaff).toHaveLength(11);
     expect(whole.questionOnStaff).toHaveLength(11);
+  });
+
+  it('ft_1_21.AC37 onward: the character breaks off after the question\'s first bar and the student plays on to the answer\'s end; a question of one bar is asked plainly', () => {
+    const onward = moveTurn('onward', asked, [], 's')!.turn;
+    expect(keys(onward.question)).toEqual([60, 62, 64, 65]);
+    expect(keys(onward.answer)).toEqual([67, 67, 64, 62, 60, 62, 60]);
+    expect(onward.answerBars).toEqual({ from: 1, to: 3 });
+    expect(onward.answerInPiece).toEqual({ first: 1, last: 3 });
+    const short: MovePair = { ...asked, pair: { ...asked.pair, question: span(0, 0), answer: span(1, 1) } };
+    expect(moveTurn('onward', short, [], 's')).toBeNull();
+  });
+
+  it('ft_1_21.AC37 closing: the student plays up to the last bar and the character plays that one; a pair of two bars is asked plainly', () => {
+    const closing = moveTurn('closing', asked, [], 's')!.turn;
+    expect(keys(closing.answer)).toEqual([60, 62, 64, 65, 67, 67, 64, 62, 60, 62]);
+    expect(keys(closing.question)).toEqual([60]);
+    expect(closing.answerInPiece).toEqual({ first: 0, last: 2 });
+    const short: MovePair = { ...asked, pair: { ...asked.pair, question: span(0, 0), answer: span(1, 1) } };
+    expect(moveTurn('closing', short, [], 's')).toBeNull();
+    expect([undefined, 'lead', 'closing', 'whole', 'onward'].map((m) => characterEnds(m as Move | undefined))).toEqual([false, true, true, false, false]);
   });
 
   it('ft_1_21.AC37 two answers: the second is another pair\'s that parts from the right one at the beginning, in the same key before others; none in the book, the question is asked plainly', () => {

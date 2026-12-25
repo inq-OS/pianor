@@ -28,7 +28,7 @@ describe('the musicians of the island', () => {
     const characters = ['fisherman', 'accordionist'].map((id) => characterDefSchema.parse(read(`content/characters/${id}.json`)));
     const days = Array.from({ length: 14 }, (_, i) => `1998-11-${i + 10}`);
     const metOn = (evening: { on: string; playedOn?: string }) => days.filter((day) => presence({
-      day, characters, practiceMinutes: 100, practiceMinutesToday: 10, statuses: [], cleanPlaysSinceLostTug: {}, curriculum: { base: 85, pieces: [], calendar: [] },
+      day, characters, practiceMinutes: 100, practiceMinutesToday: 10, statuses: [], curriculum: { base: 85, pieces: [], calendar: [] },
       world: { flags: [], items: [], met: {}, teacherVisits: [], band: { musicians: {}, evenings: { fisherman: evening } } },
     }, DEFAULT_PRESENCE_RULES).characters['accordionist']!.where.at === 'scene');
     expect(metOn({ on: '1998-11-08' })).toEqual([]);

@@ -31,14 +31,13 @@ test.describe('touch over a piece (ft_1_60)', () => {
     expect(empty.every((h) => h === null)).toBe(true);
     // a press every half second, each key let go after about seven tenths of it: portato
     await page.evaluate(async (keys) => {
-      // each key carries the moment it was due, as a MIDI message does, however late a busy page gets round to it
       const start = performance.now(), until = (at: number) => new Promise((r) => setTimeout(r, Math.max(0, at - performance.now())));
       for (const [i, midi] of keys.entries()) {
-        const down = start + i * 500, up = down + 330;
-        await until(down);
-        window.__virtualDevice!.press(midi, 64, down);
-        await until(up);
-        window.__virtualDevice!.release(midi, up);
+        const at = start + i * 500;
+        await until(at);
+        window.__virtualDevice!.press(midi, 64, at);
+        await until(at + 330);
+        window.__virtualDevice!.release(midi, at + 330);
       }
     }, LITTLE_STEPS);
     // the pass's score shows with the count beside the touch's sign

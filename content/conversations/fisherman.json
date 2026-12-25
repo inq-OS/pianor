@@ -799,17 +799,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.fisherman.askTug",
+          "text": "talk.fisherman.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fisherman-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -842,17 +835,10 @@
       "line": "talk.fisherman.play",
       "choices": [
         {
-          "text": "talk.fisherman.askTug",
+          "text": "talk.fisherman.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "fisherman-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -886,22 +872,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.fisherman.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.fisherman.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },
@@ -1182,17 +1155,13 @@
     ],
     "answers": [
       "talk.fisherman.recall.answers1",
-      "talk.fisherman.recall.answers2"
+      "talk.fisherman.recall.answers2",
+      "talk.fisherman.recall.answers3"
     ],
     "unfinished": [
       "talk.fisherman.recall.unfinished1",
-      "talk.fisherman.recall.unfinished2"
-    ],
-    "tugWon": [
-      "talk.fisherman.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.fisherman.recall.tugLost"
+      "talk.fisherman.recall.unfinished2",
+      "talk.fisherman.recall.unfinished3"
     ],
     "away": [
       "talk.fisherman.recall.away"

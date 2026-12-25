@@ -1,11 +1,7 @@
-/**
- * `TurnPlan` and `ExchangeResult` (ft_1_21, ft_1_22, ft_1_27; contract A.10): one shape for every musical exchange:
- * teaching, the tug, the practice tug with Kiur, the teacher's check-up. Only the types are here.
- */
+/** `TurnPlan` (ft_1_31, ft_1_27; contract A.10): whose turn it is, on which bars, judged or not. Only the types are here. */
 import type { Hand, PieceId } from '../contracts';
-import type { HandMeasure } from '../curriculum/play';
 
-export type ExchangeKind = 'teach' | 'tug' | 'practiceTug' | 'checkup';
+export type ExchangeKind = 'teach' | 'checkup';
 
 export interface TurnPlan {
   readonly kind: ExchangeKind;
@@ -23,21 +19,4 @@ export interface Turn {
   readonly hands: Hand | 'both';
   /** Whether the staff is shown in this turn. */
   readonly staff: boolean;
-}
-export interface TurnResult {
-  /** Index into `turns`. */
-  readonly turn: number;
-  readonly hands: Readonly<Partial<Record<Hand, HandMeasure>>>;
-  /** 0 to 1: notes right first try (Wait) or on time (Tempo). */
-  readonly share: number;
-  readonly passed: boolean;
-  /** Miss reasons as the judge gives them (AX-0.2). */
-  readonly reasons: readonly string[];
-}
-export interface ExchangeResult {
-  readonly plan: TurnPlan;
-  readonly turns: readonly TurnResult[];
-  readonly outcome: 'won' | 'lost' | 'learned' | 'notYet' | 'left';
-  /** The tug's marker at the end, -3 to 3. */
-  readonly standing?: number;
 }

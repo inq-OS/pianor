@@ -5,7 +5,7 @@ import type { JudgeEvent, PieceResult, PlayState } from '../../core/judge';
 import { playheadAt } from '../../core/layout/playhead';
 import type { Rect } from '../../core/layout/rect';
 import type { LineArea, Point } from '../../core/layout/talk';
-import { risingNotes, TUG } from '../../core/layout/tug';
+import { risingNotes } from '../../core/layout/risingNotes';
 import type { VoiceInstrument, VoiceNote } from '../../core/sound/sceneVoices';
 import { countMark, MARK } from '../../core/text/marks';
 import { t } from '../../core/text/strings';
@@ -18,7 +18,7 @@ import { notesReadInto } from '../practice/notesRead';
 import { markChipBitmap } from '../ui/pixel/markChip';
 import { PixelImage } from '../ui/pixel/PixelObjects';
 import { talkColour } from '../ui/pixel/talkArt';
-import { outlinedNote } from '../ui/pixel/tugArt';
+import { outlinedNote } from '../ui/pixel/outlinedNote';
 import { markStandIns, phraseMark, tellAwaited } from './awaitedKeys';
 import { BandRounds, lapsFrom } from './bandRounds';
 import type { ExchangeStaff } from './exchangeView';
@@ -33,6 +33,8 @@ const COUNT_MS = 6000;
 const COUNT_LEAST_MS = 700;
 /** How far the musician's rising notes drift sideways as they rise, layout cells. */
 const RISING_DRIFT = 14;
+/** Their foot this far over the head. */
+const RISING_OVER = 3;
 
 /** One musician beside the student: who plays, on what, and the notes of a round in seconds from its first beat. */
 export interface BandVoice {
@@ -297,7 +299,7 @@ export class BandView {
     const rising = laps[Math.min(this.shown, laps.length - 1)]!.flatMap(({ character, head }) => {
       if (!head) return [];
       const note = outlinedNote(talkColour('character', character)), drift = head.x < area.w / 2 ? RISING_DRIFT : -RISING_DRIFT;
-      const from = { x: head.x - Math.floor(note.width / 2), y: head.y - TUG.noteOver - note.height };
+      const from = { x: head.x - Math.floor(note.width / 2), y: head.y - RISING_OVER - note.height };
       return [{ from, drift, images: risingNotes(0, drift).map(() => this.add(new PixelImage(this.scene, from.x, from.y, note).setName('bandRising'))) }];
     });
     this.rising = (ms) => rising.forEach(({ from, drift, images }) => risingNotes(ms, drift).forEach((n, i) => images[i]!.setPosition(from.x + n.dx, from.y + n.dy).setVisible(n.shown)));

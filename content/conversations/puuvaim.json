@@ -548,14 +548,7 @@
       "speaker": "character",
       "line": "talk.puuvaim.who",
       "when": {
-        "any": [
-          {
-            "taught": "both-hands"
-          },
-          {
-            "exchange": true
-          }
-        ]
+        "exchange": true
       },
       "effects": [
         {
@@ -564,7 +557,7 @@
       ],
       "choices": [
         {
-          "text": "talk.puuvaim.askTug",
+          "text": "talk.puuvaim.askExchange",
           "next": "exchange"
         },
         {
@@ -625,17 +618,10 @@
       "line": "talk.puuvaim.play",
       "choices": [
         {
-          "text": "talk.puuvaim.askTug",
+          "text": "talk.puuvaim.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "both-hands"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -657,15 +643,6 @@
         }
       ]
     },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.puuvaim.tug",
-      "effects": [
-        {
-          "tug": 1
-        }
-      ]
-    },
     "bye": {
       "speaker": "character",
       "line": "talk.puuvaim.bye",
@@ -678,10 +655,6 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.puuvaim.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
@@ -895,17 +868,13 @@
     ],
     "answers": [
       "talk.puuvaim.recall.answers1",
-      "talk.puuvaim.recall.answers2"
+      "talk.puuvaim.recall.answers2",
+      "talk.puuvaim.recall.answers3"
     ],
     "unfinished": [
       "talk.puuvaim.recall.unfinished1",
-      "talk.puuvaim.recall.unfinished2"
-    ],
-    "tugWon": [
-      "talk.puuvaim.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.puuvaim.recall.tugLost"
+      "talk.puuvaim.recall.unfinished2",
+      "talk.puuvaim.recall.unfinished3"
     ],
     "away": [
       "talk.puuvaim.recall.away1",

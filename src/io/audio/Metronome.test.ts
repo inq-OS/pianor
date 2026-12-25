@@ -3,7 +3,7 @@ import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { FakeContext, FakeTimers } from '../../../tests/helpers/fakeAudio';
 import type { BeatInfo } from '../audio';
-import { Metronome } from './Metronome';
+import { CLICK, Metronome } from './Metronome';
 
 function setup(options: { lookaheadMs?: number; tickMs?: number } = {}) {
   const ctx = new FakeContext();
@@ -227,6 +227,19 @@ describe('Metronome', () => {
     const gain = ctx.gains[0]!;
     expect(ctx.oscillators[0]!.connections).toContain(gain);
     expect(gain.connections).toContain(ctx.destination);
+  });
+
+  it('ft_1_02f.AC14 a share makes the click softer, and the next start is full again', () => {
+    const { ctx, metronome, run } = setup();
+    const peak = (i: number) => ctx.gains[i]!.gain.calls.find((c) => c.type === 'linear')!.args[0];
+    metronome.start({ bpm: 120, beatsPerBar: 4, startAtMs: 0, share: 0.5 });
+    run(50);
+    metronome.stop();
+    const next = ctx.gains.length;
+    metronome.start({ bpm: 120, beatsPerBar: 4 });
+    run(100);
+    expect(peak(0)).toBeCloseTo(CLICK.accentGain / 2);
+    expect(peak(next)).toBeCloseTo(CLICK.accentGain);
   });
 
   it('clicks only `beats` times when asked, then stops by itself (a count-in with no click after it)', () => {

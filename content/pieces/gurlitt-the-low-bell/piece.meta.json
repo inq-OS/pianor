@@ -1,0 +1,69 @@
+{
+  "id": "gurlitt-the-low-bell",
+  "title": "The Low Bell",
+  "titles": {
+    "et": "Madal kell"
+  },
+  "composer": "Cornelius Gurlitt",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The bell",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "The sky changes",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Far away",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The bell again",
+      "bars": [
+        17,
+        20
+      ]
+    },
+    {
+      "name": "Good night",
+      "bars": [
+        21,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "four-four",
+    "two-voices",
+    "chords",
+    "accidentals",
+    "slow",
+    "two-hands"
+  ],
+  "source": "Cornelius Gurlitt (1820-1901), The First Steps of the Young Pianist Op. 82, No. 49; from the Kalmus reprint (IMSLP 520318), read by machine and corrected by hand against the print, public domain; the title, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

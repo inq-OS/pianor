@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { contextOf } from '../context';
 
-/** What is played over a scene (a tug, a teaching, an exchange) at its end. */
+/** What is played over a scene (an exchange, a teaching) at its end. */
 export interface PlayedOver {
   /** Its last line or its count stands and waits for a press. */
   readonly atEnd: boolean;
