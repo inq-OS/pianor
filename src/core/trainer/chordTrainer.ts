@@ -414,7 +414,9 @@ export class ChordRound {
   /** The chord that follows `first` in its pair: another one of the step when it has one. */
   private partnerOf(first: Chord): Chord {
     const others = this.chords.filter((c) => c !== first);
-    return Random.derive(this.seed, this.solved, 'pair').pick(others.length > 0 ? others : this.chords);
+    const from = others.length > 0 ? others : this.chords;
+    const random = Random.derive(this.seed, this.solved, 'pair');
+    return this.needs ? this.needs.next(random, from, (c) => itemOfChord(this.content, c)) : random.pick(from);
   }
 
   private pick(previous: Chord | null): Chord {

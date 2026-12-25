@@ -44,6 +44,8 @@ interface OpenPress {
 
 export interface TrainerRound {
   readonly range: TrainerRange;
+  /** Gives the range again after each note found, for a round that brings in new notes as it goes (AC15); none for a step's. */
+  readonly growing: (() => TrainerRange) | undefined;
   readonly seed: string;
   /** How many targets have been answered right (the notes found); keys the seeded stream of the next target. */
   readonly step: number;
@@ -125,11 +127,14 @@ function targetFor(range: TrainerRange, seed: string, step: number, previous: nu
   return pickTarget(Random.derive(seed, step), range, previous, needs);
 }
 
-/** A new round with three lives, no XP and the first target. The same seed gives the same targets, for the same `needs`. */
-export function createRound(range: TrainerRange, seed: string, pay: ExercisePay = flatExercisePay, needs?: AskByNeed): TrainerRound {
+/** A new round with three lives, no XP and the first target. The same seed gives the same targets, for the same `needs`. A `from` that is a function is asked for the range again after each note found (AC15). */
+export function createRound(from: TrainerRange | (() => TrainerRange), seed: string, pay: ExercisePay = flatExercisePay, needs?: AskByNeed): TrainerRound {
+  const growing = typeof from === 'function' ? from : undefined;
+  const range = typeof from === 'function' ? from() : from;
   checkRange(range);
   return {
     range,
+    growing,
     seed,
     step: 0,
     found: 0,
@@ -144,11 +149,6 @@ export function createRound(range: TrainerRange, seed: string, pay: ExercisePay 
   };
 }
 
-/** The round going on over `range`'s keys: the note shown stays, the next ones come from there (the student's record was read after the round began). */
-export function onRange(round: TrainerRound, range: TrainerRange): TrainerRound {
-  checkRange(range);
-  return { ...round, range };
-}
 
 /**
  * A drill's round (ft_1_51 rule 5): the queue's notes in its order, shown on `range`'s staff, no lives lost. The queue must
@@ -185,7 +185,8 @@ function found(round: TrainerRound, press: OpenPress | null): PressResult {
     const drill = nextInDrill(round.drill, !round.named);
     return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, drill, target: drill.queue[0] ?? round.target, over: drill.queue.length === 0 } };
   }
-  return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, target: targetFor(round.range, round.seed, step, round.target, round.needs) } };
+  const range = round.growing?.() ?? round.range;
+  return { verdict: 'correct', earned, firstTry: !round.named, round: { ...next, range, target: targetFor(range, round.seed, step, round.target, round.needs) } };
 }
 
 /**

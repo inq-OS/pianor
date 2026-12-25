@@ -1,15 +1,15 @@
 import { keyFor, noteOfKey } from '../core/piano/standIn';
 import stepsJson from '../../content/trainer/steps.json';
-import { readingRange } from '../core/trainer/readingRound';
+import { growingRange, readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
 import { QUICK_MS, type ExercisePay } from '../core/progression/exercisePay';
 import { AskByNeed } from '../core/trainer/askByNeed';
-import { createDrillRound, createRound, giveKey, NOTE_TRAINER_LIVES, noteWorth, onRange, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { createDrillRound, createRound, giveKey, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
 import { loadTrainerSteps, rangeOf } from '../core/trainer/steps';
-import { noteTrainerLayout } from '../core/trainer/staffFrame';
+import { noteTrainerLayout, octaveRoom } from '../core/trainer/staffFrame';
 import { displayText } from '../core/text/language';
 import { t } from '../core/text/strings';
 import { noteLabel } from '../core/text/noteName';
@@ -80,7 +80,7 @@ export class NoteTrainerScene extends PixelScene {
   protected override keyboardNavigation = false;
 
   private stepIndex = LEVEL_STEP;
-  /** The reading level's round range, taken when the round started (the level may rise during it). */
+  /** The reading level's round range, from the levels when the round started (they may rise during it), growing as the round does (ft_0_17.AC15). */
   private levelRange: TrainerRange = readingRange(READING_LADDERS, {});
   private levelAt = 0;
   private round!: TrainerRound;
@@ -195,7 +195,7 @@ export class NoteTrainerScene extends PixelScene {
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4) * scale);
     const options = { viewport: { width: this.scale.width, height }, ...staffSpaceLimits(this.scale.zoom), staffGap: profiles.staffGap, noteNaming: profiles.noteNaming };
     // the same staff for every note and for the steps of the same size, so it never moves under the student (ft_0_17.AC7)
-    const ranges = [...steps.map(rangeOf), this.levelRange];
+    const ranges = [...steps.map(rangeOf), octaveRoom(this.levelRange)];
     const layout = noteTrainerLayout(this.round.target, ranges, this.staffStep === LEVEL_STEP ? steps.length : this.staffStep, options, profiles.staffSettings);
     // the note shown is the key the microphone of an acoustic piano listens for first (ft_Y_25 rule 3), and the one the auto-player plays (ft_1_57)
     const asked = this.round.over ? null : { keys: [this.round.target], id: `${this.roundCount}:${this.round.found}:${this.round.target}` };
@@ -243,12 +243,13 @@ export class NoteTrainerScene extends PixelScene {
     this.stopListening();
     this.endLost();
     // after the lost round's last miss is told: what is unsure decides how far ahead the round goes (ft_0_17.AC15)
-    this.levelRange = this.rangeOfLevel();
+    const growing = growingRange(READING_LADDERS, levels, (item) => this.needs.unsure(item));
+    this.levelRange = growing();
     this.evidence?.keep();
     this.keeper.session.nextItem();
     // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay(), this.needs);
+    this.round = drill ?? createRound(index === LEVEL_STEP ? growing : this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay(), this.needs);
     this.notes.show(this.round.target, performance.now());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -288,11 +289,6 @@ export class NoteTrainerScene extends PixelScene {
     return this.needs.hears(this.exercisePay(waited), waited);
   }
 
-  /** The reading level's range, ahead of the level while few notes are unsure (ft_0_17.AC15). */
-  private rangeOfLevel(): TrainerRange {
-    return readingRange(READING_LADDERS, contextOf(this).profiles.ladderLevels, (item) => this.needs.unsure(item));
-  }
-
   private hasDrill(): boolean {
     return this.book !== null && drillNotes(this.book).length > 0;
   }
@@ -303,10 +299,7 @@ export class NoteTrainerScene extends PixelScene {
       if (!this.scene.isActive()) return;
       this.book = book;
       // the visit's first reading, just after its first note was shown: that note stays, the next ones come by need (ft_0_17.AC15)
-      if (this.needs.start(book)) {
-        this.levelRange = this.rangeOfLevel();
-        if (this.stepIndex === LEVEL_STEP && !this.drilling) this.round = onRange(this.round, this.levelRange);
-      }
+      this.needs.start(book);
       this.redraw();
     });
   }
@@ -400,6 +393,7 @@ export class NoteTrainerScene extends PixelScene {
       this.showLevel(this.risen(before));
     }
     this.round = result.round;
+    if (this.stepIndex === LEVEL_STEP && !this.drilling) this.levelRange = this.round.range;
     // the next note is shown: its answer time runs from now (ft_1_51 rule 1)
     if (result.verdict === 'correct' && !this.round.over) this.notes.show(this.round.target, performance.now());
     // a right key pressed with the last life's wrong one takes the end back (AC8)

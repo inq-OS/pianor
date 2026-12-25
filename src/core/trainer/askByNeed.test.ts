@@ -2,14 +2,16 @@
 import { describe, expect, it } from 'vitest';
 import chordsJson from '../../../content/trainer/chords.json';
 import { flatExercisePay } from '../progression/exercisePay';
+import { shippedLadders } from '../../../tests/helpers/ladders';
 import { Random } from '../random';
 import { AskByNeed, NEED_RULES } from './askByNeed';
-import { ChordRound, itemOfChord, loadChordContent } from './chordTrainer';
+import { ChordRound, itemOfChord, loadChordContent, parseChord } from './chordTrainer';
 import { newEarSession, pickSessionQuestion } from './earSession';
 import { pickQuestion } from './earTrainer';
-import { createRound, onRange, pickTarget, pressKey, tellLost } from './noteTrainer';
+import { createRound, pickTarget, pressKey, tellLost } from './noteTrainer';
 import type { PracticeRecord } from './noteBook';
 import { emptyRecord } from './practiceRecord';
+import { growingRange } from './readingRound';
 import { earItem } from './trainerItems';
 
 const QUICK = 2500;
@@ -123,17 +125,28 @@ describe('ft_0_17.AC15 the note trainer asks by need', () => {
     expect(needs.due(() => true)).toBe('note:62');
   });
 
-  it('the record read just after the round began keeps the note shown and asks the next ones from the new range', () => {
-    const round = createRound({ low: 60, high: 62, keys: [60, 62] }, 'late');
-    const wide = onRange(round, { low: 60, high: 79, keys: [60, 62, 79], newKeys: [79] });
-    expect(wide.target).toBe(round.target);
-    const seen = new Set<number>();
-    let at = wide;
-    for (let i = 0; i < 40; i++) {
-      at = pressKey(at, at.target).round;
-      seen.add(at.target);
+  it('a round with no miss brings in new notes as it goes, first those of the next levels, with no life lost', () => {
+    const needs = needsOf();
+    const from = growingRange(shippedLadders('reading'), {}, (item) => needs.unsure(item));
+    let round = createRound(from, 'all right', needs.hears(flatExercisePay, () => 900), needs);
+    const met: number[] = [round.target];
+    expect(round.range.keys).toEqual([60, 62, 64]);
+    for (let i = 0; i < 80; i++) {
+      round = pressKey(round, round.target).round;
+      if (!met.includes(round.target)) met.push(round.target);
     }
-    expect(seen).toContain(79);
+    expect(round.lives).toBe(3);
+    // E4 done, then F4 and G4, the left hand's B3 and A3, and on
+    expect(met.slice(0, 5).sort()).toEqual([60, 62, 64, 65, 67]);
+    expect(met.length).toBeGreaterThan(10);
+  });
+
+  it('a note brought in is never taken back, though an older one is missed after', () => {
+    const needs = needsOf(Object.fromEntries([60, 62].map((k) => [`note:${k}`, stat(9, 0)])));
+    const range = growingRange(shippedLadders('reading'), {}, (item) => needs.unsure(item));
+    const before = range().keys;
+    for (let i = 0; i < 3; i++) needs.answered('note:60', false);
+    expect(range().keys).toEqual(before);
   });
 });
 
@@ -160,6 +173,32 @@ describe('ft_1_29.AC12 the chord trainer asks by need', () => {
       }
       expect(asked, seed).toContain(missed);
     }
+  });
+});
+
+describe('ft_1_29.AC12 a step of two chords in a row', () => {
+  const content = loadChordContent(chordsJson);
+  const step = content.steps.findIndex((s) => s.progression !== undefined && s.chords.length > 5);
+  const items = content.steps[step]!.chords.map((name) => itemOfChord(content, parseChord(content, name)));
+  /** The first pairs of 400 rounds, as items; `needs` is made anew for each. */
+  const pairs = (needs: () => AskByNeed) =>
+    Array.from({ length: 400 }, (_, i) => new ChordRound(content, step, `s${i}`, flatExercisePay, [], needs()).pair()!).map((p) => [itemOfChord(content, p.first), itemOfChord(content, p.second)] as const);
+
+  it('of two chords missed, one comes back as the first of the pair and the other as its second', () => {
+    const [one, two] = [items[0]!, items[1]!];
+    const missedBoth = () => {
+      const needs = needsOf({}, 'chord');
+      for (const item of [one, two]) needs.answered(item, false);
+      for (const item of ['chord:a', 'chord:b', 'chord:c']) needs.answered(item, true);
+      return needs;
+    };
+    for (const pair of pairs(missedBoth)) expect([...pair].sort()).toEqual([one, two].sort());
+  });
+
+  it('a chord often missed is the second of a pair more often than an even draw gives', () => {
+    const record = Object.fromEntries(items.map((item, i) => [item, stat(9, i === 0 ? 9 : 0)]));
+    const after = pairs(() => needsOf(record, 'chord')).filter(([first]) => first !== items[0]);
+    expect(after.filter(([, second]) => second === items[0]).length / after.length).toBeGreaterThan(2 / (items.length - 1));
   });
 });
 

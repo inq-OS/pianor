@@ -31,21 +31,42 @@ export function nextNoteLevel(branches: readonly Ladder[], levels: Levels): { re
 /** While fewer notes than this are unsure, the round brings in the next level's (AC15). */
 export const OPEN_NOTES = 3;
 
+/** A reading level's range, and the branch and level it climbs to. */
+export type ReadingRange = TrainerRange & { readonly keys: readonly number[]; readonly to: { readonly ladder: string; readonly level: number } | null };
+type Unsure = (item: string) => boolean;
+
+/** The levels `reached`, taken on while fewer than `OPEN_NOTES` of their notes are unsure. */
+function goAhead(branches: readonly Ladder[], reached: Levels, unsure: Unsure): Levels {
+  let levels = reached;
+  while (keysOf(branchItems(branches, levels)).filter((k) => unsure(`note:${k}`)).length < OPEN_NOTES) {
+    const next = nextNoteLevel(branches, levels);
+    if (!next) break;
+    levels = { ...levels, [next.ladder]: next.level };
+  }
+  return levels;
+}
+
 /**
- * The range of a round at the student's levels: the keys it asks, the new ones among them, the span they cover and where it
- * climbs to. With `unsure`, which tells whether the student has yet to show that they know a note, it goes on ahead (AC15).
+ * The range of a round at the student's levels, asked again after each note found: the keys it asks, the new ones among them,
+ * the span they cover and where it climbs to. With `unsure`, which tells whether the student has yet to show that they know a
+ * note, it goes on ahead of the levels, inside the round too, and never gives a note back (AC15).
  */
-export function readingRange(branches: readonly Ladder[], levels: Levels, unsure?: (item: string) => boolean): TrainerRange & { readonly to: { readonly ladder: string; readonly level: number } | null } {
+export function growingRange(branches: readonly Ladder[], levels: Levels, unsure?: Unsure): () => ReadingRange {
   const known = new Set(keysOf(branchItems(branches, levels)));
   const to = nextNoteLevel(branches, levels);
+  const rangeAt = (reached: Levels): ReadingRange => {
+    const keys = keysOf(branchItems(branches, reached));
+    const newKeys = keys.filter((k) => !known.has(k));
+    return { low: keys[0]!, high: keys[keys.length - 1]!, keys, ...(newKeys.length > 0 ? { newKeys } : {}), to };
+  };
   let reached = to ? { ...levels, [to.ladder]: to.level } : levels;
-  let keys = keysOf(branchItems(branches, reached));
-  while (unsure && keys.filter((k) => unsure(`note:${k}`)).length < OPEN_NOTES) {
-    const ahead = nextNoteLevel(branches, reached);
-    if (!ahead) break;
-    reached = { ...reached, [ahead.ladder]: ahead.level };
-    keys = keysOf(branchItems(branches, reached));
-  }
-  const newKeys = keys.filter((k) => !known.has(k));
-  return { low: keys[0]!, high: keys[keys.length - 1]!, keys, ...(newKeys.length > 0 ? { newKeys } : {}), to };
+  let range = rangeAt(reached);
+  return () => {
+    const ahead = unsure ? goAhead(branches, reached, unsure) : reached;
+    if (ahead !== reached) range = rangeAt((reached = ahead));
+    return range;
+  };
 }
+
+/** The range a round at the student's levels begins with (`growingRange`). */
+export const readingRange = (branches: readonly Ladder[], levels: Levels, unsure?: Unsure): ReadingRange => growingRange(branches, levels, unsure)();

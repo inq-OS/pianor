@@ -14,7 +14,7 @@ import { earAnswer, pickQuestion, rowQuestions, type EarRow } from '../trainer/e
 import { createRound, pressKey, tellLost } from '../trainer/noteTrainer';
 import { emptyRecord, keepAnswers } from '../trainer/practiceRecord';
 import type { ItemAnswer } from '../trainer/noteBook';
-import { readingRange } from '../trainer/readingRound';
+import { growingRange, readingRange } from '../trainer/readingRound';
 import { earItem } from '../trainer/trainerItems';
 import { Learner, type LearnerNumbers, type LearnerTheory } from './learner';
 import { byTheory, verdict, type ByTheory, type Verdict } from './trial';
@@ -153,10 +153,10 @@ function trial(trainer: Trainer, options: TrainerTrialOptions): TrainerTrial {
 /** The note trainer climbing the reading ladder from nothing (ft_0_17.AC14, AC15). */
 export function trialNoteTrainer(ladders: readonly Ladder[], options: TrainerTrialOptions): TrainerTrial {
   const branches = readingBranches(ladders);
-  const all = readingRange(branches, Object.fromEntries(branches.map((l) => [l.id, l.levels.length]))).keys!;
+  const all = readingRange(branches, Object.fromEntries(branches.map((l) => [l.id, l.levels.length]))).keys;
   const visit: Visit = (needs, seed, levels) => {
     let waited: () => number = () => 0;
-    let round = createRound(readingRange(branches, levels, needs && ((item) => needs.unsure(item))), seed, needs?.hears(flatExercisePay, () => waited()), needs);
+    let round = createRound(growingRange(branches, levels, needs && ((item) => needs.unsure(item))), seed, needs?.hears(flatExercisePay, () => waited()), needs);
     return {
       item: () => `note:${round.target}`,
       answered: (right, took) => {
