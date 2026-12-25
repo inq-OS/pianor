@@ -121,15 +121,18 @@ test('ft_1_90.AC10 ft_1_90.AC11 in Tempo mode the clock of the pass left does no
     playSession.advance = (ms) => { w.__advanced += 1; advance(ms); };
   });
   const before = (await practice(page)).click;
-  await choose(page, 'practice', /click|metronome|beat/i);
-  await letGameRun(page, 8, 50);
-  if ((await nav(page, 'practice')).open) await choose(page, 'practice', /click|metronome/i);
+  // the Beat group opens, its choices on the notes; it stays open after the click is switched, so its notes come up again
+  const inGroup = () => expect.poll(async () => Object.values((await nav(page, 'practice')).on)).toContain('Click');
+  await choose(page, 'practice', /^Beat$/);
+  await inGroup();
+  await choose(page, 'practice', /^Click$/);
   await expect.poll(async () => (await practice(page)).click).toBe(!before);
   expect(await page.evaluate(() => (window as unknown as { __advanced: number }).__advanced)).toBe(0);
-  if ((await practice(page)).paused) {
-    await key(page, LOW);
-    await key(page, LOW);
-  }
+  await inGroup();
+  // the lowest key closes the group, then puts the notes away
+  await key(page, LOW);
+  await expect.poll(async () => Object.values((await nav(page, 'practice')).on)).toContain('Start again');
+  await key(page, LOW);
   await expect.poll(async () => (await practice(page)).paused).toBe(false);
   await expect.poll(async () => (await activeScenes(page))).toContain('practice');
   expectNoErrors(errors);
