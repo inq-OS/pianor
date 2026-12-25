@@ -43,4 +43,4 @@ Not verified by an agent: how Edge or Chrome in app mode opens GitHub's window, 
 
 - NEEDS-HUMAN: a bug report at the real piano: is the beetle quick to reach and out of the student's way?
 - TODO(painter, R2): the beetle of the top row (`REPORT_BEETLE`, `src/game/ui/pixel/cornerArt.ts`) is drawn by the builder; paint one that reads as a beetle at its small size on wood, parchment and sky.
-- TODO(R3): a release build still carries the repository's address in the admin's device request (`DEVICE_SUPPORT_URL`) and in the system configuration page, whose sweep keeps whole modules (`src/sysconfig/sweep.ts`).
+- TODO(R3): a release build still carries the repository's address in the admin's device request (`DEVICE_SUPPORT_URL`).

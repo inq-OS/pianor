@@ -193,7 +193,7 @@ test('ft_1_16.AC6 the beetle stands in one place, last of the buttons, on every 
 
 test('ft_1_16.AC5 a report the server did not take says so, and goes along with the next change', async ({ page }) => {
   await openGame(page);
-  await page.evaluate(() => { const real = window.fetch; (window as unknown as { serverDown: boolean }).serverDown = true; window.fetch = (...args) => ((window as unknown as { serverDown: boolean }).serverDown && String(args[0]).startsWith('/__pianor/report') ? Promise.reject(new TypeError('down')) : real(...args)); });
+  await page.evaluate(() => { const real = window.fetch; (window as unknown as { serverDown: boolean }).serverDown = true; window.fetch = (...args) => ((window as unknown as { serverDown: boolean }).serverDown && (args[0] as string).startsWith('/__pianor/report') ? Promise.reject(new TypeError('down')) : real(...args)); });
   await page.keyboard.press('F8');
   await waitForScene(page, 'report');
   await expect.poll(async () => (await sceneWords(page, 'report')).join(' ')).toContain('Not saved');

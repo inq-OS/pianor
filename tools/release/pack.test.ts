@@ -13,6 +13,8 @@ describe('the release zip (tools/release/pack.sh)', () => {
     expect(pack).toMatch(/VITE_PIANOR_RELEASE=1 npm run build/);
     // written out at both places, not through a helper: the bundler drops only a branch it can see is dead
     expect(requests.match(/import\.meta\.env\.VITE_PIANOR_RELEASE === '1'/g)).toHaveLength(2);
+    // the System config page loads whole modules, and shares them with the game
+    expect(readFileSync('src/sysconfig/sweep.ts', 'utf8').match(/'!\/src\/\{core,io\}\/report\/\*\*'/g)).toHaveLength(2);
     // the teacher's desk is loaded with the game: through it the links would come into every page's code
     expect(readFileSync('src/io/teacher/teacherDesk.ts', 'utf8')).not.toMatch(/report\/(request|bugReportLink)/);
     expect(readFileSync('src/core/report/contact.ts', 'utf8')).not.toMatch(/^import/m);
