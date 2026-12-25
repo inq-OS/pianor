@@ -3821,7 +3821,7 @@ export const strings = {
   'backing.removeBar': 'Take this bar out',
   'backing.blues': '12-bar blues',
   'backing.swing': 'Swing in minor, 16 bars',
-  'credits.band': 'Guitars and double bass: Shinyguitar and Meatbass by Karoryfer Lecolds, nylon guitar by FreePats, saxophone from VCSL (CC0)',
+  'credits.band': 'Guitars and double bass: Shinyguitar and Meatbass by Karoryfer Lecolds, nylon guitar and hand percussion by FreePats, saxophone from VCSL (CC0)',
   'band.job.tune': 'the tune',
   'band.job.second': 'second voice',
   'band.job.chords': 'the chords',

@@ -71,9 +71,9 @@ describe('Band (ft_1_81 rule 5)', () => {
     await band.load('jazz');
     for (const velocity of [30, 72, 100]) band.guitars.jazz.noteOn(60, velocity);
     expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([1, 2, 3]);
-    const [left, right] = context.panners.map((p) => p.pan.value).sort((a, b) => a - b);
-    expect(left).toBeLessThan(0);
-    expect(right).toBeGreaterThan(0);
+    const places = context.panners.map((p) => p.pan.value);
+    expect(Math.min(...places)).toBeLessThan(0);
+    expect(Math.max(...places)).toBeGreaterThan(0);
   });
 
   it('ft_1_81.AC13 the nylon guitar, recorded once at one loudness, is duller struck softly and borrows its neighbour\'s recording struck again', async () => {
