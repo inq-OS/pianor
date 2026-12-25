@@ -411,6 +411,17 @@ describe('TempoMode: grace notes are never required and never wrong (core_09.AC3
     expect(piece(events)?.result).toMatchObject({ notes: 2, mistakes: 0, timing: { holds: { full: 2, short: 0 } } });
   });
 
+  it('core_09.AC65 a wrong key while a trill goes on is still wrong', () => {
+    const one = chartWith([{ tick: 0, dur: 1920, midi: 60 }, { tick: 1920, dur: 480, midi: 62 }], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 62).pitch }] });
+    const transport = new Transport(one), mode = new TempoMode(one, transport);
+    mode.handle(on(0, 0));
+    const at = transport.timeOfTick(0)!;
+    const events = [on(60, at), off(60, at + 100), on(62, at + 110), off(62, at + 200), on(66, at + 1000), off(66, at + 1100), on(62, transport.timeOfTick(1920)!)].flatMap((e) => mode.handle(e));
+    events.push(...mode.advance(at + 9000));
+    expect(judged(events).map((e) => [e.midi, e.verdict])).toEqual([[60, 'correct'], [66, 'wrong'], [62, 'correct']]);
+    expect(piece(events)!.result).toMatchObject({ mistakes: 1, timing: { holds: { full: 2, short: 0 } } });
+  });
+
   it('core_09.AC65 a trill goes on over an upper key that is also the next written note, pressed too early for it', () => {
     const left = [48, 50, 52].map((midi, i) => ({ tick: i * 960, dur: 960, midi, track: 'lh' }));
     const into = chartWith([{ tick: 0, dur: 1920, midi: 72 }, { tick: 1920, dur: 1920, midi: 74 }, ...left], { ornaments: [{ track: 'rh', voice: 1, tick: 0, kind: 'trill', upper: graceAt(0, 74).pitch }] });

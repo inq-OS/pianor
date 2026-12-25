@@ -237,6 +237,8 @@ class PulseClock {
   private readonly pending: Pending[] = [];
   /** Its start pace is the first gap played: a guess, which a stop to think in that gap makes far too slow. */
   private guessed = false;
+  /** Gaps of the lock-on that are stops at the guess. Most of them, and it is the guess that is wrong: a first gap far too short. */
+  private doubted: Pending[] = [];
   /** The waits for a right key before the clock had a pace, by which each is told a search or not. */
   private readonly early: { played: number; written: number }[] = [];
   /** Each gap followed: played ms per written ms. */
@@ -265,15 +267,15 @@ class PulseClock {
     const scale = this.scale;
     const beat = writtenBeatMs(chart, b.tick);
     const expected = (written * scale) / this.rate;
-    // against a guess nothing is a stop yet: it may be the guess that was far too short (`finish` tells)
-    if (played >= TEMPO_RULES.haltFactor * expected && !(this.guessed && this.locked === null)) {
+    const pace = slipped ? null : { x: k, pace: played / written };
+    const p: Pending = { note: b, played, written, beat, gap, pace };
+    if (played >= TEMPO_RULES.haltFactor * expected) {
       b.deviation = (played - expected) / ((beat * scale) / this.rate);
       b.band = 'stop';
+      if (this.guessed && this.locked === null) this.doubt(p);
       return;
     }
-    const pace = slipped ? null : { x: k, pace: played / written };
     if (pace) this.paces.push(pace);
-    const p: Pending = { note: b, played, written, beat, gap, pace };
     if (this.fixed) {
       this.judge(p, 1);
       return;
@@ -290,6 +292,17 @@ class PulseClock {
     }
     this.judge(p, this.rate);
     if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, weighedGain(DEFAULT_FOLLOW_RULES, written, beat));
+  }
+
+  /** A stop at a guessed pace: once most gaps are, at least as many as a lock takes, the clock locks onto them instead. */
+  private doubt(p: Pending): void {
+    this.doubted.push(p);
+    const paced = this.doubted.filter((d) => d.pace !== null);
+    if (paced.length < PULSE_FOLLOW.lockGaps || paced.length <= this.lockGaps) return;
+    this.pending.push(...this.doubted);
+    this.paces.push(...paced.map((d) => d.pace!));
+    this.paces.sort((a, b) => a.x - b.x);
+    this.finish();
   }
 
   /** The student's pace on the clock, played ms per written ms; 1 before it has one. */

@@ -75,6 +75,18 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     }
   });
 
+  it.each([
+    { where: 'on a half note', abc: 'C D2 E | G A B c | c B A G | F E D C |', stops: { 1: 3500 }, bar: 0 },
+    { where: 'on the last long note of the bar', abc: 'C D E2 | G A B c | c B A G | F E D C |', stops: { 2: 3500 }, bar: 1 },
+    { where: 'on a dotted half', abc: 'C D3 | G A B c | c B A G | F E D C |', stops: { 1: 5000 }, bar: 1 },
+    { where: 'twice in a row', abc: 'C D E F | G A B c | c B A G | F E D C |', stops: { 1: 2500, 2: 2500 }, bar: 0 },
+  ])('ft_1_64.AC6 long stops to think at the start, $where, cost the bar they lead into alone', ({ abc, stops, bar }) => {
+    const chart = chartFromAbc(abc), at = Object.entries(stops);
+    const run = pulseRun(chart, play(chart, (ms, i) => ms + at.reduce((sum, [gap, longer]) => sum + (i > Number(gap) ? longer : 0), 0)), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([0, 1, 2, 3].map((i) => i !== bar));
+    expect(run.stops).toBe(at.length);
+  });
+
   it('ft_1_64.AC6 a stop in the lock-on is told as a stop once the pace is known, and stays out of the pace and the drift', () => {
     // the pace it starts at is 60, so 1700 ms more on a quarter of 750 is not yet a stop there
     const long = chartFromAbc(Array(6).fill('C D E F | G A B c |').join(' '));
