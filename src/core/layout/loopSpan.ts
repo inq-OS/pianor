@@ -36,10 +36,36 @@ export function loopSpans(layout: StaffLayout, chart: Chart, loop: { from: numbe
     const first = Math.min(...heads.map((n) => n.x)), last = Math.max(...heads.map((n) => n.x));
     const before = Math.max(start, ...others.filter((x) => x < first).map((x) => (x + first) / 2));
     const after = Math.min(end, ...others.filter((x) => x > last).map((x) => (x + last) / 2));
-    const left = Math.max(before, first - room), right = Math.min(after, last + room);
+    const left = Math.max(before, first - room);
+    // the last note of its bar is held to the bar line, so its beats are never cut off (ft_1_32.AC28)
+    const right = others.some((x) => x > last && x < end) ? Math.min(after, last + room) : end;
     inside.push({ system, left, right, top: Math.min(...heads.map((n) => n.y - n.headRy)), bottom: Math.max(...heads.map((n) => n.y + n.headRy)) });
     if (left > start) outside.push({ system, left: start, right: left });
     if (right < end) outside.push({ system, left: right, right: end });
   }
   return { inside, outside };
+}
+
+/**
+ * The stretches of each line drawn faint for the bars `ranges` (inclusive; ft_1_32 rule 20): the bar lines that bound the bars
+ * played stay in ink, a line that ends faint is faint to its end, and one that is faint throughout from its clef. The clef and
+ * the key signature of a line with a bar played on it stay in ink, for its notes are read by them.
+ */
+export function faintSpans(layout: StaffLayout, ranges: readonly { from: number; to: number }[]): CoverSpan[] {
+  const S = layout.staffSpace;
+  const faint = (bar: number) => ranges.some((r) => bar >= r.from && bar <= r.to);
+  return layout.systems.flatMap(({ index: system }) => {
+    const bars = layout.bars.filter((b) => b.system === system);
+    const lineRight = Math.max(...layout.staffLines.filter((l) => l.system === system).map((l) => l.x2)) + 0.3 * S;
+    const spans: CoverSpan[] = [];
+    for (let k = 0; k < bars.length; k++) {
+      if (!faint(bars[k]!.index)) continue;
+      let end = k;
+      while (end + 1 < bars.length && faint(bars[end + 1]!.index)) end++;
+      const whole = k === 0 && end === bars.length - 1;
+      spans.push({ system, left: whole ? -0.2 * S : bars[k]!.x + 0.2 * S, right: end === bars.length - 1 ? lineRight : bars[end]!.x + bars[end]!.width - 0.2 * S });
+      k = end;
+    }
+    return spans;
+  });
 }

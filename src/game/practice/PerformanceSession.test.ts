@@ -141,13 +141,17 @@ describe('the student\'s own steady offset (ft_1_67 rule 14)', () => {
       const at = 1050 + tickToMs(chart.tempoMap, step.tick, chart.ppq);
       return [{ kind: 'on', midi, velocity: 80, timeMs: at, source: 'test' }, { kind: 'off', midi, velocity: 0, timeMs: at + 80, source: 'test' }];
     });
-    for (const key of keys) s.push([...mode.advance(key.timeMs), ...mode.handle(key)], chart);
-    s.push(mode.advance(60_000), chart);
+    const heard = [...keys.flatMap((key) => [...mode.advance(key.timeMs), ...mode.handle(key)]), ...mode.advance(60_000)];
+    s.push(heard, chart);
     expect(s.performance!.slips).toBeGreaterThan(20);
     s.presses = keys.filter((k) => k.kind === 'on').map((k) => ({ midi: k.midi, timeMs: k.timeMs, ms: k.timeMs - 1000 }));
     s.keys = { keys: keys.map((k) => ({ ...k, timeMs: k.timeMs - 1000 })) };
     const { outcome } = s.outcomeOf(chart, false);
     expect(outcome).toBe('perfect');
+    // ft_1_67.AC11: the pass of the piece is that run's too
+    const live = heard.find((e) => e.type === 'PieceCompleted')!.result;
+    expect(live.firstTryCorrect).toBeLessThan(44);
+    expect(s.resultOf(live)).toMatchObject({ chartId: live.chartId, notes: 64, firstTryCorrect: 64, accuracy: 1 });
     await s.finish(outcome);
     expect(s.shownNumbers).toMatchObject({ right: 64, judged: 64, bars: [], medal: 'gold' });
     expect(kept.progress.spots).toBeUndefined();

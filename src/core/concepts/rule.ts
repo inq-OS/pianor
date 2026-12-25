@@ -6,6 +6,7 @@
  */
 import { z } from 'zod';
 import { clefsOf } from '../chart/clefs.ts';
+import { asPrinted } from '../chart/octaveLines.ts';
 import { diatonicIndex, noteName, STEPS, type Step } from '../chart/pitch.ts';
 import { keyAt, tonicStep } from '../chart/key.ts';
 import type { Chart } from '../chart/schema.ts';
@@ -123,7 +124,8 @@ interface Fact {
 }
 
 /** The facts of a passage, read once per chart. */
-function factsOf(chart: Chart): Fact[] {
+function factsOf(sounding: Chart): Fact[] {
+  const chart = asPrinted(sounding); // what is read, not what sounds (core_09.AC103)
   const play = new Map(chart.tracks.filter((t) => t.role === 'play').map((t) => [t.id, t]));
   const values = thingsByPlace(chart, 'values');
   const steps = thingsByPlace(chart, 'intervals');

@@ -285,7 +285,7 @@ export class LearnSession {
   /** The loop that ended with this lap, by its tick and the hand when one played alone, for real play to say whether its numbers do what they should (core_24 rule 6). */
   private logLoop(loop: NoteLoop, clean: boolean): void {
     const laps = loop.laps + 1, right = clean ? loop.clean + 1 : 0;
-    void this.profile.logRound?.({ kind: 'note-loop', step: this.run.step.kind, piece: this.piece.id, asked: this.run.step.hand ? `${loop.tick} ${this.run.step.hand}` : String(loop.tick), of: laps, right, wrong: laps - right, counted: right >= NOTE_LOOP_RULES.clean });
+    void this.profile.logRound?.({ kind: loop.bar === undefined ? 'note-loop' : 'bar-loop', step: this.run.step.kind, piece: this.piece.id, asked: this.run.step.hand ? `${loop.tick} ${this.run.step.hand}` : String(loop.tick), of: laps, right, wrong: laps - right, counted: right >= NOTE_LOOP_RULES.clean });
   }
 
   /** Why the run just ended is asked again, for the next run's sign (rule 22); null when it counted or its wrong key shows it. */

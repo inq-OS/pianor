@@ -7,7 +7,7 @@
 import type { Ladder } from '../concepts';
 import { itemDemand, itemOfThing, levelsByThing, readingBranches, riseLevel, spelledToMidi, thingsByPlace } from '../concepts';
 import { buildSteps } from '../judge';
-import { clefsOf, noteName, type Chart, type ChartNote } from '../chart';
+import { asPrinted, clefsOf, noteName, spellingToMidi, type Chart, type ChartNote } from '../chart';
 import { mulberry32 } from '../random';
 import { afterTune, answersOfTune, nextAsk, pickTune, placedLadders, placedLevels, readsAbove, startPlacing, type PlacingAsk, type PlacingState } from '../placing';
 import type { PracticeRecord } from '../trainer/noteBook';
@@ -48,7 +48,7 @@ function readsPerStep(chart: Chart, ladders: readonly Ladder[], reads: PlacingSt
     if (/\d$/.test(name)) keys.set(`${clef} ${spelledToMidi(name)}`, level <= (reads[l.id] ?? 0));
   }
   const all = readingBranches(ladders).every((l) => (reads[l.id] ?? 0) >= l.levels.length);
-  const noteRead = (clef: string, n: ChartNote) => levels.get(`reading|${clef} ${noteName(n.spelling)}`) ?? keys.get(`${clef} ${n.midi}`) ?? all;
+  const noteRead = (clef: string, n: ChartNote) => levels.get(`reading|${clef} ${noteName(n.spelling)}`) ?? keys.get(`${clef} ${spellingToMidi(n.spelling)}`) ?? all;
   const clefs = clefsOf(chart);
   const intervals = thingsByPlace(chart, 'intervals').notes;
   const values = thingsByPlace(chart, 'values');
@@ -58,9 +58,10 @@ function readsPerStep(chart: Chart, ladders: readonly Ladder[], reads: PlacingSt
     const level = item && valuesLadder ? itemDemand(valuesLadder, item) : null;
     return level === null || level <= (reads[valuesLadder?.id ?? ''] ?? 0);
   };
+  const printed = asPrinted(chart).notes;
   return steps.map((step, k) => ({
     keys: step.noteIndices.every((i) => {
-      const n = chart.notes[i]!;
+      const n = printed[i]!;
       return noteRead(clefs(n.track, n.tick), n) && (intervals.get(i) ?? []).every((t) => known('intervals', t));
     }),
     length: [...(steps[k - 1]?.noteIndices ?? []).flatMap((i) => values.notes.get(i) ?? []), ...chart.rests.flatMap((rest, i) => (rest.tick + rest.dur === step.tick ? values.rests.get(i) ?? [] : []))].every(lengthRead),

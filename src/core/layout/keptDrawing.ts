@@ -13,7 +13,7 @@ export type Point = [number, number];
 
 /** What a step's picture holds, all in the same units: its staff (`layout` at `x`, `y`, one of its pixels `k` wide), its keys, and the picture's box. */
 export interface DrawnOn {
-  staff: { layout: StaffLayout; page: number; x: number; y: number; k: number } | null;
+  staff: { layout: StaffLayout; page: number; x: number; y: number; k: number; /** How many of its notes are struck: the second heads of tied ones come after them. */ struck: number } | null;
   keys: readonly (Rect & { midi: number })[] | null;
   page: Rect;
 }
@@ -26,11 +26,11 @@ const BY_KEYS = 0.2;
 interface Line { top: number; foot: number; page: number; strikes: { at: number; x: number }[] }
 
 /** The lines of music with the place in the piece and the x of each strike on them. */
-function linesOf(layout: StaffLayout): Line[] {
+function linesOf({ layout, struck }: NonNullable<DrawnOn['staff']>): Line[] {
   let at = 0;
   return layout.systems.map(({ index, topLineY, bottomLineY, page }) => ({
     top: topLineY, foot: bottomLineY, page,
-    strikes: [...new Set(layout.notes.filter((n) => n.system === index).map((n) => n.column))].sort((a, b) => a - b).map((x) => ({ at: at++, x })),
+    strikes: [...new Set(layout.notes.filter((n) => n.system === index && n.index < struck).map((n) => n.column))].sort((a, b) => a - b).map((x) => ({ at: at++, x })),
   })).filter((line) => line.strikes.length > 0);
 }
 
@@ -68,7 +68,7 @@ export function keepStroke(ink: KeptStroke['ink'], points: readonly Point[], { s
       return { ink, on: 'keys', points: points.map(([px, py]) => [letter(whites[0]!.midi) + (px - x) / w, (py - y) / h]) };
     }
   }
-  const lines = staff ? linesOf(staff.layout).filter((l) => l.page === staff.page) : [];
+  const lines = staff ? linesOf(staff).filter((l) => l.page === staff.page) : [];
   if (staff && lines.length > 0) {
     const { layout, x, y, k } = staff, S = layout.staffSpace, cyOn = (cy - y) / k;
     const away = (l: Line) => Math.max(l.top - cyOn, cyOn - l.foot, 0);
@@ -87,7 +87,7 @@ export function placeStroke({ on, at = 0, points }: KeptStroke, { staff, keys, p
     const first = keys ? whitesOf(keys)[0] : undefined;
     return first ? points.map(([x, y]) => [first.x + (x - letter(first.midi)) * first.w, first.y + y * first.h]) : null;
   }
-  const line = staff ? linesOf(staff.layout).find((l) => l.strikes.some((s) => s.at === at)) : undefined;
+  const line = staff ? linesOf(staff).find((l) => l.strikes.some((s) => s.at === at)) : undefined;
   if (!staff || !line || line.page !== staff.page) return null;
   const { x, y, k, layout: { staffSpace: S } } = staff;
   return points.map(([px, py]) => [x + xOf(line, px, S) * k, y + (line.top + py * S) * k]);

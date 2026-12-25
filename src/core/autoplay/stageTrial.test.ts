@@ -74,8 +74,8 @@ describe('a simulated learner through Learn\'s Pulse and Tempo stages (ft_1_71)'
     const turns = playInOrder(piece, halting(), 'turns', 3), first = playInOrder(piece, halting(), 'notes-first', 3);
     for (const { wonOn, notesOn } of [turns, first]) expect([wonOn, notesOn]).toEqual([null, 1]);
     expect(trialOrder(piece, 'turns', { ...crowd, numbers }).fading).toMatchObject({ gaveUp: 1, notesDays: 1 });
-    // a day too short for all the notes: in turn the first Pulse step is tried until it gives way, else not at all
-    const tried = (order: (typeof STAGE_ORDERS)[number]) => playInOrder(piece, halting({ stepsADay: 150 }), order, 1).runsAt[learnPlan(piece).length] ?? 0;
+    // a day too short for all the notes: in turn the first Pulse step is tried until it gives way (the laps of its hard bars are no tries), else not at all
+    const tried = (order: (typeof STAGE_ORDERS)[number]) => playInOrder(piece, halting({ stepsADay: 200 }), order, 1).runsAt[learnPlan(piece).length] ?? 0;
     expect([tried('turns'), tried('notes-first')]).toEqual([PULSE_RULES.chunkTries, 0]);
   });
 

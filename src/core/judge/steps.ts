@@ -1,4 +1,4 @@
-import { tieChain, tieLinks, type Chart } from '../chart';
+import { glissandosOf, tieChain, tieLinks, type Chart } from '../chart';
 
 /** One thing the player must do: press a note, or all notes of a chord (same tick). */
 export interface PlayStep {
@@ -62,6 +62,29 @@ export function stepGraces(chart: Chart, steps: readonly PlayStep[]): ReadonlySe
     return new Set(graces.map((g) => g.pitch.midi));
   });
 }
+
+/** The keys a glissando runs over, black ones too, and the note whose press starts it when the step still asks for it. */
+export interface SlideKeys {
+  from: number | null;
+  keys: ReadonlySet<number>;
+}
+
+/**
+ * Per step, the glissandos the student plays that are under way at it (core_09.AC98), from the step of the first note to that
+ * of the last. Only the two notes are asked for: a press of a key between them is ignored, never wrong (`slidOver`).
+ */
+export function stepSlides(chart: Chart, steps: readonly PlayStep[]): SlideKeys[][] {
+  const played = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+  const slides = glissandosOf(chart).filter(({ from }) => played.has(chart.notes[from]!.track)).map(({ from, to }) => {
+    const [a, b] = [chart.notes[from]!, chart.notes[to]!];
+    return { from, start: a.tick, end: b.tick, keys: new Set(Array.from({ length: Math.abs(a.midi - b.midi) - 1 }, (_, k) => Math.min(a.midi, b.midi) + k + 1)) };
+  });
+  return steps.map((step) => slides.filter((s) => s.start <= step.tick && step.tick <= s.end).map((s) => ({ from: step.noteIndices.includes(s.from) ? s.from : null, keys: s.keys })));
+}
+
+/** Whether `midi` is a key a glissando of the step runs over, its first note pressed. */
+export const slidOver = (slides: readonly SlideKeys[], pressed: ReadonlySet<number>, midi: number): boolean =>
+  slides.some((s) => s.keys.has(midi) && (s.from === null || pressed.has(s.from)));
 
 /**
  * Per step, the pitches an ornament sign on its notes uses, the note's own and its neighbours (core_09.AC65, d306): the

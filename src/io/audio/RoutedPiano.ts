@@ -67,8 +67,8 @@ export class RoutedPiano implements PianoSound {
   }
 
   /** Sounds the metronome's click on the keyboard, if the game's notes play there and it has drums; false when it did not. */
-  click(accent: boolean, atMs: number, share = 1): boolean {
-    return this.clicksOnKeyboard && this.keyboard.click(accent, atMs, share);
+  click(accent: boolean, atMs: number, share = 1, group = false): boolean {
+    return this.clicksOnKeyboard && this.keyboard.click(accent, atMs, share, group);
   }
 
   noteOn(midi: number, velocity: number, atMs?: number): void {

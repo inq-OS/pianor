@@ -5,6 +5,8 @@ import { waysOf } from '../lessons/flow';
 import { resolveLesson, staleTexts } from '../lessons/variant';
 import { Random } from '../random';
 import { addBlock, addStep, moveStep, removeBlock, removeStep, setBlock } from './edit';
+import { setStaff } from './spotEdit';
+import { addNote, removeNote, type StaffBlock } from './staffEdit';
 import { emptyStudio, studioLesson, studioSchema, type Studio } from './studio';
 import { editMaster, editVersion, giveVersion, keepWords, lacks, lessonFor, nameVersion, newVersion, removeVersion, takeMaster, versionView, versionsOf, withStepIds } from './variants';
 
@@ -224,5 +226,28 @@ describe('any run of edits, on the master and on two versions of it', () => {
         expect(studioSchema.safeParse(s).success).toBe(true);
       }
     }
+  });
+});
+
+describe('a light or a drawing of a version when the master\'s staff is edited (core_17 rule 11)', () => {
+  const G = { step: 'G', alter: 0, octave: 4 } as const;
+  const spot = (at: number): Block => ({ type: 'spotlight', on: 'staff', span: [at, at] });
+  const stroke = (at: number): Block => ({ type: 'drawing', strokes: [{ ink: 'red', on: 'staff', at, points: [[at, 1]] }] });
+  const before = (l: LessonSource) => setStaff(l, 0, 1, addNote(l.steps[0]!.blocks[1] as StaffBlock, { before: 0 }, G).block);
+  const lights = (l: LessonSource) => l.steps[0]!.blocks.filter((b) => b.type === 'spotlight' || b.type === 'drawing');
+
+  it('goes along with its notes, and a drawing goes with a note taken out', () => {
+    const s = edit(edit(start(), (l) => addBlock(l, 0, spot(1))), (l) => addBlock(l, 0, stroke(1)));
+    expect(lights(view(editMaster(s, 'my-lesson', before)).lesson)).toEqual([spot(2), stroke(2)]);
+    const gone = editMaster(s, 'my-lesson', (l) => setStaff(l, 0, 1, removeNote(l.steps[0]!.blocks[1] as StaffBlock, 1).block));
+    expect(lights(view(gone).lesson)).toEqual([{ type: 'spotlight', on: 'staff' }]);
+  });
+
+  it('stays by the notes of a staff of the version\'s own, the master\'s light too', () => {
+    const lit = editMaster(start(), 'my-lesson', (l) => addBlock(l, 0, spot(1)));
+    const s = edit(edit(lit, (l) => setBlock(l, 0, 1, staff(72, 74))), (l) => addBlock(l, 0, stroke(1)));
+    const after = editMaster(s, 'my-lesson', before);
+    expect(lights(master(after))).toEqual([spot(2)]);
+    expect(lights(view(after).lesson)).toEqual([spot(1), stroke(1)]);
   });
 });

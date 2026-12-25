@@ -5,7 +5,7 @@
  * no engine.
  */
 import { z } from 'zod';
-import { clefsOf, pickupTicks, staffPosition, type Chart } from '../chart';
+import { asPrinted, clefsOf, pickupTicks, staffPosition, type Chart } from '../chart';
 import { difficultyOf, lengthKind } from '../difficulty';
 import type { TopicId } from './topics';
 
@@ -83,7 +83,7 @@ export function barFacts(chart: Chart): ReadonlySet<PieceFact>[] {
     if (key < 0) f.add('flatKey');
   });
   const clefOf = clefsOf(chart);
-  for (const n of chart.notes) {
+  for (const n of asPrinted(chart).notes) {
     const track = play.get(n.track);
     const f = facts[n.bar];
     if (!track || !f) continue;

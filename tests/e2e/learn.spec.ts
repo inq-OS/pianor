@@ -1,4 +1,4 @@
-// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30, ft_1_32.AC32.
+// Covers ft_1_32.AC4, ft_1_32.AC5, ft_1_32.AC6, ft_1_32.AC11, ft_1_32.AC12, ft_1_32.AC13, ft_1_32.AC14, ft_1_32.AC16, ft_1_32.AC17, ft_1_32.AC18, ft_1_32.AC22, ft_1_32.AC23, ft_1_32.AC28, ft_1_32.AC30, ft_1_32.AC32, ft_1_32.AC33.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { activeScenes, answerInRoom, clickButton, clickToolbar, expectNoErrors, isPieceLabel, letGameRun, menuButton, menuLabels, openGame, openPiece, pieceXp, playWithKeys, playWithVirtualPiano, sceneButton, sceneTexts, showMenuPageWith, trainerState, waitForScene } from './helpers';
@@ -586,6 +586,40 @@ test('ft_1_32.AC28 the loop of a note over a bar line stands framed in a piece h
   await playWithKeys(page, loop);
   await expect.poll(async () => (await loopOf(page)).kind, { timeout: 10_000 }).toBe('step');
   await expect.poll(() => shown(page), { timeout: 10_000 }).toMatchObject({ bars: 3, first: 0 });
+  expectNoErrors(errors);
+});
+
+test('ft_1_32.AC33 a step that failed again and again with no note to blame brings its hardest bar alone, framed, and then the step again', async ({ page }) => {
+  const errors = await openGame(page, '?device=virtual&learn=1');
+  // on bars 1 to 3, four runs in a row did not count, three of them for bar 2
+  const midis = await page.evaluate(() => {
+    const { profiles, pieces } = window.__game.registry.get('context');
+    const chart = pieces.find('little-steps').chart as { bars: { startTick: number; endTick: number }[]; notes: { tick: number; midi: number }[] };
+    const day = new Date();
+    const today = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    void profiles.saveLearnProgress('little-steps', { step: 2, wholeStreak: 0, recall: false, confirm: false, misses: 4, medals: ['gold', 'gold'], lastDay: today, stepBars: 1, failed: { runs: 4, bars: [{ bar: 0, runs: 1 }, { bar: 1, runs: 3 }] } });
+    const of = (from: number, to: number) => chart.notes.filter((n) => n.tick >= from && n.tick < to).sort((a, b) => a.tick - b.tick).map((n) => n.midi);
+    const { startTick, endTick } = chart.bars[1]!;
+    return { before: of(0, startTick), bar: of(startTick, endTick), landing: of(endTick, Infinity)[0]! };
+  });
+  await learnPieceAsked(page, 'Little Steps');
+  await clickButton(page, 'learnResume', 0);
+  await waitForScene(page, 'practice');
+  expect((await loopOf(page)).kind).toBe('step');
+  // the fifth stops at the first note of bar 2
+  await playWithKeys(page, [...midis.before, midis.bar[0]! + 1]);
+  await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 0, marks: ['↻ _ _'] });
+  await expect.poll(() => nextRunStarted(page), { timeout: 10_000 }).toBe(true);
+  const lap = [...midis.bar, midis.landing];
+  expect((await shown(page)).midis).toEqual(lap);
+  if (LOOP_SHOTS) await page.screenshot({ path: `${LOOP_SHOTS}/4-hardest-bar.png` });
+  await playWithKeys(page, lap);
+  await expect.poll(() => loopOf(page), { timeout: 10_000 }).toEqual({ kind: 'loop', clean: 1, marks: ['↻ ✓ _'] });
+  await expect.poll(() => nextRunStarted(page), { timeout: 10_000 }).toBe(true);
+  await playWithKeys(page, lap);
+  await expect.poll(async () => (await loopOf(page)).kind, { timeout: 10_000 }).toBe('step');
+  await expect.poll(() => shown(page), { timeout: 10_000 }).toMatchObject({ bars: 3, first: 0 });
+  expect(await progress(page)).toMatchObject({ step: 2, misses: 5 });
   expectNoErrors(errors);
 });
 

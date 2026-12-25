@@ -20,6 +20,21 @@ export interface Edited { block: StaffBlock; at: number }
 const CHORD_MOST = 5;
 const FINGERS = 5;
 
+/** For a block an edit here made: the block it was made from, and for each of its notes the place it had there (null: a new one). */
+const madeFrom = new WeakMap<StaffBlock, { of: StaffBlock; places: readonly (number | null)[] }>();
+
+/** For each note of `after`, its place in `before`, null for a new one: as the edit that made it says, else what is alike at both ends. */
+export function notesBefore(before: StaffBlock, after: StaffBlock): readonly (number | null)[] {
+  const made = madeFrom.get(after);
+  if (made?.of === before) return made.places;
+  const a = before.notes, b = after.notes, more = b.length - a.length;
+  if (more === 0) return b.map((_, i) => i);
+  let front = 0, back = 0;
+  while (front < Math.min(a.length, b.length) && a[front] === b[front]) front++;
+  while (back < Math.min(a.length, b.length) - front && a[a.length - 1 - back] === b[b.length - 1 - back]) back++;
+  return b.map((_, i) => (i < front ? i : i >= b.length - back ? i - more : null));
+}
+
 interface Written { spelling: Spelling; finger: number | undefined; was: number | null }
 
 const midiOf = (note: Written): number => spellingToMidi(note.spelling);
@@ -49,7 +64,9 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   if (block.ties) next.ties = block.ties.map(now).filter((tie) => tie >= 0);
   if (block.slurs) next.slurs = block.slurs.flatMap(([from, to]) => over({ from, to }).map((slur): [number, number] => [slur.from, slur.to]));
   if (block.signs) next.signs = block.signs.flatMap(([was, sign]) => (now(was) < 0 ? [] : [[now(was), sign] as const])).map(([at, sign]) => [at, sign]);
-  return { block: writable(next), at: touched ? flat.indexOf(touched) : Math.min(at, flat.length - 1) };
+  const made = writable(next);
+  madeFrom.set(made, { of: block, places: flat.map((note) => note.was) });
+  return { block: made, at: touched ? flat.indexOf(touched) : Math.min(at, flat.length - 1) };
 }
 
 /** `block` without the ties, slurs, new key, lengths, signs or repeats that its notes no longer have a place for. */
