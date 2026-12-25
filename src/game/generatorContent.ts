@@ -11,6 +11,7 @@ import beatJson from '../../content/templates/beat-figures.json';
 import formsJson from '../../content/templates/forms.json';
 import cadencesJson from '../../content/templates/cadences.json';
 import manoucheJson from '../../content/solo/manouche-cells.json';
+import bluesJson from '../../content/solo/blues-cells.json';
 import coolJson from '../../content/solo/cool-cells.json';
 import styleFormsJson from '../../content/solo/style-forms.json';
 import foundJson from '../../content/bank/found-loads.json';
@@ -54,7 +55,7 @@ export function generatorContext(avoid?: ReadonlySet<string>): PoolContext {
 }
 
 /** The styles' cells and chords (ft_1_58 rule 1). */
-const styleBook = () => ({ cells: { manouche: loadCells(manoucheJson), cool: loadCells(coolJson) }, forms: loadForms(styleFormsJson) });
+const styleBook = () => ({ cells: { manouche: loadCells(manoucheJson), cool: loadCells(coolJson), blues: loadCells(bluesJson) }, forms: loadForms(styleFormsJson) });
 
 /** A First sight passage's content (ft_1_49 rule 1): the generator's and the styles', with the runs of eight notes of the hand-written pieces to avoid, read once a page load. */
 let passages: { charts: readonly Chart[]; context: PassageContext } | null = null;

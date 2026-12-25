@@ -8,6 +8,7 @@ import { contextOf } from './context';
 import { panelBitmap } from './ui/pixel/frames';
 import { C, PALETTE } from './ui/pixel/palette';
 import { PixelImage } from './ui/pixel/PixelObjects';
+import type { PianoTarget } from './ui/piano/PianoNavigator';
 import { PixelScene } from './ui/pixel/PixelScene';
 import { CANCELLED, closeOverlay, settleOverlay, type OverlayOutcome } from './scenes';
 
@@ -40,10 +41,15 @@ const CELL_W = 23;
 export class EarSessionScene extends PixelScene {
   protected override framed = false;
   protected override keyboardNavigation = true;
-  /** The piano's keys are music here (ft_1_90 rule 12). */
-  protected override pianoFree(): boolean {
-    return false;
+  /** The notes are ticked by their own keys, so only the other things stand on notes (ft_1_90 rule 12). */
+  protected override pianoTargets(): PianoTarget[] {
+    const all = super.pianoTargets(), cells = all.slice(this.keyCells, this.intervalsEnd), others = all.slice(this.intervalsEnd);
+    // Start and Steps, made last, come first; what is set may be set one after another
+    return [...others.slice(-2), ...[...others.slice(0, -2), ...cells].map((target) => ({ ...target, stays: true }))];
   }
+  /** How many buttons are the keys of the box's keyboard: the first ones made. */
+  private keyCells = 0;
+  private intervalsEnd = 0;
   protected override sharpText = true;
   private session!: EarSession;
   /** The note whose intervals show, the last one touched. */
@@ -69,6 +75,7 @@ export class EarSessionScene extends PixelScene {
     this.unsubscribe = contextOf(this).keyboard.onNote((e) => {
       if (e.kind === 'on' && e.velocity > 0 && this.scene.isActive() && e.midi >= PICK_LOW && e.midi <= PICK_HIGH) this.toggle(e.midi);
     });
+    this.playsPiano({});
     super.create();
   }
 
@@ -150,6 +157,7 @@ export class EarSessionScene extends PixelScene {
       const before = whites.indexOf(midi - 1);
       this.cell(x0 + (before + 1) * WHITE_W, y + BLACK_H / 2, BLACK_W, BLACK_H, '', this.has(midi), () => this.toggle(midi), true);
     }
+    this.keyCells = this.buttons.length;
     y = keyY + WHITE_H + ROW_GAP + 2;
 
     // the intervals of the focused note: 0 is the note alone, down on the first row, up on the second
@@ -169,6 +177,7 @@ export class EarSessionScene extends PixelScene {
       });
     }
     y += ROW_GAP;
+    this.intervalsEnd = this.buttons.length;
 
     // growth (after N), then the quiz, the shown interval and the given first note
     const g = this.session.grow;

@@ -34,6 +34,18 @@ describe('Band (ft_1_81 rule 5)', () => {
     expect(context.sources.map((s) => (s.buffer as { id: number }).id)).toEqual([1, 2, 3]);
   });
 
+  it('ft_1_81.AC5 a bass note recorded flat is played as much sharper', async () => {
+    const context = new FakeContext();
+    const fetchFn = (() => Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(new ArrayBuffer(1)) })) as unknown as typeof fetch;
+    const band = new Band(context as unknown as AudioContext, { baseUrl: '/audio/', pianoUrl: '/piano/', output: context.createGain() as unknown as AudioNode, fetchFn });
+    await band.load('nylon');
+    // its lowest E is played from the flat E flat, its low F from an F sharp in tune
+    for (const midi of [28, 29]) band.bass.noteOn(midi, 80);
+    const cents = context.sources.map((s) => 1200 * Math.log2(s.playbackRate.value));
+    expect(cents[0]).toBeCloseTo(100 + 17);
+    expect(cents[1]).toBeCloseTo(-100);
+  });
+
   it('ft_1_81.AC20 the saxophone is fetched only when it is asked for, and stops with every note still to come', async () => {
     const context = new FakeContext();
     const asked: string[] = [];

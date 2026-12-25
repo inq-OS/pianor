@@ -31,8 +31,10 @@ const nylonTone = (velocity: number): number => 1200 * 2 ** ((velocity - 40) / 1
 /** The bass's (`public/audio/bass`): one every minor third, two takes of each. */
 export const BASS_MIDIS: readonly number[] = [27, 30, 33, 36, 39, 42, 45, 48];
 const twoTakes = (midi: number) => [`${midi}-1`, `${midi}-2`];
+/** Three of them were played this many cents flat (measured over the first second and more, three partials, both takes); the others are within 5. */
+export const BASS: Recordings = { midis: BASS_MIDIS, names: twoTakes, offCents: { 27: -17, 36: -8, 45: -9 } };
 /** How loud each plays beside the student's piano at the same velocity. `AX-3 provisional:` */
-const VOLUME = { guitar: 0.95, piano: 0.6, bass: 0.9 } as const;
+const VOLUME = { guitar: 0.95, piano: 0.43, bass: 0.9 } as const;
 /** Where they stand, from -1 (left) to 1 (right): guitar and bass apart, the student's own piano in the middle. `AX-3 provisional:` */
 const PLACE = { guitar: -0.35, bass: 0.12, sax: 0.3, taps: -0.1 } as const;
 /** A sound placed between two speakers is shared out between them: this makes it as loud as it was from both. */
@@ -154,7 +156,7 @@ export class Band implements BandSound {
       jazz: guitar('jazz', { recordings: ARCHTOP }),
       acoustic: guitar('acoustic', { recordings: ARCHTOP }),
     };
-    this.bass = player({ baseUrl: `${options.baseUrl}bass/`, recordings: { midis: BASS_MIDIS, names: twoTakes } }, VOLUME.bass, placed('bass'));
+    this.bass = player({ baseUrl: `${options.baseUrl}bass/`, recordings: BASS }, VOLUME.bass, placed('bass'));
     const fetchFn = options.fetchFn ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
     this.sax = new Sax(context, placed('sax'), options.baseUrl, fetchFn);
     this.taps = new Taps(context, placed('taps'), `${options.baseUrl}taps/`, fetchFn);

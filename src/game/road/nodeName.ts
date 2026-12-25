@@ -1,14 +1,11 @@
 import { topicNameKey } from '../../core/lessons/catalog';
-import type { LessonSource } from '../../core/lessons/source';
 import type { Plan } from '../../core/plans/plan';
+import { ownLessonName, type OwnLessonNames } from '../../core/studio/names';
 import { pieceTitle } from '../../core/text/pieceTitle';
 import { isStringKey, t } from '../../core/text/strings';
 import type { GameContext } from '../context';
 import { LESSONS } from '../lessonContent';
 import { trainerChoice } from '../room/standChoices';
-
-/** The teacher's own lessons as a node's name reads them: each by its id and topic. */
-export type OwnLessonNames = readonly Pick<LessonSource, 'id' | 'topic'>[];
 
 /**
  * A node's name, for a tooltip or a prize's tooltip only (ft_1_45 AC3: no sentence on the road): its own title, a lesson's
@@ -31,18 +28,4 @@ export function nodeName(plan: Plan, id: string, pieces: Pick<GameContext['piece
   // the rhythm trainer's name on the stand says what one does there: too long after "next on your road"
   if (node.kind === 'trainer') return t(node.ref === 'rhythm' ? 'road.rhythm' : trainerChoice(node.ref).name);
   return t(`road.${node.kind}` as 'road.test');
-}
-
-/**
- * A teacher's own lesson's name (ft_1_43.AC7): its topic's, numbered from 2 when the teacher wrote more than one on the
- * topic, in the order written; its id when the topic has no name.
- */
-export function ownLessonName(own: OwnLessonNames, id: string): string {
-  const lesson = own.find((l) => l.id === id);
-  if (!lesson) return id;
-  const key = topicNameKey(lesson.topic);
-  const name = isStringKey(key) ? t(key) : lesson.topic;
-  const same = own.filter((l) => l.topic === lesson.topic);
-  const n = same.indexOf(lesson) + 1;
-  return n > 1 ? `${name} ${n}` : name;
 }

@@ -128,6 +128,11 @@ export class TurnsView extends SheetGame {
     else if (this.phase === 'over') this.finish(false, false);
   }
 
+  /** The last line stands and waits for a press (`goOnByKey`). */
+  get atEnd(): boolean {
+    return this.phase === 'over';
+  }
+
   leave(): void {
     this.finish(this.phase !== 'over', false);
   }
