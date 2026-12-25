@@ -8,7 +8,7 @@ import { diatonicIndex, type Chart, type LevelDefinition } from '../chart/index.
 import { chartHands, type ChartHand } from './chart.ts';
 import type { Finger } from './costs.ts';
 import { FingerReader } from './place.ts';
-import { bestFingering } from './search.ts';
+import { steadyFingering } from './steady.ts';
 
 export interface FingerPlan {
   /** The finger of every note, by the chart's index: the written ones kept, the rest from the search. */
@@ -29,8 +29,8 @@ export function planFingers(chart: Chart, level?: Pick<LevelDefinition, 'fingeri
   const phraseStarts = chart.phrases.map((p) => chart.bars[p.startBar]!.startTick);
   for (const h of chartHands(chart, level, true)) {
     const { slices } = h.sliced;
-    const best = bestFingering(h.hand, slices);
     const notes = slicedNotes(h);
+    const best = steadyFingering(h.hand, slices, notes.map((n) => chart.notes[n[0]!]!.bar));
     const opens = new Set(phraseStarts.map((tick) => slices.findIndex((s) => s.start >= tick && !s.tied?.every(Boolean))));
     const reader = new FingerReader(h.hand);
     best.fingers.forEach((fingers, s) => {
