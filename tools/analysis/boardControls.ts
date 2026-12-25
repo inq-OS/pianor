@@ -16,7 +16,7 @@ export const CONTROL_KINDS = ['found', 'cadence', 'leap', 'meter'] as const;
 export type ControlKind = (typeof CONTROL_KINDS)[number];
 /** What a control should be marked: a found phrase is not refused, a broken one is. */
 export const CONTROL_EXPECTS: Readonly<Record<ControlKind, 'fine' | 'refuse'>> = { found: 'fine', cadence: 'refuse', leap: 'refuse', meter: 'refuse' };
-/** `AX-3 provisional:` three found and three broken controls a board (TODO(R2) in core_21). */
+/** `AX-3 provisional:` three found and three broken controls a board (core_21 rule 32). */
 export const FOUND_CONTROLS = 3;
 export const BROKEN_KINDS: readonly ControlKind[] = ['cadence', 'leap', 'meter'];
 /** The controls a board holds; one with fewer does not count. */
