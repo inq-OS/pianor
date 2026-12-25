@@ -107,16 +107,17 @@ test('ft_1_90.AC13 the choice at a gate comes with its notes up when a note led 
   await waitForScene(page, 'pieceMap');
   await call(page, 'pieceMap');
   await choose(page, 'pieceMap', /^Pulse/);
-  await waitForScene(page, 'gateChoice');
-  await expect.poll(async () => Object.keys((await nav(page, 'gateChoice')).on)).toHaveLength(2);
+  // told by its notes: the choice stands still under them, so it is an active scene for a moment only
+  const notes = (scene: string) => page.evaluate((key) => Object.values((window.__game.scene.getScene(key) as unknown as { pianoNavigator?: { now: { on: Record<number, string> } } }).pianoNavigator?.now.on ?? {}), scene);
+  await expect.poll(() => notes('gateChoice')).toHaveLength(2);
   await letGameRun(page, 3, 50);
   await shot(page, '22-gate');
   await key(page, LOW);
-  await expect.poll(() => activeScenes(page)).not.toContain('gateChoice');
+  await expect.poll(() => notes('gateChoice')).toHaveLength(0);
   // the map has its notes up again
+  await expect.poll(async () => (await notes('pieceMap')).some((name) => name.startsWith('Pulse'))).toBe(true);
   await choose(page, 'pieceMap', /^Pulse/);
-  await expect.poll(async () => (await activeScenes(page)).join()).toContain('gateChoice');
-  await expect.poll(async () => Object.keys((await nav(page, 'gateChoice')).on)).toHaveLength(2);
+  await expect.poll(() => notes('gateChoice')).toHaveLength(2);
   await choose(page, 'gateChoice', /Play the stage again/);
   await waitForScene(page, 'practice');
   expectNoErrors(errors);
