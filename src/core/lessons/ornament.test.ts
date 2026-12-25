@@ -89,7 +89,7 @@ describe('how fast an ornament goes', () => {
     expect(judged(grace, 1)).toEqual([true, true, true, true]);
     expect(judged(grace, 5)).toEqual([true, false, true, true]);
     expect(judged(rolled, 1).every(Boolean)).toBe(true);
-    expect(judged(rolled, 5)).toEqual([true, true, false, true, true, true]);
+    expect(judged(rolled, 5)).toEqual([true, true, false, false, false, true]);
   });
 
   it('ft_1_39.AC14 asks an appoggiatura to take its time', () => {

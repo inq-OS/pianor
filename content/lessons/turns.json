@@ -17,7 +17,7 @@
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [
-      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "A4 F4 G4 E4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 F4 E4 C4 D4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "G4 A4 F4 G4 A4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "C5 B4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "E4 C4 D4 E4 G4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "F4 G4 A4 F4 E4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 G4 F#4 A4 G4 D4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}], "touch": true}}
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "A4 F4 G4 E4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 F4 E4 C4 D4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "G4 A4 F4 G4 A4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "C5 B4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "E4 C4 D4 E4 G4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "F4 G4 A4 F4 E4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 G4 F#4 A4 G4 D4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}], "touch": true}}
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
@@ -25,7 +25,7 @@
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [
-      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "A4 F4 G4 E4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 F4 E4 C4 D4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "G4 A4 F4 G4 A4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "C5 B4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "E4 C4 D4 E4 G4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "F4 G4 A4 F4 E4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 G4 F#4 A4 G4 D4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}], "touch": true}, "count": 7}
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 F4 E4 G4 F4 D4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "A4 F4 G4 E4 F4 A4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 F4 E4 C4 D4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "G4 A4 F4 G4 A4 E4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "C5 B4 G4 A4 B4 C5", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "E4 C4 D4 E4 G4 C4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "F4 G4 A4 F4 E4 F4", "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}, {"notes": "D4 G4 F#4 A4 G4 D4", "fifths": 1, "beats": [1, 1, 1, 1, 2, 2], "signs": [[4, "turn"]]}], "touch": true}, "count": 7}
     ] }
   ]
 }

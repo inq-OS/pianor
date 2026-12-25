@@ -18,16 +18,22 @@ const PACE = { unit: 1.6, most: 3.6, thick: 0.3, over: 1.6, head: 0.8 } as const
 /** Over how high the notes of a line of music, their ornaments and its staff reach. */
 const overLine = (layout: StaffLayout, system: number): number => Math.min(layout.systems[system]!.topLineY, ...layout.notes.filter((n) => n.system === system).flatMap((n) => [n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : [])]), ...(layout.ornaments ?? []).filter((o) => o.system === system).map((o) => o.y - layout.staffSpace));
 
+/** Where the time of a note is shown: over the note; of a slide, over its line; of the grace notes before a note, over the first of them. */
+function paceAt(layout: StaffLayout, chart: Chart, glyph: StaffLayout['notes'][number]): number {
+  const small = layout.graces.find((grace) => grace.main === glyph.index), next = layout.notes.find((n) => n.index === glyph.index + 1);
+  return small ? small.x : chart.notes[glyph.index]!.gliss !== undefined && next?.system === glyph.system ? (glyph.column + next.column) / 2 : glyph.column;
+}
+
 /**
  * How long each note took where the pace was to change: a line over it, longer for a slower note. Over one that did not change as asked, arrowheads show
  * which way it was to go, by their shape and not by the red alone: outward for more time, inward for less.
  */
-function drawPaces(scene: PixelScene, view: { staff: StaffView; layout: StaffLayout; top: number; layer: Phaser.GameObjects.Container; scale: number }, notes: readonly NoteTouched[]): void {
-  const { staff, layout, top, layer, scale } = view, S = layout.staffSpace / scale;
+function drawPaces(scene: PixelScene, view: { staff: StaffView; layout: StaffLayout; chart: Chart; top: number; layer: Phaser.GameObjects.Container; scale: number }, notes: readonly NoteTouched[]): void {
+  const { staff, layout, chart, top, layer, scale } = view, S = layout.staffSpace / scale;
   for (const glyph of layout.notes) {
     const note = notes[glyph.index];
     if (!note || note.pace === null || layout.systems[glyph.system]!.page !== staff.currentPage) continue;
-    const x = glyph.column / scale, y = (top + overLine(layout, glyph.system)) / scale - PACE.over * S, half = (Math.min(PACE.most, note.pace * PACE.unit) * S) / 2, head = PACE.head * S;
+    const x = paceAt(layout, chart, glyph) / scale, y = (top + overLine(layout, glyph.system)) / scale - PACE.over * S, half = (Math.min(PACE.most, note.pace * PACE.unit) * S) / 2, head = PACE.head * S;
     const g = scene.add.graphics().fillStyle(note.paceRight ? DEFAULT_THEME.correct : DEFAULT_THEME.wrong, 1).fillRect(x - half, y - (PACE.thick * S) / 2, 2 * half, PACE.thick * S).setName(`pace:${glyph.index}`);
     if (!note.paceRight) for (const side of [-1, 1]) {
       const tip = x + side * (note.slower ? half + head : half), foot = x + side * (note.slower ? half : half + head);
@@ -43,7 +49,9 @@ function drawPaces(scene: PixelScene, view: { staff: StaffView; layout: StaffLay
  */
 export function drawTouched(scene: PixelScene, view: { staff: StaffView; layout: StaffLayout; chart: Chart; top: number; layer: Phaser.GameObjects.Container; scale: number }, notes: readonly NoteTouched[]): void {
   const { staff, layout, chart, top, layer, scale } = view, S = layout.staffSpace;
-  notes.forEach((note, i) => staff.setNoteState(i, note.heldRight && note.loudRight && note.paceRight ? 'correct' : 'wrong'));
+  // slow grace notes are told by the line over them, for the note after them went right
+  const small = new Set(layout.graces.map((grace) => grace.main));
+  notes.forEach((note, i) => staff.setNoteState(i, note.heldRight && note.loudRight && (note.paceRight || small.has(i)) ? 'correct' : 'wrong'));
   staff.setCursor([0]);
   staff.setTouchMarks(holdBars(layout, chart, notes));
   drawPaces(scene, view, notes);

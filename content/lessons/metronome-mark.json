@@ -27,15 +27,15 @@
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [
-      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 D4 C4 D4 F4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "G4 A4 G4 E4 F4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "F4 G4 A4 G4 E4 F4", "measure": "three", "words": [[0, "♩ = 80"]]}, {"notes": "C5 A4 F4 G4 A4 F4", "measure": "three", "words": [[0, "♩ = 100"]]}, {"notes": "A4 G4 E4 F4 E4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "D4 E4 F4 E4 G4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "F4 D4 G4 E4 F4 D4", "measure": "three", "words": [[0, "♩ = 100"]]}, {"notes": "B4 G4 A4 F4 G4 E4", "measure": "three", "words": [[0, "♩ = 80"]]}], "touch": true}}
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 D4 C4 D4 F4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "G4 A4 G4 E4 F4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "F4 G4 A4 G4 E4 F4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "C5 A4 F4 G4 A4 F4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "A4 G4 E4 F4 E4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "D4 E4 F4 E4 G4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "C4 E4 D4 F4 E4 C4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "B4 G4 A4 F4 G4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}], "touch": true}}
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
-      {"type": "staff", "notes": [64, 65, 67, 69, 65, 64, 62, 64, 65, 64, 62, 60], "marks": [], "names": "E4 F4 G4 A4 F4 E4 D4 E4 F4 E4 D4 C4", "measure": "three", "words": [[0, "♩ = 80"]]},
+      {"type": "staff", "notes": [64, 65, 67, 69, 65, 64, 62, 64, 65, 64, 60], "marks": [], "names": "E4 F4 G4 A4 F4 E4 D4 E4 F4 E4 C4", "measure": "three", "beats": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2], "words": [[0, "♩ = 60"]]},
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [
-      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 D4 C4 D4 F4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "G4 A4 G4 E4 F4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "F4 G4 A4 G4 E4 F4", "measure": "three", "words": [[0, "♩ = 80"]]}, {"notes": "C5 A4 F4 G4 A4 F4", "measure": "three", "words": [[0, "♩ = 100"]]}, {"notes": "A4 G4 E4 F4 E4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "D4 E4 F4 E4 G4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "F4 D4 G4 E4 F4 D4", "measure": "three", "words": [[0, "♩ = 100"]]}, {"notes": "B4 G4 A4 F4 G4 E4", "measure": "three", "words": [[0, "♩ = 80"]]}], "touch": true}, "count": 8}
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "E4 D4 C4 D4 F4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "G4 A4 G4 E4 F4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "F4 G4 A4 G4 E4 F4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "C5 A4 F4 G4 A4 F4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "A4 G4 E4 F4 E4 D4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "D4 E4 F4 E4 G4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}, {"notes": "C4 E4 D4 F4 E4 C4", "measure": "three", "words": [[0, "♩ = 120"]]}, {"notes": "B4 G4 A4 F4 G4 E4", "measure": "three", "words": [[0, "♩ = 60"]]}], "touch": true}, "count": 8}
     ] }
   ]
 }

@@ -177,7 +177,8 @@ function ornamentPaces(item: Written, keys: readonly KeyHeld[]): Pace[] {
     const ms = time(i);
     if (ms === null) return none;
     if (isQuick(item, i)) return { pace: ms / quarter, paceRight: ms <= LESSON_TOUCH.quick * quarter, slower: false };
-    return leans(i) ? { pace: ms / quarter / length(i), paceRight: ms >= LESSON_TOUCH.leaning * quarter * length(i), slower: true } : none;
+    // one that took its time says so by its hold alone
+    return leans(i) && ms < LESSON_TOUCH.leaning * quarter * length(i) ? { pace: ms / quarter / length(i), paceRight: false, slower: true } : none;
   });
 }
 
@@ -204,7 +205,10 @@ export function onHeads(item: Pick<LessonItem, 'shown'> & Written, notes: readon
     if (!ornament) { heads[head] = note; return; }
     if (i > ornament.from) return;
     const own = notes.slice(ornament.from, ornament.to + 1), timed = own.filter((n) => n.pace !== null).sort((a, b) => Number(a.paceRight) - Number(b.paceRight) || b.pace! - a.pace!)[0];
-    heads[head] = { ...none, ...(timed ? { pace: timed.pace, paceRight: timed.paceRight, slower: timed.slower } : {}) };
+    if (!timed) return;
+    // a rolled chord went wrong as a whole, under one line
+    for (let k = ornament.from; k <= ornament.to; k++) heads[item.path![k]!] = { ...none, paceRight: timed.paceRight };
+    heads[head] = { ...none, pace: timed.pace, paceRight: timed.paceRight, slower: timed.slower };
   });
   return heads;
 }
