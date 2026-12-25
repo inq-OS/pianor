@@ -45,6 +45,8 @@ export interface RoomSet {
   readonly leads: boolean;
   /** The student wants the band to go by their own chords, where it can. */
   readonly ownChords: boolean;
+  /** The student plays the chords beside the tune, in their room; at an evening each has one job. */
+  readonly both: boolean;
 }
 
 /** The student's chords of `tune` the band goes by: where they are wanted, given, and the student has the tune, for a second voice or a bass of theirs is read as it is written. */
@@ -57,7 +59,7 @@ export function roomSet(scene: Phaser.Scene, world: WorldState | null): RoomSet 
     const musician = MUSICIANS.get(character);
     return musician ? [{ character, jobs: musician.jobs, job }] : [];
   });
-  return { members, tune: room && tunes.includes(room.tune) ? room.tune : (tunes[0] ?? ''), seats: seatsOf(room?.seats, members), rests: room?.rests ?? {}, full: room?.full === true, leads: room?.leads === true, ownChords: room?.ownChords === true };
+  return { members, tune: room && tunes.includes(room.tune) ? room.tune : (tunes[0] ?? ''), seats: seatsOf(room?.seats, members), rests: room?.rests ?? {}, full: room?.full === true, leads: room?.leads === true, ownChords: room?.ownChords === true, both: room?.both === true };
 }
 
 /** Who comes to the evening of `host`, of the band as it is set in the room. */
