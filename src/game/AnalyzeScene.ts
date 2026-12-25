@@ -158,8 +158,8 @@ export class AnalyzeScene extends PixelScene {
     // it opens on the page of the chosen section, the weakest first (or of the note's bar); choosing another turns to its page
     const page = Math.min(this.page ?? pageOfBar(staffLayout.systems, noteBar ?? sections[this.selected]?.first ?? 0), pages - 1);
     const count = pages > 1 ? `${page + 1}/${pages}` : null;
-    // the page buttons stand left of the gear in the corner, never under it
-    const nextX = width - 40, previousX = nextX - 18;
+    // the page buttons stand left of the signs in the corner, never under them
+    const nextX = Math.min(width - 40, this.cornerStrip.right - 8), previousX = nextX - 18;
     const countRight = previousX - 8 - 4;
     const titleEnd = count === null ? layout.title.x + layout.title.w : countRight - this.textWidth(count) - 4;
     this.label(titleX, layout.title.y, this.fitLabel([this.heading(pieceTitle(chart))], titleEnd - titleX), C.gold);

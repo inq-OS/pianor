@@ -22,7 +22,6 @@ const frame = (page: Page) =>
     const scene = window.__game.scene.getScenes(true)[0] as unknown as {
       px: { width: number; height: number; scale: number };
       buttons: { rect: Box }[];
-      reportButtons(): readonly { rect: Box }[];
       toolbarButtons: { back: { rect: Box } | null; settings: { rect: Box } | null; keys: { rect: Box; active: boolean } | null; items: { rect: Box }[] };
     };
     const t = scene.toolbarButtons;
@@ -34,7 +33,7 @@ const frame = (page: Page) =>
       keys: t.keys?.rect ?? null,
       lit: (t.keys as unknown as { active: boolean } | null)?.active ?? null,
       bar: [t.back, t.settings, t.keys, ...t.items].filter((b) => b !== null).map((b) => b.rect),
-      main: scene.reportButtons().filter((b) => !onBar.has(b)).map((b) => b.rect),
+      main: scene.buttons.filter((b) => !onBar.has(b)).map((b) => b.rect),
     };
   });
 const pianoShown = (page: Page) => page.evaluate(() => getComputedStyle(document.getElementById('keyboard')!).display !== 'none');

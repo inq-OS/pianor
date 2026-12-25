@@ -2,12 +2,21 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { call, choose, shot } from './pianoKeys';
-import { activeScene, activeScenes, buttonPoint, clickButton, expectNoErrors, menuButton, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneWords, waitForScene } from './helpers';
+import { activeScene, activeScenes, clickButton, expectNoErrors, letGameRun, menuButton, openGame, openPiece, playWithVirtualPiano, profileButton, sceneButton, sceneWords, waitForScene } from './helpers';
 
 const API = '/__pianor/report';
-const BEETLE = 'Report a bug (F8)';
 
 interface Kept { id: string; text: string; kinds: string[]; marks: unknown[]; picked: { name: string }[]; things: { name: string; box: { x: number; y: number; w: number; h: number } }[]; screen: string; pieceId?: string; bar?: number }
+
+/** Where the beetle of a screen is on the page, once it is drawn. */
+async function beetle(page: Page, scene: string): Promise<{ x: number; y: number }> {
+  await letGameRun(page, 2);
+  return page.evaluate((key) => {
+    const { reportButton } = window.__game.scene.getScene(key) as unknown as { reportButton: { screenCenter(): { x: number; y: number } } };
+    const at = reportButton.screenCenter(), canvas = document.querySelector('canvas')!, r = canvas.getBoundingClientRect();
+    return { x: r.left + (at.x / canvas.width) * r.width, y: r.top + (at.y / canvas.height) * r.height };
+  }, scene);
+}
 
 /** The report open now, as the server has it on the disk. */
 const kept = async (page: Page): Promise<Kept> => {
@@ -36,7 +45,8 @@ test('ft_1_16.AC5 ft_1_16.AC6 ft_1_16.AC7 the beetle over a piece keeps the pict
   const errors = await openGame(page);
   await openPiece(page, 'Hot Cross Buns');
   const before = await page.evaluate(() => JSON.stringify((window.__game.scene.getScene('practice') as unknown as { playSession: { controller: { getState(): unknown } } }).playSession.controller.getState()));
-  await clickButton(page, 'practice', await sceneButton(page, 'practice', BEETLE));
+  const bug = await beetle(page, 'practice');
+  await page.mouse.click(bug.x, bug.y);
   await waitForScene(page, 'report');
   // it is on the disk before a word is written
   await expect.poll(async () => (await kept(page)).screen).toBe('practice');
@@ -169,12 +179,12 @@ test('ft_1_16.AC6 the whole report is made from the piano, with no field in the 
   expectNoErrors(errors);
 });
 
-test('ft_1_16.AC6 the beetle stands in one place, last of the buttons, on every kind of screen', async ({ page }) => {
+test('ft_1_16.AC6 the beetle stands beside the gear on every kind of screen, a corner or two further where the screen has signs there', async ({ page }) => {
   const errors = await openGame(page);
   const places: { screen: string; x: number; y: number }[] = [];
   const see = async (screen: string) => {
     await waitForScene(page, screen);
-    places.push({ screen, ...await buttonPoint(page, screen, await sceneButton(page, screen, BEETLE)) });
+    places.push({ screen, ...await beetle(page, screen) });
   };
   await see('menu');
   await clickButton(page, 'menu', await menuButton(page, 'Settings'));
@@ -185,7 +195,8 @@ test('ft_1_16.AC6 the beetle stands in one place, last of the buttons, on every 
     await shot(page, `beetle-${screen}`);
   }
   for (const { screen, x, y } of places) {
-    expect(Math.abs(x - places[0]!.x), screen).toBeLessThanOrEqual(2);
+    expect(x, screen).toBeLessThanOrEqual(places[0]!.x + 2);
+    expect(places[0]!.x - x, screen).toBeLessThanOrEqual(250);
     expect(Math.abs(y - places[0]!.y), screen).toBeLessThanOrEqual(8);
   }
   expectNoErrors(errors);

@@ -1123,7 +1123,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.bubblePageNo = 0;
     if (this.framed) this.cameras.main.setBackgroundColor(PALETTE[C.night]);
     // the pointer left the canvas (up into the toolbar, or down to the on-screen keys): no button stays lit or keeps its tooltip
-    this.input.on('gameout', () => this.buttons.forEach((b) => b.leave()));
+    this.input.on('gameout', () => { this.buttons.forEach((b) => b.leave()); this.reportButton?.leave(); });
     // the wheel over an item of the strip with choices steps through them (ft_1_20.AC16)
     this.input.on('wheel', (p: Phaser.Input.Pointer, _over: unknown, _dx: number, dy: number) => this.inventoryWheel(p, dy));
     // the bubble (ft_1_20, d282): a right click, a long press on a touch screen, the context-menu key or Shift + F10
@@ -1201,7 +1201,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.events.once('shutdown', () => { this.pianoNavigator = null; });
     this.pianoNavigator = new PianoNavigator({
       scene: this, plays: () => this.playedHere(), menu: () => this.menuOpen,
-      free: () => this.pianoFree(), targets: () => this.pianoTargets(), firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), asking: () => this.pianoAsking(), back: () => this.pianoBack(), closed: () => { this.pianoLine = null; },
+      free: () => this.pianoFree(), targets: () => [...this.pianoTargets(), ...this.pianoReport()], firstPage: () => this.pianoFirstPage(), home: () => this.pianoHome(), asking: () => this.pianoAsking(), back: () => this.pianoBack(), closed: () => { this.pianoLine = null; },
       view: () => ({
         area: { x: 0, y: -this.screenFrame.top, w: this.px.width, h: this.screenFrame.top + this.mainRows + (this.screenFrame.band?.rows ?? 0) },
         x: this.root.x, y: this.root.y, scale: this.px.scale, signFoot: this.pianoSignFoot(), ...(this.pianoLine ? { line: this.pianoLine.rect } : {}),
@@ -1717,9 +1717,7 @@ export abstract class PixelScene extends Phaser.Scene {
    */
   protected get cornerStrip(): { rows: number; left: number; right: number } {
     const { back, settings, report } = frameCorners(this.px.width);
-    // the piano's status and the backpack stand left of the gear, each one corner wide
-    const extra = this.shownStatuses().length + (this.backpackItems() ? 1 : 0);
-    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: (contextOf(this).reports ? report.x : settings.x) - extra * (settings.w + BACKPACK_GAP) - 2 };
+    return { rows: Math.max(back.y + back.h, settings.y + settings.h) + 1, left: back.x + back.w + 2, right: (contextOf(this).reports ? report.x : settings.x) - this.signsWidth(settings) - 2 };
   }
 
   /**
@@ -2104,7 +2102,7 @@ export abstract class PixelScene extends Phaser.Scene {
     this.drawAutoPlay(layer, corners.settings);
     this.drawAsStudent(layer, corners.settings);
     this.drawBesideStudent?.(layer, { ...corners.settings, x: Math.round(this.px.width / 2 - corners.settings.w * 2.5) - 2 * BACKPACK_GAP }, corners.settings);
-    let left = contextOf(this).reports ? corners.report.x : corners.settings.x;
+    let left = corners.settings.x;
     for (const status of this.shownStatuses()) {
       left -= corners.settings.w + BACKPACK_GAP;
       const r = { ...corners.settings, x: left };
@@ -2138,20 +2136,42 @@ export abstract class PixelScene extends Phaser.Scene {
   private reportButton: PixelButton | null = null;
 
   /**
-   * The beetle that reports a bug (ft_1_16), left of the gear on every screen and over it all, in the same place whatever else
-   * stands there: faint until it is pointed at. The last of the buttons, so it has the last of the piano's notes.
+   * The beetle that reports a bug (ft_1_16), on every screen and over it all, left of the gear and of the screen's own signs beside
+   * it: faint until it is pointed at. It is none of the screen's `buttons`: the arrow keys go past it (F8 is its key).
    */
   private drawReportButton(): void {
     this.reportButton = null;
     const { reports } = contextOf(this);
     if (!reports || this.scene.key === 'report') return;
-    const at = this.reportAt ?? frameCorners(this.px.width).report;
-    const beetle: PixelButton = this.buttonOn(this.overStaff(), {
+    const { report, settings } = frameCorners(this.px.width);
+    const at = this.reportAt ?? this.besideButtons({ ...report, x: report.x - this.signsWidth(settings) });
+    const beetle: PixelButton = new PixelButton(this, this.overStaff(), {
+      ...(this.sharp ? { sharp: true } : {}),
       ...rectCentre({ ...at, y: at.y - this.screenFrame.top }), label: t('report.button'), picture: REPORT_BEETLE,
       onHover: (over) => beetle.setAlpha(over ? 1 : REPORT_FAINT), onClick: () => void reports.open(this),
     });
     beetle.setAlpha(REPORT_FAINT);
     this.reportButton = beetle;
+  }
+
+  /** A corner sign's place, moved left past any button the screen itself has there (the intro's skip). */
+  private besideButtons(at: Rect): Rect {
+    const y = at.y - this.screenFrame.top;
+    // from right to left, so one pass is enough; a tall button is a place in a picture, not a sign beside this one
+    const inRow = this.buttons.map((b) => b.rect).filter((r) => r.height <= 2 * at.h && r.y < y + at.h && r.y + r.height > y).sort((a, b) => b.x - a.x);
+    return inRow.reduce((spot, r) => (r.x < spot.x + spot.w && r.x + r.width > spot.x ? { ...spot, x: Math.floor(r.x) - BACKPACK_GAP - spot.w } : spot), at);
+  }
+
+  /** How wide the piano's status and the backpack are, each one corner wide, left of the gear. */
+  private signsWidth(corner: Rect): number {
+    return (this.shownStatuses().length + (this.backpackItems() ? 1 : 0)) * (corner.w + BACKPACK_GAP);
+  }
+
+  /** The beetle as the last of the piano's notes, on a whole screen with no menu open: a small question keeps to its answers. */
+  private pianoReport(): PianoTarget[] {
+    const beetle = this.reportButton;
+    if (!beetle || !this.framed || this.menuOpen) return [];
+    return [{ ...this.pianoTargetOf(beetle), point: (on) => beetle.setFocused(on) }];
   }
 
   /** Takes the beetle and its name out of the picture of the screen, or puts it back (ft_1_16). */
@@ -2160,9 +2180,9 @@ export abstract class PixelScene extends Phaser.Scene {
     this.reportButton?.setShown(!hidden);
   }
 
-  /** The buttons a report can point at: all but its own (ft_1_16). */
+  /** The buttons a report can point at (ft_1_16). */
   reportButtons(): readonly PixelButton[] {
-    return this.buttons.filter((b) => b !== this.reportButton);
+    return this.buttons;
   }
 
   /** The printed number of the bar being played, for a report; undefined where no piece is played. */
@@ -3084,7 +3104,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pointerOnButton(pointer: { x: number; y: number }): boolean {
     const x = (pointer.x - this.root.x) / this.px.scale;
     const y = (pointer.y - this.root.y) / this.px.scale;
-    return this.buttons.some((b) => {
+    return [...this.buttons, ...(this.reportButton ? [this.reportButton] : [])].some((b) => {
       const r = b.rect;
       return x >= r.x && x < r.x + r.width && y >= r.y && y < r.y + r.height;
     });
@@ -3240,6 +3260,8 @@ export abstract class PixelScene extends Phaser.Scene {
     this.animators = [];
     this.clear();
     this.buttons.forEach((b) => b.destroy());
+    this.reportButton?.destroy();
+    this.reportButton = null;
     this.others.forEach((o) => o.destroy());
     this.buttons = [];
     this.shortcutButtons.clear();

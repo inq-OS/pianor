@@ -15,7 +15,7 @@ A bug noticed while the student plays is kept in seconds, with the facts a devel
 
 ## Rules
 
-1. **One press, from anywhere.** A beetle stands left of the gear on every screen, in one place (on a crowded bar without a gear, in the gear's), faint until it is pointed at and apart from the gear, and F8 does the same. It is the last of the screen's buttons, so it has a note on the piano too (ft_1_90). Drawn once, in the shared frame (`PixelScene.drawReportButton`), so a new screen has it by itself.
+1. **One press, from anywhere.** A beetle stands left of the gear on every screen, and left of the piano's status and the backpack where they stand there (on a crowded bar without a gear, in the gear's place), faint until it is pointed at and apart from the gear, and F8 does the same; the arrow keys go past it. On a whole screen it has the last of the piano's notes (ft_1_90); a small question over a screen keeps to its answers. Drawn once, in the shared frame (`PixelScene.drawReportButton`), so a new screen has it by itself.
 2. **Kept before anything is asked.** The press writes the report at once; every change after it is written as it is made, words half a second after the last letter. So every way out keeps the report, and only the bin deletes it (a second press, after a moment; any other change lets go of the bin). What the server did not take says so and goes along with the next change.
 3. **Where.** The game's own server (dev server, `npm run start:local`) writes `logs/reports/<day-time-screen>/`, gitignored: `report.md` to read, `report.json`, `picture.png`, `marked.png` (with the marks) and `log.txt`. It answers only the game's own page on this computer (`tools/vite-reports.ts`). Reports are never pruned: they are somebody's notes.
 4. **What it holds:** the screen and those under it, the piece, section and bar played, version, page address, language, window, browser, piano, the last error, the screen's buttons with their places, and the debug log's last events (ft_Y_15).
@@ -34,7 +34,7 @@ AX-3 provisional: how faint the beetle is, the four signs, the length of the wor
 - **ft_1_16.AC2** No player's name is in the picture, the buttons' names or the issue; only the piece and section are taken from a screen's data; the server answers only the game's own page.
 - **ft_1_16.AC4** A release build leaves out the beetle, the report screen and the code that writes the link.
 - **ft_1_16.AC5** A press keeps the report on the disk before a word is written; each change follows; a failed save says so and is made good with the next change.
-- **ft_1_16.AC6** The beetle is on every kind of screen in one place, and a report is made from the pointer, F8 and the piano's keys alone.
+- **ft_1_16.AC6** The beetle is on every kind of screen beside the gear, and a report is made from the pointer, F8 and the piano's keys alone.
 - **ft_1_16.AC7** A drag marks an area and a press picks a button of the picture, both kept with the report.
 - **ft_1_16.AC8** Under a report the play, sound and song time stand still and go on where they were.
 - **ft_1_16.AC9** The reports kept are read again, added to and deleted from the settings screen.

@@ -40,7 +40,8 @@ test('ft_1_90.AC12 a tug stops under the notes, the lowest key plays the same tu
   await shot(page, '20-tug');
   expect(await paused(page, knoll)).toBe(true);
   expect((await tug(page))!.who).toBeNull();
-  expect(Object.keys((await nav(page, knoll)).on)).toHaveLength(1);
+  // the way out, and the beetle that reports a bug as on every screen
+  expect(Object.keys((await nav(page, knoll)).on)).toHaveLength(2);
   await key(page, LOW);
   await expect.poll(() => paused(page, knoll)).toBe(false);
   await expect.poll(async () => (await tug(page))?.who ?? null).not.toBeNull();
@@ -99,6 +100,8 @@ test('ft_1_90.AC12 a tune in the phrase book is opened, and the book closed, by 
   await shot(page, '21-phrase-book');
   await key(page, LOW);
   await expect.poll(book).toBe(false);
+  // the knoll's notes are up again a moment after the book is gone
+  await expect.poll(async () => Object.values((await nav(page, knoll)).on)).toContain('Backpack');
   await choose(page, knoll, /^Backpack$/);
   await expect.poll(async () => Object.values((await nav(page, knoll)).on)).toContain('Phrase book');
   await choose(page, knoll, /^Phrase book$/);
@@ -130,7 +133,8 @@ test('ft_1_90.AC13 the choice at a gate comes with its notes up when a note led 
   await expect.poll(() => activeScenes(page)).not.toContain('gateChoice');
   // the map has its notes up again
   await choose(page, 'pieceMap', /^Pulse/);
-  await expect.poll(async () => (await activeScenes(page)).join()).toContain('gateChoice');
+  // open, or already stopped under its own notes
+  await expect.poll(() => page.evaluate(() => window.__game.scene.isActive('gateChoice') || window.__game.scene.isPaused('gateChoice'))).toBe(true);
   await expect.poll(async () => Object.keys((await nav(page, 'gateChoice')).on)).toHaveLength(2);
   await choose(page, 'gateChoice', /Play the stage again/);
   await waitForScene(page, 'practice');
