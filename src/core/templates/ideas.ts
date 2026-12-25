@@ -46,6 +46,10 @@ export interface IdeaRequest {
   /** The notes of an idea moved or changed, as a placement; null where one is not read or a step inside is not. */
   readonly placed: (notes: readonly number[]) => IdeaNotes | null;
   readonly degree: (note: number) => number;
+  /** The degree whose chord is diminished in this key: no tune is made over it. */
+  readonly diminished: number;
+  /** The degree whose chord leads home: 5, or 7 in an old mode with a low seventh, whose own chord on 5 does not. */
+  readonly leads: 5 | 7;
   readonly canMove: (from: number, to: number) => boolean;
   /** The move is the level's new step. */
   readonly asks: (from: number, to: number) => boolean;
@@ -95,7 +99,7 @@ const CHORDS: Readonly<Record<number, { readonly question: readonly (readonly nu
   4: { question: [[1, 1, 4], [1, 5, 1], [1, 4, 1], [1, 4, 5], [1, 6, 4]], answer: [[1, 1, 5, 1], [1, 4, 5, 1], [4, 1, 5, 1], [5, 1, 5, 1], [1, 6, 5, 1]] },
 };
 /** The chords a question may end over, the likeliest first. */
-const OPEN_CHORDS = [5, 1, 4] as const;
+const OPEN_CHORDS = [5, 1, 4, 2] as const;
 
 /** `AX-3 provisional:` rhythms tried for a tune, the drafts made in each, and the cost under which the best of one is good enough: a full rhythm has more to go wrong, so it is not held against a bare one. */
 const RHYTHMS = 16;
@@ -279,9 +283,12 @@ export class IdeaComposer {
   private draft(plan: Planned, rhythm: readonly IdeaCell[]): Bar[] | null {
     const { half, question, answer } = this.r;
     const { parts, copies } = plan;
-    const open = question ? OPEN_CHORDS.find((c) => [0, 2, 4].includes((question[1] - c + 7) % 7))! : 5;
+    const leading = (chord: number) => (chord === 5 ? this.r.leads : chord);
+    const plays = (row: readonly number[]) => !row.includes(this.r.diminished);
+    const open = question ? OPEN_CHORDS.map(leading).filter((c) => plays([c])).find((c) => [0, 2, 4].includes((question[1] - c + 7) % 7))! : leading(5);
     const rows = CHORDS[half]!;
-    const chords = [...this.random.pick(rows.question), open, ...this.random.pick(rows.answer)];
+    const pick = (from: readonly (readonly number[])[]) => this.random.pick(from.map((row) => row.map(leading)).filter(plays));
+    const chords = [...pick(rows.question), open, ...pick(rows.answer)];
     const targets = parts.map((_, i): readonly [number | null, number] | null => (i === half - 1 ? question : i === 2 * half - 1 ? answer : null));
     const tiedIn = rhythm.map((_, i) => i > 0 && rhythm[i - 1]!.tied);
     const ownOf = (i: number) => rhythm[i]!.slots.filter((s, at) => !s.rest && !s.tiedFrom && !(at === 0 && tiedIn[i]));

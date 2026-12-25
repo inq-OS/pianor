@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { ailmentsSchema, type Ailment } from '../ailment/ailment';
+import { moodSchema, type MoodTrait } from './mood';
 import {
   idSchema, pieceIdSchema, stringKeySchema, styleTagSchema,
   type ActorId, type CharacterId, type ConversationId, type ItemId, type PieceId, type PlaceId, type SceneId, type StringKey, type StyleTag,
@@ -53,6 +54,8 @@ export interface CharacterDef {
   readonly voice?: string;
   /** Its own move in the exchange (ft_1_21.AC37, d351); absent, it always asks plainly. */
   readonly move?: Move;
+  /** How far its mood may stand from its usual place on a day (ft_1_73 rule 6); absent, its music is the same every day. */
+  readonly mood?: MoodTrait;
   /** The only scenes it may be present in; absent, any scene of Keri (d376). */
   readonly scenes?: readonly SceneId[];
   /** The kinds of place that draw it, each with how much more than one not named (d376). */
@@ -93,6 +96,7 @@ export const characterDefSchema: z.ZodType<CharacterDef> = z.strictObject({
   ailments: z.exactOptional(ailmentsSchema),
   voice: z.exactOptional(idSchema),
   move: z.exactOptional(z.enum(MOVES)),
+  mood: z.exactOptional(moodSchema),
   scenes: z.exactOptional(z.array(idSchema)),
   likes: z.exactOptional(likesSchema),
   habits: z.exactOptional(z.array(habitSchema).min(1)),

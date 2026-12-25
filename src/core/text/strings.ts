@@ -2996,6 +2996,8 @@ export const strings = {
   'wanderer.hummedYours': 'That was "{tune}". I heard it from you.',
   'wanderer.thanks': 'I gave you something already today. Come again another day.',
   'piece.traveller-1.about': 'This is "Suo Gan", a lullaby from Wales. I heard it through an open window. Every line begins with a question, and the last one comes home.',
+  'piece.traveller-2.about': 'This is "Home, Sweet Home", written for the stage in London in 1823. Somebody far from home sings it. The first half stops in the air, the second half comes home.',
+  'piece.traveller-3.about': 'This is "Loch Lomond", a song from Scotland, printed in 1841. Two friends go home, one by the high road and one by the low road. The left hand walks along, two steps to a bar.',
   'piece.border-guard-1.about': 'This is the refrain of "The Japanese Sandman", a dance tune from 1920. Every line waits one beat before it comes in. Count that beat.',
   'piece.technician-1.about': 'This is "Sleep, Baby, Sleep", an old lullaby. A father minds the sheep in it. It stays on five keys, and it wants no hurry.',
   'piece.technician-2.about': 'This is an old German evening song. The good moon goes so quietly through the clouds. Play it as quietly as the moon goes.',

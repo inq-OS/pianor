@@ -4,7 +4,7 @@
  * seed give the same round.
  */
 import { sliceChart, tieLinks, type Chart } from '../chart';
-import { keyAlters, tonicStep } from '../chart/key.ts';
+import { homeStep, keyAlters, modeOf, type ModeName } from '../chart/key.ts';
 import { diatonicIndex, isBlackKey, STEPS } from '../chart/pitch.ts';
 import type { BarSpan } from '../phrases/index.ts';
 import { Random } from '../random';
@@ -26,6 +26,8 @@ export interface ModeRound {
   readonly written: Chart;
   readonly turned: Chart;
   readonly to: Colour;
+  /** The mode each line stands in, whatever signature it is printed under. */
+  readonly modes: { readonly written: ModeName; readonly turned: ModeName };
   /** The notes the two write differently, and the notes of `turned` the student supplies. */
   readonly changed: readonly number[];
   readonly asked: readonly number[];
@@ -37,17 +39,21 @@ export function modeRounds(chart: Chart, bars: BarSpan, step: ModeStep, to: Colo
   if (step.hands === 'both' && !bothHands(four)) return [];
   const own = step.hands === 'both' ? four : melodyOnly(four);
   return placesOf(own, step, options).flatMap((tune) => {
-    const now = MODE_COLOURS[tune.keyMap[0]!.mode], other = now === MODE_COLOURS.major ? MODE_COLOURS.minor : MODE_COLOURS.major;
-    const made = variation({ kind: 'mode', arg: other }, { chart: tune, bars: { from: 0, to: ROUND_BARS - 1 } }, seed, options);
-    if (!made.ok) return [];
-    const [major, minor] = now === MODE_COLOURS.major ? [tune, made.phrase.chart] : [made.phrase.chart, tune];
+    const inColour = (name: ModeName): Chart | null => {
+      if (modeOf(tune.keyMap[0]!) === name) return tune;
+      const made = variation({ kind: 'mode', arg: MODE_COLOURS[name] }, { chart: tune, bars: { from: 0, to: ROUND_BARS - 1 } }, seed, options);
+      return made.ok ? made.phrase.chart : null;
+    };
+    const [major, minor] = step.pair.map(inColour);
+    if (!major || !minor) return [];
     const changed = major.notes.flatMap((n, i) => (n.midi === minor.notes[i]!.midi ? [] : [i]));
     if (!servesDegrees(minor, major, changed, step) || !servesSigns(minor, major, step)) return [];
     // with no signature of its own the minor stands under the major's, each of its flats by its note
     const grey = step.told === 'signature' ? minor : { ...minor, keyMap: major.keyMap };
-    const [written, turned] = to === MODE_COLOURS.major ? [grey, major] : [major, grey];
+    const bright = to === MODE_COLOURS[step.pair[0]], modes = bright ? { written: step.pair[1], turned: step.pair[0] } : { written: step.pair[0], turned: step.pair[1] };
+    const [written, turned] = bright ? [grey, major] : [major, grey];
     const asked = askedOf(turned, changed, step, seed);
-    return asked.length > 0 ? [{ bars, written, turned, to, changed, asked }] : [];
+    return asked.length > 0 ? [{ bars, written, turned, to, modes, changed, asked }] : [];
   });
 }
 
@@ -71,7 +77,7 @@ function placesOf(tune: Chart, step: ModeStep, options: VariationOptions): Chart
 }
 
 function servesDegrees(minor: Chart, major: Chart, changed: readonly number[], step: ModeStep): boolean {
-  const { fifths } = major.keyMap[0]!, home = STEPS.indexOf(tonicStep(fifths, 'major'));
+  const home = STEPS.indexOf(homeStep(major.keyMap[0]!));
   const of = (i: number) => (diatonicIndex(minor.notes[i]!.spelling) - home + 49) % 7;
   const degrees = new Set(changed.map(of)), all = new Set(minor.notes.map((_, i) => of(i)));
   // a seventh that leads home stands as high in the minor
@@ -81,6 +87,9 @@ function servesDegrees(minor: Chart, major: Chart, changed: readonly number[], s
     case 'sixth': return degrees.has(SIXTH) && !all.has(SEVENTH);
     case 'seventh': return leads;
     case 'any': return true;
+    // the one note that tells the old mode from the plain one, and no other
+    case 'low-seventh': return degrees.has(SEVENTH) && degrees.size === 1;
+    case 'high-sixth': return degrees.has(SIXTH) && degrees.size === 1;
   }
 }
 
@@ -102,11 +111,19 @@ function askedOf(turned: Chart, changed: readonly number[], step: ModeStep, seed
   return turned.notes.flatMap((n, i) => (n.tick > first && struck(i) ? [i] : []));
 }
 
-/** The key of a line as a chord symbol names it, `C` or `Cm`, in the player's letters: the home note is the same, the colour tells them apart. */
+/** The colour a step asks for when `wish` is wanted: that one, or the one of the step's pair nearer to it. */
+export function colourFor(step: ModeStep, wish: Colour): Colour {
+  const [bright, dark] = step.pair.map((m) => MODE_COLOURS[m]) as [Colour, Colour];
+  return wish - bright > dark - wish ? dark : bright;
+}
+
+/** How a line's mode is written after its home note: nothing for the major and `m` for the minor, as in a chord's name, an old mode by its first letters. */
+const MODE_SIGNS: Readonly<Record<ModeName, string>> = { major: '', minor: 'm', lydian: ' lyd', mixolydian: ' mix', dorian: ' dor', phrygian: ' phr', locrian: ' loc' };
+
+/** The key of a line as a chord symbol names it, `C` or `Cm`, or `C mix`, in the player's letters: the home note is the same, the colour tells them apart. */
 export function colourName(round: ModeRound, which: 'written' | 'turned', naming: NoteNaming): string {
-  const { fifths, mode } = round.turned.keyMap[0]!, step = tonicStep(fifths, mode);
-  const minor = (round.to === MODE_COLOURS.minor) === (which === 'turned');
-  return noteLabel({ step, alter: keyAlters(fifths)[step], octave: 4 }, naming).replace('b', '♭') + (minor ? 'm' : '');
+  const key = round.turned.keyMap[0]!, step = homeStep(key);
+  return noteLabel({ step, alter: keyAlters(key.fifths)[step], octave: 4 }, naming).replace('b', '♭') + MODE_SIGNS[round.modes[which]];
 }
 
 /** Both lines as one chart, the written bars and then the turned ones; the turned ones alone where the student plays the same back. */

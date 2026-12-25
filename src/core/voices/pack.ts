@@ -4,6 +4,7 @@
  * Shapes are kept as the phrase generator's templates hold them (core_21), each with how many of the set's tunes play it. Pure.
  */
 import { z } from 'zod';
+import type { ModeName } from '../chart/key.ts';
 
 export const VOICE_PACK_SCHEMA_VERSION = 1;
 
@@ -13,7 +14,7 @@ export const VOICE_PACK_SCHEMA_VERSION = 1;
  */
 export const COLOURS = ['lydian', 'ionian', 'mixolydian', 'dorian', 'aeolian', 'phrygian', 'locrian'] as const;
 export type Colour = (typeof COLOURS)[number];
-/** From this step on a scale has a minor third: the generator writes these colours in its natural minor. */
+/** From this step on a scale has a minor third. */
 export const FIRST_MINOR_COLOUR = COLOURS.indexOf('dorian');
 
 const tunes = z.int().positive();
@@ -59,8 +60,26 @@ export function readVoices(files: readonly unknown[]): Voices {
   }));
 }
 
-/** The share of the voice's tunes whose colour has a minor third. */
-export function minorShare(pack: Pick<VoicePack, 'colours'>): number {
-  const count = (from: number, to: number) => COLOURS.slice(from, to).reduce((sum, c) => sum + (pack.colours[c] ?? 0), 0);
-  return count(FIRST_MINOR_COLOUR, COLOURS.length) / Math.max(1, count(0, COLOURS.length));
+/** AX-3 provisional: how much of a voice's music goes a notch over with its mood; the rest stays as it is usually. */
+const MOODY = 0.5;
+
+/**
+ * How the voice's tunes are shared among the modes, by the names a key has; `darker` notches from its usual colour (ft_1_73
+ * rule 6) half of each mode's share goes that far over, at the darkest to Phrygian and at the brightest to the major: made
+ * Lydian tunes read worst on the blind boards.
+ */
+export function modeShares(pack: Pick<VoicePack, 'colours'>, darker = 0): Partial<Record<ModeName, number>> {
+  const all = Object.values(pack.colours).reduce((a, b) => a + b, 0) || 1;
+  const named = (c: Colour): ModeName => (c === 'ionian' ? 'major' : c === 'aeolian' ? 'minor' : c);
+  const [brightest, darkest] = [COLOURS.indexOf('ionian'), COLOURS.indexOf('phrygian')];
+  const shares: Partial<Record<ModeName, number>> = {};
+  const add = (at: number, share: number) => { const name = named(COLOURS[at]!); shares[name] = (shares[name] ?? 0) + share; };
+  for (const [at, c] of COLOURS.entries()) {
+    const share = (pack.colours[c] ?? 0) / all;
+    if (share === 0) continue;
+    const to = darker > 0 ? Math.max(at, Math.min(darkest, at + darker)) : Math.min(at, Math.max(brightest, at + darker));
+    if (to === at) add(at, share);
+    else { add(at, share * (1 - MOODY)); add(to, share * MOODY); }
+  }
+  return shares;
 }

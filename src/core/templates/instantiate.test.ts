@@ -9,6 +9,8 @@ import formsJson from '../../../content/templates/forms.json';
 import cadencesJson from '../../../content/templates/cadences.json';
 import handCellsJson from '../../../content/templates/rhythm-cells-by-hand.json';
 import { levelsFileSchema, sliceChart, type Chart } from '../chart';
+import { homeStep, keyAlters, TELLING_DEGREE } from '../chart/key';
+import { STEPS } from '../chart/pitch';
 import { NOTE_TICKS } from '../chart/time';
 import type { Ladder } from '../concepts';
 import { profileOf } from '../difficulty';
@@ -839,6 +841,28 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
     }
   }, 240_000);
 });
+
+it('core_21.AC44 a taste for an old mode makes pairs in it: the key named, home on its own first degree, every note its scale\'s, the telling note heard', () => {
+  const levels = { 'reading-c4': 7, 'reading-g4': 2, 'reading-c5': 2, values: 8, intervals: 4, hands: 1 };
+  const even = Array.from({ length: 7 }, () => Array.from({ length: 7 }, () => 1 / 7));
+  for (const mode of ['lydian', 'mixolydian', 'dorian', 'phrygian'] as const) {
+    const taste = { modes: { shares: { [mode]: 1 }, weight: 1 }, moves: { chances: even, weight: 0 }, rest: 1 };
+    const { pairs } = poolFor({ ladder: 'intervals', level: 4, levels, count: 4, seed: `mode-${mode}` }, { ...context, taste });
+    expect(pairs, mode).toHaveLength(4);
+    for (const { chart, abc, derivation, pair } of pairs) {
+      const key = chart.keyMap[0]!, home = STEPS.indexOf(homeStep(key)), alters = keyAlters(key.fifths);
+      expect([key.colour, derivation.signature.colour, pair.question.endsHome, pair.answer.endsHome], abc).toEqual([mode, mode, false, true]);
+      const tune = chart.notes.filter((n) => n.track === chart.tracks[0]!.id), degrees = tune.map((n) => (STEPS.indexOf(n.spelling.step) - home + 7) % 7);
+      expect(degrees.at(-1), abc).toBe(0);
+      expect(degrees, abc).toContain(TELLING_DEGREE[mode]);
+      expect(chart.notes.every((n) => n.spelling.alter === alters[n.spelling.step]), abc).toBe(true);
+    }
+  }
+  // where the levels hold no key of it, its share goes to the plain mode with its third
+  const first = { 'reading-c4': 1, values: 1, intervals: 2, hands: 1 };
+  const taste = { modes: { shares: { dorian: 1 }, weight: 1 }, moves: { chances: even, weight: 0 }, rest: 1 };
+  expect(poolFor({ ladder: 'intervals', level: 2, levels: first, count: 1, seed: 'first' }, { ...context, taste }).pairs[0]!.chart.keyMap[0]!.colour).toBeUndefined();
+}, 120_000);
 
 it('core_22.AC25 the student\'s hands level is taken from the company\'s up: a low or missing one never takes the second hand away', () => {
   expect(companyOf({ values: 2 })).toEqual({ values: 2, hands: 5 });
