@@ -15,17 +15,22 @@ import bluesScale from '../../content/lessons/blues-scale.json';
 import borrowedChords from '../../content/lessons/borrowed-chords.json';
 import brokenChords from '../../content/lessons/broken-chords.json';
 import cadences from '../../content/lessons/cadences.json';
+import changingTempo from '../../content/lessons/changing-tempo.json';
 import chordsOfAKey from '../../content/lessons/chords-of-a-key.json';
 import chordsOneFourFive from '../../content/lessons/chords-one-four-five.json';
 import chordsOnTheStaff from '../../content/lessons/chords-on-the-staff.json';
 import chordSymbols from '../../content/lessons/chord-symbols.json';
 import chromaticScale from '../../content/lessons/chromatic-scale.json';
 import circleOfFifths from '../../content/lessons/circle-of-fifths.json';
+import clefChanges from '../../content/lessons/clef-changes.json';
 import commonProgressions from '../../content/lessons/common-progressions.json';
 import compoundIntervals from '../../content/lessons/compound-intervals.json';
 import compoundMeter from '../../content/lessons/compound-meter.json';
 import consonanceAndDissonance from '../../content/lessons/consonance-and-dissonance.json';
+import crescendoAndDiminuendo from '../../content/lessons/crescendo-and-diminuendo.json';
 import cutTime from '../../content/lessons/cut-time.json';
+import daCapoAlFine from '../../content/lessons/da-capo-al-fine.json';
+import dalSegnoAlCoda from '../../content/lessons/dal-segno-al-coda.json';
 import diminishedAugmented from '../../content/lessons/diminished-augmented.json';
 import diminishedSeventh from '../../content/lessons/diminished-seventh.json';
 import dominantSeventh from '../../content/lessons/dominant-seventh.json';
@@ -56,6 +61,7 @@ import legato from '../../content/lessons/legato.json';
 import linesAndSpaces from '../../content/lessons/lines-and-spaces.json';
 import majorScale from '../../content/lessons/major-scale.json';
 import majorSeventh from '../../content/lessons/major-seventh.json';
+import marcatoStaccatissimoPortato from '../../content/lessons/marcato-staccatissimo-portato.json';
 import melodicMinor from '../../content/lessons/melodic-minor.json';
 import minorSeventh from '../../content/lessons/minor-seventh.json';
 import modes from '../../content/lessons/modes.json';
@@ -65,6 +71,7 @@ import neapolitanAndAugmentedSixth from '../../content/lessons/neapolitan-and-au
 import ninthChords from '../../content/lessons/ninth-chords.json';
 import nonChordTones from '../../content/lessons/non-chord-tones.json';
 import noteValues from '../../content/lessons/note-values.json';
+import octaveSigns from '../../content/lessons/octave-signs.json';
 import octaves from '../../content/lessons/octaves.json';
 import parallelMinor from '../../content/lessons/parallel-minor.json';
 import pentatonicScales from '../../content/lessons/pentatonic-scales.json';
@@ -88,9 +95,12 @@ import slashChords from '../../content/lessons/slash-chords.json';
 import slurOrTie from '../../content/lessons/slur-or-tie.json';
 import staccato from '../../content/lessons/staccato.json';
 import stepsAndSkips from '../../content/lessons/steps-and-skips.json';
+import suddenAccents from '../../content/lessons/sudden-accents.json';
 import suspendedChords from '../../content/lessons/suspended-chords.json';
 import swingFeel from '../../content/lessons/swing-feel.json';
 import syncopation from '../../content/lessons/syncopation.json';
+import tempoWords from '../../content/lessons/tempo-words.json';
+import tenuto from '../../content/lessons/tenuto.json';
 import thirds from '../../content/lessons/thirds.json';
 import thumbUnder from '../../content/lessons/thumb-under.json';
 import ties from '../../content/lessons/ties.json';
@@ -111,6 +121,7 @@ import wholeStep from '../../content/lessons/whole-step.json';
 import wholeToneScale from '../../content/lessons/whole-tone-scale.json';
 import { loadCatalog } from '../core/lessons/catalog';
 import { lessonTopicGraph, loadLessons, type LessonItem } from '../core/lessons/lesson';
+import { hasPhraseWriting } from '../core/lessons/phrase';
 import { staffsItem } from '../core/lessons/run';
 import { lessonSourceSchema } from '../core/lessons/source';
 import { resolveLesson, shortForm } from '../core/lessons/variant';
@@ -134,8 +145,8 @@ export const LESSON_CATALOG = loadCatalog(catalogJson);
 const WRITTEN = [
   blackKeys, whiteKeys, stepsAndSkips, sequences, linesAndSpaces, trebleStaff, pulse, noteValues, octaves,
   bassStaff, landmarks, grandStaff, fingerNumbers, handPositions, timeSignatures, eighthNotes, rests, legato, dynamics, halfStep, sharpsAndFlats, wholeStep,
-  majorScale, thumbUnder, dottedNotes, doubleDottedNotes, staccato, accent, fermata, repeatSigns, firstAndSecondEndings, motifAndPhrase, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, twelveMajorScales, transposing, scaleFingerings, sharpSignatures,
-  flatSignatures, cutTime, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
+  majorScale, thumbUnder, dottedNotes, doubleDottedNotes, staccato, accent, fermata, tenuto, marcatoStaccatissimoPortato, crescendoAndDiminuendo, suddenAccents, tempoWords, changingTempo, repeatSigns, firstAndSecondEndings, motifAndPhrase, pickUpBars, ties, slurOrTie, syncopation, ledgerLines, fiveCs, signInTheBar, intervalNumbers, compoundIntervals, twelveMajorScales, transposing, scaleFingerings, sharpSignatures,
+  flatSignatures, cutTime, daCapoAlFine, dalSegnoAlCoda, clefChanges, octaveSigns, thirds, perfectIntervals, turnOver, triads, diminishedAugmented,
   inversions, voicingAChord, chordsOnTheStaff, brokenChords, arpeggioFingerings, slashChords, accompanimentPatterns, suspendedChords, enharmonicNames, chromaticScale, triplets, swingFeel, twoAgainstThree, compoundMeter, relativeMinor, naturalMinor, parallelMinor, harmonicMinor, melodicMinor,
   scaleDegrees, questionAndAnswer, fiveFingerPatterns, circleOfFifths, keyChanges, chordsOneFourFive, harmonizingAMelody, chordsOfAKey, cadences, commonProgressions, twelveBarBlues, dominantSeventh, seventhGoes, secondaryDominants, borrowedChords, neapolitanAndAugmentedSixth, majorSeventh, minorSeventh, chordSymbols, voiceLeading, halfDiminishedSeventh, diminishedSeventh, tritone, consonanceAndDissonance,
   nonChordTones, sixthAdd9Chords, ninthChords, pentatonicScales, bluesScale, modes, wholeToneScale, doubleSharpsAndFlats,
@@ -159,8 +170,8 @@ export function shortFormItem(card: RecallCard): LessonItem | null {
   const staffs = shortForm(resolveLesson(source, [], { role: 'student' })).flatMap((b) => (b.type === 'staff' ? [b] : []));
   // all of it is Kiur's to play and the student's to copy: no note is given before it
   const item = staffs.length > 0 ? staffsItem(staffs) : null;
-  // a phrase with lengths, signs or repeats of its own is read as it is written, as in the lesson
-  if (item && (item.beats ?? item.signs ?? item.repeats)) return { ...item, read: true };
+  // a phrase with writing of its own over it (lengths, signs, repeats, a new clef) is read as it is written, as in the lesson
+  if (item && hasPhraseWriting(item)) return { ...item, read: true };
   return item && { ...item, shown: [], ...(item.spelled ? { spelled: { shown: [], answer: item.spelled.answer } } : {}), ...(item.fingers ? { fingers: { shown: [], answer: item.fingers.answer } } : {}) };
 }
 

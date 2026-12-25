@@ -48,6 +48,7 @@
     "piece:photo": "tsx tools/import/photo-cli.ts",
     "piece:import": "tsx tools/import/piece-cli.ts",
     "tab:survey": "tsx tools/import/tab-survey-cli.ts",
+    "weather:climate": "tsx tools/weather/climate-cli.ts",
     "docs:index": "tsx tools/docs/cli.ts index",
     "docs:check": "tsx tools/docs/cli.ts check",
     "docs:criteria": "tsx tools/docs/cli.ts criteria",

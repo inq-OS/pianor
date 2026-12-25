@@ -1,4 +1,4 @@
-// Covers ft_1_63.AC7, ft_1_63.AC11, ft_1_63.AC13, ft_1_63.AC15.
+// Covers ft_1_14.AC12, ft_1_63.AC7, ft_1_63.AC11, ft_1_63.AC13, ft_1_63.AC15.
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buttonPoint, expectNoErrors, openAdminPage, openGame, sceneButton } from './helpers';
@@ -51,6 +51,32 @@ test.describe('the System config page (ft_1_63)', () => {
     await expect(tab.locator('.status')).toContainText('1 changed values saved');
     await expect(tab.locator('input[data-tunable="input.midi.lateMs"]')).toHaveValue('84');
     await expect(tab.getByRole('heading', { name: /Every parameter/ })).toBeVisible();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_14.AC12 the real weather is asked for only once a grown-up switches it on, and then the island has it', async ({ page }) => {
+    // a synthetic answer: a dry storm on the day the game opens
+    let asked = 0;
+    const hours = Array.from({ length: 24 }, (_, hour) => `1998-07-06T${String(hour).padStart(2, '0')}:00`), all = (value: number) => hours.map(() => value);
+    await page.route('https://api.open-meteo.com/**', (route) => {
+      asked += 1;
+      return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { hourly_units: { wind_speed_10m: 'm/s', precipitation: 'mm' }, hourly: { time: hours, wind_speed_10m: all(16), precipitation: all(0), temperature_2m: all(15) } } });
+    });
+    const wind = () => page.evaluate(() => (window.__game.scene.getScene('profiles') as unknown as { look: { wind: number } }).look.wind);
+    const errors = await openGame(page, '?device=virtual&now=1998-07-06T09:00:00Z&wind=day&weather=day', 'en', 'profiles');
+    expect(await wind()).toBeLessThan(3);
+    expect(asked).toBe(0);
+    await page.goto('/system.html?device=virtual');
+    await openGroup(page, 'island');
+    const online = page.locator('input[data-tunable="island.weather.online"]');
+    await online.fill('1');
+    await online.dispatchEvent('change');
+    await page.getByRole('button', { name: 'Try', exact: true }).click();
+    await page.locator('#trial').getByRole('button', { name: 'Save them' }).click();
+    await expect(page.locator('#trial')).toHaveCount(0);
+    await openGame(page, '?device=virtual&now=1998-07-06T09:00:00Z&wind=day&weather=day', 'en', 'profiles');
+    expect(await wind()).toBe(3);
+    expect(asked).toBe(1);
     expectNoErrors(errors);
   });
 

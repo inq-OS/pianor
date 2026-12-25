@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 2,
+  "id": "octave-signs",
+  "version": 1,
+  "topic": "B11",
+  "needs": ["B5", "A3"],
+  "encompasses": [{"from": "B11", "to": "B5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [72, 76, 79, 84, 79, 88, 96, 91, 88], "marks": [{"from": 3, "to": 5, "kind": "octaveUp"}, {"from": 6, "to": 8, "kind": "twoOctavesUp"}], "names": "C5 E5 G5 C6 G5 E6 C7 G6 E6", "measure": "three", "octaves": [[3, 5, "8va"], [6, 8, "15ma"]]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "down", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [52, 48, 43, 40, 43, 36, 48, 52, 48], "marks": [{"from": 3, "to": 5, "kind": "octaveDown"}], "names": "E3 C3 G2 E2 G2 C2 C3 E3 C3", "measure": "three", "octaves": [[3, 5, "8vb"]]}
+    ] },
+    { "id": "down-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [76, 79, 84, 79, 76, 72], "marks": [{"from": 0, "to": 2, "kind": "octaveUp"}], "names": "E5 G5 C6 G5 E5 C5", "measure": "three", "octaves": [[0, 2, "8va"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "id": "down", "kind": "pitfall", "blocks": [
+      {"type": "staff", "notes": [55, 52, 48, 43, 40, 36], "marks": [{"from": 3, "to": 5, "kind": "octaveDown"}], "names": "G3 E3 C3 G2 E2 C2", "measure": "three", "octaves": [[3, 5, "8vb"]]},
+      {"type": "task", "reason": "length"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C5 E5 G5 A5 F5 C6", "measure": "three", "octaves": [[3, 5, "8va"]]}, {"notes": "G5 E6 C6 G5 E5 C5", "measure": "three", "octaves": [[0, 2, "8va"]]}, {"notes": "A3 F3 C3 F2 A2 F2", "measure": "three", "octaves": [[3, 5, "8vb"]]}, {"notes": "C2 G2 E2 C3 E3 G3", "measure": "three", "octaves": [[0, 2, "8vb"]]}, {"notes": "E5 G5 E5 C6 E6 G6", "measure": "three", "octaves": [[3, 5, "8va"]]}, {"notes": "E6 G6 C7 G5 E5 C5", "measure": "three", "octaves": [[0, 2, "15ma"]]}, {"notes": "C3 G3 E3 D2 F2 A2", "measure": "three", "octaves": [[3, 5, "8vb"]]}, {"notes": "C5 G5 E5 A5 C6 F6", "measure": "three", "octaves": [[3, 5, "8va"]]}]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [76, 79, 77, 81, 84, 83, 86, 84, 81, 79, 76, 72], "marks": [], "names": "E5 G5 F5 A5 C6 B5 D6 C6 A5 G5 E5 C5", "measure": "three", "octaves": [[3, 8, "8va"]]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "read", "of": [{"notes": "C5 E5 G5 A5 F5 C6", "measure": "three", "octaves": [[3, 5, "8va"]]}, {"notes": "G5 E6 C6 G5 E5 C5", "measure": "three", "octaves": [[0, 2, "8va"]]}, {"notes": "A3 F3 C3 F2 A2 F2", "measure": "three", "octaves": [[3, 5, "8vb"]]}, {"notes": "C2 G2 E2 C3 E3 G3", "measure": "three", "octaves": [[0, 2, "8vb"]]}, {"notes": "E5 G5 E5 C6 E6 G6", "measure": "three", "octaves": [[3, 5, "8va"]]}, {"notes": "E6 G6 C7 G5 E5 C5", "measure": "three", "octaves": [[0, 2, "15ma"]]}, {"notes": "C3 G3 E3 D2 F2 A2", "measure": "three", "octaves": [[3, 5, "8vb"]]}, {"notes": "C5 G5 E5 A5 C6 F6", "measure": "three", "octaves": [[3, 5, "8va"]]}]}, "count": 8}
+    ] }
+  ]
+}

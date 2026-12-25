@@ -93,6 +93,9 @@ export async function openGame(page: Page, query = '?device=virtual', lang: 'en'
   if (!params.has('landing')) params.set('landing', '0');
   // a real day may be wet (ft_1_14.AC10), which changes the look, the sounds and who sits by the fire: only its own tests ask for rain
   if (!params.has('weather')) params.set('weather', 'clear');
+  // and in a breeze, or a storm on the day the tests run has Kiur speak of it; `wind=day`, `weather=day` for the day's own
+  if (!params.has('wind')) params.set('wind', '1');
+  for (const own of ['wind', 'weather']) if (params.get(own) === 'day') params.delete(own);
   // a new install asks for the first player's name (ft_1_07.AC1); the tests start on the four test players instead
   if (!params.has('players')) params.set('players', 'test');
   await page.goto(`/?${params.toString()}`);

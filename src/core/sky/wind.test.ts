@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SEA_STATES, seaState, windFrom, DAYS_IN_HUNDRED, windOfDay, type Wind } from './wind';
+import { SEA_STATES, seaState, windFrom, windOfDay, type Wind } from './wind';
 import { sceneLook } from './sceneLook';
 import { KERI } from './skyPhase';
 
@@ -26,12 +26,6 @@ describe('the wind over Keri (ft_1_14.AC9)', () => {
     for (const n of counts) expect(n).toBeGreaterThan(5);
     expect(counts[0]! + counts[1]!).toBeGreaterThan(counts[2]! + counts[3]!);
     expect(counts[3]!).toBeLessThan(counts[1]!);
-  });
-
-  it('ft_1_14.AC9 each wind has as many days in a hundred as it is given, a storm too', () => {
-    const counts = [0, 0, 0, 0], days = 20_000;
-    for (let d = 0; d < days; d++) counts[windOfDay((9000 + d) * 86_400_000)]!++;
-    counts.forEach((n, wind) => expect(Math.abs((100 * n) / days - DAYS_IN_HUNDRED[wind]!)).toBeLessThan(2));
   });
 
   it('ft_1_14.AC9 the scene look carries the day\'s wind, or the forced one', () => {

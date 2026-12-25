@@ -96,6 +96,21 @@ describe('the notes of a lesson\'s staff (ft_1_43 rule 3)', () => {
     expect([chord.ties, chord.slurs, chord.chords]).toEqual([undefined, undefined, [2, 1, 1]]);
   });
 
+  it('ft_1_39.AC15 what goes along the notes goes with them, a word and a clef to the next note when theirs is taken off', () => {
+    const notes = [64, 62, 60, 57, 53, 55, 60, 64, 67], line = staff({ notes, hairpins: [[0, 3, 'crescendo'], [4, 8, 'diminuendo']], words: [[3, 'rit.'], [6, 'a tempo']] });
+    const less = block(removeNote(line, 3));
+    expect(less.hairpins).toEqual([[3, 7, 'diminuendo']]);
+    expect(less.words).toEqual([[3, 'rit.'], [5, 'a tempo']]);
+    expect(block(addNote(line, { before: 0 }, { step: 'C', alter: 0, octave: 4 })).words).toEqual([[4, 'rit.'], [7, 'a tempo']]);
+    expect(block(removeNote(staff({ notes: [72, 76, 79], octaves: [[1, 2, '8va']] }), 0)).octaves).toEqual([[0, 1, '8va']]);
+    const clefs = staff({ notes, clefChanges: [[3, 'bass'], [6, 'treble']] });
+    expect(block(removeNote(clefs, 3)).clefChanges).toEqual([[3, 'bass'], [5, 'treble']]);
+    // no bar is left in the bass clef: the staff stays in the treble one
+    expect(block(removeNote(staff({ notes: [64, 57, 60], clefChanges: [[1, 'bass'], [2, 'treble']] }), 1)).clefChanges).toBeUndefined();
+    // nothing is left before the bass clef: it opens the staff
+    expect(block(removeNote(staff({ notes: [64, 57, 60], clefChanges: [[1, 'bass'], [2, 'treble']] }), 0)).clefChanges).toEqual([[1, 'treble']]);
+  });
+
   it('a new key stays at its bar while that bar has a note, and signs the notes after it', () => {
     const moved = staff({ notes: [60, 62, 64, 65, 67], change: [4, 1] });
     expect(addNote(moved, { before: 0 }, midiToSpelling(59)).block.change).toEqual([4, 1]);

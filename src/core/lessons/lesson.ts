@@ -15,8 +15,11 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
-import { foundGroups, loudGroups } from './findQuestions';
-import { playedPath, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import { isPlaced, placedGroups } from './findQuestions';
+import { phraseWriting, playedPath, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import type { Hairpin } from '../chart/directions';
+import type { OctaveLine } from '../chart/octaveLines';
+import type { RoadMark } from '../chart/roadMap';
 import { isSignMark, signMarkRight } from './signMarks';
 import { CADENCE_KINDS, CADENCES, compoundSum, type Harmony, HARMONIES, HARMONY_NUMBERS, isSecondary, SECONDARY, type ThumbFigure, type SecondaryKind, wrongArcs, wrongChange, type StaffWriting, type CadenceKind, type ChordKind, CHORD_SYMBOL, isCadence, intervalOf, isChord, isNumeral, type FigureKind, isFigure, isPattern, isPlace, isScale, itemsSchema, NUMERALS, type NumeralKind, type PatternKind, PATTERNS, PLACES, type ScaleKind, SCALES, type SYMBOL_KINDS, TONE_KINDS, type ToneKind, type TriadKind, lessonSchema, spelledNotes, type markSchema } from './parts';
 import { isKeyItems, isKeyMark, keyGroups, keyMarkRight } from './keyQuestions';
@@ -63,6 +66,12 @@ export interface LessonItem {
   beats?: readonly number[];
   signs?: readonly (readonly [number, StaffSign])[];
   repeats?: readonly BarsTwice[];
+  /** The hairpins, the words of the tempo and the octave lines along the notes, the signs that send the player round them, and the notes a new clef stands before (`StaffWriting`). */
+  hairpins?: readonly (readonly [number, number, Hairpin])[];
+  words?: readonly (readonly [number, string])[];
+  octaves?: readonly (readonly [number, number, OctaveLine])[];
+  road?: readonly RoadMark[];
+  clefChanges?: readonly (readonly [number, 'treble' | 'bass'])[];
   /** The places of the answer's notes among the ones shown, where they are not played once each from the first to the last. */
   path?: readonly number[];
   /** How the keys are held and struck is judged too (`touch.ts`). */
@@ -78,7 +87,7 @@ export interface LessonItem {
   /** The scale it asks, by name: the words are the screen's, the sign its first note's letter, small for a minor one. */
   scale?: ScaleKind;
   /** What it asks by name, for the screen's words: a figure, a tone that is not in the chord, a bar of the blues; the sign is then the chord's symbol or the key. */
-  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs` | 'softToLoud' | 'loudToSoft' | 'motifAgain' | 'secondPhrase';
+  named?: PatternKind | ToneKind | 'blues' | 'position' | 'line' | 'space' | Harmony | `${ThumbFigure}Thumbs` | 'softToLoud' | 'loudToSoft' | 'slowToFast' | 'fastToSlow' | 'motifAgain' | 'secondPhrase';
   /** The number of what it asks by name: a bar of the blues, a finger, a line or a space of the staff. */
   number?: number;
   /** The sign while the lesson still helps, with what is asked filled in ("4→3"). */
@@ -634,8 +643,7 @@ function namedQuestions(items: NamedItems): LessonItem[] {
 function questions(items: LessonItems): LessonItem[] {
   if (isNamed(items)) return namedQuestions(items);
   if (isKeyItems(items)) return keyGroups(items).flat();
-  if (items.kind === 'dynamics') return loudGroups().flat();
-  if (items.kind === 'find') return foundGroups(items).flat();
+  if (isPlaced(items)) return placedGroups(items).flat();
   switch (items.kind) {
     case 'step': {
       const { low, high } = STEP_STARTS[items.direction];
@@ -735,8 +743,8 @@ function questions(items: LessonItems): LessonItem[] {
       return items.of.map((phrase) => {
         const written = spelledNotes(phrase.notes);
         const notes = written.map(spellingToMidi), path = playedPath(notes.length, phrase), played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
-        const { measure, beats, signs, repeats } = phrase;
-        return { shown: notes, answer: played(notes), spelled: { shown: written, answer: played(written) }, read: true, ...(path ? { path } : {}), ...(measure ? { measure } : {}), ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(repeats ? { repeats } : {}), ...(items.touch ? { touch: true } : {}), ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
+        const { measure } = phrase;
+        return { shown: notes, answer: played(notes), spelled: { shown: written, answer: played(written) }, read: true, ...(path ? { path } : {}), ...(measure ? { measure } : {}), ...phraseWriting(phrase), ...(items.touch ? { touch: true } : {}), ...(phrase.chords ? { chords: phrase.chords } : {}), ...(phrase.ties ? { ties: phrase.ties } : {}), ...(phrase.slurs ? { slurs: phrase.slurs } : {}), ...(phrase.change ? { change: phrase.change } : {}), ...(phrase.fifths === undefined ? {} : { fifths: phrase.fifths }) };
       });
     case 'interval':
       return items.numbers.flatMap((number) => INTERVAL_KEYS.slice(0, INTERVAL_KEYS.length - (number - 1)).flatMap((low, i) => {
@@ -804,15 +812,14 @@ function namedGroups(items: NamedItems): LessonItem[][] {
   return items.kinds.map(symbolQuestions);
 }
 
-/** Whether phrases go round in turn, so a short check has none twice: those with ties, a new key, repeats or a touch. */
-const goInTurn = ({ touch, of }: Extract<LessonItems, { kind: 'read' }>): boolean => touch === true || of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats);
+/** Whether phrases go round in turn, so a short check has none twice: those with ties, a new key or clef, an octave line, repeats, signs of the road or a touch. */
+const goInTurn = ({ touch, of }: Extract<LessonItems, { kind: 'read' }>): boolean => touch === true || of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats ?? phrase.road ?? phrase.clefChanges ?? phrase.octaves);
 
 /** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, the scales, the progressions, the figures, the slash chords by their bass, the blues by its changes, the tones not in a chord, the cadences, the ways the circle of fifths is asked, the intervals to turn over, the notes of V7 that lead on, the third and the sixth of major and minor, the tritone's two names and the perfect fourth and fifth, the minor keys, the places in a key, and of the perfect intervals the two that need a black key. */
 function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (isNamed(items)) return namedGroups(items);
   if (isKeyItems(items)) return keyGroups(items);
-  if (items.kind === 'dynamics') return loudGroups();
-  if (items.kind === 'find') return foundGroups(items);
+  if (isPlaced(items)) return placedGroups(items);
   if (items.kind === 'rhythm') return items.bars.map((bar) => rhythmItems(bar));
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));

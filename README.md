@@ -171,4 +171,6 @@ Start with [`docs/architecture.md`](docs/architecture.md), the feature list in [
 
 The code is MIT licensed (see [`LICENSE`](LICENSE)). Every piece is original or in the public domain, and records its source and licence in its own file.
 
+Weather over the island: patterns from the open records of **NOAA**; the optional real weather is **weather data by [Open-Meteo.com](https://open-meteo.com/)** (CC BY 4.0).
+
 Piano sound: **Salamander Grand Piano by Alexander Holm** (Yamaha C5), licensed CC BY 3.0. Guitars and double bass of the backing tracks: **Shinyguitar and Meatbass by Karoryfer Samples** and the **Spanish classical guitar and hand percussion by FreePats** (CC0). Harmonica and harp in the scenes' music and the saxophone of the backing tracks: **VCSL, the Versilian Community Sample Library** (CC0); accordion: **Button Accordion HN by FreePats** (CC0); clarinet, flute, fiddle and muted trumpet: **VSCO 2 Community Edition by Versilian Studios (Sam Gossner) and Ivy Audio (Simon Dalzell)** (CC0). Other art and sound sources are listed in [`docs/assets.md`](docs/assets.md).

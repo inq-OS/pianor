@@ -26,9 +26,9 @@ export function lookMs(wind: Wind, looks: number): number {
 export const DRIFT: readonly number[] = [0.5, 0.8, 1.3, 2];
 
 /**
- * The day's sky until the real weather sets it (ft_Y_14): a number that places the day's clouds, and how much of the
- * sky they cover (0 clear to 1 all the painted clouds). AX-3 provisional: picked from the day's number as the wind is
- * (`windOfDay`), more cover in more wind; a storm and rain always bring every cloud.
+ * The day's sky: a number that places the day's clouds, and how much of the
+ * sky they cover (0 clear to 1 all the painted clouds). AX-3 provisional: picked from the day's number, more
+ * cover in more wind; a storm and rain always bring every cloud.
  */
 export interface DaySky {
   seed: number;

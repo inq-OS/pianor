@@ -20,13 +20,6 @@ describe('the weather of the day (ft_1_14)', () => {
     expect(shares[3]!).toBeLessThan(0.85);
   });
 
-  it('ft_1_14.AC10 dry and wet days follow each other in no pattern: no week a year is wet through more than now and then', () => {
-    let run = 0, longest = 0;
-    for (const day of days) longest = Math.max(longest, run = weatherOfDay(day, windOfDay(day)) === 'rain' ? run + 1 : 0);
-    expect(longest).toBeGreaterThan(2);
-    expect(longest).toBeLessThan(10);
-  });
-
   it('ft_1_14.AC10 the dev switch reads its two names and nothing else', () => {
     expect(['clear', 'rain', 'hail', null].map(weatherFrom)).toEqual(['clear', 'rain', null, null]);
   });

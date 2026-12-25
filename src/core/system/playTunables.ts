@@ -39,6 +39,7 @@ import { TRAINER_LIVES } from '../trainer/lives';
 import { NOTE_ROUND_RULES } from '../trainer/noteTrainer';
 import { RECORD_RULES } from '../trainer/practiceRecord';
 import { SESSION_RULES } from '../trainer/session';
+import { WEATHER_RULES } from '../sky/climate';
 import { VISIT } from '../visit/islandVisit';
 import { fieldsOf, type Spec, type Tunable } from './tunable';
 
@@ -257,6 +258,9 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
   }, { context: ['TUNE_ASK_RULES'] }),
 
   // --- the island
+  ...fieldsOf('island', 'WEATHER_RULES', 'weather', WEATHER_RULES, {
+    online: { feature: 'ft_1_14', note: 'Experimental: 1 takes the wind and rain of Keri from the internet once as the game starts (weather data by Open-Meteo.com, CC BY 4.0; it sees this computer\'s internet address and the lighthouse\'s place, nothing of the players); 0 draws them from the past years\' records, with no internet', unit: 'count', min: 0, max: 1, step: 1 },
+  }, { context: ['WEATHER_CLASSES'] }),
   ...fieldsOf('island', 'DEFAULT_PRESENCE_RULES', 'presence', DEFAULT_PRESENCE_RULES, {
     appearChance: { feature: 'ft_1_25', note: 'Chance that a character turns up on one of its days (the teacher\'s cast page sets it per character)', unit: 'share', min: 0.05, max: 1, step: 0.05 },
     maxDaysAway: { feature: 'ft_1_25', note: 'Most of its days in a row a character stays away', unit: 'days', min: 0, max: 14, step: 1 },
