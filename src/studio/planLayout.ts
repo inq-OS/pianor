@@ -49,6 +49,17 @@ export function layoutBoard(plan: Plan): Board {
   return { boxes, ways, w: Math.max(width, BOX.w + 2 * MARGIN), h: Math.max(height, BOX.h + 2 * MARGIN) };
 }
 
+/** The point halfway along a way. */
+export function middleOf(points: BoardWay['points']): { x: number; y: number } {
+  const parts = points.slice(1).map((to, i) => ({ from: points[i]!, to, long: Math.hypot(to.x - points[i]!.x, to.y - points[i]!.y) }));
+  let left = parts.reduce((sum, p) => sum + p.long, 0) / 2;
+  for (const { from, to, long } of parts) {
+    if (left <= long && long > 0) return { x: from.x + ((to.x - from.x) * left) / long, y: from.y + ((to.y - from.y) * left) / long };
+    left -= long;
+  }
+  return points[0]!;
+}
+
 /** The box an arrow key goes to from `id`: the nearest that way, the left one of two as near; null at the edge. */
 export function nextBox(board: Board, id: string, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): string | null {
   const middle = (b: BoardBox) => ({ x: b.x + b.w / 2, y: b.unit ? b.y : b.y + b.h / 2 });

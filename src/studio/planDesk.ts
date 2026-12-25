@@ -14,7 +14,7 @@ import { t, type StringKey } from '../core/text/strings';
 import { nodeName } from '../game/road/nodeName';
 import type { GameContext } from '../game/context';
 import { h, svg, type Child } from './dom';
-import { layoutBoard, nextBox, type BoardBox, type BoardWay } from './planLayout';
+import { layoutBoard, middleOf, nextBox, type BoardBox, type BoardWay } from './planLayout';
 import { foundAreas } from './view';
 
 export interface PlanState {
@@ -207,12 +207,11 @@ function board({ plan, state, choose, edit }: PlanDeskProps, name: (id: string) 
   };
   const drawWay = ({ link, points }: BoardWay): SVGElement => {
     const d = `M${points.map((p) => `${p.x} ${p.y}`).join(' L')}`, on = state.way?.from === link.from && state.way.to === link.to;
-    const label = `${name(link.from)} → ${name(link.to)}`, middle = points[Math.floor(points.length / 2)]!, before = points[Math.floor(points.length / 2) - 1]!;
+    const label = `${name(link.from)} → ${name(link.to)}`, { x, y } = middleOf(points);
     const shape = svg('g', { class: `way${on ? ' on' : ''}${link.kind === 'suggests' ? ' soft' : ''}`, tabindex: 0, role: 'button', 'aria-pressed': String(on), 'aria-label': label, 'data-way': `${link.from}>${link.to}` },
       svg('title', {}, label), svg('path', { d, class: 'wayInk', 'marker-end': 'url(#arrow)' }), svg('path', { d, class: 'wayHit' }));
-    if (link.test !== undefined) shape.append(svg('text', { x: (middle.x + before.x) / 2 + 14, y: (middle.y + before.y) / 2 + 5, class: 'wayTest' }, '✓'));
+    if (link.test !== undefined) shape.append(svg('text', { x: x + 14, y: y + 5, class: 'wayTest' }, '✓'));
     // the plus on a way says that something can be put there
-    const x = (middle.x + before.x) / 2, y = (middle.y + before.y) / 2;
     shape.append(svg('circle', { cx: x, cy: y, r: 8, class: 'plus' }), svg('text', { x, y: y + 5, class: 'plusSign', 'text-anchor': 'middle' }, '+'));
     const pick = () => choose({ chosen: null, way: { from: link.from, to: link.to } });
     shape.addEventListener('click', pick);

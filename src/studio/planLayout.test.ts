@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Plan } from '../core/plans/plan';
 import { addBox, joinBoxes } from '../core/studio/planBoard';
 import { SHIPPED_PLANS } from '../game/road/shippedPlans';
-import { layoutBoard, nextBox, type Board } from './planLayout';
+import { layoutBoard, middleOf, nextBox, type Board } from './planLayout';
 
 const empty: Plan = { schemaVersion: 1, id: 'my-plan', nodes: [], links: [] };
 const add = (plan: Plan, ref: string, after: string | null) => addBox(plan, { kind: 'lesson', ref }, after === null ? null : { after, branch: true }).plan;
@@ -39,5 +39,10 @@ describe('the plans desk\'s board (ft_1_43 rule 5)', () => {
         expect(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${plan.id}: ${a.id}, ${b.id}`).toBe(true);
       }
     }
+  });
+
+  it('the plus of a way stands halfway along it, whatever its corners', () => {
+    expect(middleOf([{ x: 0, y: 0 }, { x: 0, y: 10 }, { x: 30, y: 10 }])).toEqual({ x: 10, y: 10 });
+    expect(middleOf([{ x: 0, y: 0 }, { x: 0, y: 8 }])).toEqual({ x: 0, y: 4 });
   });
 });
