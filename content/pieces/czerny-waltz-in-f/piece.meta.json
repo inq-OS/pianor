@@ -1,0 +1,60 @@
+{
+  "id": "czerny-waltz-in-f",
+  "title": "Waltz in F",
+  "titles": {
+    "et": "Valss F-duur"
+  },
+  "composer": "Carl Czerny",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First turn",
+      "bars": [
+        1,
+        4
+      ]
+    },
+    {
+      "name": "Down to C",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Softly",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "A big turn home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "f-major",
+    "three-four",
+    "two-voices",
+    "accidentals",
+    "two-hands"
+  ],
+  "source": "Carl Czerny (1791-1857), Op. 599, No. 42; G. Schirmer 1893, ed. Giuseppe Buonamici (1846-1914) (IMSLP #105466), typed from the scan and checked against it bar by bar, public domain; the title, the tempo, many finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}

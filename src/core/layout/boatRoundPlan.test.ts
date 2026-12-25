@@ -13,4 +13,10 @@ describe('the boat round on the screen (ft_1_86.AC6)', () => {
     }
     expect(plan.rings[0]!.x + plan.rings[7]!.x).toBe(area.w);
   });
+
+  it('stands higher for a page of three lines, with the fisherman\'s head still over it', () => {
+    const area = { x: 0, y: 90, w: 1920, h: 990 }, [two, three] = [boatRoundPlan(area, 6), boatRoundPlan(area, 6, 6, 3)];
+    expect(three.staff.h).toBeGreaterThan(1.1 * two.staff.h);
+    expect(three.sheet.y).toBeGreaterThan(area.y + area.h * 0.24);
+  });
 });

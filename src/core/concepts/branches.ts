@@ -16,6 +16,28 @@ export function branchOpen(ladder: Ladder, levels: Readonly<Record<string, numbe
   return Object.entries(ladder.branch?.after ?? {}).every(([id, level]) => (levels[id] ?? 0) >= level);
 }
 
+/**
+ * The branches a student may climb now, open and below their top: the one with the smallest share of its levels climbed first,
+ * equal ones in teaching order; none at the top of them all (ft_1_52 rule 11).
+ */
+export function branchesToClimb(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>): Ladder[] {
+  const share = (l: Ladder) => (levels[l.id] ?? 0) / l.levels.length;
+  return readingBranches(ladders).filter((l) => branchOpen(l, levels) && share(l) < 1).sort((a, b) => share(a) - share(b));
+}
+
+/** How far on a branch's level lies: the levels of the ground the branch grows from, then its own. */
+export function readingPlace(ladders: readonly Ladder[], id: string, level: number): number {
+  const ground = new Map<string, number>();
+  const lay = (branch: string) => {
+    for (const [below, to] of Object.entries(ladders.find((l) => l.id === branch)?.branch?.after ?? {})) {
+      ground.set(below, Math.max(ground.get(below) ?? 0, to));
+      lay(below);
+    }
+  };
+  lay(id);
+  return [...ground.values()].reduce((sum, to) => sum + to, level);
+}
+
 /** The branch and level that read both staves at once; null where none does. */
 export function bothStavesAt(ladders: readonly Ladder[]): { readonly ladder: string; readonly level: number } | null {
   for (const ladder of readingBranches(ladders)) {

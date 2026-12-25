@@ -36,6 +36,10 @@ export interface StaffLayoutOptions {
    * one bar per note of its biggest chord. Only while a touch is asked, so other pieces keep their size.
    */
   touchRoom?: boolean;
+  /** Keep the whole room of the swing mark over the first line, so it stands clear of the clef and the time signature in a short sheet too. */
+  swingRoom?: boolean;
+  /** Keep the cursor's arrow under the loudness signs of the lowest staff, not on them: where they are what is read (ft_1_39). */
+  dynamicRoom?: boolean;
   /**
    * Reserve a row at the top of every line for the names of the song's chords (`layout/chordLine`, ft_1_81 rule 19), over
    * everything else that stands above the staff. Only while they are shown, so other staves keep their size.

@@ -4,7 +4,7 @@ import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, buttonPoint, clickButton, expectNoErrors, letGameRun, loudnessesOf, openGame, playWithVirtualPiano, sceneButton, showMenuPageWith, waitForScene, type PageErrors } from './helpers';
 
 interface TugView { who: 'character' | 'student' | null; turn: number; standing: number; outcome?: 'won' | 'lost' | 'left'; saying: string | null; page: number; closing: boolean; level: number; mode: 'wait' | 'tempo'; nudging: boolean; staff: { turns: number[]; notes: number } | null; live: { right: number; wrong: number } }
-interface TalkState { showing: 'line' | 'student' | 'choices'; node: string }
+interface TalkState { showing: 'line' | 'student' | 'choices'; node: string; choices: string[] }
 
 const knoll = 'knoll';
 const tug = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { tugState: TugView | null }).tugState, knoll);
@@ -96,24 +96,37 @@ async function pickTug(page: Page): Promise<void> {
 
 /**
  * Tempo mode: once the student's phrase is on the tug's clock, its keys are pressed at their times (`phrase`, or none to
- * miss them all); the tug after the fact on it.
+ * miss them all); the tug after the fact on it. `standStill`: the game stands still from the character's last notes to 1.5 s
+ * after the student's first is due, as on a slow machine.
  */
-async function roundInTime(page: Page, notes: 'phrase' | 'none'): Promise<TugView> {
+async function roundInTime(page: Page, notes: 'phrase' | 'none', standStill = false): Promise<TugView> {
   const before = (await tug(page))!.turn;
   await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { tugTransport: unknown }).tugTransport !== null, knoll)).toBe(true);
   if (notes === 'phrase') {
     await page.evaluate((k) => {
       const scene = window.__game.scene.getScene(k) as unknown as { tugTransport: { timeOfTick(t: number): number }; tugPhrase: { notes: { tick: number; midi: number }[] } };
-      const clock = window.__game.registry.get('context').audio.clock as { nowMs(): number };
+      const clock = window.__game.registry.get('context').audio.clock as { toDomTime(songMs: number): number };
       const transport = scene.tugTransport;
       for (const note of scene.tugPhrase.notes) {
-        const due = transport.timeOfTick(note.tick) - clock.nowMs();
+        const due = clock.toDomTime(transport.timeOfTick(note.tick)) - performance.now();
         // the key carries its own time stamp (as a real MIDI message does), sent a little early: a timer that fires late
         // on a busy machine does not make the note late
         const stamp = performance.now() + due;
         setTimeout(() => { window.__virtualDevice!.press(note.midi, 80, stamp); setTimeout(() => window.__virtualDevice!.release(note.midi), 400); }, Math.max(0, due - 40));
       }
     }, knoll);
+  }
+  if (standStill) {
+    await page.evaluate((k) => new Promise<void>((done) => {
+      const scene = window.__game.scene.getScene(k) as unknown as { tugTransport: { timeOfTick(t: number): number } };
+      const { clock } = window.__game.registry.get('context').audio, at = scene.tugTransport.timeOfTick(0);
+      const look = () => {
+        if (clock.nowMs() < at - 1500) return void setTimeout(look, 10);
+        while (clock.nowMs() < at + 1500);
+        done();
+      };
+      look();
+    }), knoll);
   }
   // the fact after the student's phrase
   await expect.poll(async () => { const v = await tug(page); return v !== null && v.turn > before && v.saying !== null; }, { timeout: 30_000 }).toBe(true);
@@ -274,7 +287,8 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     const won = await roundInTime(page, 'phrase');
     expect(won).toMatchObject({ standing: 1, saying: '♩5/5' });
     // Greensleeves has seven bars after its pick-up: his bars 5 and 6, then the short last phrase alone, the student's last bar
-    const missed = await roundInTime(page, 'none');
+    // the game stands still while he ends and the student's one note goes by: the tug goes on all the same
+    const missed = await roundInTime(page, 'none', true);
     expect(missed).toMatchObject({ standing: 0, saying: '♩0/1' });
     await page.keyboard.press('Escape');
     await expect.poll(() => tug(page)).toBeNull();
@@ -346,8 +360,14 @@ test.describe('the tug in the knoll (ft_1_21)', () => {
     await waitForScene(page, knoll);
     await letGameRun(page, 3, 50);
     expect(await page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkTo(id: string): Promise<boolean> }).talkTo('puuvaim'), knoll)).toBe(true);
-    for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
-    await page.keyboard.press('1'); // "Teach me a tune!"
+    const choose = async (choice: string) => {
+      for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
+      const at = (await talk(page))!.choices.indexOf(choice);
+      expect(at).toBeGreaterThanOrEqual(0);
+      await page.keyboard.press(String(at + 1));
+    };
+    await choose('talk.puuvaim.askOther'); // his place in the band comes first (ft_1_83)
+    await choose('talk.puuvaim.askTeach');
     await page.keyboard.press('Space');
     // the story told is of the tune he teaches (ft_1_22.AC19)
     expect(await talk(page)).toMatchObject({ line: `piece.${LEVEL_2.piece}.about` });

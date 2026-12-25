@@ -5,18 +5,15 @@ import { expectNoErrors, openGame, waitForScene } from './helpers';
 
 const PREFS = 'pianor-editor/entry-prefs';
 
-/** Opens a new piece in the piece maker straight from the piece list. */
+/** Opens a new piece in the piece maker, from the piece list or from the piece maker itself, and waits until that one stands. */
 async function newPiece(page: Page): Promise<void> {
-  // the piece maker may be open already: its old piece must be gone before a key is pressed
   await page.evaluate(() => {
-    const scene = window.__game.scene.getScenes(true)[0] as unknown as { history?: unknown; scene: { start(key: string, data: unknown): void } };
-    (window as unknown as { oldHistory: unknown }).oldHistory = scene.history;
-    scene.scene.start('editor', {});
+    const opened = window as unknown as { __opened: boolean };
+    opened.__opened = false;
+    window.__game.scene.getScene('editor').events.once('create', () => { opened.__opened = true; });
+    (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {});
   });
-  await page.waitForFunction(() => {
-    const now = (window.__game.scene.getScene('editor') as unknown as { history?: unknown }).history;
-    return now !== undefined && now !== (window as unknown as { oldHistory: unknown }).oldHistory;
-  });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __opened: boolean }).__opened)).toBe(true);
   await waitForScene(page, 'editor');
 }
 
