@@ -380,7 +380,7 @@ test('ft_1_64.AC5 ft_1_64.AC8 the second even whole run wins Pulse: its time sig
       const scene = window.__game.scene.getScenes(true).find((x) => x.scene.key === 'menu') as unknown as { children: { list: { name: string; list?: { name: string }[] }[] } } | undefined;
       const names = scene?.children.list.flatMap((o) => [o, ...(o.list ?? [])]).map((o) => o.name).filter((n) => n === 'clefFlight' || /^signaturePrize:(gold|silver|bronze)$/.test(n)).join(' ') ?? '';
       if (names !== '' && names !== seen.at(-1)) seen.push(names);
-      requestAnimationFrame(look);
+      window.__game.events.once('poststep', look);
     };
     look();
     window.__virtualDevice!.press(60, 80);

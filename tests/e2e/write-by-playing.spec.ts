@@ -7,7 +7,7 @@ const PREFS = 'pianor-editor/entry-prefs';
 
 /** Opens a new piece in the piece maker straight from the piece list. */
 async function newPiece(page: Page): Promise<void> {
-  await page.evaluate(() => (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}));
+  await page.evaluate(() => { (window.__game.scene.getScenes(true)[0] as unknown as { scene: { start(key: string, data: unknown): void } }).scene.start('editor', {}); });
   await waitForScene(page, 'editor');
 }
 

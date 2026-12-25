@@ -93,4 +93,16 @@ describe('the awaited key\'s light in an exercise (ft_1_61 rule 20)', () => {
     expect(light.litKeys).toEqual([]);
     expect(light.waited(9000)).toBe(0);
   });
+
+  it('ft_1_61.AC31 the wait starts once the note before is over, and no ring shows until then', () => {
+    const light = new AwaitedLight();
+    light.ask({ id: 'a', keys: [60], gapMs: 2000 });
+    let now = run(light, 0, 1500);
+    expect(light.fraction).toBeNull();
+    now = run(light, now, 2000);
+    expect(light.fraction).toBeCloseTo(0.5);
+    expect(light.litKeys).toEqual([]);
+    run(light, now, 1500);
+    expect(light.litKeys).toEqual([60]);
+  });
 });

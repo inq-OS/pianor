@@ -287,7 +287,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
-    // the local server's book outlives a run, and a list is found by its id: a new id each run
+    // the local server's book outlives a test, and a list is found by its id: a new id each run
     const id = `desk-${Date.now().toString(36)}`;
     await page.evaluate(async (id) => {
       const { teacher, profiles } = window.__game.registry.get('context');
@@ -947,7 +947,7 @@ test.describe('errands from home in the room (ft_Y_17)', () => {
       const { teacher, profiles, pieces } = window.__game.registry.get('context');
       const player = profiles.profile.id as string;
       const chart = (pieces.list() as { chart: { id: string; bars: unknown[]; tempoMap: { bpm: number }[] } }[]).find((p) => p.chart.bars.length >= 4)!.chart;
-      // the local server's book outlives a run, and a list's id is found first by id: a new one each run
+      // the local server's book outlives a test, and a list's id is found first by id: a new one each run
       const list = `take-${Date.now().toString(36)}`;
       const goal = Math.round(chart.tempoMap[0]!.bpm);
       const snippet = { piece: chart.id, from: 1, to: 2, startBpm: Math.max(20, goal - 20), stepBpm: 5, goalBpm: goal, goalLaps: 3 };

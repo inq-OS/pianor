@@ -5,7 +5,7 @@
  */
 import type { AilmentNeed } from '../ailment/ailment';
 import type { CharacterDef } from '../character/character';
-import type { CharacterId, DayString, PieceId } from '../contracts';
+import type { CharacterId, DayString, PieceId, SceneId } from '../contracts';
 import type { Curriculum } from '../curriculum/curriculum';
 import { cleanPlaysSince, wholePiecePlays } from '../curriculum/fromLog';
 import type { PracticeLog } from '../progression/practiceLog';
@@ -15,10 +15,11 @@ import { castSettingOf } from './cast';
 import { fairGoers } from './fairDay';
 import type { FireBook, FireHere } from './fireEvening';
 import { PLAIN_OUTING, type Outing } from './habits';
-import { stormEvening, type LoneEvening } from './stormEvening';
+import { keptAlone, stormEvening, type LoneEvening } from './stormEvening';
+import { styleEvening } from './styleEvening';
 import type { Haunt } from './haunts';
 import { presentAt } from './castHours';
-import { presence, type PresenceRules } from './presenceRules';
+import { mayPlayIn, presence, type PresenceRules } from './presenceRules';
 import { playedFor, wandererPiece, wanderersAlone, wanderersToday, type WandererRules } from './wanderer';
 import type { WorldState } from './worldState';
 
@@ -48,6 +49,8 @@ export interface CastTodayInput {
   readonly fireBook?: FireBook | undefined;
   /** The ballads one alone can play, for a stormy evening (ft_1_82 rule 23); absent, there is none. */
   readonly ballads?: readonly string[] | undefined;
+  /** The tunes in a style there are, for an evening in one (ft_1_82 rule 24); absent, there is none. */
+  readonly styles?: readonly string[] | undefined;
 }
 
 export interface CastToday {
@@ -61,7 +64,7 @@ export interface CastToday {
   readonly helper: { readonly helper: Helper; readonly scene: string } | null;
   /** The evening by the fire (ft_1_82 rule 22); absent, there is none. */
   readonly fire?: FireHere;
-  /** The stormy evening one plays through alone (ft_1_82 rule 23); absent, there is none. */
+  /** The stormy evening one plays through alone (ft_1_82 rule 23), or one in a style, alone or with a partner (rule 24); absent, there is none. */
   readonly lone?: LoneEvening;
 }
 
@@ -87,9 +90,9 @@ export function standingElsewhere(cast: CastToday, curriculum: Curriculum, read:
   return [...characters, ...wanderers].filter(({ id, scene }) => scene !== here.scene && !here.shown.has(id));
 }
 
-/** Whether `id` is out today by its own draw, wherever that is: the day's unwell one is found among these, so an evening by the fire that brings others, or a storm that brings one, changes nothing of it (ft_1_73.AC2). */
+/** Whether `id` is out today by its own draw, wherever that is: the day's unwell one is found among these, so an evening whose music brings others changes nothing of it (ft_1_73.AC2). */
 export function comesToday({ picked, fire, lone }: Pick<CastToday, 'picked' | 'fire' | 'lone'>, id: CharacterId): boolean {
-  return picked[id] !== undefined && !fire?.guests.includes(id) && !(lone?.guest && lone.who === id);
+  return picked[id] !== undefined && !fire?.guests.includes(id) && !(lone?.guest && lone.who === id) && !(lone?.partnerGuest && lone.partner === id);
 }
 
 export function castToday(input: CastTodayInput, rules: { readonly presence: PresenceRules; readonly wanderers: WandererRules }): CastToday {
@@ -100,21 +103,23 @@ export function castToday(input: CastTodayInput, rules: { readonly presence: Pre
     const bars = lost ? input.barCount(lost.piece) : undefined;
     if (lost && bars !== undefined) clean[id] = cleanPlaysSince(input.log, lost.piece, bars, lost.at);
   }
-  const storm = stormEvening(input.day, (input.outing ?? PLAIN_OUTING).moment, input.ballads ?? [], { curriculum: input.curriculum, open: input.openScenes });
+  const outing = input.outing ?? PLAIN_OUTING, island = { curriculum: input.curriculum, open: input.openScenes };
+  const mayJoin = (id: CharacterId, scene: SceneId) => input.characters.some((def) => def.id === id && mayPlayIn(def, scene, input, outing, rules.presence));
+  const music = stormEvening(input.day, outing.moment, input.ballads ?? [], island) ?? styleEvening(input.day, outing.moment, input.styles ?? [], { ...island, mayJoin });
   // nor one who plays on the plaza with the band that day, or whose hours are over by then
-  const kept = storm && !fairGoers(input, rules.presence).includes(storm.who) && (input.minute === undefined || presentAt(castSettingOf(input.curriculum, storm.who, rules.presence), storm.who, input.day, input.minute)) ? storm : null;
+  const evening = music && !fairGoers(input, rules.presence).includes(music.who) && (input.minute === undefined || presentAt(castSettingOf(input.curriculum, music.who, rules.presence), music.who, input.day, input.minute)) ? music : null;
   // nobody else is where one wants to be alone
-  const openScenes = kept ? input.openScenes.filter(({ id }) => id !== kept.scene) : input.openScenes;
+  const openScenes = input.openScenes.filter(({ id }) => id !== keptAlone(evening));
   const today = presence({
     day: input.day, practiceMinutes: minutes.total, practiceMinutesToday: minutes.today, characters: input.characters, openScenes,
     world: input.world, curriculum: input.curriculum, statuses: [], cleanPlaysSinceLostTug: clean,
-    outing: input.outing, fireBook: input.fireBook,
+    outing: input.outing, fireBook: input.fireBook, ...(evening?.partner === undefined ? {} : { partner: { id: evening.partner, scene: evening.scene } }),
   }, rules.presence);
   const picked: Record<CharacterId, string> = {};
   for (const [id, c] of Object.entries(today.characters)) {
     if (c.where.at === 'scene') picked[id] = c.where.scene;
   }
-  const lone = kept && { ...kept, guest: picked[kept.who] === undefined };
+  const lone = evening && { ...evening, guest: picked[evening.who] === undefined, ...(evening.partner === undefined ? {} : { partnerGuest: today.partnerGuest }) };
   if (lone) picked[lone.who] = lone.scene;
   const characters = input.minute === undefined ? picked : inHours(picked, input.curriculum, input.day, input.minute, rules.presence);
   const wanderers: Record<string, { scene: string; piece?: PieceId }> = {};

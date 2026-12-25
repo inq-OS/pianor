@@ -39,7 +39,12 @@ export const RHYTHM_TRAINER = {
   otherMeters: 0.5,
   /** With both hands, so many rounds that counted bring the next way the hands go together (rule 13). */
   nextWay: 2,
+  /** An old value holds while at least this share of its latest answers is right, the rise's own share, and of how many; under it the next round is a level back (rule 9). */
+  holdsAt: 0.9,
+  holdsOver: 50,
 };
+/** `AX-3 provisional:` fewer kept answers than this on an old value do not show that it holds (rule 9): it was last asked months ago. */
+export const HOLDS_LEAST = 7;
 
 /** The tempi the strip offers. */
 export const RHYTHM_TEMPI = [50, 60, 70, 80, 90, 100, 110, 120] as const;
@@ -50,7 +55,7 @@ export const rhythmProgressSchema = z.object({
   /** By level of the values ladder, or by piece (`roundStep`): the rounds right without a miss. */
   clean: z.record(z.string(), z.int().positive()),
   bpm: z.int().positive().exactOptional(),
-  /** The level of the last round the answers asked for, not picked by hand: the next falls back one at most (`levelToAsk`). */
+  /** The level of the last round the answers asked for, not picked by hand: the next round stays there or goes on, or falls back one (`levelToAsk`). */
   level: z.int().positive().exactOptional(),
   hands: z.enum(RHYTHM_HANDS).exactOptional(),
   /** Rounds of both hands that counted: they tell how the hands go together next. */

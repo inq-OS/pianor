@@ -167,9 +167,16 @@ test('ft_1_24.AC10 one who came in over a way out is pressed on its place, and o
 });
 
 test('ft_1_24.AC11 on the knoll one sits down on a log and talks sitting', async ({ page }) => {
-  const errors = await openGame(page, '?actors=1');
+  const errors = await openGame(page);
   await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('knoll'); });
   await waitForScene(page, 'knoll');
+  await page.waitForFunction(() => (window.__game.scene.getScene('knoll') as unknown as { today: unknown }).today !== null);
+  // he alone is here: the pictures of the others' walks are made one by one before his, minutes long on a slow machine
+  await page.evaluate(() => {
+    const scene = window.__game.scene.getScene('knoll') as unknown as { today: object; redraw(): void };
+    scene.today = { picked: { fisherman: 'knoll' }, characters: { fisherman: 'knoll' }, wanderers: {} };
+    scene.redraw();
+  });
   await page.waitForFunction(() => (window.__game.scene.getScene('knoll') as unknown as Scene).warm.has('fisherman'));
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('knoll') as unknown as Scene;

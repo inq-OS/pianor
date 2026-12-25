@@ -1,0 +1,49 @@
+{
+  "id": "cracked-teacup-beginner",
+  "title": "Cracked Teacup",
+  "titles": {
+    "et": "Mõraga tass"
+  },
+  "level": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "chords": "C | A7 | D7 | G7 | C | A7 | D7 G7 | C | C | C7 | F | F#dim7 | C | A7 | D7 G7 | C",
+  "phrases": [
+    {
+      "name": "First part",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "Last part",
+      "bars": [
+        9,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "jazz",
+    "original"
+  ],
+  "tags": [
+    "two-hands",
+    "ragtime",
+    "beginner"
+  ],
+  "source": "composed by an AI agent (Claude Opus 5.6) for Pianor; original",
+  "license": "CC0-1.0",
+  "generator": {
+    "kind": "ai",
+    "params": {
+      "model": "Claude Opus 5.6",
+      "theme": "a tea party with one bad cup",
+      "prompt": "docs/authoring/au07-agent-composing.md"
+    }
+  }
+}

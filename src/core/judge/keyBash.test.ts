@@ -1,9 +1,10 @@
 // Covers ft_1_15.AC1, ft_1_15.AC2.
+import { PRESS_RULES } from './pressRules';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
 import { chartWith, graceAt } from '../../../tests/helpers/charts';
 import { chartSchema } from '../chart';
-import { KEY_BASH_LIMIT, KEY_BASH_SETTLE_MS, KeyBashGuard, passHeldFor } from './keyBash';
+import { KEY_BASH_LIMIT, KeyBashGuard, passHeldFor } from './keyBash';
 import type { NoteEvent } from './types';
 import { WaitMode } from './wait';
 
@@ -25,8 +26,8 @@ describe('KeyBashGuard: playing passes through', () => {
     expect(results.some((r) => r.bash)).toBe(false);
     expect(results.flatMap((r) => r.pass).map((e) => e.midi)).toEqual([48, 49]);
     expect(guard.heldBackSince).toBe(2);
-    expect(guard.release(2 + KEY_BASH_SETTLE_MS - 1)).toEqual([]);
-    expect(guard.release(2 + KEY_BASH_SETTLE_MS).map((e) => e.midi)).toEqual(keys(8, 50));
+    expect(guard.release(2 + PRESS_RULES.bashSettleMs - 1)).toEqual([]);
+    expect(guard.release(2 + PRESS_RULES.bashSettleMs).map((e) => e.midi)).toEqual(keys(8, 50));
     expect(guard.heldBackSince).toBeNull();
   });
 

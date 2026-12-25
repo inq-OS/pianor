@@ -54,6 +54,7 @@ import { StaffView, type PartMarks } from '../ui/staff/StaffView';
 import { STAFF_FONT } from '../ui/staff/staffFont';
 import type { Bitmap } from '../ui/pixel/bitmap';
 import type { PassNumbers } from '../../core/text/rundown';
+import { readAtOnce } from './notesRead';
 import { PracticeController } from './PracticeController';
 import { drawLayerSign, drawMedalBarline, drawMedalClef, drawMedalMark, drawMedalSignature, drawPerformancePrizes, drawPrizes, drawPulsePrizes, drawTempoPrizes } from './prizeGlyphs';
 import { performancePrizeColumn, type PerformancePrizeColumn } from '../../core/layout/performancePrizes';
@@ -190,7 +191,7 @@ export interface PlaySessionOptions {
      * Told each awaited single note of a step that offered the light (ft_1_61 rule 4): its time to the right key, `null` after
      * a wrong key first. A young player's wait grows by it.
      */
-    waitNote?: (reachMs: number | null) => void;
+    waitNote?: (reachMs: number | null, heldMs: number) => void;
   };
   /**
    * Told each awaited single note of a Wait-mode run that tells whether it was read (ft_1_61 rule 17, `noteWasRead`): its
@@ -207,6 +208,8 @@ export interface PlaySessionOptions {
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
   answers?: (answers: ItemAnswer[]) => void;
+  /** Whether a bar of the played chart is still read and not known by heart (ft_1_51 rule 1), asked at each note. Left out: every bar is. */
+  barRead?: (bar: number) => boolean;
   /**
    * The screen's clock now (ms): when each note began to be awaited, for a key light after a wait (ft_Y_06 rule 12) and the
    * time to the right key in Wait mode (ft_1_61 rule 3). Left out: neither is kept.
@@ -315,6 +318,8 @@ export class PlaySession {
 
   /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
   private readonly notesRead = new PieceNoteTally();
+  /** Whether what an event of the key just judged tells was read: its bar is not known by heart yet (ft_1_51 rule 1). */
+  private readNow: (event: JudgeEvent) => boolean = () => true;
   /** Wait mode: the time from each note awaited to its right key (ft_1_61 rule 3). */
   private readonly reach = new PieceReachTally();
   private readonly chordsPlayed: PieceChordTally;
@@ -561,10 +566,10 @@ export class PlaySession {
         this.keyLightPlay = keyLightAfterEvent(this.keyLightPlay, event);
         this.watchShift(event);
         const now = this.options.now;
-        const answer = now && !this.transport ? this.reach.judged(event, now()) : undefined;
+        const answer = now && !this.transport ? this.reach.judged(event, now(), this.readNow(event)) : undefined;
         if (answer && event.type === 'NoteJudged') {
           const reachMs = answer.firstTry ? answer.latencyMs ?? null : null;
-          if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs);
+          if (event.stepIndex === this.offeredStep) this.options.keyLights?.waitNote?.(reachMs, this.awaitedAfterMs ?? 0);
           const place = this.awaitedShown[0] === undefined || !this.layoutNow ? undefined : placeOfNote(this.layoutNow, this.awaitedShown[0]);
           const read = noteWasRead({ firstTry: answer.firstTry, reachMs: reachMs ?? 0, afterMs: this.awaitedAfterMs, helpAtMs: this.helpAtMs });
           if (place !== undefined && read !== null) this.options.noteRead?.(place, read);
@@ -581,10 +586,14 @@ export class PlaySession {
         this.touchWatch.judged(events);
         this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
+        this.readNow = readAtOnce(events, this.options.barRead ?? (() => true));
         for (const event of events) {
-          this.notesRead.judged(event);
-          this.chordsPlayed.judged(event);
-          this.ladderPlayed?.judged(event);
+          const read = this.readNow(event);
+          if (read) {
+            this.notesRead.judged(event);
+            this.chordsPlayed.judged(event);
+          }
+          this.ladderPlayed?.judged(event, read);
         }
         if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
@@ -631,11 +640,13 @@ export class PlaySession {
     if (this.keyLightPlay.awaited?.step !== state.stepIndex) {
       const { tempoMap, ppq } = this.chart;
       const tick = this.chart.notes[state.awaiting[0]!]!.tick;
-      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq);
+      // a slowed Tempo run holds its notes longer
+      const pace = (this.options.tempo?.percent ?? 100) / 100;
+      this.awaitedAfterMs = this.awaitedTick === null || tick < this.awaitedTick ? null : (tickToMs(tempoMap, tick, ppq) - tickToMs(tempoMap, this.awaitedTick, ppq)) / pace;
       this.awaitedTick = tick;
       this.helpAtMs = null;
     }
-    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at);
+    this.keyLightPlay = keyLightAwaited(this.keyLightPlay, state.stepIndex, at, this.awaitedAfterMs ?? 0);
     if (!this.transport) this.reach.awaited(state.stepIndex, state.awaiting.map((i) => this.chart.notes[i]!.midi), at);
   }
 
@@ -677,14 +688,14 @@ export class PlaySession {
   }
 
   /**
-   * Every frame of a young player's Wait-mode run: a note awaited for `afterMs` shows the colours it had lost again, until it
+   * Every frame of a young player's Wait-mode run: a note awaited for `afterMs` past the note before it shows the colours it had lost again, until it
    * is played (ft_1_61 rule 17).
    */
   tickColours(nowMs: number, afterMs: number): void {
     if (this.destroyed || this.transport || !this.colourLook?.fades) return;
     const state = this.controllerNow.getState();
     const { awaited } = this.keyLightPlay;
-    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs >= afterMs;
+    const back = awaited?.step === state.stepIndex && !state.done && nowMs - awaited.atMs - awaited.heldMs >= afterMs;
     if (back) this.helped(nowMs);
     this.view?.setColoursBack(back ? this.awaitedShown : []);
   }
@@ -723,7 +734,7 @@ export class PlaySession {
 
   /**
    * How far the wait before the awaited key lights has run at `nowMs`, 0 to 1 (ft_1_61 rule 6: the ring by the note fills
-   * with it); null while no wait runs: no light offered, no wait, the key already lit, or the light gone off.
+   * with it); null while no wait runs: the note before still lasts, no light offered, no wait, the key already lit, or the light gone off.
    */
   lightWaitFraction(nowMs: number): number | null {
     const lights = this.options.keyLights;
@@ -731,8 +742,9 @@ export class PlaySession {
     const state = this.controllerNow.getState();
     if (this.offeredStep !== state.stepIndex || this.litStep === state.stepIndex) return null;
     const due = keyLightDueMs(this.keyLightPlay, lights.settings(), state.stepIndex);
-    const from = this.keyLightPlay.awaited?.atMs;
-    if (due === null || from === undefined || !Number.isFinite(due) || due <= from) return null;
+    const { awaited } = this.keyLightPlay;
+    const from = awaited ? awaited.atMs + awaited.heldMs : Infinity;
+    if (due === null || !Number.isFinite(due) || due <= from || nowMs < from) return null;
     return Math.min(1, Math.max(0, (nowMs - from) / (due - from)));
   }
 

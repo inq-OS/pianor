@@ -4,6 +4,7 @@
  * that bump the same format clash in the doc as well as in the code (d069: one shared bump per round).
  */
 import { z } from 'zod';
+import { styleTunesSchema } from '../../src/core/band/styleTune.ts';
 import { backingTrackSchema, progressionsSchema } from '../../src/core/backing/track.ts';
 import { cellsSchema } from '../../src/core/solo/cells.ts';
 import { chorusFormsSchema } from '../../src/core/solo/chorus.ts';
@@ -150,6 +151,7 @@ export const PERSISTED_FORMATS: readonly PersistedFormat[] = [
   { format: 'Ear levels', where: '`content/trainer/ear-levels.json`', file: 'content/trainer/ear-levels.json', ...fromSchema('earLevelsSchema', earLevelsSchema), source: 'src/core/trainer/earLevels.ts' },
   { format: 'Songs of the colour row', where: '`content/young/songs.json`', file: 'content/young/songs.json', ...fromSchema('songsFileSchema', songsFileSchema), source: 'src/core/young/songs.ts' },
   { format: 'Backing progressions', where: '`content/backing/progressions.json`', file: 'content/backing/progressions.json', ...fromSchema('progressionsSchema', progressionsSchema), source: 'src/core/backing/track.ts' },
+  { format: 'Tunes in a style', where: '`content/styles/tunes.json`', file: 'content/styles/tunes.json', ...fromSchema('styleTunesSchema', styleTunesSchema), source: 'src/core/band/styleTune.ts' },
   { format: 'Solo phrases', where: '`content/solo/jazz-cells.json`', file: 'content/solo/jazz-cells.json', ...fromSchema('cellsSchema', cellsSchema), source: 'src/core/solo/cells.ts' },
   { format: 'Phrases of a style', where: '`content/solo/manouche-cells.json`, `cool-cells.json`, `blues-cells.json`, `waltz-cells.json`', file: 'content/solo/manouche-cells.json', ...fromSchema('cellsSchema', cellsSchema), source: 'src/core/solo/cells.ts' },
   { format: "Chords of a style's tunes", where: '`content/solo/style-forms.json`', file: 'content/solo/style-forms.json', ...fromSchema('chorusFormsSchema', chorusFormsSchema), source: 'src/core/solo/chorus.ts' },

@@ -110,12 +110,12 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
     await setCast(false);
-    await page.evaluate(() => window.__game.scene.start('knoll'));
+    await page.evaluate(() => { window.__game.scene.start('knoll'); });
     await waitForScene(page, 'knoll');
     await letGameRun(page, 5, 200);
     expect(await actors()).toBe(0);
     await setCast(true);
-    await page.evaluate(() => window.__game.scene.start('knoll'));
+    await page.evaluate(() => { window.__game.scene.start('knoll'); });
     await waitForScene(page, 'knoll');
     await expect.poll(actors).toBeGreaterThan(0);
     expectNoErrors(errors);
@@ -124,8 +124,8 @@ test.describe('a wanderer the teacher sends (ft_1_37)', () => {
 
 /** Puts the sailor in scene `key` today without the day's draw, once the scene has read who stands there. */
 async function standSailorIn(page: Page, key: string): Promise<void> {
-  await page.evaluate(() => window.__game.scene.stop('menu'));
-  await page.evaluate((k) => window.__game.scene.start(k), key);
+  await page.evaluate(() => { window.__game.scene.stop('menu'); });
+  await page.evaluate((k) => { window.__game.scene.start(k); }, key);
   await waitForScene(page, key);
   await page.waitForFunction((k) => (window.__game.scene.getScene(k) as unknown as { today: unknown }).today !== null, key);
   await page.evaluate((k) => {
@@ -170,8 +170,8 @@ test.describe('a wanderer in any scene', () => {
       const world = await profiles.worldOf(profiles.profile.id);
       if (!(await profiles.saveWorld(profiles.profile.id, { ...world, items: ['glass-bead'] }))) throw new Error('the world was not saved');
     });
-    await page.evaluate(() => window.__game.scene.stop('menu'));
-    await page.evaluate(() => window.__game.scene.start('knoll'));
+    await page.evaluate(() => { window.__game.scene.stop('menu'); });
+    await page.evaluate(() => { window.__game.scene.start('knoll'); });
     await waitForScene(page, 'knoll');
     await expect.poll(() => sceneButton(page, 'knoll', 'Backpack')).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => (window.__game.scene.getScene('knoll') as unknown as { lookAt(id: string): boolean }).lookAt('fire'))).toBe(true);
@@ -193,8 +193,8 @@ test.describe('a wanderer in any scene', () => {
       const world = await profiles.worldOf(profiles.profile.id);
       if (!(await profiles.saveWorld(profiles.profile.id, { ...world, items: ['oak-leaf', 'copper-coin', 'copper-coin', 'silver-coin', 'brass-button'] }))) throw new Error('the world was not saved');
     });
-    await page.evaluate(() => window.__game.scene.stop('menu'));
-    await page.evaluate(() => window.__game.scene.start('knoll'));
+    await page.evaluate(() => { window.__game.scene.stop('menu'); });
+    await page.evaluate(() => { window.__game.scene.start('knoll'); });
     await waitForScene(page, 'knoll');
     await expect.poll(() => sceneButton(page, 'knoll', 'Backpack')).toBeGreaterThanOrEqual(0);
     await clickButton(page, 'knoll', await sceneButton(page, 'knoll', 'Backpack'));

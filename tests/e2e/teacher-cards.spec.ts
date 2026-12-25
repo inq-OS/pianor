@@ -41,7 +41,7 @@ test.describe('the teacher\'s recall cards (core_15)', () => {
       const player = (window.__game.scene.getScene('teacherCards') as unknown as { player: string }).player;
       return (profiles.profiles as { id: string; name: string }[]).find((p) => p.id === player)!.name;
     });
-    await page.evaluate(() => (window.__game.scene.getScene('teacherCards') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherCards') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, name));
     const asking = () => page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.scene.key === 'kiurAsks'));
