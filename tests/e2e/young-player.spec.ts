@@ -291,6 +291,8 @@ test.describe('young player (ft_1_61)', () => {
     await expect.poll(() => sceneButton(page, 'teacher', 'Young player')).toBeGreaterThan(-1);
     await clickButton(page, 'teacher', await sceneButton(page, 'teacher', 'Young player'));
     await waitForScene(page, 'teacherYoung');
+    // the page stands once the player's save is read
+    await expect.poll(() => sceneButton(page, 'teacherYoung', 'Next')).toBeGreaterThan(-1);
     for (const heading of ['Songs', 'Notes', 'Key light']) {
       await clickButton(page, 'teacherYoung', await sceneButton(page, 'teacherYoung', 'Next'));
       await expect.poll(() => sceneTexts(page, 'teacherYoung')).toContain(heading);
