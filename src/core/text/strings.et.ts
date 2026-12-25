@@ -371,6 +371,7 @@ export const stringsEt: Record<StringKey, string> = {
   'bench.texture.brokenFifth': 'murtud kvint',
   'bench.texture.chords': 'akordid',
   'bench.texture.movingBass': 'liikuv bass',
+  'bench.texture.twoOfChord': 'kaks akordi nooti',
   'bench.texture.brokenChord': 'murtud akordid',
   'bench.remake': 'Tee uuesti',
   'bench.remake.what': 'Muuda',

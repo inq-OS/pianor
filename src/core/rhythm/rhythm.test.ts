@@ -372,6 +372,28 @@ describe('a bar tapped (ft_1_78 rules 3 to 5 and 8)', () => {
     expect(run.answers().map((a) => a.firstTry)).toEqual([true, true, true]);
   });
 
+  it.each([-120, -30, 30, 120])('ft_1_78.AC2 a wrong key struck %i ms off its time is no miss of the rhythm, nor of the sound or the rest before it', (off) => {
+    for (const id of [FOUR, HALVES, '4-4-q-qr-q-qr']) {
+      const q = bar(id, 'play'), own = tapped(q).asked().map(({ from }) => q.chart.notes.find((n) => n.tick === from)!.midi);
+      const run = tapped(q, { keys: (i) => [i === 1 ? 96 : own[i]!], late: (i) => (i === 1 ? off : 0) });
+      expect(run.counts, id).toBe(false);
+      expect(run.answers().filter((a) => !a.firstTry), id).toEqual([]);
+    }
+  });
+
+  it('ft_1_78.AC2 a rest a wrong key was struck in is no rest read: it tells nothing', () => {
+    const q = bar('4-4-q-qr-q-qr', 'play'), own = tapped(q).asked().map(({ from }) => q.chart.notes.find((n) => n.tick === from)!.midi);
+    const rests = (off: number) => tapped(q, { keys: (i) => [i === 1 ? 96 : own[i]!], late: (i) => (i === 1 ? off : 0) }).answers().filter((a) => a.item === 'rest:quarter');
+    // early it falls in the first rest, late in the note's own time: the second rest was kept each time
+    expect(rests(-120)).toEqual([{ item: 'rest:quarter', firstTry: true }]);
+    expect(rests(30)).toHaveLength(2);
+  });
+
+  it('ft_1_78.AC2 a key struck where nothing stands is still a miss of the rest it fell in, a wrong one too', () => {
+    const q = bar('4-4-q-qr-q-qr', 'play');
+    expect(tapped(q, { extra: [1.1] }).answers()).toContainEqual({ item: 'rest:quarter', firstTry: false });
+  });
+
   it('ft_1_78.AC2 in hear the game plays the bar in the second bar of the count, and the student has the next', () => {
     const run = new RhythmRun(bar(HALVES, 'hear'));
     expect(run.heardAt()).toEqual([]);
