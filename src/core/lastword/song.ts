@@ -98,6 +98,11 @@ const tritone = (a: number, b: number) => { const [low, high] = [Math.min(a, b),
 const STALL = 6;
 const HALF_NOTE = 960;
 const highest = (notes: Line) => Math.max(...notes);
+/** How often `STALL` notes running lie on three keys next to each other. */
+const stalls = (line: Line) => line.filter((_, i) => {
+  const run = line.slice(i, i + STALL);
+  return run.length === STALL && highest(run) - Math.min(...run) < 3;
+}).length;
 
 /** What a line is worth by itself, whatever stands around it. */
 class LineJudge {
@@ -148,10 +153,7 @@ class LineJudge {
       if (next !== undefined && Math.sign(next - line[i]!) === Math.sign(by)) score += RULES.leapOn;
       if (before !== undefined && Math.sign(line[i - 1]! - before) === Math.sign(by)) score += RULES.leapAfterRun;
     }
-    for (let i = 0; i + STALL <= line.length; i++) {
-      const six = line.slice(i, i + STALL);
-      if (highest(six) - Math.min(...six) < 3) score += RULES.stall;
-    }
+    score += RULES.stall * stalls(line);
     if (turns > (line.length - 2) * 0.6) score += RULES.zigzag;
     const top = highest(line), span = top - Math.min(...line);
     if (span < 3) score += RULES.narrow;

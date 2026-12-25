@@ -4,7 +4,7 @@ title: "The last word: a song sung by turns with the oak spirit, found line by l
 scope: "The oak spirit sings a line; among three cards the student finds the line that begins with the three notes the spirit ended on, by playing them from the staff, and plays it to its end; the spirit goes on from the student's last three notes, and after eight lines the whole song sounds. The song is made anew each time from what the student reads; the line to remember stays written, then goes, then is only heard"
 effort: "medium"
 status: "built: from the oak spirit's talk to the end of the song, six steps, songs that blind readers find well made on six keys and more, the birdwatcher's opening on a bird tune's call; left: cards where none fits, lines of the student's own pieces, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 82
+completeness: 84
 depends_on: ["ft_1_22", "ft_1_52", "core_22", "core_24"]
 ---
 # ft_1_85: The last word
@@ -16,7 +16,7 @@ AX-0: the student reads four times three beginnings to find a line, and plays ev
 ## Rules
 
 1. **The chain.** A song has eight lines of two bars (four in the shorter meters), the character's and the student's by turns. Every line begins with the last three notes, the **word**, of the line before it. No word is called twice in a song.
-2. **The song is made for the student** each time (`src/core/lastword/song.ts`), a little in every frame while they still talk, so the picture never waits. The lines end on a plan of away and home, half way home at the fourth line and home at the last; the bars stand on chords; a figure of the first line comes back; there is one high point; what the readers of the blind boards called weak is a rule in `RULES`. The steps the character's own tunes like (its voice pack, ft_1_70) count too.
+2. **The song is made for the student** each time (`src/core/lastword/song.ts`), a little in every frame while they still talk, so the picture never waits. The lines end on a plan of away and home, half way home at the fourth line and home at the last; the bars stand on chords; a figure of the first line comes back, and so does how the song began, in its second half; there is one high point, held or first in a bar; no line stands still on three keys; what the readers of the blind boards called weak is a rule in `RULES`. **Its rhythm** (`rhythms.ts`): a song in eighths, dotted quarters or three beats has four kinds of line, one said, one that answers, one that runs on without a stop and one that comes to rest, and no two lines running are alike in rhythm; a song in quarters and halves keeps nearly one rhythm, which reads best on six keys. The steps the character's own tunes like (its voice pack, ft_1_70) count too.
 3. **It suits the student** by the concept ladders (core_22): the white keys of the treble staff they read, C4 to A4 at least and E5 at most; the note values they know (quarters, a waltz, eighths, dotted); steps between notes no wider than they read, thirds at the least. Every other song, never the first, is **for the left hand** once the student plays with it and reads C3 to A3 on the bass staff: sung, written and played an octave lower, no higher than they read there, with the sign of a left hand beside the rings.
 4. **The cards.** Three lines of the same rhythm, one begins with the word; the other two are as well made, and one begins on the same key, so no single key tells. The student plays the word: its notes turn green on every card they still fit, the cards that no longer fit stand back. **A wrong key crosses out the card it belongs to** and the word begins again; a wrong key of no card crosses out nothing. A press on the screen, a wrong key, or eight quiet seconds (then sixteen, and so on up to about a minute) sounds the word again.
 5. **The line found** comes up large, its word played, and the student plays it to the end in Wait mode, with the marks of a lesson.
@@ -42,11 +42,16 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 | The same with the whole call coming back | 8 of 9 | 1 | 0 |
 | Some of them spoiled on purpose | 1 of 3 | 0 | 2 |
 | Real tunes among them | 9 of 9 | 0 | 0 |
+| Eighths and three beats, one rhythm on every line / four kinds of line (one reader each, from here on) | 6 of 18 / 12 of 12 | 12 / 0 | 0 |
+| Quarters and halves, nearly one rhythm / other plans | 38 of 42 / 28 of 42 | 4 / 14 | 0 |
+| All levels, the older weights in `RULES` / the present ones | 17 of 24 / 21 of 24 | 7 / 3 | 0 |
+| The birdwatcher's songs and those in three beats, as they were / as they are | 5 of 12 / 11 of 12 | 7 / 1 | 0 |
 
 - The refused one leapt from F to B between two long notes; that step, a word that only turns round (E F E), and an opening that never returns weigh more since.
 - About half of the weak ones are in quarters on six keys, right but dull; the others are waltzes that wander. Songs with eighths are the best liked; the first rough lines, made one at a time without a plan, were fine 0 times in 12.
-- The birdwatcher's weak ones lacked a line that comes back, the last of them a waltz where the call came back in another rhythm; it keeps its rhythm since, not read again.
-- One song takes about 400 ms on the cloud machine, spread over the frames of the talk.
+- The birdwatcher's weak ones lacked a line that comes back, the last of them a waltz where the call came back in another rhythm; it keeps its rhythm since.
+- What the later readers named most: one rhythm stamped on every line, an opening that never returns, a highest note only passed, going round on three keys. All four are measured now. In quarters and halves they still call the rhythm plain.
+- One song takes about 300 ms on the cloud machine, spread over the frames of the talk.
 
 ## Slices
 
@@ -75,3 +80,4 @@ Read blind as notes by reviewer agents, two to a song, new songs among real folk
 - **ft_1_85.AC10** Who plays with the left hand and reads C3 to A3 gets every other song for it, on the bass staff an octave lower; nobody else is asked for it.
 - **ft_1_85.AC11** The birdwatcher's song opens on the call of a bird tune the student can read, a beginner too, calls it once more as a word to find past the half, and ends on C.
 - **ft_1_85.AC12** From the menu, by the room, the map and the birdwatcher's talk, the student gets to such a song; it is offered to everyone.
+- **ft_1_85.AC13** Most songs come back in their second half to how they began and land on their highest note, held or first in a bar; but for the plainest rhythm, no two lines running have the same one, and the opening's comes back.
