@@ -207,7 +207,7 @@ export class TradeView extends SheetGame {
       if (at === null) return;
       if (!on) return this.trade.release(event.midi, at);
       this.trade.press(event.midi, at);
-      this.keys.push({ midi: event.midi, at });
+      if (landsAfter(at, this.bars, this.song.beats)) this.keys.push({ midi: event.midi, at });
     });
     this.draw();
   }
@@ -383,7 +383,7 @@ export class TradeView extends SheetGame {
     const answer = Math.floor(turn.from / (2 * TRADE_BARS));
     if (hints > 0 || this.form[answer] !== 'off') return -1;
     const end = endKey(this.keys, answer, this.song);
-    return end ? writtenEnd(chart.notes, end, this.trade.tickOf(turn, end.at)) : -1;
+    return end ? writtenEnd(chart.notes, end, this.trade.tickOf(turn, end.at), this.trade.gridTicksAt(turn, end.at)) : -1;
   }
 
   /** A line drawn anew when what stands on it changes. */

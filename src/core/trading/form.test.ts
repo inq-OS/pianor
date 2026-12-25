@@ -68,10 +68,13 @@ describe('keeping the form of a trade (ft_1_83)', () => {
 
   it('ft_1_83.AC1 the end is marked where it stands on the staff, never an earlier note of the same key', () => {
     const line = [{ midi: 69, tick: 0 }, { midi: 71, tick: 3840 }, { midi: 69, tick: 7200 }];
-    expect(writtenEnd(line, { midi: 69 }, 7290)).toBe(2);
+    expect(writtenEnd(line, { midi: 69 }, 7290, 240)).toBe(2);
     // pressed a moment before the bar line, it was not written
-    expect(writtenEnd(line.slice(0, 2), { midi: 69 }, 7600)).toBe(-1);
-    expect(writtenEnd(line, { midi: 69 }, 7680)).toBe(-1);
+    expect(writtenEnd(line.slice(0, 2), { midi: 69 }, 7600, 240)).toBe(-1);
+    expect(writtenEnd(line, { midi: 69 }, 7680, 240)).toBe(-1);
+    // nor where the same key was played an eighth or a sixteenth before
+    expect(writtenEnd([{ midi: 69, tick: 7440 }], { midi: 69 }, 7641, 240)).toBe(-1);
+    expect(writtenEnd([{ midi: 69, tick: 7560 }], { midi: 69 }, 7640, 120)).toBe(-1);
   });
 
   it('ft_1_83.AC1 a round is held with all answers but one', () => {

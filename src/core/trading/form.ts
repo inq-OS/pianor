@@ -7,7 +7,7 @@ import { chordInKey } from '../backing/degree.ts';
 import { TRADE_BARS } from '../backing/phrase.ts';
 import { playedBars, type BackingTrack } from '../backing/track.ts';
 import { pitchClass } from '../chart/pitch.ts';
-import { PPQ, pulsesPerBar } from '../chart/time.ts';
+import { pulsesPerBar } from '../chart/time.ts';
 
 /** `AX-3 provisional:` */
 export const FORM_RULES = {
@@ -47,11 +47,11 @@ export const endKey = (keys: readonly FormKey[], answer: number, { beats }: Form
 export const landsAfter = (at: number, bars: number, beats: number): boolean => at < bars + FORM_RULES.lands / beats;
 
 /**
- * The written note that `end`, pressed at `tick` of its line, became, by its index; -1 where the line does not hold it: a key
+ * The written note that `end`, pressed at `tick` of its line and written on a grid of `grid` ticks, became, by its index; -1 where the line does not hold it: a key
  * in the last moment before the bar line is not written, and an earlier note of the same key is not the end.
  */
-export const writtenEnd = (notes: readonly { readonly midi: number; readonly tick: number }[], end: Pick<FormKey, 'midi'>, tick: number): number =>
-  notes.reduce((found, n, i) => (n.midi === end.midi && Math.abs(n.tick - tick) <= PPQ / 2 ? i : found), -1);
+export const writtenEnd = (notes: readonly { readonly midi: number; readonly tick: number }[], end: Pick<FormKey, 'midi'>, tick: number, grid: number): number =>
+  notes.findIndex((n) => n.midi === end.midi && n.tick - tick > -grid / 2 && n.tick - tick <= grid / 2);
 
 /** How the student's turn `answer` stands at the moment `now`: `open` until it is over, or until it is plain that nobody came in. */
 export function formOf(keys: readonly FormKey[], answer: number, now: number, { beats, tonesAt }: FormSong): FormState {
