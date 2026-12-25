@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropMenuLayout, type DropMenuSpec } from './dropMenu';
+import { listGrid, dropMenuLayout, type DropMenuSpec } from './dropMenu';
 import { rectBottom, rectRight, type Rect } from './rect';
 
 const bounds: Rect = { x: 0, y: -20, w: 384, h: 236 };
@@ -86,6 +86,24 @@ describe('dropMenuLayout', () => {
           for (const cell of m.cells) expect(inside(cell, m.panel)).toBe(true);
         }
       }
+    }
+  });
+});
+
+describe('listGrid: a list of names too long for one column', () => {
+  const space = { gap: 2, pad: 3, room: 142, width: 320 };
+
+  it('ft_1_12.AC15 a short list stays one column of whole cells', () => {
+    expect(listGrid(6, { w: 70, h: 13 }, space)).toEqual({ columns: 1, cell: { w: 70, h: 13 } });
+  });
+
+  it('ft_1_12.AC15 every choice of a long list is on the screen, in more columns and at last narrower cells', () => {
+    for (const count of [9, 10, 24, 33, 45]) {
+      const { columns, cell } = listGrid(count, { w: 70, h: 13 }, space);
+      const { panel } = dropMenuLayout({ anchor: { x: 40, y: 18, w: 16, h: 20 }, cell, count, columns, gap: 2, pad: 3, bounds: { x: 0, y: 0, w: 320, h: 180 }, open: 'below' });
+      expect(panel.y + panel.h, `${count}`).toBeLessThanOrEqual(180);
+      expect(panel.x, `${count}`).toBeGreaterThanOrEqual(0);
+      expect(panel.x + panel.w, `${count}`).toBeLessThanOrEqual(320);
     }
   });
 });
