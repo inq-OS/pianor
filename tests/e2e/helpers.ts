@@ -670,11 +670,12 @@ export async function playOnTheClock(page: Page, key: string, notes: readonly { 
     const step = () => {
       const { session, playSession } = window.__game.scene.getScene(scene) as unknown as Record<'session' | 'playSession', { transport?: { timeOfTick(tick: number): number | null } | null } | null | undefined>;
       const transport = session?.transport ?? playSession?.transport; // the practice screen's own `session` is its score so far
-      const now = window.__game.registry.get('context').audio.clock.nowMs();
+      const { clock } = window.__game.registry.get('context').audio, now = clock.nowMs();
       while (left.length > 0 && (transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
         const { midi, tick } = left.shift()!;
-        window.__virtualDevice!.press(midi, 80, performance.now() - (now - transport!.timeOfTick(tick)!));
-        window.__virtualDevice!.release(midi);
+        const at = clock.toDomTime(transport!.timeOfTick(tick)!);
+        window.__virtualDevice!.press(midi, 80, at);
+        window.__virtualDevice!.release(midi, at);
       }
       if (left.length === 0) done();
       else setTimeout(step, 5);
