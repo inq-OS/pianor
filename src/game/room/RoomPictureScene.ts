@@ -12,10 +12,11 @@ import type { SkyPhase } from '../../core/sky/skyPhase';
 import type { FigureFrame } from '../ui/pixel/actors/figure';
 import { TEMPLATE_STATES } from '../ui/pixel/actors/states';
 import { hallwayFrames, inHallway, VISITOR_IDS, type VisitorId } from '../ui/pixel/actors/visitors';
-import { createBitmap } from '../ui/pixel/bitmap';
+import { createBitmap, type Bitmap } from '../ui/pixel/bitmap';
 import { flameAt, glowAt } from '../ui/pixel/flicker';
 import { PAINTED } from '../ui/pixel/keri/keriPictures';
 import { KIUR_ZZZ_FROM, plantStage } from '../ui/pixel/keri/roomLife';
+import { ROOM_DEPTH } from '../ui/pixel/keri/roomLight';
 import type { RoomPicture } from '../ui/pixel/keri/roomPicture';
 import { stripArt } from '../ui/pixel/keri/stripArt';
 import { drawKiur, KIUR_BOX, roomPlace } from '../ui/pixel/kiur/kiurInRoom';
@@ -29,6 +30,7 @@ import { phoneRinging, RING_DROP } from '../ui/pixel/phoneArt';
 import { LiveImage, PixelImage } from '../ui/pixel/PixelObjects';
 import { PixelScene } from '../ui/pixel/PixelScene';
 import { currentLook } from '../ui/pixel/sky/skyLooks';
+import { inWeather, windowCut } from '../ui/pixel/rain';
 import { airOf } from '../ui/pixel/windField';
 import { daySky } from '../ui/pixel/windMotion';
 import { BREATH_OUT, ZZZ_BOX, breathAt, steamAt, zzzAt } from '../ui/pixel/wisps';
@@ -147,7 +149,10 @@ export abstract class RoomPictureScene extends PixelScene {
     // and it wanders up and down in no set rhythm (smoother, with randomness where it makes sense)
     const seed = daySky(sky.now ?? Date.now(), look.wind).seed % 1000;
     const glow = (time: number): number => glowAt(time, picture.looks.length, seed);
-    this.blend(picture.looks.map((light) => this.fineImage(fine.x, fine.y, light, palette)), glow);
+    // on a day of rain the windows are cut out of the room, and behind it lies the wet sea view with the rain falling over it (ft_1_14.AC10)
+    const wet = look.weather === 'rain', outdoors = inWeather(picture, look.weather).picture.palette;
+    const looks = wet ? this.rainBehind(picture, fine, outdoors, look, seed) : picture.looks;
+    this.blend(looks.map((light) => this.fineImage(fine.x, fine.y, light, palette)), glow);
     // the lighthouse window open while a character stands in a scene (ft_1_66): the curtains blow in and out with the gusts
     if (shown.windowOpen) {
       const air = airOf(look.wind, 1, seed);
@@ -158,7 +163,7 @@ export abstract class RoomPictureScene extends PixelScene {
     const wake = this.secondLooks(picture, at, glow, shown.teacher || paintedVisitor(shown.errands.door) !== null);
     // the flames jump from drawing to drawing in no set order (`flicker.ts`)
     this.flames(this.laid(picture.flames, at, palette), seed);
-    const glint = this.laid(picture.shimmer, at, palette)[0]!;
+    const glint = this.laid(picture.shimmer, at, outdoors)[0]!;
     // the sea's glint in the windows comes and goes softly in no set rhythm, as a light's strength wanders (`flicker.ts`)
     this.blend([this.fineImage(0, 0, createBitmap(1, 1)), glint], (time) => glowAt(time * 0.6, 2, seed + 31));
     // the contour round the shield, which has no second look, shown while the pointer is on it (ft_1_20.AC14)
@@ -175,7 +180,7 @@ export abstract class RoomPictureScene extends PixelScene {
     // the metronome ticks on the piano, the tea steams, Kiur breathes in its sleep on the bed
     this.cycle(this.laid(picture.metronome, at, palette), TICK_MS);
     // dust drifts in the window's light while the sun is up (`motes.ts`)
-    if (look.phase === 'day' || look.phase === 'dawn') this.motes((time) => dustIn(time, ROOM_BEAM, 24, seed), fine, 24);
+    if (!wet && (look.phase === 'day' || look.phase === 'dawn')) this.motes((time) => dustIn(time, ROOM_BEAM, 24, seed), fine, 24);
     // the steam is drawn afresh as the room runs (`wisps.ts`): wisps leave the mug in their own time, in the box over it;
     // at work the big mug stands on the sill over the desk
     const mug = shown.errands.busy ? picture.steamBusy : picture.steam;
@@ -201,6 +206,16 @@ export abstract class RoomPictureScene extends PixelScene {
   /** An overlay of the picture as images, one per frame, at its place. */
   private laid(overlay: Overlay, origin: Rect, palette: readonly number[]): PixelImage[] {
     return overlay.frames.map((frame) => this.fineImage(origin.x * ART_DETAIL + overlay.x, origin.y * ART_DETAIL + overlay.y, frame, palette));
+  }
+
+  /** The wet view and the rain in the room's windows, laid under the room's own looks, which it returns with their windows open to it. */
+  private rainBehind(picture: RoomPicture, fine: { x: number; y: number }, palette: readonly number[], look: SceneLook, seed: number): readonly Bitmap[] {
+    const { room, air } = windowCut(picture.looks, picture.depth.frames[0]!, ROOM_DEPTH.far);
+    if (!air) return room;
+    const { bitmap } = air, x = fine.x + air.x, y = fine.y + air.y;
+    this.root.add(this.fineImage(x, y, bitmap, palette));
+    this.rain('window', { x, y, w: bitmap.width, h: bitmap.height }, airOf(look.wind, 1, seed), look.phase, seed);
+    return room;
   }
 
   /**

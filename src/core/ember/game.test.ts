@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
-import { allCoins, emberBar, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
+import { allCoins, emberBar, facesOver, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
 import { circleOf, EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, glowAfter, isStudents } from './game';
 import { emberTuneInSteps } from './tune';
 
-function made(seed: number): RoundTune {
-  const steps = emberTuneInSteps({ low: 0, high: 7, eighths: true }, Random.derive('ember', seed));
+function made(seed: number, { shared = false }: { readonly shared?: boolean } = {}): RoundTune {
+  const steps = emberTuneInSteps({ low: 0, high: 7, eighths: true }, Random.derive('ember', seed), shared);
   for (;;) { const { done, value } = steps.next(); if (done) return value; }
 }
 const tune = made(1), game = emberGame(tune, EMBER_STEPS[0]!, 2), END = EMBER_RULES.rounds;
@@ -40,6 +40,14 @@ describe('whose bar it is (ft_1_87.AC1)', () => {
   it('shows the bars behind the ember as the next round has them, the last one a bar longer as it went, but in the last round as they were played', () => {
     expect([0, 1, 2, 3].map((bar) => shownRound(game, 0, bar, 2))).toEqual([1, 0, 0, 0]);
     expect(shownRound(game, END - 1, 0, 5)).toBe(END - 1);
+  });
+
+  it('has a face over every bar of somebody else\'s, the bars gone by as they come next, and over each bar of the end (ft_1_87.AC11)', () => {
+    expect(facesOver(game, 0, 0)).toEqual({ start: null, bars: [0, null, null, 1, null, null, 0, null] });
+    expect(facesOver(game, 0, 5).bars).toEqual([null, null, 0, null, null, null, 0, null]);
+    expect(facesOver(emberGame(tune, EMBER_STEPS[0]!, 3), END, 0).bars).toEqual([0, 1, 2]);
+    // one alone with the student plays all of the end
+    expect(facesOver(emberGame(tune, EMBER_STEPS[0]!, 1), END, 0)).toEqual({ start: 0, bars: [null, null, null] });
   });
 
   it('gives every note of the page to one of them', () => {
@@ -85,6 +93,40 @@ describe('the left hand (ft_1_87.AC8)', () => {
     expect(shownRound(both, END / 2 - 1, 0, 5)).toBe(END / 2 - 1);
     // the ember waits beside that page until it begins; the end's page begins with the student, counted in under it
     expect([[0, 3], [END / 2 - 1, EMBER_BARS - 1], [END / 2, 0], [END - 1, EMBER_BARS - 1]].map(([round, bar]) => emberBar(both, round!, bar!))).toEqual([3, null, 0, 0]);
+  });
+});
+
+describe('a bar shared note by note (ft_1_87.AC12)', () => {
+  const step = EMBER_STEPS.find((s) => s.shared)!, EIGHTH = 240, tunes = Array.from({ length: 12 }, (_, i) => made(i, step));
+  const games = [1, 2, 3].flatMap((characters) => tunes.map((t) => emberGame(t, step, characters)));
+
+  it('is made of tunes with quick notes in most of the bars that can be shared', () => {
+    for (const t of tunes) expect(new Set(pageNotes(t).filter((n) => n.dur === EIGHTH && n.bar > 0 && n.bar < EMBER_BARS - 1).map((n) => n.bar)).size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('gives the student the notes on the beats of the others\' bars in the first three rounds, and in the later ones the notes between them', () => {
+    for (const { rounds } of games) for (let r = 0; r < END; r++) {
+      const { notes, whose, whoSounds, others } = rounds[r]!, quick = (bar: number) => notes.some((n) => n.bar === bar && n.dur === EIGHTH);
+      notes.forEach((n, i) => {
+        const shared = !isStudents(n.bar, r) && n.bar > 0 && n.bar < EMBER_BARS - 1 && quick(n.bar), onBeat = n.tick % 480 === 0;
+        const mine = isStudents(n.bar, r) || (shared && onBeat === r < END / 2);
+        expect(whose(i)).toBe(mine ? null : whoSounds(n.bar));
+        expect(others.some((o) => o.tick === n.tick)).toBe(!mine);
+      });
+      // somebody's face stands over a shared bar too
+      for (let bar = 0; bar < EMBER_BARS; bar++) expect(whoSounds(bar) === null).toBe(isStudents(bar, r));
+    }
+  });
+
+  it('leaves the first and the last bar whole, so there is time to begin and to change hands', () => {
+    const both = emberGame(tunes[0]!, step, 2, true);
+    expect(pageRound(both, END / 2 - 1, EMBER_BARS - 1)).toBe(END / 2);
+    expect(pageRound(both, END - 1, EMBER_BARS - 1)).toBe(END);
+  });
+
+  it('comes last, for who reads eighths', () => {
+    const done = EMBER_STEPS.filter((s) => !s.shared).map(({ id }) => ({ kind: 'pass-the-ember', step: id, counted: true }));
+    expect([emberStepAfter(done, true).id, emberStepAfter(done).id, emberStepAfter(done.slice(0, 2), true).id]).toEqual(['shared', 'by-ear', 'by-ear']);
   });
 });
 

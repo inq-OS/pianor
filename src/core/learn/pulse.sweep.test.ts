@@ -69,6 +69,76 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     expect(run.counts).toBe(false);
   });
 
+  it.each([[0], [1], [2]])('ft_1_64.AC6 a stop to think in the first bar, at gap %i, costs that bar alone: the clock still locks onto the pace of the rest', (stop) => {
+    // no pace to start at: the first gap played gives it, here up to three times too slow
+    for (const [startBpm, longer] of [[null, 900], [null, 1500], [80, 1500]] as const) {
+      const run = pulseRun(melody, play(melody, (ms, i) => ms + (i > stop ? longer : 0)), startBpm);
+      expect(run.bars.map((b) => b?.even), `${startBpm}, ${longer} ms`).toEqual([false, true, true, true]);
+      expect(run.bpm).toBe(80);
+    }
+  });
+
+  it.each([
+    { where: 'on a half note', abc: 'C D2 E | G A B c | c B A G | F E D C |', stops: { 1: 3500 }, bar: 0 },
+    { where: 'on the last long note of the bar', abc: 'C D E2 | G A B c | c B A G | F E D C |', stops: { 2: 3500 }, bar: 1 },
+    { where: 'on a dotted half', abc: 'C D3 | G A B c | c B A G | F E D C |', stops: { 1: 5000 }, bar: 1 },
+    { where: 'twice in a row', abc: 'C D E F | G A B c | c B A G | F E D C |', stops: { 1: 2500, 2: 2500 }, bar: 0 },
+  ])('ft_1_64.AC6 long stops to think at the start, $where, cost the bar they lead into alone', ({ abc, stops, bar }) => {
+    const chart = chartFromAbc(abc), at = Object.entries(stops);
+    const run = pulseRun(chart, play(chart, (ms, i) => ms + at.reduce((sum, [gap, longer]) => sum + (i > Number(gap) ? longer : 0), 0)), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([0, 1, 2, 3].map((i) => i !== bar));
+    expect(run.stops).toBe(at.length);
+  });
+
+  it.each([[[0, 1]], [[0, 2]]])('ft_1_64.AC6 two stops of the first bar, at gaps %j, the first of them the guess: the clock waits until most gaps agree on a pace', (stops) => {
+    const run = pulseRun(melody, play(melody, (ms, i) => ms + stops.filter((gap) => i > gap).length * 2500), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([false, true, true, true]);
+    expect([run.stops, run.bpm]).toEqual([2, 80]);
+  });
+
+  it.each([[2500, 2500], [900, 1400]])('ft_1_64.AC6 a first gap far too short and then two stops (%i and %i ms longer) set no pace, and no stop is told before the pace is known', (one, two) => {
+    const keys = play(melody, (ms, i) => ms - (i > 0 ? 525 : 0) + (i > 1 ? one : 0) + (i > 2 ? two : 0));
+    const run = pulseRun(melody, keys, null);
+    expect(run.bars.map((b) => b?.even)).toEqual([false, true, true, true]);
+    expect(run.bpm).toBe(80);
+    expect(pulseRun(melody, keys.slice(0, 3), null).stops).toBe(0);
+  });
+
+  it('ft_1_64.AC6 a stop in the lock-on is told as a stop once the pace is known, and stays out of the pace and the drift', () => {
+    // the pace it starts at is 60, so 1700 ms more on a quarter of 750 is not yet a stop there
+    const long = chartFromAbc(Array(6).fill('C D E F | G A B c |').join(' '));
+    const run = pulseRun(long, play(long, (ms, i) => ms + (i > 1 ? 1700 : 0)), 60);
+    expect([run.stops, run.bars[0]?.stopped, run.bpm]).toEqual([1, true, 80]);
+    const oneBar = chartFromAbc('C D E F |');
+    expect(pulseRun(oneBar, play(oneBar, (ms, i) => ms + (i > 0 ? 1700 : 0)), null)).toMatchObject({ drift: 0, stops: 1, bpm: 80 });
+  });
+
+  it('ft_1_64.AC6 a search for the second key is told by the pace the clock reached, not by its first guess', () => {
+    const key = (midi: number, timeMs: number): NoteEvent => ({ kind: 'on', midi, velocity: 80, timeMs, source: 'test' });
+    const midis = buildSteps(melody).map((s) => melody.notes[s.noteIndices[0]!]!.midi);
+    // the search takes four quarters, the gap after it one and a half; the rest is steady
+    let at = 4000;
+    const later = midis.slice(2).map((midi, i) => key(midi, (at += i === 0 ? 1125 : 750)));
+    const run = pulseRun(melody, judged(melody, [key(midis[0]!, 1000), key(66, 1500), key(midis[1]!, 4000), ...later]), null);
+    expect(run.searches).toBe(1);
+  });
+
+  it('ft_1_64.AC6 a first gap far too short to be the pace costs its bar, not the run', () => {
+    const run = pulseRun(melody, play(melody, (ms, i) => ms - (i > 0 ? 550 : 0)), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([false, true, true, true]);
+    expect(run.stops).toBe(0);
+  });
+
+  it.each([
+    { abc: 'C2 D2 | E F G A | B A G F | E D C2 |', gaps: [490, 1510, 745, 730, 750, 750, 750, 750, 750, 750, 750, 750, 750] },
+    { abc: 'C2 D2 | E2 F2 | G2 A2 | B2 c2 |', gaps: [490, 1510, 1500, 1460, 1500, 1500, 1500] },
+  ])('ft_1_64.AC6 a first gap a third of its length, so that some gaps read as stops at it and some do not, costs its bar alone: $abc', ({ abc, gaps }) => {
+    const chart = chartFromAbc(abc), times = gaps.reduce((all, gap) => [...all, all.at(-1)! + gap], [1000]);
+    const run = pulseRun(chart, play(chart, (_, i) => times[i]!), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([false, true, true, true]);
+    expect([run.stops, run.bpm]).toEqual([0, 80]);
+  });
+
   it('ft_1_64.AC6 a piece that opens on a long held chord, played 30% fast with its next notes a little early, still counts', () => {
     // as the Fantaisie-Impromptu's opening: the long gap sets the pace, not the two short ones after it
     const held = chartFromAbc('C4- | C4 | C D E F | G A B c | c B A G | F E D C |');
@@ -94,6 +164,15 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     expect(run.bars[0]?.even).toBe(false);
     expect(run.bars[1]?.even).toBe(false);
     expect(run.counts).toBe(false);
+  });
+
+  it('ft_1_64.AC3 one sixteenth a little short does not move the clock: the long note after it, right in time, is judged gold', () => {
+    const chart = chartFromAbc('C D E F | G A B c | c/4B/4A/4G/4 F2 E | C4 |');
+    const steps = buildSteps(chart);
+    // the last sixteenth comes 40 ms early, the note after it on its place
+    const at = steps.findIndex((s) => s.tick === 8 * 480 + 360);
+    const run = pulseRun(chart, play(chart, (ms, i) => (i === at + 1 ? ms - 40 : ms)), 80);
+    expect(run.notes[at + 2]).toMatchObject({ band: 'gold' });
   });
 
   it('ft_1_64.AC3 triplets, a 6/8 piece, a pick-up, two hands and ties played in time count', () => {

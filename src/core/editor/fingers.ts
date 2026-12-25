@@ -62,7 +62,7 @@ export function autoFingers(piece: EditorPiece, level: FingerTable, scope?: Fing
       };
     });
     const preferred = placedPreferences(hand, handNotes);
-    const { slices, places } = handSlices(handNotes.map((n, i) => ({ ...n, preferred: preferred[i] })));
+    const { slices, places } = handSlices(hand, handNotes.map((n, i) => ({ ...n, preferred: preferred[i] })));
     const bars: number[] = [];
     places.forEach((p, k) => (bars[p.slice] = notes[indices[k]!]!.bar));
     // one bar fitted again after the author's change follows that change, not the same bar elsewhere

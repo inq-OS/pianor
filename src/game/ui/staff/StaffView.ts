@@ -466,7 +466,11 @@ export class StaffView {
   private teacherPlays = false;
   /** Chart notes not drawn, with their beams, ties, slurs and tuplets (the exchange's answer before the student's turn). */
   private hidden: ReadonlySet<number> = new Set();
+  /** The cursor is drawn on a hidden awaited note too. */
+  private hiddenCursor = false;
   private hiddenRests: ReadonlySet<number> = new Set();
+  /** Hidden notes whose places are framed. */
+  private places: ReadonlySet<number> = new Set();
   /** The key that was played after a wrong press (ft_1_12.AC7), drawn faint beside the awaited note, and its name. */
   private played: PlayedMark | null = null;
   private playedName: Phaser.GameObjects.Text | null = null;
@@ -2077,9 +2081,19 @@ export class StaffView {
     this.drawNotes();
   }
 
-  /** Leave chart notes undrawn, staff lines and bar lines kept (ft_1_21.AC26: the answer's bars empty while the visitor asks). */
-  setHidden(notes: Iterable<number>): void {
+  /**
+   * Leave chart notes undrawn, staff lines and bar lines kept (ft_1_21.AC26: the answer's bars empty while the visitor asks);
+   * `keepCursor`: the cursor still marks the place of an awaited one (ft_1_21.AC37, a note read ahead).
+   */
+  setHidden(notes: Iterable<number>, keepCursor = false): void {
     this.hidden = new Set(notes);
+    this.hiddenCursor = keepCursor;
+    this.drawNotes();
+  }
+
+  /** Frame the places of notes that are hidden, for a note still to come: the cursor's box, its arrow only where the cursor is, whatever pitch the chart has there. */
+  setPlaces(notes: Iterable<number>): void {
+    this.places = new Set(notes);
     this.drawNotes();
   }
 
@@ -2363,12 +2377,14 @@ export class StaffView {
     this.colourGlows = [];
     this.drawStripes();
     layout.notes.forEach((n: NoteGlyph, slot) => {
-      if (!this.onPage(n.system) || !shown(n.index)) return;
-      const color = this.noteColor(slot);
+      if (this.onPage(n.system) && !shown(n.index) && this.places.has(n.index)) this.drawCursor(n, this.cursors.has(n.index) ? 'arrow' : 'none');
+      if (!this.onPage(n.system) || (!shown(n.index) && !this.hiddenCursor)) return;
       if (this.cursors.has(n.index) && !cursored.has(`${n.system}/${n.staff}/${n.column}`)) {
         cursored.add(`${n.system}/${n.staff}/${n.column}`);
         this.drawCursor(n, this.teacherPlays ? (cursored.size === 1 ? 'hat' : 'none') : this.labelled && layout.systems[n.system]!.staves[n.staff]!.arrow.direction === 'down' ? 'none' : 'arrow');
       }
+      if (!shown(n.index)) return;
+      const color = this.noteColor(slot);
       g.lineStyle(this.lineWidth(), theme.ink, 1);
       for (const ledger of n.ledgerLines) g.lineBetween(ledger.x1, ledger.y, ledger.x2, ledger.y);
       if (this.colourLook && !this.resting(n.system, n.staff)) {
