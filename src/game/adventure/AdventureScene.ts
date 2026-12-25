@@ -1630,7 +1630,7 @@ export class AdventureScene extends PixelScene {
     const opened = this.openOutcome(def, head, facts, outcome);
     // what was made meanwhile for a game not chosen must not go on working under the one that was
     this.songMaker?.song.stop();
-    this.roundMaker?.tune.stop();
+    this.stopRoundMaker();
     if (opened) return;
     this.talkLayer?.destroy();
     this.talkLayer = null;
@@ -2774,21 +2774,27 @@ export class AdventureScene extends PixelScene {
     return true;
   }
 
-  /** The tune of the boat round (ft_1_86) or of the ember (ft_1_87), made while the character talks: when its talk can come to one. */
-  private roundMaker: { readonly seed: string; readonly tune: MadeInSteps<RoundTune>; readonly boat: BoatAsk } | null = null;
+  /** The tunes of the boat round (ft_1_86), and of the ember and the halves (ft_1_87, ft_1_88), made while the character talks: those its talk can come to. */
+  private roundMaker: { readonly seed: string; readonly boat: BoatAsk; readonly round: MadeInSteps<RoundTune> | null; readonly ember: MadeInSteps<RoundTune> | null } | null = null;
+  private stopRoundMaker(): void {
+    this.roundMaker?.round?.stop();
+    this.roundMaker?.ember?.stop();
+  }
+
   private prepareRound(conversation: Conversation, def: CharacterDef): void {
-    this.roundMaker?.tune.stop();
+    this.stopRoundMaker();
     this.roundMaker = null;
     const starts = (game: 'boatRound' | 'ember' | 'halves') => Object.values(conversation.nodes).some((node) => node.effects?.some((e) => game in e));
-    // the ember's and the halves' want no note as long as a bar; such a tune does for the boat too
-    const make = starts('ember') || starts('halves') ? emberTuneInSteps : starts('boatRound') ? tuneInSteps : null;
-    if (!make) return;
+    const rounds = starts('boatRound'), ember = starts('ember'), halves = starts('halves');
+    if (!rounds && !ember && !halves) return;
     const seed = `${def.id}|${new Date().toISOString()}`;
     // settled now, for who stands by may walk on while they talk
-    const boat = this.boatAsk(def), apart = starts('boatRound') && boat.step.hands !== undefined;
-    if (starts('boatRound') && boat.third) void contextOf(this).audio.musicians.load(boat.third.instrument);
-    const lower = apart || (starts('ember') && this.emberAsk().left) || (starts('halves') && this.halvesAsk().hands !== undefined);
-    this.roundMaker = { seed, boat, tune: new MadeInSteps(this, make(tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, { lower, apart }), Random.derive(seed, 'round'))) };
+    const boat = this.boatAsk(def), apart = boat.step.hands !== undefined;
+    if (rounds && boat.third) void contextOf(this).audio.musicians.load(boat.third.instrument);
+    const ask = (hands: Parameters<typeof tuneRequest>[2]) => tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, hands);
+    const lower = (ember && this.emberAsk().left) || (halves && this.halvesAsk().hands !== undefined);
+    const round = rounds ? new MadeInSteps(this, tuneInSteps(ask({ lower: apart, apart }), Random.derive(seed, 'round'))) : null;
+    this.roundMaker = { seed, boat, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember')), round ?? undefined) : null };
   }
 
   /** The step of the boat round with `def` now, and in the one for three who joins in: the first musician of those here and well. */
@@ -2802,10 +2808,10 @@ export class AdventureScene extends PixelScene {
   /** The conversation's `boatRound` outcome (ft_1_86): both play one page, one of them a phrase behind; what was played is kept in the round log and pays. */
   private openBoatRound(def: CharacterDef, head: { x: number; y: number }, kind: RoundKind): boolean {
     const { roundMaker: maker } = this, { profiles } = contextOf(this);
-    if (!maker) return false;
-    const { boat } = maker, { step } = boat;
+    if (!maker?.round) return false;
+    const { boat, round } = maker, { step } = boat;
     const sung = sungNext(profiles.profile.rounds ?? [], sungPages(roundsJson), step, GENERATOR_LADDERS, profiles.ladderLevels, kind);
-    return sung ? this.playBoatRound(def, head, { tune: sung, ...boat }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: maker.tune.made(), ...boat }, maker.seed);
+    return sung ? this.playBoatRound(def, head, { tune: sung, ...boat }, sungAsked(sung)) : this.playBoatRound(def, head, { tune: round.made(), ...boat }, maker.seed);
   }
 
   private playBoatRound(def: CharacterDef, head: { x: number; y: number }, { third, ...game }: { readonly tune: RoundPage } & BoatAsk, seed: string, again = false): boolean {
@@ -2859,17 +2865,17 @@ export class AdventureScene extends PixelScene {
   /** The fire's `ember` outcome (ft_1_87): a tune goes round it, a bar at a time. */
   private openEmber(def: CharacterDef, head: { x: number; y: number }): boolean {
     const { roundMaker: maker } = this;
-    if (!maker) return false;
+    if (!maker?.ember) return false;
     const others = [def.id, ...this.fireside.map((f) => f.def.id).filter((id) => id !== def.id)];
     const { step, left } = this.emberAsk();
-    return this.openTurns(def, head, emberGame(maker.tune.made(), step, others.length, left), others, maker.seed);
+    return this.openTurns(def, head, emberGame(maker.ember.made(), step, others.length, left), others, maker.seed);
   }
 
   /** The conversation's `halves` outcome (ft_1_88): the half `def` knows, or, with the other's half carried here, both; the log keeps the tune itself, for the other to go on with. */
   private openHalves(def: CharacterDef, head: { x: number; y: number }): boolean {
     const held = heldHalf(contextOf(this).profiles.profile.rounds ?? []);
     if (held && held.by !== def.id) return this.openTurns(def, head, twoHalvesGame(held.tune, held.step), [def.id], held.text);
-    const tune = held?.tune ?? this.roundMaker?.tune.made();
+    const tune = held?.tune ?? this.roundMaker?.ember?.made();
     // a half just learned: it says whose the other one is
     const learned = () => { if (this.free) void this.openTalk(def, head, `${def.id}-half`); };
     return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? this.halvesAsk()), [def.id], tuneText(tune), learned);

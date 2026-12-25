@@ -4,7 +4,7 @@ title: "Pass the ember: a tune goes round the fire, two bars the student's and o
 scope: "Whoever is at the fire on the knoll passes an ember round, and a tune with it: the student plays two bars of three in time from the staff, the others the third, and the turns move by a bar each round, so the student plays every bar of the page four times. A clean round goes faster, a clean bar feeds the ember, and all play the last bar three times together. First the whole page is written, then only the student's bars, then without the ember"
 effort: "medium"
 status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: other instruments for the others, eighths by turns inside a bar, the numbers on System config, the painter's ember; nobody has played it on the real keyboard"
-completeness: 68
+completeness: 72
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_86"]
 ---
 # ft_1_87: Pass the ember
@@ -15,7 +15,11 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 
 ## Rules
 
-1. **The tune** is one of the boat round's ([ft_1_86](ft_1_86-boat-round.md) rules 1 and 2), made anew each time to suit the student, with a last bar worth playing three times and no note as long as a bar.
+1. **The tune** is made anew each time, on the keys and note values the boat round would ask of the student ([ft_1_86](ft_1_86-boat-round.md) rule 2), in one of the plainest forms of a folk tune (`src/core/ember/tune.ts`):
+   - the same bar said three times with other ends, and between them something else, said twice, the second time a step lower;
+   - a question of four bars and its answer, which begins as the question did; the question's third bar is new, or its first a step higher.
+
+   The first half ends away from home, the last bar comes home by step. The highest note is best in the second half, once. Three rhythms only, every second bar with a half note to breathe on, a last bar worth playing three times and no note as long as a bar.
 2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns; one is enough.
 3. **The clock never waits.** The student reads the page for as long as they like; any key, or a press, starts it with one bar counted in, and the click goes on to the end.
 4. **The pace** starts at 60 beats a minute; a clean round makes the next one a little faster, one with more than one bar amiss as much slower, never under the start.
@@ -32,6 +36,20 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 11. **Where:** pressing the fire on the knoll while somebody well is there. With nobody there the fire is only looked at.
 
 `AX-3 provisional:` the numbers in `EMBER_RULES`, the ember's picture and flight, how strongly the others play. When Kiur comes to the door the round is begun again; what was right before is paid, but not twice.
+
+## How good the tunes are
+
+Until this maker was built the game took a tune made to be sung as a round, whose every two bars stand on the same chords. Read blind as notes by reviewer agents, one to a board, both kinds mixed on each of three boards:
+
+| | Marked fine | Weak | Mean of 1 to 5 |
+|---|---|---|---|
+| Tunes in a form | 26 of 26 | 0 | 4.0 |
+| Tunes made for a round, before | 8 of 22 | 14 | 2.6 |
+
+- The readers' reasons were nearly always the form: the beginning comes back, or nothing does. What they asked for after two boards (a breath in the second bar, a calmer end) is in the third.
+- After the boards the rhythms were narrowed to those two players can share, and the search was left as it was.
+- A tune has six different bars of eight, where the older ones had about six and a half, and more notes.
+- One tune takes about 250 ms on the cloud machine, spread over the frames of the talk.
 
 ## Slices
 
@@ -57,3 +75,4 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 - **ft_1_87.AC6** Escape leaves at any moment, what was played is paid, and the place is as before.
 - **ft_1_87.AC7** The clock waits for nobody: with no key pressed the notes are missed, the ember dims, and the next round comes on time.
 - **ft_1_87.AC8** From the second step on, who plays with the left hand and reads C3 to A3 has the later rounds and the end in it, an octave lower on the bass staff, with two bars to change in; nobody else is asked for it.
+- **ft_1_87.AC9** The tune stays on the keys and note values the student reads, brings its beginning back past the half, ends its first half away from home and its last bar at home by step, and is another one each time.

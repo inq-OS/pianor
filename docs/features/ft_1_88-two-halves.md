@@ -4,7 +4,7 @@ title: "A tune in two halves: every other note from one character, the rest from
 scope: "Two characters each remember only half of one tune, note by note. The student learns the first one's half from the staff with its rests, carries it over the island to the other, and the two parts make the tune whole; then they change parts, and at last the student plays all of it. First the parts change at half bars, then at every beat, then the student sees only their own part; who plays in both hands gets a half for each, and at last plays both alone"
 effort: "medium"
 status: "built: from the talks of the oak spirit, the fisherman and the fiddler to the tune made whole, four steps, the last with a half for each hand; left: the half as a torn page in the backpack, more characters who know halves, the numbers on System config; nobody has played it on the real keyboard"
-completeness: 73
+completeness: 75
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_87"]
 ---
 # ft_1_88: A tune in two halves
@@ -15,7 +15,7 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 
 ## Rules
 
-1. **The tune** is one of the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rule 1), eight bars made for the student. The round log keeps the tune itself, so the other character goes on with the same one, whatever the student has learned meanwhile.
+1. **The tune** is one of the ember's ([ft_1_87](ft_1_87-pass-the-ember.md) rule 1), eight bars made for the student, whose notes two players can share fairly in every step. The round log keeps the tune itself, so the other character goes on with the same one, whatever the student has learned meanwhile.
 2. **The halves:** every note belongs to one of them, eighths on one beat together; neither has less than a third of the notes.
 3. **The first half** is learned with the character asked first, from a page of its own with its rests written: once with the character an octave lower, once alone with the click. Five coins of eight hold it; a half not held is there once more after the end, as in the boat round (ft_1_86 rule 7). Once it is held, the character says who has the other.
 4. **The other character** then puts its half to it on the whole page: the student plays the half they carry, then the other one, then the whole tune with the character an octave lower (alone, where each hand has a half: rule 5). The half is carried until the tune was made whole with enough coins, past a game lost or left; the character who gave it plays it once more on asking.

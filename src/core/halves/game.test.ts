@@ -10,7 +10,7 @@ function made(seed: number): RoundTune {
   const steps = emberTuneInSteps({ low: 0, high: 7, eighths: true }, Random.derive('halves', seed));
   for (;;) { const { done, value } = steps.next(); if (done) return value; }
 }
-const tunes = [1, 2, 3, 4].map(made), tune = tunes[0]!;
+const tunes = Array.from({ length: 16 }, (_, i) => made(i + 1)), tune = tunes[0]!;
 const [halfBars, beats, own] = HALVES_STEPS as [typeof HALVES_STEPS[number], typeof HALVES_STEPS[number], typeof HALVES_STEPS[number]];
 
 describe('the two halves (ft_1_88.AC1)', () => {

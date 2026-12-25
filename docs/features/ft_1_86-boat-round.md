@@ -41,7 +41,6 @@ Read blind as notes by reviewer agents, two to a tune, made rounds among real on
 |---|---|---|---|
 | Rounds as the first maker made them | 14 of 16 | 2 | 0 |
 | Rounds as the game makes them | 18 of 20 | 2 | 0 |
-| One voice of the livelier tunes the ember and the halves ask for (one reader) | 14 of 16 | 2 | 0 |
 | Two of those spoiled on purpose | 0 of 2 | 0 | 2 |
 | The same tunes with the second voice one bar behind, for which they are not made | 0 of 4 | 1 | 3 |
 | Rounds people sing | 8 of 8 | 0 | 0 |

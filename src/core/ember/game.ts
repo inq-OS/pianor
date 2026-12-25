@@ -3,8 +3,7 @@
  * With every round the turns move on by a bar, so in three rounds the student has played all of it twice; a clean round goes faster, and at the end all play the
  * last bar three times together. Whose bar it is, how the ember glows and what counts is decided here; how rounds follow each other in `core/turns`. Pure.
  */
-import { tuneInSteps, type RoundTune, type TuneRequest } from '../boatround/index.ts';
-import type { Random } from '../random.ts';
+import type { RoundTune } from '../boatround/index.ts';
 import { inLeftHand, OCTAVE, pageNotes, soundOf, TURN_BAR, type TurnGame, type TurnRound } from '../turns/index.ts';
 
 /** How much the student is told. */
@@ -78,24 +77,3 @@ export function emberGame(tune: RoundTune, step: EmberStep, characters: number, 
 
 /** The ember after a bar of the student's: a clean one feeds it, one with something amiss dims it, but it never goes out. */
 export const glowAfter = (glow: number, clean: boolean): number => Math.min(EMBER_RULES.glow.most, Math.max(EMBER_RULES.glow.least, glow + (clean ? 1 : -1)));
-
-/**
- * Whether a tune suits the game: its last bar is worth playing three times over (three notes at least that do not all lie on
- * one key), and no note fills a bar, for the staff draws that one in the bar's middle, where a beginner reads a late start.
- */
-export function suitsEmber(tune: RoundTune): boolean {
-  if (pageNotes(tune).some((n) => n.dur >= TURN_BAR)) return false;
-  const last = pageNotes(tune).filter((n) => n.bar === EMBER_BARS - 1).map((n) => n.step);
-  return last.length >= 3 && new Set(last).size > 1;
-}
-
-/** How many tunes are made at most until one suits; the first nearly always does. */
-const TRIES = 3;
-
-/** The tune of the game: one of the boat round's (its phrases stand on the same chords, so a bar may follow from any seat) that suits. */
-export function* emberTuneInSteps(asked: TuneRequest, random: Random): Generator<undefined, RoundTune> {
-  const ask: TuneRequest = { ...asked, lively: true };
-  let tune = yield* tuneInSteps(ask, random);
-  for (let i = 1; i < TRIES && !suitsEmber(tune); i++) tune = yield* tuneInSteps(ask, random);
-  return tune;
-}
