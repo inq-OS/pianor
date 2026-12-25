@@ -87,12 +87,13 @@ function removeBars(whole: EditorPiece, range: BarRange): EditorPiece {
   return keepInBars(withSlurs(withRests({ ...moved, ...kept }, rests.map((r) => ({ ...r, bar: shift(r.bar) }))), slurs));
 }
 
-/** The range empties: its notes and rests go, and the bars stay. Slurs shrink or go with their notes (core_09.AC30). */
-export function clearBars(piece: EditorPiece, range: BarRange): EditorPiece {
-  return settleSlurs(withRests(
-    { ...piece, notes: piece.notes.filter((n) => !inRange(n.bar, range)) },
-    placedRests(piece).filter((r) => !inRange(r.bar, range)),
-  ));
+/**
+ * The range empties: its notes and rests go, and the bars stay; with `hands`, only those hands' notes and rests. Slurs shrink
+ * or go with their notes (core_09.AC30).
+ */
+export function clearBars(piece: EditorPiece, range: BarRange, hands: readonly EditorHand[] = ['RH', 'LH']): EditorPiece {
+  const goes = (e: { hand: EditorHand; bar: number }) => inRange(e.bar, range) && hands.includes(e.hand);
+  return settleSlurs(withRests({ ...piece, notes: piece.notes.filter((n) => !goes(n)) }, placedRests(piece).filter((r) => !goes(r))));
 }
 
 /** The piece's repeat signs moved by `shift` (a repeat around an insert gets longer), without the ones `keep` drops; none stays none. */

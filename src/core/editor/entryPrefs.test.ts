@@ -1,6 +1,6 @@
 // Covers ft_1_02d.AC34.
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, ENTRY_PREFS_VERSION, parseEntryPrefs, serializeEntryPrefs, takeGridOf, writeModeOf } from './entryPrefs';
+import { DEFAULT_ENTRY_PREFS, ENTRY_PREFS_KEY, ENTRY_PREFS_VERSION, nextClick, parseEntryPrefs, serializeEntryPrefs, takeGridOf, writeModeOf } from './entryPrefs';
 
 describe('the piece maker entry preferences', () => {
   it('keeps its own key, outside the pianor/ player save namespace', () => {
@@ -89,5 +89,21 @@ describe('the piece maker entry preferences', () => {
     expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, takeClick: false })).takeClick).toBe(false);
     expect(parseEntryPrefs(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, takeClick: true })).takeClick).toBeUndefined();
     expect(parseEntryPrefs(JSON.stringify({ schemaVersion: ENTRY_PREFS_VERSION, shortTapEighth: false, takeClick: 'no', askOnNew: false })).askOnNew).toBe(false);
+  });
+});
+
+describe('the settings of a take and of the wheel', () => {
+  it('ft_1_02f.AC12 ft_1_02f.AC14 ft_1_02d.AC60 the tempo, the click\'s loudness and the wheel come back as saved; the defaults are not written', () => {
+    const prefs = { ...DEFAULT_ENTRY_PREFS, takeClickLevel: 'soft', takePercent: 75, wheelChanges: 'length' } as const;
+    expect(parseEntryPrefs(serializeEntryPrefs(prefs))).toEqual(prefs);
+    expect(serializeEntryPrefs({ ...DEFAULT_ENTRY_PREFS, takeClickLevel: 'loud', takePercent: 100, wheelChanges: 'pitch' })).toBe(serializeEntryPrefs(DEFAULT_ENTRY_PREFS));
+  });
+
+  it('a mistyped value reads as its default', () => {
+    expect(parseEntryPrefs(JSON.stringify({ schemaVersion: 1, shortTapEighth: true, takeClickLevel: 'roar', takePercent: 33, wheelChanges: 4 }))).toEqual({ schemaVersion: 1, shortTapEighth: true });
+  });
+
+  it('ft_1_02f.AC14 a press steps the click from off through soft and middle to loud and round', () => {
+    expect((['off', 'soft', 'middle', 'loud'] as const).map(nextClick)).toEqual(['soft', 'middle', 'loud', 'off']);
   });
 });
