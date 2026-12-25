@@ -10,21 +10,23 @@ import type { TuneNote } from './tune.ts';
 
 const DEGREE = ['1', 'b2', '2', 'b3', '3', '4', '#4', '5', 'b6', '6', 'b7', '7'] as const;
 const ROOTS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'] as const;
+/** A note over a chord's root, as musicians count colours. */
+const COLOUR = ['1', 'b9', '9', '#9', '3', '11', '#11', '5', 'b13', '13', 'b7', 'maj7'] as const;
 const INTERVALS = ['8ve', 'm2', 'M2', 'm3', 'M3', '4th', 'tritone', '5th', 'm6', 'M6', 'm7', 'M7'] as const;
-const ROLE_SAYS: Readonly<Record<TuneNote['role'], string>> = {
-  chord: '', passing: '*passing', neighbour: '*neighbour', held: '*held, then steps', 'leapt-to': '*leapt to, then steps',
+const ROLE_SAYS: Readonly<Record<Exclude<TuneNote['role'], 'chord' | 'colour'>, string>> = {
+  passing: '*passing', neighbour: '*neighbour', held: '*held, then steps', 'leapt-to': '*leapt to, then steps',
   escape: '*stepped to, then leaps', repeated: '*sounds again', hanging: '*no step in or out',
 };
 
 /** How to read a fact sheet, once for all of them. */
-export const FACTS_LEGEND = `Each bar: the chords (a "?" marks one guessed from the tune alone), then the tune: beat, note (degree of the key), length in beats, move from the note before (+ up, - down, = same). A * marks a note outside its chord, with how it is reached and left and the notes sounding under it. Then what lies under it: beat, notes, length in beats ("held" for what sounds on from the bar before, with what is left of it).`;
+export const FACTS_LEGEND = `Each bar: the chords (a "?" marks one guessed from the tune alone), then the tune: beat, note (degree of the key), length in beats, move from the note before (+ up, - down, = same). A * marks a note outside its chord, with how it is reached and left and the notes sounding under it; a "colour" (the ninth, the thirteenth) is outside too, but the style lets it stay. Then what lies under it: beat, notes, length in beats ("held" for what sounds on from the bar before, with what is left of it).`;
 
 /** The facts of every bar, or of the bars `from` to `to` (0-based), read in their place in the whole. */
 export function factSheet(read: Read, from = 0, to = read.chart.bars.length - 1): string {
   const { chart } = read;
   const key = chart.keyMap[0]!;
   const meter = chart.meterMap[0]!;
-  const head = `${chart.bars.length} bars, ${meter.num}/${meter.den}, ${ROOTS[homeClasses(chart, 0).tonic]!} ${key.mode} by its signature`;
+  const head = `${chart.bars.length} bars, ${meter.num}/${meter.den}, ${ROOTS[homeClasses(chart, 0).tonic]!} ${key.mode} by its signature${read.harmony.some((h) => h.given) ? ', the chords as written with it' : ''}`;
   return [head, ...chart.bars.slice(from, to + 1).map((b) => barLine(read, b.index))].join('\n');
 }
 
@@ -57,7 +59,8 @@ function barLine(read: Read, bar: number): string {
 function tuneText(read: Read, t: TuneNote, beat: number, long: number): string {
   const { note, from, role } = t;
   const move = from === null ? '' : from === 0 ? ' =' : ` ${from > 0 ? '+' : '-'}${INTERVALS[Math.abs(from) % 12]!}${Math.abs(from) > 12 ? ' and an 8ve' : ''}`;
-  return `${beat} ${withDegree(read, note)} ${round((note.end - note.tick) / long)}${move}${role === 'chord' ? '' : ` ${ROLE_SAYS[role]}${underOf(read, note)}`}`;
+  const does = role === 'chord' ? '' : role === 'colour' ? ` colour ${COLOUR[pitchClass(note.midi - t.harmony.chord!.root)]!}` : ` ${ROLE_SAYS[role]}${underOf(read, note)}`;
+  return `${beat} ${withDegree(read, note)} ${round((note.end - note.tick) / long)}${move}${does}`;
 }
 
 const withDegree = (read: Read, note: Heard) => `${nameOf(note)}(${DEGREE[pitchClass(note.midi - homeClasses(read.chart, note.tick).tonic)]!})`;

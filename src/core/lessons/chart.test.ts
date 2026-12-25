@@ -68,3 +68,8 @@ it('ft_1_39.AC12 a slash chord is asked on both staves from the start, before it
   const [over] = lessonItems({ kind: 'slash' }, 's', 1);
   expect(lessonChart({ ...over!, played: 0 }, true).tracks.map((track) => track.clef)).toEqual(['treble', 'bass']);
 });
+
+it('ft_1_39.AC12 a chord begun on the last beat stays in its bar, and the next bar comes with the chord after it', () => {
+  const four = { shown: [60], answer: [60, 64, 67, 67, 71, 74, 69, 72, 76, 65, 69, 72], chords: [3, 3, 3, 3] };
+  expect([6, 7, 8, 9].map((played) => lessonChart({ ...four, played }, true).bars.length)).toEqual([1, 1, 1, 2]);
+});

@@ -1,13 +1,14 @@
 // The facts of written music for a judge of it (core_25 rule 6, the judge-music skill). Usage:
-//   npx tsx tools/analysis/music-facts-cli.ts <piece folder | .abc | .chart.json> [--bars 9-16] [--style folk]
+//   npx tsx tools/analysis/music-facts-cli.ts <piece folder | .abc | .chart.json> [--bars 9-16] [--style jazz] [--chords "Dm7 | G7 | C6 | %"]
 // Prints each bar's chords, each tune note against them, and the places worth a second look with how often real music has one:
-// the old books, or another style of content/bank/musicality-rates.json. Bars are numbered as printed (a pick-up is 0), and
-// `--bars` shows some of them, read in their place in the whole piece.
+// the old books, or the style named, by whose own rules the notes are read (`STYLES`). The chords are the ones written with the
+// piece (`chords` in its meta file, or `--chords`, one bar for each whole bar), else the ones that explain the notes best. Bars
+// are numbered as printed (a pick-up is 0), and `--bars` shows some of them, read in their place in the whole piece.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseChart, type Chart } from '../../src/core/chart/index.ts';
 import { firstPrintedBar } from '../../src/core/chart/time.ts';
-import { FACTS_LEGEND, parseRates } from '../../src/core/musicality/index.ts';
+import { FACTS_LEGEND, parseRates, readMusic, STYLES } from '../../src/core/musicality/index.ts';
 import { corpusLevels, readCorpusPiece } from '../corpus/corpus.ts';
 import { OPEN_SCORE_FILE } from '../corpus/openImport.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
@@ -15,15 +16,16 @@ import { factsText, looseAbc, RATES_FILE } from './judgeTest.ts';
 
 const args = process.argv.slice(2);
 const after = (name: string) => (args.includes(name) ? (args[args.indexOf(name) + 1] ?? '') : undefined);
-const [asked, style] = [after('--bars'), after('--style')];
-const path = args.find((a, i) => !a.startsWith('--') && !['--bars', '--style'].includes(args[i - 1] ?? ''));
+const [asked, style, chords] = [after('--bars'), after('--style'), after('--chords')];
+const path = args.find((a, i) => !a.startsWith('--') && !['--bars', '--style', '--chords'].includes(args[i - 1] ?? ''));
 const rates = parseRates(JSON.parse(readFileSync(RATES_FILE, 'utf8')));
+const styles = [...new Set([...Object.keys(rates.styles), ...Object.keys(STYLES)])];
 const usage = (why: string): never => {
-  console.error(`${why}\nusage: music-facts-cli.ts <piece folder | .abc | .chart.json> [--bars 9-16] [--style ${Object.keys(rates.styles).join('|')}]`);
+  console.error(`${why}\nusage: music-facts-cli.ts <piece folder | .abc | .chart.json> [--bars 9-16] [--style ${styles.join('|')}] [--chords "Dm7 | G7 | C6"]`);
   process.exit(2);
 };
 if (!path || !existsSync(path)) usage(`no such piece: ${path ?? '(none named)'}`);
-if (style !== undefined && !rates.styles[style]) usage(`no rates for the style "${style}"`);
+if (style !== undefined && !styles.includes(style)) usage(`no rules for the style "${style}"`);
 
 function chartOf(from: string): { chart: Chart | null; errors: string[] } {
   if (statSync(from).isDirectory()) {
@@ -37,10 +39,16 @@ function chartOf(from: string): { chart: Chart | null; errors: string[] } {
   return read.ok ? { chart: read.chart, errors: [] } : { chart: null, errors: read.errors };
 }
 
-const { chart, errors } = chartOf(path!);
+const { chart: read, errors } = chartOf(path!);
+const chart = read && chords !== undefined ? { ...read, chords } : read;
 if (!chart) {
   console.error(errors.join('\n'));
   process.exit(1);
+}
+if (chart.chords !== undefined && !readMusic(chart).harmony.some((h) => h.given)) {
+  const why = 'the chords cannot be read, or are not one bar for each whole bar of a piece in one meter';
+  if (chords !== undefined) usage(why);
+  console.error(`${why}: they are guessed from the notes instead`);
 }
 const [first, last] = [firstPrintedBar(chart), firstPrintedBar(chart) + chart.bars.length - 1];
 const range = asked === undefined ? [first, last] : (/^(\d+)-(\d+)$/.exec(asked) ?? []).slice(1).map(Number);

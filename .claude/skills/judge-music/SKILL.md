@@ -11,7 +11,7 @@ Rules and numbers: [what-sounds-good.md](../../../docs/knowledge/theory/what-sou
 
 **A piece of 14 bars or more: facts first, always.** A shorter one: read the notes by sections 2 to 4, and take the facts for any bar you doubt; on such passages the facts made reviewers milder, not better.
 
-`npx tsx tools/analysis/music-facts-cli.ts <piece folder, .abc or .chart.json> [--bars 9-16] [--style folk]` prints each bar's chord, each tune note with its degree, its move and, for a note outside the chord, how it is reached and left, then a `LOOK AGAIN` list. A board may hold the facts already. Never settle a doubt about an interval, a chord or a key from the ABC by hand: read it off the facts. Never judge a tune before you read the rules page.
+`npx tsx tools/analysis/music-facts-cli.ts <piece folder, .abc or .chart.json> [--bars 9-16] [--style jazz] [--chords "Dm7 | G7 | C6 | %"]` prints each bar's chord, each tune note with its degree, its move and, for a note outside the chord, how it is reached and left, then a `LOOK AGAIN` list. A board may hold the facts already. **Name the style and the chords.** For jazz, cool, manouche, noir, bossa, tango, chanson, musette, choro, ragtime, blues, klezmer and flamenco `--style` reads the notes by that style's own rules. Where the chords are known (a lead sheet, a made passage) give them by name, a bar for each whole bar, or keep them as `chords` in the meta file: a note is then called a `colour` when the style lets it stay, and the list holds only what the style does not explain. Without them the tool guesses plain chords, and in jazz most of its list is then wrong: of real jazz passages 75 in 100 have an empty list with the chords given, 20 without. Never settle a doubt about an interval, a chord or a key from the ABC by hand: read it off the facts. Never judge a tune before you read the rules page.
 
 `LOOK AGAIN` is a list of places, not of faults, and it misses faults too. Each line says how many real passages in a hundred have one, in the old books or in the style you name. A line marked `RARE` stands until you clear it in writing, in your report, with the step, pattern, style or chord that explains it and its bar. The others are only a hint: more than half of real passages have one.
 
@@ -25,7 +25,7 @@ One line for yourself: its style, whether it is a whole piece or a passage, its 
 
 Answer each with yes or no and the bar and beat, for the last tune as carefully as for the first:
 
-1. **Rub:** does a note clash with what sounds under it with no step into it or out of it? In jazz: does a note of a beat or more stand a half step over a note the left hand holds, and stay there? (rules 2 to 5)
+1. **Rub:** does a note clash with what sounds under it with no step into it or out of it? In jazz: does a note of a beat or more stand a half step over a note the left hand holds, and stay there? (rules 2 to 5, 24 to 28)
 2. **Harmony:** do the tune and the left hand of some bar spell different chords? Does a chord or a key lead nowhere? (6 to 9)
 3. **Odd one out:** does one note, bar or left-hand figure break a pattern the music itself has set up, where nothing (an ending, a turn, a high point) explains it? Compare every bar with the bars it repeats or answers. (12, 23)
 4. **Line:** does the tune jump away and back for no reason, or wander with nothing that returns? (14 to 19)
@@ -33,7 +33,7 @@ Answer each with yes or no and the bar and beat, for the last tune as carefully 
 6. **Life:** does it stand still, one bar again and again with nothing new?
 7. **Ending:** does it stop somewhere that is neither home nor a clear half close? (21)
 
-For each yes look for the reason the style, the pattern or the next notes give (the style table, rule 10 for drones). A reason you can name with its bar clears it; "it could be meant" does not.
+For each yes look for the reason the style, the pattern or the next notes give (the style table, rule 10 for drones, rules 24 to 28 for jazz and blues). A reason you can name with its bar clears it; "it could be meant" does not.
 
 ## 4. Mark
 
