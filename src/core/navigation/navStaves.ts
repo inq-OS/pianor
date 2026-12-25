@@ -6,7 +6,7 @@
 import { median } from '../median';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { reachItem } from '../trainer/reachRecord';
-import { callKeys, chooseKeys, PIANO_NAV_RULES, spaced, whiteKeysUp, type EndKeys } from './pianoNavigation';
+import { backKey, callKeys, chooseKeys, nextKey, PIANO_NAV_RULES, spaced, whiteKeysUp, type EndKeys } from './pianoNavigation';
 
 /** Eight white keys on one staff: the lowest of them, and the clef they are written in. */
 export interface NavStaff {
@@ -21,7 +21,7 @@ const KEYS = 8;
 
 /** The keys of a page of `count` things on `staff`. The first staff bends to a short keyboard (`chooseKeys`). */
 export function staffKeys(ends: EndKeys, staff: NavStaff, count: number): number[] {
-  return spaced(staff === NAV_STAVES[0] ? chooseKeys(ends) : whiteKeysUp(staff.from, ends.high, PIANO_NAV_RULES.notes), count);
+  return spaced(staff === NAV_STAVES[0] ? chooseKeys(ends) : whiteKeysUp(staff.from, ends.high, PIANO_NAV_RULES.notes, [backKey(ends), nextKey(ends)]), count);
 }
 
 /** Whether the student reads half of the notes the staff adds to the ones before it. */
@@ -55,7 +55,7 @@ function noteRead(record: PracticeRecord, midi: number): boolean {
  */
 export function navStaves(ends: EndKeys, set: number | undefined, record: PracticeRecord | null): NavStaff[] {
   const wanted = NAV_STAVES.filter((staff, i) => i === 0 || (set === undefined ? record !== null && staffRead(record, staff) : i < set));
-  const per = chooseKeys(ends).length, lowest = Math.max(...callKeys(ends));
+  const per = chooseKeys(ends).length, lowest = Math.max(...callKeys({ low: ends.low, high: ends.high }));
   return wanted.filter((staff, i) => i === 0 || (PIANO_NAV_RULES.notes <= KEYS && staff.from > lowest && staffKeys(ends, staff, per).length === per));
 }
 

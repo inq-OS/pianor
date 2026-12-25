@@ -1,13 +1,13 @@
 import type { NoteEvent } from '../core/judge/types';
 import { CallHold } from '../core/navigation/callHold';
-import type { EndKeys } from '../core/navigation/pianoNavigation';
+import { callKeys, type EndKeys } from '../core/navigation/pianoNavigation';
 import { Emitter } from './emitter';
 import type { KeyboardInput, KeyboardStatus, Unsubscribe } from './keyboard';
 
 /** The keyboard before the gate, for the navigation with the piano's keys alone (ft_1_90). */
 export interface KeyWatch {
-  /** Every key, whatever the screen gets of it. The listener answers whether its screen plays, so that a call is held back from it. */
-  onEveryKey(listener: (event: NoteEvent) => boolean): Unsubscribe;
+  /** Every key, whatever the screen gets of it. The listener answers whether its screen plays, so that a call is held back from it. `asked`: the piece asks for all the calling keys now, so together they are its music. */
+  onEveryKey(listener: (event: NoteEvent, asked: boolean) => boolean): Unsubscribe;
   /** While shut, the screens hear no key: they choose things. A key that went through still gets its release. */
   shut(shut: boolean): void;
 }
@@ -19,7 +19,7 @@ export interface KeyWatch {
 export class KeyGate implements KeyboardInput, KeyWatch {
   readonly id: string;
   private readonly notes = new Emitter<NoteEvent>();
-  private readonly watchers = new Set<(event: NoteEvent) => boolean>();
+  private readonly watchers = new Set<(event: NoteEvent, asked: boolean) => boolean>();
   private readonly hold = new CallHold<NoteEvent>();
   /** Keys whose press went to nobody, so their release does not either. */
   private readonly kept = new Set<number>();
@@ -38,7 +38,7 @@ export class KeyGate implements KeyboardInput, KeyWatch {
     this.asked = keys;
   }
 
-  onEveryKey(listener: (event: NoteEvent) => boolean): Unsubscribe {
+  onEveryKey(listener: (event: NoteEvent, asked: boolean) => boolean): Unsubscribe {
     this.watchers.add(listener);
     return () => this.watchers.delete(listener);
   }
@@ -53,7 +53,8 @@ export class KeyGate implements KeyboardInput, KeyWatch {
     const down = event.kind === 'on' && event.velocity > 0, ends = this.ends();
     // as it was when the key came: the key that puts the notes away is no music either
     const { closed } = this;
-    const plays = [...this.watchers].map((watch) => watch(event)).includes(true);
+    const calls = ends ? callKeys(ends) : [], asked = calls.filter((midi) => this.asked.includes(midi)).length;
+    const plays = [...this.watchers].map((watch) => watch(event, asked > 0 && asked === calls.length)).includes(true);
     if ((closed || this.closed) && down) {
       this.kept.add(event.midi);
       return;
@@ -62,7 +63,7 @@ export class KeyGate implements KeyboardInput, KeyWatch {
     else if (this.kept.delete(event.midi)) return;
     const key = { down, midi: event.midi, ms: performance.now(), event };
     if (!plays || !ends) this.pass(this.hold.through(key, ends));
-    else this.pass(this.hold.key(key, ends, this.asked.some((midi) => midi <= ends.low + 2)));
+    else this.pass(this.hold.key(key, ends, asked > 0));
     this.wait();
   }
 

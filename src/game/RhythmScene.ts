@@ -177,7 +177,7 @@ export class RhythmScene extends PixelScene {
       places: { RH: placesFor('RH', known), LH: placesFor('LH', known) },
     });
     this.ended = null;
-    this.startedMs = performance.now();
+    this.startedMs = this.playNow();
     this.showBar();
   }
 
@@ -220,7 +220,7 @@ export class RhythmScene extends PixelScene {
 
   /** Whether a press after a bar is taken as the word to go on. */
   private get takesKey(): boolean {
-    return !this.unshown && performance.now() - this.shownAt >= (this.phase === 'over' ? KEY_AFTER_MS.over : this.standsMs === SHOWN_MS.right ? KEY_AFTER_MS.right : KEY_AFTER_MS.missed);
+    return !this.unshown && this.playNow() - this.shownAt >= (this.phase === 'over' ? KEY_AFTER_MS.over : this.standsMs === SHOWN_MS.right ? KEY_AFTER_MS.right : KEY_AFTER_MS.missed);
   }
 
   /** The bar is over: what it told is kept, and how it went stands a while. */
@@ -231,7 +231,7 @@ export class RhythmScene extends PixelScene {
     round.keep();
     const answers = [...round.takeAnswers(), ...round.takeNotes().map(noteAnswerItem)];
     if (answers.length > 0) void contextOf(this).profiles.keepAnswers(answers, false);
-    this.shownAt = performance.now();
+    this.shownAt = this.playNow();
     this.phase = round.over ? 'over' : 'shown';
     if (round.over) this.roundOver(round);
     // choices the student has open stay: how the bar went is shown once they are closed
@@ -246,7 +246,7 @@ export class RhythmScene extends PixelScene {
     void profiles.keepAnswers([{ item, firstTry: round.counted }], false);
     void profiles.saveRhythm(afterRhythmRound(this.progress, { level, piece, clean: round.clean, counted: round.counted, own: this.picked === null && !this.again, hands }));
     this.ended = { xp, rose: this.risen(before) ?? [] };
-    void profiles.logRound({ ...round.logged(), ms: Math.round(performance.now() - this.startedMs), xp });
+    void profiles.logRound({ ...round.logged(), ms: Math.round(this.playNow() - this.startedMs), xp });
     // the next round's level goes by these answers too
     void profiles.practiceRecordOf().then((record) => { this.record = record; });
   }
@@ -256,7 +256,7 @@ export class RhythmScene extends PixelScene {
     const { round } = this;
     if (!round?.begun || round.over) return;
     this.round = null;
-    void contextOf(this).profiles.logRound({ ...round.logged(), ms: Math.round(performance.now() - this.startedMs), left: true });
+    void contextOf(this).profiles.logRound({ ...round.logged(), ms: Math.round(this.playNow() - this.startedMs), left: true });
   }
 
   /** The click and the game's notes stop. */
@@ -274,7 +274,7 @@ export class RhythmScene extends PixelScene {
     const { run } = this;
     if (this.unshown && !this.menuOpen) this.redraw();
     // the next bar comes by itself, never under choices the student has open
-    if (this.phase === 'shown' && !this.menuOpen && performance.now() - this.shownAt > this.standsMs) return this.nextBar();
+    if (this.phase === 'shown' && !this.menuOpen && this.playNow() - this.shownAt > this.standsMs) return this.nextBar();
     if (run && this.phase === 'over') this.paint(contextOf(this).audio.clock.nowMs());
     if (!run || this.phase !== 'bar') return;
     const { audio } = contextOf(this), now = audio.clock.nowMs();
@@ -312,7 +312,7 @@ export class RhythmScene extends PixelScene {
     this.view?.destroy();
     this.view = null;
     // a result held back stands its whole while from the moment it is drawn
-    if (this.unshown) this.shownAt = performance.now();
+    if (this.unshown) this.shownAt = this.playNow();
     this.unshown = false;
   }
 

@@ -157,7 +157,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     watchKeyBash(this, keyboard, () => this.leave());
     const unsubscribe = keyboard.onNote((event) => {
       if (event.kind !== 'on' || event.velocity === 0 || !this.scene.isActive()) return;
-      if (this.phase === 'over' && performance.now() - this.overAtMs >= NEXT_AFTER_MS) this.next();
+      if (this.phase === 'over' && this.playNow() - this.overAtMs >= NEXT_AFTER_MS) this.next();
     });
     this.events.once('shutdown', () => {
       unsubscribe();
@@ -206,7 +206,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     // the scene is one object for every visit: a round left half way leaves nothing behind
     this.again = false;
     this.ended = null;
-    this.startedMs = performance.now();
+    this.startedMs = this.playNow();
     this.heardTimes = 0;
     this.plays = 0;
     this.startFind();
@@ -291,7 +291,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     if (!line.ticks.has(note.tick)) {
       line.ticks.add(note.tick);
       line.notes.push(note.midi);
-      line.ms.push(event.timeMs);
+      line.ms.push(this.playTime(event.timeMs));
     }
     // the key that was heard stays until its own note is played as written
     if (heard && note.tick < until) session!.showWrongKey(heard);
@@ -344,7 +344,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     this.logRound({ counted, xp });
     this.phase = 'over';
     this.again = false;
-    this.overAtMs = performance.now();
+    this.overAtMs = this.playNow();
     this.session?.stop();
     this.ended = { row, xp, won, rose: this.risen(before) ?? [] };
     this.redraw();
@@ -361,7 +361,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
   /** Keep the round for real play to be held against the quest's numbers (core_24 rule 6). */
   private logRound(end: { readonly counted: boolean; readonly xp?: number; readonly left?: true }): void {
     void contextOf(this).profiles.logRound({
-      kind: this.quest.id, step: this.round.step, piece: this.piece.id, asked: this.outcome().asked, ...this.answers(), ms: Math.round(performance.now() - this.startedMs),
+      kind: this.quest.id, step: this.round.step, piece: this.piece.id, asked: this.outcome().asked, ...this.answers(), ms: Math.round(this.playNow() - this.startedMs),
       ...(this.heardTimes > 1 ? { heard: this.heardTimes - 1 } : {}), ...(this.plays > 0 ? { plays: this.plays } : {}), ...end,
     });
   }

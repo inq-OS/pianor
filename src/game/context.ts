@@ -162,6 +162,8 @@ export interface GameContext {
   connectedLights?: () => boolean | undefined;
   /** The lowest and highest key of the piano being played, for getting about with them (ft_1_90); null when nobody told the game. */
   pianoEnds?: () => EndKeys | null;
+  /** The two end keys of the piano being played, whoever plays; null while they are not known. */
+  pianoRange?: () => EndKeys | null;
   /** The attached MIDI piano's setup (ft_1_89). Absent on a dev page. */
   pianos?: PianoSetupDesk;
   /** Text files to and from the player's device (piece files in the editor). */
