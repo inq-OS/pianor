@@ -127,8 +127,8 @@ export class LineJudge {
   }
 
   score(line: Line, lengths: readonly number[]): number {
-    let known = this.known.get(lengths);
-    if (!known) this.known.set(lengths, (known = new Map()));
+    const known = this.known.get(lengths) ?? new Map<string, number>();
+    this.known.set(lengths, known);
     const key = line.join();
     let score = known.get(key);
     if (score === undefined) known.set(key, (score = this.melody(line) + this.chords(line, lengths)));

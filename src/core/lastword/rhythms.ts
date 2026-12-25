@@ -6,8 +6,8 @@ const four = { num: 4, den: 4 }, three = { num: 3, den: 4 };
 
 /**
  * How a song in quick notes or in three beats goes, by the kinds of its lines: 0 says, 1 answers, 2 runs on without a stop,
- * 3 comes to rest. The student has every second line, so the fullest ones are theirs, and theirs is the line in which the
- * beginning comes back.
+ * 3 comes to rest. The student has every second line: one of the two that run on, and the one in which the beginning
+ * comes back.
  */
 const FORM = [0, 2, 0, 3, 1, 0, 2, 3];
 
