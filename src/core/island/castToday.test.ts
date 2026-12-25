@@ -55,7 +55,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
 
   it('ft_1_82.AC30 on a stormy evening one plays alone at the docks and everybody else is elsewhere, whoever is unwell', () => {
     const always = setCast(setCast(plain, 'puuvaim', { chance: 1 }), 'fisherman', { chance: 1 });
-    const at = (wind: 0 | 3, curriculum = always) => castToday(input({ curriculum, ballads: ['air'], outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind }, minutes: 60 } }), rules);
+    const at = (wind: 0 | 3, curriculum = always) => castToday(input({ curriculum, ballads: ['air'], outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind, weather: 'clear' }, minutes: 60 } }), rules);
     const calm = at(0), storm = at(3);
     expect(calm.lone).toBeUndefined();
     expect(storm.lone).toMatchObject({ tune: 'air', who: 'traveller', scene: 'docks', guest: true });
@@ -74,12 +74,12 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     const tunes = [{ id: 'haul', kind: 'sea' }] as const, ids = ['puuvaim', 'fisherman', 'other'];
     const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes };
     const other = { ...puuvaim, id: 'other' }, open = haunts(['knoll', 'docks', 'plaza']);
-    const at = (day: string, phase: 'day' | 'dusk', curriculum = plain, over: Partial<CastTodayInput> = {}) => castToday(input({ day, curriculum, characters: [puuvaim, fisherman, other], openScenes: open, fireBook, log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind: 0 }, minutes: 60, minute: 17 * 60 }, ...over }), rules);
+    const at = (day: string, phase: 'day' | 'dusk', curriculum = plain, over: Partial<CastTodayInput> = {}) => castToday(input({ day, curriculum, characters: [puuvaim, fisherman, other], openScenes: open, fireBook, log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind: 0, weather: 'clear' }, minutes: 60, minute: 17 * 60 }, ...over }), rules);
     const day = daysBetween('1998-11-02', '1998-11-30').find((d) => at(d, 'dusk').fire !== undefined)!;
     expect(at(day, 'dusk').picked).toEqual({ puuvaim: 'knoll', fisherman: 'knoll', other: 'knoll' });
     expect(at(day, 'day').fire).toBeUndefined();
     expect(at(day, 'dusk', setCast(plain, 'fisherman', { on: false })).fire).toBeUndefined();
-    expect(castToday(input({ day, characters: [puuvaim, fisherman, other], openScenes: haunts(['docks']), fireBook, log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 0 }, minutes: 60 } }), rules).fire).toBeUndefined();
+    expect(castToday(input({ day, characters: [puuvaim, fisherman, other], openScenes: haunts(['docks']), fireBook, log: practised, outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind: 0, weather: 'clear' }, minutes: 60 } }), rules).fire).toBeUndefined();
     // nor one whose hours are over by then
     expect(at(day, 'dusk', setCast(plain, 'fisherman', { hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[9, 12]]])) })).fire).toBeUndefined();
   });
@@ -87,7 +87,7 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
   it('ft_1_82.AC28 who plays by the fire is settled as the student sets out, and changes nothing of who comes today or is unwell', () => {
     const ids = ['puuvaim', 'fisherman', 'b', 'c', 'd'], fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes: [{ id: 'haul', kind: 'sea' }] as const };
     const characters = [puuvaim, fisherman, ...['b', 'c'].map((id) => ({ ...puuvaim, id })), { ...puuvaim, id: 'd', meet: { ...puuvaim.meet, practiceMinutes: 90 } }];
-    const at = (day: string, phase: 'day' | 'dusk', world = empty, log = practised) => castToday(input({ day, characters, fireBook, world, log, openScenes: haunts(['knoll', 'docks', 'plaza']), outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind: 0 }, minutes: 60 } }), rules);
+    const at = (day: string, phase: 'day' | 'dusk', world = empty, log = practised) => castToday(input({ day, characters, fireBook, world, log, openScenes: haunts(['knoll', 'docks', 'plaza']), outing: { ...PLAIN_OUTING, moment: { move: 0, phase, wind: 0, weather: 'clear' }, minutes: 60 } }), rules);
     const long: PracticeLog = { bars: Array.from({ length: 300 }, (_, i) => bar(i % 3, new Date(Date.UTC(1998, 9, 17, 9, 0, i * 30)).toISOString())) };
     let evenings = 0, brought = 0;
     for (const day of daysBetween('1998-11-02', '1998-12-31')) {
