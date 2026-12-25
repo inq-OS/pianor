@@ -148,7 +148,9 @@ jobs:
           AT_PUSH: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: bash tools/ci/browser-labels.sh
 
-  # The unit and property tests with the coverage gate, the longest step, in a job of their own beside the static checks.
+  # The unit and property tests, the longest step, in a job of their own beside the static checks. The coverage gate counts in the
+  # nightly and manual runs: counting made the tests every pull request waits for nearly twice as long, and says nothing about
+  # whether they pass (d090).
   unit:
     name: unit tests
     if: ${{ !github.event.pull_request.draft }}
@@ -171,9 +173,9 @@ jobs:
         run: node --experimental-strip-types --no-warnings tools/ci/code-changed-cli.ts
       - run: npm ci --ignore-scripts
         if: env.CODE == 'true'
-      - name: Unit and property tests, with the coverage gate on src/core and tools (the art rules run in their own job)
+      - name: Unit and property tests (the art rules run in their own job; the coverage gate counts at night)
         if: env.CODE == 'true'
-        run: npm run test:coverage
+        run: npm run ${{ github.event_name == 'pull_request' && 'test:unit' || 'test:coverage' }}
       # Last, so that a label added while this job ran counts; the static checks and the unit tests both read, and one yes is enough.
       - name: Are the browser tests asked for
         id: labels
@@ -277,6 +279,9 @@ jobs:
       needs.static.outputs.visual == 'true' || needs.unit.outputs.visual == 'true')) ||
       (github.event.pull_request.draft && (contains(github.event.pull_request.labels.*.name, 'ci:e2e') ||
       contains(github.event.pull_request.labels.*.name, 'ci:visual'))))
+    permissions:
+      contents: read
+      pull-requests: write # a failed test is told on the pull request at once
     uses: ./.github/workflows/browser-tests.yml
     with:
       full: ${{ github.event_name != 'pull_request' }}

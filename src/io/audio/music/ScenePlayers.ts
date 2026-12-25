@@ -9,6 +9,7 @@ import type { Rng } from '../../../core/sound/music';
 import { playbackRate } from '../mapping';
 import { promptStart } from '../promptStart';
 import { hallOf } from './hall';
+import { holdOn, type Round } from './holdOn';
 
 /** The voices beside the music's piano, and each instrument in them. `AX-3 provisional:` set by ear on the previews. */
 const BUS = 0.78;
@@ -25,10 +26,12 @@ interface Held {
   readonly bright: number;
   /** Seconds a new note takes to speak. */
   readonly speaks: number;
+  /** Seconds a bent note takes to come up to its pitch. */
+  readonly bend?: number;
 }
 export type HeldInstrument = Exclude<VoiceInstrument, RingingInstrument>;
 const HELD: Record<HeldInstrument, Held> = {
-  harmonica: { scoop: 22, slide: 90, vibrato: 9, bright: 0.75, speaks: 0.09 },
+  harmonica: { scoop: 22, slide: 90, vibrato: 9, bright: 0.75, speaks: 0.09, bend: 0.16 },
   // each button has its own reeds: nothing between two pitches, and the bellows only swell
   accordion: { scoop: 0, slide: 0, vibrato: 0, bright: 0.9, speaks: 0.05 },
   clarinet: { scoop: 12, slide: 60, vibrato: 0, bright: 0.9, speaks: 0.06 },
@@ -48,7 +51,8 @@ const HUSH_S = 0.8;
 /** A figure this many seconds late, after a hidden tab held the timer back, is let go. */
 const LATE_S = 0.2;
 
-interface Recording { readonly midi: number; readonly buffer: AudioBuffer; readonly startS: number }
+/** `round` is the stretch a held note goes round once it outlasts the recording. */
+interface Recording { readonly midi: number; readonly buffer: AudioBuffer; readonly startS: number; readonly round: Round | null }
 
 export class ScenePlayers {
   private readonly bus: GainNode;
@@ -75,7 +79,7 @@ export class ScenePlayers {
       try {
         const buffer = await this.context.decodeAudioData(await this.fetchNote(instrument, midi));
         const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
-        return { midi, buffer, startS: promptStart(channels, buffer.sampleRate) };
+        return { midi, buffer, startS: promptStart(channels, buffer.sampleRate), round: ringsOn(instrument) ? null : holdOn(channels, buffer.sampleRate) };
       } catch {
         return null;
       }
@@ -170,6 +174,11 @@ export class ScenePlayers {
     const source = this.context.createBufferSource();
     source.buffer = recording.buffer;
     source.playbackRate.value = playbackRate(midi, recording.midi);
+    if (recording.round) {
+      source.loop = true;
+      source.loopStart = recording.round.from;
+      source.loopEnd = recording.round.to;
+    }
     return { source, startS: recording.startS };
   }
 
@@ -200,7 +209,7 @@ export class ScenePlayers {
     const reed = this.source(instrument, note.midi);
     if (!reed) return;
     this.openHall();
-    const { scoop, slide, vibrato, bright, speaks } = HELD[instrument];
+    const { scoop, slide, vibrato, bright, speaks, bend = 0.05 } = HELD[instrument];
     const at = Math.max(note.at, this.context.currentTime + OVERLAP_S);
     const begin = from ? at - OVERLAP_S : at;
     const end = Math.max(at + 0.1, into ? into.at + OVERLAP_S : note.at + note.length);
@@ -210,7 +219,7 @@ export class ScenePlayers {
     const pitch = reed.source.detune;
     const own = (this.rng() - 0.5) * 8;
     pitch.setValueAtTime(from ? Math.max(-slide, Math.min(slide, (from.midi - note.midi) * 100)) : -scoop - 100 * note.slide, begin);
-    pitch.linearRampToValueAtTime(own, at + 0.05);
+    pitch.linearRampToValueAtTime(own, at + (note.slide > 0 ? bend : 0.05));
 
     // a long note swells, and one with nothing joined to it tapers off
     const gain = this.context.createGain();
