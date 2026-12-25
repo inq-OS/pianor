@@ -101,6 +101,7 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   const beat = unitTicks({ unit });
   if (chart.keyMap.length > 1) return { reason: 'the key changes inside the piece' };
   const key = chart.keyMap[0]!;
+  if (key.colour) warnings.push(`the key is ${key.colour}; the piece maker writes major and minor, so it became ${key.mode} with the same signature`);
   const bar = beats * beat;
 
   const bars = Math.min(chart.bars.length, MAX_BARS);

@@ -30,6 +30,12 @@ describe('a song\'s chords (ft_1_81 rule 7)', () => {
     }
   });
 
+  it('ft_1_81.AC7 a tune in D Dorian is backed from its own home note, D, and not from A', () => {
+    const { track } = bars('V:RH\nd f a f | g b d\' b | d f a f | d4 |]\nV:LH\nD4 | G,4 | D4 | D4 |]', {}, { keyMap: [{ tick: 0, fifths: 0, mode: 'minor', colour: 'dorian' }] });
+    expect(track).toMatchObject({ fifths: -1, mode: 'minor' });
+    expect(track.sections[0]!.bars).toBe('i | IV | i | i');
+  });
+
   it('ft_1_81.AC12 takes the chords a person wrote over the ones it reads, all sure, from the first whole bar', () => {
     const { track, sure } = bars('G | C E G E | F A F A | G B d B | c3 |]', {}, { chords: 'C Am | Dm7 | G7 | C' });
     expect(track.sections[0]!.bars).toBe('I vi | ii7 | V7 | I');
