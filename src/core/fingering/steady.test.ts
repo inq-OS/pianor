@@ -46,6 +46,14 @@ describe('the same bar, the same fingers (ft_1_30.AC15)', () => {
     expect(byBar(steadyFingering('LH', slices({ 1: 2, 5: 3 }), bars).fingers).map((f) => f.slice(0, 3))).toEqual(['5 2', '5 3']);
   });
 
+  it('finds the long figure before a short one across its seam, and the short one inside it', () => {
+    const half = [48, 55, 59, 48, 55, 59, 55, 59];
+    const slices = [...half, ...half].map((midi, i): FingerSlice => ({ pitches: [midi], start: i * EIGHTH, end: (i + 1) * EIGHTH }));
+    const steady = steadyFingering('LH', slices, slices.map(() => 0)).fingers.map((f) => f![0]);
+    expect(steady.slice(8)).toEqual(steady.slice(0, 8));
+    expect(steady.slice(3, 6)).toEqual(steady.slice(0, 3));
+  });
+
   it('says what the fingering costs the hand, not how far it lies from the other bars', () => {
     const { slices, bars } = part(RETURNS);
     const steady = steadyFingering('RH', slices, bars);

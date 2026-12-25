@@ -39,33 +39,56 @@ function commonFingers(alike: readonly PlayedBar[], slices: readonly FingerSlice
 /** The fewest notes or chords that make a figure: two swap places in any trill or Alberti bass, and may well change fingers there. */
 const FIGURE = 3;
 
+/** Slices `at` to `at + size * times` of a bar: the same figure of `size` slices, `times` in a row. */
+interface Repeat {
+  at: number;
+  size: number;
+  times: number;
+}
+
+/** The longest figure played again straight after within `from` to `to`, the first of equals; one that is itself a figure repeated counts as the short one, more often. */
+function longestRepeat(sound: readonly string[], from: number, to: number): Repeat | null {
+  const same = (a: number, b: number, size: number) => b + size <= to && sound.slice(a, a + size).every((s, k) => s === sound[b + k]);
+  for (let longest = Math.floor((to - from) / 2); longest >= FIGURE; longest--) {
+    for (let at = from; at + 2 * longest <= to; at++) {
+      if (!same(at, at + longest, longest)) continue;
+      let size = FIGURE;
+      while (longest % size !== 0 || !same(at, at + size, longest)) size++;
+      let times = 2;
+      while (same(at, at + times * size, size)) times++;
+      return { at, size, times };
+    }
+  }
+  return null;
+}
+
 /**
  * Where a bar plays a figure and then the same figure again straight after (a broken chord struck twice), they all
  * take the fingers of the one with the most written numbers, else those found most often: `fingers` of the bar with that done.
+ * The longest figure goes first, then those inside it and beside it.
  */
 function steadyFigures(bar: PlayedBar, slices: readonly FingerSlice[], fingers: readonly (Finger[] | null)[]): (Finger[] | null)[] {
   const out = [...fingers];
   const sound = bar.slices.map((i) => `${slices[i]!.pitches.join('+')}${slices[i]!.tied?.some(Boolean) ? '~' : ''}`);
-  const same = (a: number, b: number, size: number) => sound.slice(a, a + size).join(' ') === sound.slice(b, b + size).join(' ');
-  for (let at = 0; at + 2 * FIGURE <= sound.length; ) {
-    let size = FIGURE;
-    while (at + 2 * size <= sound.length && !same(at, at + size, size)) size++;
-    if (at + 2 * size > sound.length) {
-      at++;
-      continue;
-    }
-    let end = at + size;
-    while (end + size <= sound.length && same(at, end, size)) end += size;
-    const starts = Array.from({ length: (end - at) / size }, (_, n) => at + n * size);
-    const written = (from: number) => bar.slices.slice(from, from + size).flatMap((i) => slices[i]!.fixed ?? []).filter((f) => f !== undefined).length;
-    const taken = (from: number) => JSON.stringify(fingers.slice(from, from + size));
-    const often = (from: number) => starts.filter((other) => taken(other) === taken(from)).length;
-    const model = starts.reduce((best, from) => (written(from) - written(best) || often(from) - often(best)) > 0 ? from : best);
+  const fixed = bar.slices.map((i) => slices[i]!.fixed ?? []);
+  const steady = (from: number, to: number) => {
+    const repeat = longestRepeat(sound, from, to);
+    if (!repeat) return;
+    const { at, size, times } = repeat;
+    const starts = Array.from({ length: times }, (_, n) => at + n * size);
+    const written = (start: number) => fixed.slice(start, start + size).flat().filter((f) => f !== undefined).length;
+    const taken = (start: number) => JSON.stringify(fingers.slice(start, start + size));
+    const often = (start: number) => starts.filter((other) => taken(other) === taken(start)).length;
+    const model = starts.reduce((best, start) => ((written(start) - written(best) || often(start) - often(best)) > 0 ? start : best));
+    steady(model, model + size);
+    const unit = out.slice(model, model + size);
     // a figure the author fingered otherwise is meant to differ
-    const kept = (from: number) => bar.slices.slice(from, from + size).every((i, k) => (slices[i]!.fixed ?? []).every((f, key) => f === undefined || f === fingers[model + k]?.[key]));
-    for (const from of starts.filter(kept)) for (let k = 0; k < size; k++) out[from + k] = fingers[model + k]!;
-    at = end;
-  }
+    const kept = (start: number) => unit.every((own, k) => fixed[start + k]!.every((f, key) => f === undefined || f === own?.[key]));
+    for (const start of starts.filter(kept)) out.splice(start, size, ...unit);
+    steady(from, at);
+    steady(at + size * times, to);
+  };
+  steady(0, sound.length);
   return out;
 }
 

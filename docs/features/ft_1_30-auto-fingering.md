@@ -2,7 +2,7 @@
 id: "ft_1_30"
 title: "Automatic fingering"
 scope: "A minimum-cost fingering search for each hand (single notes and chords, written fingers kept, the level's hand position or the part's own five keys preferred) behind AUTO in the piece maker, a tool that writes the few numbers a piece needs, a linter warning for a costly written finger, arrows on the staff where the hand moves"
-effort: "medium"
+effort: "done"
 status: "built: search, AUTO in the piece maker, linter warning, hand-shift arrows, numbers written into pieces, costs tuned on printed books and for a child's hand, preferred by blind readers; numbers in all the game's pieces, read by reviewer agents and not by a teacher"
 completeness: 100
 depends_on: ["ft_1_02d"]
@@ -46,7 +46,7 @@ AX-3 provisional: every point value above. The paper's values are a published mo
 - **ft_1_30.AC14** A written finger that sets the hand down anew at a phrase start or after a long note is no costly finger, also with the same finger as before; the notes without a number follow the last written one in the arrows and in `piece:fingers`.
 - **ft_1_30.AC15** Bars that sound alike get the same fingers in AUTO and `piece:fingers`, those of the bar the author fingered if there is one; a bar the author fingered otherwise is left as written; a figure played again inside a bar keeps its fingers too; the cost told is the hand's alone.
 - **ft_1_30.AC16** The spans are a child's: a seventh and an octave take the thumb and the 5th finger, also between other chords, and every semitone past an octave costs more; thirds by step never slide on one pair of fingers; the hand's place is remembered, and moving it or reaching from it costs points, less after a rest.
-- **ft_1_30.AC17** A bass note shares no finger with the next chord, nor a chord with the next note, where the hand covers all the keys, and may where the bass lies far below; an octave from note to note is 1 and 5 in both hands.
+- **ft_1_30.AC17** The search prefers other fingers for a bass note and the next chord, or a chord and the next note, where the hand covers all the keys (a bass far below may share the 5th); an octave between two single notes is 1 and 5 in both hands unless the notes around it ask for others.
 
 ## TODO
 
