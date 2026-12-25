@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import tunesJson from '../../../content/styles/tunes.json';
 import { FIGURES } from '../backing/figures';
-import { playedBars } from '../backing/track';
-import { parseBars } from '../backing/track';
+import { parseBars, playedBars } from '../backing/track';
 import { pulsesPerBar } from '../chart/time';
 import { VOICE_SAMPLES } from '../sound/sceneVoices';
 import type { MeetingTune } from './meeting';
@@ -10,8 +9,8 @@ import { canAlone, canGround, canLead, parseStyleTunes, styleTune, trackOf } fro
 
 const tunes = parseStyleTunes(tunesJson), named = (id: string) => tunes.find((t) => t.id === id)!;
 const how = { level: 1 };
-const rumba = styleTune(named('traveler-rumba'), { lead: { character: 'traveler', instrument: 'nylon' } }, how)!;
-const musette = styleTune(named('plaza-musette'), { lead: { character: 'accordionist', instrument: 'accordion' }, ground: { character: 'traveler', instrument: 'nylon' } }, how)!;
+const rumba = styleTune(named('traveler-rumba'), { lead: { character: 'traveller', instrument: 'nylon' } }, how)!;
+const musette = styleTune(named('plaza-musette'), { lead: { character: 'accordionist', instrument: 'accordion' }, ground: { character: 'traveller', instrument: 'nylon' } }, how)!;
 const lasts = (t: MeetingTune) => t.stretches.reduce((sum, s) => sum + s.seconds, 0);
 /** Every note of one player with its time from the beginning. */
 const notesOf = (t: MeetingTune, who: string) => {
@@ -40,7 +39,7 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
   });
 
   it('ft_1_94.AC6 the tune is heard whole in the order of its form', () => {
-    for (const [tune, made, who] of [[named('traveler-rumba'), rumba, 'traveler'], [named('plaza-musette'), musette, 'accordionist']] as const) {
+    for (const [tune, made, who] of [[named('traveler-rumba'), rumba, 'traveller'], [named('plaza-musette'), musette, 'accordionist']] as const) {
       const quarter = 60 / tune.bpm, starts = playedBars(trackOf(tune)), beats = FIGURES[tune.style].meter.num;
       const heard = notesOf(made, who);
       tune.form.forEach((part, turn) => {
@@ -58,18 +57,28 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
       expect(n.level).toBeGreaterThan(0);
       expect(n.level).toBeLessThanOrEqual(0.7);
     }
-    const all = notesOf(rumba, 'traveler');
+    const all = notesOf(rumba, 'traveller');
     for (const n of all) expect(all.filter((m) => Math.abs(m.at - n.at) < 0.03).length).toBeLessThanOrEqual(6);
   });
 
   it('ft_1_94.AC6 one alone keeps the rhythm under the tune with the thumb, and with the whole hand between', () => {
-    const all = notesOf(rumba, 'traveler'), bar = (4 * 60) / named('traveler-rumba').bpm;
-    for (let i = 0; i < 76; i++) expect(all.some((n) => n.midi <= 51 && Math.abs(n.at - i * bar) < 0.03), `bar ${i}`).toBe(true);
+    const all = notesOf(rumba, 'traveller'), bar = (4 * 60) / named('traveler-rumba').bpm;
+    for (let i = 0; i < 76; i++) expect(all.some((n) => n.midi <= 55 && Math.abs(n.at - i * bar) < 0.03), `bar ${i}`).toBe(true);
     const inBar = (i: number) => all.filter((n) => n.at >= i * bar && n.at < (i + 1) * bar).length;
     expect(inBar(0)).toBeGreaterThan(20);
-    expect(inBar(5)).toBeLessThan(15);
-    expect(rumba).toMatchObject({ own: true, leads: 'traveler', who: ['traveler'] });
-    expect(musette).toMatchObject({ leads: 'accordionist', who: ['accordionist', 'traveler'] });
+    expect(inBar(5)).toBeLessThan(18);
+    // where the tune holds one long note the soft strings keep moving, never above it
+    const held = all.filter((n) => n.at >= 7 * bar - 0.02 && n.at < 7.5 * bar - 0.02);
+    expect(held.filter((n) => n.midi > 51 - 2 && n.level < 0.3).length).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...held.map((n) => n.midi))).toBe(64);
+    expect(rumba).toMatchObject({ own: true, leads: 'traveller', who: ['traveller'] });
+    expect(musette).toMatchObject({ leads: 'accordionist', who: ['accordionist', 'traveller'] });
+  });
+
+  it('ft_1_94.AC6 a hand alone never holds a low fret under a high note, and a blown tune ends on the last chord', () => {
+    const all = notesOf(rumba, 'traveller');
+    for (const high of all.filter((n) => n.midi >= 70)) for (const low of all.filter((n) => n.midi < 56 && n.level > 0.3 && Math.abs(n.at - high.at) < 0.03)) expect([40, 45, 50, 55], `${high.at}`).toContain(low.midi);
+    expect(musette.stretches.at(-1)!.plays.map((p) => p.character)).toEqual(['accordionist', 'traveller']);
   });
 
   it('ft_1_94.AC6 it says who can play what, and is not played by who cannot', () => {
@@ -81,9 +90,9 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
   });
 
   it('ft_1_94.AC6 it is the same each time, and as loud as it is asked to be', () => {
-    const again = (level: number) => styleTune(named('traveler-rumba'), { lead: { character: 'traveler', instrument: 'nylon' } }, { level })!;
+    const again = (level: number) => styleTune(named('traveler-rumba'), { lead: { character: 'traveller', instrument: 'nylon' } }, { level })!;
     expect(again(1)).toEqual(rumba);
-    const loudest = (t: MeetingTune) => Math.max(...notesOf(t, 'traveler').map((n) => n.level));
+    const loudest = (t: MeetingTune) => Math.max(...notesOf(t, 'traveller').map((n) => n.level));
     expect(loudest(again(0.5))).toBeCloseTo(loudest(rumba) / 2, 5);
   });
 });

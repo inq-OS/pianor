@@ -41,8 +41,14 @@ const RULES = {
   reach: 5,
   /** How much louder or softer than another a stroke comes, at most; and how many half steps under the tune the soft strings keep. */
   uneven: 0.12, under: 3,
-  /** The keys of a guitar's thumb and of its inner strings when it plays alone. */
-  thumb: { low: 40, high: 51 }, inner: { low: 50, high: 64 },
+  /** How loud each bar of a stretch is: a phrase swells to its third bar. */
+  swell: [0.94, 1, 1.08, 1],
+  /** Quarter notes a stroke of a ground rings at most: the hand must be off for the next, and the last beat of a waltz is short. */
+  grip: 1.2,
+  /** One alone has no neighbour to fill the bar, so its light strokes come nearer to the hard ones: the share of their distance left. */
+  even: 0.55,
+  /** The keys of a guitar's thumb and of its inner strings when it plays alone; where the tune is at `far` or higher, a hand cannot hold a low fret with it. */
+  thumb: { low: 40 }, inner: { low: 52, high: 64 }, far: 70,
 } as const;
 
 /** Quarter notes nearer than this are one moment, and strokes of one string within so many seconds one stroke. */
@@ -81,33 +87,43 @@ export function trackOf(tune: StyleTune): BackingTrack {
 const raised = (midi: number, low: number): number => midi + 12 * Math.max(0, Math.ceil((low - midi) / 12));
 
 /** What a ground is made from: the track, its round in the backing's own strokes, and how loud a stroke comes out. */
-interface Ground { readonly tune: StyleTune; readonly bars: readonly PlayedBar[]; readonly round: Round; readonly track: BackingTrack; readonly loud: (level: number) => number }
+interface Ground { readonly tune: StyleTune; readonly bars: readonly PlayedBar[]; readonly round: Round; readonly track: BackingTrack; readonly loud: (level: number, at: number) => number }
 
+/** A guitar's low strings, which ring with no finger on them. */
+const OPEN = [40, 45, 50, 55];
 const steady = { slur: false, slide: 0 } as const;
 
 /** The backing's own strokes and bass, the bass brought up to where the instrument has it; `only` the bars asked for. */
-function strokes({ round, loud }: Ground, low: number, only: (bar: number) => boolean = () => true): VoiceNote[] {
+function strokes({ tune, round, loud }: Ground, low: number, { only = () => true, even = 1 }: { readonly only?: (bar: number) => boolean; readonly even?: number } = {}): VoiceNote[] {
   const heard = new Set<string>();
   return round.notes.flatMap((n): VoiceNote[] => {
     const midi = raised(n.midi, low), at = n.startMs / MS_PER_SECOND, key = `${midi} ${Math.round(at / SAME_STROKE_S)}`;
     // a bass brought up may be a string the chord has already
     if (heard.has(key) || !only(Math.floor(n.startMs / round.barMs + 1e-4))) return [];
     heard.add(key);
-    return [{ midi, at, length: (n.endMs - n.startMs) / MS_PER_SECOND, level: loud((n.velocity / MIDI_MAX) * RULES.ground * (n.part === 'bass' ? 1 : RULES.chords)), ...steady }];
+    return [{ midi, at, length: Math.min((n.endMs - n.startMs) / MS_PER_SECOND, (RULES.grip * 60) / tune.bpm), level: loud((n.velocity / MIDI_MAX) ** even * RULES.ground * (n.part === 'bass' ? 1 : RULES.chords), at), ...steady }];
   });
 }
 
-/** One guitar under its own tune: the thumb has the style's bass, two soft strings its other hard strokes, below the tune. */
+/** One guitar under its own tune: the thumb has the style's bass, two soft strings below the tune its strokes wherever the tune strikes nothing. */
 function thumbAndFingers({ tune, bars, round, track, loud }: Ground, melody: readonly Sung[], sings: (bar: number) => boolean): VoiceNote[] {
   const figure = FIGURES[tune.style], steps = stepsPerBar(figure), bar = round.barMs / MS_PER_SECOND, step = bar / steps, quarters = (bar * tune.bpm) / 60;
-  const basses = bassHits(figure, steps), strikes = chordHits(figure, steps).filter((h) => h.sign === 'X' && !basses.some((b) => b.step === h.step));
+  const basses = bassHits(figure, steps), hits = chordHits(figure, steps);
+  const over = (at: number) => melody.filter((n) => n.at <= at + NEAR && n.at + n.len > at + NEAR).map((n) => n.midi);
   return bars.flatMap((b, i): VoiceNote[] => {
     if (!sings(i)) return [];
+    const thumb = (tone: number, now: number) => {
+      const key = thumbKey(tone);
+      if (OPEN.includes(key) || over(now).every((m) => m < RULES.far)) return key;
+      // its own octave on an open string, or another open string of the chord
+      return OPEN.find((o) => o === key + 12) ?? OPEN.find((o) => o > OPEN[0]! && tones.includes(pitchClass(o))) ?? key;
+    };
     const { tones } = chordInKey(track, b.chords[0]!.chord);
-    const bass = basses.map((h): VoiceNote => ({ midi: thumbKey(tones[h.sign === 'f' ? 2 : 0]!), at: i * bar + h.step * step, length: h.length * step + RULES.ringsOn, level: loud(RULES.alone.bass), ...steady }));
-    return bass.concat(strikes.flatMap((h) => {
-      const now = (i + h.step / steps) * quarters, over = melody.filter((n) => n.at <= now + NEAR && n.at + n.len > now + NEAR).map((n) => n.midi - RULES.under);
-      return keysOf(tones, RULES.inner.low, Math.min(RULES.inner.high, ...over)).slice(-2).map((midi): VoiceNote => ({ midi, at: i * bar + h.step * step, length: 2 * step, level: loud(RULES.alone.inner), ...steady }));
+    const bass = basses.map((h): VoiceNote => ({ midi: thumb(tones[h.sign === 'f' ? 2 : 0]!, (i + h.step / steps) * quarters), at: i * bar + h.step * step, length: h.length * step, level: loud(RULES.alone.bass, i * bar), ...steady }));
+    return bass.concat(hits.flatMap((h) => {
+      const now = (i + h.step / steps) * quarters;
+      if (melody.some((n) => Math.abs(n.at - now) < NEAR)) return [];
+      return keysOf(tones, RULES.inner.low, Math.min(RULES.inner.high, ...over(now).map((m) => m - RULES.under))).slice(-2).map((midi): VoiceNote => ({ midi, at: i * bar + h.step * step, length: step + RULES.ringsOn, level: loud(RULES.alone.inner, i * bar), ...steady }));
     }));
   });
 }
@@ -121,7 +137,7 @@ export function styleTune(tune: StyleTune, { lead, ground }: { readonly lead: St
   if (move === null || (ground ? !canGround(ground.instrument) : !canAlone(tune, lead.instrument))) return null;
   const track = trackOf(tune), round = roundOf(track), bars = playedBars(track), random = new Random(`style ${tune.id}`);
   const bar = round.barMs / MS_PER_SECOND, quarter = 60 / tune.bpm, quarters = bar / quarter, plucks = ringsOn(lead.instrument);
-  const loud = (level: number) => Math.min(1, level * how.level * (1 + (random.next() - 0.5) * RULES.uneven));
+  const loud = (level: number, at: number) => Math.min(1, level * how.level * RULES.swell[Math.floor(at / bar + NEAR) % RULES.stretch]! * (1 + (random.next() - 0.5) * RULES.uneven));
 
   const melody = tune.form.flatMap((part, turn): Sung[] => {
     const from = bars.findIndex((b) => b.turn === turn) * quarters;
@@ -130,14 +146,16 @@ export function styleTune(tune: StyleTune, { lead, ground }: { readonly lead: St
   const sung = melody.map((n, i): VoiceNote => {
     const before = melody[i - 1], beat = n.at % quarters < NEAR ? 'bar' : n.at % 1 < NEAR ? 'beat' : 'between', length = n.len * quarter;
     const slur = !plucks && before !== undefined && beat === 'between' && length < RULES.quick && before.midi !== n.midi && n.at - before.at - before.len < NEAR;
-    return { midi: n.midi, at: n.at * quarter + random.next() * RULES.loose, length: plucks ? length + RULES.ringsOn : slur ? length : length * RULES.held, level: loud(RULES.tune[beat]), slur, slide: 0 };
+    return { midi: n.midi, at: n.at * quarter + random.next() * RULES.loose, length: plucks ? length + RULES.ringsOn : slur ? length : length * RULES.held, level: loud(RULES.tune[beat], n.at * quarter), slur, slide: 0 };
   });
 
   const made: Ground = { tune, bars, round, track, loud }, sings = (i: number) => tune.parts[tune.form[bars[i]!.turn]!]!.notes.length > 0;
   const low = Math.max(RULES.thumb.low, lowest((ground ?? lead).instrument)), end = bars.length * bar;
   const { tones } = chordInKey(track, bars.at(-1)!.chords.at(-1)!.chord), root = raised(thumbKey(tones[0]!), low);
-  const close = [root, ...keysOf(tones, root + 5, root + 19).slice(0, 4)].map((midi, i): VoiceNote => ({ midi, at: end + i * RULES.roll, length: RULES.last - i * RULES.roll, level: loud(i === 0 ? RULES.alone.bass : RULES.alone.inner), ...steady }));
-  const under = [...(ground ? strokes(made, low) : [...strokes(made, low, (i) => !sings(i)), ...thumbAndFingers(made, melody, sings)]), ...close];
+  const close = [root, ...keysOf(tones, root + 5, root + 19).slice(0, 4)].map((midi, i): VoiceNote => ({ midi, at: end + i * RULES.roll, length: RULES.last - i * RULES.roll, level: loud(i === 0 ? RULES.alone.bass : RULES.alone.inner, end), ...steady }));
+  // a blown or bowed tune holds its last note over that chord
+  if (!plucks) sung.push({ midi: melody.at(-1)!.midi, at: end, length: RULES.last * RULES.held, level: loud(RULES.tune.between, end), ...steady });
+  const under = [...(ground ? strokes(made, low) : [...strokes(made, low, { only: (i) => !sings(i), even: RULES.even }), ...thumbAndFingers(made, melody, sings)]), ...close];
   const playing = ground ? [{ ...lead, notes: sung }, { ...ground, notes: under }] : [{ ...lead, notes: [...sung, ...under].sort((a, b) => a.at - b.at) }];
 
   const cuts = [...Array.from({ length: Math.ceil(bars.length / RULES.stretch) }, (_, i) => i * RULES.stretch * bar), end + RULES.last];
