@@ -2937,11 +2937,13 @@ export abstract class PixelScene extends Phaser.Scene {
     const layer = this.overStaff();
     const k = 1 / this.px.scale;
     const S = layout.staffSpace * k;
-    const lines = layout.staffLines.filter((l) => !under || l.staff === 1).map((l) => (l.y + top - this.mainTop) * k);
+    // an empty bar that waits for the answer may stand on the next line of music
+    const own = !begun && !under, system = own ? Math.max(last.system, layout.bars.at(-1)?.system ?? 0) : last.system;
+    const lines = layout.staffLines.filter((l) => l.system === system && (!under || l.staff === 1)).map((l) => (l.y + top - this.mainTop) * k);
     const y1 = Math.round(Math.min(...lines) - S), y2 = Math.round(Math.max(...lines) + S);
     // a bar line, or a new key signature already written for what is asked, stands before it
-    const before = [...layout.keySignature, ...layout.bars].filter((sign) => !under && sign.system === last.system && sign.x > last.x).map((sign) => sign.x);
-    const from = before.length > 0 ? (Math.max(...before) + left) * k + 1.6 * S : (last.x + left) * k + (begun ? 1 : under ? -1.2 : 3) * S;
+    const before = [...layout.clefs, ...layout.keySignature, ...layout.bars].filter((sign) => own && sign.system === system && (system > last.system || sign.x > last.x)).map((sign) => sign.x);
+    const from = before.length > 0 ? (Math.max(...before) + left) * k + (system > last.system ? 3.5 : 1.6) * S : (last.x + left) * k + (begun ? 1 : under ? -1.2 : 3) * S;
     const x = Math.round(from), w = Math.round(2.4 * S);
     const g = this.add.graphics();
     layer.add(g);

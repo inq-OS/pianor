@@ -8,7 +8,7 @@ import { midiToSpelling, type Spelling } from '../chart/pitch.ts';
 import { PPQ } from '../chart/time.ts';
 import type { LessonItem } from './lesson.ts';
 import type { LessonSource } from './source.ts';
-import { startsShown, strikesOf } from './strikes.ts';
+import { startsShown, strikeBegun, strikesOf } from './strikes.ts';
 
 /** Of a grand staff, the notes below this go on the bass staff. */
 export const MIDDLE_C = 60;
@@ -21,8 +21,8 @@ export const remindsOfSigns = (source: Pick<LessonSource, 'steps'>): boolean => 
 /** Whether a question is of two hands from the start: a bass under a chord, or a chord under the melody given. */
 const inTwoHands = ({ turns, under }: Pick<LessonItem, 'turns' | 'under'>): boolean => turns === 'overBass' || under === true;
 
-/** The beat what is still asked falls on, `last` being the last one written: its bar is there though it is empty yet. */
-const nextBeat = ({ under, played, answer }: LessonItem & { played: number }, last: number): number => (!under && played < answer.length ? last + 1 : last);
+/** The beat what is still asked falls on, `last` being the last one written: its bar is there though it is empty yet. The rest of a chord already begun falls on that chord's own beat. */
+const nextBeat = (now: LessonItem & { played: number }, last: number): number => (!now.under && now.played < now.answer.length && !strikeBegun(now) ? last + 1 : last);
 
 /** The beat a new key signature is written at: before the staff's note it names, or in a question before the answer's first note (`after` the ones given) though that is not played yet; null when its note is not drawn. */
 const changeBeat = (note: number, after: number | null, from: number, beatAt: (i: number) => number, drawn: number): number | null => (after !== null && note === 0 ? after : from + note < drawn ? beatAt(from + note) : null);

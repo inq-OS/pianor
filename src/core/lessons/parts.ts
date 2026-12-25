@@ -270,11 +270,11 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('transpose') }),
   /** A motif and its first copy, a step or a skip higher or lower: the next copy is played ("→?"). */
   z.object({ kind: z.literal('sequence') }),
-  /** The answer to a phrase that ends as a question ("?→1"): its notes again, but the last one is the key's first note. */
+  /** The answer to a phrase that ends as a question ("= = = 1"): its notes again, but the last one is the key's first note. */
   z.object({ kind: z.literal('reply') }),
   /** The keys the thumb takes after the first note of a major scale or of an arpeggio, going up an octave with the usual fingers. */
   z.object({ kind: z.literal('thumbs'), of: z.enum(['scale', 'arpeggio']), hands: z.array(z.enum(['R', 'L'])).min(1) }),
-  /** A chord from outside the major key by its sign ("G: ♭VI"), over the key's first note, shown after its key signature; the sixths as they stand, the others in any inversion from that note up. */
+  /** A chord from outside the major key by its sign ("G: ♭VI"), over the key's first note, shown after its key signature; in any octave, the sixths as they stand, the others in any inversion. */
   z.object({ kind: z.literal('altered'), of: z.array(z.enum(Object.keys(ALTERED) as [AlteredKind, ...AlteredKind[]])).min(2) }),
   /** The one of I, IV and V that goes with the bar of melody shown ("G: I IV V?"), in any inversion and octave. */
   z.object({ kind: z.literal('harmonize') }),

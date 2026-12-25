@@ -542,6 +542,9 @@ describe('figures, slash chords, the blues and tones out of the chord (ft_1_39.A
   it('asks slash chords with the third, the fifth and another note in the bass, a third of a check each', () => {
     const of = new Map(answers({ kind: 'slash' }).map((q) => [q.sign, q]));
     expect([of.get('C/E')!.to, of.get('Dm/C')!.to, of.get('F/G')!.helped]).toEqual(['E3 C4 E4 G4', 'C3 D4 F4 A4', 'F/G: G▼ + F']);
+    // the right hand goes down to E3 and no further
+    const play = (sign: string, keys: number[]) => keys.reduce<LessonItem | null>((item, midi, played) => item && takeKey(item, played, midi), of.get(sign)!)?.answer ?? null;
+    expect([play('C/E', [40, 52, 55, 60]), play('F/G', [43, 48, 53, 57])]).toEqual([[40, 52, 55, 60], null]);
     for (const seed of ['a', 'b', 'c']) expect(lessonItems({ kind: 'slash' }, seed, 9).filter((q) => /^(\w)m?\/(\w)/.test(q.sign!) && !q.spelled!.answer.slice(1).some((n) => n.step === q.spelled!.answer[0]!.step))).toHaveLength(3);
   });
 
