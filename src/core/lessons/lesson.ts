@@ -211,22 +211,27 @@ export function staffPlaceOf(note: Spelling, among: readonly Spelling[]): { kind
   return at < 0 || at > 8 ? null : { kind: at % 2 === 0 ? 'line' : 'space', number: Math.floor(at / 2) + 1 };
 }
 
+/** Whether a tie starts at this note, or a slur goes over just these. */
+const isBow = (kind: 'tie' | 'slur', from: number, to: number, { ties = [], slurs = [] }: StaffWriting): boolean => (kind === 'tie' ? from === to && ties.includes(from) : slurs.some((slur) => slur[0] === from && slur[1] === to));
+
+/** Whether these are five neighbouring letters, up. */
+const isPosition = (notes: readonly Spelling[]): boolean => notes.length === 5 && notes.every((note, i) => diatonicIndex(note) === diatonicIndex(notes[0]!) + i);
+
 /**
  * Whether the notes under a mark are the figure, the slash chord or the tone out of the chord it names. A tone's mark is on
  * that tone alone: a passing or a neighbour one is told by the notes beside it, a held one by the triads before and after it.
  */
 function figureRight(kind: FigureKind, { from, to }: LessonMark, written: readonly Spelling[], staff: StaffWriting): boolean {
-  const { ties = [], slurs = [], fingers = [], fifths = 0 } = staff;
+  const { fingers = [], fifths = 0 } = staff;
   if (isSignMark(kind)) return signMarkRight(kind, from, to, written, staff);
   if (isKeyMark(kind)) return keyMarkRight(kind, from, to, written, fifths);
   if (isSecondary(kind)) return isSecondaryOf(kind, written.slice(from, to + 1), fifths);
-  if (kind === 'tie') return from === to && ties.includes(from);
-  if (kind === 'slur') return slurs.some((slur) => slur[0] === from && slur[1] === to);
+  if (kind === 'tie' || kind === 'slur') return isBow(kind, from, to, staff);
   const apart = Math.abs(diatonicIndex(written[to]!) - diatonicIndex(written[from]!));
   if (kind === 'consonant' || kind === 'dissonant') return to === from + 1 && isHarmony(kind, apart + 1);
   if (kind === 'thumbUnder' || kind === 'crossOver') return to === from + 1 && apart > 0 && apart < 5 && isCrossing(kind, fingers[from], fingers[to]);
   if (kind === 'line' || kind === 'space') return from === to && staffPlaceOf(written[from]!, written)?.kind === kind;
-  if (kind === 'position') return to === from + 4 && written.slice(from, to + 1).every((note, i) => diatonicIndex(note) === diatonicIndex(written[from]!) + i);
+  if (kind === 'position') return isPosition(written.slice(from, to + 1));
   if (kind === 'slash') return slashSymbol(written.slice(from, to + 1)) !== null;
   if (isPattern(kind)) return patternChord(written.slice(from, to + 1), kind) !== null;
   if (kind === 'suspension') return from === to && isHeldOver(written[from]!, written[from - 3], written[from + 3]);
@@ -797,6 +802,9 @@ function namedGroups(items: NamedItems): LessonItem[][] {
   return items.kinds.map(symbolQuestions);
 }
 
+/** Whether phrases go round in turn, so a short check has none twice: those with ties, a new key, repeats or a touch. */
+const goInTurn = ({ touch, of }: Extract<LessonItems, { kind: 'read' }>): boolean => touch === true || of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats);
+
 /** The questions a draw goes round in turn, where some are the point of the lesson: a rhythm's texts, a chord's inversions or else its kinds, the scales, the progressions, the figures, the slash chords by their bass, the blues by its changes, the tones not in a chord, the cadences, the ways the circle of fifths is asked, the intervals to turn over, the notes of V7 that lead on, the third and the sixth of major and minor, the tritone's two names and the perfect fourth and fifth, the minor keys, the places in a key, and of the perfect intervals the two that need a black key. */
 function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (isNamed(items)) return namedGroups(items);
@@ -807,8 +815,7 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
   if (items.kind === 'place') return items.places.map((place) => questions({ kind: 'place', places: [place] }));
   if (items.kind === 'numeral') return (items.chords ?? DEFAULT_NUMERALS).map((numeral) => questions(items).filter((q) => q.sign!.split(' ')[1]!.replace(MARK.up, '') === NUMERALS[numeral]));
   if (items.kind === 'cadence') return CADENCE_KINDS.map((cadence) => questions(items).filter((q) => q.cadence === cadence));
-  // phrases with ties, a new key, repeats or a touch go round in turn, so a short check has no phrase twice
-  if (items.kind === 'read') return items.touch || items.of.some((phrase) => phrase.ties ?? phrase.change ?? phrase.repeats) ? questions(items).map((item) => [item]) : null;
+  if (items.kind === 'read') return goInTurn(items) ? questions(items).map((item) => [item]) : null;
   if (items.kind === 'interval' && items.numbers.some((number) => number > 8)) return items.numbers.map((number) => questions({ ...items, numbers: [number] }));
   if (items.kind === 'scale') return items.scales.map((scale) => questions({ kind: 'scale', scales: [scale] }));
   if (items.kind === 'progression') return items.of.map((numerals) => questions({ kind: 'progression', of: [numerals] }));

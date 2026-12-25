@@ -18,6 +18,7 @@ import { resolveLesson } from '../core/lessons/variant';
 import { flatPay } from '../core/progression/playXp';
 import { suggestedLesson } from '../core/lessons/path';
 import { lessonCards } from '../core/recall/cards';
+import type { Chart } from '../core/chart/schema';
 import { spellingsOf, type Lesson, type LessonItem, type LessonMark } from '../core/lessons/lesson';
 import { rhythmOn, type Medal } from '../core/learn/progress';
 import { rectCentre } from '../core/layout/rect';
@@ -414,7 +415,7 @@ export class LessonScene extends PixelScene {
 
   protected draw(): void {
     const { width, scale } = this.px;
-    const { profiles, lights } = contextOf(this);
+    const { lights } = contextOf(this);
     this.sky();
     const step = this.run.step();
     this.tellAwaited(step);
@@ -453,39 +454,50 @@ export class LessonScene extends PixelScene {
     const chart = lessonChart(now, asked);
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - keysRows) * scale);
-    const limits = staffSpaceLimits(this.scale.zoom), minStaffSpace = limits.minStaffSpace + 1;
-    const options = { viewport: { width: this.scale.width, height }, ...limits, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true, ...(now.touch ? { touchRoom: true } : {}), dynamicRoom: true };
-    let layout = layoutOnPaper(chart, options, profiles.staffSettings);
-    // the clean run stands clear under the cursor's arrow: the staff is a little smaller where there is no room for both
     const runs = asked && step === 'try', runFloor = this.mainRows - keysRows - 12;
-    for (let tries = 0; runs && tries < 6 && layout.staffSpace > minStaffSpace && this.runUnder(layout, top) > runFloor - runBox(layout.staffSpace / scale); tries++) {
-      layout = layoutOnPaper(chart, { ...options, maxStaffSpace: Math.floor(layout.staffSpace) - 1 }, profiles.staffSettings);
-    }
+    const layout = this.laidOut(chart, { width: this.scale.width, height }, now.touch === true, top, runs ? runFloor : null);
     // loudness signs are what is read here, so they are as dark as the notes
     const theme = now.signs?.some(([, sign]) => isLoudness(sign)) ? { ...DEFAULT_THEME, hint: SIGN_INK } : undefined;
     this.staff = new StaffView(this, layout, theme, { noteNames: this.run.letters(), ...LESSON_FINGERS }, { x: 0, y: top }, []);
     this.staff.setStandIns(octavesOff(chart, asWrittenPlan()));
     const wrong = performance.now() < this.wrongUntil;
+    this.drawStep(this.staff, now, { layout, chart, top, asked, watched, wrong, floor: this.mainRows - keysRows - 8 });
+    if (runs) this.drawRunUnder(layout, top, wrong, runFloor);
+    if (performance.now() < this.cardUntil) this.drawPitfallCard();
+  }
+
+  /** A phrase on the paper as big as it fits; with `runFloor` the clean run stands clear between the cursor's arrow and that row, so the staff is a little smaller where there is no room for both. */
+  private laidOut(chart: Chart, viewport: { width: number; height: number }, touchRoom: boolean, top: number, runFloor: number | null): StaffLayout {
+    const { profiles } = contextOf(this), limits = staffSpaceLimits(this.scale.zoom);
+    const options = { viewport, ...limits, staffGap: profiles.staffGap, noteNaming: profiles.noteNaming, reminders: remindsOfSigns(this.source), allPlayTracks: true, ...(touchRoom ? { touchRoom } : {}), dynamicRoom: true };
+    let layout = layoutOnPaper(chart, options, profiles.staffSettings);
+    for (let tries = 0; runFloor !== null && tries < 6 && layout.staffSpace > limits.minStaffSpace + 1 && this.runUnder(layout, top) > runFloor - runBox(layout.staffSpace / this.px.scale); tries++) {
+      layout = layoutOnPaper(chart, { ...options, maxStaffSpace: Math.floor(layout.staffSpace) - 1 }, profiles.staffSettings);
+    }
+    return layout;
+  }
+
+  /** What stands on the staff now: how a phrase was touched, the notes read so far, the question, or the notes with their marks. */
+  private drawStep(staff: StaffView, now: LessonItem & { played: number; marks: readonly LessonMark[] }, on: { layout: StaffLayout; chart: Chart; top: number; asked: boolean; watched: boolean; wrong: boolean; floor: number }): void {
+    const { layout, chart, top, asked, watched, wrong, floor } = on;
     const touched = watched ? null : this.run.touched();
     if (touched) {
-      drawTouched(this, { staff: this.staff, layout, chart, top: top - this.mainTop, layer: this.overStaff(), scale }, touched);
+      drawTouched(this, { staff, layout, chart, top: top - this.mainTop, layer: this.overStaff(), scale: this.px.scale }, touched);
     } else if (now.read) {
       // where the way through the notes is what is asked, the cursor shows it only while the keys are lit
-      drawRead(this.staff, now, wrong, now.path ? this.run.help().length > 0 : step !== 'check');
+      drawRead(staff, now, wrong, now.path ? this.run.help().length > 0 : this.run.step() !== 'check');
     } else if (asked) {
-      drawGiven(this.staff, chart.notes.length, now.shown.length, now);
+      drawGiven(staff, chart.notes.length, now.shown.length, now);
       this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
     } else {
       const at = (this.showing ?? strikeLeft(now.answer.length, now.chords, now.played)).map((i) => headOf(now, i));
-      this.staff.setLabelled(now.marks.length > 0);
+      staff.setLabelled(now.marks.length > 0);
       // a bar played twice turns green as Kiur plays it too, so its second time is told from the first
-      drawRead(this.staff, watched ? { ...now, played: now.path ? this.showing?.[0] ?? 0 : 0 } : now, wrong, true);
-      this.staff.setCursor(at.length > 0 ? at : null);
+      drawRead(staff, watched ? { ...now, played: now.path ? this.showing?.[0] ?? 0 : 0 } : now, wrong, true);
+      staff.setCursor(at.length > 0 ? at : null);
       if (now.firstBar !== undefined) this.drawBarNumbers(layout, top, now.firstBar);
-      this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, this.mainRows - keysRows - 8);
+      this.drawMarks(layout, top, now.marks, watched, watched ? this.showing ?? [] : at, floor);
     }
-    if (runs) this.drawRunUnder(layout, top, wrong, runFloor);
-    if (performance.now() < this.cardUntil) this.drawPitfallCard();
   }
 
   /** The keys themselves, the black over the white: those to play gold, a wrong one red. */
