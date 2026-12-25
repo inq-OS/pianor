@@ -2930,12 +2930,12 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The concept as its exchange shows it (ft_1_52 rule 8). */
-  private conceptShown({ concept }: MadeAsk): ExchangeConcept {
+  private conceptShown({ concept, climbs }: MadeAsk): ExchangeConcept {
     const { profiles } = contextOf(this);
     return {
       ladder: concept.ladder,
       level: () => conceptClimbs(concept, GENERATOR_LADDERS, profiles.ladderLevels)?.level ?? 0,
-      dots: () => conceptDots(concept, GENERATOR_LADDERS, profiles.ladderLevels),
+      dots: () => conceptDots(concept, GENERATOR_LADDERS, profiles.ladderLevels, climbs),
     };
   }
 

@@ -478,7 +478,7 @@ function pendingAsk(list: ErrandList, e: Errand, pending: Pending, step?: Errand
     if (pending.kind === 'confirm') return confirmErrand(b, list.id, e.id, step?.id);
     if (pending.kind === 'remove') return removeErrand(b, list.id, e.id, step?.id);
     const ready = pending.ready ?? undefined;
-    return pending.kind === 'send-back' ? sendBack(b, list.id, e.id, ready, step?.id) : remindErrand(b, list.id, e.id, ready);
+    return pending.kind === 'send-back' ? sendBack(b, list.id, e.id, ready, step?.id, Date.now()) : remindErrand(b, list.id, e.id, ready);
   });
   const ask = pending.kind === 'send-back' || pending.kind === 'remind'
     ? lineAsk(list, e, pending as Pending & { kind: 'send-back' | 'remind' })

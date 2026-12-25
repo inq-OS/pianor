@@ -142,6 +142,9 @@ export const clockSchema = z.strictObject({
   autoReject: z.exactOptional(z.literal(true)),
 });
 
+/** When a clock is over, its grace too (ms since 1970). */
+export const clockEnds = ({ start, minutes, grace }: z.infer<typeof clockSchema>): number => start + (minutes + (grace ? grace.count * grace.minutes : 0)) * 60_000;
+
 export const errandListSchema = z.strictObject({
   id: idSchema,
   /** The player's profile id. */
@@ -647,11 +650,20 @@ function owe(errand: Errand, ready: ReadyLine | undefined): Errand {
 /**
  * The parent sends a ticked errand back: open again, and the carrier owes the follow-up line once (or the ready one picked).
  * A snippet starts again from its start tempo (ft_Y_21.AC6). A step (`stepId`) sent back sends its errand back with it.
+ * Ticked in time and sent back once the time is up (`now`), the list no longer closes by itself: it waits for the parent
+ * (ft_Y_17.AC26).
  */
-export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine, stepId?: string): Step {
-  return tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'sent-back' : 'wrong-state'), (e) => ({
+export function sendBack(book: ErrandBook, listId: string, errandId: string, ready?: ReadyLine, stepId?: string, now?: number): Step {
+  const step = tickStep(book, listId, errandId, stepId, (t) => (t.state === 'ticked' ? 'sent-back' : 'wrong-state'), (e) => ({
     ...owe(e, ready), ...(e.snippet ? { progress: startProgress(e.snippet) } : {}),
   }));
+  if (!step.ok || now === undefined) return step;
+  return withList(step.book, listId, (list) => {
+    if (!list.clock?.autoReject || now < clockEnds(list.clock)) return list;
+    const clock = { ...list.clock };
+    delete clock.autoReject;
+    return { ...list, clock };
+  });
 }
 
 /** The parent reminds an errand not ticked (open or sent back): it stays as it is, and the carrier owes a line once. */
@@ -872,29 +884,32 @@ export function declineCashIn(book: ErrandBook, cashInId: string): Step {
 
 /**
  * The sum of a cash-in in euro cents (a token has none). Each coin is worth what it was worth the day it was earned (the
- * maintainer's rule, ft_Y_17): the oldest coins go first, after those paid out and those of the player's earlier open asks;
- * a grant written before coins kept their value, or a coin past the history (a mismatch), counts at the value set now.
+ * maintainer's rule, ft_Y_17): the oldest coins go first, past those of the player's asks that came before and were not paid
+ * yet, so two asks come to the same sums whichever is paid first; a grant written before coins kept their value, or a coin
+ * past the history (a mismatch), counts at the value set now.
  */
 export function cashInCents(book: ErrandBook, ask: CashIn): number {
   if (ask.item.kind !== 'errand-coins') return 0;
-  const values: number[] = [];
-  let spent = 0;
+  /** The coins held, the oldest first, and the asks not paid yet, in the order they were asked. */
+  const coins: number[] = [];
+  const open = book.cashIns.flatMap((c) => (c.player === ask.player && c.item.kind === 'errand-coins' ? [{ id: c.id, count: c.item.count }] : []));
+  /** Takes the coins of the ask `id` out: they lie past those of the asks before it. */
+  const take = (id: string, count: number): number => {
+    const at = open.findIndex((c) => c.id === id);
+    const past = open.slice(0, Math.max(0, at)).reduce((sum, c) => sum + c.count, 0);
+    if (at >= 0) open.splice(at, 1);
+    const taken = coins.splice(past, count);
+    return taken.reduce((sum, cents) => sum + cents, 0) + (count - taken.length) * book.coinCents;
+  };
   for (const h of book.history) {
     if (h.player !== ask.player) continue;
-    // a paid cash-in: the coins paid out before its own line
-    if (h.kind === 'paid' && h.ref === ask.id) break;
-    if (h.kind === 'granted') for (let i = 0; i < h.coins; i++) values.push(h.cents ?? book.coinCents);
-    else spent += h.coins;
-  }
-  if (ask.state === 'asked') {
-    for (const c of book.cashIns) {
-      if (c === ask) break;
-      if (c.player === ask.player && c.state === 'asked' && c.item.kind === 'errand-coins') spent += c.item.count;
+    if (h.kind === 'granted') for (let i = 0; i < h.coins; i++) coins.push(h.cents ?? book.coinCents);
+    else {
+      const paid = take(h.ref, h.coins);
+      if (h.ref === ask.id) return paid;
     }
   }
-  let sum = 0;
-  for (let i = spent; i < spent + ask.item.count; i++) sum += values[i] ?? book.coinCents;
-  return sum;
+  return take(ask.id, ask.item.count);
 }
 
 /** Whether each history line of the player follows from the one before (a line changed by hand breaks the chain). */

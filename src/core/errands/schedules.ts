@@ -56,10 +56,15 @@ export function removeSchedule(book: ErrandBook, id: string): Step {
 
 /**
  * The schedules due now: today is one of their days, their time has come, and they were not sent today. While a player's
- * finished list waits for its prize it takes no errand and lets no other list in, so their schedules are due once it is prized.
+ * finished list waits for its prize it takes no errand and lets no other list in, so their schedules are due once it is
+ * prized; a block (ft_Y_17.AC38) holds one errand alone, so while it is on they wait too.
  */
 export function dueSchedules(book: ErrandBook, today: Today): Schedule[] {
-  return book.schedules.filter((s) => s.days.includes(today.weekday) && today.minute >= s.at && s.last !== today.day && openListOf(book, s.player)?.state !== 'complete');
+  const takes = (player: string) => {
+    const open = openListOf(book, player);
+    return open?.state !== 'complete' && open?.block === undefined;
+  };
+  return book.schedules.filter((s) => s.days.includes(today.weekday) && today.minute >= s.at && s.last !== today.day && takes(s.player));
 }
 
 /**

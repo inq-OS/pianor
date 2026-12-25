@@ -157,3 +157,20 @@ describe('errands from home: an offer\'s time and its grace (ft_Y_17.AC26)', () 
     expect(closed).toBeGreaterThan(50);
   });
 });
+
+describe('a list sent back once its time is up', () => {
+  const called = (over: Partial<Offer> = {}) => ok(callDeliverer(ok(setOffer(base, offer({ errands: [{ words: 'tidy up' }], minutes: 15, autoReject: true, ...over }))), 'p1', 'pizza-courier', 'l1', T0));
+  const sentBack = (book: ErrandBook, at: number) => ok(sendBack(ok(tickErrand(book, 'l1', 'e1')), 'l1', 'e1', undefined, undefined, at));
+
+  it('ft_Y_17.AC26 ticked in time and sent back after it, the list waits for the parent and does not close by itself', () => {
+    const book = sentBack(called(), T0 + 60 * MIN);
+    expect(openListOf(lapseLists(book, T0 + 61 * MIN), 'p1')?.errands[0]!.state).toBe('sent-back');
+    expect(clockOf(openListOf(book, 'p1')!, T0 + 61 * MIN)?.over).toBe(true);
+  });
+
+  it('ft_Y_17.AC26 sent back while time or grace is left, it still closes when that is up', () => {
+    const book = sentBack(called({ grace: { count: 1, minutes: 5 } }), T0 + 16 * MIN);
+    expect(openListOf(lapseLists(book, T0 + 19 * MIN), 'p1')).toBeDefined();
+    expect(openListOf(lapseLists(book, T0 + 20 * MIN), 'p1')).toBeUndefined();
+  });
+});
