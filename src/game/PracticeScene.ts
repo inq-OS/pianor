@@ -2746,6 +2746,11 @@ export class PracticeScene extends PixelScene {
     void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
   }
 
+  /** The staff alone on the screen has nothing beside it (ft_0_09 rule 1). */
+  protected override showsReportButton(): boolean {
+    return !this.staffFocus;
+  }
+
   override reportFirstBar(): 0 | 1 {
     return firstPrintedBar(this.fullChart);
   }

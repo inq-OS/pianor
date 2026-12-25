@@ -2142,7 +2142,7 @@ export abstract class PixelScene extends Phaser.Scene {
   private drawReportButton(): void {
     this.reportButton = null;
     const { reports } = contextOf(this);
-    if (!reports || this.scene.key === 'report') return;
+    if (!reports || this.scene.key === 'report' || !this.showsReportButton()) return;
     const { report, settings } = frameCorners(this.px.width);
     const at = this.reportAt ?? this.besideButtons({ ...report, x: report.x - this.signsWidth(settings) });
     const beetle: PixelButton = new PixelButton(this, this.overStaff(), {
@@ -2165,6 +2165,11 @@ export abstract class PixelScene extends Phaser.Scene {
   /** How wide the piano's status and the backpack are, each one corner wide, left of the gear. */
   private signsWidth(corner: Rect): number {
     return (this.shownStatuses().length + (this.backpackItems() ? 1 : 0)) * (corner.w + BACKPACK_GAP);
+  }
+
+  /** Whether the beetle stands on the screen now; F8 reports without it. */
+  protected showsReportButton(): boolean {
+    return true;
   }
 
   /** The beetle as the last of the piano's notes, on a whole screen with no menu open: a small question keeps to its answers. */
