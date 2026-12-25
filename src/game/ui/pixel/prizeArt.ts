@@ -202,7 +202,7 @@ export function seedOfLife(): Bitmap {
   const [seedDark, seed, seedLight] = SEED_INK.seed, [leafDark, leaf] = SEED_INK.sprout, [glow, spark] = SEED_INK.light;
   const set = (x: number, y: number, c: number) => { out.pixels[y * out.width + x] = c; };
   // the roots, thin and pale, behind the seed
-  const roots = [[[26, 32], [23, 34], [20, 35], [16, 35]], [[29, 33], [29, 35]], [[31, 32], [34, 34], [37, 34], [40, 35]]].flatMap((points) => points.slice(1).flatMap(([x, y], i) => run([points[i]![0]!, points[i]![1]!], [x!, y!])));
+  const roots = [[[26, 32], [23, 33], [20, 34], [16, 34]], [[29, 33], [29, 34]], [[31, 32], [34, 33], [37, 33], [40, 34]]].flatMap((points) => points.slice(1).flatMap(([x, y], i) => run([points[i]![0]!, points[i]![1]!], [x!, y!])));
   for (const [x, y] of roots) for (let dy = -1; dy <= 2; dy++) for (const dx of [-1, 0, 1]) set(x + dx, y + dy, SEED_INK.root[0]);
   for (const [x, y] of roots) { set(x, y, SEED_INK.root[2]); set(x, y + 1, SEED_INK.root[1]); }
   // the seed: broad at its foot, drawn in to its split top
