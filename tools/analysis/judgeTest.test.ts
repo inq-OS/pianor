@@ -7,9 +7,10 @@ import { parseRates, RARE, ratesOf, readMusic } from '../../src/core/musicality/
 import { Random } from '../../src/core/random.ts';
 import { listCorpus } from '../corpus/corpus.ts';
 import { loadLevelsFile } from '../piece/levels.ts';
-import { boardAbc, type Mark } from './boardControls.ts';
+import { boardAbc, type Mark, parseMarks } from './boardControls.ts';
 import { bookPassages, isTuned } from './judgePassages.ts';
 import { factsText, judgeBoards, looseAbc, type Passage, parseJudgeKey, RATES_FILE, READ_AT_ONCE, scoreJudge } from './judgeTest.ts';
+import { judgePage } from './judgePage.ts';
 import { harmless, HARMLESS_KINDS, spoil, SPOIL_KINDS } from './spoils.ts';
 
 let passages: Passage[] = [];
@@ -108,6 +109,20 @@ describe('the boards (core_25 rule 7)', () => {
     expect(cut.sheets.join('\n').match(/^== p\d\d \(book, cut after its last bar here\) ==$/gm)).toHaveLength(cut.key.tunes.length);
     expect(whole.facts.join('\n')).toMatch(/(open|half)-end/);
     expect(cut.facts.join('\n')).not.toMatch(/(open|half|short)-end/);
+  });
+
+  it('core_25.AC14 a page plays a part of a board to a person, says nothing of what was done, and its picks are marks the score reads', () => {
+    const [{ key, parts }] = judgeBoards(passages.map((p) => ({ ...p, cut: true })), { book: 13 }, SPOIL_KINDS, 'ear');
+    expect(parts.map((p) => p.length)).toEqual([READ_AT_ONCE]);
+    const page = judgePage(parts[0]!, `${key.board}1`);
+    const data = JSON.parse(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/.exec(page)![1]!) as { pairs: { id: string; label: string; notes: unknown[] }[]; maxRefused: number | null };
+    expect(data.pairs.map((p) => p.id)).toEqual(key.tunes.map((t) => t.id));
+    expect(data.pairs.every((p) => p.notes.length > 0 && p.label.includes('stops'))).toBe(true);
+    expect(data.maxRefused).toBeNull();
+    for (const t of key.tunes) expect(page).not.toContain(t.from.split(' ')[0]!);
+    const picks = JSON.stringify({ board: `${key.board}1`, picks: key.tunes.map((t) => ({ id: t.id, pick: t.done === 'real' ? 'fine' : 'refuse', note: 'bar 3' })) });
+    const marked = scoreJudge([{ key, marks: parseMarks(picks) }]);
+    expect(marked).toMatchObject({ unmarked: 0, caught: marked.spoiled, refused: marked.spoiled });
   });
 
   it('core_25.AC5 calls out only what lies in the bars asked for', () => {
