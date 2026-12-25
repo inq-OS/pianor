@@ -59,14 +59,16 @@ const tapBar = async (page: Page, held = 1) => {
   const { asked } = await barOn(page);
   await page.evaluate(async (share) => {
     const { run: played } = (window.__game.scene.getScene('lesson') as unknown as { bar: Bar }).bar;
-    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
+    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number; toDomTime(ms: number): number } } };
     const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, ms - audio.clock.nowMs())); });
     const { press: down, release: up } = window.__virtualDevice!;
     const strike = async (midi: number, from: number, to: number) => {
+      // each carries the time it is due, as a piano's own keys do: a slow machine runs the timers late
+      const due = (ms: number) => (ms === 0 ? undefined : audio.clock.toDomTime(ms));
       await at(from);
-      down.call(window.__virtualDevice, midi, 80);
+      down.call(window.__virtualDevice, midi, 80, due(from));
       await at(to);
-      up.call(window.__virtualDevice, midi);
+      up.call(window.__virtualDevice, midi, due(to));
     };
     await strike(60, 0, 0);
     await new Promise((done) => { setTimeout(done, 50); });
