@@ -3,8 +3,8 @@ id: "ft_1_87"
 title: "Pass the ember: a tune goes round the fire, two bars the student's and one somebody else's"
 scope: "Whoever is at the fire on the knoll passes an ember round, and a tune with it: the student plays two bars of three in time from the staff, the others the third, and the turns move by a bar each round, so the student plays every bar of the page four times. A clean round goes faster, a clean bar feeds the ember, and all play the last bar three times together. First the whole page is written, then only the student's bars, then without the ember"
 effort: "medium"
-status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: other instruments for the others, eighths by turns inside a bar, the numbers on System config, the painter's ember; nobody has played it on the real keyboard"
-completeness: 72
+status: "built: from the fire on the knoll to the end together, three steps, the later rounds the left hand's for who reads the bass staff; left: eighths by turns inside a bar, the numbers on System config, the painter's ember; nobody has played it on the real keyboard"
+completeness: 80
 depends_on: ["ft_1_22", "core_01", "core_22", "core_24", "ft_1_86"]
 ---
 # ft_1_87: Pass the ember
@@ -20,7 +20,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
    - a question of four bars and its answer, which begins as the question did; the question's third bar is new, or its first a step higher.
 
    The first half ends away from home, the last bar comes home by step. The highest note is best in the second half, once. Three rhythms only; bars 2, 4 and 8 end on a half note to breathe on; a last bar worth playing three times and no note as long as a bar.
-2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns; one is enough.
+2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns, three at most; one is enough. A musician of the band ([ft_1_83](ft_1_83-students-band.md)) plays them on their own instrument, by their own nature, in the octave where it sounds like itself; everybody else, and an instrument not fetched yet, is heard on the piano. So the ear tells whose bar it is, also in the third step.
 3. **The clock never waits.** The student reads the page for as long as they like; any key, or a press, starts it with one bar counted in, and the click goes on to the end.
 4. **The pace** starts at 60 beats a minute; a clean round makes the next one a little faster, one with more than one bar amiss as much slower, never under the start.
 5. **The end:** all play the last bar three times together, the others an octave lower.
@@ -56,14 +56,14 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 | Slice | What | Effort |
 |---|---|---|
 | 1 | (built) The rounds, the three steps, the screen, the way in from the fire | medium |
-| 2 | The others play their own instruments ([ft_1_82](ft_1_82-characters-hum.md)) | medium |
+| 2 | (built) The others play their own instruments | medium |
 | 3 | A bar shared note by note between two players, for who reads eighths | medium |
 | 4 | (built) The left hand has the later rounds, on the bass staff | medium |
 | 5 | The numbers on System config | simple |
 | 6 | A small face over each of the others' bars | simple |
 
 - TODO(painter, R2): the ember in five glows (`src/game/ui/pixel/emberArt.ts` draws it from shapes).
-- NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast.
+- NEEDS-HUMAN: play one game on the EZ-220 and say whether the start of each bar feels like taking over from somebody, and whether the pace grows too fast, and whether the instruments are heard as other players.
 
 ## Acceptance criteria
 
@@ -76,3 +76,4 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 - **ft_1_87.AC7** The clock waits for nobody: with no key pressed the notes are missed, the ember dims, and the next round comes on time.
 - **ft_1_87.AC8** From the second step on, who plays with the left hand and reads C3 to A3 has the later rounds and the end in it, an octave lower on the bass staff, with two bars to change in; nobody else is asked for it.
 - **ft_1_87.AC9** The tune stays on the keys and note values the student reads, brings its beginning back past the half, ends its first half away from home and its last bar at home by step, and is another one each time.
+- **ft_1_87.AC10** Every note of the others sounds once, a musician's on their own instrument and in one octave through the rounds, under the student where both play; left, all fall silent.

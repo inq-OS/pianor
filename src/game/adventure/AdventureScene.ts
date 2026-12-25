@@ -96,9 +96,10 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
+import { EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
+import type { Player } from '../../core/turns/players';
 import roundsJson from '../../../content/music/rounds.json';
 import { boatStepAfter, sungAsked, sungNext, sungPages, tuneInSteps, tuneRequest, type BoatStep, type RoundKind, type RoundPage, type RoundTune } from '../../core/boatround';
 import { askedSong, callsOf, LAST_WORD_RULES, leftHand, leftsTurn, roundOf, songInSteps, songRequest, stepAfter, type Song, type SongRequest } from '../../core/lastword';
@@ -1677,6 +1678,12 @@ export class AdventureScene extends PixelScene {
     });
   }
 
+  /** Those who pass it round with the student: `def`, then who has an instrument, then others, until the circle is full. */
+  private roundTheFire(def: CharacterDef): CharacterId[] {
+    const ids = this.fireside.map((f) => f.def.id).filter((id) => id !== def.id);
+    return [def.id, ...ids.filter((id) => MUSICIANS.has(id)), ...ids.filter((id) => !MUSICIANS.has(id))].slice(0, EMBER_RULES.circle);
+  }
+
   /** The fire pressed while somebody is there: the first of them asks to pass the ember round. False: nobody is, or something is open. */
   openFire(): boolean {
     // pressed twice: the talk is on its way
@@ -2808,6 +2815,10 @@ export class AdventureScene extends PixelScene {
     // settled now, for who stands by may walk on while they talk
     const boat = this.boatAsk(def), apart = boat.step.hands !== undefined;
     if (rounds && boat.third) void contextOf(this).audio.musicians.load(boat.third.instrument);
+    for (const id of ember ? this.roundTheFire(def) : halves ? [def.id] : []) {
+      const musician = MUSICIANS.get(id);
+      if (musician) void contextOf(this).audio.musicians.load(musician.instrument);
+    }
     const ask = (hands: Parameters<typeof tuneRequest>[2]) => tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, hands);
     const lower = (ember && this.emberAsk().left) || (halves && this.halvesAsk().hands !== undefined);
     const round = rounds ? new MadeInSteps(this, tuneInSteps(ask({ lower: apart, apart }), Random.derive(seed, 'round'))) : null;
@@ -2883,8 +2894,7 @@ export class AdventureScene extends PixelScene {
   private openEmber(def: CharacterDef, head: { x: number; y: number }): boolean {
     const { roundMaker: maker } = this;
     if (!maker?.ember) return false;
-    const others = [def.id, ...this.fireside.map((f) => f.def.id).filter((id) => id !== def.id)];
-    const { step, left } = this.emberAsk();
+    const others = this.roundTheFire(def), { step, left } = this.emberAsk();
     return this.openTurns(def, head, emberGame(maker.ember.made(), step, others.length, left), others, maker.seed);
   }
 
@@ -2898,13 +2908,19 @@ export class AdventureScene extends PixelScene {
     return tune !== undefined && this.openTurns(def, head, firstHalfGame(tune, held?.step ?? this.halvesAsk()), [def.id], tuneText(tune), learned);
   }
 
+  /** How `id` plays in a game: on their instrument, by their nature; null: they have none. */
+  private playerOf(id: CharacterId): Player | null {
+    const musician = MUSICIANS.get(id);
+    return musician ? { instrument: musician.instrument, touch: touchOf(this, id, this.lookNow()) } : null;
+  }
+
   /** A game of rounds in time with `def` and who else plays; what was played is kept in the round log, with what it `asked`, and pays. A counted one leads to what is `next`; else its page comes once more. */
   private openTurns(def: CharacterDef, head: { x: number; y: number }, game: TurnGame, others: readonly CharacterId[], asked: string, next?: () => void, again = false): boolean {
     const context = contextOf(this), { profiles } = context, player = profiles.profile.id;
     const startedMs = performance.now(), door = this.cornerDoor;
     context.placeSounds?.setPlaying(true);
     this.exchange = TurnsView.open(this, (this.talkLayer ??= this.overlayLayer()), {
-      game, again,
+      game, again, players: others.map((id) => this.playerOf(id)), musicians: context.audio.musicians,
       area: this.gameArea(door),
       place: { area: this.lineArea(), head },
       devices: { piano: context.audio.piano, clock: context.audio.clock, keyboard: context.keyboard, metronome: context.audio.metronome, naming: profiles.noteNaming },

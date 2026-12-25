@@ -23,11 +23,11 @@ export const EMBER_STEPS: readonly EmberStep[] = [
 ];
 
 /**
- * `AX-3 provisional:` the rounds (a multiple of three, so the student plays every bar as often), the last bar's
+ * `AX-3 provisional:` how many characters at most pass it round with the student, the rounds (a multiple of three, so the student plays every bar as often), the last bar's
  * turns together at the end, the coins of all of them that move on, the first pace, the glow at
  * first, at most and at least, how strongly the others play in their own bars and under the student at the end.
  */
-export const EMBER_RULES = { rounds: 6, together: 3, toMoveOn: 5, pace: 60, glow: { first: 2, most: 5, least: 1 }, loud: { alone: 74, together: 56 } } as const;
+export const EMBER_RULES = { circle: 3, rounds: 6, together: 3, toMoveOn: 5, pace: 60, glow: { first: 2, most: 5, least: 1 }, loud: { alone: 74, together: 56 } } as const;
 
 /** The name of its rounds in the round log (core_24 rule 6). */
 export const EMBER = 'pass-the-ember';
