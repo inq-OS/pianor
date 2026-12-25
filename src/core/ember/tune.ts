@@ -4,6 +4,7 @@
  * somewhere else. The form says which bars are the same; the notes are searched for as those of the round are (ft_1_86), but
  * freely, for nobody sings against them. A pitch is a white key, counted in steps from middle C. Pure.
  */
+import { FOLK_FORMS, type FormBar } from '../folkForms.ts';
 import { phraseWorth, type Phrase, type RoundTune, type TuneRequest } from '../boatround/index.ts';
 import type { Random } from '../random.ts';
 
@@ -26,16 +27,15 @@ const LEADS: Part = { rhythm: 'other', chords: [[3, 0], [5, 3], [0, 3], [1, 0], 
 /** Said once more a step lower, it stands on the next chord. */
 const AWAY: Part = { rhythm: 'other', chords: [[1, 1], [5, 5], [4, 4]] };
 
-/** A bar of the tune: which of its pieces it is, moved by so many steps. */
-interface Slot { readonly piece: string; readonly by: number }
-interface Form { readonly pieces: Readonly<Record<string, Part>>; readonly bars: readonly Slot[] }
-const form = (pieces: Form['pieces'], bars: string): Form => ({ pieces, bars: bars.split(' ').map((bar) => ({ piece: bar[0]!, by: Number(bar.slice(1)) })) });
+
+interface Form { readonly pieces: Readonly<Record<string, Part>>; readonly bars: readonly FormBar[] }
+const form = (pieces: Form['pieces'], bars: readonly FormBar[]): Form => ({ pieces, bars });
 
 /** `AX-3 provisional:` the forms: the same said three times with other ends, and something else between; and a question of four bars, its beginning moved up a step or not, with its answer. */
 const FORMS: readonly Form[] = [
-  form({ a: BEGINS, b: ASKS, c: WAITS, d: AWAY, h: HOME }, 'a b a c d d-1 a h'),
-  form({ a: BEGINS, b: STOPS, c: LEADS, d: ASKS, e: LEADS, h: HOME }, 'a b c d a b e h'),
-  form({ a: BEGINS, b: STOPS, d: ASKS, e: LEADS, h: HOME }, 'a b a1 d a b e h'),
+  form({ a: BEGINS, b: ASKS, c: WAITS, d: AWAY, h: HOME }, FOLK_FORMS.thrice),
+  form({ a: BEGINS, b: STOPS, c: LEADS, d: ASKS, e: LEADS, h: HOME }, FOLK_FORMS.answered),
+  form({ a: BEGINS, b: STOPS, d: ASKS, e: LEADS, h: HOME }, FOLK_FORMS.lifted),
 ];
 
 /** `AX-3 provisional:` what counts for the whole, set by blind boards of reviewer agents (ft_1_87, "How good the tunes are"). */
