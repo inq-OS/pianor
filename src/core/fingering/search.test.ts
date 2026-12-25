@@ -290,6 +290,20 @@ describe('notes to slices (ft_1_30.AC5)', () => {
   });
 });
 
+describe('a search does not remember the one before (ft_1_30.AC5)', () => {
+  it('keeps a tied key on its finger and gives a leap its own, whichever was searched first', () => {
+    // the tie's flag must not read as a digit of the leap: C sharp to B (1 to 11), D to A (2 to 21)
+    for (const [low, high] of [[61, 71], [62, 81]] as const) {
+      const tie = line([low, low, 62]).map((s, i) => (i === 1 ? { ...s, tied: [true] } : s));
+      const leap = line([low, high, low, high]);
+      const [leapFirst, tieAfter] = [firsts(bestFingering('RH', leap)), firsts(bestFingering('RH', tie))];
+      expect(tieAfter[1]).toBe(tieAfter[0]);
+      expect(firsts(bestFingering('RH', leap))).toEqual(leapFirst);
+      expect(leapFirst).toEqual([1, 5, 1, 5]);
+    }
+  });
+});
+
 describe('one slice searched anew without walking the part again (ft_1_30.AC1)', () => {
   /** A made part, the same every run: single notes and chords, rests, written fingers, and one slice no hand can play. */
   const part = (seed: number): FingerSlice[] => {

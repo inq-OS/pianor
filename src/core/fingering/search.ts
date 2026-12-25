@@ -147,7 +147,7 @@ function movesBetween(hand: FingerHand, prev: FingerSlice, slice: FingerSlice): 
   const octave = 12 * Math.floor(prev.pitches[0]! / 12);
   const rested = slice.start - prev.end >= REST_TICKS;
   const tied = slice.tied?.some(Boolean) ? slice.tied.map(Number).join('') : '';
-  const key = `${hand}${prev.pitches.map((p) => p - octave).join()}>${slice.pitches.map((p) => p - octave).join()}${rested ? 'r' : ''}${tied}`;
+  const key = `${hand}${prev.pitches.map((p) => p - octave).join()}>${slice.pitches.map((p) => p - octave).join()}${rested ? '|rested' : ''}|${tied}`;
   let table = tablesMade.get(key);
   if (!table) {
     const from = placings(hand, prev.pitches.length);
