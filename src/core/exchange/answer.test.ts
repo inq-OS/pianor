@@ -64,6 +64,9 @@ describe('the exchange rules (ft_1_21.AC23)', () => {
 
   it('ft_1_21.AC28 a made question pays by its level: a harder one always more, whatever its notes, a pair of the book by its notes', () => {
     for (let level = 1; level < 20; level++) expect(madeXp(level + 1, 1)).toBeGreaterThan(madeXp(level, 1));
+    // a level of a far reading branch pays by its place, after the ground the branch grows from (ft_1_52 rule 11)
+    const paid = (made: MadeAt) => exchangeXp({ turns: [{ pair: 'a', firstTry: 4, notes: 4, made }] });
+    expect([paid({ ladder: 'reading-c2', level: 6, place: 21 }), paid({ ladder: 'reading-c4', level: 6, place: 6 }), paid({ ladder: 'values', level: 6 })]).toEqual([23, 8, 8]);
     let s = start();
     for (const t of [turn(0, 12), turn(0, 6), turn(1, 8)]) s = answer(s, t, rules);
     const made = new Map([['a', { ladder: 'intervals', level: 3 }], ['b', { ladder: 'intervals', level: 10 }]]);

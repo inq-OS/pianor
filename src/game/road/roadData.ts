@@ -18,6 +18,7 @@ import { nodeName } from './nodeName';
 import type { LessonSource } from '../../core/lessons/source';
 import { t } from '../../core/text/strings';
 import { KNOWLEDGE_RULES, LESSONS, TEST_SPECS } from '../lessonContent';
+import { askableCards } from '../../core/recall/cards';
 import { cardTopics } from '../../core/recall/recall';
 
 /** The active player's road (ft_1_45): every plan on it with its road, and the knowledge it was read from. */
@@ -97,7 +98,7 @@ export function roadsOf(input: RoadInput, curriculum: Curriculum | null = input.
   // a review node is done once the cards of its topics are answered and none is due (ft_1_45 rule 4)
   // on the day asked: now when it is today, else that day's noon (a draft's opening day)
   const now = today === input.today ? new Date() : new Date(`${today}T12:00:00`);
-  const held = cardTopics(input.knowledge, now.toISOString(), (iso) => dayString(new Date(iso)));
+  const held = cardTopics({ ...input.knowledge, cards: askableCards(input.knowledge.cards ?? [], LESSONS) }, now.toISOString(), (iso) => dayString(new Date(iso)));
   const topicOf = (lesson: string) => LESSONS.find((l) => l.id === lesson)?.topic;
   const cards = { ...held, topicOf };
   // a lesson the teacher grades is passed by the mark that masters its topic (core_14.AC7)

@@ -8,6 +8,7 @@ import { keyAlters } from '../chart/key';
 import { diatonicIndex, midiToSpelling, noteName, spellingToMidi, STEPS, type Spelling } from '../chart/pitch';
 import { fifthsAt, spellingsOf } from '../lessons/lesson';
 import { KEY_RANGE, wrongArcs, wrongChange } from '../lessons/parts';
+import { wrongPhrase } from '../lessons/phrase';
 import type { Block } from '../lessons/source';
 import { strikesOf } from '../lessons/strikes';
 
@@ -47,16 +48,19 @@ function rewritten(block: StaffBlock, strikes: readonly (readonly Written[])[], 
   if (block.fingers) next.fingers = flat.map((note) => note.finger ?? 1);
   if (block.ties) next.ties = block.ties.map(now).filter((tie) => tie >= 0);
   if (block.slurs) next.slurs = block.slurs.flatMap(([from, to]) => over({ from, to }).map((slur): [number, number] => [slur.from, slur.to]));
+  if (block.signs) next.signs = block.signs.flatMap(([was, sign]) => (now(was) < 0 ? [] : [[now(was), sign] as const])).map(([at, sign]) => [at, sign]);
   return { block: writable(next), at: touched ? flat.indexOf(touched) : Math.min(at, flat.length - 1) };
 }
 
-/** `block` without the ties, slurs or new key that its notes no longer have a place for. */
+/** `block` without the ties, slurs, new key, lengths, signs or repeats that its notes no longer have a place for. */
 function writable(block: StaffBlock): StaffBlock {
   const next = { ...block }, count = block.notes.length;
   if (next.ties?.length === 0) delete next.ties;
   if (next.slurs?.length === 0) delete next.slurs;
   if (wrongArcs(count, next) !== null) { delete next.ties; delete next.slurs; }
   if (wrongChange(count, next) !== null) delete next.change;
+  if (next.signs?.length === 0) delete next.signs;
+  if (wrongPhrase(count, next) !== null) { delete next.beats; delete next.signs; delete next.repeats; }
   return next;
 }
 

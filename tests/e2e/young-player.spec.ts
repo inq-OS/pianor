@@ -405,8 +405,10 @@ test.describe('young player (ft_1_61)', () => {
         const off = [0, -230, 230];
         let next = 0;
         const timer = setInterval(() => {
-          if (clock.nowMs() < transport.timeOfTick(chart.notes[next]!.tick) + off[next]!) return;
-          window.__virtualDevice!.press(midis[next]!);
+          const due = transport.timeOfTick(chart.notes[next]!.tick) + off[next]!;
+          if (clock.nowMs() < due) return;
+          // stamped with its meant moment: a timer that fires late on a busy machine makes no key late
+          window.__virtualDevice!.press(midis[next]!, 80, clock.toDomTime(due));
           window.__virtualDevice!.release(midis[next]!);
           next += 1;
           if (next === off.length) { clearInterval(timer); resolve(); }

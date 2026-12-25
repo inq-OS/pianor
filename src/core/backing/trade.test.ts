@@ -265,6 +265,20 @@ describe('trading bars (ft_1_81 slice 2)', () => {
     expect(made.every((n) => n.midi < 96 && n.down % (PPQ / 4) === 0)).toBe(true);
   });
 
+  it('makes a phrase where the song\'s tune lies past the end of the keyboard in the track\'s key, which the line could not show', () => {
+    const { trade } = trading();
+    const top = Array.from({ length: 16 }, (_, i) => ({ tick: i * PPQ, end: (i + 1) * PPQ, midi: 96 - (i % 5) }));
+    const heard = (fifths: number) => {
+      trade.tune = { key: four, notes: top };
+      const round = roundOf({ ...four, fifths }, null, trade);
+      return [ask(trade, round, 0, 4).reduce((sum, n) => sum + n, 0), line(trade, 'game', 1).length, trade.now(1).game!.notes[0]!.midi > 90];
+    };
+    expect(heard(0)).toEqual([16, 16, true]);
+    const [sounds, shown, high] = heard(2);
+    expect(shown).toBe(sounds);
+    expect(high).toBe(false);
+  });
+
   it('reads swing bar by bar: switched on in the player\'s turn it is written even from there, and the game\'s line follows what is heard', () => {
     const { trade, round } = trading(four, 'sixteenth');
     ask(trade, round, 0, 5);

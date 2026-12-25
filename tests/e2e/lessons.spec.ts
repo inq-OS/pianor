@@ -59,16 +59,17 @@ const tapBar = async (page: Page, held = 1) => {
   const { asked } = await barOn(page);
   await page.evaluate(async (share) => {
     const { run: played } = (window.__game.scene.getScene('lesson') as unknown as { bar: Bar }).bar;
-    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number } } };
+    const { audio } = window.__game.registry.get('context') as unknown as { audio: { clock: { nowMs(): number; toDomTime(songMs: number): number } } };
     const at = (ms: number) => new Promise((done) => { setTimeout(done, Math.max(0, ms - audio.clock.nowMs())); });
     const { press: down, release: up } = window.__virtualDevice!;
     const strike = async (midi: number, from: number, to: number) => {
       await at(from);
-      down.call(window.__virtualDevice, midi, 80);
+      down.call(window.__virtualDevice, midi, 80, audio.clock.toDomTime(from));
       await at(to);
-      up.call(window.__virtualDevice, midi);
+      up.call(window.__virtualDevice, midi, audio.clock.toDomTime(to));
     };
-    await strike(60, 0, 0);
+    down.call(window.__virtualDevice, 60, 80);
+    up.call(window.__virtualDevice, 60);
     await new Promise((done) => { setTimeout(done, 50); });
     for (const note of played.question.chart.notes) {
       const from = played.transport.timeOfTick(note.tick), to = played.transport.timeOfTick(note.tick + note.dur);
@@ -384,6 +385,44 @@ test.describe('theory lessons (ft_1_39)', () => {
     expect((await run(page)).current!.played).toBe(1);
     while ((await run(page)).step !== 'done') await playItem(page);
     expect((await run(page)).medal).not.toBeNull();
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC14 a dotted note held on is asked again, its hold and what was wanted over the staff, and let go early it counts', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'staccato' }); });
+    await waitForScene(page, 'lesson');
+    await page.evaluate(() => { const lesson = window.__game.scene.getScene('lesson') as unknown as { endShow(): void; run: { startAt(index: number): void }; redraw(): void }; lesson.endShow(); lesson.run.startAt(2); lesson.redraw(); });
+    // the pitfall: a long plain note, a dotted one, a long plain one, a dotted one; the pace is the page's own clock
+    const play = (dotted: number) => page.evaluate(async (hold) => {
+      const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+      for (const [midi, slot, held] of [[64, 900, 800], [62, 300, hold], [60, 900, 800], [62, 300, hold]] as const) {
+        window.__virtualDevice!.press(midi, 80);
+        await wait(held);
+        window.__virtualDevice!.release(midi);
+        await wait(slot - held);
+      }
+    }, dotted);
+    const touched = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { touched(): { heldRight: boolean }[] | null } }).run.touched()?.map((n) => n.heldRight) ?? null);
+    await play(290);
+    expect((await touched())?.[1]).toBe(false);
+    expect((await run(page)).step).toBe('pitfall');
+    await play(60);
+    await expect.poll(async () => (await run(page)).step).toBe('try');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_39.AC15 notes with loudness signs are played in the order of their loudness, the cursor quiet about it in the check', async ({ page }) => {
+    const errors = await openBook(page);
+    await page.evaluate(() => { window.__game.scene.stop('lessonBook'); window.__game.scene.start('lesson', { id: 'dynamics' }); });
+    await waitForScene(page, 'lesson');
+    await page.evaluate(() => { const lesson = window.__game.scene.getScene('lesson') as unknown as { endShow(): void; run: { startAt(index: number): void }; redraw(): void }; lesson.endShow(); lesson.run.startAt(5); lesson.redraw(); });
+    expect((await sceneTexts(page, 'lesson')).some((text) => /^(Soft to loud|Loud to soft)$/.test(text))).toBe(true);
+    const item = await page.evaluate(() => { const now = (window.__game.scene.getScene('lesson') as unknown as { run: { current(): { shown: number[]; answer: number[] } } }).run.current(); return { shown: now.shown, answer: now.answer }; });
+    expect([...item.answer].sort()).toEqual([...item.shown].sort());
+    expect(item.answer).not.toEqual(item.shown);
+    for (const midi of item.answer) await press(page, midi);
+    await expect.poll(async () => (await sceneTexts(page, 'lesson')).map((text) => text.trim())).toContain('(2/8)');
     expectNoErrors(errors);
   });
 

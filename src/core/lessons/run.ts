@@ -24,6 +24,10 @@ import { KEY_RANGE, type PitfallReason, type StaffWriting, wrongArcs, wrongChang
 import { waysOf, type StepWay } from './flow';
 import { onRoot, rootGroups, type RootGroup } from './roots';
 import { PlayedPick, pickOrder } from './pick';
+import { headOf, playedPath, wrongPhrase } from './phrase';
+import { FERMATA_FACTOR } from './sounds';
+import { holdAsks, touchedAs, waitsForRelease, type KeyHeld, type NoteTouched } from './touch';
+import { RELEASES } from '../judge/timing';
 import type { MarksMode } from '../layout/fingerMarks';
 
 export type LessonStep = StepKind | 'done';
@@ -51,6 +55,17 @@ export interface PlayedStep {
   way: StepWay;
 }
 
+/** A step's own staff as it is played, without the writing that does not fit its notes. */
+function playedStaff(own: Extract<Block, { type: 'staff' }>): NonNullable<PlayedStep['staff']> {
+  const { rhythm, ties, slurs, change, beats, signs, repeats, ...writing } = writingOf(own);
+  // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs, a new key, lengths, signs and repeats that are not over them
+  const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
+  const moved = change && wrongChange(own.notes.length, own) === null ? { change } : {};
+  const said = wrongPhrase(own.notes.length, own) === null ? { ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(repeats ? { repeats } : {}) } : {};
+  // the marks go by the signs that are left
+  return { notes: [...own.notes], marks: standingMarks({ ...writing, ...arcs, ...moved, ...said, notes: own.notes, marks: own.marks }), ...writing, ...arcs, ...moved, ...said, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
+}
+
 /** The steps of a source as played: teacher-only blocks and the teacher's notes left out; a task with nothing to play is none. */
 export function playedSteps(source: LessonSource): PlayedStep[] {
   let staff: PlayedStep['staff'] = null;
@@ -59,14 +74,7 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const blocks = step.blocks.filter((b) => !b.teacherOnly && b.type !== 'note');
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
-    if (own) {
-      const { rhythm, ties, slurs, change, ...writing } = writingOf(own);
-      // a rhythm that does not strike the staff's notes gives way to them, as names do, and so do ties, slurs and a new key that are not over them
-      const arcs = wrongArcs(own.notes.length, own) === null ? { ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}) } : {};
-      const moved = change && wrongChange(own.notes.length, own) === null ? { change } : {};
-      // the marks go by the signs that are left
-      staff = { notes: [...own.notes], marks: standingMarks({ ...writing, ...arcs, ...moved, notes: own.notes, marks: own.marks }), ...writing, ...arcs, ...moved, ...(rhythm !== undefined && strikes(rhythm, own.notes) ? { rhythm } : {}) };
-    }
+    if (own) staff = playedStaff(own);
     const keys = first('keys')?.notes ?? [];
     const sound = first('sound');
     const fingers = first('fingers'), spotlight = first('spotlight');
@@ -82,11 +90,12 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
   });
 }
 
-/** A step's staff as an item: its notes played as they are written. */
+/** A step's staff as an item: its notes played as they are written, bars repeated both times. */
 export function staffItem(staff: NonNullable<PlayedStep['staff']>): LessonItem {
-  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change, clefs } = staff;
+  const { notes, names, fifths, fingers, chords, measure, firstBar, ties, slurs, change, clefs, beats, signs, repeats } = staff;
+  const path = playedPath(notes.length, staff), played = <T>(list: T[]): T[] => path?.map((at) => list[at]!) ?? list;
   const written = spellingsOf(notes, names);
-  return { shown: notes, answer: notes, ...(written ? { spelled: { shown: written, answer: written } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: fingers } } : {}) };
+  return { shown: notes, answer: played(notes), ...(path ? { path } : {}), ...(beats ? { beats } : {}), ...(signs ? { signs } : {}), ...(repeats ? { repeats } : {}), ...(written ? { spelled: { shown: written, answer: played(written) } } : {}), ...(fifths === undefined ? {} : { fifths }), ...(chords ? { chords } : {}), ...(measure ? { measure } : {}), ...(firstBar === undefined ? {} : { firstBar }), ...(ties ? { ties } : {}), ...(slurs ? { slurs } : {}), ...(change ? { change } : {}), ...(clefs ? { clefs } : {}), ...(fingers ? { fingers: { shown: fingers, answer: played(fingers) } } : {}) };
 }
 
 /** What a step asks of its staff: its notes, or with a rhythm its bars one by one, tapped on any key but in the play-along. */
@@ -144,7 +153,7 @@ export interface LessonNow extends LessonItem {
 export type LessonPress =
   | { verdict: 'ignored' }
   | { verdict: 'right'; itemDone: boolean; stepDone: boolean }
-  /** A bar asked in time that does not count, or a wrong one of three picked: it is asked again; `away`, as below. */
+  /** A bar asked in time, or a phrase whose touch is asked, that does not count, or a wrong one of three picked: it is asked again; `away`, as below. */
   | { verdict: 'missed'; away?: true }
   /** The right one of three picked: it is shown to be right, then `settle` goes on. */
   | { verdict: 'picked' }
@@ -160,6 +169,15 @@ export interface PickNow {
 
 /** The octaves a question may be answered in, the one written first. */
 const OCTAVES = [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6, -7, 7] as const;
+
+/** How long after the key before it one is played, and how long it is then held, in beats: what the auto-player goes by. */
+interface Awaited { beats: { after: number; hold: number } }
+/** The share of its length each hold is played at: joined past the next key, the others well inside their bands. */
+const PLAYED_SHARE = { joined: 1.2, lifted: 0.7, short: 0.3, held: 0.85, long: FERMATA_FACTOR } as const;
+function beatsAwaited(item: LessonItem, at: number): Awaited['beats'] {
+  const asks = holdAsks(item), length = (i: number) => item.beats?.[headOf(item, i)] ?? 1;
+  return { after: at === 0 ? 1 : length(at - 1) * (asks[at - 1] === 'long' ? FERMATA_FACTOR : 1), hold: length(at) * PLAYED_SHARE[asks[at] ?? 'held'] };
+}
 
 /** What is kept of a step left halfway (`LessonRun.replay`). */
 interface PausedStep {
@@ -223,6 +241,11 @@ export class LessonRun {
   /** When each right key of the item went down (ms on the key clock), for its pay. */
   private rightMs: number[] = [];
   private finished: { ref: string; tally: AnswerTally }[] = [];
+  /** The keys of a phrase whose touch is judged, and how the last one that did not count went, until it is begun again. */
+  private keys: KeyHeld[] = [];
+  private missedTouch: NoteTouched[] | null = null;
+  /** Whether the lesson asks how its phrases are touched: then every step does. */
+  private readonly touches: boolean;
 
   /**
    * `pay` pays a finished item once, as a line read (`lesson:<id>:<notes>`, ft_0_10.AC10), by its notes, the times of its right
@@ -239,6 +262,7 @@ export class LessonRun {
     this.steps = this.stepsNow();
     this.medalStep = this.steps.map((s) => s.task?.count !== undefined).lastIndexOf(true);
     this.pitfallReason = this.steps.find((s) => s.task?.reason !== undefined)?.task?.reason ?? null;
+    this.touches = this.steps.some(({ task }) => task?.items?.kind === 'read' && task.items.touch === true);
     this.enter(0);
   }
 
@@ -442,7 +466,7 @@ export class LessonRun {
   }
 
   /** The keys the student is helped to: a chord's all together. */
-  private help(): number[] {
+  help(): number[] {
     const item = this.items[this.itemIndex];
     if (!item || item.rhythm) return [];
     const awaited = strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!);
@@ -463,9 +487,12 @@ export class LessonRun {
    * The key the lesson awaits now and an id that changes with every right key, item and step (ft_1_57.AC5, the power
    * user's auto-player); null on a watched step and when the lesson is done.
    */
-  awaited(): { key: number; id: string } | null {
-    const key = this.playing()?.task === null || this.barAsked() !== null ? undefined : this.items[this.itemIndex]?.answer[this.played];
-    return key === undefined ? null : { key, id: `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${this.played}` };
+  awaited(): { key: number; id: string; beats?: Awaited['beats'] } | null {
+    // while the last key is still to come up, it is the one the lesson waits on
+    const item = this.items[this.itemIndex], at = item?.touch ? Math.min(this.played, item.answer.length - 1) : this.played;
+    const key = this.playing()?.task === null || this.barAsked() !== null ? undefined : item?.answer[at];
+    if (!item || key === undefined) return null;
+    return { key, id: `${this.begun}:${this.stepIndex}:${this.tryRound}:${this.itemIndex}:${item.touch ? `${this.wrongOnItem}:` : ''}${at}`, ...(item.touch ? { beats: beatsAwaited(item, at) } : {}) };
   }
 
   /** Whether a scale is asked up and down, whose steps are more than the card's one. */
@@ -474,34 +501,86 @@ export class LessonRun {
     return items?.kind === 'minorScale' && items.form === 'melodic';
   }
 
+  /** How the phrase just played went, note by note, when its touch did not count: until its first key is struck again. */
+  touched(): readonly NoteTouched[] | null {
+    return this.missedTouch;
+  }
+
+  /** A key that came up: it ends its note, and a phrase that waited for it. */
+  private release(event: NoteEvent): LessonPress {
+    const item = this.items[this.itemIndex], key = this.keys.filter((k) => k.midi === event.midi && k.offMs === null).at(-1);
+    if (!item?.touch || !key) return { verdict: 'ignored' };
+    key.offMs = event.timeMs;
+    return this.played >= item.answer.length && key === this.keys.at(-1) ? this.phraseTouched(item) : { verdict: 'ignored' };
+  }
+
+  /** A phrase whose touch is asked is played to its end: it counts, or is asked again. */
+  private phraseTouched(item: LessonItem): LessonPress {
+    const { notes, right } = touchedAs(item, this.keys, RELEASES.told);
+    this.keys = [];
+    if (right) return this.itemPlayed(item);
+    this.missedTouch = notes;
+    this.played = 0;
+    this.rightMs = [];
+    return this.askAgain();
+  }
+
+  /** A phrase or a bar that does not count is asked again. */
+  private askAgain(): LessonPress {
+    this.wrongOnItem += 1;
+    this.tally?.miss();
+    if (this.untilRun()) this.run = 0;
+    return { verdict: 'missed' };
+  }
+
   press(event: NoteEvent): LessonPress {
-    if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
+    if (event.kind === 'off' || event.velocity === 0) return this.release(event);
     if (this.byPlaying) {
       const place = this.leaving || this.picked !== null ? null : this.byPlaying.press(event.midi);
       return place === null ? { verdict: 'ignored' } : this.pick(place);
     }
     const asked = this.items[this.itemIndex];
+    // the last key's release was lost, or the student goes on with it down: the phrase is over
+    if (asked?.touch && this.played >= asked.answer.length) {
+      this.keys.at(-1)!.offMs = event.timeMs;
+      return this.phraseTouched(asked);
+    }
     if (this.leaving || !asked || asked.rhythm || this.played >= asked.answer.length) return { verdict: 'ignored' };
     const item = this.inOctaveOf(asked, event.midi);
     const taken = takeKey(item, this.played, event.midi);
-    if (!taken) {
-      this.wrongOnItem += 1;
-      this.tally?.miss();
-      if (this.untilRun()) this.run = 0;
-      const { reason } = classifyWrongNote(event.midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
-      // the one question of a step is answered: its wrong way is taken; a step of several is played to its end first
-      if (this.items.length === 1 && !this.untilRun() && this.wrongWay() !== null) {
-        this.leaving = true;
-        return { verdict: 'wrong', midi: event.midi, reason, pitfall: false, away: true };
-      }
-      // the card shows a step, so it comes back only where steps are what is asked
-      const kind = this.itemsKind();
-      return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || (kind === 'minorScale' && !this.bothWays())) && reason === this.pitfallReason };
-    }
+    if (!taken) return this.wrongKey(item, event.midi);
     this.items[this.itemIndex] = taken;
     this.played += 1;
     this.rightMs.push(event.timeMs);
+    if (item.touch) {
+      if (this.played === 1) this.missedTouch = null;
+      this.keys.push({ midi: event.midi, onMs: event.timeMs, offMs: null, ...(event.loudness === undefined ? {} : { loudness: event.loudness }), slipped: false });
+    }
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
+    if (item.touch) return waitsForRelease(item) && RELEASES.told ? { verdict: 'right', itemDone: false, stepDone: false } : this.phraseTouched(item);
+    return this.itemPlayed(item);
+  }
+
+  /** A key the item does not go on with. */
+  private wrongKey(item: LessonItem, midi: number): LessonPress {
+    this.wrongOnItem += 1;
+    this.tally?.miss();
+    if (this.untilRun()) this.run = 0;
+    const before = this.keys.at(-1);
+    if (before) before.slipped = true;
+    const { reason } = classifyWrongNote(midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
+    // the one question of a step is answered: its wrong way is taken; a step of several is played to its end first
+    if (this.items.length === 1 && !this.untilRun() && this.wrongWay() !== null) {
+      this.leaving = true;
+      return { verdict: 'wrong', midi, reason, pitfall: false, away: true };
+    }
+    // the card shows a step, so it comes back only where steps are what is asked
+    const kind = this.itemsKind();
+    return { verdict: 'wrong', midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || (kind === 'minorScale' && !this.bothWays())) && reason === this.pitfallReason };
+  }
+
+  /** Every note of the item is played: it is paid, and the next one comes. */
+  private itemPlayed(item: LessonItem): LessonPress {
     this.earned += this.pay(`lesson:${this.lesson.id}:${asWritten(item.answer, item.chords).join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
@@ -561,15 +640,10 @@ export class LessonRun {
   bar({ counts, ms }: BarPlayed): LessonPress {
     const item = this.items[this.itemIndex];
     if (!item?.rhythm) return { verdict: 'ignored' };
-    if (!counts) {
-      this.wrongOnItem += 1;
-      this.tally?.miss();
-      if (this.untilRun()) this.run = 0;
-      return { verdict: 'missed' };
-    }
+    if (!counts) return this.askAgain();
     this.played = item.answer.length;
-    const { lengths, meter, pickup, clicked } = item.rhythm;
-    const name = [...(meter === undefined ? [] : [meter.den === 4 ? `${meter.num}b` : `${meter.num}b${meter.den}`]), ...(pickup === undefined ? [] : [`p${pickup}`]), ...lengths.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`), ...(clicked === undefined ? [] : [`c${clicked}`])].join('-');
+    const { lengths, meter, pickup, clicked, feel, left = [] } = item.rhythm, written = (all: typeof lengths) => all.map((l) => `${l.rest ? 'r' : ''}${l.ticks}${l.tie ? '~' : ''}`);
+    const name = [...(meter === undefined ? [] : [meter.den === 4 ? `${meter.num}b` : `${meter.num}b${meter.den}`]), ...(pickup === undefined ? [] : [`p${pickup}`]), ...(feel === undefined ? [] : [feel]), ...written(lengths), ...(left.length > 0 ? ['left', ...written(left)] : []), ...(clicked === undefined ? [] : [`c${clicked}`])].join('-');
     this.earned += this.pay(`lesson:${this.lesson.id}:${name}`, { notes: item.answer, ms, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
   }
@@ -628,6 +702,7 @@ export class LessonRun {
 
   /** Ends the current item; true when that ends the step too. */
   private finishItem(): boolean {
+    this.forgetTouch();
     const clean = this.wrongOnItem === 0;
     const untilRun = this.untilRun();
     if (!clean) this.missed = true;
@@ -655,6 +730,11 @@ export class LessonRun {
     return stepDone;
   }
 
+  private forgetTouch(): void {
+    this.keys = [];
+    this.missedTouch = null;
+  }
+
   /** True when the step's items go on until a clean run (items with no count, as Try). */
   private untilRun(): boolean {
     const task = this.playing()?.task;
@@ -676,6 +756,7 @@ export class LessonRun {
     this.leaving = false;
     this.picked = null;
     this.rightMs = [];
+    this.forgetTouch();
     this.finishedInStep = 0;
     this.run = 0;
     const step = this.playing();
@@ -695,6 +776,7 @@ export class LessonRun {
       else if (step.keys.length > 0) this.items = [{ shown: step.keys, answer: step.keys }];
       else if (step.sound) this.items = [{ shown: step.sound.shown ? step.sound.notes : [], answer: step.sound.notes }];
       else if (step.staff) this.items = staffAsked(step.staff, step.kind);
+      if (this.touches) this.items = this.items.map((item) => ({ ...item, touch: true }));
     }
   }
 
