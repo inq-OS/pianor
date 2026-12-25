@@ -39,6 +39,15 @@ function playAll(c: Chart, offset: (i: number) => number, percent = 100) {
   return { mode, events, at };
 }
 
+describe('TempoMode: a wrong key says when it was pressed (core_12.AC2)', () => {
+  it('carries the same error against the clock as a right key there would', () => {
+    const { mode, at } = started();
+    const [wrong] = mode.handle(on(chart.notes[0]!.midi + 1, at(0) + 40));
+    expect(wrong).toMatchObject({ v: 3, type: 'NoteJudged', verdict: 'wrong' });
+    expect((wrong as { intervalErrorMs?: number }).intervalErrorMs).toBeCloseTo(40, 6);
+  });
+});
+
 describe('TempoMode: starting', () => {
   it('starts the count-in with the first key press and does not judge that press', () => {
     const transport = new Transport(chart);

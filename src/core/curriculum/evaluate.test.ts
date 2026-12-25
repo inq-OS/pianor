@@ -41,7 +41,7 @@ describe('evaluation rules as content (core_12.AC1)', () => {
     expect(rules.weights.wait).toEqual({ pitch: 100, timing: 0, tempo: 0 });
     expect(rules.base).toBe(85);
     expect(rules.lastPlays).toBe(10);
-    expect(rules.retain).toEqual({ atLeast: 3, belowAtMost: 2, byAtMost: 15 });
+    expect(rules.retain).toEqual({ atLeast: 3, belowAtMost: 3, byAtMost: 30 });
   });
 
   it('refuses weights of a mode that do not add up to 100', () => {
@@ -136,14 +136,21 @@ describe('isRetained (core_12.AC3, core_12.AC4)', () => {
     expect(status.colour).not.toBe('strongGreen');
   });
 
-  it('retains with at least 3 plays at the expected level and at most 2 below it, none by more than 15', () => {
+  it('retains with at least 3 plays at the expected level and at most 3 below it, none by more than 30', () => {
     expect(isRetained([90, 90, 90], 87, rules)).toBe(true);
     expect(isRetained([90, 90, 90, 80, 80], 87, rules)).toBe(true);
-    expect(isRetained([90, 90, 90, 80, 80, 80], 87, rules)).toBe(false);
+    expect(isRetained([90, 90, 90, 80, 80, 80], 87, rules)).toBe(true);
+    expect(isRetained([90, 90, 90, 80, 80, 80, 80], 87, rules)).toBe(false);
     expect(isRetained([90, 90, 80, 80], 87, rules)).toBe(false);
-    expect(isRetained([90, 90, 90, 71], 87, rules)).toBe(false);
-    expect(isRetained([90, 90, 90, 72], 87, rules)).toBe(true);
+    expect(isRetained([90, 90, 90, 56], 87, rules)).toBe(false);
+    expect(isRetained([90, 90, 90, 57], 87, rules)).toBe(true);
     expect(isRetained([90, 90], 87, rules)).toBe(false);
+  });
+
+  it('one play gone wrong does not undo a piece the student knows', () => {
+    const known = Array.from({ length: 9 }, () => 95);
+    expect(isRetained([...known, 60], 90, rules)).toBe(true);
+    expect(isRetained([...known, 60, 95, 95], 90, rules)).toBe(true);
   });
 
   it('looks only at the last X plays', () => {

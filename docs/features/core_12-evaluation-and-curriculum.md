@@ -3,8 +3,8 @@ id: "core_12"
 title: "Evaluation of plays and the curriculum model"
 scope: "Pure core: the play score and its parts per hand, the level of a piece (median of the last plays), the consistency rule, standard deviation and histogram data, Theil-Sen extrapolation to a deadline with a band, expected level from base and priority, urgency, colours and medals; the curriculum per player (pieces, deadlines, priorities, rules) as a versioned document"
 effort: "large"
-status: "in progress: the model as pure functions, statuses, the curriculum document and the practice log's share per hand with onset deviation are built; a wrong key's onset is not counted yet"
-completeness: 75
+status: "in progress: the model as pure functions, statuses, the curriculum document and the practice log's share per hand with onset deviation, a wrong key's first try among them, are built, and every criterion is met; the numbers of retained measured on simulated learners, no real play yet; requirement rules (F12) and the memory trainer (F13) not begun"
+completeness: 85
 depends_on: ["core_04", "core_10", "core_11"]
 ---
 # core_12: Evaluation of plays and the curriculum model
@@ -17,6 +17,17 @@ Plan F11 and section 4. Later slices: requirement rules per bar and hand with AN
 
 - The model of d139 is pure functions in `src/core/curriculum/evaluate.ts` with defaults in `content/curriculum/evaluation.json` (AC1, AC3 to AC8). `playResultsFromLog` (`src/core/curriculum/fromLog.ts`) reads the practice log as plays. The teacher's screen reads `curriculumStatuses` (ft_1_26, ft_1_26).
 - Each bar in the practice log keeps its share per hand (`hands` on `BarPlay`, by the hand of each note's track): notes, first tries, and in Tempo mode the notes on time and the signed onset deviation of every note pressed in time, as count, sum and sum of squares in ticks at the written tempo (AC2). `playResultsFromLog` sums them into each play's `hands` (A.11 `HandMeasure`, exact mean and spread); a play with a bar kept before this has no hands. An optional field: older saves read as before, no version step (d069.3). In Wait mode each hand keeps the judge's interval error of each step's first key instead (`intervals`, whole ms), read as the play's `intervalMeanMs` and `intervalSpreadMs`.
+- **A wrong key tells when it was pressed** (AC2): a wrong try's event carries its interval error (Wait mode, for the first key of a step) or its onset error (Tempo mode) as the optional `intervalErrorMs` on `WrongNoteJudged` ([d325](../decisions/game.md#d325), event version 3). `recordBars` measures a note's rhythm by its first try, right or wrong, so a key corrected late no longer reads as a late onset. The notes on time are still only those pressed right.
+- **Retained, measured** (`npx tsx tools/analysis/known-trial-cli.ts`, `src/core/autoplay/knownTrial.ts`, simulated learners whose true level is known, [ft_1_71](ft_1_71-simulated-learner.md)). `AX-3 provisional:` Y = 3, Z = 3, B = 30, our choice, not confirmed by the maintainer. With the numbers before (3, 2, 15) one bad play kept a known piece from counting for ten plays. On two crowds the numbers were not chosen on, 300 learners a theory, at the expected level 85:
+
+  | | before | now |
+  |---|---|---|
+  | called retained, but more than 5 points under the level the next day | 0 to 1% | 0 to 3% |
+  | plays from truly there to the call, the middle student | 9.5 to 11 | 5 to 8 |
+  | the same, nine students in ten | 23 to 29 | 14 to 16 |
+  | plays by a student who is there, after which the game does not say so | 23 to 41% | 8 to 16% |
+
+  Tried and left: asking for two or three different days changed nothing; a moving average did no better than the count; a B of 40 let a piece half wrong count. Where a student's days differ much (7 points up or down instead of 3) wrong calls about double. A real player's backup answers it with `piece.retained` (core_24).
 - **One meaning of timing.** The play score's timing part is the notes on time over the notes (`barOnTime` in `src/core/progression/playRuns.ts`), the same from the log (`runScore`, `playResultsFromLog`) as from the hands (`playScore`); only a bar kept before the hands falls back to its 0 to 100 timing score over its notes.
 - **A play is cut the same everywhere** (`barRuns`): bars of one mode and tempo, each the next bar or one played again (a play started again from a bar, core_03 rule 8); bar 0 starts a new play, a skipped bar breaks it. A whole play that went back keeps how often (`restarts`) and its score counts every bar played, the ones played again too (AX-1).
 - **No whole play is lost to the bar cap.** When the cap of 600 bar plays drops the first bar of a run that began at bar 0, `appendBarPlays` keeps the run as one summary in the log's `wholePlays` (at most 300 per piece, AX-3 provisional; optional, d069.3), and `playResultsFromLog`, `cleanPlaysSince` and `cleanPlayDays` read the summaries with the bars.
@@ -38,7 +49,5 @@ All AX-3 provisional until built and tried; numbers are content, not code.
 
 ## Parts
 
-- TODO(R3): a wrong key's onset counted for rhythm (core_12.AC2's last words): `WrongNoteJudged` carries no timing, so today only the notes pressed right (first try or later) give onsets. Needs a judge event change (`docs/futureproofing.md` 1.3, the event version as in d093), approved as below.
-- The wrong key's onset (the first tag above) is approved as an optional field on `WrongNoteJudged` ([d325](../decisions/game.md#d325)).
 - ft_1_26 (released early): the teacher's first screen reads this feature's statuses (ft_1_26); the query part is tagged there.
 - Later (stage 3): requirement rules per bar and hand with AND/OR and the memory trainer.

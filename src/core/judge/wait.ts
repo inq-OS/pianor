@@ -219,9 +219,11 @@ export class WaitMode implements PlayMode {
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
       if (ornament) return [];
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
+      // the first key of a step is the student's try at its time, right or wrong (core_12.AC2)
+      const tried = this.stepOnsetMs === null && this.wrongsInStep === 0 ? this.intervalError(step.tick, event.timeMs) : null;
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
-      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis };
+      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, ...(tried !== null ? { intervalErrorMs: tried } : {}) };
       this.lastJudged = judged;
       if (!this.moveOnWrong) return [judged];
       for (const i of awaiting) this.progress[i] = 'missed';
@@ -234,13 +236,7 @@ export class WaitMode implements PlayMode {
     let intervalErrorMs: number | null = null;
     if (this.stepOnsetMs === null) {
       this.stepOnsetMs = event.timeMs;
-      if (this.lastOnsetMs !== null && this.lastExpectedMs !== null && this.lastTick !== null) {
-        // a swing piece's eighths are right at either place (core_09.AC80): the nearer written gap counts
-        const playedMs = event.timeMs - this.lastOnsetMs;
-        const swung = heardMs(this.chart, step.tick) - this.lastExpectedMs;
-        const even = tickToMs(this.chart.tempoMap, step.tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, this.lastTick, this.chart.ppq);
-        intervalErrorMs = playedMs - nearerGapMs(swung, even, playedMs);
-      }
+      intervalErrorMs = this.intervalError(step.tick, event.timeMs);
     }
     const firstTry = this.wrongsInStep === 0;
     this.stepLastPressMs = event.timeMs;
@@ -271,6 +267,16 @@ export class WaitMode implements PlayMode {
       if (carried) events.push(...this.press(carried));
     }
     return events;
+  }
+
+  /** How far the gap from the last played step to a press at `timeMs` for the step at `tick` is from the written one; null with no step to measure from. */
+  private intervalError(tick: number, timeMs: number): number | null {
+    if (this.lastOnsetMs === null || this.lastExpectedMs === null || this.lastTick === null) return null;
+    // a swing piece's eighths are right at either place (core_09.AC80): the nearer written gap counts
+    const playedMs = timeMs - this.lastOnsetMs;
+    const swung = heardMs(this.chart, tick) - this.lastExpectedMs;
+    const even = tickToMs(this.chart.tempoMap, tick, this.chart.ppq) - tickToMs(this.chart.tempoMap, this.lastTick, this.chart.ppq);
+    return playedMs - nearerGapMs(swung, even, playedMs);
   }
 
   /** The student was away (Kiur's door, the teacher playing): the pause is no gap of the rhythm, which is measured again from the next played step. */
