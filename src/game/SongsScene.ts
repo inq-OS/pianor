@@ -10,7 +10,10 @@ import { beatQuarters } from '../core/chart/time';
 import { beatTempo, tempoNote } from '../core/text/marks';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
+import { addSongFile } from './songFiles';
 import { startScene } from './scenes';
+import { clefOf, learningOf } from './songLearning';
+import { clefPrize } from './practice/rewardNotes';
 import type { MenuData } from './MenuScene';
 import { C } from './ui/pixel/palette';
 import { CAP_HEIGHT, sharpMeasure } from './ui/pixel/font';
@@ -56,6 +59,8 @@ export class SongsScene extends PixelScene {
   private naming = false;
   /** Opened from Kiur's book (`SongsData.book`), or null. */
   private book: MenuData | null = null;
+  /** Why a file was not added, on the first row until the next visit. */
+  private notice: string | null = null;
 
   /** The piece book this list came from, to go back to. */
   private toBook(): void {
@@ -75,6 +80,7 @@ export class SongsScene extends PixelScene {
     this.page = 0;
     this.infoId = null;
     this.naming = false;
+    this.notice = null;
   }
 
   /** Esc and Back: close an open info card, else back to the piece book. */
@@ -99,7 +105,25 @@ export class SongsScene extends PixelScene {
 
   /** The bookmark back to the pieces, where the song bookmark stood in the piece book. */
   protected override bandActions(): ToolbarItem[] {
-    return [{ label: t('menu.group.all'), icon: TOOL_ICONS.bookOpen, iconOnly: true, main: true, onClick: () => this.toBook() }];
+    // in the piano's book a song kept as a file is added to the player's own (rule 14)
+    const add: ToolbarItem[] = this.book ? [] : [{ label: t('songs.import'), icon: TOOL_ICONS.importFile, iconOnly: true, tooltip: t('songs.import'), onClick: () => void this.importFile() }];
+    return [...add, { label: t('menu.group.all'), icon: TOOL_ICONS.bookOpen, iconOnly: true, main: true, onClick: () => this.toBook() }];
+  }
+
+  /** A song file chosen on this device becomes a new own song, its page opened; a file that is not one says why on the first row. */
+  private async importFile(): Promise<void> {
+    const context = contextOf(this);
+    const text = await context.files.pick({ accept: '.json,application/json', id: 'song-import-file' });
+    if (text === null) return;
+    const added = await addSongFile(context, text);
+    if (!this.scene.isActive()) return;
+    if (added.ok) {
+      if (!added.saved) void this.watchSave(`song:${added.song.id}`, Promise.resolve(false), 'pieces.saveFailed');
+      return startScene(this, 'song', { songId: added.song.id });
+    }
+    this.notice = t(`songs.import.${added.reason}`);
+    this.page = 0;
+    this.redraw();
   }
 
   protected draw(): void {
@@ -168,6 +192,10 @@ export class SongsScene extends PixelScene {
         );
       },
     });
+    if (this.notice) {
+      const fit = plateLabel(this.notice, width - 14, 1, sharpMeasure);
+      this.root.add(this.sceneText(x - width / 2 + 8, y + CARD_HEIGHT / 2 - 12, fit.text, { color: C.redDark }).setScale(fit.scale).setName('songsNotice'));
+    }
     const rule = createBitmap(width - 4, 1);
     rule.pixels.fill(C.umberLight);
     this.root.add(new PixelImage(this, x - width / 2 + 2, y + CARD_HEIGHT / 2 - 2, rule).setName('rowRule').setAlpha(0.6));
@@ -210,13 +238,27 @@ export class SongsScene extends PixelScene {
     this.root.add(written);
     button.attach(factsText, written, ...composer, ...stars);
     // picking for Kiur, a song is opened for its pieces: its whole play and stats stay in the piano's book
-    if (!this.book) this.wholeSongButtons(song, right, top);
+    if (this.book) this.learnedSoFar(song, right - SMALL - SMALL_GAP, top + 23 - SMALL / 2);
+    else this.wholeSongButtons(song, right, top);
     // the song's info card, as a piece's (rule 13): tempo and what its written parts hold; none before a part is written
     this.button({
       x: right - SMALL / 2, y: top + 23, width: SMALL, height: SMALL, label: t('info.button'), ...SHARP_INK_BOX,
       disabled: songs.joinedChart(song) === null,
       onClick: () => this.showInfo(song.id),
     });
+  }
+
+  /** In Kiur's book, where the learning of a song is (rule 15): the pieces learned of its pieces, and the clef of the whole song. */
+  private learnedSoFar(song: Song, right: number, top: number): void {
+    const context = contextOf(this);
+    const chart = context.songs.joinedChart(song)?.chart;
+    if (!chart) return;
+    const medal = clefOf(context, chart), clef = clefPrize(medal);
+    this.root.add(new PixelImage(this, right - clef.width, top + Math.round((SMALL - clef.height) / 2), clef).setName(`clefPrize:${medal ?? 'empty'}`));
+    const { learned, pieces } = learningOf(context, song);
+    const text = this.sceneText(0, top + (SMALL - CAP_HEIGHT) / 2, t('song.count', { done: learned, of: pieces.length }), { color: C.umberDark }).setName('songLearned');
+    text.setX(right - clef.width - 3 - text.width);
+    this.root.add(text);
   }
 
   /** A song's play of the whole song and its stats, left of its info button. */

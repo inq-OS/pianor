@@ -520,12 +520,14 @@ test.describe('young player (ft_1_61)', () => {
     expect(await rowView(page, (v) => v.shown.marks[0])).toBe('await');
     // every dot an octave up, each held for its length (750 ms a beat): the bubbles fill
     await page.evaluate(async (dots) => {
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const dot of dots) {
-        window.__virtualDevice!.press(dot.midi + 12, 64);
-        await wait(dot.beats * 750 + 80);
-        window.__virtualDevice!.release(dot.midi + 12);
-        await wait(60);
+        const up = at + dot.beats * 750 + 80;
+        window.__virtualDevice!.press(dot.midi + 12, 64, at);
+        await until(up);
+        window.__virtualDevice!.release(dot.midi + 12, up);
+        await until(at = up + 60);
       }
     }, tune.dots);
     const n = tune.dots.length;
@@ -900,7 +902,11 @@ test.describe('young player (ft_1_61)', () => {
     const press = (midi: number) => page.evaluate((k) => window.__virtualDevice!.press(k, 80), midi);
     const release = (midi: number) => page.evaluate((k) => window.__virtualDevice!.release(k), midi);
     // let go half way through: the next note comes all the same, the stripe stays as it was
-    await page.evaluate((k) => new Promise<void>((done) => { window.__virtualDevice!.press(k, 80); setTimeout(() => { window.__virtualDevice!.release(k); done(); }, 300); }), LITTLE_STEPS[0]!);
+    await page.evaluate((k) => new Promise<void>((done) => {
+      const at = performance.now();
+      window.__virtualDevice!.press(k, 80, at);
+      setTimeout(() => { window.__virtualDevice!.release(k, at + 300); done(); }, 300);
+    }), LITTLE_STEPS[0]!);
     await press(LITTLE_STEPS[1]!);
     await expect.poll(async () => (await stripesPainted(page))[1]).toBe(1);
     await release(LITTLE_STEPS[1]!);

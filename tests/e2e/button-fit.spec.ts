@@ -18,9 +18,10 @@ async function overflowing(page: Page, key: string): Promise<string[]> {
 /** Texts in the pixel font that run past the bottom or the right edge of the screen. */
 async function offScreen(page: Page, key: string): Promise<string[]> {
   return page.evaluate((k) => {
-    const scene = window.__game.scene.getScene(k) as unknown as { px: { width: number; height: number; scale: number }; scale: { height: number }; root: { list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number; scaleX: number; scaleY: number }[] } };
+    const scene = window.__game.scene.getScene(k) as unknown as { px: { width: number; height: number; scale: number }; scale: { height: number }; root: { y: number; list: { pixelText?: boolean; sharpText?: boolean; visible: boolean; text: string; x: number; y: number; width: number; height: number; scaleX: number; scaleY: number }[] } };
     // the band (ft_1_20) lies under the main area: the screen runs on to the canvas's foot
-    const bottom = Math.floor(scene.scale.height / scene.px.scale);
+    // a toolbar (d338) moves the main area down, and every text with it
+    const bottom = Math.floor((scene.scale.height - scene.root.y) / scene.px.scale);
     return scene.root.list
       // a picture button keeps its name as a hidden label: only what is drawn counts
       // a text's width and height are before its scale: a big title is twice them, a shrunk sharp line less (d338)
