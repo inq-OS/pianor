@@ -81,7 +81,7 @@ const VALUE_CELL = { w: 112, h: 12 };
  * offered too. The key comes from the circle of fifths, the meters are those the piece maker writes.
  */
 const TEMPOS: readonly number[] = [60, 70, 80, 90, 100, 110, 120];
-const METERS = EDITOR_METERS.map((m) => meterOf(m) as SongMeter);
+const METERS = EDITOR_METERS.map(meterOf);
 /** The planned bars a blank may have, up to what one piece holds. */
 const BLANK_BARS: readonly number[] = [4, 8, 12, 16, 24, MAX_BARS];
 /** How many own pieces slot 0 offers at a time (rule 18), with < and > to the others. */
@@ -283,12 +283,7 @@ export class SongScene extends PixelScene {
    */
   protected override screenKey(e: KeyboardEvent): boolean {
     const outline = this.outline();
-    if (this.undoKey(e) || this.moveKey(e)) return true;
-    if (e.key === 'Delete' && this.history && this.hasBubbleAt()) {
-      const node = this.selectedNode(this.history.present.song);
-      if (node) this.remove(this.history.present.song, node);
-      return node !== undefined;
-    }
+    if (this.undoKey(e) || this.moveKey(e) || this.deleteKey(e)) return true;
     if (!outline || (this.focusedButton && !this.pageKeyTakesBack(e))) return false;
     const ours = ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft', ' ', 'Enter', 'PageUp', 'PageDown'];
     if (!ours.includes(e.key)) return false;
@@ -327,6 +322,15 @@ export class SongScene extends PixelScene {
       default:
         return false;
     }
+  }
+
+  /** Delete takes the selected row out of an own song; false for any other key, and with no row to take. */
+  private deleteKey(e: KeyboardEvent): boolean {
+    const song = this.ownSong;
+    const node = e.key === 'Delete' && song && this.hasBubbleAt() ? this.selectedNode(song) : undefined;
+    if (!song || !node) return false;
+    this.remove(song, node);
+    return true;
   }
 
   /** Page Up and Page Down, while the focus ring is shown: it goes, so they turn the page; false for any other key. */
@@ -1208,7 +1212,13 @@ export class SongScene extends PixelScene {
       if (!row.on) faded.forEach((o) => o.setAlpha(OFF_FADE));
       return;
     }
-    let vx = x + 4;
+    this.rowValues(row, x + 4, line, right, faded);
+    if (!row.on) faded.forEach((o) => o.setAlpha(OFF_FADE));
+  }
+
+  /** The line under a row's name: its song bars, tempo, key and meter, and a piece's best stars while they fit. */
+  private rowValues(row: SongRow, x: number, line: number, right: number, faded: { setAlpha(a: number): unknown }[]): void {
+    let vx = x;
     if (row.bars > 0) {
       const end = this.text(vx, line, t('song.barRange', { first: row.startBar, last: row.endBar }), C.umberDark, faded);
       if (row.kind === 'blank') this.valueZone(row, 'bars', vx, line, end);
@@ -1226,7 +1236,6 @@ export class SongScene extends PixelScene {
     if ((row.kind === 'piece' || row.kind === 'link') && row.piece && vx + STARS <= right) {
       faded.push(...pixelStars(this, this.root, right - STARS, line, contextOf(this).profiles.recordFor(row.piece)?.bestGrade ?? 0, { gap: 1, ink: true }));
     }
-    if (!row.on) faded.forEach((o) => o.setAlpha(OFF_FADE));
   }
 
   /**
