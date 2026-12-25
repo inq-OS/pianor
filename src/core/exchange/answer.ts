@@ -51,6 +51,8 @@ export interface ExchangeTurn {
 export interface MadeAt {
   readonly ladder: string;
   readonly level: number;
+  /** How far on the level lies where its ladder is one branch of several (`readingPlace`): what it pays by; absent for any other ladder. */
+  readonly place?: number | undefined;
   /** The voice of the character it was drawn in, and how strongly it was mixed in (ft_1_70); absent for a plain draw and in older records. */
   readonly voice?: string | undefined;
   readonly voiceShare?: number | undefined;
@@ -159,7 +161,7 @@ export type PaidTurn = Pick<ExchangeTurn, 'pair' | 'firstTry' | 'notes'> & { rea
 export function exchangeXp({ turns }: { readonly turns: readonly PaidTurn[] }, today: AnsweredToday = new Map()): number {
   let xp = 0;
   for (const { pair, made, firstTry, notes } of turns) {
-    if (firstTry > 0) xp += (made ? madeXp(made.level, firstTry / notes) : firstTry) * againToday(today.get(pair) ?? 0);
+    if (firstTry > 0) xp += (made ? madeXp(made.place ?? made.level, firstTry / notes) : firstTry) * againToday(today.get(pair) ?? 0);
   }
   return xp > 0 ? Math.max(1, Math.round(xp)) : 0;
 }

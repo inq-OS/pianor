@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { aloneChart, BOAT_RULES, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, mayLook, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, thirdChart, thirdOnPage, type BoatStep, type RoundPage } from '../../core/boatround';
+import { aloneChart, barsALine, BoatVoice, boatNotes, boatOnPage, boatRoundOf, clicksOf, countAt, enoughOf, linesOf, mayLook, onPage, pageChart, paceOf, phraseOf, roundPhrases, roundTicks, studentChart, thirdChart, thirdOnPage, type BoatStep, type RoundPage } from '../../core/boatround';
 import { playedPart, type Touch } from '../../core/band/playing';
 import type { Chart } from '../../core/chart';
 import { DEFAULT_FOLLOW_RULES, TempoMode, type PlayState } from '../../core/judge';
@@ -21,8 +21,8 @@ const NEXT_MS = 900;
 const END_MS = 3500;
 /** How strongly the boat plays: under the student. */
 const BOAT_VELOCITY = 58;
-/** The water a line of the page stands over, and the boat on it: staff spaces under the staff, pixels of a wave. AX-3 provisional. */
-const WATER = { under: 3.7, ink: 0x3d7ea6, alpha: 0.55, wave: 26, high: 3 } as const;
+/** The water a line of the page stands over, and the boat on it: staff spaces under the staff, on a page of three lines those a boat keeps clear for the notes and its art rows over the sheet's edge, pixels of a wave. AX-3 provisional. */
+const WATER = { under: 3.7, clear: 1.6, edge: 5, ink: 0x3d7ea6, alpha: 0.55, wave: 26, high: 3 } as const;
 
 export interface BoatRoundEnd {
   readonly round: ReturnType<typeof boatRoundOf>;
@@ -98,7 +98,7 @@ export class BoatRoundView extends SheetGame {
 
   private constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: Input, private readonly handlers: BoatRoundHandlers) {
     super(scene, layer, input);
-    this.plan = boatRoundPlan(input.area, roundPhrases(input.tune));
+    this.plan = boatRoundPlan(input.area, roundPhrases(input.tune), roundPhrases(input.tune), linesOf(input.tune));
     this.bpm = paceOf([], input.tune);
   }
 
@@ -316,7 +316,7 @@ export class BoatRoundView extends SheetGame {
     this.catchPresses();
     const { sheet, staff } = this.plan, { tune } = this.input, page = this.pageNow();
     // in the round the page is gone through twice, and says so by its repeat signs, or it has a second page
-    this.sheet = this.input.page(this.phase === 'alone' || this.input.step.hands === 2 ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff);
+    this.sheet = this.input.page(this.phase === 'alone' || this.input.step.hands === 2 ? page : { ...page, repeats: [{ startBar: 0, endBar: page.bars.length - 1 }] }, staff, barsALine(tune));
     this.art.leftHand(page, this.plan.rings[0]!);
     this.sheet.view.setInks(new Map(page.notes.map((_, i) => [i, STUDENT_INK])));
     markStandIns(this.sheet.view, [{ chart: page }]);
@@ -329,7 +329,7 @@ export class BoatRoundView extends SheetGame {
       if (this.phase === 'next') this.comeIn(this.boats.goes);
     }
     if (this.phase === 'round' || this.phase === 'over') this.drawRings();
-    if (this.phase === 'over') this.art.pennant('boatRoundPennant', this.plan.rings[BOAT_RULES.toMoveOn - 1]!);
+    if (this.phase === 'over') this.art.pennant('boatRoundPennant', this.plan.rings[enoughOf(roundPhrases(tune)) - 1]!);
     this.sheet.view.setCountIn(this.count === 0 ? null : this.count);
     if (this.fact !== null) this.art.fact(this.fact, sheet, 'boatRoundFact', tune.title === undefined ? undefined : pieceTitle({ title: tune.title, titles: tune.titles }));
     this.showPlayed();
@@ -358,7 +358,10 @@ export class BoatRoundView extends SheetGame {
 
   private waterY(system: number): number {
     const { view, layout } = this.sheet!;
-    return view.origin.y + layout.systems[system]!.bottomLineY + WATER.under * layout.staffSpace;
+    const line = view.origin.y + layout.systems[system]!.bottomLineY;
+    if (linesOf(this.input.tune) <= 2) return line + WATER.under * layout.staffSpace;
+    // the notes of a page of three lines are smaller, the boat is not: it lies deeper, and on the last line no deeper than the sheet
+    return Math.min(line + WATER.clear * layout.staffSpace + BOAT_WATERLINE * this.art.zoom, this.plan.sheet.y + this.plan.sheet.h - WATER.edge * this.art.zoom);
   }
 
   /** The boat has set out: the one it goes with has begun. */

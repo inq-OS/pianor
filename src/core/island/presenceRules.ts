@@ -30,6 +30,8 @@ export const presenceRulesSchema = z.strictObject({
   maxDaysAway: z.int().min(0),
   /** The boat is on the map this many days before a deadline, coming in from 0 to 1 on the day (ft_1_25.AC4). */
   boatDays: z.int().min(1),
+  /** Characters who are ready but come only once a teacher switches them on (ft_1_25.AC11). */
+  offAtFirst: z.array(z.string()),
 });
 
 export type PresenceRules = z.infer<typeof presenceRulesSchema>;
@@ -41,10 +43,11 @@ export function parsePresenceRules(raw: unknown): PresenceRules {
 /** The defaults; content/world/presence.json holds the same (a test keeps them equal). */
 export const DEFAULT_PRESENCE_RULES: PresenceRules = {
   schemaVersion: 1,
-  note: 'AX-3 provisional (ft_1_25). appearChance: the chance an eligible character turns up on a day; maxDaysAway: at most that many days in a row away once eligible (AC2); boatDays: the teacher\'s boat is on the map that many days before a deadline (AC4).',
+  note: 'AX-3 provisional (ft_1_25). appearChance: the chance an eligible character turns up on a day; maxDaysAway: at most that many days in a row away once eligible (AC2); boatDays: the teacher\'s boat is on the map that many days before a deadline (AC4); offAtFirst: characters who are ready but come only once a teacher switches them on (AC11).',
   appearChance: 0.5,
   maxDaysAway: 3,
   boatDays: 7,
+  offAtFirst: ['border-guard'],
 };
 
 /** The seeded draw of a character on a day: the same everywhere, independent of every other character and day. */

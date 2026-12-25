@@ -187,6 +187,14 @@ export function mayLook(tune: RoundPage, step: BoatStep, note: number): boolean 
 
 export const roundPhrases = (tune: RoundPage): number => BOAT_RULES.laps * tune.phrases.length;
 
+/** How many of the phrases of a round must have nothing amiss for the next step: the same share where they are not eight. */
+export const enoughOf = (phrases: number): number => Math.ceil((BOAT_RULES.toMoveOn * phrases) / 8);
+
+/** The bars on a line of the page: four, or a phrase where that is longer, so each voice comes in at a line's beginning, right under the one before it. */
+export const barsALine = (tune: RoundPage): number => Math.max(4, phraseTicks(tune) / ticksPerBar(meterOf(tune)));
+/** The lines of the page. */
+export const linesOf = (tune: RoundPage): number => pageTicks(tune) / ticksPerBar(meterOf(tune)) / barsALine(tune);
+
 /** What the boat does now. */
 export interface BoatSound { readonly kind: 'on' | 'off'; readonly midi: number; readonly tick: number }
 
@@ -242,5 +250,5 @@ export function paceOf(presses: readonly { readonly tick: number; readonly timeM
 /** What the round log keeps: the phrases played, those with nothing amiss (no wrong key, no note missed, the boat never kept waiting), the wrong keys. */
 export function boatRoundOf(step: BoatStep, played: number, amiss: ReadonlySet<number>, wrong: number, left: boolean): { kind: string; step: string; of: number; right: number; wrong: number; counted: boolean; left?: true } {
   const right = Array.from({ length: played }, (_, i) => i).filter((i) => !amiss.has(i)).length;
-  return { kind: BOAT_ROUND, step: step.id, of: played, right, wrong, counted: !left && right >= BOAT_RULES.toMoveOn, ...(left ? { left: true as const } : {}) };
+  return { kind: BOAT_ROUND, step: step.id, of: played, right, wrong, counted: !left && right >= enoughOf(played), ...(left ? { left: true as const } : {}) };
 }

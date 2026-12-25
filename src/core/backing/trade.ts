@@ -11,7 +11,7 @@ import { swungTick, unswungTick } from '../chart/swing.ts';
 import { PPQ, isCompound, msPerBeat, pulseTicks, pulsesPerBar, ticksPerBar } from '../chart/time.ts';
 import { toChart } from '../editor/chart.ts';
 import { spellKey } from '../editor/playEntry.ts';
-import { emptyPiece, type EditorPiece } from '../editor/model.ts';
+import { KEY_HIGH, KEY_LOW, emptyPiece, type EditorPiece } from '../editor/model.ts';
 import { TAKE_GRID_TICKS, writeTake, type TakeGrid, type TakeKey } from '../editor/recordTake.ts';
 import { Random } from '../random.ts';
 import type { Length } from '../templates/index.ts';
@@ -197,7 +197,7 @@ export class Trade implements Lead {
     return { ...turn, notes: (tells ? this.tuneOver(track, place, playedBars(track).length) : null) ?? this.phraseOver(track, turn.bars, place, from) };
   }
 
-  /** The song's tune in the four bars from `place`, or null where it has none, rests, or has notes between the sixteenths (a triplet): the line must show what is heard. */
+  /** The song's tune in the four bars from `place`, or null where it has none, rests, or has notes the line cannot show as they are heard: between the sixteenths (a triplet), or in this key past the ends of the keyboard. */
   private tuneOver(track: BackingTrack, place: number, bars: number): TakeKey[] | null {
     if (!this.tune) return null;
     const full = ticksPerBar(track.meter, PPQ);
@@ -207,7 +207,7 @@ export class Trade implements Lead {
       return this.tune!.notes.filter((n) => n.tick >= start && n.tick < start + full)
         .map((n) => ({ midi: n.midi + shift, down: n.tick - start + i * full, up: Math.min(TRADE_BARS * full, n.end - start + i * full) }));
     }).flat();
-    return own.length > 1 && own.every((n) => n.down % LINE_STEP === 0 && n.up % LINE_STEP === 0) ? own : null;
+    return own.length > 1 && own.every((n) => n.down % LINE_STEP === 0 && n.up % LINE_STEP === 0 && n.midi >= KEY_LOW && n.midi <= KEY_HIGH) ? own : null;
   }
 
   private phraseOver(track: BackingTrack, bars: readonly PlayedBar[], place: number, from: number): TakeKey[] {
@@ -286,7 +286,7 @@ export class Trade implements Lead {
     const { track } = turn;
     const end = (this.endOf(turn) - turn.from) * ticksPerBar(track.meter, PPQ);
     const snap = (tick: number, grid: number) => Math.max(0, Math.round(tick / grid) * grid);
-    const own = this.keys.map((k) => ({ midi: k.midi, down: this.tickOf(turn, k.down), up: this.tickOf(turn, k.up ?? at), grid: TAKE_GRID_TICKS[this.gridAt(turn, k.down)] }))
+    const own = this.keys.map((k) => ({ midi: k.midi, down: this.tickOf(turn, k.down), up: this.tickOf(turn, k.up ?? at), grid: this.gridTicksAt(turn, k.down) }))
       .filter((k) => k.down >= -k.grid / 2 && k.down < end - k.grid / 2);
     const starts = own.map((k) => snap(k.down, k.grid)).sort((a, b) => a - b);
     const beat = isCompound(track.meter) ? pulseTicks(track.meter) : PPQ;
@@ -307,6 +307,11 @@ export class Trade implements Lead {
   /** Swung eighths are written in eighths: a finer grid would write the swing itself. */
   private gridAt(turn: TradeTurn, at: number): TakeGrid {
     return this.swungAt(turn, at) ? 'eighth' : this.grid;
+  }
+
+  /** How far apart the places are, in ticks, that a key at `at` may be written on: it goes to the nearest one. */
+  gridTicksAt(turn: TradeTurn, at: number): number {
+    return TAKE_GRID_TICKS[this.gridAt(turn, at)];
   }
 
   /**

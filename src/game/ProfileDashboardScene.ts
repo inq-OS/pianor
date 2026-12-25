@@ -25,7 +25,7 @@ import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
 import type { PianoPlay, PianoTarget } from './ui/piano/PianoNavigator';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
-import { backpackOf } from './adventure/backpack';
+import { backpackOf, tunePages } from './adventure/backpack';
 import { createBitmap, recolor, type Bitmap } from './ui/pixel/bitmap';
 import { contextOf } from './context';
 import { tunePieces } from './pieceList';
@@ -645,7 +645,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
 
   /** The student's items, in the backpack in the top right corner (ft_1_21.AC15, ft_1_20, d282). */
   protected override backpackItems(): ToolbarItem[] {
-    return [...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
+    return [...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */
@@ -1111,7 +1111,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
     this.heard = null;
     if (heard && this.verdict(player, heard, log, statuses)) return;
     const now = this.now();
-    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined } : this.moment;
+    const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined, lone: undefined } : this.moment;
     const { characters: here, fire, lone }: Partial<CastToday> = cast ?? {};
     const talk = roomTalk({
       here, fire, lone, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "reading",
+  "ladder": "reading",
+  "change": { "kind": "shift", "arg": 4 },
+  "carrier": "scholar",
+  "madeQuestions": 2,
+  "aheadQuestions": 2
+}

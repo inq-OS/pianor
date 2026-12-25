@@ -190,6 +190,17 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Covers: ft_1_35 "try the Tempo layer on one learned piece"
 - Covers: ft_1_68 "a Touch run on the real EZ-220"
 
+### lesson-touch: The lessons on touch (5 min)
+
+- Press: The lesson book on the stand, the lessons on slurs (legato), dots (staccato), accents and the fermata. In each, play the phrase as it is written, then once wrong on purpose: with gaps, too long, all alike, let go too soon.
+- Expect: As written it counts. Wrong on purpose it is asked again, and the bars over the staff (triangles for accents) show what your fingers did.
+- Ask: Notes under a slur? [right / too strict / too easy]
+- Ask: Notes with a dot? [right / too strict / too easy]
+- Ask: Accents? [right / too strict / too easy]
+- Ask: The fermata? [right / too strict / too easy]
+- Frees: the limits every student's lessons on touch start with.
+- Covers: ft_1_39 "the touch limits of the lessons on the real EZ-220"
+
 ### snippet: A fast snippet (2 min)
 
 - Press: As the teacher ("Õpetaja", homework, "Lõik") send yourself two bars of a piece: from 120 up to 144 beats a minute in steps of 5, then one hand alone.
