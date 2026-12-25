@@ -1853,11 +1853,20 @@ export const ARTICULATION_BOX: Readonly<Record<Articulation, { width: number; he
   fermata: { width: 2, height: 1.1 },
 };
 
+/** Where a dot meant for `y`, at a head at `head`, stands so that no line of the staff runs through it: in the middle of the first space a step or more from the head. */
+function offTheLines(y: number, head: number, topLineY: number, S: number): number {
+  const at = (y - topLineY) / S, half = ARTICULATION_BOX.staccato.height / 2;
+  if (at < -half || at > 4 + half) return y;
+  const from = (head - topLineY) / S, down = y > head;
+  // heads stand on whole and half steps: a hair of rounding must not send the dot a space further
+  return topLineY + (down ? Math.ceil(from + 0.5 - 1e-6) + 0.5 : Math.floor(from - 0.5 + 1e-6) - 0.5) * S;
+}
+
 /**
  * The articulation marks (core_09.AC79), once per chord: a staccato dot and an accent at the head away from the stem (under
  * the lowest head of an up stem, over the highest head otherwise), the dot nearest the head; a fermata over the staff, the
- * chord, its stem and beam and an ornament sign, whichever is highest. AX-3 provisional: TODO(R2) in core_09: a dot inside
- * the staff is not moved off a line into a space, and a fermata over the top line is not given room from the line above.
+ * chord, its stem and beam and an ornament sign, whichever is highest. A dot that would touch a staff line stands in the next
+ * space. AX-3 provisional: TODO(R2) in core_09: a fermata over the top line is not given room from the line above.
  */
 function articulationsOf(
   chart: Chart, notes: readonly NoteGlyph[], beams: readonly BeamGlyph[], ornaments: readonly OrnamentGlyph[], systems: readonly SystemLayout[], S: number,
@@ -1884,7 +1893,8 @@ function articulationsOf(
     for (const kind of marks) {
       if (kind === 'fermata') continue;
       const box = ARTICULATION_BOX[kind];
-      const y = up ? edge + ARTICULATION_GAP * S + (box.height * S) / 2 : edge - ARTICULATION_GAP * S - (box.height * S) / 2;
+      const free = up ? edge + ARTICULATION_GAP * S + (box.height * S) / 2 : edge - ARTICULATION_GAP * S - (box.height * S) / 2;
+      const y = kind === 'staccato' ? offTheLines(free, anchor.y, systems[stemmed.system]!.staves[stemmed.staff]!.topLineY, S) : free;
       out.push({ ...base, kind, y, width: box.width * S, height: box.height * S, below: up });
       edge = up ? y + (box.height * S) / 2 : y - (box.height * S) / 2;
     }

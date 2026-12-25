@@ -13,7 +13,8 @@
   "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3 },
   "ailments": [
     { "need": "colour", "picture": "lone-boat", "wish": "minor" },
-    { "need": "colour", "picture": "grey-sky", "wish": "major" }
+    { "need": "colour", "picture": "grey-sky", "wish": "major" },
+    { "need": "reach", "picture": "sore-throat" }
   ],
   "voice": "fisherman",
   "likes": { "water": 6, "nature": 3 },

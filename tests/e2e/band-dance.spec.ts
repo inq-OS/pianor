@@ -64,7 +64,8 @@ test.describe('The accordionist (ft_1_83)', () => {
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
-      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, band: { musicians: { fisherman: { rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job: 'second' } }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } } });
+      // the accordionist was made well today, so its ailment is not what it talks of
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, helped: { accordionist: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } }, band: { musicians: { fisherman: { rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job: 'second' } }, evenings: { fisherman: { on: '1998-11-22', playedOn: '1998-11-22' } } } });
       window.__game.scene.stop('menu');
       window.__game.scene.start('knoll', {});
     });

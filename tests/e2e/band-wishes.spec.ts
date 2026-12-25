@@ -30,8 +30,9 @@ async function start(page: Page, scene: string, evenings: Record<string, Evening
     for (const part of ['up-she-rises-second', 'dear-augustin-tune']) await profiles.saveLearnProgress(part, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-20', bpm: [100], ...(part === 'up-she-rises-second' ? { learnedAt: '1998-11-20T10:00:00.000Z' } : {}) });
     const won = (job: string) => ({ rounds: 3, provenOn: '1998-11-20', joinedOn: '1998-11-21', job });
     const met = (one: string) => ({ firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [`${one}-1`], tugs: { won: 0, lost: 0, bestLevel: 0 } }), band = ['fisherman', 'accordionist', 'fiddler'];
+    // made well today, so nobody talks of an ailment
     await profiles.saveWorld(id, {
-      ...(await profiles.worldOf(id))!, flags: band.flatMap((one) => [`met-${one}`, `known-${one}`, `${one}-taught-said`]), met: Object.fromEntries(band.map((one) => [one, met(one)])),
+      ...(await profiles.worldOf(id))!, helped: { accordionist: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } }, flags: band.flatMap((one) => [`met-${one}`, `known-${one}`, `${one}-taught-said`]), met: Object.fromEntries(band.map((one) => [one, met(one)])),
       band: { musicians: { fisherman: won('second'), accordionist: won('chords'), fiddler: won('second') }, evenings: asked, ...(set ? { room: set } : {}) } as never,
     });
     for (const running of window.__game.scene.getScenes(true)) window.__game.scene.stop(running.scene.key);

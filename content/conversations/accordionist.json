@@ -12,6 +12,9 @@
     "newTune": [
       "talk.accordionist.recall.newTune"
     ],
+    "healed": [
+      "talk.accordionist.recall.healed"
+    ],
     "answers": [
       "talk.accordionist.recall.answers"
     ],
@@ -206,6 +209,26 @@
           "next": "bye"
         }
       ],
+      "next": "bellows-hold"
+    },
+    "bellows-hold": {
+      "speaker": "character",
+      "line": "talk.accordionist.bellowsHold",
+      "when": {
+        "all": [
+          {
+            "helped": true
+          },
+          {
+            "ails": "leaking-bellows"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
       "next": "taught"
     },
     "taught": {
@@ -229,7 +252,89 @@
           "leave": true
         }
       ],
+      "next": "pleasure-bellows"
+    },
+    "pleasure-bellows": {
+      "speaker": "character",
+      "line": "talk.accordionist.pleasureBellows",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "leaking-bellows"
+          },
+          {
+            "flag": "met-accordionist"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.accordionist.askPleasure",
+          "next": "pleasure-help"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "bellows-leak"
+    },
+    "bellows-leak": {
+      "speaker": "character",
+      "line": "talk.accordionist.bellowsLeak",
+      "when": {
+        "all": [
+          {
+            "unwell": true
+          },
+          {
+            "ails": "leaking-bellows"
+          },
+          {
+            "flag": "met-accordionist"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.accordionist.askHelp",
+          "next": "patch-bellows"
+        },
+        {
+          "text": "talk.accordionist.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.accordionist.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "tune"
+    },
+    "patch-bellows": {
+      "speaker": "character",
+      "line": "talk.accordionist.patchBellows",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.accordionist.pleasureHelp",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
     },
     "tune": {
       "speaker": "character",

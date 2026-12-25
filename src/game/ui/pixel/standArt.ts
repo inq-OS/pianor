@@ -458,6 +458,26 @@ export function openEnding(): Bitmap {
 }
 
 /**
+ * Notes by ear (ft_1_92 rule 7): two notes with a dashed empty place between them, and sound coming up out of it. AX-3 provisional:
+ * a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_92).
+ */
+export function notesByEar(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [25, 31, 37]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const [cx, cy] of [[13, 34], [51, 31]] as const) {
+    for (let y = cy - 3; y <= cy + 3; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, cy, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = cy - 14; y <= cy; y++) pen(cx + 4, y, C.ink);
+  }
+  for (let i = 0; i < 18; i++) if (i % 5 < 3) for (const x of [25, 26, 38, 39]) pen(x, 23 + i, C.blue);
+  for (let i = 0; i < 15; i++) if (i % 5 < 3) for (const y of [23, 24, 39, 40]) pen(25 + i, y, C.blue);
+  // two arcs over the empty place, opening upward
+  for (const r of [6, 11]) for (let x = 32 - r; x <= 32 + r; x++) for (let y = 9; y <= 21; y++) if (Math.abs(Math.hypot(x - 32, y - 22) - r) < 0.9 && 22 - y > Math.abs(x - 32) * 0.7) pen(x, y, C.blue);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
  * A steady beat (ft_1_77 rule 7): four notes at even distances on one line, each over its dot of the beat lane. AX-3 provisional:
  * a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_77).
  */
@@ -469,6 +489,30 @@ export function evenBeats(): Bitmap {
     for (let y = 20; y <= 26; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 23, 4.6, 3.1)) pen(x, y, C.ink);
     for (let y = 10; y <= 23; y++) pen(cx + 4, y, C.ink);
     for (let y = 34; y <= 40; y++) for (let x = cx - 3; x <= cx + 3; x++) if (within(x, y, cx, 37, 3.2, 3.2)) pen(x, y, C.blue);
+  }
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
+}
+
+/**
+ * A slow pace (ft_1_96 rule 7): a long weight hanging from the top, the way it swings to either side, and under it two notes far
+ * apart, one at each end of the swing. AX-3 provisional: a first sketch from shapes; the painter draws the real one
+ * (TODO(painter, R2) in ft_1_96).
+ */
+export function slowSwing(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (let x = 6; x < 58; x++) pen(x, 38, C.dim);
+  for (let x = 28; x <= 35; x++) for (const y of [8, 9]) pen(x, y, C.ink);
+  const reach = 21;
+  // the way of the weight, dashed
+  for (let deg = -50; deg <= 50; deg++) if (Math.abs(deg) % 14 < 8) pen(Math.round(32 + reach * Math.sin((deg * Math.PI) / 180)), Math.round(9 + reach * Math.cos((deg * Math.PI) / 180)), C.blue);
+  const ex = 32 + reach * Math.sin((-38 * Math.PI) / 180), ey = 9 + reach * Math.cos((-38 * Math.PI) / 180);
+  for (let i = 0; i <= 40; i++) for (const d of [0, 1]) pen(Math.round(32 + ((ex - 32) * i) / 40) + d, Math.round(9 + ((ey - 9) * i) / 40), C.brownDark);
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 64; x++) if (within(x, y, ex, ey, 4.2, 4.2)) pen(x, y, within(x, y, ex - 1.2, ey - 1.2, 1.6, 1.6) ? C.goldLight : C.gold);
+  for (const cx of [13, 50]) {
+    for (let y = 35; y <= 41; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 38, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = 26; y <= 38; y++) pen(cx + 4, y, C.ink);
   }
   rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
   return bitmap;
@@ -504,6 +548,25 @@ function heldBar(pen: Pen, x0: number, x1: number, full: boolean): void {
     else if ((side || end) && (x + y) % 4 < 2) pen(x, y, C.brownDark);
   }
   if (full) for (const x of [x0 + 2, x0 + 3, x0 + 4]) pen(x, 31, C.white);
+}
+
+/**
+ * Joining notes (ft_1_91 rule 7): two notes under one slur, their hold bars end to end, and a third with its dot over a short
+ * bar. AX-3 provisional: a first sketch from shapes; the painter draws the real one (TODO(painter, R2) in ft_1_91).
+ */
+export function joinedNotes(): Bitmap {
+  const { bitmap, pen } = canvas();
+  for (let y = 5; y < 45; y++) for (let x = 3; x < 61; x++) pen(x, y, y < 8 ? C.white : C.cream);
+  for (const ly of [19, 25, 31]) for (let x = 6; x < 58; x++) pen(x, ly, C.dim);
+  for (const cx of [13, 31, 49]) {
+    for (let y = 22; y <= 28; y++) for (let x = cx - 5; x <= cx + 5; x++) if (within(x, y, cx, 25, 4.6, 3.1)) pen(x, y, C.ink);
+    for (let y = 25; y <= 35; y++) pen(cx - 4, y, C.ink);
+  }
+  for (let x = 12; x <= 32; x++) for (const thick of [0, 1]) pen(x, Math.round(18 - 7 * (1 - ((x - 22) / 10) ** 2)) + thick, C.ink);
+  for (let y = 16; y <= 18; y++) for (let x = 48; x <= 50; x++) pen(x, y, C.ink);
+  for (const [x0, x1] of [[8, 25], [27, 44], [46, 51]] as const) for (let y = 38; y <= 42; y++) for (let x = x0; x <= x1; x++) pen(x, y, C.blue);
+  rimmed(bitmap, (c) => (c === C.cream || c === C.white ? C.brownLight : c));
+  return bitmap;
 }
 
 /**

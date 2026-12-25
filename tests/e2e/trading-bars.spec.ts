@@ -30,7 +30,8 @@ async function askTrade(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
     await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { scholar: { chance: 1 }, puuvaim: { on: false }, traveller: { on: false }, fisherman: { on: false } } } });
-    await profiles.saveWorld(id, { ...world, flags: [...world.flags, 'met-scholar', 'scholar-taught-said', 'known-scholar'], met: { ...world.met, scholar: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['scholar-1'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+    // made well today, so its ailment is not what it talks of
+    await profiles.saveWorld(id, { ...world, helped: { scholar: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } }, flags: [...world.flags, 'met-scholar', 'scholar-taught-said', 'known-scholar'], met: { ...world.met, scholar: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['scholar-1'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
   });
   await clickButton(page, 'menu', await menuButton(page, 'Back'));
   await waitForScene(page, 'profile');

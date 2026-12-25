@@ -98,6 +98,9 @@ export interface SceneData {
   'soft': AskData | undefined;
   'modes': AskData | undefined;
   'steady': AskData | undefined;
+  'joined': AskData | undefined;
+  'slow': AskData | undefined;
+  'byEar': AskData | undefined;
   'rhythm': RhythmData | undefined;
   'backing': BackingData | undefined;
   'storyPuzzle': StoryPuzzleData;

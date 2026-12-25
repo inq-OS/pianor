@@ -11,6 +11,7 @@
   "prizes": ["lamp-prism"],
   "lessons": ["talk.technician.who"],
   "meet": { "practiceMinutes": 150, "cooldownCleanPlays": 3 },
+  "ailments": [{ "need": "pace", "picture": "wide-awake" }],
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "village": 6, "water": 3 },
   "habits": [

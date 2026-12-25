@@ -12,6 +12,9 @@
     "newTune": [
       "talk.scholar.recall.newTune"
     ],
+    "healed": [
+      "talk.scholar.recall.healed"
+    ],
     "answers": [
       "talk.scholar.recall.answers"
     ],
@@ -170,6 +173,26 @@
           "next": "bye"
         }
       ],
+      "next": "notebook-whole"
+    },
+    "notebook-whole": {
+      "speaker": "character",
+      "line": "talk.scholar.notebookWhole",
+      "when": {
+        "all": [
+          {
+            "helped": true
+          },
+          {
+            "ails": "washed-notebook"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
       "next": "taught"
     },
     "taught": {
@@ -193,7 +216,89 @@
           "leave": true
         }
       ],
+      "next": "pleasure-notebook"
+    },
+    "pleasure-notebook": {
+      "speaker": "character",
+      "line": "talk.scholar.pleasureNotebook",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "washed-notebook"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.askPleasure",
+          "next": "pleasure-help"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "notebook-washed"
+    },
+    "notebook-washed": {
+      "speaker": "character",
+      "line": "talk.scholar.notebookWashed",
+      "when": {
+        "all": [
+          {
+            "unwell": true
+          },
+          {
+            "ails": "washed-notebook"
+          },
+          {
+            "flag": "met-scholar"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.scholar.askHelp",
+          "next": "restore-notebook"
+        },
+        {
+          "text": "talk.scholar.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.scholar.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "tune"
+    },
+    "restore-notebook": {
+      "speaker": "character",
+      "line": "talk.scholar.restoreNotebook",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.scholar.pleasureHelp",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
     },
     "tune": {
       "speaker": "character",

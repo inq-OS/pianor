@@ -3,7 +3,7 @@ id: "ft_1_72"
 title: "Transposing: a known tune moved to another key"
 scope: "A trainer of transposing: four bars of a tune the student knows lie partly outside the keys it may use now, and the student plays them where the whole tune fits; each right key writes its note on the moved line, so what is played always stands at its place on the staff; eleven steps from one missing note to a tune played straight off the page in time; opened from the stand in plain musical symbols, and brought by a character as its own ailment (ft_1_73)"
 effort: "medium"
-status: "all five slices built: all eleven steps played from the stand (src/core/transpose, src/game/TransposeScene.ts), with the band of the keys within reach, a start the student finds, both hands, the marks of a miss, the count, the teacher's switch and Estonian; the last two off the written line alone, at the student's pace and then on the clock; the oak spirit asks for it on the knoll (ft_1_73); left: the painted shapes; verified on the virtual device only, nobody has listened"
+status: "all five slices built: all eleven steps played from the stand (src/core/transpose, src/game/TransposeScene.ts), with the band of the keys within reach, a start the student finds, both hands, the marks of a miss, the count, the teacher's switch and Estonian; the last two off the written line alone, at the student's pace and then on the clock; the oak spirit asks for it on the knoll and the fisherman, with a sore throat, on the docks (ft_1_73); left: the painted shapes; verified on the virtual device only, nobody has listened"
 completeness: 95
 depends_on: ["core_19", "core_18"]
 ---

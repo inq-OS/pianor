@@ -12,6 +12,9 @@
     "newTune": [
       "talk.technician.recall.newTune"
     ],
+    "healed": [
+      "talk.technician.recall.healed"
+    ],
     "answers": [
       "talk.technician.recall.answers"
     ],
@@ -170,6 +173,26 @@
           "next": "bye"
         }
       ],
+      "next": "sleep-came"
+    },
+    "sleep-came": {
+      "speaker": "character",
+      "line": "talk.technician.sleepCame",
+      "when": {
+        "all": [
+          {
+            "helped": true
+          },
+          {
+            "ails": "wide-awake"
+          }
+        ]
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
       "next": "taught"
     },
     "taught": {
@@ -193,7 +216,89 @@
           "leave": true
         }
       ],
+      "next": "pleasure-slow"
+    },
+    "pleasure-slow": {
+      "speaker": "character",
+      "line": "talk.technician.pleasureSlow",
+      "when": {
+        "all": [
+          {
+            "pleasure": true
+          },
+          {
+            "ails": "wide-awake"
+          },
+          {
+            "flag": "met-technician"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.technician.askPleasure",
+          "next": "pleasure-help"
+        },
+        {
+          "text": "talk.technician.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.technician.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "cannot-sleep"
+    },
+    "cannot-sleep": {
+      "speaker": "character",
+      "line": "talk.technician.cannotSleep",
+      "when": {
+        "all": [
+          {
+            "unwell": true
+          },
+          {
+            "ails": "wide-awake"
+          },
+          {
+            "flag": "met-technician"
+          }
+        ]
+      },
+      "choices": [
+        {
+          "text": "talk.technician.askHelp",
+          "next": "slow-tune"
+        },
+        {
+          "text": "talk.technician.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.technician.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "tune"
+    },
+    "slow-tune": {
+      "speaker": "character",
+      "line": "talk.technician.slowTune",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
+    },
+    "pleasure-help": {
+      "speaker": "character",
+      "line": "talk.technician.pleasureHelp",
+      "effects": [
+        {
+          "help": true
+        }
+      ]
     },
     "tune": {
       "speaker": "character",

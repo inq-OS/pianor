@@ -59,7 +59,7 @@ test.describe('The lamp technician (ft_1_83)', () => {
     const errors = await openGame(page, '?device=virtual&actors=1&learn=1');
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, world = (await profiles.worldOf(id))!;
-      await profiles.saveWorld(id, { ...world, flags: [...world.flags, 'met-technician', 'technician-taught-said', 'known-technician'], met: { ...world.met, technician: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['technician-1'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+      await profiles.saveWorld(id, { ...world, helped: { technician: { rounds: 0, wellOn: new Date().toLocaleDateString('sv') } }, flags: [...world.flags, 'met-technician', 'technician-taught-said', 'known-technician'], met: { ...world.met, technician: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: ['technician-1'], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
       window.__game.scene.stop('menu');
       window.__game.scene.start('knoll', {});
     });

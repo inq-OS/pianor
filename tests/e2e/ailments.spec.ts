@@ -1,8 +1,8 @@
-// Covers ft_1_73.AC1, ft_1_73.AC2, ft_1_73.AC3, ft_1_73.AC5, ft_1_73.AC6.
+// Covers ft_1_73.AC1, ft_1_73.AC2, ft_1_73.AC3, ft_1_73.AC5, ft_1_73.AC6, ft_1_73.AC12, ft_1_73.AC13, ft_1_73.AC14, ft_1_73.AC15.
 // A character who is unwell asks for help in its talk; the rounds are played, and it is well (ft_1_73).
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, clickToolbar, expectNoErrors, menuButton, openGame, playAtPace, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, clickToolbar, expectNoErrors, heldAsWritten, menuButton, openGame, playAtPace, playHeld, playWithVirtualPiano, sceneButton, sceneTexts, waitForScene } from './helpers';
 
 const SHOTS = process.env.SHOT_DIR;
 if (SHOTS) test.use({ deviceScaleFactor: 2 });
@@ -34,15 +34,15 @@ const rounds = (page: Page) => page.evaluate(() => {
 /** A student who has learned `pieces` and met the oak spirit, on the way from the pieces to the knoll: the room, its door, the map. */
 async function walkToKnoll(page: Page, pieces: readonly string[], lang: 'en' | 'et' = 'en') {
   const errors = await openGame(page, '?device=virtual&actors=1', lang);
-  await page.evaluate(async (learned) => {
+  await page.evaluate(async ({ learned, others }) => {
     const { profiles } = window.__game.registry.get('context');
     for (const piece of learned) await profiles.saveLearnProgress(piece, { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
     const world = await profiles.worldOf(profiles.profile.id);
-    // the traveler, whose turn comes first, stays away, and the fisherman beside the oak has no grey day
-    await profiles.updateLearnSettings({ modes: false });
+    // the traveler, whose turn comes first, stays away; whoever else may be unwell was made well yesterday
+    const yesterday = new Date(Date.now() - 86_400_000).toLocaleDateString('sv');
     await profiles.saveCurriculum(profiles.profile.id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
-    await profiles.saveWorld(profiles.profile.id, { ...world!, flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
-  }, [...pieces]);
+    await profiles.saveWorld(profiles.profile.id, { ...world!, helped: Object.fromEntries(others.map((id) => [id, { rounds: 0, wellOn: yesterday }])), flags: ['met-puuvaim', 'known-puuvaim'], met: { puuvaim: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } } });
+  }, { learned: [...pieces], others: ['fisherman', 'accordionist', 'scholar', 'technician', 'birdwatcher', 'fiddler'] });
   if (lang === 'et') {
     await page.evaluate(() => { window.__game.scene.stop('menu'); window.__game.scene.start('knoll'); });
   } else {
@@ -149,10 +149,13 @@ test.describe('A character who is unwell (ft_1_73)', () => {
   });
 });
 
-test.describe('The fisherman under a grey sky (ft_1_73, ft_1_76)', () => {
-  type Docks = { talkState: { node: string; showing: string } | null; talkTo(id: string): Promise<boolean>; root: Phaser.GameObjects.Container };
-  const node = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkState?.node ?? null);
-  const thinks = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).root.getByName('ailment:fisherman') !== null);
+test.describe('Characters unwell round the island (ft_1_73, ft_1_76, ft_1_91, ft_1_92)', () => {
+  /** Who asks, and where it stands. */
+  type Who = { id: 'fisherman' | 'accordionist' | 'scholar' | 'technician' | 'birdwatcher' | 'fiddler'; at: 'docks' | 'plaza' };
+  const FISHERMAN: Who = { id: 'fisherman', at: 'docks' }, ACCORDIONIST: Who = { id: 'accordionist', at: 'plaza' }, SCHOLAR: Who = { id: 'scholar', at: 'plaza' }, TECHNICIAN: Who = { id: 'technician', at: 'plaza' };
+  type Place = { talkState: { node: string; showing: string } | null; talkTo(id: string): Promise<boolean>; root: Phaser.GameObjects.Container };
+  const node = (page: Page, { at }: Who) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Place).talkState?.node ?? null, at);
+  const thinks = (page: Page, who: Who) => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).root.getByName(`ailment:${id}`) !== null, who);
   const round = (page: Page) => page.evaluate(() => {
     const v = window.__game.scene.getScene('modes') as unknown as { phase: string; ask: { rounds: number; well: boolean } | null; round: { to: number; asked: number[]; turned: { notes: { midi: number }[] } } };
     return { phase: v.phase, to: v.round.to, well: v.ask?.well, keys: v.round.asked.map((i) => v.round.turned.notes[i]!.midi) };
@@ -161,42 +164,153 @@ test.describe('The fisherman under a grey sky (ft_1_73, ft_1_76)', () => {
     { wish: 'company', lang: 'en', of: 'lone-boat', to: 3, asks: 'lonely', thanks: 'kept-company' },
     { wish: 'cheering up', lang: 'et', of: 'grey-sky', to: 0, asks: 'grey', thanks: 'cheered' },
   ] as const;
+  /** The scene with `who` one round from well with `picture`, so the day need not draw it; `settings`, the teacher's switches. */
+  const visit = async (page: Page, who: Who, picture: string, lang: 'en' | 'et', settings: { joined?: boolean; byEar?: boolean; slow?: boolean } = {}) => {
+    const errors = await openGame(page, '?device=virtual&actors=1', lang);
+    await page.evaluate(async ({ of, who, at, switches }) => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
+      await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
+      await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
+      await profiles.updateLearnSettings(switches);
+      const world = await profiles.worldOf(id);
+      await profiles.saveWorld(id, { ...world!, flags: [`met-${who}`, `known-${who}`], met: { [who]: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { [who]: { rounds: 2, on: new Date().toLocaleDateString('sv'), of } } });
+      window.__game.scene.stop('menu');
+      window.__game.scene.start(at);
+    }, { of: picture, who: who.id, at: who.at, switches: settings });
+    await waitForScene(page, who.at);
+    return errors;
+  };
+  /** There it asks, and through what it says to the rounds of `rounds`. */
+  const asked = async (page: Page, who: Who, picture: string, asks: string, rounds: string, lang: 'en' | 'et') => {
+    const errors = await visit(page, who, picture, lang);
+    await expect.poll(() => thinks(page, who)).toBe(true);
+    await shot(page, `${picture}-1-thought`);
+    await expect.poll(() => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).talkTo(id), who)).toBe(true);
+    expect(await node(page, who)).toBe(asks);
+    await shot(page, `${picture}-2-asks`);
+    const showing = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Place).talkState?.showing ?? null, who.at);
+    for (let i = 0; i < 12 && (await showing()) !== 'choices'; i++) await page.keyboard.press('Space');
+    await page.keyboard.press('1');
+    for (let i = 0; i < 12 && (await showing().catch(() => null)) !== null; i++) await page.keyboard.press('Space');
+    await waitForScene(page, rounds);
+    return errors;
+  };
+  /** On from the last round: back where it stands `who` says `thanks`, and the help is kept. */
+  const thanked = async (page: Page, who: Who, rounds: string, thanks: string, of: string) => {
+    await page.evaluate((k) => { (window.__game.scene.getScene(k) as unknown as { next(): void }).next(); }, rounds);
+    await waitForScene(page, who.at);
+    await expect.poll(() => node(page, who)).toBe(thanks);
+    expect(await page.evaluate(async (id) => {
+      const { profiles } = window.__game.registry.get('context');
+      return (await profiles.worldOf(profiles.profile.id))?.helped?.[id];
+    }, who.id)).toMatchObject({ rounds: 0, of });
+  };
   for (const { wish, lang, of, to, asks, thanks } of days) {
     test(`ft_1_73.AC5 he asks for ${wish}, the rounds are played that way, and he is well`, async ({ page }) => {
-      const errors = await openGame(page, '?device=virtual&actors=1', lang);
-      // one round from well with this very wish, so the day need not draw it
-      await page.evaluate(async (picture) => {
-        const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
-        await profiles.saveLearnProgress('au-clair-de-la-lune', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-18', learnedAt: '1998-11-18T10:00:00.000Z' });
-        await profiles.saveCurriculum(id, { base: 85, pieces: [], calendar: [], cast: { characters: { traveller: { on: false } } } });
-        const world = await profiles.worldOf(id);
-        await profiles.saveWorld(id, { ...world!, flags: ['met-fisherman', 'known-fisherman'], met: { fisherman: { firstDay: '1998-11-19', lastDay: '1998-11-19', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } } }, helped: { fisherman: { rounds: 2, on: new Date().toLocaleDateString('sv'), of: picture } } });
-        window.__game.scene.stop('menu');
-        window.__game.scene.start('docks');
-      }, of);
-      await waitForScene(page, 'docks');
-      await expect.poll(() => thinks(page)).toBe(true);
-      await shot(page, `${of}-1-thought`);
-      await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkTo('fisherman'))).toBe(true);
-      expect(await node(page)).toBe(asks);
-      await shot(page, `${of}-2-asks`);
-      const showing = () => page.evaluate(() => (window.__game.scene.getScene('docks') as unknown as Docks).talkState?.showing ?? null);
-      for (let i = 0; i < 12 && (await showing()) !== 'choices'; i++) await page.keyboard.press('Space');
-      await page.keyboard.press('1');
-      for (let i = 0; i < 12 && (await showing().catch(() => null)) !== null; i++) await page.keyboard.press('Space');
-      await waitForScene(page, 'modes');
+      const errors = await asked(page, FISHERMAN, of, asks, 'modes', lang);
       expect(await round(page)).toMatchObject({ phase: 'play', well: false, to });
       await shot(page, `${of}-3-round`);
       await playWithVirtualPiano(page, (await round(page)).keys);
       await expect.poll(() => round(page)).toMatchObject({ phase: 'over', well: true });
       await shot(page, `${of}-4-well`);
-      await page.evaluate(() => { (window.__game.scene.getScene('modes') as unknown as { next(): void }).next(); });
-      await waitForScene(page, 'docks');
-      await expect.poll(() => node(page)).toBe(thanks);
-      expect(await page.evaluate(async () => {
-        const { profiles } = window.__game.registry.get('context');
-        return (await profiles.worldOf(profiles.profile.id))?.helped?.fisherman;
-      })).toMatchObject({ rounds: 0, of });
+      await thanked(page, FISHERMAN, 'modes', thanks, of);
+      expectNoErrors(errors);
+    });
+  }
+
+  test('ft_1_73.AC6 with a sore throat he asks for the oak spirit\'s rounds in his own words, under his own picture, and is well', async ({ page }) => {
+    const errors = await asked(page, FISHERMAN, 'sore-throat', 'hoarse', 'transpose', 'et');
+    expect(await rounds(page)).toMatchObject({ phase: 'play', rounds: 2, well: false });
+    await shot(page, 'sore-throat-3-round');
+    await playWithVirtualPiano(page, (await rounds(page)).asked);
+    await expect.poll(() => rounds(page)).toMatchObject({ phase: 'over', well: true });
+    await shot(page, 'sore-throat-4-well');
+    await thanked(page, FISHERMAN, 'transpose', 'voice-back', 'sore-throat');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_73.AC12 the accordionist, whose bellows leak, asks for a tune with its notes joined, and patches them', async ({ page }) => {
+    const errors = await asked(page, ACCORDIONIST, 'leaking-bellows', 'bellows-leak', 'joined', 'en');
+    const joined = () => page.evaluate(() => {
+      const v = window.__game.scene.getScene('joined') as unknown as { phase: string; ask: { rounds: number; well: boolean }; round: { tune: { notes: { midi: number; tick: number; dur: number }[] }; asked: (string | null)[] } };
+      return { phase: v.phase, rounds: v.ask.rounds, well: v.ask.well, notes: v.round.tune.notes.map(({ midi, tick, dur }) => ({ midi, tick, dur })), asked: [...v.round.asked] };
+    });
+    const round = await joined();
+    expect(round).toMatchObject({ phase: 'play', rounds: 2, well: false });
+    await shot(page, 'leaking-bellows-3-round');
+    await playHeld(page, round.notes, heldAsWritten(round.asked));
+    await expect.poll(joined).toMatchObject({ phase: 'over', well: true });
+    await shot(page, 'leaking-bellows-4-well');
+    await thanked(page, ACCORDIONIST, 'joined', 'bellows-hold', 'leaking-bellows');
+    await shot(page, 'leaking-bellows-5-thanks');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_73.AC13 the Tartu student, whose notebook the rain washed, asks for the missing notes by ear, and reads on', async ({ page }) => {
+    const errors = await asked(page, SCHOLAR, 'washed-notebook', 'notebook-washed', 'byEar', 'en');
+    const found = () => page.evaluate(() => {
+      const v = window.__game.scene.getScene('byEar') as unknown as { phase: string; ask: { rounds: number; well: boolean }; round: { missing: number[]; written: { notes: { midi: number }[] } } };
+      return { phase: v.phase, rounds: v.ask.rounds, well: v.ask.well, missing: v.round.missing.map((i) => v.round.written.notes[i]!.midi) };
+    });
+    const round = await found();
+    expect(round).toMatchObject({ phase: 'play', rounds: 2, well: false });
+    await shot(page, 'washed-notebook-3-round');
+    await playWithVirtualPiano(page, round.missing);
+    await expect.poll(found).toMatchObject({ phase: 'over', well: true });
+    await shot(page, 'washed-notebook-4-well');
+    await thanked(page, SCHOLAR, 'byEar', 'notebook-whole', 'washed-notebook');
+    await shot(page, 'washed-notebook-5-thanks');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_73.AC14 the lamp technician, who cannot sleep, asks for a tune to be held slow, and sleeps', async ({ page }) => {
+    const errors = await asked(page, TECHNICIAN, 'wide-awake', 'cannot-sleep', 'slow', 'en');
+    const held = () => page.evaluate(() => {
+      const v = window.__game.scene.getScene('slow') as unknown as { phase: string; ask: { rounds: number; well: boolean }; round: { tune: { notes: { midi: number; tick: number }[]; tempoMap: { bpm: number }[] } } };
+      return { phase: v.phase, rounds: v.ask.rounds, well: v.ask.well, notes: v.round.tune.notes.map(({ midi, tick }) => ({ midi, tick })), quarterMs: 60_000 / v.round.tune.tempoMap[0]!.bpm };
+    });
+    const round = await held();
+    expect(round).toMatchObject({ phase: 'play', rounds: 2, well: false });
+    await shot(page, 'wide-awake-3-round');
+    await playAtPace(page, round.notes, round.quarterMs);
+    await expect.poll(held).toMatchObject({ phase: 'over', well: true });
+    await shot(page, 'wide-awake-4-well');
+    await thanked(page, TECHNICIAN, 'slow', 'sleep-came', 'wide-awake');
+    await shot(page, 'wide-awake-5-thanks');
+    expectNoErrors(errors);
+  });
+
+  for (const { who, picture, asks, rounds, thanks, lang } of [
+    { who: { id: 'birdwatcher', at: 'plaza' }, picture: 'lost-nestling', asks: 'nestling-lost', rounds: 'ending', thanks: 'nestling-home', lang: 'et' },
+    { who: { id: 'fiddler', at: 'plaza' }, picture: 'snapped-string', asks: 'string-snapped', rounds: 'transpose', thanks: 'string-new', lang: 'en' },
+  ] as const) {
+    test(`ft_1_73.AC15 the ${who.id} asks for rounds others ask for too, for a reason of its own (${picture}), and is well after them`, async ({ page }) => {
+      const errors = await asked(page, who, picture, asks, rounds, lang);
+      const missing = () => page.evaluate((k) => {
+        const v = window.__game.scene.getScene(k) as unknown as { phase: string; ask: { well: boolean }; round: { missing?: number[]; written?: { notes: { midi: number }[] }; asked?: number[]; moved?: { notes: { midi: number }[] } } }, { round } = v;
+        return { phase: v.phase, well: v.ask.well, keys: (round.missing ?? round.asked!).map((i) => (round.moved ?? round.written!).notes[i]!.midi) };
+      }, rounds);
+      const round = await missing();
+      expect(round).toMatchObject({ phase: 'play', well: false });
+      await playWithVirtualPiano(page, round.keys);
+      await expect.poll(missing).toMatchObject({ phase: 'over', well: true });
+      await shot(page, `${picture}-4-well`);
+      await thanked(page, who, rounds, thanks, picture);
+      await shot(page, `${picture}-5-thanks`);
+      expectNoErrors(errors);
+    });
+  }
+
+  for (const { id, who, picture, off } of [
+    { id: 'ft_1_91.AC6', who: ACCORDIONIST, picture: 'leaking-bellows', off: { joined: false } },
+    { id: 'ft_1_92.AC6', who: SCHOLAR, picture: 'washed-notebook', off: { byEar: false } },
+    { id: 'ft_1_96.AC6', who: TECHNICIAN, picture: 'wide-awake', off: { slow: false } },
+  ]) {
+    test(`${id} with its trainer switched off by the teacher the ${who.id} asks for nothing, though it was helped in part`, async ({ page }) => {
+      const errors = await visit(page, who, picture, 'en', off);
+      await expect.poll(() => page.evaluate(({ id, at }) => (window.__game.scene.getScene(at) as unknown as Place).talkTo(id), who)).toBe(true);
+      expect(await node(page, who)).toBe('menu');
+      expect(await thinks(page, who)).toBe(false);
       expectNoErrors(errors);
     });
   }

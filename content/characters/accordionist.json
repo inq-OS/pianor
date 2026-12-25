@@ -11,6 +11,7 @@
   "prizes": ["pearl-button"],
   "lessons": ["talk.accordionist.who"],
   "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3, "evening": "fisherman" },
+  "ailments": [{ "need": "join", "picture": "leaking-bellows" }],
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "village": 6 },
   "habits": [

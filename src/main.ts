@@ -58,6 +58,9 @@ import { BirdCallScene } from './game/BirdCallScene';
 import { SoftScene } from './game/SoftScene';
 import { EndingScene } from './game/EndingScene';
 import { SteadyScene } from './game/SteadyScene';
+import { ByEarScene } from './game/ByEarScene';
+import { JoinedScene } from './game/JoinedScene';
+import { SlowScene } from './game/SlowScene';
 import { RhythmScene } from './game/RhythmScene';
 import { ModeScene } from './game/ModeScene';
 import { TransposeScene } from './game/TransposeScene';
@@ -379,6 +382,9 @@ async function startGame(): Promise<void> {
       SoftScene,
       ModeScene,
       SteadyScene,
+      JoinedScene,
+      SlowScene,
+      ByEarScene,
       RhythmScene,
       BackingScene,
       BandScene,
