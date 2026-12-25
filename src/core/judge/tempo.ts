@@ -368,6 +368,9 @@ export class TempoMode implements PlayMode {
     const match = awaiting.find((i) => this.chart.notes[i]!.midi === event.midi) ?? this.ornamentedNote(step, awaiting, event.midi);
     const base = { v: JUDGE_EVENT_VERSION, timeMs: event.timeMs, stepIndex: step.index, bar: step.bar, hints: { ...this.hints } } as const;
 
+    const at = this.timeOf(step.index);
+    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
+    const errorMs = swingError(event.timeMs, at, evenAt);
     if (match === undefined) {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) return events; // a repeat of a note already played
       if (this.isGracePress(event.midi, event.timeMs)) return events; // played or not as the student likes (d121)
@@ -375,14 +378,11 @@ export class TempoMode implements PlayMode {
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
-      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis };
+      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, intervalErrorMs: errorMs };
       this.lastJudged = judged;
       return [...events, judged];
     }
 
-    const at = this.timeOf(step.index);
-    const evenAt = this.transport.evenTimeOfTick(step.tick)!;
-    const errorMs = swingError(event.timeMs, at, evenAt);
     // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
     // eighth's two); a note the following clock waited for is late, whatever its window
     const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));

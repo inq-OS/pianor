@@ -273,6 +273,18 @@ describe('WaitMode: ties, rests and bars without notes', () => {
 });
 
 describe('WaitMode: rhythm is tracked, never punished', () => {
+  it('core_12.AC2 a wrong first key of a step carries its interval error, a second one and one before any step none', () => {
+    const mode = new WaitMode(chart);
+    const base = stepMs(480);
+    const first = mode.handle(on(61, 900));
+    mode.handle(on(60, 1000));
+    const slip = mode.handle(on(63, 1000 + base + 40));
+    const again = mode.handle(on(63, 1000 + base + 300));
+    expect(first[0]).not.toHaveProperty('intervalErrorMs');
+    expect((slip[0] as { intervalErrorMs?: number }).intervalErrorMs).toBeCloseTo(40, 6);
+    expect(again[0]).not.toHaveProperty('intervalErrorMs');
+  });
+
   it('reports the interval error of each step against the chart tempo', () => {
     const mode = new WaitMode(chart);
     const base = stepMs(480); // one quarter at 70 bpm
