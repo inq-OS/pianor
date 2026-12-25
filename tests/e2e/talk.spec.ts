@@ -47,7 +47,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     await clickButton(page, 'knoll', spirit);
     await expect.poll(() => talk(page)).toMatchObject({ showing: 'line', node: 'hello', line: 'talk.puuvaim.hello' });
     await pressToChoices(page);
-    // before his phrase is taught he offers no tug (learn before show, ft_1_22.AC3)
+    // before his phrase is taught he offers no taking turns (learn before show, ft_1_22.AC3)
     expect(await talk(page)).toMatchObject({ showing: 'choices', node: 'ask', choices: ['talk.puuvaim.askWho', 'talk.puuvaim.askTeach', 'talk.puuvaim.askLater'], lit: 0 });
     // the arrows move the lit choice, and wrap round
     await page.keyboard.press('ArrowDown');
@@ -58,7 +58,7 @@ test.describe('a conversation in the scene (ft_1_22.AC1)', () => {
     expect((await talk(page))!.lit).toBe(0);
     await page.keyboard.press('ArrowUp');
     expect((await talk(page))!.lit).toBe(2);
-    // Enter picks the lit "I will come later" (a number key picks too: the tug's test), and the student says it first
+    // Enter picks the lit "I will come later" (a number key picks too), and the student says it first
     await page.keyboard.press('Enter');
     expect(await talk(page)).toMatchObject({ showing: 'student', line: 'talk.puuvaim.askLater' });
     await page.keyboard.press('Space'); // the student's line said, his goodbye follows

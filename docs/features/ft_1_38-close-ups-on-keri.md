@@ -17,7 +17,7 @@ AX-0: every job is reading and playing from a staff; the picture paints the line
 
 1. **The loop.** Hint, then walk, then press a spot, then the close-up, then the job, then a lasting change. A hint marks the spot (a glint); the spot is open with no hint too, and nothing on the island must be solved before the student may play (ft_1_19 rule 3).
 2. **The picture is the staff.** Every close-up has five parallel things that are the staff's lines (or one line for a rhythm). The painter takes the line spacing from the staff layout (`src/core/layout`), a test checks that the painted lines sit on the layout's lines, and the staff view draws clefs, heads, stems, ledger lines and the cursor at the usual size over it. Behind a note the texture falls to two quiet tones; birds, stones and knots sit beside real notes, never in place of them.
-3. **A job reuses a trainer.** A close-up names a drill (note names, ear, scale, chord, learn bar by bar, Wait or Tempo mode with an A-to-B loop, the tug, later the autotrainer) and plays the trainer's own rounds or the student's own weak bars (core_10), never a copy of a trainer.
+3. **A job reuses a trainer.** A close-up names a drill (note names, ear, scale, chord, learn bar by bar, Wait or Tempo mode with an A-to-B loop, the exchange, later the autotrainer) and plays the trainer's own rounds or the student's own weak bars (core_10), never a copy of a trainer.
 4. **One pacing shape** for every job (one pure module, its numbers in one rules file, `AX-3 provisional:`):
    - it starts where the student is (`proposeStartPercent`, core_10.AC7, or the last step passed);
    - a clean round rises (tempo, range, length); a round that is not clean repeats at the same height, never below the day's start;

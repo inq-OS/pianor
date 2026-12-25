@@ -1,6 +1,6 @@
 import { PRESS_RULES } from './pressRules';
 import type { Chart } from '../chart';
-import { heardMs, nearerGapMs, tickToMs, tieChain, type TieLinks, tieLinks } from '../chart';
+import { heardMs, nearerGapMs, tickToMs, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
@@ -14,11 +14,6 @@ export interface WaitModeOptions {
   hints?: Hints;
   /** Keys of a two-hand step count as played together when pressed within this many ms. Default 300. */
   togetherWindowMs?: number;
-  /**
-   * A wrong key does not wait: it is judged wrong, the step's notes not yet pressed are missed and the cursor moves on
-   * (a level-1 tug, played from memory with no tempo; d100). Default false.
-   */
-  moveOnWrong?: boolean;
 }
 
 /**
@@ -120,7 +115,6 @@ export class WaitMode implements PlayMode {
   private stepSplit = false;
   private stepLastPressMs = 0;
   private readonly togetherWindowMs: number;
-  private readonly moveOnWrong: boolean;
   private readonly links: TieLinks;
   private lastJudged: NoteJudged | null = null;
   /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
@@ -142,7 +136,6 @@ export class WaitMode implements PlayMode {
     this.retried = chart.notes.map(() => false);
     this.hints = options.hints ? { ...options.hints } : { noteNames: false, fingers: false };
     this.togetherWindowMs = options.togetherWindowMs ?? PRESS_RULES.togetherMs;
-    this.moveOnWrong = options.moveOnWrong === true;
     this.links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
   }
 
@@ -216,12 +209,7 @@ export class WaitMode implements PlayMode {
       this.tracker.recordMistake(step.index);
       const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, ...(tried !== null ? { intervalErrorMs: tried } : {}) };
       this.lastJudged = judged;
-      if (!this.moveOnWrong) return [judged];
-      for (const i of awaiting) this.progress[i] = 'missed';
-      // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
-      for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
-      for (const { index, root } of step.unisons) this.progress[index] = this.progress[root]!;
-      return [judged, ...this.finishStep(step, event.timeMs)];
+      return [judged];
     }
 
     let intervalErrorMs: number | null = null;
@@ -276,9 +264,9 @@ export class WaitMode implements PlayMode {
     this.stepSplit = this.stepOnsetMs !== null;
   }
 
-  /** The step is over (all its keys, or a wrong key with `moveOnWrong`): the cursor goes to the next one. */
+  /** The step is over: the cursor goes to the next one. */
   private finishStep(step: (typeof this.steps)[number], timeMs: number): JudgeEvent[] {
-    // a step left by a wrong key has no onset of its own: the rhythm is measured again from the next played step
+    // a step with no onset of its own (the student was away) measures nothing: the rhythm is measured again from the next played step
     this.lastOnsetMs = this.stepSplit ? null : this.stepOnsetMs;
     this.stepSplit = false;
     this.lastExpectedMs = this.stepOnsetMs === null ? null : heardMs(this.chart, step.tick);

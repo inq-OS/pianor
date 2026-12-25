@@ -127,7 +127,7 @@ export const KIUR_ZZZ: Bitmap = (() => {
 })();
 
 /**
- * Kiur woken on the bed (ft_1_21.AC14, his second look under the pointer once a practice tug is his to play): still sitting
+ * Kiur woken on the bed (ft_1_21.AC14, his second look under the pointer once a character was met): still sitting
  * fluffed up on his feet, but his head out of his back feathers and turned to the student, eyes open, and over his head a
  * pale gold note (pale enough to be seen by night) where the letters of his sleep were: he is ready to play. The frame of his sleep, so it lies in the same place.
  */

@@ -3,11 +3,11 @@ import puuvaimJson from '../../../content/characters/puuvaim.json';
 import { characterDefSchema, type CharacterDef } from '../character/character';
 import type { Curriculum } from '../curriculum/curriculum';
 import { dayNumber } from '../curriculum/evaluate';
-import { DEFAULT_TUG_RULES } from '../exchange/tug';
+import { EXCHANGE_RULES } from '../exchange/answer';
 import { learnedTaught } from '../exchange/teach';
 import { curriculumDocument } from '../save/documents';
 import {
-  DEFAULT_NEEDINESS, castCharacter, castTeachPiece, taughtInTalk, teachablePieces, castSettingOf, layeredCast, mayComeOn, neededShare, setCast, tugRulesFor,
+  DEFAULT_NEEDINESS, castCharacter, castTeachPiece, taughtInTalk, teachablePieces, castSettingOf, layeredCast, mayComeOn, neededShare, setCast, exchangeRulesFor,
   withCastDefaults, type Cast, type CastSetting,
 } from './cast';
 import { sendWanderer } from './wanderer';
@@ -21,7 +21,7 @@ const puuvaim = characterDefSchema.parse(puuvaimJson);
 const empty: WorldState = { flags: [], items: [], met: {}, teacherVisits: [] };
 const plain: Curriculum = { base: 85, pieces: [], calendar: [] };
 const input = (curriculum: Curriculum, day: string, characters: CharacterDef[] = [puuvaim]): PresenceInput => ({
-  day, practiceMinutes: 100, practiceMinutesToday: 10, characters, world: empty, curriculum, statuses: [], cleanPlaysSinceLostTug: {},
+  day, practiceMinutes: 100, practiceMinutesToday: 10, characters, world: empty, curriculum, statuses: [],
 });
 const month = daysBetween('1998-11-01', '1998-12-31');
 const where = (curriculum: Curriculum, day: string) => presence(input(curriculum, day), rules).characters['puuvaim']!.where.at;
@@ -96,9 +96,12 @@ describe('the teacher sets each character per player (ft_1_37)', () => {
     expect(neededShare(0.8, 5)).toBe(1);
     expect(neededShare(0.95, 4)).toBe(1);
     expect(neededShare(0.95, 2)).toBe(0.85);
-    const strict = tugRulesFor(DEFAULT_TUG_RULES, 5);
-    expect(strict.levels.map((l) => l.share)).toEqual([0.8, 1, 1]);
-    expect(tugRulesFor(DEFAULT_TUG_RULES, 3)).toEqual(DEFAULT_TUG_RULES);
+  });
+
+  it('ft_1_37.AC8 in an exchange neediness is how many wrong keys lose a question: its own number at 3, one fewer a step above, never none', () => {
+    const lose = (neediness: number) => exchangeRulesFor(EXCHANGE_RULES, neediness).wrongToLose;
+    expect([1, 2, 3, 4, 5].map(lose)).toEqual([4, 3, 2, 1, 1]);
+    expect({ ...exchangeRulesFor(EXCHANGE_RULES, 5), wrongToLose: EXCHANGE_RULES.wrongToLose }).toEqual(EXCHANGE_RULES);
   });
 
   it('a character offers to teach only an approved piece, or the piece the teacher picked for it', () => {

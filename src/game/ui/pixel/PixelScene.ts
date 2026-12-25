@@ -1246,7 +1246,7 @@ export abstract class PixelScene extends Phaser.Scene {
   protected pianoNavigator: PianoNavigator | null = null;
 
   /**
-   * False while the piano's keys are music on this screen (a tug over a scene, a trainer), so they press nothing. Every
+   * False while the piano's keys are music on this screen (an exchange over a scene, a trainer), so they press nothing. Every
    * screen the arrow keys work on lends them; one that hears notes says when it does not (ft_1_90 rule 13).
    */
   protected pianoFree(): boolean {
@@ -1722,7 +1722,7 @@ export abstract class PixelScene extends Phaser.Scene {
 
   /**
    * The door in the top left corner (the screen's Back) where the frame draws it, or undefined: an overlay that takes every
-   * press over the screen (a tug, a teaching) leaves it pressable, so Back still leaves as Esc does.
+   * press over the screen (an exchange, a teaching) leaves it pressable, so Back still leaves as Esc does.
    */
   protected get cornerDoor(): Rect | undefined {
     return this.screenFrame.band && !this.screenFrame.toolbar && this.hasBack ? frameCorners(this.px.width).back : undefined;

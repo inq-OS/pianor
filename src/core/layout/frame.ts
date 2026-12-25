@@ -69,7 +69,7 @@ export interface FrameView {
 export const BAND_KEEPS_TOOLBAR = false;
 
 export interface FrameOptions {
-  /** Draw the action and inventory band at the foot (ft_1_20): every framed screen but the tug (d129). */
+  /** Draw the action and inventory band at the foot (ft_1_20): every framed screen. */
   band: boolean;
   /** With the band: keep the toolbar too. `BAND_KEEPS_TOOLBAR` by default; only tests pass it. */
   toolbar?: boolean;
@@ -85,7 +85,7 @@ export interface FrameOptions {
 }
 
 /**
- * How tall the board is that a talk or a tug lays over the foot of a painted place (ft_1_21, ft_1_22): the height the old
+ * How tall the board is that a talk or an exchange lays over the foot of a painted place (ft_1_21, ft_1_22): the height the old
  * band had, which its pictures are painted for.
  */
 export const BOARD_ROWS = 56;

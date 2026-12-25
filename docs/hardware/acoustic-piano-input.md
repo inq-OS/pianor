@@ -122,7 +122,7 @@ Velocity comes from the onset's energy, roughly; dynamics are shown, not judged 
 With a microphone the game hears itself. Rules (ft_Y_25 rule 6):
 
 - The game's piano voice is silent for the student's own keys (the real piano sounds).
-- A phrase the game plays (a character's phrase in a tug, a demo, the pitch trainer's question) is turn-taking: the
+- A phrase the game plays (a character's question in an exchange, a demo, the pitch trainer's question) is turn-taking: the
   listener ignores onsets while the game is sounding notes, plus a short tail for the room's echo.
 - The metronome's click is no key to the detector: clicks were mixed into what it learned from.
 - Place sounds and music (ft_1_40, ft_1_41) are broadband noise to the listener; they are turned down while it listens.
@@ -247,7 +247,7 @@ sensing on acoustic pianos (NIME 2013) is the classic reference.
 |---|---|---|
 | Wait mode (the MVP mode), learning bar by bar, first sight | yes: the best case, the awaited keys are known | yes |
 | Note trainer, pitch trainer, scales and chords | yes (chords through the awaited-keys test) | yes |
-| Tug with characters | yes: the character's phrase and the student's answer take turns | yes |
+| Exchange with characters | yes: the character's phrase and the student's answer take turns | yes |
 | Tempo mode: press timing | yes, after the latency calibration; the judge runs about 150 ms behind | yes |
 | Tempo mode: holds | not scored (2.5) | yes |
 | Sustain pedal | not heard | yes, with the pedal sensor |

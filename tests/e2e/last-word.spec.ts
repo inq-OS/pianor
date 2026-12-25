@@ -13,13 +13,13 @@ interface Knoll {
   exchange: { studentPhrase: { notes: { midi: number }[] } | null; input: { ask: { high: number; head?: number[] }; song: { lines: number[][] } }; find: { deal: { cards: number[][]; right: number } } | null; hold(): void; goOn(): void } | null;
   talkState: { showing: string; node: string } | null;
   talkTo(id: string): Promise<boolean>;
-  chooseTug(o: string): boolean;
-  endTugPhrase(): void;
+  choose(o: string): boolean;
+  endPhrase(): void;
 }
 const KNOLL = 'knoll';
 const state = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).lastWordState, KNOLL);
 const keys = (page: Page) => page.evaluate((k) => ((window.__game.scene.getScene(k) as unknown as Knoll).exchange?.studentPhrase?.notes ?? []).map((n) => n.midi), KNOLL);
-const skip = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).endTugPhrase(), KNOLL);
+const skip = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).endPhrase(), KNOLL);
 const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as { kind: string; step: string; of: number; right: number; counted: boolean; left?: boolean; by?: string; xp?: number }[]);
 
 /** The student's own way: the menu, the room, its door, the map of Keri, the knoll; then the oak spirit's talk to his song. */
@@ -41,7 +41,7 @@ async function openSong(page: Page): Promise<void> {
   await waitForScene(page, KNOLL);
   await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).talkTo('puuvaim'), KNOLL)).toBe(true);
   const talk = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).talkState, KNOLL);
-  const choose = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).chooseTug('lastWord'), KNOLL);
+  const choose = () => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Knoll).choose('lastWord'), KNOLL);
   // his list, then what to play together, then the song
   for (let i = 0; i < 12 && (await talk())?.node !== 'song'; i++) if (!(await choose())) await page.keyboard.press('Space');
   for (let i = 0; i < 6 && (await talk()) !== null; i++) await page.keyboard.press('Space');

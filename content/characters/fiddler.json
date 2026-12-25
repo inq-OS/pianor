@@ -11,7 +11,7 @@
   "phrases": { "1": ["fiddler-1"] },
   "prizes": ["rosin"],
   "lessons": ["talk.fiddler.who"],
-  "meet": { "practiceMinutes": 120, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 120 },
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "water": 4, "village": 3 },
   "habits": [
