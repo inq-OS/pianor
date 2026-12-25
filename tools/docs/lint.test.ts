@@ -90,6 +90,7 @@ describe('lintScripts', () => {
 
   it('takes the install hook named in backticks', () => {
     expect(messages(lintScripts(makeRepo({ 'docs/commands.md': 'npm install runs `prepare`' }, ['prepare'])))).toEqual([]);
+    expect(messages(lintScripts(makeRepo({ 'docs/commands.md': 'npm run build', 'docs/commands-music.md': 'npm run sweep' }, ['build', 'sweep'])))).toEqual([]);
     expect(messages(lintScripts(makeRepo({ 'docs/commands.md': 'nothing' }, ['prepare'])))).toEqual(['the command reference does not mention the script "prepare"']);
   });
 });
