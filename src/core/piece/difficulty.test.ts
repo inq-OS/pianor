@@ -154,7 +154,7 @@ describe('difficultyOf, per bar', () => {
     expect(load(1, 1)).toBeGreaterThan(load(1));
     expect(load(1, 1, 1)).toBeGreaterThan(load(1, 1));
     // and the piece's score counts them so
-    const d = difficultyOf(chartWith([...run([60, 62, 64, 62]), ...run([60, 62, 64, 62], Q, 1)], { tempoMap: Array.from({ length: 8 }, (_, i) => ({ tick: i * Q, bpm: 80 + i })) }));
+    const d = difficultyOf(chartWith([...run([60, 62, 64, 62]), ...run([60, 62, 64, 62], Q, 1)], { tempoMap: Array.from({ length: 8 }, (_, i) => ({ tick: i * Q, bpm: i % 2 ? 90 : 80 })) }));
     expect(d.piece.tempoChanges).toBe(7);
     expect(d.parts.structure).toBeCloseTo(load(7), 1);
   });

@@ -35,7 +35,7 @@ AX-0: touch is part of playing a piece as written; the game can only teach it if
 
 - TODO(painter, R2): the stand's picture (`touchSlur` in `standArt.ts`), drawn plainly for now.
 - Only portato is needed (the maintainer): another touch is added only where it is trivial; staccato and legato came free with the judge.
-- Shelved: the line-and-dot portato (MusicXML `detached-legato`, a new mark to read, draw and write back), tenuto and staccatissimo marks in pieces; hearing the trainer's line first; more trainer lines (other places, repeated notes, both hands) and a touch's record in the practice record (ft_1_51); loudness, an even portato judged by the spread of velocities (the key velocity work's `loudness`).
+- Shelved: hearing the trainer's line first; more trainer lines (other places, repeated notes, both hands) and a touch's record in the practice record (ft_1_51); loudness, an even portato judged by the spread of velocities (the key velocity work's `loudness`).
 
 ## Acceptance criteria
 
