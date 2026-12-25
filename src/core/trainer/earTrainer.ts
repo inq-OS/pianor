@@ -9,6 +9,7 @@ import type { WrongReason } from '../judge/types';
 import { Random } from '../random';
 import { MS_PER_SECOND } from '../chart';
 import { EXERCISE_PAY, QUICK_MS, type ExerciseAnswer, type ExerciseWorth } from '../progression/exercisePay';
+import type { AskByNeed } from './askByNeed';
 import { earItem } from './trainerItems';
 
 /** One star is 100 points (ft_1_10 AC5). */
@@ -118,10 +119,17 @@ function pickFrom(random: Random, keys: readonly number[], avoid: number | undef
 /**
  * The notes of question number `index` (seeded: the same seed and index give the same notes).
  * It never repeats the previous question's first note when the row has another key. Two-note questions are two different keys.
+ * With `needs`, a missed note or interval comes back after a few others and the needier ones come more often (ft_1_10.AC21).
  */
-export function pickQuestion(seed: string, index: number, row: EarRow, previous: readonly number[] | null): number[] {
+export function pickQuestion(seed: string, index: number, row: EarRow, previous: readonly number[] | null, needs?: AskByNeed): number[] {
   if (row.keys.length === 0) throw new RangeError('a row needs at least one key');
   const random = Random.derive(seed, index);
+  if (needs) {
+    const all = rowQuestions(row);
+    if (all.length === 0) throw new RangeError('a two-note row needs at least two keys');
+    const others = all.filter(([first]) => first !== previous?.[0]);
+    return [...needs.next(random, others.length > 0 ? others : all, earItem)];
+  }
   const first = pickFrom(random, row.keys, previous?.[0]);
   if (row.mode === 'single') return [first];
   if (row.keys.length < 2) throw new RangeError('a two-note row needs at least two keys');
