@@ -532,4 +532,15 @@ describe('what is kept (ft_1_78 rules 7 and 9)', () => {
     expect([back(12), back(11), back(4), back(2), back(0)]).toEqual([11, 10, 2, 2, 2]);
     expect(levelToAsk(RHYTHM_BARS, VALUES, emptyRecord(), 12, 5)).toBe(13);
   });
+
+  it('ft_1_78.AC4 a few slips on old values keep the level, an old value really lost brings the round one level back, and a level passed brings the next', () => {
+    const items = (from: number, to: number) => LEVELS.filter((l) => l >= from && l <= to).flatMap((l) => thingsAt(VALUES, l).map((thing) => itemOfThing(thing)!));
+    /** Thirty answers on each value up to level 8, on two days, `missed` of them on the half note, `fresh` on the eighth missed. */
+    const record = (missed: number, fresh: number) => [0, 1].reduce((kept, day) => keepAnswers(kept, items(1, 8).flatMap((item) => Array.from({ length: 15 }, (_, i) =>
+      ({ item, firstTry: i >= (item === 'value:half' ? missed / 2 : item === 'value:eighth' ? fresh / 2 : 0) }))), `2000-01-0${day + 1}T10:00:00.000Z`, (iso) => iso.slice(0, 10)), emptyRecord());
+    const asked = (missed: number, fresh: number) => levelToAsk(RHYTHM_BARS, VALUES, record(missed, fresh), 0, 8);
+    // the half note right 28 of 30 times does not pass the rise's own line anew, and yet the student stays at the eighth
+    expect(levelToAsk(RHYTHM_BARS, VALUES, record(4, 10), 0)).toBeLessThan(8);
+    expect([asked(2, 10), asked(6, 10), asked(0, 0)]).toEqual([8, 6, 9]);
+  });
 });

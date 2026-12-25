@@ -3,10 +3,11 @@
  * parts of them put together anew, each with the level of the values ladder (core_22) that its hardest value needs. Pure.
  */
 import { meterName, PPQ, type Meter } from '../chart';
-import { levelsByThing, passesLevel, type Ladder } from '../concepts';
+import { itemOfThing, latestAnswers, levelsByThing, passesLevel, type Ladder } from '../concepts';
 import { cellIdOf, statedDemand, statedThings, type HandCell, type RhythmCell } from '../templates';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { RHYTHM_METERS, type RhythmMeter } from './meters.ts';
+import { HOLDS_LEAST, RHYTHM_TRAINER } from './progress.ts';
 
 export type RhythmLength = RhythmCell['lengths'][number];
 
@@ -142,14 +143,22 @@ export const metersAt = once((bars, level: number): readonly RhythmMeter[] => {
   });
 });
 
+/** Whether the values a level adds still hold: each right often enough in its latest answers, of which enough are kept. */
+const holds = (ladder: Ladder, record: PracticeRecord, level: number): boolean => thingsAt(ladder, level).flatMap((thing) => itemOfThing(thing) ?? []).every((item) => {
+  const { asked, right } = latestAnswers(record, item, RHYTHM_TRAINER.holdsOver);
+  return asked >= HOLDS_LEAST && right >= RHYTHM_TRAINER.holdsAt * asked;
+});
+
 /**
- * The level a round is about (rule 9): the first the student does not have yet, by their level on the ladder and, past a level no
- * round asks alone, by the answers themselves; at the top, the last. The bars of those left out come along in the next. `last`,
- * the level asked before: a few misses on an old value take the student one level back at a time, never from the top to the first.
+ * The level a round is about (rule 9): the first above the student's level on the ladder (`from`) that the answers do not pass; at
+ * the top, the last. The bars of a level no round asks alone come along in the next. From `last`, the level asked before, it only
+ * goes on: a level passed once is not tested anew by the rise's strict line, which one slip on an old value would miss. Where an
+ * old value no longer holds, the round is one level back, never from the top to the first.
  */
 export function levelToAsk(bars: readonly RhythmBar[], ladder: Ladder, record: PracticeRecord, from: number, last = 0): number {
-  const levels = askedLevels(bars);
-  return Math.max(levels.find((level) => level > from && !passesLevel(ladder, record, level)) ?? levels.at(-1)!, levelBefore(bars, last));
+  const levels = askedLevels(bars), next = (since: number) => levels.find((level) => level > from && level >= since && !passesLevel(ladder, record, level)) ?? levels.at(-1)!;
+  if (levels.some((level) => level > from && level < last && !holds(ladder, record, level))) return Math.max(levels.find((level) => level > from)!, levelBefore(bars, last));
+  return next(last);
 }
 
 /** What a level adds, by the finders' names ("note eighth", "tie"). */
