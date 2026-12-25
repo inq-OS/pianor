@@ -1,7 +1,7 @@
 // Covers ft_1_43 rule 3, core_17 rule 2.
 import { describe, expect, it } from 'vitest';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
-import { addBlock, addStep, moveStep, pressFingerKey, removeBlock, removeStep, setBlock, toggleNote } from './edit';
+import { addBlock, addStep, changedStep, moveStep, pressFingerKey, removeBlock, removeStep, setBlock, toggleNote } from './edit';
 
 const lesson: LessonSource = lessonSourceSchema.parse({ schemaVersion: 2, id: 'my-lesson', version: 1, topic: 'D1', needs: [], steps: [{ kind: 'show', blocks: [] }] });
 
@@ -13,6 +13,14 @@ describe('editing a lesson in the studio (ft_1_43 rule 3)', () => {
     expect(moveStep(two, 0, -1)).toBe(two);
     expect(removeStep(two, 0).steps.map((s) => s.kind)).toEqual(['try']);
     expect(removeStep(lesson, 0)).toBe(lesson);
+  });
+
+  it('an undo or a redo shows the step it changed', () => {
+    const three = addStep(addStep(lesson, 0, 'try'), 1, 'check');
+    expect(changedStep(removeStep(three, 1), three)).toBe(1);
+    expect(changedStep(three, removeStep(three, 2))).toBe(1);
+    expect(changedStep(three, addBlock(three, 2, { type: 'say', text: 'Count.' }))).toBe(2);
+    expect(changedStep(three, { ...three, title: 'Mine' })).toBeNull();
   });
 
   it('blocks are added, changed and removed in a step, and the lesson stays valid', () => {
