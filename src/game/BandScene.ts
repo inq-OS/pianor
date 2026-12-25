@@ -266,7 +266,7 @@ export class BandScene extends PixelScene {
       // the student has the chords and somebody the tune: they may be chords of their own (rule 7, step 4)
       ...(this.job === 'chords' && this.taken.some((part) => jobOf(part.part) === 'tune') ? [{ label: t('ownChords.open'), icon: TOOL_ICONS.chordLine, iconOnly: true, tooltip: t('ownChords.open'), offered: this.world?.band?.chords === undefined, onClick: () => startScene(this, 'ownChords', { tune: this.tune, seats: this.seats, ...(host === undefined ? {} : { host }) }) }] : []),
       // the student has the tune, and gave it chords before: the others play those, or the written ones
-      ...(this.job === 'tune' && this.taken.length > 0 && hasOwnChords(this.world, this.tune) ? [{ label: t('band.ownChords'), icon: TOOL_ICONS.chordLine, iconOnly: true, tooltip: t('band.ownChords'), active: this.ownChords, onClick: () => this.change({ ownChords: !this.ownChords }) }] : []),
+      ...(this.job === 'tune' && this.taken.length > 0 && hasOwnChords(this.world, this.tune) ? [{ label: t('band.ownChords'), icon: TOOL_ICONS.bandChords, iconOnly: true, tooltip: t('band.ownChords'), active: this.ownChords, onClick: () => this.change({ ownChords: !this.ownChords }) }] : []),
       ...(contextOf(this).flags.learn ? [{ label: t('band.learn'), icon: TOOL_ICONS.learn, iconOnly: true, offered: !this.learned(own), onClick: () => startScene(this, 'practice', { chartId: own, learn: true, oneOff: true, fromSong }) }] : []),
       { label: t('band.play'), icon: TOOL_ICONS.play, main: true, onClick: () => startScene(this, 'practice', { chartId: own, percent: this.pace, fromSong }) },
     ];
