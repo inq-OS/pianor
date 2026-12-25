@@ -417,7 +417,8 @@ export interface TieGlyph {
  * the stems when they all point one way and above the notes otherwise. It is a quadratic curve from (x1, y1) through
  * (midway, controlY) to (x2, y2). A slur across a line break is two halves, as a tie is: `to: null` ends at the line's right
  * edge, `from: null` starts at the next line's left edge. `label` is where its word goes, the centre x and the baseline y
- * just beyond the curve (above it when the slur bows up; above the heads when it bows down).
+ * just beyond the curve (above it when the slur bows up; above the heads when it bows down). Over a stem that points up the
+ * curve starts or ends at the stem's tip instead of the head.
  */
 export interface SlurGlyph {
   system: number;

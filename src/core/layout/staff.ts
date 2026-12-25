@@ -1866,8 +1866,12 @@ function layoutStaffSlurs(p: Placer, staffSpec: StaffSpec, staffIndex: number, n
     const a = pick(starts);
     const b = pick(ends);
     // Over a stem that points up the slur leaves from the stem's tip: from the head it would shoot up steeply to clear it.
-    const endOf = (g: NoteGlyph, side: 1 | -1) => (up && g.stem?.up ? { x: g.stem.x, y: g.stem.y2 - SLUR_STEM_GAP * S } : { x: g.x + side * g.headRx * 1.1, y: g.y + (up ? -1 : 1) * g.headRy * 1.2 });
-    const { x: startX, y: startY } = endOf(a, 1), { x: endX, y: endY } = endOf(b, -1);
+    const endOf = (group: readonly NoteGlyph[], g: NoteGlyph, side: 1 | -1) => {
+      // a chord's one stem is kept on its lowest head
+      const stem = up ? group.find((o) => o.stem?.up)?.stem : undefined;
+      return stem ? { x: stem.x, y: stem.y2 - SLUR_STEM_GAP * S } : { x: g.x + side * g.headRx * 1.1, y: g.y + (up ? -1 : 1) * g.headRy * 1.2 };
+    };
+    const { x: startX, y: startY } = endOf(starts, a, 1), { x: endX, y: endY } = endOf(ends, b, -1);
     const pointsOn = (system: number) => between.filter((g) => g.system === system).flatMap((g) => slurPointsOf(g, up, S));
     const halves = a.system === b.system
       ? [{ system: a.system, from: a.index, to: b.index, x1: startX, x2: endX, y1: startY, y2: endY }]
