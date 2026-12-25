@@ -3,7 +3,7 @@ import type { Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTeach, startTeach, type TeachState } from '../../core/exchange/teach';
 import { countMark } from '../../core/text/marks';
-import type { NoteJudged, PieceResult, PlayState } from '../../core/judge';
+import type { PieceResult, PlayState } from '../../core/judge';
 import { lineSpot, studentHead } from '../../core/layout/talk';
 import type { Rect } from '../../core/layout/rect';
 import { strings, t, type StringKey } from '../../core/text/strings';
@@ -219,7 +219,6 @@ export class TeachView {
   /** The student's try: Wait mode on the staff, the notes marked as they are played. */
   private listen(): void {
     this.playingNow = 'student';
-    const reasons: string[] = [];
     const notesRead = notesReadInto(this.scene);
     const mark = phraseMark('teach');
     this.controller = new PracticeController(this.chart, this.devices.keyboard, {
@@ -228,11 +227,8 @@ export class TeachView {
         tellAwaited(this.scene, awaitedStep(this.chart, state, mark), this.chart);
         this.showPlayed(state.awaiting);
       },
-      onJudged: (event: NoteJudged) => {
-        this.notePlayed();
-        if (event.verdict === 'wrong') reasons.push(event.reason);
-      },
-      onCompleted: (result: PieceResult) => this.afterStudent(result, reasons),
+      onJudged: () => this.notePlayed(),
+      onCompleted: (result: PieceResult) => this.afterStudent(result),
       // every judge event goes to the MIDI timing log's open session, the screen's own (ft_Y_27 rule 1)
       onEvents: (events) => {
         const log = (this.scene.registry as Phaser.Data.DataManager | undefined) ? contextOf(this.scene)?.timingLog : undefined;
@@ -274,7 +270,7 @@ export class TeachView {
     this.nudge = null;
   }
 
-  private afterStudent(result: PieceResult, reasons: readonly string[]): void {
+  private afterStudent(result: PieceResult): void {
     this.controller?.dispose();
     this.controller = null;
     tellAwaited(this.scene, null);

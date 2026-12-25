@@ -92,7 +92,6 @@ import { goOnByKey } from './goOnByKey';
 import { ExerciseLight } from '../young/ExerciseLight';
 import { backpackOf, keptEntries, toolsCarried } from './backpack';
 import { TeachView } from './teachView';
-import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
 import { circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';

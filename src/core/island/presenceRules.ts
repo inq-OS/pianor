@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { hostsWon } from '../band/evening';
 import type { CharacterDef } from '../character/character';
-import type { CharacterId, DayString, PieceId, SceneId, StringKey } from '../contracts';
+import type { CharacterId, DayString, SceneId, StringKey } from '../contracts';
 import { strings } from '../text/strings';
 import { dayNumber } from '../curriculum/evaluate';
 import { castSettingOf, mayComeOn } from './cast';

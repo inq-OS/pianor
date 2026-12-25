@@ -5,7 +5,7 @@ import { type Page } from '@playwright/test';
 import { VOICE_RULES } from '../../src/core/voices/rules';
 import { expect, test } from './fixtures';
 import { activeScenes, becomePowerUser, clickButton, expectNoErrors, letGameRun, LITTLE_STEPS, loudnessesOf, menuButton, openGame, playWithVirtualPiano, pressInPanel, sceneButton, setShortPiano, waitForScene } from './helpers';
-import { answerKeys, askForExchange, endPhrase, exchange, type ExchangeView, knoll, LEARNED, openExchange, seedStudent, talk } from './exchanges';
+import { answerKeys, askForExchange, endPhrase, exchange, type ExchangeView, knoll, LEARNED, openExchange, seedStudent } from './exchanges';
 
 /** The student's own way from the pieces to the knoll: the room, its door, the map of Keri. */
 async function walkToKnoll(page: Page): Promise<void> {
