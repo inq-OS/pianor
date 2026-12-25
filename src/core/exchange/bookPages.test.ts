@@ -79,7 +79,7 @@ describe('the size of the phrase book\'s notes (ft_1_22.AC20)', () => {
     const taught = new Set(Object.values(characters).flatMap(({ phrases }) => Object.values(phrases).flat())), theirs = laid.filter(({ id }) => taught.has(id.split('@')[0]!));
     expect(theirs.length).toBeGreaterThan(8);
     expect(theirs.filter((l) => !l.layout.fits).map((l) => l.id)).toEqual([]);
-    const easy = laid.filter(({ id }) => (metas[`../../../content/pieces/${id.split('@')[0]!}/piece.meta.json`] as { level: number }).level <= 5);
+    const easy = laid.filter(({ id }) => (JSON.parse(metas[`../../../content/pieces/${id.split('@')[0]!}/piece.meta.json`]!) as { level: number }).level <= 5);
     expect(easy.length).toBeGreaterThan(100);
     expect(easy.filter((l) => !l.layout.fits).map((l) => l.id)).toEqual([]);
     // the ones left are eight thick bars of two hands, in classics and dances of levels 6 and 7
