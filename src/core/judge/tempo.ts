@@ -1,4 +1,4 @@
-import { meterAt, portatoNotes, pulseTicks, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { meterAt, nearerGapMs, portatoNotes, pulseTicks, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
@@ -258,17 +258,27 @@ export class TempoMode implements PlayMode {
     this.waited = true;
   }
 
+  /** When `tick` is due on the clock with even eighths. */
+  private evenTimeOf(tick: number): number {
+    return this.transport.evenTimeOfTick(tick)!;
+  }
+
   /** The following clock: `step` is played, so the clock is on its first press, at the tempo its gap asks for. */
   private followStep(step: PlayStep): void {
     const pressMs = Math.min(...this.pressTimes);
-    let rate = this.transport.rate;
+    let rate = this.transport.rate, early = 0;
     const last = this.lastPlayed;
     if (last && !this.waited && pressMs > last.pressMs) {
-      const written = (this.timeOf(step.index) - this.timeOf(last.index)) * rate; // the gap at the set tempo
-      const beat = (this.transport.timeOfTick(step.tick + pulseTicks(meterAt(this.chart.meterMap, step.tick), this.chart.ppq))! - this.timeOf(step.index)) * rate;
+      // the gap at the set tempo; in a swing piece the one it was played nearer to, swung or even (core_09.AC80)
+      const heard = (this.timeOf(step.index) - this.timeOf(last.index)) * rate;
+      const even = (this.evenTimeOf(step.tick) - this.evenTimeOf(this.steps[last.index]!.tick)) * rate;
+      const written = nearerGapMs(heard, even, (pressMs - last.pressMs) * rate);
+      const beat = (this.evenTimeOf(step.tick + pulseTicks(meterAt(this.chart.meterMap, step.tick), this.chart.ppq)) - this.evenTimeOf(step.tick)) * rate;
       rate = followRate(rate, written / (pressMs - last.pressMs), weighedGain(this.follow!, written, beat));
+      // an off-beat eighth played even: its even place is on the press, so the next beat is due where it was
+      if (written !== heard) early = (this.timeOf(step.index) - this.evenTimeOf(step.tick)) * this.transport.rate / rate;
     }
-    this.transport.follow(step.tick, pressMs, rate);
+    this.transport.follow(step.tick, pressMs + early, rate);
     this.lastPlayed = { index: step.index, pressMs };
     this.waited = false;
     this.heldAtMs = null;
