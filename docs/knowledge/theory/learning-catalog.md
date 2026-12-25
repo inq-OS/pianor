@@ -42,7 +42,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | B8 | Reading chords on the staff | drawn | |
 | B9 | Two voices in one hand | drawn | |
 | B10 | Clef changes inside a piece | drawn | |
-| B11 | Octave signs 8va, 8vb, 15ma | needs drawing | |
+| B11 | Octave signs 8va, 8vb, 15ma | drawn | |
 | B12 | Alto and tenor clefs | idea | |
 
 ## C. Rhythm and meter
@@ -63,7 +63,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C12 | Pick-up bars | drawn | |
 | C13 | Syncopation | drawn | |
 | C14 | Triplets | drawn | |
-| C15 | Other tuplets (duplets, quintuplets) | needs drawing | five, six and more notes to a beat group are drawn (core_09); duplets are not |
+| C15 | Other tuplets (duplets, quintuplets) | drawn | five, six and more notes to a beat group, and two or four in the time of three (core_09) |
 | C16 | Swing feel | drawn | heard, marked and judged in a piece marked for swing (core_09), [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
 | C18 | Odd meters (5/4, 7/8) | drawn | |
@@ -156,7 +156,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | H11 | Voice leading | drawn | |
 | H12 | Harmonising a melody | drawn | piece maker (ft_1_02) |
 | H13 | Accompaniment patterns (Alberti bass, waltz, stride) | drawn | |
-| H14 | Playing from a lead sheet | needs drawing | |
+| H14 | Playing from a lead sheet | drawn | |
 | H15 | Figured bass | idea | |
 
 ## I. Articulation and touch

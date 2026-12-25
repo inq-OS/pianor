@@ -1,7 +1,9 @@
+import type { PlacedChord } from './chordLine.ts';
 import type { MeterSign } from '../chart/time.ts';
 import type { RoadSign } from '../chart/roadMap.ts';
 import type { Dynamic, Sudden } from '../chart/dynamics.ts';
 import type { Hairpin } from '../chart/directions.ts';
+import type { OctaveLine } from '../chart/octaveLines.ts';
 /**
  * The data `layoutStaff` (`staff.ts`) returns and takes: the options, every positioned glyph, the systems, staves and bars.
  * Pure types; units are logical pixels, origin top-left, unless a field says staff spaces.
@@ -303,6 +305,18 @@ export interface PedalGlyph {
   y: number;
   start: PedalEnd;
   end: PedalEnd;
+}
+/** One line's part of an octave line (core_09.AC103): dashes from `x1`, after its sign, to `x2` at the height `y`, and at its end a hook `hook` down (up when negative), 0 where it goes on. */
+export interface OctaveGlyph {
+  /** Index into `chart.directions`. */
+  index: number;
+  system: number;
+  staff: number;
+  kind: OctaveLine;
+  x1: number;
+  x2: number;
+  y: number;
+  hook: number;
 }
 export type PedalEnd = 'hook' | 'change' | 'none';
 
@@ -640,6 +654,10 @@ export interface StaffLayout {
   restRuns?: RestRunGlyph[];
   /** The pedal's lines under the bottom staff (core_09.AC100); absent when the piece has none. */
   pedals?: PedalGlyph[];
+  /** The chord symbols printed over the melody (core_09.AC104), in the row of chord names; absent when the piece has none. */
+  chordSymbols?: PlacedChord[];
+  /** The octave lines (core_09.AC103); absent when the piece has none. */
+  octaves?: OctaveGlyph[];
   /** The hairpins (core_09.AC86); absent when the piece has none. */
   hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */

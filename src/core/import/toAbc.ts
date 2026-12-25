@@ -20,6 +20,8 @@ import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '.
 import { slidesTo } from '../chart/glissando';
 import { foldLeaning } from '../chart/leaning';
 import { startsTuplet, tupletOf } from '../chart/tuplets';
+import { chordSymbols, isChordSymbol } from '../chart/chordSymbols';
+import { isOctaveLine } from '../chart/octaveLines';
 import { isPedal } from '../chart/pedal';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
@@ -95,6 +97,8 @@ interface Onset {
   words?: string[];
   /** The clef its staff changes to here (core_09.AC90). */
   clef?: Clef;
+  /** The chord symbol over it (core_09.AC104). */
+  chord?: string;
   /** The pedal going down or coming up at it (core_09.AC100), as ABC. */
   pedal?: string;
   /** The hairpins that start before it and end after it, as ABC (core_09.AC86). */
@@ -826,6 +830,35 @@ function placeSpans(chart: Chart, track: string, onsets: Onset[], warnings: stri
   if (leftOut > 0) warnings.push(`${leftOut === 1 ? 'a hairpin' : `${leftOut} hairpins`} with no note of the hand's first voice left out`);
 }
 
+/** The chord symbols (core_09.AC104), each before the note or rest at its place, in its own hand or else in the other; one that falls inside a held note of both is left out. */
+function placeChordSymbols(chart: Chart, frame: Frame, hands: readonly { track: string; lines: HandLines }[], warnings: string[]): void {
+  let lost = 0;
+  for (const { tick, name } of chordSymbols(chart)) {
+    const own = chart.directions!.find((d) => isChordSymbol(d) && d.startTick === tick)!.track, inOrder = [...hands].sort((a, b) => Number(b.track === own) - Number(a.track === own));
+    const at = inOrder.find(({ lines }) => lines.one.some((o) => o.tick === tick) || wordTick(frame, lines.one, tick) === tick);
+    const o = at?.lines.one.find((x) => x.tick === tick);
+    if (o) o.chord = name;
+    else if (at) at.lines.restMarks.push({ tick, mark: `"${name}"` });
+    else lost++;
+  }
+  if (lost > 0) warnings.push(`${lost === 1 ? 'a chord symbol' : `${lost} chord symbols`} inside a held note left out`);
+}
+
+/** The octave lines of a hand (core_09.AC103) round the notes of its first line; one that holds none of them is left out: its notes stand where they sound. */
+function placeOctaves(chart: Chart, track: string, onsets: readonly Onset[], warnings: string[]): void {
+  let lost = 0;
+  for (const d of (chart.directions ?? []).filter(isOctaveLine).filter((x) => x.track === track)) {
+    const inside = onsets.filter((o) => o.tick >= d.startTick && o.tick < d.endTick), first = inside[0], last = inside.at(-1);
+    if (!first || !last) {
+      lost++;
+      continue;
+    }
+    first.spans = { open: `${first.spans?.open ?? ''}!${d.kind}(!`, close: first.spans?.close ?? '' };
+    last.spans = { open: last.spans?.open ?? '', close: `${last.spans?.close ?? ''}!${d.kind})!` };
+  }
+  if (lost > 0) warnings.push(`${lost === 1 ? 'an octave line' : `${lost} octave lines`} with no note of the hand's first voice left out`);
+}
+
 /**
  * The pedal a hand writes (core_09.AC100), up and down at the note or rest at its place, else at what comes next; one that is
  * down to the end of the piece needs no end. One left with nothing to hold is left out, with a warning.
@@ -951,7 +984,7 @@ function onsetText(o: Onset, marks: () => string): string {
   const dynamic = loud?.dynamic ?? loud?.sudden;
   const roll = o.notes.length > 1 && o.notes.some((n) => n.rolled) && !o.tiedInto ? '!arpeggio!' : '';
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.pedal ?? ''}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${o.slide ?? ''}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
+  return `${o.clef ? clefField(o.clef) : ''}${o.chord ? `"${o.chord}"` : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.pedal ?? ''}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${o.slide ?? ''}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */
@@ -1075,12 +1108,14 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
     placeLeans(leans.filter((l) => l.track === frame.tracks.get(hand)!.id), [...lines.one, ...lines.two], warnings);
     placeSlides(lines, warnings);
     placeSpans(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
+    placeOctaves(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
     placePedal(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     placeClefs(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     words.push(...placeWords(chart, frame, frame.tracks.get(hand)!.id, lines, warnings));
     placeMarks(chart, frame, hand, lines.two, place, warnings);
     slursAcross(chart, frame, hand, lines, place, warnings);
   }
+  placeChordSymbols(chart, frame, hands.map((hand) => ({ track: frame.tracks.get(hand)!.id, lines: written.get(hand)! })), warnings);
   const tempoLines = tempoLinesOf(chart, words, warnings);
   const key = chart.keyMap[0]!;
   const lines = [

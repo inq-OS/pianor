@@ -25,7 +25,7 @@ import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
 import { FLAGS_OF, LABEL_LINE, METER_SIGN_WIDTH, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlideGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { MeterSign } from '../../../core/chart/time';
-import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph, PedalGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
+import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OctaveGlyph, OrnamentGlyph, PedalGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
 import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
 import { PEDAL_HOOK } from '../../../core/layout/pedal';
 import { WORD_SIZE } from '../../../core/layout/words';
@@ -413,6 +413,15 @@ export class StaffView {
     if (end !== 'none') g.lineBetween(to, y, x2, top);
   }
 
+  /** An octave line's dashes and the hook at its end (core_09.AC103); its sign is among the words. */
+  private drawOctaveLine({ x1, x2, y, hook }: OctaveGlyph): void {
+    const g = this.notesGfx, S = this.layout.staffSpace, dash = 0.7 * S, gap = 0.45 * S;
+    g.lineStyle(Math.max(1.5, S * 0.12), Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color, 1);
+    // from the right, so that the last dash meets the hook
+    for (let x = x2; x > x1; x -= dash + gap) g.lineBetween(Math.max(x1, x - dash), y, x, y);
+    if (hook !== 0) g.lineBetween(x2, y, x2, y + hook);
+  }
+
   /** The hairpins drawn on the page shown (for tests). */
   get hairpinsShown(): readonly HairpinGlyph[] {
     return this.hairpinsDrawn;
@@ -602,6 +611,7 @@ export class StaffView {
       const text = this.own(scene.add.text(origin.x + w.x, origin.y + w.y, w.text, look).setOrigin(0, 0.5));
       this.wordTexts.push({ text: text.setScale(Math.min(1, w.width / text.width)), system: w.system });
     }
+    if (layout.chordSymbols) this.drawChordNames([]);
     for (const w of layout.road ?? []) {
       if (w.text === '') continue;
       const look = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(layout.staffSpace * WORD_SIZE)}px`, color: theme.sectionInk };
@@ -1051,17 +1061,22 @@ export class StaffView {
 
   /** The names of the song's chords in their row over the staff (ft_1_81 rule 19), each narrowed to the room before the next. */
   setChordLine(chords: readonly PlacedChord[]): void {
+    this.drawChordNames(chords);
+    this.drawLane(true);
+  }
+
+  private drawChordNames(chords: readonly PlacedChord[]): void {
     for (const { text } of this.chordTexts) text.destroy();
     this.chordTexts.length = 0;
     const S = this.layout.staffSpace;
     const size = Math.max(CHORD_SIZE.usual * S, Math.min(CHORD_SIZE.most * S, CHORD_SIZE.least / this.scene.scale.zoom));
     const style = { fontFamily: STAFF_FONT, fontStyle: 'bold', fontSize: `${Math.round(size)}px`, color: this.theme.chordName };
-    for (const { x, y, room, name, system } of chords) {
+    // the symbols the piece prints stand in the same row, in place of the song's chords as read (core_09.AC104)
+    for (const { x, y, room, name, system } of this.layout.chordSymbols ?? chords) {
       const text = this.own(this.scene.add.text(this.origin.x + x, this.origin.y + y, name, style).setOrigin(0, 0.5));
       text.setScale(Math.min(1, room / text.width)).setVisible(this.onPage(system));
       this.chordTexts.push({ text, system });
     }
-    this.drawLane(true);
   }
 
   /** The chord names over the staff as they read, for tests. */
@@ -2350,6 +2365,7 @@ export class StaffView {
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
     this.drawWaves(shown);
     for (const pedal of layout.pedals ?? []) if (this.onPage(pedal.system)) this.drawPedal(pedal);
+    for (const line of layout.octaves ?? []) if (this.onPage(line.system)) this.drawOctaveLine(line);
     for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);

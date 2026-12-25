@@ -19,6 +19,9 @@ import { chartSchema, type Chart, CHART_SCHEMA_VERSION, MAX_GRACE_GROUP } from '
 import { isDynamic, isSudden } from '../chart/dynamics.ts';
 import { withClefs, type ClefChange } from '../chart/clefs.ts';
 import type { Direction, Hairpin } from '../chart/directions.ts';
+import { chordNameOf } from '../chart/chordSymbols.ts';
+import { chordsOfSymbols } from '../backing/chordNames.ts';
+import type { OctaveLine } from '../chart/octaveLines.ts';
 import { barRepeatProblem, restRunProblem } from '../chart/barSigns.ts';
 import { atBarStart, inRoadOrder, roadProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
 import { glissandosOf } from '../chart/glissando.ts';
@@ -396,7 +399,10 @@ class ScoreReader {
   readonly dynamics: { track: string; measure: number; at: number; value: string }[] = [];
   /** The words the game knows (core_09.AC88), as printed. */
   /** Where the sustain pedal goes down and comes up (core_09.AC100); both at a change. */
+  readonly octaves: { track: string; measure: number; at: number; kind: OctaveLine | 'stop' }[] = [];
   readonly pedals: { track: string; measure: number; at: number; down: boolean; up: boolean }[] = [];
+  /** Chord symbols (core_09.AC104), by the name the chart keeps. */
+  readonly chords: { track: string; measure: number; at: number; name: string }[] = [];
   readonly words: { track: string; measure: number; at: number; text: string }[] = [];
   /** The measures a staff prints as a bar repeat sign (core_09.AC93), and how many measures back the notes they repeat stand. */
   readonly similes: { track: string; measure: number; back: number }[] = [];
@@ -548,6 +554,7 @@ class ScoreReader {
       if (el.name === 'attributes') this.readAttributes(el);
       else if (el.name === 'backup' || el.name === 'forward') this.move(el);
       else if (el.name === 'direction' || el.name === 'sound') this.readDirection(el);
+      else if (el.name === 'harmony') this.readHarmony(el);
       else if (el.name === 'barline') this.readBarline(el);
       else if (el.name === 'print') this.readPrint(el);
       else if (el.name === 'note') this.readNote(el);
@@ -638,6 +645,28 @@ class ScoreReader {
     this.reach = Math.max(this.reach, this.place(this.cursor));
   }
 
+  private readHarmony(el: XmlElement): void {
+    const root = child(el, 'root'), kind = child(el, 'kind'), bass = child(el, 'bass'), said = textOf(kind).trim();
+    const letter = (at: XmlElement | undefined, name: string) => `${textOf(child(at, `${name}-step`)).trim()}${({ '-1': 'b', 1: '#' } as Record<string, string>)[String(num(child(at, `${name}-alter`)) ?? 0)] ?? ''}`;
+    const suffix = HARMONY_KINDS[said], text = kind?.attrs.text ?? '';
+    const name = said === 'none' ? chordNameOf('N.C.') : suffix === undefined && text === '' ? undefined : chordNameOf(`${letter(root, 'root')}${suffix ?? text}${bass ? `/${letter(bass, 'bass')}` : ''}`);
+    if (name === undefined || (!root && said !== 'none')) {
+      this.warn.add('chord symbols the game does not know left out');
+      return;
+    }
+    if (child(el, 'degree')) this.warn.add('notes added to a chord symbol left out of its name');
+    this.chords.push({ track: `${this.part}:${textOf(child(el, 'staff')) || '1'}`, measure: this.measure, at: this.place(this.cursor + (num(child(el, 'offset')) ?? 0)), name });
+  }
+
+  /** An octave line's start or stop (core_09.AC103): `down` prints the notes lower than they sound, which is 8va. */
+  private readOctaveShift(sign: XmlElement | undefined, track: string, at: number): void {
+    const { type, size } = sign?.attrs ?? {}, two = size === '15';
+    if (type === 'stop') this.octaves.push({ track, measure: this.measure, at, kind: 'stop' });
+    if (type !== 'up' && type !== 'down') return;
+    this.octaveShifts.add(this.measure);
+    this.octaves.push({ track, measure: this.measure, at, kind: type === 'down' ? (two ? '15ma' : '8va') : two ? '15mb' : '8vb' });
+  }
+
   private readPedal(sign: XmlElement | undefined, track: string, at: number): void {
     const does = PEDAL_SIGNS[sign?.attrs.type ?? ''];
     if (does) this.pedals.push({ track, measure: this.measure, at, ...does });
@@ -659,8 +688,7 @@ class ScoreReader {
       const wedge = child(type, 'wedge')?.attrs.type;
       if (wedge !== undefined && wedge in WEDGES) this.dynamics.push({ track, measure: this.measure, at, value: WEDGES[wedge]! });
       this.readPedal(child(type, 'pedal'), track, at);
-      const shift = child(type, 'octave-shift')?.attrs.type;
-      if (shift === 'up' || shift === 'down') this.octaveShifts.add(this.measure);
+      this.readOctaveShift(child(type, 'octave-shift'), track, at);
       const rehearsal = textOf(child(type, 'rehearsal')).trim();
       if (rehearsal && this.part === this.lead && !this.rehearsals.some((r) => r.bar === this.measure)) this.rehearsals.push({ bar: this.measure, text: rehearsal });
       const metronome = child(type, 'metronome');
@@ -1415,7 +1443,7 @@ function emptyRepeatSeams(r: ScoreReader): void {
   // a measure's new number; what ends in a dropped measure ends in the one before it
   const to = (m: number) => m - dropped.filter((d) => d < m).length;
   const toEnd = (m: number) => (dropped.includes(m) ? to(m) - 1 : to(m));
-  for (const list of [r.notes, r.rests, r.meters, r.keys, r.tempos, r.dynamics, r.tuplets, r.words, r.pedals, r.clefChanges]) for (const x of list) x.measure = to(x.measure);
+  for (const list of [r.notes, r.rests, r.meters, r.keys, r.tempos, r.dynamics, r.tuplets, r.words, r.chords, r.pedals, r.octaves, r.clefChanges]) for (const x of list) x.measure = to(x.measure);
   for (const x of r.road) x.measure = (atBarStart(x.sign) ? to : toEnd)(x.measure);
   for (const x of r.similes) x.measure = to(x.measure);
   for (const x of r.restRuns) Object.assign(x, { startBar: to(x.startBar), endBar: toEnd(x.endBar) });
@@ -1532,7 +1560,7 @@ function latePart(r: ScoreReader, offsets: readonly number[]): void {
     const staff = r.clefs.get(`${p}:1`) === 'bass' ? 2 : 1;
     const into = `${pianoPart}:${staff}`;
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(x.track === into && x.whole && measures.has(x.measure))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.pedals, r.similes]) for (const x of list) if (partOf(x.track) === p) x.track = into;
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.chords, r.pedals, r.octaves, r.similes]) for (const x of list) if (partOf(x.track) === p) x.track = into;
     moveClefs(r, `${p}:1`, into, [Math.min(...measures), Math.max(...measures)]);
     r.trackOrder.splice(0, r.trackOrder.length, ...r.trackOrder.filter((t) => partOf(t) !== p));
     r.lateParts.add(from);
@@ -1571,7 +1599,7 @@ function joinSplitSystems(r: ScoreReader): void {
     };
     // the piano part's fillers go; the two parts' notes and rests take its staves
     r.rests.splice(0, r.rests.length, ...r.rests.filter((x) => !(partOf(x.track) === pianoPart && inside(x.measure, sys))));
-    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.pedals, r.similes]) list.forEach(move);
+    for (const list of [r.notes, r.rests, r.tuplets, r.dynamics, r.words, r.chords, r.pedals, r.octaves, r.similes]) list.forEach(move);
     for (const [p, staff] of staffOf) moveClefs(r, `${p}:1`, `${pianoPart}:${staff}`, sys);
     joined++;
   }
@@ -1733,6 +1761,13 @@ function chartSlurs(r: ScoreReader, notes: Chart['notes']): NonNullable<Chart['s
   return out;
 }
 
+/** What stands after the root for each of MusicXML's kinds of chord (core_09.AC104). */
+const HARMONY_KINDS: Readonly<Record<string, string>> = {
+  major: '', minor: 'm', augmented: '+', diminished: 'dim', dominant: '7', 'major-seventh': 'maj7', 'minor-seventh': 'm7', 'diminished-seventh': 'dim7', 'augmented-seventh': '7+', 'half-diminished': 'm7b5',
+  'major-minor': 'mmaj7', 'major-sixth': '6', 'minor-sixth': 'm6', 'dominant-ninth': '9', 'major-ninth': 'maj9', 'minor-ninth': 'm9', 'dominant-11th': '11', 'minor-11th': 'm11',
+  'dominant-13th': '13', 'minor-13th': 'm13', 'suspended-second': 'sus2', 'suspended-fourth': 'sus4', power: '5',
+};
+
 /** What MusicXML's pedal signs do (core_09.AC100). */
 const PEDAL_SIGNS: Readonly<Record<string, { down: boolean; up: boolean }>> = {
   start: { down: true, up: false }, resume: { down: true, up: false }, change: { down: true, up: true }, stop: { down: false, up: true }, discontinue: { down: false, up: true },
@@ -1760,6 +1795,36 @@ function chartHairpins(r: ScoreReader, ids: Map<string, string>, end: number, at
   }
   if (open.size > 0) r.warn.add('hairpins that never end left out');
   return out.sort((a, b) => a.startTick - b.startTick);
+}
+
+/** The chord symbols of the reading (core_09.AC104) on their staff; one at a place, whatever other parts repeat it. */
+function chartChords(r: ScoreReader, ids: Map<string, string>, end: number, at: (mk: { measure: number; at: number }) => number): Direction[] {
+  const seen = new Set<number>();
+  return r.chords.flatMap((c) => {
+    const track = ids.get(c.track), tick = at(c);
+    if (track === undefined || tick < 0 || tick >= end || seen.has(tick)) return [];
+    seen.add(tick);
+    return [{ track, kind: 'chord' as const, text: c.name, startTick: tick, endTick: tick }];
+  });
+}
+
+/** The octave lines of the reading (core_09.AC103), each from its start to its stop on one staff; the notes keep the pitch they sound. One that never stops is left out. */
+function chartOctaves(r: ScoreReader, ids: Map<string, string>, end: number, at: (mk: { measure: number; at: number }) => number): Direction[] {
+  const out: Direction[] = [], open = new Map<string, { kind: OctaveLine; startTick: number }>();
+  let lost = 0;
+  const signs = r.octaves.map((o) => ({ track: ids.get(o.track), tick: Math.min(at(o), end), kind: o.kind }));
+  // a stop comes before a start at the same place
+  for (const { track, tick, kind } of signs.sort((a, b) => a.tick - b.tick || Number(b.kind === 'stop') - Number(a.kind === 'stop'))) {
+    if (track === undefined) continue;
+    const from = open.get(track);
+    open.delete(track);
+    if (from && kind === 'stop') {
+      if (tick > from.startTick) out.push({ track, ...from, endTick: tick });
+    } else if (from) lost++;
+    if (kind !== 'stop') open.set(track, { kind, startTick: tick });
+  }
+  if (lost + open.size > 0) r.warn.add('octave lines (8va) that never end left out: their notes stand where they sound');
+  return out;
 }
 
 /** The pedal of the reading (core_09.AC100), a stretch from each press to where it comes up on any staff, is changed or the piece ends. */
@@ -1987,9 +2052,15 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
   settleSigns(r, notes);
   applyDynamics(r, notes, ids, at);
-  const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
+  const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at), ...chartPedals(r, ids, bars.at(-1)!.endTick, at), ...chartOctaves(r, ids, bars.at(-1)!.endTick, at), ...chartChords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const repeats = readRepeats(r);
   const roadMap = readRoadMap(r, repeats);
+  const meterMap = changeMap(
+    r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
+    meterAt(0),
+    sameMeter,
+  );
+  const chords = chordsOfSymbols({ bars, meterMap, directions });
   const midis = [...notes.map((n) => n.midi), ...graces.map((g) => g.pitch.midi), ...ornamentMidis(ornaments.ornaments ?? [])];
   const chart = {
     schemaVersion: CHART_SCHEMA_VERSION,
@@ -1999,17 +2070,14 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
     level: 1,
     ppq: PPQ,
     tempoMap: heardTempos(tempoMapOf(r, at), directions, bars, { repeats, roadMap }),
-    meterMap: changeMap(
-      r.meters.map((mk) => ({ tick: at(mk), value: mk.value })),
-      meterAt(0),
-      sameMeter,
-    ),
+    meterMap,
     keyMap,
     ...withClefs(tracks, chartClefs(r, ids, bars.at(-1)!.endTick, at)),
     notes,
     rests,
     bars,
     phrases: [],
+    ...(chords === undefined ? {} : { chords }),
     ...(repeats ? { repeats } : {}),
     ...(roadMap ? { roadMap } : {}),
     ...(slurs.length > 0 ? { slurs } : {}),

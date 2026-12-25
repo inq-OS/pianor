@@ -11,6 +11,8 @@
  * marks are only warned about.
  */
 import { tempoChanges } from '../chart/words.ts';
+import { isChordSymbol } from '../chart/chordSymbols.ts';
+import { isOctaveLine } from '../chart/octaveLines.ts';
 import { isPedal } from '../chart/pedal.ts';
 import { meterText, PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
@@ -266,7 +268,11 @@ class Taker {
     if (courtesy > 0) this.warnings.push(`${plural(courtesy, 'courtesy accidental', 'courtesy accidentals')} the piece maker cannot write yet left out`);
     const pedals = all.filter(isPedal).length;
     if (pedals > 0) this.warnings.push(`${plural(pedals, 'pedal mark', 'pedal marks')} the piece maker cannot write yet left out`);
-    const n = all.length - words - pedals + this.chart.notes.filter((x) => x.sudden !== undefined).length;
+    const octaves = all.filter(isOctaveLine).length;
+    if (octaves > 0) this.warnings.push(`${plural(octaves, 'octave line (8va)', 'octave lines (8va)')} the piece maker cannot write yet left out: the notes stand where they sound`);
+    const symbols = all.filter(isChordSymbol).length;
+    if (symbols > 0) this.warnings.push(`${plural(symbols, 'chord symbol', 'chord symbols')} the piece maker cannot write yet left out`);
+    const n = all.length - words - pedals - octaves - symbols + this.chart.notes.filter((x) => x.sudden !== undefined).length;
     if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }
 

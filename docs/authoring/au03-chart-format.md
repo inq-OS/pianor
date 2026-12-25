@@ -19,7 +19,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   level: int>0
   ppq: 480
   tempoMap: [{ tick: int>=0, bpm: number>0 }]
-  meterMap: [{ tick: int>=0, num: int>0, den: int>0, groups?: [int>0] }]
+  meterMap: [{ tick: int>=0, num: int>0, den: int>0, groups?: [int>0], sign?: "common" | "cut" }]
   keyMap: [{ tick: int>=0, fifths: int>=-7, mode: "major" | "minor" }]
   tracks: [{ id: string, role: "play" | "accompaniment" | "click", hand: "RH" | "LH" | null, clef: "treble" | "bass" }]
   notes: [{ tick: int>=0, dur: int>0, midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 }, track: string, voice: int>=1, bar: int>=0, finger?: int>=1, tieNext?: boolean, dynamic?: "pp" | "p" | "mp" | "mf" | "f" | "ff", sudden?: "sf" | "sfz" | "fp", articulations?: ["staccatissimo" | "staccato" | "tenuto" | "accent" | "marcato" | "fermata"], rolled?: true, courtesy?: true, leaning?: true, gliss?: int>=-9007199254740991, text?: string }]
@@ -38,7 +38,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   ornaments?: [{ track: string, voice: int>=1, tick: int>=0, kind: "trill" | "upperMordent" | "lowerMordent" | "turn", upper?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } }, lower?: { midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 } } }]
   swing?: true
   tuplets?: [{ track: string, voice: int>=1, startTick: int>=0, endTick: int>=0, actual: int>=2, normal: int>=1 }]
-  directions?: [{ track: string, kind: "crescendo" | "diminuendo" | "words" | "pedal", startTick: int>=0, endTick: int>=0, text?: string }]
+  directions?: [{ track: string, kind: "crescendo" | "diminuendo" | "words" | "chord" | "pedal" | "8va" | "8vb" | "15ma" | "15mb", startTick: int>=0, endTick: int>=0, text?: string }]
   clefChanges?: [{ track: string, tick: int>=0, clef: "treble" | "bass" }]
   range: { low: int>=0, high: int>=0 }
 }
@@ -55,7 +55,9 @@ A note's `rolled` (optional, core_09.AC95) stands on every note of a chord with 
 
 `ornaments` (optional, core_09.AC60, [d306](../decisions/notation.md#d306)) lists ornament signs as `{ track, voice, tick, kind, upper?, lower? }` on the single note of that track and voice starting at `tick`, one a note: `kind` is `trill`, `upperMordent`, `lowerMordent` or `turn`, and `upper` and `lower` are the spelled neighbours it uses (a trill and an upper mordent the upper one, a lower mordent the lower one, a turn both), above and below the note. `unrollRepeats` copies them into each pass, and a section keeps those of its notes. No `schemaVersion` bump.
 
-`tuplets` (optional, core_09.AC49, [d163](../decisions/notation.md#d163)) lists written tuplets as `{ track, voice, startTick, endTick, actual, normal }`: the notes and rests of one track and voice from the one starting at `startTick` to the one starting at `endTick` (both members) are `actual` in the time of `normal`, so each note's `dur` is its played length, `normal / actual` of its written one (an eighth triplet: 160 ticks, written as an eighth). Both ends must start a note or rest of that voice and tuplets of one voice do not overlap. Only triplets (3:2) are compiled and drawn. `unrollRepeats` copies a tuplet into each pass, and a section keeps the tuplets of its bars. No `schemaVersion` bump: older charts without `tuplets` read unchanged.
+`tuplets` (optional, core_09.AC49, [d163](../decisions/notation.md#d163)) lists written tuplets as `{ track, voice, startTick, endTick, actual, normal }`: the notes and rests of one track and voice from the one starting at `startTick` to the one starting at `endTick` (both members) are `actual` in the time of `normal`, so each note's `dur` is its played length, `normal / actual` of its written one (an eighth triplet: 160 ticks, written as an eighth). Both ends must start a note or rest of that voice and tuplets of one voice do not overlap. Triplets, runs in a beat group, and 2:3 and 4:3 (core_09.AC101) are compiled and drawn. `unrollRepeats` copies a tuplet into each pass, and a section keeps the tuplets of its bars. No `schemaVersion` bump: older charts without `tuplets` read unchanged.
+
+`directions` of the kinds `8va`, `8vb`, `15ma` and `15mb` (core_09.AC103) are octave lines from `startTick` to `endTick`: the notes under them keep the pitch they sound. One of the kind `chord` (core_09.AC104) is a chord symbol at `startTick` with its name in `text`, in English letters (`Bbmaj7`, `F#m7b5`, `C/E`, `N.C.`). A meter's `sign` (`common` or `cut`, core_09.AC102) prints 4/4 or 2/2 as its sign.
 
 The schema deliberately allows more than the MVP renders or judges (accidentals, ties, several tracks, tempo changes). The linter rejects features a level does not allow. Reasons are in `docs/futureproofing.md`.
 

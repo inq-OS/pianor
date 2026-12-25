@@ -28,6 +28,10 @@ import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { ROLL_GAP, ROLL_WIDTH, SLIDE_ROOM, layoutWaves } from './rolls.ts';
 import { touchRoomAbove } from './touchMarks.ts';
 import { ROAD_MIDDLE, ROAD_ROOM, layoutRoad } from './roadSigns.ts';
+import { chordNameText, chordSymbols, isChordSymbol } from '../chart/chordSymbols.ts';
+import { placeChords } from './chordLine.ts';
+import { asPrinted } from '../chart/octaveLines.ts';
+import { clearEndings, layoutOctaveLines, octaveRoom } from './octaveLines.ts';
 import { PEDAL_ROOM, hasPedal, layoutPedals, lowestUnder } from './pedal.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
@@ -995,8 +999,8 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
     });
     const restAbove = Math.max(0, ...restsOut.map((r) => (r.high > 8 ? r.high / 2 - 4 + 0.5 : 0)));
     const restBelow = Math.max(0, ...restsOut.map((r) => (r.low < 0 ? -r.low / 2 + 0.5 + GLYPH.hintGap + 2 * LABEL_HALF : 0)));
-    const aboveAll = Math.max(restAbove, ...signRoom.map((k) => k.above));
-    return { above: Math.max(own.above, aboveAll), aboveBars: (from: number, to: number) => Math.max(roomsFor([...inBars.filter((g) => g.bar >= from && g.bar < to), ...reserved]).above, aboveAll), below: Math.max(own.below, restBelow, ...signRoom.map((k) => k.below)) };
+    const aboveAll = Math.max(restAbove, ...signRoom.map((k) => k.above)), over = octaveRoom(chart, s.track.id, 'over');
+    return { above: Math.max(own.above, aboveAll) + over, aboveBars: (from: number, to: number) => over + Math.max(roomsFor([...inBars.filter((g) => g.bar >= from && g.bar < to), ...reserved]).above, aboveAll), below: Math.max(own.below, restBelow, ...signRoom.map((k) => k.below)) + octaveRoom(chart, s.track.id, 'under') };
   });
   const planned = planAccidentals(chart, staves, options.reminders === true);
   const accidentalPlan = options.aligned === true && options.barsPerLine !== undefined ? alignedRooms(planned, chart, options.barsPerLine) : planned;
@@ -1013,15 +1017,15 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const roomWithKey = (bar: number) => (accidentalPlan.roomTotalOf.get(bar) ?? 0) + (keyRoomOf.get(bar) ?? 0);
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
-  const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true);
+  const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true || (chart.directions ?? []).some(isChordSymbol));
   above[0] = rows.above;
   const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + (hasPedal(chart) ? PEDAL_ROOM : 0) : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
     const pins = hairpinRoom(chart, staves[0]!);
-    below[0] = SHORT_GAP / 2 + pins;
+    below[0] = SHORT_GAP / 2 + pins + octaveRoom(chart, staves[0]!.track.id, 'under');
     // the bottom staff's touch bars keep their room over it
-    above[1] = options.touchRoom === true ? rooms[1]!.above : SHORT_GAP / 2 + pins;
+    above[1] = options.touchRoom === true ? rooms[1]!.above : SHORT_GAP / 2 + pins + octaveRoom(chart, staves[1]!.track.id, 'over');
   }
   const systemUnits = staves.reduce((sum, _, i) => sum + above[i]! + 4 + below[i]!, 0);
 
@@ -1931,7 +1935,14 @@ function layoutStaffRests(p: Placer, staffSpec: StaffSpec, staffIndex: number): 
   });
 }
 
-export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLayout {
+/** The chord symbols of the piece in the row of chord names (core_09.AC104). */
+function addChordSymbols(layout: StaffLayout, chart: Chart, naming: NoteNaming = 'B'): void {
+  const symbols = placeChords(layout, chart, chordSymbols(chart).map(({ tick, name }) => ({ tick, name: chordNameText(name, naming) })));
+  if (symbols.length > 0) layout.chordSymbols = symbols;
+}
+
+export function layoutStaff(sounding: Chart, options: StaffLayoutOptions): StaffLayout {
+  const chart = asPrinted(sounding); // under an octave line the notes stand where they are printed (core_09.AC103)
   const vp = options.viewport;
   const tracks = pickTracks(chart, options.trackId, options.allPlayTracks, options.restingTracks);
   const keys = keyPlanOf(chart);
@@ -2002,12 +2013,15 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const road = layoutRoad(chart, { systems: placed.systems, bars: placed.bars, staffSpace: S });
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
+  const lines = layoutOctaveLines(chart, staves.map((s) => s.track.id), { notes: noteGlyphs, graces: graceGlyphs, beams, tuplets, slurs, hairpins, marks: [...ornaments, ...articulations], systems: placed.systems, staffSpace: S });
+  words.push(...lines.words);
   const pedals = layoutPedals(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S }, (system) => lowestUnder(system, { notes: noteGlyphs, beams, slurs, hairpins, words, staffSpace: S }));
   words.push(...pedals.words);
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
   const endings = endingsOf(chart, systems, bars, noteGlyphs, S);
+  clearEndings(endings, lines.octaves, lines.words, S);
   const layout: StaffLayout = {
     ...(repeatSigns.length > 0 ? { repeatSigns } : {}),
     ...(endings.length > 0 ? { endings } : {}),
@@ -2016,6 +2030,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(articulations.length > 0 ? { articulations } : {}),
     ...waves,
     ...pedals.lines,
+    ...(lines.octaves.length > 0 ? { octaves: lines.octaves } : {}),
     ...(hairpins.length > 0 ? { hairpins } : {}),
     ...(words.length > 0 ? { words } : {}),
     ...(road.length > 0 ? { road } : {}),
@@ -2026,6 +2041,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     staffSpace: S, fits: plan.fits, linesPerPage: plan.perPage, pageCount: placed.strip ? 1 : Math.ceil(plan.systemCount / plan.perPage), clef: staves[0]!.track.clef, width: vp.width, height: placed.strip?.height ?? vp.height,
     systems, bars, staffLines, barlines, braces, clefs, keySignature, timeSignature: timeSignatures[0]!, timeSignatures, notes: noteGlyphs, graces: graceGlyphs, rests: restGlyphs, beams, ties, slurs, tuplets,
   };
+  addChordSymbols(layout, chart, options.noteNaming);
   return options.oneLine ? onOneLine(layout) : layout;
 }
 

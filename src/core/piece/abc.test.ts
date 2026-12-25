@@ -388,7 +388,7 @@ describe('unsupported syntax gets a line and a column, never silent acceptance',
   const table: [string, string, number, string][] = [
     ['accidental without a note', '^ C D E F |]', 1, 'must be followed by a note'],
     ['tuplet with no ratio', '(5C/C/C/C/ E F |]', 1, 'needs its ratio'],
-    ['chord symbol', '"C"C D E F |]', 1, 'a chord symbol'],
+    ['chord symbol of no chord', '"Cx"C D E F |]', 1, 'is no chord symbol'],
     ['overlay over several bars', 'C D E F &) |]', 9, '(& and &)'],
     ['roll', '~C D E F |]', 1, '"~"'],
     ['stray character', 'C D E ? |]', 7, 'unexpected character "?"'],

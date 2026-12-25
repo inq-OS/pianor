@@ -3,6 +3,7 @@
  * same hand shape in another five-finger position of its own key. The generator's remake moves a made pair's degrees the
  * same way (core_21 rule 30); a phrase of a book has a chart and no derivation, so it is moved note by note. Pure.
  */
+import { withoutChordSymbols } from '../chart/chordSymbols.ts';
 import type { ChartNote } from '../chart';
 import { clefsOf } from '../chart/clefs.ts';
 import { keyAt, tonicStep } from '../chart/key.ts';
@@ -127,7 +128,10 @@ function moveAll(phrase: KnownPhrase, to: (s: Spelling) => Spelling, fingers: bo
   const moves = new Map(notes.map((n) => [n, to(n.spelling)]));
   if ([...moves.values()].some((s) => Math.abs(s.alter) > 1)) return refuse('nothing-to-change', 'a note would need a double sharp or flat');
   if (mostlyOnLedgers(phrase.chart, moves)) return refuse('ledger', 'most of the notes would stand on ledger lines they did not need');
-  return { hand: handFor({ kind: 'shift', arg: 1 }, phrase), ...rebuilt(phrase.chart, moves, { move: (n) => to(n.spelling), fingers }) };
+  const { directions, ...rest } = phrase.chart;
+  // the chords over the old notes do not fit the moved ones
+  const kept = withoutChordSymbols(directions ?? []), chart = kept.length > 0 ? { ...rest, directions: kept } : rest;
+  return { hand: handFor({ kind: 'shift', arg: 1 }, phrase), ...rebuilt(chart, moves, { move: (n) => to(n.spelling), fingers }) };
 }
 
 const midiAway = (s: Spelling, letters: number, from: number, to = from) => spellingToMidi(lettersAway(s, letters, from, to));

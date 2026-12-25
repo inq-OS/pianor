@@ -1,10 +1,12 @@
 import { METERS, METER_SIGNS, PPQ, groupedMeter, inMeterNotes, isCompound, meterName, meterNotes, meterText, sameMeter, spellingToMidi, ticksPerBar, type Clef, type Meter, type MeterChange, type Spelling } from '../chart/index.ts';
+import { abcOctaveLine, type OctaveLine } from '../chart/octaveLines.ts';
+import { CHORD_SUFFIXES, chordNameOf } from '../chart/chordSymbols.ts';
 import { startsTuplet } from '../chart/tuplets.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isDynamic, isSudden, type Dynamic, type Sudden } from '../chart/dynamics.ts';
 import { tempoFromWords, wordKind } from '../chart/words.ts';
 import { ABC_ROAD_SIGNS, abcRoadSign, atBarStart, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
-import { abcSpan, type Direction, type Hairpin } from '../chart/directions.ts';
+import { abcSpan, isAtPlace, type Direction, type Hairpin } from '../chart/directions.ts';
 import { SWING_METERS } from '../chart/swing.ts';
 import { ABC_ARTICULATIONS, opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { ABC_ORNAMENTS, neighbourLetter, usesLower, usesUpper, type OrnamentKind } from '../chart/ornaments.ts';
@@ -36,7 +38,7 @@ import type { Diagnostic } from './diagnostics.ts';
 /**
  * A strict reader for the beginner subset of ABC notation (docs/authoring/au02-abc-subset.md).
  * Anything outside the subset is an error with a line and column, never silently accepted:
- * tuplets other than triplets, chord symbols, words it does not know, other decorations, key changes.
+ * words and chord symbols it does not know, other decorations, overlays over several bars.
  * It turns text into notes and rests on a tick timeline; checking against a level is the linter's job.
  */
 
@@ -227,6 +229,8 @@ interface VoiceState extends AbcVoice, Layer {
   /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC86). */
   /** Where the pedal went down, until it comes up (core_09.AC100). */
   openPedal: number | null;
+  /** The octave line that is open (core_09.AC103). */
+  openOctave: { kind: OctaveLine; startTick: number; line: number; column: number } | null;
   openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
   /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `from` once that note is read. */
   openGliss: { line: number; column: number; from?: AbcNote } | null;
@@ -633,11 +637,12 @@ class MusicLine {
     const name = this.s.slice(this.i + 1, close);
     const ornament = ABC_ORNAMENTS[name];
     const mark = ABC_ARTICULATIONS[name];
-    const span = abcSpan(name);
+    const span = abcSpan(name), octave = abcOctaveLine(name);
     const road = Object.hasOwn(ABC_ROAD_SIGNS, name) ? ABC_ROAD_SIGNS[name] : undefined;
     if (mark) this.addMark(mark, this.i + 1);
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
     else if (span) this.readSpan(span, this.i + 1);
+    else if (octave) this.readOctaveLine(octave, this.i + 1);
     else if (name === 'ped' || name === 'ped-up') this.readPedal(name === 'ped', this.i + 1);
     else if (name === 'arpeggio') this.roll = this.i + 1;
     else if (name === '~(') this.startGliss(this.i + 1);
@@ -649,7 +654,7 @@ class MusicLine {
     else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, !ped! and !ped-up! for the sustain pedal, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, !ped! and !ped-up! for the sustain pedal, !8va(! and !8va)! (8vb, 15ma, 15mb) round the notes of an octave line, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
     this.i = close + 1;
     return true;
   }
@@ -677,18 +682,24 @@ class MusicLine {
     else v.roadMap.push({ sign, bar: rested ? v.bars - 1 : v.bars });
   }
 
-  /** `"^dolce"`: words over the note after them (core_09.AC88); `"_..."` reads the same, the staff has its own place for each kind. */
+  /** `"^dolce"`: words over the note after them (core_09.AC88); `"_..."` reads the same, the staff has its own place for each kind. `"Am7"` is a chord symbol (core_09.AC104). */
   private readWords(column: number): void {
     const { s, voice: v } = this;
     const close = s.indexOf('"', this.i + 1);
     const text = s.slice(this.i + 2, close < 0 ? s.length : close).trim(), place = s[this.i + 1];
     this.i = close < 0 ? s.length : close + 1;
     if (close < 0) return this.error(column, 'words need a second quotation mark');
-    if (place !== '^' && place !== '_') return this.unsupported(column, 'a chord symbol (words along the staff are written "^dolce")');
+    if (place !== '^' && place !== '_') return this.readChordSymbol(`${place ?? ''}${text}`, column);
     const kind = wordKind(text);
     if (!kind) this.error(column, `"${text}" is no word of music the game knows (src/core/chart/words.ts)`);
     else if (kind === 'tempo') this.error(column, `a tempo word goes in a Q: line: Q:"${text}" 1/4=${tempoFromWords(text) ?? 100}`);
     else v.directions.push({ kind: 'words', text, startTick: v.tick, endTick: v.tick });
+  }
+
+  private readChordSymbol(text: string, column: number): void {
+    const v = this.voice, name = chordNameOf(text);
+    if (name === undefined) return this.error(column, `"${text}" is no chord symbol the game knows (a root, b or #, then one of ${CHORD_SUFFIXES.join(', ')}, and a bass after a slash; words along the staff are written "^dolce")`);
+    v.directions.push({ kind: 'chord', text: name, startTick: v.tick, endTick: v.tick });
   }
 
   /** The pedal goes down or comes up here (core_09.AC100); `!ped!` while it is down changes it: up and down at once. */
@@ -698,6 +709,21 @@ class MusicLine {
     if (!down && v.openPedal === null) return this.error(column, '!ped-up!: the pedal is not down (write !ped! where it goes down)');
     closePedal(v);
     v.openPedal = down ? v.tick : null;
+  }
+
+  /** An octave line's start before its first note, or its end after its last (core_09.AC103); the notes are written as they sound. */
+  private readOctaveLine({ kind, opens }: { kind: OctaveLine; opens: boolean }, column: number): void {
+    const v = this.voice, open = v.openOctave;
+    if (v.layer === 2) return this.error(column, 'an octave line is written in the first of two lines (before the &)');
+    if (opens) {
+      if (open) this.error(column, 'an octave line must end before the next one starts');
+      else v.openOctave = { kind, startTick: v.tick, line: this.line, column };
+      return;
+    }
+    if (open?.kind !== kind) return this.error(column, `this ${kind} has no start (write !${kind}(! before its first note)`);
+    v.openOctave = null;
+    if (v.tick <= open.startTick) this.error(column, 'an octave line needs a note under it (write its end after the last note)');
+    else v.directions.push({ kind, startTick: open.startTick, endTick: v.tick });
   }
 
   /** A hairpin's open side before its first note, or its close after its last (core_09.AC86). */
@@ -1092,7 +1118,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openOctave: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1532,13 +1558,14 @@ function closePedal(v: Pick<VoiceState, 'openPedal' | 'directions' | 'tick'>): v
 
 /** A slur, a hairpin or a glissando still open at the end of its voice, and words with no music after them. */
 function checkOpenSpans(voice: VoiceState, error: (line: number, column: number, message: string) => void): void {
-  const { openSlur, openSpan, openGliss, directions, tick, line } = voice;
+  const { openSlur, openSpan, openGliss, openOctave, directions, tick, line } = voice;
   // a pedal with no end is down to the end of the piece
   closePedal(voice);
   if (openSlur) error(openSlur.line, openSlur.column, 'a slur that starts here is not closed with ")"');
   if (openSpan) error(openSpan.line, openSpan.column, `a ${openSpan.kind} that starts here has no end`);
+  if (openOctave) error(openOctave.line, openOctave.column, `the ${openOctave.kind} that starts here has no end (write !${openOctave.kind})! after its last note)`);
   if (openGliss) error(openGliss.line, openGliss.column, 'a glissando that starts here has no end (write !~)! before the next note)');
-  for (const d of directions) if (d.kind === 'words' && d.startTick >= tick) error(line, 1, `the words "${d.text!}" need a note after them`);
+  for (const d of directions) if (isAtPlace(d) && d.startTick >= tick) error(line, 1, `the ${d.kind === 'chord' ? 'chord symbol' : 'words'} "${d.text!}" need${d.kind === 'chord' ? 's' : ''} a note after them`);
 }
 
 type Report = (line: number, column: number, message: string) => void;

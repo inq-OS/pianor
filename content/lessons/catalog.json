@@ -21,7 +21,7 @@
       { "id": "B8", "status": "drawn" },
       { "id": "B9", "status": "drawn" },
       { "id": "B10", "status": "drawn" },
-      { "id": "B11", "status": "needs drawing" },
+      { "id": "B11", "status": "drawn" },
       { "id": "B12", "status": "idea" }
     ] },
     { "id": "C", "topics": [
@@ -39,7 +39,7 @@
       { "id": "C12", "status": "drawn" },
       { "id": "C13", "status": "drawn" },
       { "id": "C14", "status": "drawn" },
-      { "id": "C15", "status": "needs drawing" },
+      { "id": "C15", "status": "drawn" },
       { "id": "C16", "status": "drawn" },
       { "id": "C17", "status": "drawn" },
       { "id": "C18", "status": "drawn" },
@@ -117,7 +117,7 @@
       { "id": "H11", "status": "drawn" },
       { "id": "H12", "status": "drawn" },
       { "id": "H13", "status": "drawn" },
-      { "id": "H14", "status": "needs drawing" },
+      { "id": "H14", "status": "drawn" },
       { "id": "H15", "status": "idea" }
     ] },
     { "id": "I", "topics": [

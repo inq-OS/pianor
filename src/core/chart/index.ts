@@ -18,5 +18,7 @@ export * from './leaning.ts';
 export * from './glissando.ts';
 export * from './directions.ts';
 export * from './pedal.ts';
+export * from './octaveLines.ts';
+export * from './chordSymbols.ts';
 export * from './clefs.ts';
 export * from './swing.ts';

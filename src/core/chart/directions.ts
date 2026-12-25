@@ -1,3 +1,4 @@
+import { OCTAVE_LINES } from './octaveLines.ts';
 import type { Chart } from './schema.ts';
 
 /**
@@ -8,9 +9,12 @@ import type { Chart } from './schema.ts';
  */
 export const HAIRPINS = ['crescendo', 'diminuendo'] as const;
 export type Hairpin = (typeof HAIRPINS)[number];
-/** `pedal`: the sustain pedal held down from `startTick` to `endTick` (core_09.AC100, `pedal.ts`). */
-export const DIRECTION_KINDS = [...HAIRPINS, 'words', 'pedal'] as const;
+/** `pedal`: the sustain pedal held down from `startTick` to `endTick` (core_09.AC100, `pedal.ts`); the octave lines (core_09.AC103) are in `octaveLines.ts`, the chord symbols (`chord`, core_09.AC104) in `chordSymbols.ts`. */
+export const DIRECTION_KINDS = [...HAIRPINS, 'words', 'chord', 'pedal', ...OCTAVE_LINES] as const;
 export type Direction = NonNullable<Chart['directions']>[number];
+
+/** Words and chord symbols stand at one place, with their text; every other direction is a stretch. */
+export const isAtPlace = (d: Pick<Direction, 'kind'>): boolean => d.kind === 'words' || d.kind === 'chord';
 
 export const isHairpin = (kind: string): kind is Hairpin => (HAIRPINS as readonly string[]).includes(kind);
 
@@ -32,11 +36,11 @@ export const SPAN_DECORATION: Readonly<Record<Hairpin, { open: string; close: st
 
 /**
  * The directions of the stretch `from` to `to` (ticks), moved by `shift`: one that reaches out of the stretch is cut to the
- * part inside it, as a hairpin over a line's end is drawn in parts; words belong to the stretch they stand in.
+ * part inside it, as a hairpin over a line's end is drawn in parts; words and chord symbols belong to the stretch they stand in.
  */
 export function directionsIn(directions: readonly Direction[] | undefined, from: number, to: number, shift: number): Direction[] {
   return (directions ?? []).flatMap((d) => {
-    if (d.kind === 'words') return d.startTick >= from && d.startTick < to ? [{ ...d, startTick: d.startTick + shift, endTick: d.endTick + shift }] : [];
+    if (isAtPlace(d)) return d.startTick >= from && d.startTick < to ? [{ ...d, startTick: d.startTick + shift, endTick: d.endTick + shift }] : [];
     const startTick = Math.max(d.startTick, from), endTick = Math.min(d.endTick, to);
     return endTick > startTick ? [{ ...d, startTick: startTick + shift, endTick: endTick + shift }] : [];
   });

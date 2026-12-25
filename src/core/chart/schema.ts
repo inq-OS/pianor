@@ -6,7 +6,9 @@ import { crossingParts } from './parts.ts';
 import { ARTICULATIONS } from './articulations.ts';
 import { SWING_METERS } from './swing.ts';
 import { DYNAMICS, SUDDENS } from './dynamics.ts';
-import { DIRECTION_KINDS } from './directions.ts';
+import { isOctaveLine } from './octaveLines.ts';
+import { chordNameOf } from './chordSymbols.ts';
+import { DIRECTION_KINDS, isAtPlace } from './directions.ts';
 import { ROAD_SIGNS, roadProblem } from './roadMap.ts';
 import { ORNAMENT_KINDS, usesLower, usesUpper } from './ornaments.ts';
 
@@ -103,13 +105,13 @@ export const phraseSchema = z.object({
 
 export const slurSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick });
 
-/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`; or the sustain pedal (core_09.AC100) from where it goes down to where it comes up. */
+/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`; or the sustain pedal (core_09.AC100) from where it goes down to where it comes up; or an octave line (core_09.AC103), whose notes keep the pitch they sound; or a chord symbol (core_09.AC104), its name in `text`. */
 export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick, text: z.string().min(1).optional() });
 
 /**
  * A tuplet (core_09.AC49, d163): the notes and rests of one track and voice from the one starting at `startTick` to the one
  * starting at `endTick` (both members) are `actual` notes in the time of `normal` (a triplet: 3 in the time of 2), so each
- * plays `normal / actual` of its written length. Only triplets (3:2) are compiled and drawn so far.
+ * plays `normal / actual` of its written length. Triplets, runs of five and more in a beat group, and two or four in the time of three (core_09.AC101) are compiled and drawn.
  */
 export const tupletSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick, actual: z.int().min(2), normal: z.int().min(1) });
 
@@ -288,10 +290,12 @@ export const chartSchema = z
     });
     (chart.directions ?? []).forEach((d, i) => {
       if (!trackIds.has(d.track)) issue(`unknown track "${d.track}"`, ['directions', i, 'track']);
-      if ((d.kind === 'words') !== (d.text !== undefined)) issue('words have a text, no other direction has one', ['directions', i, 'text']);
-      if (d.kind === 'words') {
-        if (d.endTick !== d.startTick || d.startTick >= total) issue('words stand at one place inside the piece', ['directions', i, 'startTick']);
+      if (isAtPlace(d) !== (d.text !== undefined)) issue('words and chord symbols have a text, no other direction has one', ['directions', i, 'text']);
+      if (d.kind === 'chord' && d.text !== undefined && chordNameOf(d.text) !== d.text) issue(`"${d.text}" is no chord symbol`, ['directions', i, 'text']);
+      if (isAtPlace(d)) {
+        if (d.endTick !== d.startTick || d.startTick >= total) issue('words and chord symbols stand at one place inside the piece', ['directions', i, 'startTick']);
       } else if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);
+      if (isOctaveLine(d) && chart.directions!.some((o, j) => j < i && isOctaveLine(o) && o.track === d.track && o.startTick < d.endTick && d.startTick < o.endTick)) issue('octave lines of one staff must not overlap', ['directions', i]);
     });
     const clefNow = new Map(chart.tracks.map((t) => [t.id, t.clef]));
     const lastChange = new Map<string, number>();

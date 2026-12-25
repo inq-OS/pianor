@@ -1,6 +1,6 @@
 import { tempoMapWith } from '../chart/words.ts';
 import { PPQ, barIndexAtTick, barRepeatProblem, chartSchema, crossingParts, inRoadOrder, pulsesPerBar, ticksPerBar, pieceMetaSchema, withClefs, type BarSpan, type Chart, type MeterChange, type PieceMeta, type Spelling } from '../chart/index.ts';
-import { writtenBars } from '../backing/chordNames.ts';
+import { chordsOfSymbols, writtenBars } from '../backing/chordNames.ts';
 import type { BackingKey } from '../backing/degree.ts';
 import { formatIssues } from '../issues.ts';
 import { parseAbc, type AbcVoice, type ParsedAbc } from './abc.ts';
@@ -212,7 +212,7 @@ export function compilePiece(input: CompileInput): CompileResult {
     bars,
     phrases: meta.phrases.map((p) => ({ name: p.name, startBar: p.bars[0] - firstPrinted, endBar: p.bars[1] - firstPrinted })),
     ...pairsField(meta.pairs, firstPrinted),
-    ...chordsField(meta.chords),
+    ...chordsField(meta.chords ?? chordsOfSymbols({ bars, meterMap, ...marks })),
     ...(repeats.length > 0 ? { repeats } : {}),
     ...road,
     ...barSignsOf(voices),

@@ -9,7 +9,7 @@ import { songChords } from '../core/backing/songBand';
 import { hasBacking } from '../core/backing/songBacking';
 import type { BackingTrack } from '../core/backing/track';
 import type { NamedChord } from '../core/layout/chordLine';
-import { firstPrintedBar, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
+import { firstPrintedBar, isChordSymbol, isSection, MS_PER_MINUTE, sectionHasNotes, sliceChart, writtenNotes, type Chart } from '../core/chart';
 import { backFromAway, followedPercent, playMeasure, type PlayedOnset } from '../core/progression/playXp';
 import { sharePercent } from '../core/text/sharePercent';
 import { pieceTitle } from '../core/text/pieceTitle';
@@ -2118,9 +2118,9 @@ export class PracticeScene extends PixelScene {
     return hasBacking(this.fullChart) && backingOn(contextOf(this).profiles.learnSettings);
   }
 
-  /** Whether the song's chord names can stand over the staff (rule 19): free practice of a piece with a backing. */
+  /** Whether the song's chord names can stand over the staff (rule 19): free practice of a piece with a backing that does not print its own (core_09.AC104). */
   private get chordLineOffered(): boolean {
-    return !this.locked && !this.preview && !this.startData.snippet && this.backingOffered;
+    return !this.locked && !this.preview && !this.startData.snippet && this.backingOffered && !this.fullChart.directions?.some(isChordSymbol);
   }
 
   /** The chord names of the song by the ticks of what is on the staff, which begins with bar `first`; a guess with its "?" as on the backing's screen. */

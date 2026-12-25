@@ -4,6 +4,7 @@
  * holds. A thing no level holds is reported, never guessed. Pure: a chart in, words and numbers out.
  */
 import { clefsOf } from '../chart/clefs.ts';
+import { asPrinted } from '../chart/octaveLines.ts';
 import { diatonicIndex, noteName } from '../chart/pitch.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -63,7 +64,7 @@ export function findThings(chart: Chart, kind: Ladder['kind']): Found[] {
   const notes = chart.notes.filter((n) => play.has(n.track));
   switch (kind) {
     case 'reading':
-      findReading(chart, notes, play, add);
+      findReading(asPrinted(chart), play, add);
       break;
     case 'values':
       findValues(chart, notes, play, add);
@@ -110,10 +111,11 @@ export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals' | 'hand
   return { notes, rests };
 }
 
-/** Each note as written on its staff ("treble C4"), grace notes too; "both staves" once notes stand on a treble and a bass staff. */
-function findReading(chart: Chart, notes: readonly ChartNote[], play: Tracks, add: Add): void {
+/** Each note as written on its staff ("treble C4"), under an octave line where it is printed (core_09.AC103), grace notes too; "both staves" once notes stand on a treble and a bass staff. */
+function findReading(chart: Chart, play: Tracks, add: Add): void {
   const clefOf = clefsOf(chart), clefsAt = new Map<string, number>();
-  for (const n of notes) {
+  for (const n of chart.notes) {
+    if (!play.has(n.track)) continue;
     const clef = clefOf(n.track, n.tick);
     add(`${clef} ${noteName(n.spelling)}`, n.bar, null);
     if (!clefsAt.has(clef)) clefsAt.set(clef, n.bar);
