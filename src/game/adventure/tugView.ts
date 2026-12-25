@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { playbackLengthMs, playbackNotes, sliceChart, type Chart } from '../../core/chart';
+import { playbackLengthMs, playbackNotes, playedLater, sliceChart, type Chart } from '../../core/chart';
 import { playsPlainly, type Plays } from '../../core/voices/playing';
 import { advanceTug, leaveTug, startTug, tugPrize, type TugRules, type TugSetup, type TugState } from '../../core/exchange/tug';
 import { studentShare, tugFact, tugFactLine, tugNeed, tugSetupOf, tugStaffSpan, tugTurnStaff, turnChartBars, withoutLit, type TugTurnStaff } from '../../core/exchange/tugPlay';
@@ -372,7 +372,7 @@ export class TugView {
     const studentPhrase = who === 'student' ? phrase : next?.who === 'student' ? this.phraseOf(this.state.turn + 1) : null;
     const countInMs = new Transport(phrase).countInMs;
     const characterMs = who === 'character' ? playbackLengthMs(phrase) : 0;
-    const notes = who === 'character' ? this.plays(phrase).notes.map((n) => ({ ...n, startMs: n.startMs + countInMs, endMs: n.endMs + countInMs })) : [];
+    const notes = who === 'character' ? playedLater(this.plays(phrase).notes, countInMs) : [];
     // the player starts its lead-in now: its time 0 is the count-in's first beat
     this.player.start(notes, countInMs + characterMs, () => (who === 'character' ? this.afterCharacter() : undefined));
     const startMs = this.devices.clock.nowMs() - (this.player.elapsedMs() ?? 0);

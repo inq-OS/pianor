@@ -64,7 +64,8 @@ function spansOf(chart: Chart, count: RhythmBars): PieceSpan[] {
   const spans: PieceSpan[] = [], meterAt = (tick: number) => chart.meterMap.filter((m) => m.tick <= tick).at(-1)!;
   const whole = (i: number) => { const b = chart.bars[i]!; return b.endTick - b.startTick === ticksPerBar(meterAt(b.startTick)); };
   for (let first = whole(0) ? 0 : 1; first + count <= chart.bars.length; first += count) {
-    const rows = Array.from({ length: count }, (_, i) => first + i), { num, den } = meterAt(chart.bars[first]!.startTick), meter = { num, den };
+    const rows = Array.from({ length: count }, (_, i) => first + i), { num, den, groups } = meterAt(chart.bars[first]!.startTick), meter = { num, den };
+    if (groups) continue; // its own groups are not asked about yet (core_09.AC99)
     if (!rows.every((i) => whole(i) && meterName(meterAt(chart.bars[i]!.startTick)) === meterName(meter))) continue;
     const hands: PieceSpan['hands'] = {};
     for (const hand of BAR_HANDS) {

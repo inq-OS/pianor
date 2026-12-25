@@ -125,6 +125,12 @@ describe('the game\'s notes on the EZ-220 (ft_0_07.AC4)', () => {
     ]);
   });
 
+  it('core_09.AC99 clicks where a group starts on the first beat\'s drum, no harder than the others', () => {
+    const { piano, out } = setup();
+    expect(piano.click(false, 1100, true)).toBe(true);
+    expect(out.sent[0]).toEqual({ data: [0x99, KEYBOARD_CLICK.accentNote, KEYBOARD_CLICK.beatVelocity], at: 50_100 });
+  });
+
   it('ft_0_07.AC7 does not click without a keyboard, or on one whose drums are not known', () => {
     const { piano, out } = setup();
     piano.attach(out, UNKNOWN_PROFILE);

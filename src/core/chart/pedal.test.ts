@@ -6,8 +6,9 @@ import { chartToAbc } from '../import/toAbc';
 import { lowestUnder } from '../layout/pedal';
 import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
+import { playsAs } from '../voices/playing';
 import { pedalSpans } from './pedal';
-import { playbackNotes, soundingAt } from './playback';
+import { playbackNotes, playedLater, soundingAt } from './playback';
 import { unrollRepeats } from './repeats';
 import type { Chart } from './schema';
 
@@ -49,6 +50,13 @@ describe('the sustain pedal (core_09.AC100)', () => {
     expect(soundingAt(notes, 1500)).toEqual([1]);
   });
 
+  it('rings as long when the notes are played later, or slow down in the last bar', () => {
+    const chart = chartOf('C4 | !ped!c2 e2 |]');
+    expect(playedLater(playbackNotes(chart), 1000).map((n) => n.ringMs)).toEqual([undefined, 9000, undefined]);
+    const { notes, lengthMs } = playsAs({ pace: 0, firm: 0.5 })(chart);
+    expect(notes[1]!.ringMs).toBe(lengthMs);
+  });
+
   it('goes up at a repeat that jumps away, and holds over one that goes on', () => {
     const { chart } = unrollRepeats(chartOf('|: C2 !ped!D2 :| E2 !ped-up!F2 |]'));
     expect(beats(chart)).toEqual([[2, 4], [6, 10]]);
@@ -88,6 +96,16 @@ describe('the sustain pedal (core_09.AC100)', () => {
       expect(written.warnings).toEqual([]);
       expect(beats(made(compile(written.abc)))).toEqual(beats(chart));
     }
+  });
+
+  it('goes down on one staff of a score and comes up on the other', () => {
+    const pedal = (type: string, staff: number) => `<direction><direction-type><pedal type="${type}"/></direction-type><staff>${staff}</staff></direction>`;
+    const note = (step: string, staff: number, octave: number) => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>2</duration><voice>${staff}</voice><type>half</type><staff>${staff}</staff></note>`;
+    const bar = (n: number, head: string, first: string, mid: string) => `<measure number="${n}">${head}${first}${note('C', 1, 5)}${mid}${note('D', 1, 5)}<backup><duration>4</duration></backup>${note('C', 2, 3)}${note('D', 2, 3)}</measure>`;
+    const attributes = '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign></clef><clef number="2"><sign>F</sign></clef></attributes>';
+    const read = musicXmlToChart(`<score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1">${bar(1, attributes, pedal('start', 2), '')}${bar(2, '', '', pedal('stop', 1))}${bar(3, '', '', '')}</part></score-partwise>`, 'x');
+    if (!read.ok) throw new Error(read.reason);
+    expect(beats(read.chart)).toEqual([[0, 6]]);
   });
 
   it('is moved to a place the hand can write, and the piece maker says it leaves it out', () => {

@@ -136,12 +136,12 @@ export class KeyboardPiano {
     });
   }
 
-  /** The metronome's click on the drums, on the bar's first beat or another. False where the keyboard cannot: it sounds elsewhere then. */
-  click(accent: boolean, atMs: number): boolean {
+  /** The metronome's click on the drums, on the bar's first beat or another; where a `group` starts, the first beat's drum as soft as the others (core_09.AC99). False where the keyboard cannot: it sounds elsewhere then. */
+  click(accent: boolean, atMs: number, group = false): boolean {
     if (this.drumChannel === null || !this.output) return false;
     const channel = this.drumChannel;
     const { accentNote, accentVelocity, beatNote, beatVelocity } = KEYBOARD_CLICK;
-    const note = accent ? accentNote : beatNote;
+    const note = accent || group ? accentNote : beatNote;
     const domMs = Math.max(this.domNowMs(), this.options.toDomTime(atMs));
     this.send([NOTE_ON | channel, note, accent ? accentVelocity : beatVelocity], domMs);
     this.send([NOTE_OFF | channel, note, 0], domMs + CLICK_HELD_MS);

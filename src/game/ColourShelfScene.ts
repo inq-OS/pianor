@@ -6,6 +6,7 @@ import { t } from '../core/text/strings';
 import { noteColour, type ColourSet } from '../core/young/colours';
 import { rowKeys } from '../core/young/rowPlay';
 import { liftedKey, pressShelf, shelfPages, SHELF_KEYS, SHELF_RULES, SHELF_START, SHELF_TURN, type Shelf } from '../core/young/shelf';
+import { playedLater } from '../core/chart';
 import { phraseNotes, tuneForHand, type YoungSong } from '../core/young/songs';
 import { isClean, songKey, type SongMark } from '../core/young/songRun';
 import { songHand, songWay, youngHelpOn, type YoungPlayer } from '../core/young/youngPlayer';
@@ -179,7 +180,7 @@ export class ColourShelfScene extends PixelScene {
     if (card === 'mix') return;
     const { notes, lengthMs } = phraseNotes(card, tuneForHand(card.phrases[0]!, this.hand));
     const after = 400;
-    this.player.start(notes.map((n) => ({ ...n, startMs: n.startMs + after, endMs: n.endMs + after })), lengthMs + after);
+    this.player.start(playedLater(notes, after), lengthMs + after);
   }
 
   private open(card: number): void {

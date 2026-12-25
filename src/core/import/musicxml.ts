@@ -1759,21 +1759,21 @@ function chartHairpins(r: ScoreReader, ids: Map<string, string>, end: number, at
   return out.sort((a, b) => a.startTick - b.startTick);
 }
 
-/** The pedal of the reading (core_09.AC100), a stretch from each press to where it comes up, is changed or the piece ends. */
+/** The pedal of the reading (core_09.AC100), a stretch from each press to where it comes up on any staff, is changed or the piece ends. */
 function chartPedals(r: ScoreReader, ids: Map<string, string>, end: number, at: (mk: { measure: number; at: number }) => number): Direction[] {
-  const out: Direction[] = [], down = new Map<string, number>();
-  const release = (track: string, tick: number) => {
-    const from = down.get(track);
-    if (from !== undefined && tick > from) out.push({ track, kind: 'pedal', startTick: from, endTick: tick });
-    down.delete(track);
-  };
+  const out: Direction[] = [];
+  let down: { track: string; tick: number } | null = null;
   // up before down at one place: together they are a change
-  const signs = r.pedals.flatMap((p) => (ids.has(p.track) ? [{ ...p, id: ids.get(p.track)!, tick: Math.min(at(p), end) }] : [])).sort((a, b) => a.tick - b.tick || Number(b.up) - Number(a.up));
-  for (const { id, tick, down: presses } of signs) {
-    release(id, tick);
-    if (presses) down.set(id, tick);
+  const signs = r.pedals.flatMap((p) => (ids.has(p.track) ? [{ ...p, track: ids.get(p.track)!, tick: Math.min(at(p), end) }] : [])).sort((a, b) => a.tick - b.tick || Number(b.up) - Number(a.up));
+  for (const sign of [...signs, { track: '', tick: end, down: false, up: true }]) {
+    // a press while it is down, with no release written, is a change
+    if (down && sign.tick > down.tick) {
+      out.push({ track: down.track, kind: 'pedal', startTick: down.tick, endTick: sign.tick });
+      down = null;
+    }
+    if (sign.down) down ??= { track: sign.track, tick: sign.tick };
+    else down = null;
   }
-  for (const id of [...down.keys()]) release(id, end);
   return out;
 }
 

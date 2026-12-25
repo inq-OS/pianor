@@ -135,6 +135,13 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   return stoppedByNext([...notes, ...graces, ...runs].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi));
 }
 
+/** `notes` moved `ms` later, what the pedal holds of them too. */
+export const playedLater = (notes: readonly PlaybackNote[], ms: number): PlaybackNote[] => retimed(notes, (at) => at + ms);
+
+/** `notes` with each of their times put through `when`. */
+export const retimed = (notes: readonly PlaybackNote[], when: (ms: number) => number): PlaybackNote[] =>
+  notes.map((n) => ({ ...n, startMs: when(n.startMs), endMs: when(n.endMs), ...(n.ringMs === undefined ? {} : { ringMs: when(n.ringMs) }) }));
+
 /** A key struck again stops the sound the pedal still held of it (core_09.AC100). */
 function stoppedByNext(notes: PlaybackNote[]): PlaybackNote[] {
   const next = new Map<number, number>();

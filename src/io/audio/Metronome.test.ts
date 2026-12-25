@@ -53,6 +53,14 @@ describe('Metronome', () => {
     expect(ctx.oscillators.slice(0, 12).map((o) => o.frequency.value)).toEqual([1600, 1000, 1600, 1000, 1600, 1000, 1000, 1600, 1000, 1000, 1600, 1000]);
   });
 
+  it('core_09.AC99 tells the keyboard where a group starts too', () => {
+    const { metronome, run } = setup(), clicks: [boolean, boolean][] = [];
+    metronome.keyboardClick = (accent, _, group) => clicks.push([accent, group]) > 0;
+    metronome.start({ bpm: 120, beatsPerBar: 5, groupBeats: [3], startAtMs: 0, beats: 5 });
+    run(4000);
+    expect(clicks).toEqual([[true, false], [false, false], [false, false], [false, true], [false, false]]);
+  });
+
   describe('core_03.AC4 a click that takes over from the one running', () => {
     /** 120 bpm from 1000; at `toldMs` (the page stood still since `stillFromMs`) the next lap's click is asked for from 3000. */
     function lap(toldMs: number, bpm = 120, stillFromMs = toldMs) {

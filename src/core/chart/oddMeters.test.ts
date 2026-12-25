@@ -1,11 +1,14 @@
 // Covers core_09.AC99: 5/4, 5/8 and 7/8, and the groups their bars fall into.
 import { describe, expect, it } from 'vitest';
 import { timingTruthRun } from '../autoplay/timingTruth';
+import { hasBacking } from '../backing/songBacking';
+import { fromChart } from '../editor/fromChart';
 import { musicXmlToChart } from '../import/musicxml';
 import { chartToAbc } from '../import/toAbc';
 import { laneDots } from '../layout/beatLane';
 import { layoutStaff } from '../layout/staff';
 import { compilePiece } from '../piece/compile';
+import { songChart } from '../song/songChart';
 import { Transport } from '../transport';
 import { chartSchema, type Chart } from './schema';
 import { beamStarts, groupedMeter, groupPulses, isCompound, meterText, pulsesPerBar } from './time';
@@ -84,6 +87,16 @@ describe('odd meters (core_09.AC99)', () => {
       const back = compilePiece({ abc: written.abc, meta });
       expect(back.chart?.meterMap).toEqual(from.meterMap);
     }
+  });
+
+  it('keep a change of groups between the parts of a song, and are refused where groups cannot be held', () => {
+    const parts = [chartOf('(3+2+2)/8', 'cdefgfe |]'), chartOf('7/8', 'cdefgfe |]')].map((c, i) => ({ ...c, id: `p${i}` }));
+    const song = { schemaVersion: 1, id: 's', title: 'S', nodes: parts.map((p, i) => ({ kind: 'piece' as const, id: `n${i}`, piece: p.id, name: p.id })) };
+    const joined = songChart(song as unknown as Parameters<typeof songChart>[0], (id) => parts.find((p) => p.id === id));
+    expect(joined!.chart.meterMap.map((m) => m.groups)).toEqual([[3, 2, 2], undefined]);
+    const nine = chartOf('2+2+2+3/8', 'cdefgfedc | c6 c3 |]');
+    expect(JSON.stringify(fromChart(nine))).toContain('(2+2+2+3)/8: the piece maker writes no groups');
+    expect(hasBacking(nine)).toBe(false);
   });
 
   it('are judged right when played in time', () => {

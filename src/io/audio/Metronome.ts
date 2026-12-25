@@ -71,7 +71,7 @@ interface ClickStretch {
 export class Metronome implements MetronomeSound {
   running = false;
   /** Sounds a click on the attached keyboard and says whether it did (ft_0_07.AC7); asked at every click, so a keyboard may come and go. */
-  keyboardClick: ((accent: boolean, atMs: number) => boolean) | null = null;
+  keyboardClick: ((accent: boolean, atMs: number, group: boolean) => boolean) | null = null;
   /** Told of every click handed to the computer's speakers: its song time and its frequency (the microphone reads its own delay from them, ft_Y_25). */
   clicked: ((atMs: number, hz: number) => void) | null = null;
 
@@ -219,7 +219,7 @@ export class Metronome implements MetronomeSound {
   /** The click on the keyboard, else a short synthesized one: higher and louder on the first beat of the bar, higher where a group starts. */
   private click(beat: BeatInfo, group: boolean): void {
     const accent = beat.beatInBar === 0;
-    if (!this.onComputer && this.keyboardClick?.(accent, beat.atMs)) return;
+    if (!this.onComputer && this.keyboardClick?.(accent, beat.atMs, group)) return;
     const at = Math.max(this.context.currentTime, beat.atMs / MS_PER_SECOND);
     const hz = accent || group ? CLICK.accentHz : CLICK.beatHz;
     this.clicked?.(at * MS_PER_SECOND, hz);

@@ -12,7 +12,7 @@
  */
 import { tempoChanges } from '../chart/words.ts';
 import { isPedal } from '../chart/pedal.ts';
-import { PPQ } from '../chart/time.ts';
+import { meterText, PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
   barLength, BPM_MAX, isMeter, unitTicks, type EditorMeter, BPM_MIN, LENGTH_TICKS, MAX_BARS, TITLE_MAX, emptyPiece, placeNote,
@@ -93,6 +93,7 @@ function frameOf(chart: Chart, title: string, warnings: string[]): Frame | { rea
   const meter = chart.meterMap[0]!;
   const time = { beats: meter.num, ...(meter.den === 4 ? {} : { unit: meter.den }) };
   if (!isMeter(time)) return { reason: `the meter ${meter.num}/${meter.den}: the piece maker writes 2/4, 3/4, 4/4, 2/2, 3/8, 6/8, 9/8 or 12/8` };
+  if (meter.groups) return { reason: `the meter ${meterText(meter)}: the piece maker writes no groups` };
   const { beats } = time as EditorMeter;
   const unit = (time as EditorMeter).unit;
   const beat = unitTicks({ unit });
