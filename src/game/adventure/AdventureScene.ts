@@ -70,6 +70,7 @@ import { TOOL_ICONS } from '../ui/pixel/toolArt';
 import { actorFace } from './actorFace';
 import { levelStaves, rectStaff } from './pageStaves';
 import { cleanDaysOf, hasPhrases, phraseBookOver, studentPairs } from './studentPhrases';
+import type { StudentBook } from '../../core/exchange/studentBook';
 import { shownExits } from '../visit/islandVisit';
 import { exitArrowAt } from '../../core/layout/exitArrow';
 import { glideAt } from '../../core/layout/glide';
@@ -2550,7 +2551,7 @@ export class AdventureScene extends PixelScene {
     const context = contextOf(this);
     const { profiles } = context;
     const learning = profiles.profile.learning ?? {};
-    const { pairs, book } = studentPairs(this, this.world);
+    const { pairs, book } = this.studentPairs();
     // a piece last learned with one hand is answered with that hand (program-concepts section 8, choice 11)
     const handOf = (piece: string) => {
       const hands = learning[piece]?.hands;
@@ -2580,6 +2581,11 @@ export class AdventureScene extends PixelScene {
     const first = questions.find((q) => !q.made) ?? questions[0]!;
     const movePairs = askable.map(({ pair, chart }): MovePair => ({ pair, chart, hand: handOf(pair.piece) }));
     return { questions, movePairs, piece: first.turn.piece, heardOn: new Map(book.map((b) => [b.pair, b.heardOn])), ...(concept ? { concept, made: madeLevelsOf(concept.concept, asked), warmUpBook: askable.map(({ pair, chart }) => { const hand = handOf(pair.piece); return { pair, chart, ...(hand ? { hand } : {}) }; }) } : {}) };
+  }
+
+  /** The pairs of the pieces the student knows, and which of them the phrase book holds. */
+  private studentPairs(): StudentBook {
+    return studentPairs(this, this.world);
   }
 
   /** The seed of today's exchange with `visitor`: the same questions for the same player and day (ft_1_21.AC24). */
