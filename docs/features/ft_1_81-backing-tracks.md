@@ -66,7 +66,7 @@ A song learned from the page is a tune; heard over its chords it is music, and a
 - **ft_1_81.AC2** Every way of playing gives a bass and chords inside their ranges, in time with every meter, that play as a chart; swing changes only meters that have it.
 - **ft_1_81.AC3** A form of several sections plays them in their order, and the screen shows every box of it apart, for the shortest and the longest.
 - **ft_1_81.AC4** Key, chords, sections, tempo and way of playing change without spoiling the rest of the track, and a change of mode keeps each chord's job.
-- **ft_1_81.AC5** The round repeats with no gap and no missing note, a change is heard from the next bar, and every guitar, the piano and the bass each sound from their own recordings, fetched only when asked for.
+- **ft_1_81.AC5** The round repeats with no gap and no missing note, a change is heard from the next bar, and every guitar, the piano and the bass each sound from their own recordings, fetched only when asked for; a note of the bass recorded off its pitch is played in tune.
 - **ft_1_81.AC6** The staff's row has the scale of the key with the chord's own notes marked and spelled right, for chords outside the key too.
 - **ft_1_81.AC7** A song's key, sections, chords and tune are read from its notes, each chord with how sure it is, and every shipped piece in one meter gives a track that plays.
 - **ft_1_81.AC8** Own tracks and a song's changed chords are there again after leaving; a song's go back to the ones read when asked, and undo takes back each change.

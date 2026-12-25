@@ -1,5 +1,5 @@
 /**
- * Quiet music (ft_1_41): slow piano tunes over a humming bass, three for each time of day, played live by the game's piano.
+ * Quiet music (ft_1_41): slow piano tunes over a humming bass, six for each time of day, played live by the game's piano.
  * The tunes are data (`content/music/tunes.json`); here are their schema, which one plays next, when each note falls, and
  * how loud. Pure: no Web Audio, so a test can count what plays.
  */

@@ -115,6 +115,14 @@ describe('a tune of the band played in a scene (ft_1_82 rule 17)', () => {
     expect(names(meetingTune('x', [{ ...tune, rests: [0, 1, 2] }, chords, second]))[0]).toBe('fisherman');
   });
 
+  it('ft_1_82.AC29 by the fire the same notes are played quicker', () => {
+    const usual = meetingTune('x', [tune, chords]), quick = meetingTune('x', [tune, chords], { level: 0.7, quick: 1.25 });
+    const lasts = ({ stretches }: MeetingTune) => stretches.reduce((sum, s) => sum + s.seconds, 0) / stretches.length;
+    expect(lasts(usual) / lasts(quick)).toBeCloseTo(1.25, 5);
+    const midis = ({ stretches }: MeetingTune) => stretches[0]!.plays[0]!.notes.map((n) => n.midi);
+    expect(midis(quick)).toEqual(midis(usual));
+  });
+
   it('ft_1_82.AC21 a long tune goes round twice, or all three rounds the student set, and they play softer than in the room', () => {
     const slow = (part: MeetingPart): MeetingPart => ({ ...part, chart: { ...part.chart, tempoMap: [{ tick: 0, bpm: 24 }] } });
     expect(meetingTune('x', [slow(tune), slow(chords)]).stretches).toHaveLength(4);

@@ -8,8 +8,8 @@ import { LOWEST_NOTE, PART_CHORDS, musicGain, nextTune, planTune, startTune, tun
 const file = tunesFileSchema.parse(tunesJson);
 
 describe('the tunes (ft_1_41)', () => {
-  it('ft_1_41.AC1 three tunes for each time of day, recorded with their source and licence', () => {
-    for (const phase of SKY_PHASES) expect(file.tunes.filter((t) => t.phase === phase)).toHaveLength(3);
+  it('ft_1_41.AC1 six tunes for each time of day, recorded with their source and licence', () => {
+    for (const phase of SKY_PHASES) expect(file.tunes.filter((t) => t.phase === phase)).toHaveLength(6);
     expect(file.license).toBe('CC0-1.0');
   });
 
@@ -18,6 +18,15 @@ describe('the tunes (ft_1_41)', () => {
       for (const chord of tune.chords) for (const n of chord.notes) expect(n - 12).toBeGreaterThanOrEqual(LOWEST_NOTE);
       expect(tuneSeconds(tune)).toBeGreaterThanOrEqual(60);
       expect(tuneSeconds(tune)).toBeLessThanOrEqual(240);
+    }
+  });
+
+  it('ft_1_41.AC1 no tune is another one in a different key', () => {
+    // each chord by how far its root is from the first one's and whether its third is minor
+    const steps = ({ chords }: Tune) => chords.map(({ bass, notes }) => `${(bass - chords[0]!.bass + 24) % 12}${notes.some((n) => (n - bass) % 12 === 3) ? 'm' : ''}`);
+    for (const [i, a] of file.tunes.entries()) for (const b of file.tunes.slice(i + 1)) {
+      const theirs = steps(b);
+      expect(steps(a).filter((step, k) => step === theirs[k]).length, `${a.id} and ${b.id}`).toBeLessThan(8);
     }
   });
 
@@ -33,10 +42,10 @@ describe('the next tune (ft_1_41)', () => {
     const heard: string[] = [];
     for (let i = 0; i < 30; i++) heard.push(nextTune(file.tunes, 'night', heard, rng)!.id);
     const night = file.tunes.filter((t) => t.phase === 'night').map((t) => t.id).sort();
-    for (let i = 0; i + 3 <= 30; i += 3) expect(heard.slice(i, i + 3).sort()).toEqual(night);
+    for (let i = 0; i + 6 <= 30; i += 6) expect(heard.slice(i, i + 6).sort()).toEqual(night);
     for (let i = 1; i < 30; i++) expect(heard[i]).not.toBe(heard[i - 1]);
     // shuffled: the rounds do not all come in the same order
-    expect(new Set([0, 3, 6, 9, 12, 15].map((i) => heard.slice(i, i + 3).join()))).not.toHaveProperty('size', 1);
+    expect(new Set([0, 6, 12, 18, 24].map((i) => heard.slice(i, i + 6).join()))).not.toHaveProperty('size', 1);
   });
 
   it('ft_1_41.AC2 takes the tunes of the time of day it is now', () => {

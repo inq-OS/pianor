@@ -7,6 +7,10 @@ import { buttonPoint, clickButton, expectNoErrors, letGameRun, openGame, pressOf
 interface Stance { x: number; y: number; facing: string; walking: boolean; seat?: string }
 interface Scene { stanceOf(id: string): Stance | null; talkState: unknown; walkers: { tick(ms: number): void }; warm: Set<string> }
 
+// The walking pictures are painted in the game's spare moments, one character after the other: 45 s for the last of them on an idle
+// machine without a graphics card, over a minute on CI, and more with everyone who joins.
+test.slow();
+
 const him = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Scene).stanceOf('fisherman')!);
 
 /** The plaza with the fisherman on it (`?actors=1`). */
@@ -205,6 +209,9 @@ test('ft_1_24.AC12 while the student talks with one the others turn to it and li
   await page.waitForFunction(() => (window.__game.scene.getScene('plaza') as unknown as { today: unknown }).today !== null);
   // the traveler stands to the right of the fisherman, looking away from him
   await page.evaluate(() => {
+    // nobody plays a tune of its own meanwhile: one that plays stands as a player does
+    const { placeSounds } = window.__game.registry.get('context');
+    if (placeSounds) Object.defineProperties(placeSounds, { plays: { value: () => false }, playingNow: { get: () => null } });
     const scene = window.__game.scene.getScene('plaza') as unknown as Company & { today: object; walkers: { walkers: Map<string, { place: object; walk: null }> } };
     scene.today = { ...scene.today, wanderers: { traveller: { scene: 'plaza', piece: 'little-steps' } } };
     scene.redraw();

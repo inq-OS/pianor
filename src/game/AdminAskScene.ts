@@ -31,6 +31,7 @@ export abstract class AdminAskScene extends PixelScene {
   /** No player here yet (d088): the toolbar shows no name, rank, XP or settings. */
   protected override toolbarPlayer = false;
   protected override keyboardNavigation = true;
+  protected override pianoByLine = true;
   /** An administrative screen: the application layer, its words and icons sharp (d338). */
   protected override sharpText = true;
   /** What last happened (exported, deleted, why an import failed). */

@@ -6,9 +6,12 @@
 import { tickToMs, MS_PER_SECOND, type Chart } from '../chart';
 import type { CharacterId } from '../contracts';
 import type { WorldState } from '../island/worldState';
+import { Random } from '../random';
 import type { Rng } from '../sound/music';
+import type { Habit } from '../voices';
 import type { VoiceInstrument, VoiceNote } from '../sound/sceneVoices';
 import { moveOf, playedPart, type Touch } from './playing.ts';
+import { dressStretch, chordsOf, type StretchPlay } from './meetingHabits.ts';
 import { bandMembers, type Musician } from './persuade.ts';
 import { ROUNDS } from './rounds.ts';
 import { jobAt, type Member, type Seats } from './seats.ts';
@@ -90,6 +93,8 @@ export interface MeetingPart {
   readonly chart: Chart;
   readonly touch?: Touch | undefined;
   readonly rests?: readonly number[] | undefined;
+  /** What its player does round a tune (ft_1_82 rule 20). */
+  readonly habits?: readonly Habit[] | undefined;
 }
 
 /** What a tune the band played is known by among the tunes heard in a scene, before its id. */
@@ -114,9 +119,11 @@ export interface MeetingTune {
 
 /**
  * The tune `id` as its musicians play it: each in the rounds the student left it in the room, or, where none were set or too few
- * would play in them, one begins and the others join in the second time round. A fair has them louder, and more of them in a `row`.
+ * would play in them, one begins and the others join in the second time round, each with its habits (`meetingHabits.ts`). A fair has them louder, and more of them in a `row`; by the fire they are
+ * `quick` times as fast.
  */
-export function meetingTune(id: string, parts: readonly MeetingPart[], { level, row }: { readonly level: number; readonly row?: number } = MEETING_RULES): MeetingTune {
+export function meetingTune(id: string, asWritten: readonly MeetingPart[], { level, row, quick = 1 }: { readonly level: number; readonly row?: number; readonly quick?: number } = MEETING_RULES): MeetingTune {
+  const parts = quick === 1 ? asWritten : asWritten.map((p) => ({ ...p, chart: { ...p.chart, tempoMap: p.chart.tempoMap.map((t) => ({ ...t, bpm: t.bpm * quick })) } }));
   const { bars, tempoMap, ppq } = parts[0]!.chart, every = Array.from({ length: ROUNDS }, (_, r) => r);
   const heard = parts.filter(({ rests }) => every.some((r) => !rests?.includes(r)));
   const set = parts.some(({ rests }) => (rests?.length ?? 0) > 0) && heard.length >= MEETING_RULES.least && heard.some(({ job }) => job === 'tune');
@@ -128,15 +135,18 @@ export function meetingTune(id: string, parts: readonly MeetingPart[], { level, 
   const played = parts.map((part) => ({ part, notes: playedPart(part.chart, part.instrument, 100, moveOf(part.chart, part.instrument), part.touch) }));
   // the student's own three are kept, however long the tune
   const rounds = set ? ROUNDS : Math.min(ROUNDS, Math.max(2, Math.ceil(longest / round)));
+  const { chords, scale, pulse, downbeat } = chordsOf(parts);
+  // the student may let whoever has the tune rest at first: it is heard as written when it first comes
+  const lead = parts.find((p) => p.job === 'tune')!, begins = every.find((r) => plays(lead, r));
   const all = Array.from({ length: rounds }, (_, r) => cuts.slice(1).map((to, i): Stretch => {
     const from = cuts[i]!;
-    const here = played.filter(({ part }) => plays(part, r)).flatMap(({ part: { character, instrument }, notes }) => {
+    const here = played.filter(({ part }) => plays(part, r)).flatMap(({ part: { job, character, instrument, habits = [] }, notes }): StretchPlay[] => {
       // a hair's breadth, as the two times are reckoned by different ways
       const own = notes.filter(({ at }) => at >= from - 0.001 && at < to - 0.001).map((n) => ({ ...n, at: Math.max(0, n.at - from), level: n.level * level }));
-      return own.length > 0 ? [{ character, instrument, notes: own }] : [];
+      return own.length > 0 ? [{ job, habits, character, instrument, notes: own }] : [];
     });
-    return { seconds: to - from, plays: here };
+    return { seconds: to - from, plays: dressStretch(here, { first: r === begins && i === 0, again: r > (begins ?? 0), downbeat: downbeat - from, seconds: to - from, chords: chords.map((c) => ({ ...c, from: c.from - from, to: c.to - from })), scale, pulse }, new Random(`${id} ${r} ${i}`)) };
   }));
   // a round in which only the student would play is not waited through; a rest inside one is
-  return { ...(row === undefined ? {} : { row }), id, leads: parts.find((p) => p.job === 'tune')!.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
+  return { ...(row === undefined ? {} : { row }), id, leads: lead.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
 }
