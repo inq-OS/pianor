@@ -1,0 +1,98 @@
+// Covers core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88.
+import { type Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { expectNoErrors, openGame, openPiece, playWithVirtualPiano, results, toScoreScreen } from './helpers';
+
+/** `tests/fixtures/e2e/pieces/sign-sampler`: one bar for each group of signs (synthetic, made for these tests). */
+const PIECE = 'Sign Sampler';
+
+const touchSigns = (page: Page) =>
+  page.evaluate(() => {
+    const view = window.__game.scene.getScene('practice').playSession.staffView;
+    const plain = (m: { note: number; kind: string }) => `${m.note} ${m.kind}`;
+    return {
+      layout: (view.layout.articulations as { note: number; kind: string; system: number }[]).filter((m) => view.onPage(m.system)).map(plain),
+      drawn: (view.articulationsShown as { note: number; kind: string }[]).map(plain),
+    };
+  });
+
+/** The hairpins and loudness marks of the page shown, as the layout has them and as drawn. */
+const loudness = (page: Page) =>
+  page.evaluate(() => {
+    const view = window.__game.scene.getScene('practice').playSession.staffView;
+    const pins = view.layout.hairpins as { kind: string; system: number; x1: number; x2: number }[];
+    return {
+      layout: pins.filter((p) => view.onPage(p.system)).map((p) => p.kind), drawn: (view.hairpinsShown as { kind: string }[]).map((p) => p.kind),
+      wide: pins.every((p) => p.x2 > p.x1), marks: (view.layout.notes as { dynamic?: { text: string } }[]).flatMap((n) => (n.dynamic ? [n.dynamic.text] : [])),
+    };
+  });
+
+test.describe('signs on the staff (core_09)', () => {
+  test('(core_09.AC84) a tenuto, a wedge and a marcato are drawn where the layout put them, and the piece plays to its end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, PIECE);
+    const marks = await touchSigns(page);
+    expect(marks.drawn).toEqual(marks.layout);
+    expect(new Set(marks.drawn.map((m) => m.split(' ')[1]))).toEqual(new Set(['tenuto', 'staccatissimo', 'staccato', 'marcato', 'accent', 'fermata']));
+    await playWithVirtualPiano(page, [64, 65, 67, 69, 72, 74, 71, 76, 64, 67, 65, 74, 67, 72, 64, 72, 60, 62, 64, 65, 72, 71, 69, 67, 64, 67, 72]);
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ notes: 27, mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC86, core_09.AC87) a growing and a fading hairpin are drawn, and the loudness marks beside them', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, PIECE);
+    // on from the first four bars, to where the marks are on the page
+    for (const midi of [64, 65, 67, 69, 72, 74, 71, 76, 64, 67, 65, 74, 67, 72, 64, 72, 60, 62, 64, 65]) await playWithVirtualPiano(page, [midi]);
+    await expect.poll(async () => (await loudness(page)).drawn).not.toHaveLength(0);
+    const shown = await loudness(page);
+    expect(shown).toMatchObject({ drawn: shown.layout, wide: true, marks: ['p', 'f', 'sf', 'sfz', 'fp'] });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC88) the words along both staves are drawn as the layout has them', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Word Sampler');
+    const { drawn, layout } = await page.evaluate(() => {
+      const view = window.__game.scene.getScene('practice').playSession.staffView;
+      const words = view.layout.words as { text: string; system: number }[];
+      return { drawn: view.wordsShown as string[], layout: words.filter((w) => view.onPage(w.system)).map((w) => w.text) };
+    });
+    expect(drawn).toEqual(layout);
+    expect(drawn).toEqual(expect.arrayContaining(['Allegro', 'dolce', 'm.s.', 'poco rit.', 'a tempo']));
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC91, core_09.AC92) a D.S. al Coda is drawn, and the virtual player follows it to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Road Sampler');
+    const drawn = await page.evaluate(() => {
+      const view = window.__game.scene.getScene('practice').playSession.staffView;
+      const words = (view.layout.road as { glyph?: string; system: number }[]).filter((w) => view.onPage(w.system));
+      return { signs: view.roadSignsShown as string[], layout: words.flatMap((w) => w.glyph ?? []), words: view.wordsShown as string[] };
+    });
+    expect(drawn.signs).toEqual(drawn.layout);
+    expect(drawn.signs).toContain('segno');
+    expect(drawn.words).toContain('To Coda');
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    expect(at.at(-1)![0]).toBe(11 * 1920);
+    for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Clef Sampler');
+    const { clefs, last } = await page.evaluate(() => {
+      const { layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      const ink = layout.clefChanges as { system: number; staff: number; clef: string }[];
+      return { clefs: ink.filter((c) => c.system === 0).map((c) => [c.staff, c.clef]), last: layout.systems[1].staves.map((s: { clef: string }) => s.clef) };
+    });
+    expect(clefs).toEqual([[0, 'bass'], [1, 'treble']]);
+    expect(last).toEqual(['bass', 'treble']);
+    expectNoErrors(errors);
+  });
+});

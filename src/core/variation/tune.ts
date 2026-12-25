@@ -4,6 +4,7 @@
  * when most of the hand lands on ledger lines. Pure.
  */
 import type { Chart, ChartNote } from '../chart';
+import { clefsOf } from '../chart/clefs.ts';
 import { keyAlters, keyAt, tonicStep } from '../chart/key.ts';
 import { ledgerLinePositions, spellingToMidi, staffPosition } from '../chart/pitch.ts';
 import { phrasesOf } from '../phrases/index.ts';
@@ -138,10 +139,10 @@ function hasCopy(chart: Chart, note: ChartNote): boolean {
 
 /** Whether most of an octave's moved notes now need a ledger line they did not need before. */
 export function mostlyOnLedgers(chart: Chart, moved: ReadonlyMap<ChartNote, { step: ChartNote['spelling']['step']; alter: number; octave: number }>): boolean {
-  const clefOf = new Map(chart.tracks.map((t) => [t.id, t.clef]));
+  const clefOf = clefsOf(chart);
   let newly = 0;
   for (const [n, to] of moved) {
-    const clef = clefOf.get(n.track) ?? 'treble';
+    const clef = clefOf(n.track, n.tick);
     const lines = (s: { step: ChartNote['spelling']['step']; alter: number; octave: number }) => ledgerLinePositions(staffPosition(s, clef)).length;
     if (lines(to) > 0 && lines(n.spelling) === 0) newly++;
   }

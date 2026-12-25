@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 2,
+  "id": "question-and-answer",
+  "version": 1,
+  "topic": "N2",
+  "needs": ["E3", "E4", "E6"],
+  "encompasses": [{"from": "N2", "to": "E6", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [60, 62, 64, 62, 60, 62, 64, 60], "marks": [{"from": 0, "to": 3, "kind": "question"}, {"from": 4, "to": 7, "kind": "reply"}], "names": "C4 D4 E4 D4 C4 D4 E4 C4"}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.reply.pitfall"},
+      {"type": "staff", "notes": [69, 70, 69, 67, 69, 70, 69, 65], "marks": [{"from": 0, "to": 3, "kind": "question"}, {"from": 4, "to": 7, "kind": "reply"}], "names": "A4 Bb4 A4 G4 A4 Bb4 A4 F4", "fifths": -1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "up", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.reply.up"},
+      {"type": "staff", "notes": [67, 71, 69, 66, 67, 71, 69, 67], "marks": [{"from": 0, "to": 3, "kind": "question"}, {"from": 4, "to": 7, "kind": "reply"}], "names": "G4 B4 A4 F#4 G4 B4 A4 G4", "fifths": 1},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "reply"}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [64, 65, 64, 62, 64, 65, 64, 60], "marks": [], "names": "E4 F4 E4 D4 E4 F4 E4 C4"},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "reply"}, "count": 6}
+    ] }
+  ]
+}

@@ -35,7 +35,7 @@ const GHOSTS_PER_BEAT = 8;
 
 /**
  * `AX-3 provisional:` the lane above a staff sits this many staff spaces over its top line, and at least `ABOVE_INK` over
- * the highest head, stem or ledger line of the line's top staff where the sheet has room for it; a dot closer than `MERGE` staff spaces to a note's column
+ * the highest head, stem, ledger line or sign of the line's top staff where the sheet has room for it; a dot closer than `MERGE` staff spaces to a note's column
  * at the same tick is moved onto that column.
  */
 const ABOVE_LINE = 1.5;
@@ -100,6 +100,8 @@ export function laneY(layout: StaffLayout, system: number, place: Exclude<LanePl
     if (n.system !== system || n.staff !== 0) continue;
     ink = Math.min(ink, n.y - n.headRy, ...(n.stem ? [n.stem.y1, n.stem.y2] : []), ...n.ledgerLines.map((l) => l.y));
   }
+  // a fermata, a marcato or an ornament sign over the staff stays clear of the dots (core_09.AC84)
+  for (const mark of [...(layout.articulations ?? []), ...(layout.ornaments ?? [])]) if (mark.system === system && mark.staff === 0) ink = Math.min(ink, mark.y - mark.height / 2);
   return Math.max(ABOVE_EDGE * S, Math.min(line.topLineY - ABOVE_LINE * S, ink - ABOVE_INK * S));
 }
 

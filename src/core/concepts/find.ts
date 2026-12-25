@@ -3,6 +3,7 @@
  * `thingsOf` gives a level's rule, and from that its demand: for each ladder the highest level whose new thing the passage
  * holds. A thing no level holds is reported, never guessed. Pure: a chart in, words and numbers out.
  */
+import { clefsOf } from '../chart/clefs.ts';
 import { diatonicIndex, noteName } from '../chart/pitch.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -111,15 +112,15 @@ export function thingsByPlace(chart: Chart, kind: 'values' | 'intervals' | 'hand
 
 /** Each note as written on its staff ("treble C4"), grace notes too; "both staves" once notes stand on a treble and a bass staff. */
 function findReading(chart: Chart, notes: readonly ChartNote[], play: Tracks, add: Add): void {
-  const clefsAt = new Map<string, number>();
+  const clefOf = clefsOf(chart), clefsAt = new Map<string, number>();
   for (const n of notes) {
-    const clef = play.get(n.track)!.clef;
+    const clef = clefOf(n.track, n.tick);
     add(`${clef} ${noteName(n.spelling)}`, n.bar, null);
     if (!clefsAt.has(clef)) clefsAt.set(clef, n.bar);
   }
   for (const g of chart.graces ?? []) {
     const track = play.get(g.track);
-    if (track) add(`${track.clef} ${noteName(g.pitch.spelling)}`, barIndexAtTick(chart.bars, g.tick), null);
+    if (track) add(`${clefOf(g.track, g.tick)} ${noteName(g.pitch.spelling)}`, barIndexAtTick(chart.bars, g.tick), null);
   }
   if (clefsAt.has('treble') && clefsAt.has('bass')) add('both staves', Math.max(clefsAt.get('treble')!, clefsAt.get('bass')!), null);
 }

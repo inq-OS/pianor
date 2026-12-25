@@ -151,12 +151,13 @@ describe('a chart written as a game piece (ft_Y_04.AC9)', () => {
     expect(write(r.chart).abc).toContain('V:RH\nF8 |\nK:G\nF8 |]');
   });
 
-  it('ft_Y_04.AC9 the title from the options, cleaned for ABC; a tempo change kept as the first tempo', () => {
+  it('ft_Y_04.AC9 the title from the options, cleaned for ABC; a tempo change at a bar line gets its own Q: line', () => {
     const chart = compile(head() + 'C8 | D8 |]');
     const out = write({ ...chart, tempoMap: [{ tick: 0, bpm: 72.4 }, { tick: 1920, bpm: 100 }] }, { title: 'Song % one\nline' });
     expect(out.abc).toContain('T:Song one line\n');
     expect(out.abc).toContain('Q:1/4=72\n');
-    expect(out.warnings).toEqual(['tempo changes are left out: the whole piece goes at 72 beats a minute']);
+    expect(out.abc).toContain('Q:1/4=100\nD8');
+    expect(out.warnings).toEqual([]);
   });
 });
 

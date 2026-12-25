@@ -5,7 +5,8 @@
  * proposes; its checks confirm (d138), and a teacher may overrule with the `difficulty` in the meta file, counted in half stars (1 to 50). Pure: it reads only ticks, spelled pitches and the chart's maps, so dotted notes,
  * triplets, a second voice in one hand and imported pieces are scored the day the compiler can make them.
  */
-import { barIndexAtTick, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
+import { tempoChanges } from '../chart/words.ts';
+import { barIndexAtTick, clefsIn, clefsOf, withClefs, type ClefChange, diatonicIndex, pickupTicks, PPQ, tickToMs, type Chart, type ChartNote } from '../chart/index.ts';
 import { keyAlters } from '../chart/key.ts';
 import { isBlackKey } from '../chart/pitch.ts';
 import { tieLinks } from '../chart/ties.ts';
@@ -334,15 +335,15 @@ export function difficultyOf(chart: Chart): Difficulty {
     .map((b) => b.index)
     .sort((a, b) => a - b);
 
-  const steps = pressed.map((n) => diatonicIndex(n.spelling));
+  const steps = pressed.map((n) => diatonicIndex(n.spelling)), clefOf = clefsOf(chart);
   const piece: PieceFeatures = {
     bars: chart.bars.length,
     meterChanges: chart.meterMap.length - 1,
     keyChanges: chart.keyMap.length - 1,
-    tempoChanges: chart.tempoMap.length - 1,
+    tempoChanges: tempoChanges(chart.tempoMap),
     keySignature: Math.abs(chart.keyMap[0]!.fifths),
     range: steps.length > 0 ? Math.max(...steps) - Math.min(...steps) : 0,
-    bothClefs: new Set([...play.values()].map((t) => t.clef)).size > 1 && new Set(pressed.map((n) => play.get(n.track)!.clef)).size > 1,
+    bothClefs: new Set(pressed.map((n) => clefOf(n.track, n.tick))).size > 1,
   };
   const parts = noParts();
   for (const d of DIMENSIONS) parts[d] = meanParts[d] + w.piece.peak * ((peakBar?.raw[d] ?? 0) - meanParts[d]);
@@ -462,9 +463,11 @@ export function passageChart(chart: Chart, ranges: readonly BarRange[]): Chart {
   const slices = ranges.map((r) => sliceChart(chart, r.first, r.last));
   const joined: Chart = { ...slices[0]!, notes: [], rests: [], bars: [], tempoMap: [], meterMap: [], keyMap: [], graces: [], tuplets: [], repeats: [], phrases: [] };
   const sameAsLast = <T extends { tick: number }>(map: T[], entry: T) => map.length > 0 && JSON.stringify({ ...map.at(-1)!, tick: 0 }) === JSON.stringify({ ...entry, tick: 0 });
+  const clefs: ClefChange[] = [];
   let tick = 0;
   let bar = 0;
   for (const slice of slices) {
+    clefs.push(...clefsIn(slice, 0, Infinity, tick));
     for (const name of ['tempoMap', 'meterMap', 'keyMap'] as const) {
       const map = joined[name] as { tick: number }[];
       for (const entry of slice[name] as { tick: number }[]) if (!sameAsLast(map, entry)) map.push({ ...entry, tick: entry.tick + tick });
@@ -477,7 +480,7 @@ export function passageChart(chart: Chart, ranges: readonly BarRange[]): Chart {
     tick = joined.bars.at(-1)!.endTick;
     bar = joined.bars.length;
   }
-  return joined;
+  return { ...joined, ...(joined.roadMap ? { roadMap: undefined } : {}), clefChanges: undefined, ...withClefs(joined.tracks, clefs) };
 }
 
 /** The written bar of each bar of `passageChart(chart, ranges)`, in its order. */
