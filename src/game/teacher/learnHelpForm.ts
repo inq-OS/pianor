@@ -252,7 +252,7 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
     case 'hearFirst':
       return t('teacher.learnHelp.note.hearFirst');
     case 'noteLoop':
-      return t('teacher.learnHelp.note.noteLoop', { n: NOTE_LOOP_RULES.after, clean: NOTE_LOOP_RULES.clean, most: NOTE_LOOP_RULES.most });
+      return t('teacher.learnHelp.note.noteLoop', { n: NOTE_LOOP_RULES.after, clean: NOTE_LOOP_RULES.clean, most: NOTE_LOOP_RULES.most, bar: NOTE_LOOP_RULES.barAfter, long: NOTE_LOOP_RULES.barAfterLong });
     case 'pulseClick':
       return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
     case 'tidyCard':

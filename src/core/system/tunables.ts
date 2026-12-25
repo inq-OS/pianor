@@ -175,6 +175,8 @@ export const TUNABLES: readonly Tunable[] = [
     after: { feature: 'ft_1_32', note: 'Runs of a step with a wrong key at the same note before that note is looped', unit: 'count', min: 2, max: 10, step: 1 },
     clean: { feature: 'ft_1_32', note: 'Clean laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
     most: { feature: 'ft_1_32', note: 'The loop ends after this many laps, clean or not', unit: 'count', min: 1, max: 20, step: 1 },
+    barAfter: { feature: 'ft_1_32', note: 'Runs of a short step in a row that did not count before its hardest bar is looped', unit: 'count', min: 2, max: 30, step: 1 },
+    barAfterLong: { feature: 'ft_1_32', note: 'The same for a play of joined chunks or the whole piece', unit: 'count', min: 1, max: 20, step: 1 },
   }, { context: ['LEARN_RULES', 'MARKER_RULES'] }),
   ...fieldsOf('learn', 'LAP_RULES', 'laps', LAP_RULES, {
     inRow: { feature: 'core_03', note: 'Marked bars: clean laps in a row that turn the count gold', unit: 'count', ...LAP_BOUNDS.inRow, step: 1 },

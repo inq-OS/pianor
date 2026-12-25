@@ -46,7 +46,7 @@ AX-0: it is a tool for whoever tunes the game, so that a rule that does not teac
 | 8 | The fit of steady hands to a player's Pulse runs | built |
 | 9 | Learners who skip days, tire or give up, and how often a player plays | built |
 
-- TODO(R2): learners who give up easily are mostly lost at Learn's short steps (rule 13): before the gate is touched, see in real play how many runs in a row a student takes at one step before they stop (kept per step since ft_1_64 rule 18; `learn.tries` in `npm run play:report`).
+- TODO(R2): learners who give up easily are mostly lost at Learn's short steps (rule 13), and the loop of the hardest bar (ft_1_32 rule 26) shortens the stretches without a success: before the gate is touched, see in real play how many runs in a row a student takes at one step before they stop (kept per step since ft_1_64 rule 18; `learn.tries` in `npm run play:report`).
 - TODO(R2): two outside sources for the invented numbers until the keyboard's own play is there: a study that tested adult beginners on a piano melody after an hour, a day and a week (Swarbrick 2020, https://doi.org/10.3389/fpsyg.2020.02154), as one more published check of rule 5; and the Rach3 practice recordings, over 750 hours of MIDI with one beginner among four pianists (https://zenodo.org/records/17811417 is the paper; where the MIDI is and its licence come first), for the fitting tool.
 
 ## Acceptance criteria

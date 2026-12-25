@@ -10,7 +10,7 @@ import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
 import { lapSettingsSchema } from '../transport/lapStreak';
-import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
+import { failedRunsSchema, missedNotesSchema, noteLoopSchema, withoutLoop, type FailedRuns, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
 import { rowsAfter, stepRowSchema, type StepRow } from './stepRows';
 import { mendProgressSchema, type MendProgress } from './mendProgress';
@@ -105,6 +105,8 @@ export interface LearnProgress {
    * Absent: none; no version bump (d069.3).
    */
   missed?: MissedNote[];
+  /** The runs in a row that did not count, for the loop of the step's hardest bar (rule 26). Absent: none; no version bump (d069.3). */
+  failed?: FailedRuns;
   loop?: NoteLoop;
   /** The runs in a row that did not count, per step that had one, the step missed last at the end (ft_1_64 rule 18). Absent: none; no version bump (d069.3). */
   rows?: StepRow[];
@@ -187,6 +189,7 @@ export const learnProgressSchema = z.object({
   gold: z.array(z.int().min(0)).exactOptional(),
   paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
+  failed: failedRunsSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
   rows: z.array(stepRowSchema).exactOptional(),
 });

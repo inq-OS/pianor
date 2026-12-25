@@ -843,7 +843,7 @@ export const stringsEt: Record<StringKey, string> = {
   'teacher.learnHelp.line.hearFirst': 'Uus lugu: üks kord kuulata',
   'teacher.learnHelp.note.hearFirst': 'Uus lugu mängitakse õppima asudes üks kord tervikuna ette. Iga klahv peatab mängimise.',
   'teacher.learnHelp.line.noteLoop': 'Noodid: korda eksitud nooti',
-  'teacher.learnHelp.note.noteLoop': '{n} {n|kord|korda} järjest eksitud nooti korratakse koos naabernootidega, kuni see on {clean} {clean|kord|korda} järjest õige, kõige rohkem {most} korda.',
+  'teacher.learnHelp.note.noteLoop': '{n} {n|kord|korda} järjest eksitud nooti korratakse koos naabernootidega, kuni see on {clean} {clean|kord|korda} järjest õige, kõige rohkem {most} korda. Samuti raskeimat takti, kui lõik ebaõnnestub {bar} {bar|kord|korda}, pikk lõik {long}.',
   'teacher.learnHelp.line.pulseClick': 'Pulss: abiklõps',
   'teacher.learnHelp.line.tidyCard': 'Raamat: korrastamise kaart',
   'teacher.learnHelp.note.tidyCard': 'Üle {n} loo valikus: raamat pakub kord päevas korrastada.',
