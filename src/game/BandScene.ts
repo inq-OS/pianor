@@ -2,7 +2,7 @@ import { bandGain } from '../core/backing/book';
 import { hasOwnChords } from '../core/band/ownChords';
 import { ROUNDS, flipRound, restsIn, roundsOf, seatsInRound, type Rests } from '../core/band/rounds';
 import { STUDENT, jobAt, keepRoom, playedSeats, seat, sittersFor, type Member, type Seats, type Sitter } from '../core/band/seats';
-import { BOTH, JOB_PLACE, jobOf, partPieceId, type BothId, type Job } from '../core/band/tune';
+import { JOB_PLACE, jobOf, partPieceId, type Job } from '../core/band/tune';
 import { characterKnown } from '../core/character/character';
 import type { Chart } from '../core/chart';
 import type { WorldState } from '../core/island/worldState';
@@ -45,6 +45,8 @@ const TUNE_CELL = { w: 178, h: 14 };
 const TUNE_COLUMNS = 2;
 /** The switch of the student's fuller part, at the end of their own line's button. */
 const FULL = { w: 22, gap: 3 };
+/** The switch beside it that adds the chords for the other hand: as wide as its two hands ask. */
+const BOTH_W = 26;
 const SITTER_CELL = { w: 104, h: 16 };
 /** A job nobody has: its notes are only hinted at. */
 const NOBODY_ALPHA = 0.22;
@@ -219,8 +221,7 @@ export class BandScene extends PixelScene {
     this.full = next.full ?? this.full;
     this.rests = next.rests ?? this.rests;
     this.ownChords = next.ownChords ?? this.ownChords;
-    // without the tune there is nothing to play the chords to
-    this.both = (next.both ?? this.both) && this.job === 'tune';
+    this.both = next.both ?? this.both;
     this.keepPage();
     if (sounding) this.listen();
     this.redraw();
@@ -313,9 +314,9 @@ export class BandScene extends PixelScene {
     const ink = this.add.graphics();
     this.root.add(ink);
     for (const { job, who, roll, rounds } of layout.lines) {
-      const sitter = played[job] ?? null, own = sitter === STUDENT, leads = own && job === this.job, switches = leads ? (job === 'tune' ? 2 : 1) : 0;
+      const sitter = played[job] ?? null, own = sitter === STUDENT, leads = own && job === this.job, switches = !leads ? 0 : FULL.w + FULL.gap + (job === 'tune' ? BOTH_W + FULL.gap : 0);
       const button = this.button({
-        ...rectCentre({ ...who, w: who.w - switches * (FULL.w + FULL.gap) }), look: 'ink', inkBox: true, inkFilled: true, keepCase: true, icon: TOOL_ICONS.unfolded,
+        ...rectCentre({ ...who, w: who.w - switches }), look: 'ink', inkBox: true, inkFilled: true, keepCase: true, icon: TOOL_ICONS.unfolded,
         // a job nobody has is only itself, for no name stands on it
         ...(sitter === null ? { label: t(`band.job.${job}`) } : { label: `${this.nameOf(sitter)}${own && this.learned(this.ownPart) ? ` ${MARK.right}` : ''}`, sublabel: t(`band.job.${job}`) }),
         tooltip: t('band.who'), onClick: () => this.openSitters(button, job),
@@ -324,11 +325,11 @@ export class BandScene extends PixelScene {
       if (ahead && sitter !== null && !own) this.drawChair(who, sitter, ahead.come.includes(sitter));
       if (leads) {
         // from the line's end inward: the fuller part, and beside the tune the chords for the other hand
-        const add = (at: number, label: string, icon: Bitmap, on: boolean, onClick: () => void) => this.button({
-          ...rectCentre({ ...who, x: who.x + who.w - at * (FULL.w + FULL.gap) + FULL.gap, w: FULL.w }), look: 'ink', inkBox: true, inkFilled: true, label, icon, iconOnly: true, tooltip: label, onClick,
+        const add = (x: number, w: number, label: string, icon: Bitmap, on: boolean, onClick: () => void) => this.button({
+          ...rectCentre({ ...who, x: who.x + who.w - x, w }), look: 'ink', inkBox: true, inkFilled: true, label, icon, iconOnly: true, tooltip: label, onClick,
         }).setActive(on);
-        add(1, t('band.full'), TOOL_ICONS.triad, this.full, () => this.change({ full: !this.full }));
-        if (job === 'tune') add(2, t('band.both'), TOOL_ICONS.handsBoth, this.playsBoth, () => this.change({ both: !this.both }));
+        add(FULL.w, FULL.w, t('band.full'), TOOL_ICONS.triad, this.full, () => this.change({ full: !this.full }));
+        if (job === 'tune') add(FULL.w + FULL.gap + BOTH_W, BOTH_W, t('band.both'), TOOL_ICONS.handsPair, this.playsBoth, () => this.change({ both: !this.both }));
       }
       if (sitter !== null) this.drawRounds(job, rounds, own, ink);
       ink.lineStyle(0.75, PALETTE[C.ink]!, 0.5).strokeRect(roll.x, roll.y, roll.w, roll.h);
