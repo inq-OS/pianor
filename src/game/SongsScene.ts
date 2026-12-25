@@ -10,6 +10,7 @@ import { beatQuarters } from '../core/chart/time';
 import { beatTempo, tempoNote } from '../core/text/marks';
 import { contextOf } from './context';
 import { songChartId } from './songCatalogue';
+import { addSongFile } from './songFiles';
 import { startScene } from './scenes';
 import { clefOf, learningOf } from './songLearning';
 import { clefPrize } from './practice/rewardNotes';
@@ -58,6 +59,8 @@ export class SongsScene extends PixelScene {
   private naming = false;
   /** Opened from Kiur's book (`SongsData.book`), or null. */
   private book: MenuData | null = null;
+  /** Why a file was not added, on the first row until the next visit. */
+  private notice: string | null = null;
 
   /** The piece book this list came from, to go back to. */
   private toBook(): void {
@@ -77,6 +80,7 @@ export class SongsScene extends PixelScene {
     this.page = 0;
     this.infoId = null;
     this.naming = false;
+    this.notice = null;
   }
 
   /** Esc and Back: close an open info card, else back to the piece book. */
@@ -101,7 +105,25 @@ export class SongsScene extends PixelScene {
 
   /** The bookmark back to the pieces, where the song bookmark stood in the piece book. */
   protected override bandActions(): ToolbarItem[] {
-    return [{ label: t('menu.group.all'), icon: TOOL_ICONS.bookOpen, iconOnly: true, main: true, onClick: () => this.toBook() }];
+    // in the piano's book a song kept as a file is added to the player's own (rule 14)
+    const add: ToolbarItem[] = this.book ? [] : [{ label: t('songs.import'), icon: TOOL_ICONS.importFile, iconOnly: true, tooltip: t('songs.import'), onClick: () => void this.importFile() }];
+    return [...add, { label: t('menu.group.all'), icon: TOOL_ICONS.bookOpen, iconOnly: true, main: true, onClick: () => this.toBook() }];
+  }
+
+  /** A song file chosen on this device becomes a new own song, its page opened; a file that is not one says why on the first row. */
+  private async importFile(): Promise<void> {
+    const context = contextOf(this);
+    const text = await context.files.pick({ accept: '.json,application/json', id: 'song-import-file' });
+    if (text === null) return;
+    const added = await addSongFile(context, text);
+    if (!this.scene.isActive()) return;
+    if (added.ok) {
+      if (!added.saved) void this.watchSave(`song:${added.song.id}`, Promise.resolve(false), 'pieces.saveFailed');
+      return startScene(this, 'song', { songId: added.song.id });
+    }
+    this.notice = t(`songs.import.${added.reason}`);
+    this.page = 0;
+    this.redraw();
   }
 
   protected draw(): void {
@@ -170,6 +192,10 @@ export class SongsScene extends PixelScene {
         );
       },
     });
+    if (this.notice) {
+      const fit = plateLabel(this.notice, width - 14, 1, sharpMeasure);
+      this.root.add(this.sceneText(x - width / 2 + 8, y + CARD_HEIGHT / 2 - 12, fit.text, { color: C.redDark }).setScale(fit.scale).setName('songsNotice'));
+    }
     const rule = createBitmap(width - 4, 1);
     rule.pixels.fill(C.umberLight);
     this.root.add(new PixelImage(this, x - width / 2 + 2, y + CARD_HEIGHT / 2 - 2, rule).setName('rowRule').setAlpha(0.6));

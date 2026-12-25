@@ -44,6 +44,7 @@ import {
   BARS_DEFAULT, barTicks, pickupTicks, soundingMidi, EDITOR_LENGTHS, cycleLength, emptyPiece, findNote, lengthen, lengthenRest, lengthsFor, stepChord, placeNote, placeRest, placedRests, removeNote, removeRest, setAlter, nextAlter, longestFit, setDynamic, nextDynamic, setMeter, setPickup, EDITOR_METERS, sameMeter, meterOf, type EditorMeter, onBothStaves, setKey, setFinger, bpmOf, setBpm, stepBpm, setLength, setTitle, shorten, shortenRest, fitBars, trimBars, BARS_MIN,
   type Edit, type EditorHand, type EditorLength, type EditorPiece, type NoteRef, type RestRef,
   midiOf,
+  MAX_BARS,
 } from '../core/editor/model';
 import type { Alter } from '../core/chart/key';
 import { DYNAMICS, type Dynamic } from '../core/chart/dynamics';
@@ -3321,7 +3322,8 @@ export class EditorScene extends PixelScene {
       if (!row || row.kind !== 'blank') return null;
       values = { bpm: row.bpm.value, key: row.key.value, meter: row.meter.value };
       title = `${pieceTitle(song)}: ${row.name}`;
-      bars = row.bars;
+      // a blank longer than a piece can be leaves the rest of its bars as a blank after it
+      bars = Math.min(row.bars, MAX_BARS);
       // a blank part is as long as its song made it: its bars stay, the free bar comes after them
       this.partBars = bars;
     } else {
@@ -3344,7 +3346,7 @@ export class EditorScene extends PixelScene {
     const song = place ? ownSongs.get(place.songId) : undefined;
     if (!place || !song) return;
     if ('nodeId' in place) {
-      const written = writeBlank(song, place.nodeId, pieceId);
+      const written = writeBlank(song, place.nodeId, pieceId, MAX_BARS);
       if (written !== song) void this.watchSave(`song:${song.id}`, ownSongs.save(written), 'pieces.saveFailed');
       return;
     }

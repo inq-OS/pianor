@@ -50,6 +50,8 @@ describe('a changed value of a song goes into its pieces (ft_1_36 rule 4)', () =
     expect(walkSong(own.song.nodes).find(({ node }) => node.id === 'g')!.node).toMatchObject({ bpm: 120 });
     Object.assign(pieces, Object.fromEntries(own.pieces));
     expect(followers(resolved(own.song), null, 'bpm').map((r) => r.id)).toEqual(['a']);
+    // a link shows its piece's value, so it takes a new one with it
+    expect(followers(resolved(own.song), 'g', 'bpm').map((r) => r.id)).toEqual(['g', 'b', 'c', 'b2']);
     const back = change('g', 'bpm', undefined, own.song);
     expect([...back.pieces.values()].map((p) => p.bpm)).toEqual([80, 80]);
     expect(walkSong(back.song.nodes).find(({ node }) => node.id === 'g')!.node).not.toHaveProperty('bpm');

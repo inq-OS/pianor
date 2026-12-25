@@ -19,7 +19,10 @@ export interface SongChange {
   refused: { piece: string; name: string; bar: number }[];
 }
 
-/** The piece rows that take the value of row `id` (the song's for null): the row itself, or those under it that set none on the way. */
+/**
+ * The rows that take the value of row `id` (the song's for null): the row itself, those under it that set none on the way,
+ * and the links to a piece among them.
+ */
 export function followers(rows: readonly SongRow[], id: string | null, field: Field): SongRow[] {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const follows = (row: SongRow): boolean => {
@@ -28,7 +31,8 @@ export function followers(rows: readonly SongRow[], id: string | null, field: Fi
     if (row.parent === null) return id === null;
     return follows(byId.get(row.parent)!);
   };
-  return rows.filter((r) => r.kind === 'piece' && follows(r));
+  const taking = new Set(rows.filter((r) => r.kind !== 'link' && r.kind !== 'phrase' && follows(r)).map((r) => r.id));
+  return rows.filter((r) => taking.has(r.kind === 'link' ? r.linkTo ?? '' : r.id));
 }
 
 /**
@@ -45,8 +49,8 @@ export function changeValue<F extends Field>(song: Song, rows: readonly SongRow[
   const pieces = new Map<string, EditorPiece>();
   const refused: SongChange['refused'] = [];
   if (field === 'meter' || taken === undefined) return { song: next, pieces, refused };
-  for (const { piece: pieceId, name } of followers(rows, id, field)) {
-    const piece = pieceId === undefined ? undefined : pieceOf(pieceId);
+  for (const { kind, piece: pieceId, name } of followers(rows, id, field)) {
+    const piece = kind === 'piece' && pieceId !== undefined ? pieceOf(pieceId) : undefined;
     if (!piece || pieceId === undefined) continue;
     if (field === 'bpm') {
       const paced = setBpm(piece, taken as number);
