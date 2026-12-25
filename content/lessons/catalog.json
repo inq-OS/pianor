@@ -150,7 +150,7 @@
       { "id": "K10", "status": "needs a feature" }
     ] },
     { "id": "L", "topics": [
-      { "id": "L1", "status": "needs drawing" },
+      { "id": "L1", "status": "drawn" },
       { "id": "L2", "status": "drawn" },
       { "id": "L3", "status": "drawn" }
     ] },

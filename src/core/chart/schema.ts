@@ -103,7 +103,7 @@ export const phraseSchema = z.object({
 
 export const slurSchema = z.object({ track: z.string().min(1), voice: z.int().min(1).max(4), startTick: tick, endTick: tick });
 
-/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`. */
+/** A direction along a staff (core_09.AC86): a hairpin from `startTick` to `endTick`, where its last note ends; or words (core_09.AC88) at `startTick`, with their `text`; or the sustain pedal (core_09.AC100) from where it goes down to where it comes up. */
 export const directionSchema = z.object({ track: z.string().min(1), kind: z.enum(DIRECTION_KINDS), startTick: tick, endTick: tick, text: z.string().min(1).optional() });
 
 /**
@@ -287,7 +287,7 @@ export const chartSchema = z
     });
     (chart.directions ?? []).forEach((d, i) => {
       if (!trackIds.has(d.track)) issue(`unknown track "${d.track}"`, ['directions', i, 'track']);
-      if ((d.kind === 'words') !== (d.text !== undefined)) issue('words have a text, a hairpin has none', ['directions', i, 'text']);
+      if ((d.kind === 'words') !== (d.text !== undefined)) issue('words have a text, no other direction has one', ['directions', i, 'text']);
       if (d.kind === 'words') {
         if (d.endTick !== d.startTick || d.startTick >= total) issue('words stand at one place inside the piece', ['directions', i, 'startTick']);
       } else if (d.endTick <= d.startTick || d.endTick > total) issue('a direction must end after it starts, inside the piece', ['directions', i, 'endTick']);

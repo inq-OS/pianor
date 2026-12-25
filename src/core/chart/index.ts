@@ -17,5 +17,6 @@ export * from './rolled.ts';
 export * from './leaning.ts';
 export * from './glissando.ts';
 export * from './directions.ts';
+export * from './pedal.ts';
 export * from './clefs.ts';
 export * from './swing.ts';

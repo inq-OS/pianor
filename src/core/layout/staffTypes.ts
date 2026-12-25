@@ -294,6 +294,17 @@ export interface HairpinGlyph {
   open2: number;
 }
 
+/** One line's part of the pedal's line (core_09.AC100): from `x1` to `x2` at the height `y`, each end hooked up, notched where the pedal is changed, or plain. */
+export interface PedalGlyph {
+  system: number;
+  x1: number;
+  x2: number;
+  y: number;
+  start: PedalEnd;
+  end: PedalEnd;
+}
+export type PedalEnd = 'hook' | 'change' | 'none';
+
 /** Words written along a staff (core_09.AC88): left edge `x`, middle `y`, at most `width` wide; `strong` for a tempo word. */
 export interface WordGlyph {
   /** Index into `chart.directions`. */
@@ -624,6 +635,8 @@ export interface StaffLayout {
   barRepeats?: BarRepeatGlyph[];
   /** The rests of many bars (core_09.AC94), one on each staff; the bars stay in `bars`, their rests are left out of `rests`. Absent when there are none. */
   restRuns?: RestRunGlyph[];
+  /** The pedal's lines under the bottom staff (core_09.AC100); absent when the piece has none. */
+  pedals?: PedalGlyph[];
   /** The hairpins (core_09.AC86); absent when the piece has none. */
   hairpins?: HairpinGlyph[];
   /** A swing piece's mark (core_09.AC80): its left end at `x`, the heads of its notes at `y`. Absent when the piece is even. */

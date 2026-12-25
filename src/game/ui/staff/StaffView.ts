@@ -24,8 +24,9 @@ import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
 import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlideGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
-import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
+import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph, PedalGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
 import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
+import { PEDAL_HOOK } from '../../../core/layout/pedal';
 import { WORD_SIZE } from '../../../core/layout/words';
 import { slurPoints, tiePoints } from '../../../core/layout/preview';
 import { STAFF_LAYERS, type StaffLayer } from './layers';
@@ -399,6 +400,16 @@ export class StaffView {
     this.notesGfx.lineStyle(Math.max(1.5, S * 0.12), Phaser.Display.Color.HexStringToColor(this.theme.hint).color, 1);
     for (const side of [-0.5, 0.5]) this.notesGfx.lineBetween(pin.x1, pin.y + side * pin.open1, pin.x2, pin.y + side * pin.open2);
     this.hairpinsDrawn.push(pin);
+  }
+
+  /** The pedal's line (core_09.AC100): a hook up where it goes down or comes up, half a notch on each side where it is changed. */
+  private drawPedal({ x1, x2, y, start, end }: PedalGlyph): void {
+    const g = this.notesGfx, S = this.layout.staffSpace, top = y - PEDAL_HOOK * S, slope = 0.45 * S;
+    g.lineStyle(Math.max(1.5, S * 0.12), Phaser.Display.Color.HexStringToColor(this.theme.sectionInk).color, 1);
+    const from = start === 'change' ? x1 + slope : x1, to = end === 'change' ? x2 - slope : x2;
+    g.lineBetween(from, y, to, y);
+    if (start !== 'none') g.lineBetween(x1, top, from, y);
+    if (end !== 'none') g.lineBetween(to, y, x2, top);
   }
 
   /** The hairpins drawn on the page shown (for tests). */
@@ -2321,6 +2332,7 @@ export class StaffView {
     // a mark stands by its note's height, so one left standing would tell where a missing note goes
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
     this.drawWaves(shown);
+    for (const pedal of layout.pedals ?? []) if (this.onPage(pedal.system)) this.drawPedal(pedal);
     for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);

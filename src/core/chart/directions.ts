@@ -8,7 +8,8 @@ import type { Chart } from './schema.ts';
  */
 export const HAIRPINS = ['crescendo', 'diminuendo'] as const;
 export type Hairpin = (typeof HAIRPINS)[number];
-export const DIRECTION_KINDS = [...HAIRPINS, 'words'] as const;
+/** `pedal`: the sustain pedal held down from `startTick` to `endTick` (core_09.AC100, `pedal.ts`). */
+export const DIRECTION_KINDS = [...HAIRPINS, 'words', 'pedal'] as const;
 export type Direction = NonNullable<Chart['directions']>[number];
 
 export const isHairpin = (kind: string): kind is Hairpin => (HAIRPINS as readonly string[]).includes(kind);

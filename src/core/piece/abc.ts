@@ -224,6 +224,8 @@ interface VoiceState extends AbcVoice, Layer {
    * core_09.AC26); `accidentals` are those written in this bar, by pitch (step and octave, e.g. F#4 is "F4"), to the bar line.
    */
   /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC86). */
+  /** Where the pedal went down, until it comes up (core_09.AC100). */
+  openPedal: number | null;
   openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
   /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `from` once that note is read. */
   openGliss: { line: number; column: number; from?: AbcNote } | null;
@@ -632,6 +634,7 @@ class MusicLine {
     if (mark) this.addMark(mark, this.i + 1);
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
     else if (span) this.readSpan(span, this.i + 1);
+    else if (name === 'ped' || name === 'ped-up') this.readPedal(name === 'ped', this.i + 1);
     else if (name === 'arpeggio') this.roll = this.i + 1;
     else if (name === '~(') this.startGliss(this.i + 1);
     else if (name === '~)') this.glissEnd = this.i + 1;
@@ -642,7 +645,7 @@ class MusicLine {
     else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, !ped! and !ped-up! for the sustain pedal, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
     this.i = close + 1;
     return true;
   }
@@ -682,6 +685,15 @@ class MusicLine {
     if (!kind) this.error(column, `"${text}" is no word of music the game knows (src/core/chart/words.ts)`);
     else if (kind === 'tempo') this.error(column, `a tempo word goes in a Q: line: Q:"${text}" 1/4=${tempoFromWords(text) ?? 100}`);
     else v.directions.push({ kind: 'words', text, startTick: v.tick, endTick: v.tick });
+  }
+
+  /** The pedal goes down or comes up here (core_09.AC100); `!ped!` while it is down changes it: up and down at once. */
+  private readPedal(down: boolean, column: number): void {
+    const v = this.voice;
+    if (v.layer === 2) return this.error(column, 'the pedal is written in the first of two lines (before the &)');
+    if (!down && v.openPedal === null) return this.error(column, '!ped-up!: the pedal is not down (write !ped! where it goes down)');
+    closePedal(v);
+    v.openPedal = down ? v.tick : null;
   }
 
   /** A hairpin's open side before its first note, or its close after its last (core_09.AC86). */
@@ -1076,7 +1088,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openPedal: null, openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1506,8 +1518,17 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   return { ...result, ...swingField(swingMark.at, meter, error) };
 }
 
+/** The pedal comes up where the voice stands, when it is down. */
+function closePedal(v: Pick<VoiceState, 'openPedal' | 'directions' | 'tick'>): void {
+  if (v.openPedal !== null && v.tick > v.openPedal) v.directions.push({ kind: 'pedal', startTick: v.openPedal, endTick: v.tick });
+  v.openPedal = null;
+}
+
 /** A slur, a hairpin or a glissando still open at the end of its voice, and words with no music after them. */
-function checkOpenSpans({ openSlur, openSpan, openGliss, directions, tick, line }: VoiceState, error: (line: number, column: number, message: string) => void): void {
+function checkOpenSpans(voice: VoiceState, error: (line: number, column: number, message: string) => void): void {
+  const { openSlur, openSpan, openGliss, directions, tick, line } = voice;
+  // a pedal with no end is down to the end of the piece
+  closePedal(voice);
   if (openSlur) error(openSlur.line, openSlur.column, 'a slur that starts here is not closed with ")"');
   if (openSpan) error(openSpan.line, openSpan.column, `a ${openSpan.kind} that starts here has no end`);
   if (openGliss) error(openGliss.line, openGliss.column, 'a glissando that starts here has no end (write !~)! before the next note)');

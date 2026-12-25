@@ -11,6 +11,7 @@
  * marks are only warned about.
  */
 import { tempoChanges } from '../chart/words.ts';
+import { isPedal } from '../chart/pedal.ts';
 import { PPQ } from '../chart/time.ts';
 import type { Chart, ChartNote } from '../chart/schema.ts';
 import {
@@ -262,7 +263,9 @@ class Taker {
     if (leaning > 0) this.warnings.push(`${plural(leaning, 'long appoggiatura', 'long appoggiaturas')} taken as two plain notes: the piece maker cannot write the small one yet`);
     if (slides > 0) this.warnings.push(`${plural(slides, 'glissando', 'glissandos')} the piece maker cannot write yet left out`);
     if (courtesy > 0) this.warnings.push(`${plural(courtesy, 'courtesy accidental', 'courtesy accidentals')} the piece maker cannot write yet left out`);
-    const n = all.length - words + this.chart.notes.filter((x) => x.sudden !== undefined).length;
+    const pedals = all.filter(isPedal).length;
+    if (pedals > 0) this.warnings.push(`${plural(pedals, 'pedal mark', 'pedal marks')} the piece maker cannot write yet left out`);
+    const n = all.length - words - pedals + this.chart.notes.filter((x) => x.sudden !== undefined).length;
     if (n > 0) this.warnings.push(`${plural(n, 'hairpin or sudden accent (sf, sfz, fp)', 'hairpins and sudden accents (sf, sfz, fp)')} the piece maker cannot write yet left out`);
   }
 

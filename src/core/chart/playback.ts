@@ -7,6 +7,7 @@ import { ARTICULATION_PLAYBACK, isShortened, markedVelocity, portatoNotes, sound
 import { rollPlaces, ROLL_SHARE, ROLL_STEP_MS } from './rolled.ts';
 import { GLISS_KEY_MS, glissandosOf } from './glissando.ts';
 import { swingOf } from './swing.ts';
+import { pedalSpans, ringsTo } from './pedal.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
 export interface PlaybackNote {
@@ -16,6 +17,8 @@ export interface PlaybackNote {
   velocity: number;
   /** Chart notes this sound is made of (the first, then the notes tied into it), so a view can light them all. A grace note has none. */
   noteIndexes: number[];
+  /** When it falls silent, later than `endMs`, where the pedal holds it on after the key is up (core_09.AC100). */
+  ringMs?: number;
   /** A grace note (d121): it is no chart note, so nothing on the staff lights for it. */
   grace?: true;
   /** A note of an ornament after its first (core_09.AC61), or a key a glissando runs over (core_09.AC98): the staff already lit its note at the first. */
@@ -77,6 +80,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     const lengthMs = (ms(tick + roll.ticks) - ms(tick)) * (options.touch ? touchShare(options.touch) : 1);
     return roll.place * Math.min(ROLL_STEP_MS, (lengthMs * ROLL_SHARE) / (roll.count - 1));
   };
+  const pedals = options.touch ? [] : pedalSpans(chart);
   const slides = glissandosOf(chart).filter(({ from }) => heard.has(chart.notes[from]!.track)), slidFrom = new Set(slides.map((s) => s.from));
   const notes: PlaybackNote[] = candidates
     .filter(({ index }) => !links.continuations.has(index))
@@ -92,6 +96,8 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
       const loud = markedVelocity(loudAs(note), marks);
       const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick) + rollDelay(index, note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };
+      const rings = ringsTo(pedals, endTick);
+      if (rings !== undefined) sound.ringMs = ms(rings);
       const sign = ornamentOf.get(`${note.track}/${note.voice}/${note.tick}`);
       // a note the hand slides away from has no time for its sign
       if (!sign || slidFrom.has(noteIndexes.at(-1)!)) return [sound];
@@ -126,7 +132,19 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     start.endMs = runMs;
     return keys.map((midi, k) => ({ midi, startMs: runMs + k * step, endMs: runMs + (k + 1) * step, velocity: loudAs(chart.notes[from]), noteIndexes: [], ornament: true }));
   });
-  return [...notes, ...graces, ...runs].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);
+  return stoppedByNext([...notes, ...graces, ...runs].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi));
+}
+
+/** A key struck again stops the sound the pedal still held of it (core_09.AC100). */
+function stoppedByNext(notes: PlaybackNote[]): PlaybackNote[] {
+  const next = new Map<number, number>();
+  for (const n of [...notes].reverse()) {
+    const again = next.get(n.midi);
+    if (n.ringMs !== undefined && again !== undefined && again < n.ringMs) n.ringMs = again;
+    if (n.ringMs !== undefined && n.ringMs <= n.endMs) delete n.ringMs;
+    next.set(n.midi, n.startMs);
+  }
+  return notes;
 }
 
 /**
@@ -156,7 +174,7 @@ export function playbackLengthMs(chart: Chart, options: PlaybackOptions = {}): n
 
 /** When the last of `notes` stops sounding (ms), 0 for none: the piece maker's Listen ends there, not after its empty bars. */
 export function lastSoundMs(notes: readonly PlaybackNote[]): number {
-  return notes.reduce((end, n) => Math.max(end, n.endMs), 0);
+  return notes.reduce((end, n) => Math.max(end, n.ringMs ?? n.endMs), 0);
 }
 
 /** Chart notes sounding at `ms` (a note sounds from its start up to, not including, its end). */

@@ -28,6 +28,7 @@ import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
 import { ROLL_GAP, ROLL_WIDTH, SLIDE_ROOM, layoutWaves } from './rolls.ts';
 import { touchRoomAbove } from './touchMarks.ts';
 import { ROAD_MIDDLE, ROAD_ROOM, layoutRoad } from './roadSigns.ts';
+import { PEDAL_ROOM, hasPedal, layoutPedals, lowestUnder } from './pedal.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
 import { chordNotesLabel, noteLabel, type NoteNaming } from '../text/noteName.ts';
 import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGapDynamics, type GapInk } from './staffGap.ts';
@@ -1009,7 +1010,7 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
   const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true);
   above[0] = rows.above;
-  const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM : 0));
+  const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + (hasPedal(chart) ? PEDAL_ROOM : 0) : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
     const pins = hairpinRoom(chart, staves[0]!);
@@ -1996,6 +1997,8 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const road = layoutRoad(chart, { systems: placed.systems, bars: placed.bars, staffSpace: S });
   // the slurs last: one that bows down passes under the names and marks where they ended up
   const slurs = slursOf();
+  const pedals = layoutPedals(chart, { notes: noteGlyphs, systems: placed.systems, bars: placed.bars, staffSpace: S }, (system) => lowestUnder(system, { notes: noteGlyphs, beams, slurs, hairpins, words, staffSpace: S }));
+  words.push(...pedals.words);
 
   const { systems, bars, staffLines, barlines, braces, clefs, keySignature } = placed;
   const repeatSigns = repeatSignsOf(chart, systems, bars, keySignature, S);
@@ -2007,6 +2010,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
     ...waves,
+    ...pedals.lines,
     ...(hairpins.length > 0 ? { hairpins } : {}),
     ...(words.length > 0 ? { words } : {}),
     ...(road.length > 0 ? { road } : {}),

@@ -151,6 +151,22 @@ test.describe('signs on the staff (core_09)', () => {
     expectNoErrors(errors);
   });
 
+  test('(core_09.AC100) the pedal stands under the lower staff, changed and let go, and the piece is played to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Pedal Sampler');
+    const { ends, words } = await page.evaluate(() => {
+      const { layout, wordsShown } = window.__game.scene.getScene('practice').playSession.staffView;
+      return { words: wordsShown as string[], ends: (layout.pedals as { system: number; start: string; end: string }[]).filter((p) => p.system === 0).map((p) => `${p.start}/${p.end}`) };
+    });
+    expect(ends).toEqual(['none/change', 'change/change', 'change/change', 'change/change', 'change/hook']);
+    expect(words).toContain('Ped.');
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
   test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Clef Sampler');

@@ -201,7 +201,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 
 | Id | Topic | Status | Where |
 |---|---|---|---|
-| L1 | The sustain pedal and its marks | needs drawing | |
+| L1 | The sustain pedal and its marks | drawn | |
 | L2 | Una corda | drawn | |
 | L3 | Hand signs (m.d., m.s.) and crossing hands | drawn | |
 

@@ -20,6 +20,7 @@ import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '.
 import { slidesTo } from '../chart/glissando';
 import { foldLeaning } from '../chart/leaning';
 import { tupletOf } from '../chart/tuplets';
+import { isPedal } from '../chart/pedal';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
 import { ARTICULATION_DECORATION, sortedMarks } from '../chart/articulations';
@@ -94,6 +95,8 @@ interface Onset {
   words?: string[];
   /** The clef its staff changes to here (core_09.AC90). */
   clef?: Clef;
+  /** The pedal going down or coming up at it (core_09.AC100), as ABC. */
+  pedal?: string;
   /** The hairpins that start before it and end after it, as ABC (core_09.AC86). */
   spans?: { open: string; close: string };
   opens: boolean;
@@ -822,6 +825,34 @@ function placeSpans(chart: Chart, track: string, onsets: Onset[], warnings: stri
   if (leftOut > 0) warnings.push(`${leftOut === 1 ? 'a hairpin' : `${leftOut} hairpins`} with no note of the hand's first voice left out`);
 }
 
+/**
+ * The pedal a hand writes (core_09.AC100), up and down at the note or rest at its place, else at what comes next; one that is
+ * down to the end of the piece needs no end. One left with nothing to hold is left out, with a warning.
+ */
+function placePedal(chart: Chart, frame: Frame, track: string, lines: HandLines, warnings: string[]): void {
+  const marks = new Map<number, string>(), end = frame.bars.at(-1)!.end;
+  const placeOf = (tick: number) => (tick >= end ? end : lines.one.some((o) => o.tick === tick) ? tick : wordTick(frame, lines.one, tick) ?? end);
+  let moved = 0, lost = 0, free = -1;
+  for (const d of (chart.directions ?? []).filter((x) => isPedal(x) && x.track === track).sort((a, b) => a.startTick - b.startTick)) {
+    const from = placeOf(d.startTick), to = placeOf(d.endTick);
+    if (to <= from || from < free) {
+      lost++;
+      continue;
+    }
+    if (from !== d.startTick || to !== d.endTick) moved++;
+    marks.set(from, `${marks.get(from) ?? ''}!ped!`);
+    if (to < end) marks.set(to, '!ped-up!');
+    free = to;
+  }
+  for (const [tick, mark] of marks) {
+    const o = lines.one.find((x) => x.tick === tick);
+    if (o) o.pedal = mark;
+    else lines.restMarks.push({ tick, mark });
+  }
+  if (moved > 0) warnings.push(`${moved === 1 ? 'a pedal mark' : `${moved} pedal marks`} moved to the next note`);
+  if (lost > 0) warnings.push(`${lost === 1 ? 'a pedal mark' : `${lost} pedal marks`} with no note to hold left out`);
+}
+
 /** The small notes of long appoggiaturas on the notes they lean on (core_09.AC97); a warning where the note cannot carry one. */
 function placeLeans(leans: ReturnType<typeof foldLeaning>['leans'], onsets: readonly Onset[], warnings: string[]): void {
   let lost = 0;
@@ -919,7 +950,7 @@ function onsetText(o: Onset, marks: () => string): string {
   const dynamic = loud?.dynamic ?? loud?.sudden;
   const roll = o.notes.length > 1 && o.notes.some((n) => n.rolled) && !o.tiedInto ? '!arpeggio!' : '';
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${o.slide ?? ''}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
+  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.pedal ?? ''}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${o.slide ?? ''}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */
@@ -1043,6 +1074,7 @@ export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartA
     placeLeans(leans.filter((l) => l.track === frame.tracks.get(hand)!.id), [...lines.one, ...lines.two], warnings);
     placeSlides(lines, warnings);
     placeSpans(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
+    placePedal(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     placeClefs(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     words.push(...placeWords(chart, frame, frame.tracks.get(hand)!.id, lines, warnings));
     placeMarks(chart, frame, hand, lines.two, place, warnings);
