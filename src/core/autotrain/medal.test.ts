@@ -25,7 +25,8 @@ describe('the Tempo layer\'s medal (ft_1_35 rule 13)', () => {
     expect(passAccuracy(200, 3, 1)).toBe('silver');
     expect(passAccuracy(200, 1, 5)).toBe('bronze');
     expect(passAccuracy(200, 6, 0)).toBeNull();
-    expect(passAccuracy(200, 0, 6)).toBeNull();
+    // the notes off the beat, mostly short pauses to think, may be one in 20, bronze past their line; the wrong keys never
+    expect([passAccuracy(200, 0, 6), passAccuracy(200, 0, 10), passAccuracy(200, 0, 11)]).toEqual(['bronze', 'bronze', null]);
   });
 
   it('ft_1_35.AC6 a long and a short piece with the same error rate get the same accuracy', () => {

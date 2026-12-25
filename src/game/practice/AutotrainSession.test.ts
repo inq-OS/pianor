@@ -164,9 +164,9 @@ describe('AutotrainSession', () => {
     const flat: TempoProgress = { ...startTempoProgress(4, 70), held: [70, 70, 70, 0], missed: [3], flat: 2, lastDay: DAY };
     const { kept, session } = open(withTempo(flat));
     const s = session();
-    // the first and third keys of bar 4 late, the others early: bar 4 alone uneven, a wobble the pass plays through, with its
+    // each key of bar 4 later than the one before: bar 4 alone uneven, a wobble the pass plays through, with its
     // steps off the beat past the accuracy line, so the pass does not count
-    expect(playRun(s, quarterOf(s), { late: { 12: 300, 14: 300 } }).every((stop) => stop === null)).toBe(true);
+    expect(playRun(s, quarterOf(s), { late: { 12: 300, 13: 600, 14: 900, 15: 1200 } }).every((stop) => stop === null)).toBe(true);
     await s.finish(s.outcomeOf(s.chart, false).outcome);
     expect(kept.progress.tempo).toMatchObject({ state: 'plateau', sore: [3] });
     expect(s.learned).toBe(true);
@@ -190,8 +190,8 @@ describe('AutotrainSession', () => {
     const { kept, session } = open(withTempo(won));
     const s = session(true);
     expect(s.tempoRun.kind).toBe('final');
-    // the first and third keys of bar 2 late: steps off the beat past the accuracy line, the final pass does not count
-    playRun(s, 500, { late: { 4: 300, 6: 300 } });
+    // each key of bar 4 later than the one before: steps off the beat past the accuracy line, the final pass does not count
+    playRun(s, 500, { late: { 12: 300, 13: 600, 14: 900, 15: 1200 } });
     await s.finish(s.outcomeOf(s.chart, false).outcome);
     expect(kept.progress.tempo).toMatchObject({ state: 'pass', clickFirst: true });
     // the screen restarts with no learnNext (back from the settings, a toggle): the opened marker keeps it from sitting down

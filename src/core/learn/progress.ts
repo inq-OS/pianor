@@ -10,7 +10,7 @@ import { pulseProgressSchema, type PulseProgress } from './pulse';
 import { tempoProgressSchema, type TempoProgress } from '../autotrain/progress';
 import { performanceProgressSchema, type PerformanceProgress } from './performance';
 import { lapSettingsSchema } from '../transport/lapStreak';
-import { missedNotesSchema, noteLoopSchema, withoutLoop, type MissedNote, type NoteLoop } from './noteLoop';
+import { failedRunsSchema, missedNotesSchema, noteLoopSchema, withoutLoop, type FailedRuns, type MissedNote, type NoteLoop } from './noteLoop';
 import { spotsSchema, type Spot } from './spots';
 import { rowsAfter, stepRowSchema, type StepRow } from './stepRows';
 import { mendProgressSchema, type MendProgress } from './mendProgress';
@@ -108,6 +108,8 @@ export interface LearnProgress {
    * Absent: none; no version bump (d069.3).
    */
   missed?: MissedNote[];
+  /** The runs in a row that did not count, for the loop of the step's hardest bar (rule 26). Absent: none; no version bump (d069.3). */
+  failed?: FailedRuns;
   loop?: NoteLoop;
   /** The runs in a row that did not count, per step that had one, the step missed last at the end (ft_1_64 rule 18). Absent: none; no version bump (d069.3). */
   rows?: StepRow[];
@@ -191,6 +193,7 @@ export const learnProgressSchema = z.object({
   gold: z.array(z.int().min(0)).exactOptional(),
   paid: z.array(z.int().min(0)).exactOptional(),
   missed: missedNotesSchema.exactOptional(),
+  failed: failedRunsSchema.exactOptional(),
   loop: noteLoopSchema.exactOptional(),
   rows: z.array(stepRowSchema).exactOptional(),
 });
@@ -251,6 +254,8 @@ export const learnSettingsSchema = z.object({
    * Absent or true: on. An optional field, no version bump (d069.3).
    */
   pulseHelp: z.boolean().optional(),
+  /** Pulse's loop of the hardest bars of a step that will not come (ft_1_64 rule 19): the teacher's switch per player. Absent or true: on (d069.3). */
+  pulseLoop: z.boolean().optional(),
   /**
    * The loop of a note missed in two runs of a step (ft_1_32 rule 24): the teacher's switch per player. Absent or true: on. An
    * optional field, no version bump (d069.3).
@@ -361,6 +366,11 @@ export function learnBeatFlash(settings: LearnSettings): boolean {
 /** Whether Pulse's help click may come (ft_1_64 rule 10): unless the teacher switched it off for the player. */
 export function learnPulseHelp(settings: LearnSettings): boolean {
   return settings.pulseHelp !== false;
+}
+
+/** Whether the hardest bars of a Pulse step that will not come are looped (ft_1_64 rule 19): unless the teacher switched it off for the player. */
+export function learnPulseLoop(settings: LearnSettings): boolean {
+  return settings.pulseLoop !== false;
 }
 
 /** Whether a note missed in two runs of a step is looped (ft_1_32 rule 24): unless the teacher switched it off for the player. */

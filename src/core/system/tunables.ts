@@ -20,6 +20,7 @@ import { PERFORMANCE_RULES } from '../learn/performance';
 import { ACCURACY_RULES } from '../learn/accuracy';
 import { SIDE_QUEST_RULES } from '../learn/sideQuests';
 import { NOTE_LOOP_RULES } from '../learn/noteLoop';
+import { PULSE_LOOP_RULES } from '../learn/pulseLoop';
 import { MEDAL_RULES } from '../learn/progress';
 import { PULSE_FOLLOW, PULSE_RULES } from '../learn/pulse';
 import { RUSH_RULES, TEMPO_RULES } from '../learn/tempo';
@@ -149,6 +150,8 @@ export const TUNABLES: readonly Tunable[] = [
     after: { feature: 'ft_1_32', note: 'Runs of a step with a wrong key at the same note before that note is looped', unit: 'count', min: 2, max: 10, step: 1 },
     clean: { feature: 'ft_1_32', note: 'Clean laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
     most: { feature: 'ft_1_32', note: 'The loop ends after this many laps, clean or not', unit: 'count', min: 1, max: 20, step: 1 },
+    barAfter: { feature: 'ft_1_32', note: 'Runs of a short step in a row that did not count before its hardest bar is looped', unit: 'count', min: 2, max: 30, step: 1 },
+    barAfterLong: { feature: 'ft_1_32', note: 'The same for a play of joined chunks or the whole piece', unit: 'count', min: 1, max: 20, step: 1 },
   }, { context: ['LEARN_RULES', 'MARKER_RULES'] }),
   ...fieldsOf('learn', 'LAP_RULES', 'laps', LAP_RULES, {
     inRow: { feature: 'core_03', note: 'Marked bars: clean laps in a row that turn the count gold', unit: 'count', ...LAP_BOUNDS.inRow, step: 1 },
@@ -188,7 +191,14 @@ export const TUNABLES: readonly Tunable[] = [
     wholeRuns: { feature: 'ft_1_64', note: 'Pulse: counted whole-piece runs that win the layer', unit: 'count', min: 1, max: 10, step: 1 },
     helpAfter: { feature: 'ft_1_64', note: 'Pulse: runs of a step that did not count before the click helps the next one', unit: 'count', min: 1, max: 10, step: 1 },
     chunkTries: { feature: 'ft_1_64', note: 'Pulse: runs in a row that do not count before a chunk\'s Pulse step lets Notes go on for the day (0: Pulse only after all of Notes)', unit: 'count', min: 0, max: 20, step: 1 },
+    longOff: { feature: 'ft_1_64', note: 'Pulse and Tempo: the share of a long run\'s or a pass\'s notes that may be off the beat, where it is more than the accuracy line allows (0: the line alone, 0.05: one note in 20)', unit: 'share', min: 0, max: 0.2, step: 0.01 },
   }, { context: ['MIDI_LATENCY', 'DEFAULT_FOLLOW_RULES', 'TEMPO_RULES', 'LEARN_RULES'], measured: 'notesSpread' }),
+  ...fieldsOf('learn', 'PULSE_LOOP_RULES', 'pulseLoop', PULSE_LOOP_RULES, {
+    after: { feature: 'ft_1_64', note: 'Pulse: runs of a step in a row that did not count before its hardest bars are looped', unit: 'count', min: 2, max: 30, step: 1 },
+    bars: { feature: 'ft_1_64', note: 'Pulse: bars in that loop, the hardest last', unit: 'bars', min: 1, max: 4, step: 1 },
+    clean: { feature: 'ft_1_64', note: 'Pulse: even laps in a row that end the loop', unit: 'count', min: 1, max: 5, step: 1 },
+    most: { feature: 'ft_1_64', note: 'Pulse: the loop ends after this many laps, even or not', unit: 'count', min: 1, max: 20, step: 1 },
+  }, { context: ['PULSE_RULES', 'NOTE_LOOP_RULES'] }),
   ...fieldsOf('learn', 'STUCK_RULES', 'stuck', STUCK_RULES, {
     runs: { feature: 'ft_1_64', note: 'Notes and Pulse: runs in a row that did not count at one step before the teacher sees the student as stuck there', unit: 'count', min: 2, max: 50, step: 1 },
   }, { context: ['PULSE_RULES', 'MEDAL_RULES'] }),
