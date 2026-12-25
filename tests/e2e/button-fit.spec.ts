@@ -293,7 +293,7 @@ test.describe('sharp labels on the piece maker and the piece lists (d338)', () =
       await page.mouse.click(note.x, note.y, { button: 'right' });
       found.push(...(await overflowing(page, 'editor')), ...(await offScreen(page, 'editor')));
       await page.keyboard.press('Escape');
-      await page.evaluate(() => (window.__game.scene.getScene('editor') as unknown as { scene: { launch(key: string): void } }).scene.launch('editorLeave'));
+      await page.evaluate(() => { (window.__game.scene.getScene('editor') as unknown as { scene: { launch(key: string): void } }).scene.launch('editorLeave'); });
       await waitForScene(page, 'editorLeave');
       found.push(...(await overflowing(page, 'editorLeave')), ...(await offScreen(page, 'editorLeave')));
       expect(found).toEqual([]);

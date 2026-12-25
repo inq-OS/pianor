@@ -70,7 +70,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     expect(await given(page)).toHaveLength(1);
 
     // the player's room: the wall chart opens a road with the lessons
-    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -90,7 +90,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await clickButton(page, 'teacherPlans', await sceneButton(page, 'teacherPlans', 'Give'));
     await expect.poll(async () => (await given(page)).map((g) => g.plan)).toEqual(['manouche']);
 
-    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');
@@ -143,7 +143,7 @@ test.describe('the teacher gives a plan (core_16)', () => {
     await expect.poll(async () => (await sceneButton(page, 'teacherPlans', 'First weeks, own')) >= 0).toBe(true);
 
     // the player's road shows the copy
-    await page.evaluate(() => (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'));
+    await page.evaluate(() => { (window.__game.scene.getScene('teacherPlans') as unknown as { scene: { start(k: string): void } }).scene.start('profiles'); });
     await waitForScene(page, 'profiles');
     await clickButton(page, 'profiles', 0);
     await waitForScene(page, 'profile');

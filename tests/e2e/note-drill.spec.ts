@@ -83,7 +83,7 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
       await profiles.addDrillItems(['note:65', 'note:69']);
     });
     // the trainer reads the drill when it opens
-    await page.evaluate(() => (window.__game.scene.getScene('noteTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
+    await page.evaluate(() => { (window.__game.scene.getScene('noteTrainer') as unknown as { scene: { restart(): void } }).scene.restart(); });
     await waitForScene(page, 'noteTrainer');
     await expect.poll(() => sceneButton(page, 'noteTrainer', CARDS)).toBeGreaterThan(-1);
     await clickButton(page, 'noteTrainer', await sceneButton(page, 'noteTrainer', CARDS));
@@ -164,7 +164,7 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
       const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
       await profiles.addDrillItems(['chord:A-minor', 'chord:F-major']);
     });
-    await page.evaluate(() => (window.__game.scene.getScene('chordTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
+    await page.evaluate(() => { (window.__game.scene.getScene('chordTrainer') as unknown as { scene: { restart(): void } }).scene.restart(); });
     await waitForScene(page, 'chordTrainer');
     await expect.poll(() => sceneButton(page, 'chordTrainer', CHORD_CARDS)).toBeGreaterThan(-1);
     await clickButton(page, 'chordTrainer', await sceneButton(page, 'chordTrainer', CHORD_CARDS));
@@ -192,14 +192,14 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
     await clickButton(page, 'profiles', await profileButton(page, 'TUVI'));
     await waitForScene(page, 'profile');
-    await page.evaluate(() => window.__game.scene.start('earTrainer'));
+    await page.evaluate(() => { window.__game.scene.start('earTrainer'); });
     await waitForScene(page, 'earTrainer');
     expect(await sceneButton(page, 'earTrainer', EAR_CARDS)).toBe(-1);
     await page.evaluate(async () => {
       const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
       await profiles.addDrillItems(['ear:up7', 'ear:65']);
     });
-    await page.evaluate(() => (window.__game.scene.getScene('earTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
+    await page.evaluate(() => { (window.__game.scene.getScene('earTrainer') as unknown as { scene: { restart(): void } }).scene.restart(); });
     await waitForScene(page, 'earTrainer');
     await expect.poll(() => sceneButton(page, 'earTrainer', EAR_CARDS)).toBeGreaterThan(-1);
     await clickButton(page, 'earTrainer', await sceneButton(page, 'earTrainer', EAR_CARDS));
@@ -233,7 +233,7 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
       const { profiles } = window.__game.registry.get('context') as { profiles: { addDrillItems(m: string[]): Promise<boolean> } };
       await profiles.addDrillItems(['shape:2_major_scale_RH']);
     });
-    await page.evaluate(() => (window.__game.scene.getScene('shapeTrainer') as unknown as { scene: { restart(): void } }).scene.restart());
+    await page.evaluate(() => { (window.__game.scene.getScene('shapeTrainer') as unknown as { scene: { restart(): void } }).scene.restart(); });
     await waitForScene(page, 'shapeTrainer');
     await expect.poll(() => sceneButton(page, 'shapeTrainer', SCALE_CARDS)).toBeGreaterThan(-1);
     await clickButton(page, 'shapeTrainer', await sceneButton(page, 'shapeTrainer', SCALE_CARDS));

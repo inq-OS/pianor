@@ -112,7 +112,7 @@ test.describe('the errand manager of a power user (ft_Y_17, ft_Y_20)', () => {
 
   test('ft_1_50.AC10 a player who is not a power user cannot open the character dashboard the power user\'s way', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
-    await page.evaluate(() => window.__game.scene.start('adminCast', { from: 'teacherHome', room: true }));
+    await page.evaluate(() => { window.__game.scene.start('adminCast', { from: 'teacherHome', room: true }); });
     await waitForScene(page, 'profiles');
     expect(await page.evaluate(() => window.__game.scene.getScenes(true).some((s) => s.sys.settings.key === 'adminCast'))).toBe(false);
     expectNoErrors(errors);
