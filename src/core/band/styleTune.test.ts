@@ -21,9 +21,9 @@ const notesOf = (t: MeetingTune, who: string) => {
 describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
   it('ft_1_94.AC6 every part of every tune fills its bars, and its form names parts it has', () => {
     for (const { id, style, parts, form } of tunes) {
-      const beats = pulsesPerBar(FIGURES[style].meter);
+      const { meter } = FIGURES[style], beats = pulsesPerBar(meter), quarters = (meter.num * 4) / meter.den;
       for (const [name, { bars, notes }] of Object.entries(parts)) {
-        const length = parseBars(bars, beats)!.length * beats;
+        const length = parseBars(bars, beats)!.length * quarters;
         notes.forEach((n, i) => expect(n.at + n.len, `${id} ${name} ${i}`).toBeLessThanOrEqual((notes[i + 1]?.at ?? length) + 0.001));
       }
       for (const name of form) expect(Object.keys(parts), id).toContain(name);
@@ -40,7 +40,7 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
 
   it('ft_1_94.AC6 the tune is heard whole in the order of its form', () => {
     for (const [tune, made, who] of [[named('traveler-rumba'), rumba, 'traveller'], [named('plaza-musette'), musette, 'accordionist']] as const) {
-      const quarter = 60 / tune.bpm, starts = playedBars(trackOf(tune)), beats = FIGURES[tune.style].meter.num;
+      const quarter = 60 / tune.bpm, starts = playedBars(trackOf(tune)), { num, den } = FIGURES[tune.style].meter, beats = (num * 4) / den;
       const heard = notesOf(made, who);
       tune.form.forEach((part, turn) => {
         const from = starts.findIndex((b) => b.turn === turn) * beats;
@@ -77,10 +77,35 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
 
   it('ft_1_94.AC6 a hand alone never holds a low fret under a high note, and a blown tune ends on the last chord', () => {
     const all = notesOf(rumba, 'traveller');
-    for (const high of all.filter((n) => n.midi >= 70)) for (const low of all.filter((n) => n.midi < 56 && n.level > 0.3 && Math.abs(n.at - high.at) < 0.03)) expect([40, 45, 50, 55], `${high.at}`).toContain(low.midi);
+    for (const high of all.filter((n) => n.midi >= 70 && n.level > 0.3)) for (const low of all.filter((n) => n.midi < 56 && n.level > 0.3 && n.at < high.at + 0.03 && n.at + n.length > high.at + 0.03)) expect([40, 45, 50, 55], `${high.at}`).toContain(low.midi);
     // three strings lie below the open G, and no hand plays two notes on one
     for (const guitar of [all, notesOf(musette, 'traveller')]) for (const n of guitar) expect(guitar.filter((m) => m.midi < 55 && m.at >= n.at && m.at < n.at + 0.06).length, `${n.at}`).toBeLessThanOrEqual(3);
-    expect(musette.stretches.at(-1)!.plays.map((p) => p.character)).toEqual(['accordionist', 'traveller']);
+    const [accordion, guitar] = musette.stretches.at(-1)!.plays;
+    expect(accordion!.notes.at(-1)).toMatchObject({ midi: 76 });
+    expect(accordion!.notes.at(-1)!.length).toBeGreaterThan(3);
+    expect(guitar!.notes.filter((n) => n.length > 3).map((n) => n.midi % 12)).toEqual([4, 11, 4, 7, 11]);
+    expect(rumba.stretches.at(-1)!.plays[0]!.notes.filter((n) => n.length > 3)).toHaveLength(5);
+  });
+
+  it('ft_1_94.AC6 the other plays the style under the tune in every bar: a waltz has its bass on one and chords on two and three', () => {
+    const guitar = notesOf(musette, 'traveller'), beat = 60 / named('plaza-musette').bpm;
+    for (let i = 0; i < 84; i++) {
+      const on = (b: number) => guitar.filter((n) => Math.abs(n.at - (i * 3 + b) * beat) < 0.08);
+      expect(Math.min(...on(0).map((n) => n.midi)), `bar ${i}`).toBeLessThan(52);
+      expect([on(1).length, on(2).length].every((k) => k >= 3), `bar ${i}`).toBe(true);
+    }
+  });
+
+  it('ft_1_94.AC6 the soft strings stay under the tune, a phrase swells to its third bar, and no string is struck twice at once', () => {
+    const all = notesOf(rumba, 'traveller'), quarter = 60 / named('traveler-rumba').bpm, bar = 4 * quarter;
+    const tune = named('traveler-rumba').parts.A!.notes.map((n) => ({ midi: n.midi, from: 4 * bar + n.at * quarter, to: 4 * bar + (n.at + n.len) * quarter }));
+    for (const soft of all.filter((n) => n.at > 4 * bar && n.at < 20 * bar - 0.1 && n.level < 0.3)) for (const n of tune.filter((t) => t.from < soft.at + 0.01 && t.to > soft.at + 0.02)) expect(n.midi - soft.midi, `${soft.at}`).toBeGreaterThanOrEqual(3);
+    const mean = (t: MeetingTune, k: number) => { const own = notesOf(t, t.leads).filter((n) => Math.floor((n.at + 0.01) / (3 * 60 / 172)) % 4 === k && !n.slur); return own.reduce((sum, n) => sum + n.level, 0) / own.length; };
+    expect(mean(musette, 2)).toBeGreaterThan(mean(musette, 0) * 1.05);
+    for (const instrument of ['nylon', 'harp'] as const) for (const tuneOf of tunes) {
+      const notes = notesOf(styleTune(tuneOf, { lead: { character: 'fiddler', instrument: 'fiddle' }, ground: { character: 'x', instrument } }, how)!, 'x');
+      for (const n of notes) expect(notes.filter((m) => m !== n && m.midi === n.midi && Math.abs(m.at - n.at) < 0.04), `${tuneOf.id} ${instrument} ${n.at}`).toEqual([]);
+    }
   });
 
   it('ft_1_94.AC6 it says who can play what, and is not played by who cannot', () => {

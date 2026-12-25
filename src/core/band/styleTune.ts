@@ -9,6 +9,7 @@ import { FIGURE_NAMES, FIGURES, bassHits, chordHits, stepsPerBar } from '../back
 import { roundOf, type Round } from '../backing/round.ts';
 import { backingTrackSchema, playedBars, type BackingTrack, type PlayedBar } from '../backing/track.ts';
 import { pitchClass } from '../chart/pitch.ts';
+import { pulsesPerBar } from '../chart/time.ts';
 import { MS_PER_SECOND } from '../chart';
 import type { CharacterId } from '../contracts';
 import { Random } from '../random';
@@ -23,9 +24,9 @@ const styleTuneSchema = z.strictObject({
   id: z.string().min(1), style: z.enum(FIGURE_NAMES), fifths: z.int().min(-7).max(7), mode: z.enum(['major', 'minor']), bpm: z.number().positive(),
   form: z.array(z.string()).min(1), parts: z.record(z.string(), partSchema),
 });
-const fileSchema = z.strictObject({ schemaVersion: z.literal(1), source: z.string().min(1), license: z.string().min(1), tunes: z.array(styleTuneSchema).min(1) });
+export const styleTunesSchema = z.strictObject({ schemaVersion: z.literal(1), source: z.string().min(1), license: z.string().min(1), tunes: z.array(styleTuneSchema).min(1) });
 export type StyleTune = z.output<typeof styleTuneSchema>;
-export const parseStyleTunes = (json: unknown): readonly StyleTune[] => fileSchema.parse(json).tunes;
+export const parseStyleTunes = (json: unknown): readonly StyleTune[] => styleTunesSchema.parse(json).tunes;
 
 /** `AX-3 provisional:` every number here. */
 const RULES = {
@@ -56,6 +57,8 @@ const NEAR = 0.01;
 const SAME_STROKE_S = 0.05;
 /** Seconds a hand takes over all the strings of one stroke, at most. */
 const STROKE_S = 0.08;
+/** Bar lines reached by adding and by multiplying differ in their last digits. */
+const SAME_MOMENT_S = 0.001;
 const MIDI_MAX = 127;
 
 export interface StylePlayer { readonly character: CharacterId; readonly instrument: VoiceInstrument }
@@ -97,12 +100,12 @@ const steady = { slur: false, slide: 0 } as const;
 
 /** The backing's own strokes and bass, the bass brought up to where the instrument has it; `only` the bars asked for. */
 function strokes({ tune, round, loud }: Ground, low: number, { only = () => true, even = 1 }: { readonly only?: (bar: number) => boolean; readonly even?: number } = {}): VoiceNote[] {
-  const heard = new Set<string>();
-  return round.notes.flatMap((n): VoiceNote[] => {
-    const midi = raised(n.midi, low), at = n.startMs / MS_PER_SECOND, key = `${midi} ${Math.round(at / SAME_STROKE_S)}`;
+  const heard = new Map<number, number>();
+  return [...round.notes].sort((a, b) => a.startMs - b.startMs).flatMap((n): VoiceNote[] => {
+    const midi = raised(n.midi, low), at = n.startMs / MS_PER_SECOND, last = heard.get(midi);
     // a bass brought up may be a string the chord has already
-    if (heard.has(key) || !only(Math.floor(n.startMs / round.barMs + 1e-4))) return [];
-    heard.add(key);
+    if ((last !== undefined && at - last < SAME_STROKE_S) || !only(Math.floor(n.startMs / round.barMs + 1e-4))) return [];
+    heard.set(midi, at);
     return [{ midi, at, length: Math.min((n.endMs - n.startMs) / MS_PER_SECOND, (RULES.grip * 60) / tune.bpm), level: loud((n.velocity / MIDI_MAX) ** even * RULES.ground * (n.part === 'bass' ? 1 : RULES.chords), at), ...steady }];
   });
 }
@@ -124,17 +127,18 @@ function fretted(notes: readonly VoiceNote[]): VoiceNote[] {
 function thumbAndFingers({ tune, bars, round, track, loud }: Ground, melody: readonly Sung[], sings: (bar: number) => boolean): VoiceNote[] {
   const figure = FIGURES[tune.style], steps = stepsPerBar(figure), bar = round.barMs / MS_PER_SECOND, step = bar / steps, quarters = (bar * tune.bpm) / 60;
   const basses = bassHits(figure, steps), hits = chordHits(figure, steps);
-  const over = (at: number) => melody.filter((n) => n.at <= at + NEAR && n.at + n.len > at + NEAR).map((n) => n.midi);
+  /** What the tune has from `at` on, for `len` quarter notes. */
+  const over = (at: number, len = 0) => melody.filter((n) => n.at <= Math.max(at, at + len - 2 * NEAR) + NEAR && n.at + n.len > at + NEAR).map((n) => n.midi);
   return bars.flatMap((b, i): VoiceNote[] => {
     if (!sings(i)) return [];
-    const thumb = (tone: number, now: number) => {
+    const thumb = (tone: number, now: number, len: number) => {
       const key = thumbKey(tone);
-      if (OPEN.includes(key) || over(now).every((m) => m < RULES.far)) return key;
+      if (OPEN.includes(key) || over(now, len).every((m) => m < RULES.far)) return key;
       // its own octave on an open string, or another open string of the chord
       return OPEN.find((o) => o === key + 12) ?? OPEN.find((o) => o > OPEN[0]! && tones.includes(pitchClass(o))) ?? key;
     };
     const { tones } = chordInKey(track, b.chords[0]!.chord);
-    const bass = basses.map((h): VoiceNote => ({ midi: thumb(tones[h.sign === 'f' ? 2 : 0]!, (i + h.step / steps) * quarters), at: i * bar + h.step * step, length: h.length * step, level: loud(RULES.alone.bass, i * bar), ...steady }));
+    const bass = basses.map((h): VoiceNote => ({ midi: thumb(tones[h.sign === 'f' ? 2 : 0]!, (i + h.step / steps) * quarters, (h.length / steps) * quarters), at: i * bar + h.step * step, length: h.length * step, level: loud(RULES.alone.bass, i * bar), ...steady }));
     return bass.concat(hits.flatMap((h) => {
       const now = (i + h.step / steps) * quarters;
       if (melody.some((n) => Math.abs(n.at - now) < NEAR)) return [];
@@ -151,7 +155,7 @@ export function styleTune(tune: StyleTune, { lead, ground }: { readonly lead: St
   const move = moveFor(tune, lead.instrument);
   if (move === null || (ground ? !canGround(ground.instrument) : !canAlone(tune, lead.instrument))) return null;
   const track = trackOf(tune), round = roundOf(track), bars = playedBars(track), random = new Random(`style ${tune.id}`);
-  const bar = round.barMs / MS_PER_SECOND, quarter = 60 / tune.bpm, quarters = bar / quarter, plucks = ringsOn(lead.instrument);
+  const bar = round.barMs / MS_PER_SECOND, quarter = 60 / tune.bpm, quarters = bar / quarter, pulse = quarters / pulsesPerBar(track.meter), plucks = ringsOn(lead.instrument);
   const loud = (level: number, at: number) => Math.min(1, level * how.level * RULES.swell[Math.floor(at / bar + NEAR) % RULES.stretch]! * (1 + (random.next() - 0.5) * RULES.uneven));
 
   const melody = tune.form.flatMap((part, turn): Sung[] => {
@@ -159,7 +163,7 @@ export function styleTune(tune: StyleTune, { lead, ground }: { readonly lead: St
     return tune.parts[part]!.notes.map((n) => ({ midi: n.midi + move, at: from + n.at, len: n.len }));
   });
   const sung = melody.map((n, i): VoiceNote => {
-    const before = melody[i - 1], beat = n.at % quarters < NEAR ? 'bar' : n.at % 1 < NEAR ? 'beat' : 'between', length = n.len * quarter;
+    const before = melody[i - 1], beat = n.at % quarters < NEAR ? 'bar' : n.at % pulse < NEAR ? 'beat' : 'between', length = n.len * quarter;
     const slur = !plucks && before !== undefined && beat === 'between' && length < RULES.quick && before.midi !== n.midi && n.at - before.at - before.len < NEAR;
     return { midi: n.midi, at: n.at * quarter + random.next() * RULES.loose, length: plucks ? length + RULES.ringsOn : slur ? length : length * RULES.held, level: loud(RULES.tune[beat], n.at * quarter), slur, slide: 0 };
   });
@@ -178,7 +182,7 @@ export function styleTune(tune: StyleTune, { lead, ground }: { readonly lead: St
   const stretches = cuts.slice(1).map((to, i): Stretch => ({
     seconds: to - cuts[i]!,
     plays: playing.flatMap(({ character, instrument, notes }) => {
-      const own = notes.filter((n) => n.at >= cuts[i]! && n.at < to).map((n) => ({ ...n, at: n.at - cuts[i]! }));
+      const own = notes.filter((n) => n.at >= cuts[i]! - SAME_MOMENT_S && n.at < to - SAME_MOMENT_S).map((n) => ({ ...n, at: Math.max(0, n.at - cuts[i]!) }));
       return own.length > 0 ? [{ character, instrument, notes: own }] : [];
     }),
   }));
