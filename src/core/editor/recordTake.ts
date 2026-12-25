@@ -13,7 +13,7 @@ import type { Spelling } from '../chart/pitch';
 import { PPQ } from '../chart/time';
 import { clampMetronomeBpm } from '../transport/practiceSpeed';
 import {
-  barLength, barOffset, barStartTick, barTicks, GRID, LENGTH_TICKS, MAX_BARS, placedRests, placeNote,
+  barLength, barOffset, barStartTick, barTicks, GRID, KEY_HIGH, KEY_LOW, LENGTH_TICKS, MAX_BARS, placedRests, placeNote,
   type EditorHand, type EditorLength, type EditorMeter, type EditorPiece,
 } from './model';
 import { clearBars, type BarRange } from './bars';
@@ -230,8 +230,9 @@ export function writePunch(base: EditorPiece, range: BarRange, keys: readonly Ta
   const inside = keys.filter((k) => snap(k.down) < until);
   if (inside.length === 0) return { piece: base, dropped: [] };
   const ends = inside.map((k) => Math.max(Math.max(0, snap(k.down)) + grid, snap(k.up ?? o.now)));
-  const reached = placeOfTick(base, range.from, Math.min(until, Math.max(o.now, ...ends)) - 1)?.bar ?? range.to;
-  const hands = [...new Set(inside.map((k) => staffFor(k.midi, o.staff)))];
+  const reached = placeOfTick(base, range.from, Math.min(until, Math.max(snap(o.now), ...ends)) - 1)?.bar ?? range.to;
+  // a staff is emptied only for a key the piece can hold
+  const hands = [...new Set(inside.filter((k) => k.midi >= KEY_LOW && k.midi <= KEY_HIGH).map((k) => staffFor(k.midi, o.staff)))];
   const cleared = clearBars(base, { from: range.from, to: Math.min(range.to, reached) }, hands);
   const struck = {
     ...cleared,

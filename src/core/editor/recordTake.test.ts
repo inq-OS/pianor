@@ -201,6 +201,20 @@ describe('bars played again (ft_1_02f.AC11)', () => {
     expect(inBar(p, 2)).toEqual(inBar(base, 2));
   });
 
+  it('ft_1_02f.AC11 a key let go a moment late does not empty the next bar', () => {
+    const base = written();
+    const { piece: p } = writePunch(base, { from: 1, to: 2 }, [key(67, 0, 4 * Q + 1)], opts({ grid: 'quarter', now: 4 * Q + 1 }));
+    expect(inBar(p, 1)).toEqual(['RH 1:0 G4 whole', 'LH 1:0 C3 whole']);
+    expect(inBar(p, 2)).toEqual(inBar(base, 2));
+  });
+
+  it('ft_1_02f.AC11 a key the piece cannot hold empties no staff', () => {
+    const base = written();
+    const { piece: p, dropped } = writePunch(base, one, [key(22, 0, Q), key(67, 0, 4 * Q)], opts({ grid: 'quarter', now: 4 * Q }));
+    expect(inBar(p, 1)).toEqual(['RH 1:0 G4 whole', 'LH 1:0 C3 whole']);
+    expect(dropped.map((d) => d.why)).toEqual(['outside the keyboard']);
+  });
+
   it('ft_1_02f.AC11 a note held over the end is cut there, a key after it is no part of the take, and no key changes nothing', () => {
     const base = written();
     const { piece: p, dropped } = writePunch(base, one, [key(67, 0, 5 * Q), key(69, 4 * Q, 5 * Q)], opts({ grid: 'quarter', now: 5 * Q }));
