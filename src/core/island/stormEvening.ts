@@ -9,7 +9,6 @@ import { Random } from '../random';
 import type { SceneData, StandingPlace } from '../scene/scene';
 import type { SkyPhase } from '../sky/skyPhase';
 import type { Moment } from './habits';
-import { wandererPlace } from './haunts';
 
 /**
  * `AX-3 provisional:` who plays, the scene whose shelter it is, the hours of the sky, how many evenings of each wind (calm, breeze, wind, storm) are such ones, how many at least in rain,
@@ -46,15 +45,11 @@ export function stormEvening(day: DayString, { phase, wind, weather }: Pick<Mome
   return mayBeAlone(who, scene, island) ? { tune: random.pick(ballads), who, scene } : null;
 }
 
-/** `cast` as a scene of the shelter has it: the one alone is in whichever of them is looked at (the docks, the hut there, inside it). */
-export function atShelter<T extends { readonly lone?: LoneEvening; readonly wanderers: Readonly<Record<string, { readonly scene: string }>> }>(cast: T, at: { readonly own: string; readonly characters: string }): T {
-  const { lone, wanderers } = cast, here = lone && wanderers[lone.who];
-  return here && lone.scene === at.characters ? { ...cast, wanderers: { ...wanderers, [lone.who]: { ...here, scene: at.own } } } : cast;
-}
-
 /** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge. */
 export const shelterIn = (scene: Pick<SceneData, 'places'>): StandingPlace | undefined => scene.places.find((p) => p.seat === 'ledge');
 
-/** Where the wanderer `id` is in `scene`, whose characters are those of `characters`: playing there on such an evening, in the shelter where the scene has one; else on the wanderers' place. */
-export const wandererSpot = (scene: Pick<SceneData, 'places'>, characters: string, id: string, lone: Pick<LoneEvening, 'who' | 'scene'> | undefined): StandingPlace | undefined =>
-  lone?.who === id && lone.scene === characters ? shelterIn(scene) ?? wandererPlace(scene) : wandererPlace(scene);
+/** The place of the one who plays alone in a storm, in every view of the shelter: `scene`, whose characters are those of `characters`; nobody's elsewhere. */
+export function placeAlone(scene: Pick<SceneData, 'places'>, characters: string, lone: Pick<LoneEvening, 'who' | 'scene'> | undefined): ReadonlyMap<CharacterId, StandingPlace> {
+  const place = lone?.scene === characters ? shelterIn(scene) : undefined;
+  return new Map(lone && place ? [[lone.who, place]] : []);
+}

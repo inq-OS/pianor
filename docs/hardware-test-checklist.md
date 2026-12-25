@@ -121,6 +121,16 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Is 60 beats a minute slow enough for the rests? [yes / slower / faster]
 - Covers: ft_1_88 "play both halves on the EZ-220"
 
+### exchange: Question and answer, with no help (10 min, the student plays)
+
+- Press: Map, "Rohune küngas", the oak spirit: "Mängime midagi!", then the exchange. The student plays three of them, on this day or the next, and nobody explains. Watch only. Afterwards, on the page "Kodused ülesanded": "Vahetus", then "Proov", which counts the same things.
+- Ask: Did they wait for their turn? [yes / mostly / no]
+- Ask: Did they read the answer, or play back what they heard? [read / played back / both]
+- Ask: After a wrong key, did they go on? [yes / no]
+- Ask: After a lost one, did they find the blue sign that starts again? [yes / no / never lost]
+- Ask: Did they want to come back? [yes / no]
+- Covers: ft_1_21 "the home trial of the exchange"
+
 ### last-word: The oak spirit's song (3 min)
 
 - Press: The oak spirit again: "Mängime midagi!", "Laulame koos ühe laulu!".
