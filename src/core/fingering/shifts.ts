@@ -59,7 +59,7 @@ export function handShifts(chart: Chart, level?: Pick<LevelDefinition, 'fingerin
         return;
       }
       // a key only held on from before has no note here
-      const struck = fingers.flatMap((finger, key) => (slotted[s]![key] === undefined ? [] : [{ note: slotted[s]![key]!, finger }]));
+      const struck = fingers.flatMap((finger, key) => (slotted[s]![key] === undefined ? [] : [{ note: slotted[s]![key], finger }]));
       const { note } = struck[0]!;
       const keys = struck.map((k) => diatonicIndex(chart.notes[k.note]!.spelling));
       const here = handPlace(hand, thumb, keys, struck.map((k) => k.finger), placesHand(sliced.slices, s));

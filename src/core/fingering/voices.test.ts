@@ -42,7 +42,7 @@ describe('two voices in one hand (ft_1_30.AC18)', () => {
       let at = 0;
       return pitches.map((midi, i) => {
         at += i === 0 ? 0 : sizes[i - 1]!;
-        return note(midi, at, sizes[i]!);
+        return note(midi, at, sizes[i]);
       });
     });
     await fc.assert(fc.property(fc.constantFrom('RH' as const, 'LH' as const), voice(55, [1, 2, 4]), voice(61, [0.5, 1, 2]), (hand, low, high) => {
