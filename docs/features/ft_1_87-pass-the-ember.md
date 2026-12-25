@@ -68,7 +68,7 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 ## Acceptance criteria
 
 - **ft_1_87.AC1** The student has two bars of three, every bar of the page as often, never the first bar of the game; every other bar is a character's, by turns; the page shows each bar as it comes next.
-- **ft_1_87.AC2** The end is the last bar three times, the others an octave under the student.
+- **ft_1_87.AC2** The end is the last bar three times, the others an octave under the student on the piano, a musician where their instrument lies.
 - **ft_1_87.AC3** A clean round goes faster, one with more than one bar amiss slower, never under the first pace; the ember never goes out; five coins of seven move on one step, never back; a game left early does not count.
 - **ft_1_87.AC4** From the menu, by the room, the map and the knoll, a press on the fire gets the student to the game; with nobody there it is only looked at.
 - **ft_1_87.AC5** The game is played to its end: a wrong key costs its round the coin, the clean ones go faster, the game is kept with its count and pays, and its page is there once more for any key.

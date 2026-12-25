@@ -41,7 +41,7 @@ AX-0: no other game asks for rests. A part with holes in it must be counted, and
 ## Acceptance criteria
 
 - **ft_1_88.AC1** Each note is one half's, neither half has less than a third, and a half's page fills every bar with rests the staff can draw.
-- **ft_1_88.AC2** The first half is played with the character and alone; then the student has the first half, the other one and the whole, the character always the rest or the octave under.
+- **ft_1_88.AC2** The first half is played with the character and alone; then the student has the first half, the other one and the whole, the character always the rest or the octave under (a musician where their instrument lies).
 - **ft_1_88.AC3** The half is met again with the other character as the same tune, until it was made whole; eight coins of twelve move on one step, never back.
 - **ft_1_88.AC4** The oak spirit and the fisherman offer it to everyone, and say what fits: learn mine, mine is carried already, or here is the other one.
 - **ft_1_88.AC5** From the menu, by the room, the map and the knoll, the student learns the oak spirit's half and finds it again with the fisherman, plays the tune whole, and both are kept and pay.
