@@ -9,7 +9,7 @@ import { naturalAtPosition, type Clef } from '../chart/pitch';
 import { tieLinks } from '../chart/ties';
 import type { Letter } from '../young/colours';
 import { durationMarks } from './durationHelp';
-import type { StaffLayout } from './staffTypes';
+import { staffClefAt, type StaffLayout } from './staffTypes';
 
 /**
  * `AX-3 provisional:` a bubble's radius in staff spaces (a little wider than a space, as in the sketch), a line's band a
@@ -24,7 +24,10 @@ export function fadePlace(clef: Clef, position: number): string {
 }
 
 /** The clef a note stands under. */
-const clefAt = (layout: StaffLayout, n: StaffLayout['notes'][number]): Clef => layout.systems[n.system]?.staves[n.staff]?.clef ?? layout.clef;
+const clefAt = (layout: StaffLayout, n: StaffLayout['notes'][number]): Clef => {
+  const staff = layout.systems[n.system]?.staves[n.staff];
+  return staff ? staffClefAt(staff, n.column) : layout.clef;
+};
 
 /** The place (`fadePlace`) of a note of the chart as the staff writes it; undefined for a note not drawn. */
 export function placeOfNote(layout: StaffLayout, note: number): string | undefined {
@@ -51,19 +54,20 @@ export interface TintBand {
 export function tintBands(layout: StaffLayout, which: 'used' | 'all' = 'all', bare: (place: string) => boolean = () => false): TintBand[] {
   const S = layout.staffSpace;
   const bands: TintBand[] = [];
-  const used = new Set(layout.notes.map((n) => `${n.staff}:${n.position}`));
+  const used = new Set(layout.notes.map((n) => `${n.staff}:${clefAt(layout, n)}:${n.position}`));
   for (const system of layout.systems) {
     for (const staff of system.staves) {
       if (staff.resting) continue;
       const lines = layout.staffLines.filter((l) => l.system === system.index && l.staff === staff.index);
       if (lines.length === 0) continue;
-      const x1 = Math.min(...lines.map((l) => l.x1));
-      const x2 = Math.max(...lines.map((l) => l.x2));
-      for (let position = COLOUR_STAFF.lowest; position <= COLOUR_STAFF.highest; position++) {
-        if ((which === 'used' && !used.has(`${staff.index}:${position}`)) || bare(fadePlace(staff.clef, position))) continue;
+      const left = Math.min(...lines.map((l) => l.x1)), right = Math.max(...lines.map((l) => l.x2));
+      // a clef inside the line gives every line and space another letter from there on (core_09.AC90)
+      const parts = [{ x: left, clef: staff.clef }, ...(staff.clefChanges ?? [])].map((part, i, all) => ({ x1: part.x, x2: all[i + 1]?.x ?? right, clef: part.clef }));
+      for (const { x1, x2, clef } of parts) for (let position = COLOUR_STAFF.lowest; position <= COLOUR_STAFF.highest; position++) {
+        if ((which === 'used' && !used.has(`${staff.index}:${clef}:${position}`)) || bare(fadePlace(clef, position))) continue;
         const height = (position % 2 === 0 ? COLOUR_STAFF.lineBand : 1 - COLOUR_STAFF.lineBand) * S;
         const y = staff.bottomLineY - (position * S) / 2;
-        bands.push({ system: system.index, staff: staff.index, x1, x2, top: y - height / 2, height, letter: naturalAtPosition(position, staff.clef).step });
+        bands.push({ system: system.index, staff: staff.index, x1, x2, top: y - height / 2, height, letter: naturalAtPosition(position, clef).step });
       }
     }
   }

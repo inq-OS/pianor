@@ -1,7 +1,7 @@
 import { Emitter } from '../emitter';
 import { SCHEDULE_LOOKAHEAD_MS, type BeatInfo, type MetronomeSound } from '../audio';
 import type { Unsubscribe } from '../keyboard';
-import { clampMetronomeBpm } from '../../core/transport';
+import { clampMetronomeBpm, clickRate, type ClickTempo } from '../../core/transport';
 import { beatIntervalMs } from './mapping';
 import { MS_PER_SECOND } from '../../core/chart';
 
@@ -82,6 +82,8 @@ export class Metronome implements MetronomeSound {
   private silentAtMs: readonly number[] = [];
   /** The meter's stretches (core_09.AC78): from click `beat` on, bars of `beatsPerBar` clicks of `beatQuarters`, the first numbered `bar`. */
   private segments: { beat: number; bar: number; beatsPerBar: number; beatQuarters: number }[] = [];
+  /** The music's own tempo changes (core_09.AC89), against `bpm`. */
+  private tempos: readonly ClickTempo[] = [];
   private interval: unknown = null;
   /** The click that takes over from this one (`takeOverAtMs`). */
   private follower: (Parameters<MetronomeSound['start']>[0] & { takeOverAtMs: number }) | null = null;
@@ -113,6 +115,7 @@ export class Metronome implements MetronomeSound {
 
   private setPlan(options: Parameters<MetronomeSound['start']>[0]): void {
     this.silentAtMs = options.silentAtMs ?? [];
+    this.tempos = options.tempos ?? [];
     this.onComputer = options.onComputer ?? false;
     this.bpm = clampMetronomeBpm(options.bpm);
     this.beatsPerBar = Math.max(1, Math.round(options.beatsPerBar));
@@ -183,7 +186,7 @@ export class Metronome implements MetronomeSound {
         }, Math.max(0, beat.atMs - this.nowMs()));
         this.pending.add(handle);
       }
-      this.nextBeatMs += beatIntervalMs(this.bpm) * segment.beatQuarters;
+      this.nextBeatMs += (beatIntervalMs(this.bpm) * segment.beatQuarters) / clickRate(this.tempos, this.index);
       this.index++;
       if (--this.beatsLeft <= 0) this.finishScheduling();
     }
