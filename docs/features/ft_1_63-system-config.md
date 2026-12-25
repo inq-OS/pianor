@@ -106,3 +106,5 @@ the game runs on.
 - **ft_1_63.AC14** While the game's disk copies fail, the page says so and since when, until they are written again.
 - **ft_1_63.AC15** A filter finds a value by name, feature or word; Tab goes from value to value; values that break an order are
   named and cannot be tried.
+
+- NEEDS-HUMAN: the delay and the velocity range on the real EZ-220 (AC10).
