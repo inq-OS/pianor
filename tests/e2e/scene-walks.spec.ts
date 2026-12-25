@@ -97,14 +97,14 @@ test('ft_1_25.AC2 a scene left open overnight has the next day\'s cast once noth
   // the sailor came yesterday, and asks for its piece as the day turns
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Night;
-    scene.castDay = 'yesterday';
+    scene.castDay = '1998-11-19';
     scene.today = { picked: {}, characters: {}, wanderers: { sailor: { scene: 'plaza', piece: 'little-steps' } }, helper: null };
     scene.redraw();
     scene.pressWanderer('sailor');
     scene.followHours();
   });
   await letGameRun(page, 5, 200);
-  expect(await seen()).toEqual({ day: 'yesterday', ids: ['sailor'] });
+  expect(await seen()).toEqual({ day: '1998-11-19', ids: ['sailor'] });
   await page.evaluate(() => {
     const scene = window.__game.scene.getScene('plaza') as unknown as Night;
     scene.closeWanderer();
@@ -118,7 +118,7 @@ test('ft_1_25.AC2 a scene left open overnight has the next day\'s cast once noth
     await new Promise((done) => { setTimeout(done, 200); });
     profiles.curriculumOf = read;
   });
-  expect(await seen()).toEqual({ day: 'yesterday', ids: ['sailor'] });
+  expect(await seen()).toEqual({ day: '1998-11-19', ids: ['sailor'] });
   await page.evaluate(() => (window.__game.scene.getScene('plaza') as unknown as Night).followHours());
   await expect.poll(seen).toEqual({ day: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), ids: [] });
   await expect.poll(() => sceneButton(page, 'plaza', 'Sailor')).toBe(-1);
