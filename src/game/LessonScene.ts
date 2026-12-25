@@ -62,6 +62,15 @@ export interface LessonData {
 export interface LessonPreview {
   source: LessonSource;
   step: number;
+  /** Live mode (ft_1_43 rule 7): the teacher's window, which hears where the lesson is and sends it to a step. */
+  live?: LiveLesson;
+}
+
+export interface LiveLesson {
+  /** The screen shows step `step` of `count` (`count` itself: the lesson is done). */
+  entered(step: number, count: number): void;
+  /** `go` is called with the step the teacher pressed; the answer ends it. */
+  onStep(go: (step: number) => void): () => void;
 }
 
 /** The step's line under the frame, and the step track at its right (art pixels from the main area's top). */
@@ -233,6 +242,7 @@ export class LessonScene extends PixelScene {
       if (this.bar) return this.bar.key(event);
       this.answered(this.run.cleanRun(), this.run.press(event));
     });
+    if (this.preview?.live) this.events.once('shutdown', this.preview.live.onStep((step) => this.goToStep(step)));
     this.known = new Set();
     super.create();
     this.enterStep();
@@ -383,6 +393,17 @@ export class LessonScene extends PixelScene {
     this.enterStep();
   }
 
+  /** The teacher's press in live mode (ft_1_43 rule 7): step `index` begins, played before or not. */
+  private goToStep(index: number): void {
+    this.hush();
+    this.wrongUntil = 0;
+    this.cardUntil = 0;
+    this.showAt = -1;
+    this.run.startAt(index);
+    this.redraw();
+    this.enterStep();
+  }
+
   /** The finger marks on the keyboard at the foot as drawn now (ft_1_44), for the tests. */
   get shownFingers(): LessonKeys | null {
     return this.laidFingers;
@@ -410,6 +431,7 @@ export class LessonScene extends PixelScene {
     const { profiles, lights } = contextOf(this);
     this.sky();
     const step = this.run.step();
+    this.preview?.live?.entered(this.run.at(), this.run.count());
     this.tellAwaited(step);
     // the step's line in marks (d312): the ear for Show, listen again for Copy, ½▲ or 1▲ for a step, ▶ for Play-along
     const parts = this.lineParts(step), line = this.markLine(lineMiddle(width, this.run.count(), this.markWidth(parts), this.cornerStrip.right), LINE_Y, parts, C.white);

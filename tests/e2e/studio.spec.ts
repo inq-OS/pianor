@@ -236,6 +236,91 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('rule 7: a lesson is taught in live mode: the student\'s window follows the teacher\'s step, never gets a teacher\'s note, and shows what the pen draws', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    // the student's window as the tests open the game: its virtual piano, its timer loop
+    await studio.context().route(/index\.html\?.*live=/, async (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.has('device')) return route.fallback();
+      await route.fulfill({ status: 302, headers: { location: `${url.toString()}&device=virtual&loop=timer&players=test&intro=0&learn=0` } });
+    });
+    await find(studio, 'half steps');
+    await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
+    await studio.locator('[data-lesson="my-half-step"]').getByRole('button', { name: /Open/ }).click();
+    await expect(studio.locator('[data-part="desk"]')).toHaveCount(1);
+    await studio.locator('[data-block-type="note"]').click();
+    await studio.locator('[data-part="teacher-notes"] textarea').fill('Sing it first');
+    await studio.locator('[data-part="teacher-notes"] textarea').blur();
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="teach"]').click();
+    const game = await opened;
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    await expect(studio.locator('[data-screen="there"] img[data-picture]')).toHaveCount(1);
+    await expect(studio.locator('[data-part="notes-now"]')).toContainText('Sing it first');
+    const at = () => game.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { at(): number } }).run.at());
+    const said = await game.evaluate(() => JSON.stringify((window.__game.scene.getScene('lesson') as unknown as { source: unknown }).source));
+    expect(said).not.toContain('Sing it first');
+
+    // the teacher's press moves the student's window, and the student's window moves the teacher's
+    await studio.locator('[data-live-to="3"]').click();
+    await expect.poll(at).toBe(3);
+    await expect(studio.locator('[data-live-step="3"]')).toHaveCount(1);
+    await game.keyboard.press('PageUp');
+    await expect.poll(at).toBe(2);
+    await expect(studio.locator('[data-live-step="2"]')).toHaveCount(1);
+
+    // a stroke on the teacher's picture shows at the same place on the student's screen
+    const draw = async (on: Page, from: [number, number], to: [number, number]) => {
+      const box = (await on.locator('[data-part="glass"]').boundingBox())!;
+      await on.mouse.move(box.x + from[0] * box.width, box.y + from[1] * box.height);
+      await on.mouse.down();
+      await on.mouse.move(box.x + to[0] * box.width, box.y + to[1] * box.height, { steps: 8 });
+      await on.mouse.up();
+    };
+    const strokes = (on: Page) => on.locator('[data-stroke]');
+    await draw(studio, [0.3, 0.4], [0.6, 0.5]);
+    await expect(strokes(game)).toHaveCount(1);
+    const middle = async (on: Page) => { const box = (await on.locator('[data-part="glass"]').boundingBox())!, s = (await strokes(on).first().boundingBox())!; return [(s.x + s.width / 2 - box.x) / box.width, (s.y + s.height / 2 - box.y) / box.height]; };
+    const [x, y] = await middle(game);
+    expect(x).toBeCloseTo(0.45, 1);
+    expect(y).toBeCloseTo(0.45, 1);
+    await studio.screenshot({ path: 'test-results/studio-live.png' });
+
+    // the pen on the student's own screen: taken up, drawn with, put down with Esc, which does not leave the lesson
+    await game.getByRole('button', { name: 'Take up the pen' }).click();
+    await draw(game, [0.5, 0.7], [0.7, 0.7]);
+    await expect(strokes(studio)).toHaveCount(2);
+    await game.screenshot({ path: 'test-results/studio-live-student.png' });
+    await game.keyboard.press('Escape');
+    await expect(game.getByRole('button', { name: 'Take up the pen' })).toHaveCount(1);
+    await waitForScene(game, 'lesson');
+    // cleared, brought back, and another step has a clean picture
+    await studio.locator('[data-action="pen-clear"]').click();
+    await expect(strokes(game)).toHaveCount(0);
+    await studio.keyboard.press('Control+z');
+    await expect(strokes(game)).toHaveCount(2);
+    await studio.locator('[data-action="live-next"]').click();
+    await expect(strokes(game)).toHaveCount(0);
+
+    // the student's window closed by hand is told, and opened again at the step
+    await game.close({ runBeforeUnload: false });
+    await expect(studio.locator('[data-action="open-screen"]')).toHaveCount(1);
+    const again = studio.waitForEvent('popup');
+    await studio.locator('[data-action="open-screen"]').click();
+    const second = await again;
+    await expect(studio.locator('[data-screen="there"]')).toHaveCount(1);
+    await expect(studio.locator('[data-live-step="3"]')).toHaveCount(1);
+    // ending the lesson closes it and goes back to the desk
+    const gone = second.waitForEvent('close');
+    await studio.locator('[data-action="end-live"]').click();
+    await gone;
+    await expect(studio.locator('[data-part="desk"]')).toHaveCount(1);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC2 a lesson written in the studio plays in the lesson screen as written, from Play this step, and saves nothing', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await studio.locator('#topic').selectOption('D1');

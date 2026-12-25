@@ -1,0 +1,81 @@
+/**
+ * Live mode of the lesson studio (ft_1_43 rule 7): the teacher's window and the student's lesson screen tell each other the
+ * step, and what the pen drew over it. This holds the drawings and reads the messages; the windows send and draw them. A
+ * stroke's points are parts of the picture's width and height, so both windows draw it at the same place whatever their size.
+ * Never saved. Pure: no DOM.
+ */
+import { z } from 'zod';
+import type { LessonSource } from '../lessons/source';
+
+export const PEN_INKS = ['red', 'blue', 'green'] as const;
+export type PenInk = (typeof PEN_INKS)[number];
+
+const strokeSchema = z.object({ ink: z.enum(PEN_INKS), points: z.array(z.tuple([z.number(), z.number()])).min(1) }).strict();
+export type PenStroke = z.infer<typeof strokeSchema>;
+
+/** The drawing over one step; `cleared`, what the last Clear took, until the next stroke. */
+const drawingSchema = z.object({ strokes: z.array(strokeSchema), cleared: z.array(strokeSchema).nullable() }).strict();
+export type Drawing = z.infer<typeof drawingSchema>;
+const NOTHING: Drawing = { strokes: [], cleared: null };
+
+const at = z.number().int().min(0);
+const messageSchema = z.discriminatedUnion('type', [
+  /** The teacher's window is there: the lesson screen says where it is. */
+  z.object({ type: z.literal('join') }).strict(),
+  /** Go to a step (from the teacher's window). */
+  z.object({ type: z.literal('step'), step: at }).strict(),
+  /** Where the lesson screen is; `step` = `count` when the lesson is done. `shape`: its height by its width. */
+  z.object({ type: z.literal('screen'), step: at, count: at, shape: z.number().positive() }).strict(),
+  /** The drawing over a step, from either window. */
+  z.object({ type: z.literal('drawing'), step: at, drawing: drawingSchema }).strict(),
+  /** The teacher ended the lesson: the lesson screen closes. */
+  z.object({ type: z.literal('end') }).strict(),
+  /** The lesson screen was closed. */
+  z.object({ type: z.literal('left') }).strict(),
+]);
+export type LiveMessage = z.infer<typeof messageSchema>;
+
+/** A message from the other window, or null for anything else. */
+export function liveMessage(data: unknown): LiveMessage | null {
+  const read = messageSchema.safeParse(data);
+  return read.success ? read.data : null;
+}
+
+/** What the pen drew over each step. */
+export class LiveBoard {
+  private readonly drawings = new Map<number, Drawing>();
+
+  on(step: number): Drawing {
+    return this.drawings.get(step) ?? NOTHING;
+  }
+
+  add(step: number, stroke: PenStroke): void {
+    this.drawings.set(step, { strokes: [...this.on(step).strokes, stroke], cleared: null });
+  }
+
+  clear(step: number): void {
+    const { strokes } = this.on(step);
+    if (strokes.length > 0) this.drawings.set(step, { strokes: [], cleared: strokes });
+  }
+
+  canUndo(step: number): boolean {
+    const { strokes, cleared } = this.on(step);
+    return strokes.length > 0 || cleared !== null;
+  }
+
+  /** Brings a cleared drawing back, else takes the last stroke away. */
+  undo(step: number): void {
+    const { strokes, cleared } = this.on(step);
+    this.drawings.set(step, { strokes: cleared ?? strokes.slice(0, -1), cleared: null });
+  }
+
+  /** The other window's drawing over `step`, in place of this one's. */
+  take(step: number, drawing: Drawing): void {
+    this.drawings.set(step, drawing);
+  }
+}
+
+/** The notes and words of a step meant for the teacher alone, without the empty ones. */
+export function notesFor(lesson: LessonSource, step: number): string[] {
+  return (lesson.steps[step]?.blocks ?? []).flatMap((b) => ((b.type === 'note' || (b.type === 'say' && b.teacherOnly)) && b.text !== '…' ? [b.text] : []));
+}

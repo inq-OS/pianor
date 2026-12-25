@@ -64,9 +64,9 @@ function chosenOutline(x: number, y: number, w: number, hgt: number): SVGElement
 /**
  * The desk for `lesson` at `state`; `edit` keeps the lesson as
  * `change` makes it from the one kept now (text just typed may be newer than what is drawn), `choose` moves to another step or block, `leave` goes back,
- * `play` plays the lesson from a step in the lesson screen; `versions` is the layer edited or looked at (rule 4); `exercises` are the questions a task can ask, by the catalog's areas.
+ * `play` plays the lesson from a step in the lesson screen, `teach` with a student in live mode (rule 7); `versions` is the layer edited or looked at (rule 4); `exercises` are the questions a task can ask, by the catalog's areas.
  */
-export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog, playing, versions }: { exercises: readonly Exercise[]; catalog: Catalog; playing: Desk['playing']; versions: VersionDesk }): HTMLElement {
+export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: (lesson: LessonSource) => LessonSource, then?: Partial<DeskState>) => void, choose: (next: Partial<DeskState>) => void, leave: () => void, name: string, play: (step: number) => void, { exercises, catalog, playing, versions, teach }: { teach: (step: number) => void; exercises: readonly Exercise[]; catalog: Catalog; playing: Desk['playing']; versions: VersionDesk }): HTMLElement {
   const { view, readOnly } = versions;
   const medalAt = medalStepOf(lesson);
   const step = lesson.steps[state.step] ?? lesson.steps[0]!;
@@ -313,6 +313,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
   return h('div', { class: readOnly ? 'desk seen' : 'desk', 'data-part': 'desk', 'data-lesson-open': lesson.id },
     h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name),
       drawVersionBar(versions),
-      h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help', { n: at + 1 }), onclick: () => play(at) }, '▶ ', t('studio.playStep'))),
+      h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help', { n: at + 1 }), onclick: () => play(at) }, '▶ ', t('studio.playStep')),
+      h('button', { 'data-action': 'teach', title: t('studio.live.help'), onclick: () => teach(at) }, '● ', t('studio.live.teach'))),
     !readOnly && rail, h('div', { class: 'stageWrap' }, stage), !readOnly && side, steps());
 }

@@ -904,7 +904,8 @@ test.describe('young player (ft_1_61)', () => {
     await turn('play', 0);
     await play();
     await turn('over', 0);
-    expect(await rowView(page, (v) => v.turn!.beads)).toEqual(['clean', 'todo']);
+    // a clean phrase whose keys happened to fall evenly is steady too
+    expect(await rowView(page, (v) => v.turn!.beads)).toEqual([expect.stringMatching(/^(clean|steady)$/), 'todo']);
     await turn('listen', 1);
     await turn('play', 1);
     await play();

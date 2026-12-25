@@ -15,9 +15,9 @@ export interface StudioPreview {
   step: number;
 }
 
-/** The page address that plays `lesson` from step `step` (counted from 0), as one of its versions makes it (rule 4). */
-export function previewAddress(lesson: string, step: number, lang: string, version: string | null = null): string {
-  return `index.html?${new URLSearchParams({ lesson, step: String(step), lang, ...(version === null ? {} : { version }) }).toString()}`;
+/** The page address that plays `lesson` from step `step` (counted from 0), as one of its versions makes it (rule 4); in live mode, as the student's window of run `live` (rule 7). */
+export function previewAddress(lesson: string, step: number, lang: string, version: string | null = null, live: string | null = null): string {
+  return `index.html?${new URLSearchParams({ lesson, step: String(step), lang, ...(version === null ? {} : { version }), ...(live === null ? {} : { live }) }).toString()}`;
 }
 
 /** The lesson and step this tab was opened to play, or null. */
