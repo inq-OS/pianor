@@ -115,6 +115,10 @@ export interface MeetingTune {
   readonly stretches: readonly Stretch[];
   /** How many such tunes they play before a quiet one has its turn; one when absent. */
   readonly row?: number;
+  /** Seconds between two of them; a few when absent. */
+  readonly rest?: number;
+  /** A tune of whoever leads, known by its id in the tunebook, and not one of the band's; then one may play alone. */
+  readonly own?: boolean;
 }
 
 /**
@@ -132,7 +136,7 @@ export function meetingTune(id: string, asWritten: readonly MeetingPart[], { lev
   const { stretchBars, longest } = MEETING_RULES;
   // a bar left over at the end belongs to the stretch before it
   const cuts = [...bars.filter((_, i) => i % stretchBars === 0 && (i === 0 || bars.length - i > 1)).map((b) => seconds(b.startTick)), seconds(bars.at(-1)!.endTick)], round = cuts.at(-1)! - cuts[0]!;
-  const played = parts.map((part) => ({ part, notes: playedPart(part.chart, part.instrument, 100, moveOf(part.chart, part.instrument), part.touch) }));
+  const played = parts.map((part) => ({ part, notes: playedPart(part.chart, part.instrument, 100, moveOf(part.chart, part.instrument), part.touch, part.job) }));
   // the student's own three are kept, however long the tune
   const rounds = set ? ROUNDS : Math.min(ROUNDS, Math.max(2, Math.ceil(longest / round)));
   const { chords, scale, pulse, downbeat } = chordsOf(parts);

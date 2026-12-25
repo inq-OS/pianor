@@ -366,7 +366,7 @@ export abstract class FourBarsScene<S extends string, R extends FourBarsRound<T>
     });
   }
 
-  /** The next round; after the one that won the quest, back to the map and its gold seal. */
+  /** The next round; after the one that won the quest, back to the map and its gold counter. */
   private next(): void {
     if (this.ended?.won) {
       this.leave();

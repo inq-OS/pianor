@@ -582,8 +582,8 @@
           }
         },
         {
-          "text": "talk.fiddler.askLater",
-          "next": "bye"
+          "text": "talk.fiddler.askHalves",
+          "next": "halves-other"
         }
       ]
     },
@@ -595,6 +595,21 @@
           "text": "talk.fiddler.askTeach",
           "next": "teach"
         },
+        {
+          "text": "talk.fiddler.askPlay",
+          "next": "games"
+        },
+        {
+          "text": "talk.fiddler.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "games": {
+      "speaker": "character",
+      "line": "talk.fiddler.games",
+      "choices": [
         {
           "text": "talk.fiddler.askTug",
           "next": "exchange",
@@ -610,11 +625,49 @@
           }
         },
         {
+          "text": "talk.fiddler.askHalves",
+          "next": "halves-other"
+        },
+        {
           "text": "talk.fiddler.askLater",
           "next": "bye"
         }
+      ]
+    },
+    "halves-other": {
+      "speaker": "character",
+      "line": "talk.fiddler.halvesOther",
+      "when": {
+        "half": "other"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
       ],
-      "recall": true
+      "next": "halves-mine"
+    },
+    "halves-mine": {
+      "speaker": "character",
+      "line": "talk.fiddler.halvesMine",
+      "when": {
+        "half": "mine"
+      },
+      "effects": [
+        {
+          "halves": true
+        }
+      ],
+      "next": "halves-first"
+    },
+    "halves-first": {
+      "speaker": "character",
+      "line": "talk.fiddler.halvesFirst",
+      "effects": [
+        {
+          "halves": true
+        }
+      ]
     },
     "teach": {
       "speaker": "character",
