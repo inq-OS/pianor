@@ -1,3 +1,5 @@
+import { climateDay, DAY_MS, observedDay, wetAfter } from './climate.ts';
+import { KERI_CLIMATE } from './keriClimate.ts';
 import type { Wind } from './wind.ts';
 
 /** What falls from the sky over Keri. How hard it rains goes with the wind, so there is one number less to agree on. */
@@ -9,21 +11,14 @@ export function weatherFrom(value: string | null): Weather | null {
   return WEATHERS.find((weather) => weather === value) ?? null;
 }
 
-const DAY_MS = 86_400_000;
-/** Of a hundred days with each wind (calm, breeze, wind, storm), how many are wet: about one day in four over all. */
-const WET_IN_HUNDRED: readonly number[] = [12, 22, 36, 70];
-
 /**
- * The day's weather until the real one sets it (ft_Y_14). AX-3 provisional: picked from the day's number (UTC), as its wind is
- * (`windOfDay`), and likelier the harder it blows; nothing is asked of the network.
+ * The day's weather (ft_1_14.AC11): rain as often as in the records of its month, after the day before and in `wind`, the day's own
+ * (`windOfDay`) or one asked for by a dev switch; the real weather where it is known (AC12). Snow does not count: nothing draws it yet (ft_Y_14).
  */
 export function weatherOfDay(instant: number, wind: Wind): Weather {
   const day = Math.floor(instant / DAY_MS);
-  // a small integer hash of its own, so that the wet days are not simply the windy ones
-  let n = Math.imul(day ^ 0x5bd1e995, 2654435761) >>> 0;
-  n = Math.imul(n ^ (n >>> 15), 3266489917) >>> 0;
-  n = Math.imul(n ^ (n >>> 13), 2246822519) >>> 0;
-  return ((n ^ (n >>> 16)) >>> 0) % 100 < WET_IN_HUNDRED[wind]! ? 'rain' : 'clear';
+  const own = observedDay(day) ?? climateDay(KERI_CLIMATE, day), wet = observedDay(day) || own.wind === wind ? own.wet : wetAfter(KERI_CLIMATE, day, climateDay(KERI_CLIMATE, day - 1), wind);
+  return wet ? 'rain' : 'clear';
 }
 
 /** What of the weather a character feels as it plays (ft_1_82 rule 4): the storm (the strongest wind), else rain; undefined on any other day. */

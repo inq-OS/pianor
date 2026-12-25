@@ -94,6 +94,8 @@ import { BeatLanesScene } from './game/BeatLanesScene';
 import { createSoundAndInput } from './compose';
 import { createSystemConfigStore, postConfigBackup } from './io/admin/systemConfigStore';
 import { browserConfigChannel, TrialKeeper } from './io/admin/trialKeeper';
+import { observe, WEATHER_RULES } from './core/sky/climate';
+import { onlineDays } from './io/weather/onlineWeather';
 import { exportSystemConfig } from './core/system/systemConfig';
 import { pianoKeysOn } from './core/learn/progress';
 import { showTrialPrompt } from './trialPrompt';
@@ -207,6 +209,8 @@ async function startGame(): Promise<void> {
     }, { font: STAFF_FONT, back: css(C.night), ink: css(C.cream), accent: css(C.orangeLight) }, (answer) => void systemConfig.answer(answer)),
   });
   await systemConfig.start();
+  // the real weather over Keri, an experiment a grown-up switches on there (ft_1_14.AC12)
+  if (WEATHER_RULES.online === 1 && !autoplay) observe(await onlineDays());
   // the MIDI timing log (ft_Y_27 rule 1): on unless the timing page switched it off; every screen's keys and each piece played
   // are saved as sessions, the newest few kept, each with what it was played in
   const timing = createTimingStore(store);
