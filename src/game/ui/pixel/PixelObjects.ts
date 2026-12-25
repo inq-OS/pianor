@@ -124,6 +124,30 @@ export class LiveImage extends Phaser.GameObjects.Image {
   }
 }
 
+/** A box filled with one bitmap over and over (a sheet of rain), which `slideTo` moves within it; both in the bitmap's own pixels. */
+export class TiledImage extends Phaser.GameObjects.TileSprite {
+  private readonly ownTexture: string;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, width: number, height: number, private readonly tile: RgbaArt) {
+    const key = makeTexture(scene, tile);
+    super(scene, x, y, width, height, key);
+    this.ownTexture = key;
+    this.setOrigin(0, 0);
+    scene.add.existing(this);
+  }
+
+  slideTo(x: number, y: number): this {
+    // kept within one tile, so that it stays exact however long the screen is open
+    return this.setTilePosition(-x % this.tile.width, -y % this.tile.height);
+  }
+
+  override destroy(fromScene?: boolean): void {
+    const textures = this.scene?.textures;
+    super.destroy(fromScene);
+    textures?.remove(this.ownTexture);
+  }
+}
+
 /** Text in the pixel font. `text` holds the string, so tests and screen readers can read what is drawn. */
 export class PixelText extends PixelImage {
   readonly pixelText = true;

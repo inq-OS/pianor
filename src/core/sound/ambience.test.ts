@@ -52,6 +52,20 @@ describe('place sounds (ft_1_40)', () => {
     expect(ambienceOf('lantern', 1, 'night').gullsPerMinute).toBe(0);
   });
 
+  it('ft_1_40.AC7 rain is heard falling in every place outdoors, harder in a harder wind, on the roof in the hut and the room, and it keeps most gulls down', () => {
+    for (const place of ['lantern', 'map', 'knoll', 'tower', 'shore', 'village'] as const) for (const wind of [0, 1, 2, 3] as const) {
+      const dry = ambienceOf(place, wind, 'day'), wet = ambienceOf(place, wind, 'day', 'rain');
+      expect(dry.rain + dry.rainIndoors + wet.rainIndoors).toBe(0);
+      expect(wet.rain).toBeGreaterThan(wind === 0 ? 0 : ambienceOf(place, (wind - 1) as 0 | 1 | 2, 'day', 'rain').rain);
+      expect(wet.gullsPerMinute).toBeLessThanOrEqual(dry.gullsPerMinute / 2);
+      expect(wet).toMatchObject({ wind: dry.wind, surf: dry.surf, fire: dry.fire });
+    }
+    for (const place of ['hut', 'room'] as const) {
+      expect(ambienceOf(place, 1, 'night', 'rain')).toEqual({ ...ambienceOf(place, 1, 'night'), rainIndoors: expect.any(Number) as number });
+      expect(ambienceOf(place, 1, 'night', 'rain').rainIndoors).toBeGreaterThan(0);
+    }
+  });
+
   it('ft_1_40.AC2 the room has its stove, and the wind outside only once it blows', () => {
     expect(ambienceOf('room', 0, 'day')).toEqual({ ...SILENCE, fire: 'stove' });
     expect(ambienceOf('room', 3, 'night').windIndoors).toBeGreaterThan(0);
