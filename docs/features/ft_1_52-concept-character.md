@@ -54,7 +54,6 @@ Built (the third concept): `content/concepts/reading.json`, the student from Tar
 
 - TODO(R2): the warm-up marks notes that moved; a concept whose change adds notes instead (core_19's `held`) needs its leaf and its half to echo read from the added ones, before the first such concept is given to a character.
 - TODO(painter, R2): the oak leaf over a made question is a plain shape; paint it.
-- TODO(painter, R2): the glow of a prize won with no token lost (rule 5, `glowing` in `src/game/ui/pixel/prizeArt.ts`) is a plain rim; paint it.
 
 - **ft_1_52.AC1** (built, slice 1 core) The character's level is the student's level on its ladder; a rise on the ladder changes the made questions at once (rules 1, 2).
 - **ft_1_52.AC2** (built, slice 1 core) An exchange asks `madeQuestions` made pairs, `aheadQuestions` of them at the next level while there is one and the others at the student's level, and the rest from the book; a made pair outside its band, or of a band whose board has not passed, is replaced by a book pair (rules 2, 3).
