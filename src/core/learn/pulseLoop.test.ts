@@ -83,6 +83,11 @@ describe('the hardest bars of a Pulse step (ft_1_64 rule 19)', () => {
     const slow = often(thin, START_PULSE, PULSE_LOOP_RULES.after, [], 9);
     expect(slow.failed?.bars).toEqual([{ bar: 3, runs: PULSE_LOOP_RULES.after }]);
     expect(slow.loop).toBeUndefined();
+    // a repeat played in the step but not in the loop makes no third note of two
+    const twice = chartWith([...Array.from({ length: 4 }, (_, i) => ({ tick: i * 1920, dur: 1920, midi: 60 + i })), ...Array.from({ length: 16 }, (_, i) => ({ tick: 7680 + i * 480, dur: 480, midi: 60 + (i % 4) }))], { repeats: [{ startBar: 0, endBar: 1 }] });
+    const repeated = often(twice, START_PULSE, PULSE_LOOP_RULES.after, [], 3);
+    expect(repeated.failed?.bars).toEqual([{ bar: 1, runs: PULSE_LOOP_RULES.after }]);
+    expect(repeated.loop).toBeUndefined();
     const won = { ...START_PULSE, step: pulsePlan(piece).length, lastDay: DAY };
     expect(often(piece, won, PULSE_LOOP_RULES.after + 1, [10, 11, 12, 13, 20, 21]).loop).toBeUndefined();
   });
@@ -107,5 +112,12 @@ describe('a Pulse run over a repeat sign (ft_1_64 rule 9)', () => {
     expect(pulseRewards(piece, pulsePlan(piece), after).units.map((medal) => medal !== null)).toEqual([false, true, true, false]);
     expect(after.tests![0]!.bars).toHaveLength(4);
     expect(after.tests![0]!.bars[1]).toBeLessThan(20);
+  });
+
+  it('ft_1_64.AC5 reads the bars of a first and a second ending each where it is written', () => {
+    const ended = quarters(4, { repeats: [{ startBar: 0, endBar: 1, endings: { first: { startBar: 1, endBar: 1 }, second: { startBar: 2, endBar: 2 } } }] });
+    expect(unrollRepeats(ended).writtenBar).toEqual([0, 1, 0, 2, 3]);
+    // late in the second ending alone
+    expect(runOf(ended, 0, 3, [14]).bars.map((b) => b?.even)).toEqual([true, true, false, true]);
   });
 });

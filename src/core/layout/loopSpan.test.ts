@@ -32,4 +32,11 @@ describe('loopSpans', () => {
     expect(under(inside)).toEqual([7, 8, 9, 10].map((i) => i * E));
     expect(under(outside)).toEqual([0, 1, 2, 3, 4, 5, 6, 11, 12, 13, 14, 15].map((i) => i * E));
   });
+
+  it('ft_1_64.AC17 frames a loop that ends with its bar to the bar line, so the beats its last note is held for stay in ink', () => {
+    const { inside, outside } = loopSpans(layout, chart, { from: 16 * E, to: 16 * E });
+    const bar = layout.bars.find((b) => b.index === 2)!;
+    expect(inside.at(-1)!.right).toBe(bar.x + bar.width);
+    expect(outside.filter((s) => s.system === bar.system && s.left >= bar.x + bar.width / 2)).toEqual([]);
+  });
 });

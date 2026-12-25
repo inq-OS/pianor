@@ -3,7 +3,6 @@ import { unrollRepeats } from '../../core/chart/repeats';
 import { sliceChart } from '../../core/chart/section';
 import type { JudgeEvent } from '../../core/judge';
 import { learnPace, type LearnPace } from '../../core/learn/livePace';
-import { loopShown } from '../../core/learn/noteLoop';
 import { learnPulseHelp, learnPulseLoop, type LearnProgress, type LearnRewards, type LearnRun, type RunOutcome } from '../../core/learn/progress';
 import {
   afterPulseRun, currentPulseRun, measuredPaces, PULSE_RULES, pulseHelpDue, pulsePlan, pulsePrizeFocus, pulseRewards, pulseRun, pulseRunAsWritten, pulseSitDown, pulseStartBpm, pulseWon, START_PULSE,
@@ -96,8 +95,8 @@ export class PulseSession {
 
   /** The whole piece with the bars outside the run faint (rule 3, ft_1_32 rule 20). */
   get shown(): { chart: Chart; faint: { from: number; to: number }[]; offset: number } {
-    if (this.run.loop) return loopShown(this.piece, this.run);
-    return shownWithPiece(this.piece, this.run.step);
+    const { step, firstBar, lastBar } = this.run;
+    return shownWithPiece(this.piece, { ...step, firstBar, lastBar });
   }
 
   /** The staff leaves the prize column's room at the right, as for Notes (rule 9). */

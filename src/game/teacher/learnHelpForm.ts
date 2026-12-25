@@ -276,7 +276,7 @@ export function learnHelpNote(line: LearnHelpLine): string | null {
     case 'pulseClick':
       return t('teacher.learnHelp.note.pulseClick', { n: PULSE_RULES.helpAfter });
     case 'pulseLoop':
-      return t('teacher.learnHelp.note.pulseLoop', { n: PULSE_LOOP_RULES.after, bars: PULSE_LOOP_RULES.bars, most: PULSE_LOOP_RULES.most });
+      return t('teacher.learnHelp.note.pulseLoop', { n: PULSE_LOOP_RULES.after, most: PULSE_LOOP_RULES.most });
     case 'tidyCard':
       return t('teacher.learnHelp.note.tidyCard', { n: TIDY_RULES.overPieces });
     case 'suggest':

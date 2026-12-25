@@ -86,6 +86,8 @@ export interface PulseRun {
   notes: PulseNote[];
   /** Per bar of the chart played; null for a bar with nothing judged (nothing to play in it, or a run of one note). */
   bars: (PulseBar | null)[];
+  /** How often each written bar was played, when a repeat played some twice (`pulseRunAsWritten`). */
+  plays?: readonly number[];
   /** Every step was played. */
   complete: boolean;
   /** Every note was right the first time. */
@@ -243,7 +245,7 @@ export function pulseRunAsWritten(run: PulseRun, writtenBar: readonly number[]):
     };
   });
   return {
-    ...run, bars, notes: run.notes.map((n) => ({ ...n, bar: writtenBar[n.bar]! })),
+    ...run, bars, plays: bars.map((_, bar) => Math.max(1, writtenBar.filter((b) => b === bar).length)), notes: run.notes.map((n) => ({ ...n, bar: writtenBar[n.bar]! })),
     wrongSteps: run.wrongSteps.map((w) => ({ ...w, bar: writtenBar[w.bar]! })),
   };
 }

@@ -876,7 +876,7 @@ export const stringsEt: Record<StringKey, string> = {
   'medal.silver': 'Hõbe',
   'medal.bronze': 'Pronks',
   'teacher.learnHelp.note.pulseClick': 'Pärast {n} ebaühtlast katset hoiab klõps mängija tempot. Abiga: kõige rohkem pronks.',
-  'teacher.learnHelp.note.pulseLoop': 'Pärast {n} ebaühtlast katset järjest mängitakse {bars} raskeimat takti eraldi, kuni need on ühtlased, kõige rohkem {most} korda.',
+  'teacher.learnHelp.note.pulseLoop': 'Pärast {n} ebaühtlast katset järjest korratakse raskeimat takti koos eelnevaga, kuni need on ühtlased (kuni {most} korda).',
   'teacher.learnHelp.book': 'Raamat, tuba ja tammehaldjas',
   'teacher.learnHelp.stand': 'Harjutused puldil',
   'teacher.learnHelp.band': 'Koos bändiga mängimine',

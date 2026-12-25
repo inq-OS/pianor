@@ -894,7 +894,7 @@ export const strings = {
   'medal.silver': 'Silver',
   'medal.bronze': 'Bronze',
   'teacher.learnHelp.note.pulseClick': 'After {n} uneven {n|run|runs}, a click keeps the player\'s own pace. A helped run is bronze at most.',
-  'teacher.learnHelp.note.pulseLoop': 'After {n} uneven {n|run|runs} in a row, the hardest {bars} {bars|bar|bars} are played alone until even, {most} times at most.',
+  'teacher.learnHelp.note.pulseLoop': 'After {n} uneven {n|run|runs} in a row, the hardest bar and its lead-in are played alone until even, {most} times at most.',
   'teacher.learnHelp.book': 'Book, room and oak spirit',
   'teacher.learnHelp.stand': 'Exercises on the stand',
   'teacher.learnHelp.band': 'Playing with a band',

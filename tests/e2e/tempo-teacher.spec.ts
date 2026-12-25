@@ -38,8 +38,10 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
   for (const note of ['played whole', 'notes around it']) expect(await book()).toContain(note);
   await press(page, 'teacherLearnHelp', 'Next');
-  for (const note of ['Pulse: help click', 'Performance: counts from', 'uneven runs', 'student chooses']) await expect.poll(book).toContain(note);
+  for (const note of ['Pulse: help click', 'uneven runs']) await expect.poll(book).toContain(note);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
+  await press(page, 'teacherLearnHelp', 'Next');
+  for (const note of ['Performance: counts from', 'student chooses']) await expect.poll(book).toContain(note);
   // the book's and the oak spirit's on the next
   await press(page, 'teacherLearnHelp', 'Next');
   for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);

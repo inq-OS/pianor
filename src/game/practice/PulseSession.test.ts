@@ -234,6 +234,16 @@ describe('PulseSession', () => {
     expect(session().run).toMatchObject({ kind: 'step', firstBar: 0, lastBar: 3 });
   });
 
+  it('ft_1_64.AC17 a lap\'s notes are the first on the staff, in order, also where a tie leads into it, so what is lit and marked is what is judged', () => {
+    // bar 3 begins with the end of a note tied over from bar 2
+    const tied = chartWith([...piece.notes.map((n, i) => ({ tick: n.tick, dur: n.dur, midi: n.midi, ...(i === 7 ? { midi: 60, tieNext: true } : {}) }))]);
+    const pulse = { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 5, lastDay: '2000-01-05', units: [], chunks: [], loop: { firstBar: 2, lastBar: 3, clean: 0, laps: 0 } };
+    const profile: LearnProfile = { learnSettings: DEFAULT_LEARN_SETTINGS, learnProgressOf: () => ({ ...START_PROGRESS, pulse }), practiceFor: () => [], recordFor: () => undefined, saveLearnProgress: () => Promise.resolve(true) };
+    const { chart, shown } = PulseSession.open(profile, tied, '2000-01-05')!;
+    expect(chart.notes).toHaveLength(8);
+    expect(shown.chart.notes.slice(0, 8).map((n) => [n.midi, n.tick - shown.offset])).toEqual(chart.notes.map((n) => [n.midi, n.tick]));
+  });
+
   it('ft_1_64.AC17 never loops with the teacher\'s switch off, not even a loop begun before', async () => {
     const failing = { step: 0, streak: 0, streakMedals: [], recall: false, uneven: 5, lastDay: '2000-01-05', units: [], chunks: [], loop: { firstBar: 1, lastBar: 2, clean: 0, laps: 0 } };
     const { kept, session } = open({ ...START_PROGRESS, bpm: [120], pulse: failing }, { ...DEFAULT_LEARN_SETTINGS, pulseLoop: false });

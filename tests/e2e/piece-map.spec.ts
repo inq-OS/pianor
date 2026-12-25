@@ -631,7 +631,7 @@ test('ft_1_64.AC9 ft_1_64.AC17 ft_1_32.AC29 ft_1_32.AC31 the teacher turns the h
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toContain('Pulse: help click');
   await clickButton(page, 'teacherLearnHelp', await no(0));
   await expect.poll(draft).toEqual([false, false, false]);
-  expect(await words()).toContain('the hardest 2 bars are played alone until even, 6 times at most.');
+  expect(await words()).toContain('the hardest bar and its lead-in are played alone until even, 6 times at most.');
   await clickButton(page, 'teacherLearnHelp', await no(1));
   await expect.poll(() => page.evaluate(() => (window.__game.scene.getScene('teacherLearnHelp') as unknown as { learnHelp: { pulseLoop?: boolean } | null }).learnHelp?.pulseLoop)).toBe(false);
   if (process.env.LOOP_SHOTS) await page.screenshot({ path: `${process.env.LOOP_SHOTS}/4-teacher.png` });

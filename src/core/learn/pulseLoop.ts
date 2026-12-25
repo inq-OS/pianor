@@ -56,7 +56,9 @@ function hardestBars(at: PulseAt, run: PulseRun, failed: UnevenRuns): PulseLoop 
   for (const hard of [...failed.bars].sort((a, b) => b.runs - a.runs || a.bar - b.bar)) {
     const firstBar = Math.max(at.firstBar, Math.min(hard.bar, at.lastBar) - PULSE_LOOP_RULES.bars + 1);
     const lastBar = Math.min(at.lastBar, firstBar + PULSE_LOOP_RULES.bars - 1);
-    const notes = run.notes.filter((n) => n.bar + at.firstBar >= firstBar && n.bar + at.firstBar <= lastBar).length;
+    // a bar a repeat plays twice has each of its steps twice in the run: one play is counted
+    const steps = (bar: number) => run.notes.filter((n) => n.bar + at.firstBar === bar).length / (run.plays?.[bar - at.firstBar] ?? 1);
+    const notes = Array.from({ length: lastBar - firstBar + 1 }, (_, i) => steps(firstBar + i)).reduce((a, b) => a + b, 0);
     if (lastBar - firstBar < at.lastBar - at.firstBar && notes >= LEAST_NOTES) return { firstBar, lastBar, clean: 0, laps: 0 };
   }
   return null;
