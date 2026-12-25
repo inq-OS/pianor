@@ -74,7 +74,7 @@ describe('the shipped plans (content/curricula/)', () => {
     }
     expect(order).toHaveLength(STYLES_PLAN.nodes.filter((n) => n.kind === 'lesson' || n.kind === 'piece').length);
     const before = (a: string, b: string) => { expect(order, b).toEqual(expect.arrayContaining([a, b])); expect(order.indexOf(a), b).toBeLessThan(order.indexOf(b)); };
-    for (const [lesson, piece] of [['time-signatures', 'barn-floor'], ['dotted-notes', 'two-chairs'], ['syncopation', 'fire-circle'], ['harmonic-minor', 'button-dance'], ['twelve-bar-blues', 'late-ferry'], ['minor-seventh', 'wet-street']] as const) before(lesson, `${piece}-beginner`);
+    for (const [lesson, piece] of [['time-signatures', 'barn-floor'], ['dotted-notes', 'barn-floor'], ['dotted-notes', 'warm-sand'], ['syncopation', 'warm-sand'], ['syncopation', 'fire-circle'], ['syncopation', 'quick-kettle'], ['harmonic-minor', 'two-chairs'], ['harmonic-minor', 'button-dance'], ['twelve-bar-blues', 'late-ferry'], ['minor-seventh', 'wet-street']] as const) before(lesson, `${piece}-beginner`);
     const full = order.filter((id) => order.includes(`${id}-beginner`));
     expect(full).toHaveLength(12);
     for (const id of full) before(`${id}-beginner`, id);
