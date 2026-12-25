@@ -62,7 +62,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: {
   const state = h('p', { class: 'liveState', role: 'status' }), tools = h('div', { class: 'penTools' }), steps = h('div', { class: 'strip' }), notes = h('aside', { class: 'side' });
   const element = h('div', { class: 'live', 'data-part': 'live' },
     h('div', { class: 'deskHead' }, h('button', { 'data-action': 'end-live', onclick: () => end() }, '■ ', t('studio.live.end')), h('h2', {}, name), state),
-    h('div', { class: 'liveMain' }, frame, steps, tools, h('p', { class: 'note' }, t('studio.live.screens'))), notes);
+    h('div', { class: 'liveMain' }, frame, steps, tools), notes);
 
   const go = (to: number) => { if (screen === 'there' && to >= 0 && to < count) channel.send({ type: 'step', step: to }); };
   const turn = (by: number) => go(step + by);
@@ -104,7 +104,8 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, leave }: {
       h('button', { class: 'primary', 'data-action': 'live-next', disabled: screen !== 'there' || step >= count - 1, onclick: () => turn(1) }, t('studio.live.next'), ' ▸'));
     notes.replaceChildren(
       ...(step < count ? [noteCard(`📝 ${stepName(step)}`, step, true)] : [h('div', { class: 'card' }, h('h3', {}, `✓ ${t('studio.live.done')}`))]),
-      ...(step + 1 < count ? [noteCard(`${t('studio.live.then')}: ${stepName(step + 1)}`, step + 1, false)] : []));
+      ...(step + 1 < count ? [noteCard(`${t('studio.live.then')}: ${stepName(step + 1)}`, step + 1, false)] : []),
+      h('p', { class: 'note' }, t('studio.live.screens')));
     const card = steps.querySelector<HTMLElement>('.stepCard.on');
     card?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
