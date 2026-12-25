@@ -70,15 +70,16 @@ export function spanCharts(whole: Chart, turn: { readonly piece: PieceId; readon
 
 /**
  * Whether the answer only repeats its question (ft_1_21.AC24): its keys, in order, are the question's first ones, so a player
- * who plays back what was heard plays it right without reading the staff. So does a question made only of keys of the answer's
- * first chord: played back it presses no wrong key.
+ * who plays back what was heard plays it right without reading the staff. So does a question of some, never all, of the keys of the
+ * answer's first chord: played back it presses no wrong key, for that chord stays open.
  */
 export function echoesQuestion(turn: Pick<TurnCharts, 'question' | 'answer'>): boolean {
   const keys = (chart: Chart) => buildSteps(chart).map((s) => s.noteIndices.map((i) => chart.notes[i]!.midi).sort((a, b) => a - b));
   const question = keys(turn.question);
   const answer = keys(turn.answer);
-  const first = new Set(answer[0]);
-  return answer.every((k, i) => question[i]?.join('+') === k.join('+')) || question.flat().every((key) => first.has(key));
+  const played = question.flat();
+  const partOfFirst = played.length > 0 && played.every((key) => answer[0]?.includes(key)) && answer[0]!.some((key) => !played.includes(key));
+  return answer.every((k, i) => question[i]?.join('+') === k.join('+')) || partOfFirst;
 }
 
 /**
