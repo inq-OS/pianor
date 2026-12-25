@@ -1340,6 +1340,21 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_12.AC11 the press after the pointer drew the tools bookmark out leaves it out also when the page was drawn anew in between', async ({ page }) => {
+    const errors = await openGame(page);
+    const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
+    const pressHere = async () => { await page.mouse.down(); await page.mouse.up(); };
+    await bookTool(page, 'Songs');
+    await page.evaluate(() => (window.__game.scene.getScene('menu') as unknown as { redraw(): void }).redraw());
+    await letGameRun(page, 2);
+    await pressHere();
+    await letGameRun(page, 5, 300);
+    expect(await out()).toBe(true);
+    await pressHere();
+    await expect.poll(out).toBe(false);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_12.AC11 a press on the tools bookmark that the pointer has just drawn out leaves it out; the next press shuts it', async ({ page }) => {
     const errors = await openGame(page);
     const out = () => page.evaluate(() => window.__game.scene.getScene('menu').toolsOut as boolean);
@@ -1360,6 +1375,15 @@ test.describe("the teacher's screen behind the academic hat (ft_1_26)", () => {
     const everyPiece = await shown();
     expect(everyPiece.filter((c) => c === 'Carl Czerny').length).toBeGreaterThan(0);
     await clickButton(page, 'menu', await bookTool(page, 'Composer'));
+    // every choice is on the screen, however many composers there are
+    const cut = await page.evaluate(() => {
+      const menu = window.__game.scene.getScene('menu') as unknown as { composers: string[]; buttons: { labelText: string; rect: { x: number; y: number; width: number; height: number } }[]; px: { width: number; height: number } };
+      const names = new Set(menu.composers.flatMap((c) => [c, c.split(' ').at(-1)!, c.split(' ').slice(-2).join(' ')]));
+      const choices = menu.buttons.filter((b) => names.has(b.labelText));
+      return { all: choices.length >= menu.composers.length, off: choices.filter(({ rect: r }) => r.x < 0 || r.x + r.width > menu.px.width || r.y + r.height > menu.px.height).map((b) => b.labelText) };
+    });
+    expect(cut).toEqual({ all: true, off: [] });
+    await page.screenshot({ path: test.info().outputPath('composers.png') });
     // the choices: every composer (a picture), then the composers by surname, the whole name in the tooltip
     await clickButton(page, 'menu', await lastButton(page, 'menu', 'Czerny'));
     await expect.poll(async () => [...new Set(await shown())]).toEqual(['Carl Czerny']);
