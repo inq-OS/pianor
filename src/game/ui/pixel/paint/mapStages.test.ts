@@ -1,4 +1,4 @@
-// Covers ft_1_62.AC5, ft_1_62.AC7, ft_1_62.AC12, ft_1_35.AC6.
+// Covers ft_1_62.AC5, ft_1_62.AC7, ft_1_62.AC12, ft_1_35.AC6, ft_1_68.AC1.
 import { describe, expect, it } from 'vitest';
 import { ART_DETAIL } from '../../../../core/layout/frame';
 import { questPlace, ROOM_MAP, roomMapLayout, roomMapPaper } from '../../../../core/layout/pieceMap';
@@ -32,7 +32,7 @@ describe('the stages inked on the room\'s one map (ft_1_62, look A)', () => {
     expect(hillTop(gates[1]!.gate).y - tall).toBeGreaterThanOrEqual(title.y + ROOM_MAP.title.baseline);
   });
 
-  it.each([false, true])('ft_1_62.AC15 keeps a side quest\'s count clear of the prize on a low stage, the totem beside it: %s', (totem) => {
+  it.each([false, true])('ft_1_68.AC1 keeps a side quest\'s count clear of the prize on a low stage, the totem beside it: %s', (totem) => {
     const { gates } = roomMapLayout(roomMapPaper({ w: 320, h: 180 }), 4);
     // Tempo, the low stage that has a side quest and the widest prize, the metronome mark
     const { gate } = gates[2]!, { count } = questPlace(gates[2]!, true, 0);
