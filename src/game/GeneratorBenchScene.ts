@@ -84,7 +84,7 @@ const ladderName = (id: string) => {
 const branchMark = (id: string): string | undefined => GENERATOR_LADDERS.find((l) => l.id === id)?.branch?.mark;
 const TEXTURE_KEYS: Readonly<Record<TextureKind | 'one', StringKey>> = {
   one: 'bench.texture.one', 'hands-by-turns': 'bench.texture.byTurns', unison: 'bench.texture.unison', 'held-home': 'bench.texture.heldHome',
-  'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords', 'moving-bass': 'bench.texture.movingBass', 'broken-chord': 'bench.texture.brokenChord',
+  'home-fifth': 'bench.texture.homeFifth', 'open-fifth': 'bench.texture.openFifth', 'broken-fifth': 'bench.texture.brokenFifth', chords: 'bench.texture.chords', 'moving-bass': 'bench.texture.movingBass', 'broken-chord': 'bench.texture.brokenChord', 'two-of-chord': 'bench.texture.twoOfChord',
 };
 // typed by every kind the generator remakes: a new kind fails the typecheck here until the page offers it
 const REMAKE_KIND_KEYS: Readonly<Record<RemakeChange['kind'], StringKey>> = {

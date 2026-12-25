@@ -3,7 +3,7 @@ id: "ft_1_95"
 title: "A tune carried to a friend: characters send each other their tunes by the student"
 scope: "A character asks the student to take one of its tunes, which the student has made their own, to another character who has never heard it. The student goes there and plays it from the staff; heard with every note right, it is that one's too: it hums it, the first one knows, and the phrase book shows who has the tune"
 effort: "medium"
-status: "built: all seven characters who teach a tune, from the asking to the humming, and the two who share a tune playing it together; left: the later characters; nobody has played it on the real keyboard, listened to the two or read the Estonian lines"
+status: "built: all eight characters who teach a tune, from the asking to the humming, and the two who share a tune playing it together; left: the later characters; nobody has played it on the real keyboard, listened to the two or read the Estonian lines"
 completeness: 90
 depends_on: ["ft_1_22", "ft_1_25", "ft_1_82"]
 ---
@@ -32,7 +32,7 @@ Kept in the world: `carried`, who sent which tune to whom, when asked and when h
 
 | Slice | What | Effort |
 |---|---|---|
-| 1 | (built) The asking, the playing, the sign, the humming, the phrase book, in seven talks | medium |
+| 1 | (built) The asking, the playing, the sign, the humming, the phrase book, in eight talks | medium |
 | 2 | (built) Two who share a carried tune strike it up together in a scene | medium |
 | 3 | The oak spirit's and the traveler's talks as musicians, and any later character: the four lines each | simple |
 

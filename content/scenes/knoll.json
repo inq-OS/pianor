@@ -43,6 +43,7 @@
     { "id": "by-the-path", "x": 440, "y": 225, "facing": "left", "scale": 1.15 },
     { "id": "down-the-path", "x": 490, "y": 265, "facing": "left", "scale": 1.39 },
     { "id": "in-the-grass", "x": 556, "y": 250, "facing": "left", "scale": 1.3 },
+    { "id": "left-of-the-path", "x": 192, "y": 236, "facing": "right", "scale": 1.21 },
     {
       "id": "on-the-left-log",
       "x": 226,

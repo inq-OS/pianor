@@ -1338,6 +1338,9 @@
     "traveller": [
       "talk.fisherman.sees.traveller"
     ],
+    "sailor": [
+      "talk.fisherman.sees.sailor"
+    ],
     "accordionist": [
       "talk.fisherman.sees.accordionist"
     ],
