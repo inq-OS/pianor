@@ -34,6 +34,16 @@ describe('a character\'s own move in the exchange (ft_1_21.AC37)', () => {
     expect(whole.questionOnStaff).toHaveLength(11);
   });
 
+  it('ft_1_21.AC37 onward: the character breaks off after the question\'s first bar and the student plays on to the answer\'s end; a question of one bar is asked plainly', () => {
+    const onward = moveTurn('onward', asked, [], 's')!.turn;
+    expect(keys(onward.question)).toEqual([60, 62, 64, 65]);
+    expect(keys(onward.answer)).toEqual([67, 67, 64, 62, 60, 62, 60]);
+    expect(onward.answerBars).toEqual({ from: 1, to: 3 });
+    expect(onward.answerInPiece).toEqual({ first: 1, last: 3 });
+    const short: MovePair = { ...asked, pair: { ...asked.pair, question: span(0, 0), answer: span(1, 1) } };
+    expect(moveTurn('onward', short, [], 's')).toBeNull();
+  });
+
   it('ft_1_21.AC37 two answers: the second is another pair\'s that parts from the right one at the beginning, in the same key before others; none in the book, the question is asked plainly', () => {
     for (const move of ['known', 'heard'] as const) {
       const turn = moveTurn(move, asked, [asked, farKey, other, same], 's')!;

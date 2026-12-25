@@ -140,6 +140,7 @@ export interface TurnBlock extends Rect {
 /** Each turn's blocks by the character's move (ft_1_21.AC37): who plays (v, s), how many halves of the pair; `2` two answers to choose from. */
 const TURN_ORDER: Readonly<Record<Move | 'plain', readonly (readonly ['v' | 's' | '2', number])[]>> = {
   plain: [['v', 1], ['s', 1]], lead: [['s', 1], ['v', 1]], whole: [['s', 2], ['v', 2]], known: [['v', 1], ['2', 1]], heard: [['v', 2], ['2', 1]], ahead: [['v', 1], ['s', 1]],
+  onward: [['v', 0.5], ['s', 1.5]],
 };
 const BLOCK = { w: 2, h: 0.95, gap: 0.35, tear: 1.6 } as const;
 
