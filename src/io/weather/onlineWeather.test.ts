@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { observe } from '../../core/sky/climate';
+import { observe, WEATHER_RULES } from '../../core/sky/climate';
 import { weatherOfDay } from '../../core/sky/weather';
 import { windOfDay } from '../../core/sky/wind';
 import { daysOf, onlineDays, WAIT_MS } from './onlineWeather';
@@ -47,9 +47,19 @@ describe('the real weather over Keri, an experiment (ft_1_14.AC12)', () => {
     const [{ url, init }] = calls as [(typeof calls)[number]], asked = new URL(url);
     expect(asked.origin).toBe('https://api.open-meteo.com');
     expect([...asked.searchParams.keys()].sort()).toEqual(['forecast_days', 'hourly', 'latitude', 'longitude', 'timezone', 'wind_speed_unit']);
-    expect([asked.searchParams.get('latitude'), asked.searchParams.get('longitude')]).toEqual(['59.70', '25.02']);
+    expect([asked.searchParams.get('latitude'), asked.searchParams.get('longitude')]).toEqual(['59.7', '25.0']);
     expect(init).toMatchObject({ credentials: 'omit', referrerPolicy: 'no-referrer' });
     expect([init!.body, init!.headers]).toEqual([undefined, undefined]);
+  });
+
+  it('ft_1_14.AC12 asks for the place a grown-up chose, to a tenth of a degree and no closer', async () => {
+    const place = { ...WEATHER_RULES };
+    Object.assign(WEATHER_RULES, { latitude: -33.8688, longitude: 151.2093 });
+    let asked = '';
+    await onlineDays((url) => { asked = url as string; return Promise.resolve(new Response('{}')); });
+    Object.assign(WEATHER_RULES, place);
+    expect(asked).toContain('latitude=-33.9&longitude=151.2&');
+    expect(asked).not.toContain('151.20');
   });
 
   it('ft_1_14.AC12 no internet, a refusal and a strange answer give no days and no error', async () => {

@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { classed, DAY_MS, type ClimateDay } from '../../core/sky/climate';
-import { KERI } from '../../core/sky/skyPhase';
+import { classed, DAY_MS, WEATHER_RULES, type ClimateDay } from '../../core/sky/climate';
 
 /**
- * The real weather over Keri, today and the two days after (ft_1_14.AC12, an experiment): one call to Open-Meteo as the game starts, with
- * the lighthouse's place and nothing else. Any trouble (no internet, a late or strange answer) gives no days, and the climate's stand.
+ * The real weather for Keri, today and the two days after (ft_1_14.AC12, an experiment): one call to Open-Meteo as the game starts, with
+ * the chosen place (`WEATHER_RULES`, the lighthouse's at first) to a tenth of a degree, about 10 km, so that it names no house, and nothing else. Any trouble (no internet, a late or strange answer) gives no days, and the climate's stand.
  */
-const URL_OF_KERI = `https://api.open-meteo.com/v1/forecast?latitude=${KERI.latitude.toFixed(2)}&longitude=${KERI.longitude.toFixed(2)}&hourly=wind_speed_10m,precipitation,temperature_2m&wind_speed_unit=ms&timezone=GMT&forecast_days=3`;
+const forecastUrl = ({ latitude, longitude }: { latitude: number; longitude: number }): string =>
+  `https://api.open-meteo.com/v1/forecast?latitude=${latitude.toFixed(1)}&longitude=${longitude.toFixed(1)}&hourly=wind_speed_10m,precipitation,temperature_2m&wind_speed_unit=ms&timezone=GMT&forecast_days=3`;
 /** The game waits for it at its start no longer than this; an answer after it is not taken, so the weather never turns in the middle of a visit. */
 export const WAIT_MS = 2_000;
 
@@ -37,7 +37,7 @@ export function daysOf(answer: unknown): [number, ClimateDay][] {
 /** Asks for the days; never fails and never takes longer than `WAIT_MS`. */
 export async function onlineDays(get: typeof fetch = fetch): Promise<[number, ClimateDay][]> {
   try {
-    const answer = await get(URL_OF_KERI, { signal: AbortSignal.timeout(WAIT_MS), referrerPolicy: 'no-referrer', credentials: 'omit' });
+    const answer = await get(forecastUrl(WEATHER_RULES), { signal: AbortSignal.timeout(WAIT_MS), referrerPolicy: 'no-referrer', credentials: 'omit' });
     return answer.ok ? daysOf(await answer.json()) : [];
   } catch {
     return [];

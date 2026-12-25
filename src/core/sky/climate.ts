@@ -1,9 +1,9 @@
+import { KERI_CLIMATE } from './keriClimate.ts';
 import type { Wind } from './wind.ts';
 
 /**
  * Weather as it goes from day to day (ft_1_14.AC11): each day's wind follows from the day before, and rain from the day before and the
- * day's wind, as often as it did in the records of the month. So a storm blows itself out, wet days come in spells and spring is dry.
- * Every day of the calendar has its own weather, the same on every computer, with nothing asked of the network. Pure.
+ * day's wind, by the shares of a table. Every day of the calendar has its own weather, the same on every computer, with nothing asked of the network. Pure.
  */
 export interface Climate {
   /** By month (January first), then by yesterday's wind: how many days in a thousand have each wind. */
@@ -24,8 +24,24 @@ export const WEATHER_CLASSES = { wind: [6, 9, 12.5], rain: 1, thaw: 1 } as const
 export const classed = ({ wind, fall, mean }: WeatherDay): ClimateDay =>
   ({ wind: WEATHER_CLASSES.wind.filter((from) => wind >= from).length as Wind, wet: fall >= WEATHER_CLASSES.rain && mean > WEATHER_CLASSES.thaw });
 
-/** Whether the real weather is asked for at all: an experiment, off unless a grown-up sets it to 1 on the System config page (ft_1_63). */
-export const WEATHER_RULES = { online: 0 };
+/** Where the days' weather comes from: the even draw, the past years' records, or the internet (an experiment; days without an answer are drawn evenly). */
+export const WEATHER_SOURCES = { even: 0, records: 1, online: 2 } as const;
+/**
+ * The source in use, a number of `WEATHER_SOURCES`, and the place whose real weather is asked for (degrees; Keri's lighthouse unless it is
+ * set); a grown-up sets them on the System config page (ft_1_63).
+ */
+export const WEATHER_RULES: { source: number; latitude: number; longitude: number } = { source: WEATHER_SOURCES.even, latitude: 59.7, longitude: 25 };
+
+/**
+ * The same odds every day of the year, whatever the day before was, so that no season favours the evenings and music of one weather (d383).
+ * AX-3 provisional: calm 28 days in a hundred, a breeze 40, a wind 24, a storm 8; wet about one day in four, oftener the harder it blows.
+ */
+export const EVEN_CLIMATE: Climate = {
+  wind: Array.from({ length: 12 }, () => Array.from({ length: 4 }, () => [280, 400, 240, 80])),
+  wet: Array.from({ length: 12 }, () => Array.from({ length: 2 }, () => [120, 220, 360, 700])),
+};
+/** The table the days are drawn from now. */
+export const climateNow = (): Climate => (WEATHER_RULES.source === WEATHER_SOURCES.records ? KERI_CLIMATE : EVEN_CLIMATE);
 
 /** The days whose real weather is known, by day since 1970: they go before the climate's. */
 const observed = new Map<number, ClimateDay>();

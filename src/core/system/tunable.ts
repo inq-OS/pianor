@@ -1,6 +1,6 @@
 /** What a tunable of the System config page is (ft_1_63), and how a rules object lists its own; the list itself is `tunables.ts`. */
 
-export type TunableUnit = 'ms' | 'note' | 'velocity' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's' | 'min' | 'days' | 'xp' | 'levels' | 'bpm';
+export type TunableUnit = 'ms' | 'note' | 'velocity' | 'degrees' | 'share' | 'factor' | 'count' | 'percent' | 'points' | 'bars' | 'beats' | 's' | 'min' | 'days' | 'xp' | 'levels' | 'bpm';
 
 export interface Tunable {
   /** Stable id, kept in the saved record: `<group>.<object>.<field>`. Never renamed without a migration. */
