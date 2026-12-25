@@ -1256,12 +1256,6 @@ export class ProfileService {
     return this.keeper.curriculumSeen(this.active.id);
   }
 
-  /** Reads what the first picture of a player's visit needs at once (`worldSeen`, `curriculumSeen`): the weather of their day (ft_1_14.AC13). */
-  private async readSeen(): Promise<void> {
-    const { id } = this.active;
-    await Promise.all([this.worldOf(id).catch(() => null), this.curriculumOf(id).catch(() => null)]);
-  }
-
   /** Saves a player's world alone, the other documents untouched (core_11.AC4); false when the save failed. */
   saveWorld(id: string, world: WorldState): Promise<boolean> {
     return this.keeper.writeWorld(id, world);
@@ -1534,7 +1528,8 @@ export class ProfileService {
   /** Opens a player; `busy` when another window has them. */
   async switchTo(id: string): Promise<SwitchResult> {
     const result = await this.keeper.open(id);
-    if (result === 'ok') await this.readSeen();
+    // the first picture of the visit needs them at once: the weather of the player's day (ft_1_14.AC13)
+    if (result === 'ok') await this.keeper.look(id);
     return result;
   }
 
@@ -1584,7 +1579,7 @@ export class ProfileService {
     // a new player needs room on the device (ft_1_07.AC10); replacing one does not
     if (mode === 'new' && !this.canAddPlayer) return { ok: false, errors: [`At most ${MAX_PLAYERS} players.`], full: true };
     const result = await this.keeper.importPlayer(text, mode);
-    if (result.ok) await this.readSeen();
+    if (result.ok) await this.keeper.look(this.active.id);
     return result;
   }
 

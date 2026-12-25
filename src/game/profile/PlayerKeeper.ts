@@ -254,6 +254,18 @@ export class PlayerKeeper {
     });
   }
 
+  /**
+   * Reads a player's world and curriculum for `worldSeen` and `curriculumSeen` alone. No caller gets them, so a world somebody read
+   * before is still refused where a newer one was written since (`writeWorld`).
+   */
+  look(id: string): Promise<void> {
+    return this.inTurn(async () => {
+      const [world, curriculum] = await Promise.all([this.loadDocument(id, 'world'), this.loadDocument(id, 'curriculum')]);
+      if (world !== null) this.seen.set(id, world);
+      if (curriculum !== null) this.plans.set(id, curriculum);
+    });
+  }
+
   /** A player's curriculum as last read or saved here, as `worldSeen`. */
   curriculumSeen(id: string): Curriculum | null {
     return this.plans.get(id) ?? null;
