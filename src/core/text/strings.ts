@@ -27,7 +27,7 @@ export const strings = {
   'menu.forKiurLearn': 'Learn with Kiur',
   'menu.forKiurTurns': 'Take turns with Kiur',
   'menu.forHand': 'Your piece in hand',
-  'menu.noneLearned': 'No piece is learned yet. Learn one with Kiur first:',
+  'menu.noneLearned': 'No learned piece to take turns on yet. Learn one with Kiur first:',
   'menu.allOff': 'All pieces are off. Turn some on in Settings.',
   'menu.xp': '{xp} / {next} XP',
   'menu.xpTop': '{xp} XP (top rank)',

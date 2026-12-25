@@ -25,7 +25,7 @@ export const stringsEt: Record<StringKey, string> = {
   'menu.forKiurLearn': 'Õpi Kiuriga',
   'menu.forKiurTurns': 'Kordamööda Kiuriga',
   'menu.forHand': 'Sinu käsil olev lugu',
-  'menu.noneLearned': 'Ühtegi lugu pole veel selgeks õpitud. Õpi enne üks Kiuriga:',
+  'menu.noneLearned': 'Kordamööda mängimiseks pole veel ühtegi õpitud lugu. Õpi enne üks Kiuriga:',
   'menu.allOff': 'Kõik lood on välja lülitatud. Lülita mõni sisse seadetes.',
   'menu.xp': '{xp} / {next} XP',
   'menu.xpTop': '{xp} XP (kõrgeim auaste)',
