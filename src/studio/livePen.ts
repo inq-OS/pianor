@@ -18,7 +18,7 @@ const TELL_MS = 60;
 /** The outline of `stroke` on a glass `high` units high, as an SVG path. */
 export function strokePath({ points }: PenStroke, high: number): string {
   const outline = getStroke(points.map(([x, y]) => [x * WIDE, y * high]), { size: THICK, thinning: 0.4, smoothing: 0.6, streamline: 0.4 });
-  return outline.length === 0 ? '' : `M${outline.map(([x, y]) => `${x!.toFixed(1)} ${y!.toFixed(1)}`).join('L')}Z`;
+  return outline.length === 0 ? '' : `M${outline.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 }
 
 export class LivePen {
