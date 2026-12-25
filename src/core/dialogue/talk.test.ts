@@ -541,3 +541,32 @@ describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
     expect(who.choices.map((c) => c.text)).toEqual(['talk.fisherman.askTeach', 'talk.fisherman.askTug', 'talk.fisherman.askRound']);
   });
 });
+
+describe('the games of the fiddler, the birdwatcher and the Tartu student', async () => {
+  const games = [
+    { id: 'fiddler', ask: 'askHalves', outcome: { halves: true } },
+    { id: 'birdwatcher', ask: 'askSong', outcome: { lastWord: 'calls' } },
+    { id: 'scholar', ask: 'askRound', outcome: { boatRound: 'made' } },
+  ] as const;
+  const talks = await Promise.all(games.map(async (game) => ({ ...game, talk: conversationSchema.parse((await import(`../../../content/conversations/${game.id}.json`)).default) })));
+
+  it.each(talks)('ft_1_85.AC12 ft_1_86.AC14 ft_1_88.AC8 $id offers the game to everyone, also to who only now asks who they are', ({ id, ask, outcome, talk }) => {
+    const met = { ...facts, flags: [`met-${id}`], met: [id] }, known = { ...met, flags: [`met-${id}`, `known-${id}`] };
+    const by = (from: TalkFacts, ...choices: string[]) => choices.reduce((step, text) => continueTalk(talk, step, step.choices.findIndex((c) => c.text === `talk.${id}.${text}`))!, startTalk(talk, from)!);
+    expect(by(known, 'askPlay', ask)).toMatchObject({ end: true, outcome });
+    expect(by(met, 'askWho', ask)).toMatchObject({ end: true, outcome });
+  });
+
+  it('ft_1_86.AC14 who has no tug with the Tartu student yet is offered the round and a way to leave', () => {
+    const { talk } = talks[2]!, known = { ...facts, flags: ['met-scholar', 'known-scholar'], met: ['scholar'] };
+    const games = (from: TalkFacts) => { const menu = startTalk(talk, from)!; return continueTalk(talk, menu, menu.choices.findIndex((c) => c.text === 'talk.scholar.askPlay'))!.choices.map((c) => c.text); };
+    expect(games(known)).toEqual(['talk.scholar.askRound', 'talk.scholar.askLater']);
+    expect(games({ ...known, exchange: true })).toEqual(['talk.scholar.askTug', 'talk.scholar.askTrade', 'talk.scholar.askRound']);
+  });
+
+  it('ft_1_88.AC8 the fiddler puts their half to another\'s, and plays their own once more for who carries it already', () => {
+    const { talk } = talks[0]!, known = { ...facts, flags: ['met-fiddler', 'known-fiddler'], met: ['fiddler'] };
+    const said = (half: 'none' | 'mine' | 'other') => ['askPlay', 'askHalves'].reduce((step, text) => continueTalk(talk, step, step.choices.findIndex((c) => c.text === `talk.fiddler.${text}`))!, startTalk(talk, { ...known, half })!).node;
+    expect([said('none'), said('mine'), said('other')]).toEqual(['halves-first', 'halves-mine', 'halves-other']);
+  });
+});

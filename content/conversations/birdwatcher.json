@@ -648,8 +648,8 @@
           }
         },
         {
-          "text": "talk.birdwatcher.askLater",
-          "next": "bye"
+          "text": "talk.birdwatcher.askSong",
+          "next": "song"
         }
       ]
     },
@@ -661,6 +661,21 @@
           "text": "talk.birdwatcher.askTeach",
           "next": "teach"
         },
+        {
+          "text": "talk.birdwatcher.askPlay",
+          "next": "games"
+        },
+        {
+          "text": "talk.birdwatcher.askLater",
+          "next": "bye"
+        }
+      ],
+      "recall": true
+    },
+    "games": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.games",
+      "choices": [
         {
           "text": "talk.birdwatcher.askTug",
           "next": "exchange",
@@ -676,11 +691,23 @@
           }
         },
         {
+          "text": "talk.birdwatcher.askSong",
+          "next": "song"
+        },
+        {
           "text": "talk.birdwatcher.askLater",
           "next": "bye"
         }
-      ],
-      "recall": true
+      ]
+    },
+    "song": {
+      "speaker": "character",
+      "line": "talk.birdwatcher.song",
+      "effects": [
+        {
+          "lastWord": "calls"
+        }
+      ]
     },
     "teach": {
       "speaker": "character",

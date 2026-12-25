@@ -87,7 +87,8 @@ describe('a musician playing its part by its nature', () => {
           expect(length).toBeGreaterThan(0);
           const next = part.slice(i + 1).find((n) => n.at > at);
           if (next) expect(at + length).toBeLessThanOrEqual(next.at + 0.001);
-          expect(level).toBeGreaterThan(0.2);
+          // a chord is heard as one
+          expect(level * Math.sqrt(part.filter((n) => n.at === at).length)).toBeGreaterThan(0.2);
           expect(level).toBeLessThanOrEqual(1);
         }
       }
@@ -119,6 +120,21 @@ describe('a musician playing its part by its nature', () => {
   it('ft_1_82.AC15 the breaths of a part are played by the same nature', () => {
     const nature = { pace: 0.1, firm: 0.9 }, chart = parts[0]!;
     expect(breathsOf(chart, 'harmonica', 80, undefined, nature).flatMap((b) => b.notes.map((n) => [n.midi, n.length, n.level]))).toEqual(playedPart(chart, 'harmonica', 80, undefined, nature).map((n) => [n.midi, n.length, n.level]));
+  });
+});
+
+describe('the balance of the band', () => {
+  /** How loud a part is while it sounds: the power of the notes heard together. */
+  const power = (notes: readonly { at: number; length: number; level: number }[]) => {
+    const ends = Math.max(...notes.map((n) => n.at + n.length)), begins = notes[0]!.at;
+    return notes.reduce((sum, n) => sum + n.length * n.level ** 2, 0) / (ends - begins);
+  };
+
+  it.each(tunes)('ft_1_83.AC7 whoever plays %s, the tune is louder than any part under it, a chord of three keys too', (tune, charts) => {
+    for (const grown of ['', '-full']) for (const lead of MUSICIANS.filter((m) => m.jobs.includes('tune'))) for (const other of MUSICIANS.filter((m) => m !== lead)) for (const job of other.jobs.filter((j) => j !== 'tune')) {
+      const heard = (m: typeof lead, j: (typeof lead)['jobs'][number]) => power(playedPart(charts.get(`${tune}-${j}${grown}`)!, m.instrument, 100, undefined, shippedDials(m.character) ?? undefined, j));
+      expect(heard(other, job), `${other.character} on the ${job} under ${lead.character}`).toBeLessThan(heard(lead, 'tune') / 1.2);
+    }
   });
 });
 

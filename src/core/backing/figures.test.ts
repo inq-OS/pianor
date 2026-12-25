@@ -4,7 +4,7 @@ import { pulseTicks, pulsesPerBar } from '../chart/time';
 import { chordInKey, numeralOf, parseNumeral } from './degree';
 import { barsOf, inStyle, trackFrom } from './edit';
 import { backingChart } from './feel';
-import { FIGURES, FIGURE_NAMES, bassHits, chordHits, stepsPerBar, type FigureName } from './figures';
+import { FIGURES, FIGURE_NAMES, TAP_SOUNDS, bassHits, chordHits, stepsPerBar, type Figure, type FigureName } from './figures';
 import { roundOf } from './round';
 import { backingTrackSchema, barsText, loadProgressions, playedBars, type BackingTrack } from './track';
 
@@ -108,6 +108,28 @@ describe('styles written as rows of signs (ft_1_94)', () => {
     // the same meter leaves the bars as they were written
     expect(inStyle(own, 'rumba', library)!.sections).toEqual(own.sections);
     for (const t of [waltz, choro]) expect(playedBars(t).every((b) => b.chords.reduce((sum, c) => sum + c.beats, 0) === pulsesPerBar(t.meter))).toBe(true);
+  });
+
+  it('ft_1_94.AC5 the hands beat whole bars that turn round with the chords, inside the round, and only where the style has them', () => {
+    for (const name of FIGURE_NAMES) {
+      const { chords, taps = {} } = FIGURES[name] as Figure;
+      for (const sound of TAP_SOUNDS) {
+        const bars = taps[sound]?.split('|') ?? [];
+        for (const bar of bars) expect(bar, `${name} ${sound}`).toMatch(new RegExp(`^[Xx.]{${stepsPerBar(FIGURES[name])}}$`));
+        if (bars.length > 0) expect(chords.split('|').length % bars.length, `${name} ${sound}`).toBe(0);
+      }
+      const round = roundOf(styled(name));
+      expect(round.taps !== undefined, name).toBe(Object.keys(taps).length > 0);
+      for (const tap of round.taps ?? []) expect(tap.startMs, name).toBeLessThan(round.bars * round.barMs);
+    }
+    const waltz = { ...first, meter: { num: 3, den: 4 }, sections: [{ name: 'A', bars: 'I | V' }] };
+    expect(roundOf({ ...waltz, feel: 'rumba' }).taps).toBeUndefined();
+  });
+
+  it('ft_1_94.AC5 the solea is clapped hard on 3, 6, 8, 10 and 12', () => {
+    const { taps, barMs } = roundOf(styled('solea'));
+    const loud = taps!.filter((t) => t.velocity > 78 && t.startMs < 4 * barMs).map((t) => Math.round(t.startMs / (barMs / 3) + 0.5) );
+    expect([...new Set(loud)]).toEqual([3, 6, 8, 10, 12]);
   });
 
   it('a style in a meter not its own falls back to bass and chord in turn', () => {

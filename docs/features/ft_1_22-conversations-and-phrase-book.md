@@ -63,6 +63,7 @@ All AX-3 provisional (d132) until it has been playtested.
 
 ## TODO
 
+- TODO(R3): a way out of a talk that is seen on a tablet: in a list whose lines all begin a game only Esc leaves.
 - TODO(painter, R2): the phrase book's home mark (`homeMark` in `phraseBookArt.ts`, a plain 9x9 house built without a sketch) drawn properly; its place over the answer's last note is AX-3 provisional until the maintainer confirms it.
 - TODO(R3): the border guard, the third character, after the fisherman (d135): its file, phrases and lines; the painter its actor. Held until the fisherman has been playtested.
 - IDEA(Later): the student's figure (d154, `content/actors/student.json`) stands in the scene facing the character, their line over their head; needs a place for the student in each scene.

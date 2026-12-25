@@ -1141,8 +1141,9 @@ export class ProfileDashboardScene extends RoomPictureScene {
     if (heard && this.verdict(player, heard, log, statuses)) return;
     const now = this.now();
     const moment = late ? { occasion: 'room' as const, visit: 0, remindedToday: true, here: undefined } : this.moment;
+    const { characters: here, fire, lone }: Partial<CastToday> = cast ?? {};
     const talk = roomTalk({
-      here: cast?.characters, fire: cast?.fire, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
+      here, fire, lone, ...moment, day: this.day, minutes: now.getHours() * 60 + now.getMinutes(), curriculum, statuses, world: this.world!,
       kiurRules: KIUR_RULES, presenceRules: PRESENCE_RULES, minPlays: DEFAULT_EVALUATION_RULES.minPlays,
       assigned: this.road ? assignedReminder(this.road.assigned, roadMap(this.road), this.day) : null,
       helper: this.helperNote(player, curriculum),
