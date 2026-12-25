@@ -47,7 +47,7 @@ export const POSITION_BIAS = 3;
 /** Points for each key not on the finger it has in the same bar elsewhere (`FingerSlice.before`). AX-3 provisional. */
 export const RETURN_BIAS = 5;
 /** Points for a tied key that changes finger (a silent substitution; the search avoids it). */
-export const TIE_CHANGE = 50;
+export const TIE_CHANGE = 200;
 /**
  * Points, on top of the move's own, for one finger on two neighbouring keys (a step apart) in a row: the hand would hop
  * where the next finger lies ready. Without it a long stretch of `POSITION_BIAS` outweighs the hop. Eased after a rest like

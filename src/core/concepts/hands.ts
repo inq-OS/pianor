@@ -37,13 +37,13 @@ export interface HandsFound {
   readonly bar: number;
 }
 
-/** The keys a hand presses: of two voices that strike one key at one moment, the note held longest. */
-export function oneToAKey(struck: readonly ChartNote[], handOf: (track: string) => string): ChartNote[] {
+/** The keys a hand presses: of two voices that strike one key at one moment, the note held longest (`held`, in ticks). */
+export function oneToAKey(struck: readonly ChartNote[], handOf: (track: string) => string, held = (n: ChartNote): number => n.dur): ChartNote[] {
   const keyOf = (n: ChartNote) => `${handOf(n.track)}|${n.tick}|${n.midi}`;
   const byKey = new Map<string, ChartNote>();
   for (const n of struck) {
     const other = byKey.get(keyOf(n));
-    if (!other || n.dur > other.dur) byKey.set(keyOf(n), n);
+    if (!other || held(n) > held(other)) byKey.set(keyOf(n), n);
   }
   return struck.filter((n) => byKey.get(keyOf(n)) === n);
 }

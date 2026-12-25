@@ -2,7 +2,7 @@
  * From the notes of one hand to the slices the search works on (ft_1_30): notes struck at the same tick make one slice,
  * lowest key first, with the keys the hand still holds from before, so no finger is asked for twice. Keeps where each note went, so the found fingers can be written back. Pure.
  */
-import type { Finger } from './costs.ts';
+import { FINGERS, type Finger, type FingerHand } from './costs.ts';
 import type { FingerSlice } from './search.ts';
 
 /** A note of one hand, in absolute ticks. */
@@ -30,16 +30,34 @@ export interface HandSlices {
 
 /** The farthest two keys a hand holds down at once, in semitones: over an octave the pedal holds the note, not the finger. */
 const HOLDS = 12;
-const MOST_KEYS = 5;
 
-/** The keys down when `struck` are struck, lowest first: those and the ones a finger still holds, if one hand can. */
-function keysDown(struck: readonly number[], held: readonly number[]): number[] {
-  const own = [...new Set(struck)];
-  const all = [...new Set([...struck, ...held])].sort((a, b) => a - b);
-  return all.length <= MOST_KEYS && all.at(-1)! - all[0]! <= HOLDS ? all : own.sort((a, b) => a - b);
+/** Whether one hand has a finger for each of `pitches`, lowest first, in the order it lies, the written ones kept. */
+function fits(hand: FingerHand, pitches: readonly number[], written: (midi: number) => Finger | undefined): boolean {
+  let next = 1;
+  for (const midi of hand === 'RH' ? pitches : [...pitches].reverse()) {
+    const finger = written(midi) ?? next;
+    if (finger < next) return false;
+    next = finger + 1;
+  }
+  return next <= FINGERS.length + 1;
 }
 
-export function handSlices(notes: readonly HandNote[]): HandSlices {
+/**
+ * The keys down when `struck` are struck, lowest first: those, and of the keys still sounding, the nearest first, each that a
+ * finger can go on holding beside them. A key too far, or in the way of a written finger, is let go.
+ */
+function keysDown(hand: FingerHand, struck: readonly number[], sounding: readonly number[], written: (midi: number) => Finger | undefined): number[] {
+  let down = [...new Set(struck)].sort((a, b) => a - b);
+  const [low, high] = [down[0]!, down.at(-1)!];
+  const off = (midi: number) => Math.max(low - midi, midi - high, 0);
+  for (const midi of [...new Set(sounding)].filter((m) => !struck.includes(m)).sort((a, b) => off(a) - off(b) || a - b)) {
+    const all = [...down, midi].sort((a, b) => a - b);
+    if (all.at(-1)! - all[0]! <= HOLDS && fits(hand, all, written)) down = all;
+  }
+  return down;
+}
+
+export function handSlices(hand: FingerHand, notes: readonly HandNote[]): HandSlices {
   const order = notes.map((_, i) => i).sort((a, b) => notes[a]!.start - notes[b]!.start || notes[a]!.midi - notes[b]!.midi);
   const slices: FingerSlice[] = [];
   const members: number[][] = [];
@@ -57,14 +75,15 @@ export function handSlices(notes: readonly HandNote[]): HandSlices {
     const { start } = list[0]!;
     const into = sounding.filter((n) => n.tieNext === true && n.end === start);
     sounding = sounding.filter((n) => n.end > start);
-    const pitches = keysDown(list.map((n) => n.midi), sounding.map((n) => n.midi));
     const at = (midi: number) => list.filter((n) => n.midi === midi);
+    const written = (midi: number) => at(midi).find((n) => n.finger !== undefined)?.finger;
+    const pitches = keysDown(hand, list.map((n) => n.midi), sounding.map((n) => n.midi), written);
     group.forEach((i) => (places[i] = { slice: s, key: pitches.indexOf(notes[i]!.midi) }));
     slices.push({
       pitches,
       start,
       end: Math.max(...list.map((n) => n.end), ...sounding.filter((n) => pitches.includes(n.midi)).map((n) => n.end)),
-      fixed: pitches.map((midi) => at(midi).find((n) => n.finger !== undefined)?.finger),
+      fixed: pitches.map(written),
       preferred: pitches.map((midi) => at(midi).find((n) => n.preferred !== undefined)?.preferred),
       setDown: list.some((n) => n.setDown === true),
       // held on by the same finger: tied into this note, or still down under it

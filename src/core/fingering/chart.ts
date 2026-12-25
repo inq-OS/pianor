@@ -78,7 +78,7 @@ export function chartHands(chart: Chart, level?: Pick<LevelDefinition, 'fingerin
     }));
     const own = placedPreferences(hand, placed);
     const preferred = read ? readPreferences(hand, placed, own) : own;
-    const sliced = handSlices(placed.map((n, i) => ({ ...n, preferred: preferred[i] })));
+    const sliced = handSlices(hand, placed.map((n, i) => ({ ...n, preferred: preferred[i] })));
     out.push({ track: track.id, hand, notes, sliced });
   }
   return out;
@@ -121,7 +121,7 @@ export function costlyFingers(chart: Chart, level?: Pick<LevelDefinition, 'finge
       fixed.forEach((finger, key) => {
         const better = free.fingers[key];
         if (finger === undefined || better === undefined || better === finger) return;
-        const k = places.findIndex((p) => p.slice === s && p.key === key);
+        const k = places.findIndex((p, i) => p.slice === s && p.key === key && chart.notes[notes[i]!]!.finger === finger);
         out.push({ note: notes[k]!, written: finger, better, extra, afterChord });
       });
     });

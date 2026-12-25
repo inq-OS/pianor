@@ -230,18 +230,20 @@ const PHASE_WEIGHT = { half: 1, quarter: 1, third: 2.5, other: 2 } as const;
  * eighth before the first bar line does not move every beat after it.
  */
 function leadIns(chart: Chart): number[] {
-  const missing = chart.bars.map((b) => {
+  const bars = chart.bars.map((b) => {
     const meter = [...chart.meterMap].reverse().find((m) => m.tick <= b.startTick) ?? chart.meterMap[0]!;
-    return Math.max(0, ticksPerBar(meter) - (b.endTick - b.startTick));
+    const length = b.endTick - b.startTick;
+    return { length, whole: ticksPerBar(meter) };
   });
-  const pickup = pickupTicks(chart.bars, chart.meterMap) > 0;
   const out: number[] = [];
-  chart.bars.forEach((b, i) => {
-    if (i === 0) return out.push(pickup ? missing[0]! : 0);
-    const before = chart.bars[i - 1]!;
-    const cut = out[i - 1] === 0 && missing[i]! > 0 && missing[i] === before.endTick - before.startTick;
-    return out.push(cut ? missing[i]! : 0);
+  bars.forEach(({ length, whole }, i) => {
+    const before = bars[i - 1];
+    // the part before it lacks what this one holds, and is no second part itself
+    const second = before !== undefined && out[i - 1] === 0 && before.whole === whole && before.length + length === whole;
+    out.push(second ? before.length : 0);
   });
+  // a first bar cut in two is no pick-up
+  if (pickupTicks(chart.bars, chart.meterMap) > 0 && out[1] === 0) out[0] = bars[0]!.whole - bars[0]!.length;
   return out;
 }
 
@@ -260,7 +262,7 @@ function scoreOf(chart: Chart, leads: readonly number[]): Difficulty {
   const ties = tieLinks(chart, new Set(play.keys()));
   const continued = new Set([...ties.continuations].map((i) => chart.notes[i]!));
   const struck = notes.filter((n) => !continued.has(n));
-  const pressed = oneToAKey(struck, handOf);
+  const pressed = oneToAKey(struck, handOf, (n) => heldInBar(chart, ties, n));
 
   const bars = chart.bars.map((bar) => ({
     bar,

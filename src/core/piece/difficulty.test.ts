@@ -178,6 +178,10 @@ describe('difficultyOf, per bar', () => {
     chart.notes[4]!.voice = 2;
     const shared = difficultyOf(chart).bars[0]!.features;
     expect(shared).toMatchObject({ presses: 4, chordNotes: 0, extraVoices: 1 });
+    // the longer of the two is the one that is held on by its tie
+    const tied = chartWith([{ tick: 0, dur: Q, midi: 61, tieNext: true }, { tick: Q, dur: Q, midi: 61 }, { tick: 0, dur: 1.5 * Q, midi: 61 }, { tick: 2 * Q, dur: 2 * Q, midi: 60 }]);
+    tied.notes[2]!.voice = 2;
+    expect(difficultyOf(tied).bars[0]!.features.blackKeys).toBe(0.5);
     expect(difficultyOf(chartFromAbc('[CE] D E F |]')).bars[0]!.features).toMatchObject({ presses: 5, chordNotes: 1 });
   });
 
@@ -326,6 +330,19 @@ describe('difficultyOfPassage', () => {
     };
     // the second part: half a beat in, then a quarter of a beat later
     expect(difficultyOf(cut).bars.map((b) => b.features.rhythm)).toEqual([0, 0, 1, 0]);
+  });
+
+  it('a first bar cut in two is no pick-up, and a short bar in a new meter is no second part', () => {
+    const cutAt = (chart: ReturnType<typeof chartWith>, lines: number[], extra = {}) => ({
+      ...chart, ...extra,
+      bars: lines.slice(1).map((endTick, index) => ({ index, startTick: lines[index]!, endTick })),
+      notes: chart.notes.map((n) => ({ ...n, bar: lines.findIndex((_, i) => n.tick < lines[i + 1]!) })),
+    });
+    const line = chartWith([...run([60, 62, 64]), ...[6, 7].map((i) => ({ tick: i * (Q / 2), dur: Q / 2, midi: 65 })), ...run([64, 62, 60, 60], Q, 1)]);
+    expect(difficultyOf(cutAt(line, [0, 3.5 * Q, BAR, 2 * BAR])).bars.map((b) => b.features.rhythm)).toEqual([0, 0, 0]);
+    const meters = { meterMap: [{ tick: 0, num: 3, den: 8 }, { tick: 1.5 * Q, num: 6, den: 8 }] };
+    const short = chartWith([{ tick: 0, dur: 1.5 * Q, midi: 60 }, { tick: 1.5 * Q, dur: Q, midi: 62 }, { tick: 2.5 * Q, dur: Q / 2, midi: 64 }]);
+    expect(difficultyOf(cutAt(short, [0, 1.5 * Q, 3 * Q], meters)).bars[1]!.features.rhythm).toBe(0);
   });
 
   // Bar 1 sits low (C position), bar 2 high (G5 position), bar 3 low again.
