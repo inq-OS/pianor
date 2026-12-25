@@ -117,15 +117,14 @@ jobs:
         if: env.CODE == 'true'
       - run: npm run lint
         if: env.CODE == 'true'
-      - name: Static analysis (type-aware lint, unused code, duplication; docs/architecture/static-analysis.md)
-        if: env.CODE == 'true'
-        run: npm run analyze
       # The longest tests: the scan cleaner on whole pages, simulated players over every level, the generator, the characters'
       # voices over their whole range, and the sweeps of the note loop, the auto-player and the exchanges over the book. The unit
       # tests, with a third of their time in these few files, were what every pull request waited for.
-      - name: The longest tests (without coverage)
+      # The static analysis (type-aware lint, unused code, duplication; docs/architecture/static-analysis.md) is one long run
+      # on one core, so it goes beside them.
+      - name: The longest tests (without coverage), beside the static analysis
         if: env.CODE == 'true'
-        run: npm run test:long
+        run: bash tools/ci/side-by-side.sh "npm run test:long" "npm run analyze"
       - name: Docs check (the private list is checked in privacy.yml)
         run: npm run docs:check
       - name: Docs touched with the change (a pull request that changes src/core, tools or the curriculum)
