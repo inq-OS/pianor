@@ -2136,6 +2136,7 @@ export const stringsEt: Record<StringKey, string> = {
   'item.singingBranch': 'Laulev oks',
   'item.seedOfLife': 'Eluseeme',
   'item.rung': '{name} ({at}/{of})',
+  'item.glows': '{name}: kõik žetoonid sinu',
   // Kiur's heads-ups and reminders (ft_1_25.AC5, ft_1_27.AC3, AC4). {piece} is the piece's title.
   'kiur.headsUp.puuvaim.knoll': "Vana puu juures sahiseb keegi. Lähme vaatama?",
   // the Prangli fisherman

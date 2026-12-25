@@ -26,6 +26,17 @@ describe('the things in the backpack', () => {
     expect(same(prizePicture('silver-coin', 9)!, prizePicture('silver-coin')!)).toBe(false);
   });
 
+  it('ft_1_52.AC4 a prize won with no token lost has a rim of light and says so; the thing itself is the same', () => {
+    const kept = (glowing?: string[]) => backpackOf({ ...world(['oak-leaf', 'glass-bead']), ...(glowing ? { glowing } : {}) } as WorldState);
+    const [plain, bead] = kept(), [lit, other] = kept(['oak-leaf']);
+    expect(lit!.tooltip).toBe(`${plain!.tooltip}: every token yours`);
+    expect(other!.tooltip).toBe(bead!.tooltip);
+    expect(same(other!.icon!, bead!.icon!)).toBe(true);
+    const was = plain!.icon!.pixels, now = lit!.icon!.pixels;
+    expect(was.every((ink, i) => ink === 0 || ink === now[i])).toBe(true);
+    expect(now.filter(Boolean).length).toBeGreaterThan(was.filter(Boolean).length);
+  });
+
   it('shows a thing with no picture of its own as the tied bundle', () => {
     expect(prizePicture('no-such-picture')).toBeNull();
     expect(bundlePicture().width).toBeGreaterThan(0);

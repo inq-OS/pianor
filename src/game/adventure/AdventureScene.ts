@@ -2949,12 +2949,12 @@ export class AdventureScene extends PixelScene {
     const record = exchangeRecord(state, at, asked.made);
     if (record) await profiles.completeExchange({ ...record, ms, turns: record.turns.map((turn) => ({ ...turn })) });
     if (state.turns.length === 0 || !this.world || !this.worldSaves) return;
-    const before = this.world.items.length;
+    const before = this.world;
     // a concept character gives the rung of the level it asked at (ft_1_52 rule 5)
-    const rung = asked.concept && record ? conceptPrize(record, asked.concept.level, def.prizes?.length ?? 0)?.rung : 1;
+    const prize = asked.concept && record ? conceptPrize(record, asked.concept.level, def.prizes?.length ?? 0) : { rung: 1, glow: false };
     const made = new Set(asked.questions.filter((q) => q.made).map((q) => q.pair));
-    this.world = exchangeAfter(this.world, { character: def.id, state, item: rung === undefined ? undefined : prizeFor(def, rung), made, day: this.todayString(), heardOn: (pair) => asked.heardOn.get(pair) });
-    if (this.world.items.length !== before && this.sys.isActive()) this.redraw();
+    this.world = exchangeAfter(this.world, { character: def.id, state, item: prize ? prizeFor(def, prize.rung) : undefined, glow: prize?.glow === true, made, day: this.todayString(), heardOn: (pair) => asked.heardOn.get(pair) });
+    if ((this.world.items.length !== before.items.length || this.world.glowing !== before.glowing) && this.sys.isActive()) this.redraw();
     await this.watchSave(`world:${player}`, profiles.saveWorld(player, this.world));
     // a level may have risen: the next exchange asks at it
     if (this.sys.isActive()) this.prepareMade();

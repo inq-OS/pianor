@@ -117,6 +117,15 @@ describe('a finished exchange in the world (ft_1_21.AC28, ft_1_22.AC12)', () => 
     expect(Object.keys(after.pairs ?? {})).toEqual(['a', 'b', 'c']);
   });
 
+  it('ft_1_52.AC4 a rung won with no token lost glows for good, once; one won with a token lost does not', () => {
+    const won1 = (glow: boolean, before: Parameters<typeof exchangeAfter>[0] = world) => exchangeAfter(before, { character: 'puuvaim', state: won, item: 'oak-leaf', glow, day: '2000-01-05' });
+    expect(won1(false)).not.toHaveProperty('glowing');
+    expect(won1(true).glowing).toEqual(['oak-leaf']);
+    expect(won1(true, won1(true)).glowing).toEqual(['oak-leaf']);
+    // a later win with a token lost takes no glow away
+    expect(won1(false, won1(true)).glowing).toEqual(['oak-leaf']);
+  });
+
   it('ft_1_21.AC28 a lost exchange is counted and never keeps the character away; the wait of a tug lost before stays as it was', () => {
     const lost = [2, 2, 2].reduce((s, w) => answer(s, { wrong: w, firstTry: 3, notes: 5 }, rules), startExchange({ visitor: 'puuvaim', seed: 's', questions: qs }, rules));
     const end = { character: 'puuvaim', state: lost, item: 'oak-leaf', day: '2000-01-05' };

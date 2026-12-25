@@ -123,6 +123,12 @@ describe('core_11.AC1: a player is five documents, each with its own version', (
     expect(worldDocument.parse(worldDocument.serialize(world))).toEqual(world);
   });
 
+  it('ft_1_52.AC4 the prizes that glow are kept, and a world without them reads as before', () => {
+    const kept = { ...world, glowing: ['oak-leaf'] };
+    expect(worldDocument.parse(worldDocument.serialize(kept))).toEqual(kept);
+    expect(worldDocument.parse(worldDocument.serialize(world))).not.toHaveProperty('glowing');
+  });
+
   it('a filled world and curriculum go round, and a missing document is its empty value', () => {
     expect(worldDocument.parse(worldDocument.serialize(world))).toEqual(world);
     expect(curriculumDocument.parse(curriculumDocument.serialize(curriculum))).toEqual(curriculum);
