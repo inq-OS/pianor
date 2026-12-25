@@ -685,12 +685,13 @@ export async function playOnTheClock(page: Page, key: string, notes: readonly { 
 
 /**
  * The notes in Wait mode at `quarterMs` a quarter, each with exactly its own time (synthetic MIDI events: a slow frame of the test
- * machine is not the student's unevenness); `off` moves a note by so many quarters, by its place in the tune.
+ * machine is not the student's unevenness); `off` moves a note by so many quarters, by its place in the tune. The first comes
+ * after a moment: the key that ended the round before, pressed again at once, is taken for one press sent twice (`PRESS_RULES.doubleMs`).
  */
 export async function playAtPace(page: Page, notes: readonly { readonly midi: number; readonly tick: number }[], quarterMs: number, off: Readonly<Record<number, number>> = {}): Promise<void> {
   await page.evaluate(({ due, ms }) => new Promise<void>((done) => {
     const { keyboard, audio } = window.__game.registry.get('context') as unknown as { keyboard: { notes: { emit(e: object): void } }; audio: { clock: { nowMs(): number } } };
-    const from = audio.clock.nowMs(), left = [...due].sort((a, b) => a.at - b.at);
+    const from = audio.clock.nowMs() + 100, left = [...due].sort((a, b) => a.at - b.at);
     const step = () => {
       while (left.length > 0 && from + left[0]!.at * ms <= audio.clock.nowMs()) {
         const { midi, at } = left.shift()!, timeMs = from + at * ms;
