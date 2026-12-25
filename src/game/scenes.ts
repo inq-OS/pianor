@@ -61,6 +61,7 @@ import type { RhythmData } from './RhythmScene';
 import type { KiurAsksData } from './KiurAsksScene';
 import type { TeacherSightData } from './TeacherSightScene';
 import type { TeacherStartLevelsData } from './TeacherStartLevelsScene';
+import type { ReportData } from './ReportScene';
 import type { ProfilesData } from './ProfilesScene';
 import type { GateChoiceData } from './GateChoiceScene';
 import type { HomeworkCardData } from './HomeworkCardScene';
@@ -145,6 +146,7 @@ export interface SceneData {
   'song': SongData;
   'songs': SongsData | undefined;
   'credits': undefined;
+  'report': ReportData | undefined;
   'goodbye': undefined;
   'settings': SettingsData | undefined;
   'beat-lanes': BeatLanesData | undefined;
@@ -271,6 +273,8 @@ export interface SceneResult {
   'circle': 'closed' | CircleKey;
   /** Tuning the beat lanes over the practice screen (core_13 rule 10): it closed, whatever was kept is saved. */
   'beat-lanes': 'closed';
+  /** A bug report over any screen (ft_1_16): it is kept, or was deleted, and the screen goes on. */
+  'report': 'closed';
 }
 
 export type OverlayKey = keyof SceneResult;

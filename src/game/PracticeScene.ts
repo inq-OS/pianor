@@ -2717,6 +2717,11 @@ export class PracticeScene extends PixelScene {
     void openOverlay(this, 'kiurDoor').then((choice) => this.fromDoor(choice));
   }
 
+  override reportBar(): number | undefined {
+    const bar = this.playSession?.barNow ?? null;
+    return bar === null ? undefined : bar + (this.startData.section?.first ?? 0) + firstPrintedBar(this.fullChart);
+  }
+
   /** What is wanted most on the first page of notes: the way out, hear it, again, the tempo; the gear and the on-screen keys last. */
   protected override pianoTargets(): PianoTarget[] {
     const all = super.pianoTargets();

@@ -63,6 +63,14 @@ Update the game first, switch the EZ-220 on, plug its cable into the laptop and 
 - Frees: the same way of moving on every other screen.
 - Covers: piano-navigation "AC9 on the real EZ-220"
 
+### report: Report a bug from the piano bench (2 min)
+
+- Press: In the middle of a piece the two lowest white keys together, then the note of the beetle ("Teata veast"; the highest key turns the page). Play the note of one of the four signs, then of "Edasi". Then once more with F8, a few words, and Esc.
+- Expect: The game stands still under the report and the piece goes on where it was. In the game's folder `logs/reports` has a folder for each, with the picture and your words.
+- Ask: Quick enough to use while the student plays? [yes / no]
+- Ask: Does the faint beetle beside the gear get in the student's way? [no / yes]
+- Covers: report-a-bug "a bug report at the real piano"
+
 ## Part: At the piano, when you have more time
 
 About 40 minutes in all. Each step stands alone, the ones that free most are first.

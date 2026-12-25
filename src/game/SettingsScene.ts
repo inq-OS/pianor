@@ -3,8 +3,7 @@ import { learnBeatLanes, learnLiveTempo, learnPaceClick, settingHands, type Lear
 import { BAR_NUMBER_MODES, type BarNumberMode } from '../core/layout/barNumbers';
 import type { DurationMark } from '../core/layout/durationHelp';
 import { FOLLOW_DEFAULT, type StaffSettings } from '../core/layout/staffSettings';
-import { bugReportUrl, screenFacts } from '../core/report/bugReportLink';
-import { language, type Language, type LetterCaseChoice } from '../core/text/language';
+import { type Language, type LetterCaseChoice } from '../core/text/language';
 import { t, type StringKey } from '../core/text/strings';
 import { contextOf } from './context';
 import { AMBIENCE_VOLUMES, type AmbienceVolume } from '../core/sound/ambience';
@@ -142,16 +141,14 @@ export class SettingsScene extends PixelScene {
   }
 
   /**
-   * The piece list and the bug report (ft_1_16) are the settings screen's own toolbar items (d088). The report opens
-   * GitHub's new-issue page in a browser window, filled in with the screen the settings were opened from; the person
-   * submits it there, so the game sends nothing itself.
+   * The piece list and the bug reports kept here (ft_1_16) are the settings screen's own toolbar items (d088).
    */
   protected override toolbarItems(): ToolbarItem[] {
+    const { reports } = contextOf(this);
     return [
-      // A release build (`tools/release/pack.sh` sets VITE_PIANOR_RELEASE) has no bug report (ft_1_16.AC4); the test is written
-      // out here, not in a helper, so the bundler drops the report's code and the repository's address with it. A beetle, no word:
-      // the strip has eight cells, and the teacher's hat and the admin wrench need two of them.
-      ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [{ label: t('settings.reportBug'), icon: TOOL_ICONS.bug, iconOnly: true, onClick: () => this.reportBug() }]),
+      // the bug reports kept on this computer (ft_1_16); none in a release build. A beetle, no word: the strip has eight cells,
+      // and the teacher's hat and the admin wrench need two of them.
+      ...(reports ? [{ label: t('settings.reports'), icon: TOOL_ICONS.bug, iconOnly: true, onClick: () => void reports.browse(this) }] : []),
       { label: t('settings.pieces'), icon: TOOL_ICONS.pieces, onClick: () => startScene(this, 'pieces', { settings: { returnTo: this.returnTo, page: this.page } }) },
       { label: t('settings.pageLearn'), icon: TOOL_ICONS.learn, active: this.page === 1, onClick: () => this.turnPage(1) },
       { label: t('settings.pageSound'), icon: TOOL_ICONS.sound, active: this.page === 2, onClick: () => this.turnPage(2) },
@@ -174,16 +171,6 @@ export class SettingsScene extends PixelScene {
     this.page = this.page === to ? 0 : to;
     this.gapTapped = false;
     this.redraw();
-  }
-
-  private reportBug(): void {
-    if (import.meta.env.VITE_PIANOR_RELEASE === '1') return;
-    const url = bugReportUrl({
-      screen: this.returnTo.key, ...screenFacts(this.returnTo.data),
-      page: contextOf(this).flags.pageBase, devServer: contextOf(this).flags.devTools, language: language(), browser: navigator.userAgent,
-      window: { width: window.innerWidth, height: window.innerHeight },
-    });
-    window.open(url, '_blank', 'noopener');
   }
 
   /**
@@ -221,7 +208,7 @@ export class SettingsScene extends PixelScene {
     const profiles = (contextOf(this)).profiles;
     this.sky();
     // with the band (ft_1_20) the title, the hint line and Kiur stand in the strip between the door and the gear, on the desk
-    // above the book, so the corner boxes cover none of it; the player is in the room, Report a bug and the piece list are the band's actions
+    // above the book, so the corner boxes cover none of it; the player is in the room, the bug reports and the piece list are the band's actions
     const strip = this.bandShown ? this.cornerStrip : null;
     // the settings are written on the pages of the open book on the desk, as the song list is
     // with the band the book lies below the strip and runs on under the band, its foot out of sight as the closed book's on

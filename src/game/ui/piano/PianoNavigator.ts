@@ -90,7 +90,7 @@ const VEIL = 0.4;
 /** Registry key: the page (and the turn of the staves) a `stays` thing was pressed on, and when, for a screen that starts anew with the press. */
 const STAY_KEY = 'pianoNavStays';
 /** Registry key: when a choice was last made from the piano (page time). */
-const CARRY_KEY = 'pianoNavPressedAt';
+export const CARRY_KEY = 'pianoNavPressedAt';
 /** Registry key: how many times notes came up, so the staves take turns (`staffOf`). */
 const VISIT_KEY = 'pianoNavVisits';
 /** Registry key: what a player reads, as last read, for a screen whose notes are up before its own reading is done. */

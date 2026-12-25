@@ -88,6 +88,15 @@ describe('the frame of every screen (d088)', () => {
     expect(l.fits).toBe(true);
   });
 
+  it('ft_1_16.AC6 the beetle stands left of the gear, in the same place with a gear or without one, and clear of all else', () => {
+    const withGear = toolbarLayout({ ...base, report: true }), without = toolbarLayout({ ...base, report: true, settings: false });
+    expect(withGear.report).toEqual(frameCorners(base.width).report);
+    expect(rectRight(withGear.report!)).toBeLessThan(withGear.settings!.x);
+    expect(without.report).toEqual(withGear.report);
+    expectInsideAndApart(withGear, base.width);
+    expect(toolbarLayout(base).report).toBeNull();
+  });
+
   it('puts the on-screen keyboard switch at the right end of the settings screen only, after its own items (d099)', () => {
     const l = toolbarLayout({ ...base, settings: false, keys: true, items: [{ width: 40, iconWidth: 22 }] });
     expect(l.fits).toBe(true);
@@ -182,7 +191,7 @@ describe('the frame with the action and inventory band (ft_1_20, d115)', () => {
 
   it.each([320, 342, 427])('ft_1_20.AC2 at %i wide puts Back and Settings in the top corners where the toolbar had them', (width) => {
     const bar = toolbarLayout({ ...base, width, player: PLAYER });
-    expect(frameCorners(width)).toEqual({ back: bar.back, settings: bar.settings });
+    expect(frameCorners(width)).toMatchObject({ back: bar.back, settings: bar.settings });
     expect(frameCorners(width).back.x).toBe(4);
     expect(rectRight(frameCorners(width).settings)).toBe(width - 4);
   });
