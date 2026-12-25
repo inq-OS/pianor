@@ -2,7 +2,7 @@
 
 Piano learning for beginners of any age on a USB-MIDI keyboard (reference: Yamaha EZ-220, 61 keys): an early-1990s-style point-and-click adventure on Keri island, where characters trade phrases with the student (d129, d132), over a staff-reading and playing trainer with XP and levels.
 
-**Read only what your change touches:** the feature's file in `docs/features/`, only the ledger entries it touches (`grep -n <feature id> docs/decisions/DECISIONS.md` lists a feature's entries; read each by its `## dNNN` heading, never a whole ledger), and its guide: `docs/architecture.md` (code), `docs/authoring/AUTHORING.md` (pieces), `docs/testing.md`, `docs/sprites.md` (pixel art), `docs/art-direction.md` (places), `docs/futureproofing.md` (seams), `docs/knowledge/` (what we know and might use: the research library), `docs/home-network-security.md` (the home port), `docs/commands.md`.
+**Read only what your change touches:** the feature's file in `docs/features/`, only the ledger entries it touches (`grep -n <feature id> docs/decisions/DECISIONS.md` lists a feature's entries; read each by its `## dNNN` heading, never a whole ledger), and its guide: `docs/architecture.md` (code), `docs/authoring/AUTHORING.md` (pieces), `docs/testing.md`, `docs/sprites.md` (pixel art), `docs/art-direction.md` (places), `docs/futureproofing.md` (seams), `docs/knowledge/` (what we know and might use: the research library), `docs/home-network-security.md` (the home port), `docs/commands.md` (engine tools: `docs/commands-music.md`).
 
 ## Where things are
 

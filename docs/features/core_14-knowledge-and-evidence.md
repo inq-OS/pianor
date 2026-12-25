@@ -75,6 +75,15 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - The ladder: a test at the content's share (90 percent) or a mark of 3 or 4 masters each of its topics, as slice 3 built; a test's answers count toward practised with the trainer's, the lesson's and recall's (`content/curriculum/knowledge.json`); a mark of 1 or 2 has the topic seen. The axes read neither yet.
 - `AX-3 provisional:` a test's first tries count as answers toward practised (AX-0: they are notes read and played at the first try, as a trainer's are; AX-1: the same 20 answers at 85 percent); a teacher's mark of any value has the topic seen (the teacher heard it played); a mark alone can still master a topic, as rule 3 says (AX-2: the teacher judges what the game cannot hear, and the mark is shown as the teacher's, never as the game's measure).
 
+## A play's record is not split by topic
+
+Each topic of a play gets the whole play's first-try share. Giving it only the notes of its own bars was measured before building, on 125 approved pieces held out from writing the test, with 600 simulated students who are weak on one topic, and left out: a bar was set first, and one of its two parts failed.
+
+- **What did not get better:** the share a topic is given for a play lies 5.1 to 5.5 points from the student's true one when split, 4.1 to 4.7 today, because a topic's own bars hold few notes; over 24 plays together it is 1.8 to 1.9 points against 1.6 to 2.4 (30 percent nearer was asked). An axis of the skill chart moves by under 1 point, the credit a played piece gives a recall card by 2 to 3 points in 100.
+- **What did:** over 24 plays the weak topic is among the three lowest 90 to 97 times in 100 when split, 59 to 68 today. Over the last three results, which the teacher's Marks page shows, 60 to 73 against 31 to 33. Nothing in the game looks for a weak topic yet.
+
+- IDEA: a finder of the student's weakest topic (what to practise, a character's ask) reads the practice log, which keeps every bar's notes and first tries, with the piece's topics by bar (`PieceTopicCache`), and sums many plays. It needs no change of the evidence or the save.
+
 ## Acceptance criteria
 
 - **core_14.AC1** The topic graph is built from the catalog, the lessons' needs and the encompassing links; a loop or an unknown id fails content loading with the ids named.
@@ -90,6 +99,5 @@ AX-0: a topic counts only by what was read and played. AX-1: the ladder rises by
 - The teacher's Marks page (`TeacherMarksScene`, `teacherMarks`, from the teacher's toolbar): per topic of the player's plans (`planTopics`), its rung, its last three first-try shares with a trend sign and the answer time (`topicReport` in `src/core/knowledge/report.ts`), and a mark 1 to 4 for touch, posture and expression, shown beside the mark kept before until Keep writes them into that player's knowledge (`ProfileService.addTeacherMarks`, by player id). `AX-3 provisional:` a trend step of 5 points; the marks are per topic, not per node; the page reads the kept records only.
 - TODO(R3): the axes do not read the teacher's marks (an expression axis, programme choice 7); a test whose own pass share is below the ladder's 0.9 passes on the road without mastering its topics.
 - TODO(R3): each round of the circle of fifths writes one record of evidence (E3, E4, E5, E7); waits on ft_1_28 "a trainer on the circle that asks questions in rounds".
-- TODO(R3): a play's record split by the bars that hold each topic, so a topic gets the first tries of its own bars and not the whole play's.
 - TODO(R3): nothing reads the wrong keys per bar yet; the teacher's screen and the mistake markers (ft_1_32) could show which reason a bar's mistakes have.
 - TODO(R3): the ladder does not yet climb by encompassing links, and repertoire counts pieces retained, not yet by level, from the kept `#retained` records, which no fold removes.
