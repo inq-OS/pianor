@@ -1,8 +1,9 @@
 import { fullBarTicks, groupPulses, meterAt, pulsesPerBar, pulseTicks, type Chart } from '../chart';
-import { accidentalRoomAt, barInner, type StaffLayout } from './staff';
+import type { StaffLayout } from './staff';
 import type { PaceMark } from './beat';
 import { SCORE_COLOURS } from './scoreColour';
 import type { BarLayout } from './staffTypes';
+import { tickX } from './tickX';
 
 /**
  * The beat lane (core_13 rule 2): a row of faint dots along each line of the staff, above it or between its two staves,
@@ -43,30 +44,6 @@ const ABOVE_INK = 1;
 /** The lane above a staff never goes nearer the top of the staff's area than this, in staff spaces: it stays on the sheet. */
 const ABOVE_EDGE = 0.9;
 const MERGE = 1.5;
-
-/** The x of `tick` in `bar` (the drawn chart's ticks), as the notes are placed (`xAt` in staff.ts). */
-export function tickX(layout: StaffLayout, chart: Chart, bar: BarLayout, tick: number): number {
-  const S = layout.staffSpace;
-  const span = chart.bars[bar.index]!;
-  const offset = tick - span.startTick;
-  const inner = barInner(bar, S);
-  const room = accidentalRoomAt(bar, tick) * S;
-  const columns = bar.columns;
-  if (columns && columns.length > 0) {
-    // bars as wide as their columns: between two columns in proportion, past the last towards the bar's end
-    const points = [...columns.map((c) => ({ tick: c.tick, x: c.x })), { tick: span.endTick - span.startTick, x: inner.left + inner.width }];
-    for (let i = points.length - 1; i >= 0; i--) {
-      const p = points[i]!;
-      if (offset < p.tick) continue;
-      const next = points[i + 1];
-      if (!next || next.tick === p.tick) return p.x;
-      return p.x + ((offset - p.tick) / (next.tick - p.tick)) * (next.x - p.x);
-    }
-    return inner.left;
-  }
-  const length = span.endTick - span.startTick;
-  return inner.left + (offset / length) * (inner.width - bar.roomTotal * S) + room;
-}
 
 /**
  * Where the lane puts `tick` in `bar` (core_13 rule 2): as the notes are placed (`tickX`) up to the bar's last beat or last
