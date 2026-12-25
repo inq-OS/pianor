@@ -232,3 +232,21 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .live .now p { margin: 0 0 8px; font-size: 20px; white-space: pre-wrap; }
 .live .teacherOnly p { white-space: pre-wrap; }
 .top.teaching .saved, .top.teaching button:not(:last-child) { display: none; }
+
+/* print (rule 9): only the sheet, on white paper */
+.printSheet { display: none; }
+@media print {
+  body { background: #fff; }
+  body:has(.printSheet) > :not(.printSheet) { display: none !important; }
+  .printSheet { display: block; font-size: 11pt; print-color-adjust: exact; }
+  .printSheet h1 { margin: 0 0 8pt; font-size: 18pt; }
+  .printSheet h2 { margin: 0 0 4pt; font-size: 12pt; }
+  .printStep { break-inside: avoid; margin-bottom: 14pt; }
+  .printPicture .stage { width: 130mm; max-height: none; }
+  .printStep p { margin: 3pt 0; white-space: pre-wrap; }
+  .printNote { padding-left: 6pt; border-left: 2pt solid var(--cloth3); }
+  .printBoard .board { width: auto; max-width: 100%; height: auto; max-height: 230mm; }
+  .printBoard .dot, .printBoard .plus, .printBoard .plusSign { display: none; }
+  .printSheet ol { break-before: page; }
+  .printSheet ol ol { break-before: auto; }
+}

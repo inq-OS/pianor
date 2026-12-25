@@ -3700,6 +3700,7 @@ export const strings = {
   'studio.removeStep': 'Remove the step',
   'studio.playStep': 'Play this step',
   'studio.playStep.help': 'Opens the lesson screen at step {n}, as the student sees it; nothing is saved there',
+  'studio.print': 'Print',
   // live mode (ft_1_43 rule 7)
   'studio.live.teach': 'Teach with a student',
   'studio.live.help': 'Opens the lesson screen in a window of its own for the student and follows it here; nothing is saved',

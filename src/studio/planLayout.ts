@@ -49,6 +49,18 @@ export function layoutBoard(plan: Plan): Board {
   return { boxes, ways, w: Math.max(width, BOX.w + 2 * MARGIN), h: Math.max(height, BOX.h + 2 * MARGIN) };
 }
 
+export interface OutlineRow { readonly id: string; readonly inside: readonly OutlineRow[] }
+
+/** The plan as a list, in the order the board reads: from the top down, side by side from the left, a unit with its boxes under it. */
+export function outlineOf(plan: Plan): OutlineRow[] {
+  const at = new Map(layoutBoard(plan).boxes.map((b) => [b.id, b])), units = new Set(plan.nodes.filter((n) => n.kind === 'group').map((n) => n.id));
+  const rows = (group: string | null): OutlineRow[] => plan.nodes
+    .filter((n) => (n.group !== undefined && units.has(n.group) ? n.group : null) === group)
+    .sort((a, b) => at.get(a.id)!.y - at.get(b.id)!.y || at.get(a.id)!.x - at.get(b.id)!.x)
+    .map(({ id }) => ({ id, inside: units.has(id) ? rows(id) : [] }));
+  return rows(null);
+}
+
 /** The point halfway along a way. */
 export function middleOf(points: BoardWay['points']): { x: number; y: number } {
   const parts = points.slice(1).map((to, i) => ({ from: points[i]!, to, long: Math.hypot(to.x - points[i]!.x, to.y - points[i]!.y) }));

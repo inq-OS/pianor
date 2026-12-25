@@ -236,6 +236,40 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('rule 9: a lesson prints as its steps with pictures and notes, a plan as its board and outline', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    const sheet = studio.locator('[data-part="print"]');
+    // the browser's own print window cannot be seen by a test: what it is given is
+    const print = async (on: boolean) => { await studio.emulateMedia({ media: on ? 'print' : 'screen' }); await studio.evaluate((type) => window.dispatchEvent(new Event(type)), on ? 'beforeprint' : 'afterprint'); };
+    await find(studio, 'half steps');
+    await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
+    await studio.locator('[data-lesson="my-half-step"]').getByRole('button', { name: /Open/ }).click();
+    await studio.locator('[data-block-type="note"]').click();
+    await studio.locator('[data-part="teacher-notes"] textarea').fill('Sing it first');
+    await studio.locator('[data-part="teacher-notes"] textarea').blur();
+    await expect(studio.locator('[data-action="print"]')).toHaveCount(1);
+    await print(true);
+    await expect(sheet.locator('.printStep')).toHaveCount(6);
+    await expect(sheet.locator('.stage').first()).toBeVisible();
+    await expect(sheet).toContainText('Sing it first');
+    await expect(studio.locator('.top')).toBeHidden();
+    await expect(studio.locator('[data-part="desk"]')).toBeHidden();
+    await studio.screenshot({ path: 'test-results/studio-print-lesson.png', fullPage: true });
+    await print(false);
+    await expect(sheet).toHaveCount(0);
+    await studio.getByRole('button', { name: /My lessons/ }).click();
+
+    await studio.locator('#plan-from').selectOption({ index: 1 });
+    await studio.locator('[data-action="new-plan"]').click();
+    await expect(studio.locator('[data-part="plan-desk"]')).toHaveCount(1);
+    await print(true);
+    await expect(sheet.locator('.board')).toBeVisible();
+    expect(await sheet.locator('li').count()).toBe(await sheet.locator('[data-box]').count());
+    await studio.screenshot({ path: 'test-results/studio-print-plan.png', fullPage: true });
+    await print(false);
+    expectNoErrors(errors);
+  });
+
   test('rule 7: a lesson is taught in live mode: the student\'s window follows the teacher\'s step, never gets a teacher\'s note, and shows what the pen draws', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     // the student's window as the tests open the game: its virtual piano, its timer loop

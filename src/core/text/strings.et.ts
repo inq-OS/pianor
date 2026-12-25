@@ -3671,6 +3671,7 @@ export const stringsEt: Record<StringKey, string> = {
   'studio.removeStep': 'Eemalda samm',
   'studio.playStep': 'Mängi seda sammu',
   'studio.playStep.help': 'Avab tunni ekraani sammust {n}, nagu õpilane seda näeb; seal midagi ei salvestata',
+  'studio.print': 'Prindi',
   // live mode (ft_1_43 rule 7)
   'studio.live.teach': 'Õpeta koos õpilasega',
   'studio.live.help': 'Avab õpilasele tunni ekraani omaette aknas ja näitab seda siin; midagi ei salvestata',

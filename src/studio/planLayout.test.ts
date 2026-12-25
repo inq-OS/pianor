@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Plan } from '../core/plans/plan';
 import { addBox, joinBoxes } from '../core/studio/planBoard';
 import { SHIPPED_PLANS } from '../game/road/shippedPlans';
-import { layoutBoard, middleOf, nextBox, type Board } from './planLayout';
+import { layoutBoard, middleOf, nextBox, outlineOf, type Board, type OutlineRow } from './planLayout';
 
 const empty: Plan = { schemaVersion: 1, id: 'my-plan', nodes: [], links: [] };
 const add = (plan: Plan, ref: string, after: string | null) => addBox(plan, { kind: 'lesson', ref }, after === null ? null : { after, branch: true }).plan;
@@ -17,6 +17,16 @@ describe('the plans desk\'s board (ft_1_43 rule 5)', () => {
     expect(at(board, 'c').x).toBeGreaterThan(at(board, 'b').x);
     expect(board.ways.map((w) => [w.link.from, w.link.to])).toEqual([['a', 'b'], ['a', 'c']]);
     expect([nextBox(board, 'a', 'ArrowDown'), nextBox(board, 'b', 'ArrowUp'), nextBox(board, 'b', 'ArrowRight'), nextBox(board, 'a', 'ArrowUp')]).toEqual(['b', 'a', 'c', null]);
+  });
+
+  it('rule 9: the outline lists the boxes as the board reads, each once, a unit with its own under it', () => {
+    let plan = addBox(empty, { kind: 'group' }, null).plan;
+    plan = joinBoxes(add(add(add(plan, 'a', 'unit'), 'b', 'a'), 'c', null), 'unit', 'c').plan;
+    expect(outlineOf(plan)).toEqual([{ id: 'unit', inside: [{ id: 'a', inside: [] }, { id: 'b', inside: [] }] }, { id: 'c', inside: [] }]);
+    for (const shipped of SHIPPED_PLANS.values()) {
+      const all = (rows: readonly OutlineRow[]): string[] => rows.flatMap((r) => [r.id, ...all(r.inside)]);
+      expect(all(outlineOf(shipped)).sort(), shipped.id).toEqual(shipped.nodes.map((n) => n.id).sort());
+    }
   });
 
   it('a unit frames its boxes, one with none yet is a box, and a way from a unit leaves its frame', () => {

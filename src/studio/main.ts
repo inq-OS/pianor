@@ -16,8 +16,9 @@ import { lessonChanged, rememberGone, saveDrafts, saveLesson, studioLesson, type
 import { editPlan, namePlan, studioPlan } from '../core/studio/planBoard';
 import { drawDesk } from './desk';
 import { planLacks } from '../core/studio/planBoard';
-import { drawPlanDesk, planRefs, newPlanState, type PlanParts, type PlanState } from './planDesk';
+import { boxName, drawPlanDesk, planRefs, newPlanState, type PlanDeskProps, type PlanParts, type PlanState } from './planDesk';
 import { PLAN_PRIZE, readPieces } from './planParts';
+import { lessonSheet, planSheet } from './printSheet';
 import { h } from './dom';
 import { readStudio, writeStudio } from '../core/studio/studioStore';
 import { setLanguage } from '../core/text/language';
@@ -358,7 +359,7 @@ async function start(): Promise<void> {
     const back = focused(), wrap = page.querySelector('.boardWrap'), seen = { left: wrap?.scrollLeft ?? 0, top: wrap?.scrollTop ?? 0, parts: page.querySelector('.parts')?.scrollTop ?? 0 };
     const onBoard = document.activeElement?.closest('.board') != null;
     const go = (next: Partial<PlanState>) => { at.state = { ...at.state, branch: false, loop: null, ...next }; };
-    page.replaceChildren(drawPlanDesk({
+    const props: PlanDeskProps = {
       plan: board, state: at.state,
       parts: { shipped: SHIPPED, mine: history.current.lessons.map((l) => l.source), catalog: LESSON_CATALOG, tests: TEST_SPECS, prize: PLAN_PRIZE, pieces },
       edit: (change, then) => {
@@ -370,7 +371,9 @@ async function start(): Promise<void> {
       rename: (name) => keep(namePlan(history.current, at.id, name)),
       leave: () => { plan = null; draw(); void readStudents(); },
       openLesson,
-    }));
+    };
+    page.replaceChildren(drawPlanDesk(props));
+    sheet = () => planSheet(board, props.plan.title ?? t('studio.plan.board'), (id) => boxName(board, id, props.parts), drawPlanDesk({ ...props, state: newPlanState() }).querySelector('.board'));
     back();
     const now = page.querySelector('.boardWrap'), parts = page.querySelector('.parts');
     if (now) { now.scrollLeft = seen.left; now.scrollTop = seen.top; }
@@ -431,6 +434,11 @@ async function start(): Promise<void> {
     back();
   }
 
+  /** What the page open now prints (rule 9): a lesson, or a plan; the start page and a student's page print as they stand. */
+  let sheet: (() => HTMLElement) | null = null;
+  window.addEventListener('beforeprint', () => { document.querySelector('.printSheet')?.remove(); if (sheet) document.body.append(sheet()); });
+  window.addEventListener('afterprint', () => document.querySelector('.printSheet')?.remove());
+
   function draw(): void {
     drawAfter = pressing;
     if (pressing) return showSaved();
@@ -444,6 +452,7 @@ async function start(): Promise<void> {
       h('button', { class: 'ghost', title: t('studio.lock'), 'aria-label': t('studio.lock'), onclick: () => { live?.desk.end(); if (open) leaveLesson(); sessionStorage.removeItem(STUDIO_OPEN); closed(); } }, '🔒'),
     );
     showSaved();
+    sheet = null;
     // the live page draws itself
     if (live) return;
     const held = open && studioLesson(history.current, open.id);
@@ -454,12 +463,15 @@ async function start(): Promise<void> {
       const back = focused();
       // what the player looked at as gets: their version, or the master
       const playedVersion = seenAs === null ? versions.open?.id : versions.all.find((v) => v.players?.includes(seenAs) && !versions.lacking.has(v.id))?.id;
-      page.replaceChildren(drawDesk(shown, { ...desk, step: at },
+      const name = ownLessonName(history.current.lessons.map((l) => l.source), held.source.id);
+      const deskAt = (state: DeskState) => drawDesk(shown, state,
         (change, then) => editOpen(change, then ?? {}),
         (next) => { if (open) { open.desk = { ...open.desk, note: null, upTo: null, fresh: false, ...next }; open.refused = null; } draw(); },
-        leaveLesson, ownLessonName(history.current.lessons.map((l) => l.source), held.source.id),
+        leaveLesson, name,
         // Play this step: the game in a new tab, at this step of the lesson as kept (the tab takes this one's gate mark)
-        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null) }));
+        (step) => { markStudioOpen(sessionStorage, Date.now()); window.open(previewAddress(held.source.id, step, lang, playedVersion ?? null), '_blank'); }, { exercises: EXERCISES, catalog: LESSON_CATALOG, playing: { on: piano.on, trouble: piano.trouble, toggle: togglePiano }, versions, teach: (step) => teach(held.source.id, step, playedVersion ?? null) });
+      page.replaceChildren(deskAt({ ...desk, step: at }));
+      sheet = () => lessonSheet(shown, name, (i) => deskAt({ step: i, chosen: null }).querySelector('.stage'));
       // the step's card is brought into its row, the page itself staying where it is
       const cards = page.querySelector<HTMLElement>('.stepCards'), card = page.querySelector<HTMLElement>('.stepCard.on');
       if (cards && card) cards.scrollLeft = card.offsetLeft - cards.offsetLeft - (cards.clientWidth - card.offsetWidth) / 2;

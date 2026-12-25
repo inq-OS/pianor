@@ -13,6 +13,7 @@ import { addBox, boxOf, hasNext, joinBoxes, moveBox, nameBox, neighbour, partBox
 import { t, type StringKey } from '../core/text/strings';
 import { nodeName } from '../game/road/nodeName';
 import type { GameContext } from '../game/context';
+import { printButton } from './printSheet';
 import { h, svg, type Child } from './dom';
 import { layoutBoard, middleOf, nextBox, type BoardBox, type BoardWay } from './planLayout';
 import { foundAreas } from './view';
@@ -63,7 +64,7 @@ export const planRefs = (parts: PlanParts): PlanRefs => ({
   ...(parts.pieces ? { pieces: new Set(parts.pieces.list.map((p) => p.id)) } : {}),
 });
 
-const SYMBOL: Readonly<Record<string, string>> = { lesson: '🎓', piece: '♪', test: '✓', review: '↻', milestone: '🎁', group: '▭', trainer: '⏱', helper: '✋' };
+export const SYMBOL: Readonly<Record<string, string>> = { lesson: '🎓', piece: '♪', test: '✓', review: '↻', milestone: '🎁', group: '▭', trainer: '⏱', helper: '✋' };
 /** How many found pieces the list shows at once. */
 const PIECES_SHOWN = 40;
 /** The most characters of a name a box holds. */
@@ -91,7 +92,8 @@ export function drawPlanDesk(props: PlanDeskProps): HTMLElement {
   return h('div', { class: 'planDesk', 'data-part': 'plan-desk', 'data-plan-open': plan.id },
     h('div', { class: 'deskHead' }, h('button', { onclick: props.leave }, '⇤ ', t('studio.plans')),
       h('input', { class: 'title', type: 'text', maxlength: String(PLAN_TITLE_MAX), value: plan.title ?? '', 'aria-label': t('studio.plan.name'), onchange: (e) => props.rename((e.target as HTMLInputElement).value) }),
-      h('p', { class: lacks.length === 0 ? 'note ready' : 'note', role: 'status', 'data-part': 'plan-status' }, lacks.length === 0 ? `✓ ${t('studio.plan.ready')}` : `⚠ ${says[0]!}`)),
+      h('p', { class: lacks.length === 0 ? 'note ready' : 'note', role: 'status', 'data-part': 'plan-status' }, lacks.length === 0 ? `✓ ${t('studio.plan.ready')}` : `⚠ ${says[0]!}`),
+      printButton()),
     palette(props, place, name),
     h('div', { class: 'boardWrap', 'data-part': 'board' }, plan.nodes.length === 0 ? h('p', { class: 'note empty' }, t('studio.plan.start')) : board(props, name, new Set(lacks.map((l) => l.id)))),
     h('aside', { class: 'side' },

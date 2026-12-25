@@ -30,6 +30,7 @@ import { KEYS, PAPER, PAPER_SCALE, STAGE, readPress, stagedKeys, stagedStaff } f
 import { INK, drawMarks, drawStaff } from './staffSvg';
 import { RAIL, blockName, blockTools, editStaff, writtenName, type Desk, type DeskState, type Fingers } from './tools';
 import { changedTag, drawVersionBar, hiddenHere, standingTools, staleWords, versionCard, type VersionDesk } from './versions';
+import { printButton } from './printSheet';
 import { STEP_SYMBOL } from './view';
 
 const fingersOf = (blocks: readonly Block[]): Fingers | undefined => blocks.find((b): b is Fingers => b.type === 'fingers' && !b.teacherOnly);
@@ -49,7 +50,7 @@ function emptyBlock(type: Block['type'], notes: readonly number[], before: reado
 }
 
 /** Where the band of teacher cards starts on the stage (under the keyboard), and the height of one card's row. */
-const CARD_BAND = 168;
+export const CARD_BAND = 168;
 const CARD_ROW = 18;
 /** The most characters a card shows on the picture; the whole text is in its tools. */
 const CARD_CHARS = 44;
@@ -314,6 +315,7 @@ export function drawDesk(lesson: LessonSource, state: DeskState, edit: (change: 
     h('div', { class: 'deskHead' }, h('button', { onclick: leave }, '⇤ ', t('studio.mine')), h('h2', {}, name),
       drawVersionBar(versions),
       h('button', { class: 'main', 'data-action': 'play-step', title: t('studio.playStep.help', { n: at + 1 }), onclick: () => play(at) }, '▶ ', t('studio.playStep')),
-      h('button', { 'data-action': 'teach', title: t('studio.live.help'), onclick: () => teach(at) }, '● ', t('studio.live.teach'))),
+      h('button', { 'data-action': 'teach', title: t('studio.live.help'), onclick: () => teach(at) }, '● ', t('studio.live.teach')),
+      printButton()),
     !readOnly && rail, h('div', { class: 'stageWrap' }, stage), !readOnly && side, steps());
 }
