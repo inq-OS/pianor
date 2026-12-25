@@ -92,6 +92,27 @@ it('ft_1_58.AC18 writes some manouche passages as a waltz: three beats in even e
   expect(pumps.length).toBeGreaterThan(1);
 });
 
+it('ft_1_58.AC18 gives all three beats of a waltz to the left hand at every level, its single notes inside one octave', () => {
+  for (const level of [5, 6, 7]) {
+    const two = Array.from({ length: 60 }, (_, s) => make('manouche', `l${s}`, level, 8)).flatMap((p) => (p.ok && p.form.beats === 3 && p.chart.tracks.length > 1 ? [p] : []));
+    expect(two.length, `level ${level}`).toBeGreaterThan(2);
+    let single = 0, full = 0;
+    for (const { chart, abc } of two) {
+      const left = chart.notes.filter((n) => n.track === chart.tracks.find((t) => t.hand === 'LH')!.id);
+      const starts = new Set(left.map((n) => n.tick));
+      // two notes held for a whole bar are the one quiet way (`shell`)
+      if (left.filter((n) => n.tick === 0).length === 2) continue;
+      full++;
+      for (let beat = 0; beat < 7 * 3; beat++) expect(starts.has(beat * PPQ), `${abc} beat ${beat}`).toBe(true);
+      if (left.length !== starts.size) continue;
+      single++;
+      const midis = left.map((n) => n.midi);
+      expect(Math.max(...midis) - Math.min(...midis), abc).toBeLessThan(12);
+    }
+    expect([full > 0, single > 0], `level ${level}`).toEqual([true, true]);
+  }
+});
+
 it('ft_1_58.AC16 plays the shuffle and the walking bass under some blues, at the level whose range holds them', () => {
   const quarters = (level: number) => Array.from({ length: 40 }, (_, s) => make('blues', `b${s}`, level, 8)).flatMap((p) => {
     if (!p.ok || p.chart.tracks.length < 2) return [];

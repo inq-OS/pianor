@@ -199,7 +199,7 @@ function leftHand(chords: readonly ChorusChord[], texture: Texture, key: Backing
     // a waltz tells its three beats: the bass, the third and the fifth, in the hand's one octave without a leap
     if (texture === 'fifth' && ticks === 3 * PPQ) {
       const up = [1, 2].map((k) => pitchClass(keyed.tones[k]! - keyed.tones[0]!)) as [number, number];
-      const ways = [[up[0], up[1]], [up[1] - 12, up[0] - 12], [up[0], 0], [up[1] - 12, 0]];
+      const ways = [[up[0], up[1]], [up[1] - 12, up[0] - 12], [up[0], 0]];
       const way = ways.find((w) => w.every((n) => bass + n >= bassFrom && bass + n < bassFrom + 12))!;
       return [0, ...way].map((n, i) => ({ tick: tick + i * PPQ, dur: PPQ, notes: [spelled(bass + n)] }));
     }

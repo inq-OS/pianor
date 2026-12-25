@@ -153,11 +153,8 @@ const JOINT = [0.1, 1.5, 1.4, 0.9, 0.7, 0.6, 0.05, 0.3, 0.1, 0.1];
 const DRIFT = 6;
 /** Notes one way in a row before a line reads as a scale. */
 const RUN = 6;
-/**
- * `AX-3 provisional:` a waltz is heard by its first beat: a close seldom comes early, few lean into their long note, the last one
- * not at all, and bars of six eighths, or with their one long note on the third beat, are the smaller part.
- */
-const WALTZ = { early: 0.15, leans: 1, runs: 0.4, thirds: 0.3 };
+/** `AX-3 provisional:` a waltz is heard by its first beat: the share of its bars that may have their one long note on the third. */
+const WALTZ_THIRDS = 0.3;
 /** Bars that may lean from an eighth into a long note, before that ending is a stamp. */
 const LEANS = 2;
 
@@ -252,7 +249,7 @@ class Composer {
       else if (riff) notes = this.again(riff, start, before);
       if (!notes) return null;
       if (part === 'riff') riff = notes;
-      const early = part === 'close' && bars.at(-1)!.part !== 'turn' && this.r.ties && this.random.chance(this.waltz ? WALTZ.early : this.rules.early) ? this.early(bars.at(-1), notes) : null;
+      const early = part === 'close' && bars.at(-1)!.part !== 'turn' && this.r.ties && this.random.chance(this.rules.early) ? this.early(bars.at(-1), notes) : null;
       if (early) bars[bars.length - 1] = early.before;
       const pushed = !early && part !== 'echo' && part !== 'turn' && this.r.ties && this.rules.pushed > 0 && this.random.chance(this.rules.pushed) ? this.pushed(bars.at(-1), notes) : null;
       bars.push({ notes: early?.notes ?? pushed ?? notes, part });
@@ -349,10 +346,10 @@ class Composer {
     // the same rhythm in every bar goes nowhere
     const rhythms = new Set(bars.map((b) => rhythmOf(b.notes)));
     if (rhythms.size <= bars.length / 3) cost += 2;
-    const leaning = (b: Bar) => b.notes.length === 2 && b.notes[0]!.dur === EIGHTH;
+    const leans = bars.filter((b) => b.notes.length === 2 && b.notes[0]!.dur === EIGHTH).length;
+    cost += Math.max(0, leans - LEANS);
     const late = notes.at(-1)!.tick % this.bar !== 0;
-    cost += Math.max(0, bars.filter(leaning).length - (this.waltz ? WALTZ.leans : LEANS));
-    if (this.waltz) cost += (late ? 3 : 0) + Math.max(0, bars.filter((b) => b.notes.length >= 6).length - WALTZ.runs * bars.length) + 2 * Math.max(0, bars.filter((b) => b.notes.length === 5 && b.notes[4]!.dur === PPQ && b.notes[4]!.tick % this.bar === HALF).length - WALTZ.thirds * bars.length);
+    if (this.waltz) cost += (late ? 3 : 0) + 2 * Math.max(0, bars.filter((b) => b.notes.length === 5 && b.notes[4]!.dur === PPQ && b.notes[4]!.tick % this.bar === HALF).length - WALTZ_THIRDS * bars.length);
     // the whole twelve bars come home
     if (bars.length === 12 && pitchClass(midis.at(-1)! - this.home) !== 0) cost += 0.5;
     // two bars of eighths on end leave a blues no breath

@@ -101,6 +101,12 @@ describe('a tune in a style', () => {
     expect(waltzes.filter((t) => last(t).tick % (3 * PPQ) === 0).length).toBeGreaterThan(waltzes.length * 0.7);
     const runs = waltzes.flatMap((t) => t.chords.map((c) => t.notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + c.ticks).length >= 6));
     expect(runs.filter(Boolean).length).toBeLessThan(runs.length * 0.4);
+    // few closes come early, over the bar line, or lean late into their long note
+    const all = waltzes.flatMap((t) => t.notes!.map((n) => ({ ...n, bar: 3 * PPQ })));
+    const early = all.filter((n) => (n.tick % n.bar) + n.dur > n.bar).length / waltzes.length;
+    const late = waltzes.filter((t) => t.notes!.filter((n) => n.tick % (3 * PPQ) === PPQ / 2 && n.dur >= 2 * PPQ).length > 2).length / waltzes.length;
+    const busy = waltzes.filter((t) => t.chords.filter((c) => t.notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + c.ticks).length >= 6).length > t.chords.length / 2).length / waltzes.length;
+    expect([early < 0.1, late < 0.05, busy < 0.05]).toEqual([true, true, true]);
     // and few have their one long note on the third beat
     const thirds = (t: (typeof tunes)[number]) => t.chords.filter((c) => rhythmOf(t.notes!.filter((n) => n.tick >= c.tick && n.tick < c.tick + c.ticks).map((n) => ({ ...n, tick: n.tick - c.tick }))) === LATE).length / t.chords.length;
     expect(waltzes.filter((t) => thirds(t) > 0.4).length).toBeLessThan(waltzes.length * 0.1);
