@@ -27,7 +27,7 @@ describe("the admin's character dashboard (ft_1_50)", () => {
     expect(castRow(set, 'puuvaim', 'character', rules, def)).toEqual({
       on: false, days: [6, 0], often: 20, hours: [[0, 24]], jitter: 0, pieces: ['p'], picked: true, needy: 5, shares: [80, 100, 100],
     });
-    expect(castRow(empty, 'traveller', 'wanderer', rules)).toMatchObject({ days: null, often: null, hours: null, jitter: null, pieces: [], shares: [80] });
+    expect(castRow(empty, 'sailor', 'wanderer', rules)).toMatchObject({ days: null, often: null, hours: null, jitter: null, pieces: [], shares: [80] });
   });
 
   it('ft_1_50.AC8 ft_1_50.AC9 a row gives the hours its days share, or that they differ by day, and the variance', () => {

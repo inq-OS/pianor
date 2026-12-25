@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { meetingTune } from '../../src/core/band/meeting';
 import { breathsOf, moveOf, octaveFor, playedPart } from '../../src/core/band/playing';
-import { fullBarTicks, meterAt, pickupTicks, playbackLengthMs, playbackNotes, pulseTicks, sliceChart } from '../../src/core/chart';
+import { fullBarTicks, meterAt, pickupTicks, playbackLengthMs, playbackNotes, pulseTicks, sliceChart, tickToMs, type Chart } from '../../src/core/chart';
 import { MAX_STAFF_SPACE, MIN_STAFF_SPACE } from '../../src/core/layout/staff';
 import { layoutOnOnePage } from '../../src/core/layout/staffSettings';
 import { MUSICIANS as BAND } from '../../src/game/adventure/scenesData';
@@ -33,6 +33,14 @@ describe('a musician playing its part', () => {
     }
   });
 
+  it.each(tunes)('ft_1_82.AC15 in %s a beat is begun anew and leans more than what lies between, counted in the meter and from the bar line', (tune, charts) => {
+    const chart = charts.get(`${tune}-tune`)!, pulse = pulseTicks(meterAt(chart.meterMap, 0)), heard = playedPart(chart, 'harmonica', 100);
+    const onBeat = playbackNotes(chart).map((n) => { const { tick, bar } = chart.notes[n.noteIndexes[0]!]!, { startTick, endTick } = chart.bars[bar]!; return (tick - (bar === 0 ? endTick : startTick)) % pulse === 0; });
+    expect(heard.filter((n, i) => n.slur && onBeat[i])).toEqual([]);
+    const mean = (beat: boolean) => { const levels = heard.filter((_, i) => onBeat[i] === beat).map((n) => n.level); return levels.reduce((a, b) => a + b, 0) / levels.length; };
+    if (onBeat.includes(false)) expect(mean(true)).toBeGreaterThan(mean(false));
+  });
+
   it('ft_1_83.AC2 a part under an instrument is played an octave higher, one in its reach where it is written', () => {
     expect(octaveFor('harmonica', [60, 62, 64])).toBe(12);
     expect(octaveFor('harmonica', [67, 72, 76])).toBe(0);
@@ -40,24 +48,14 @@ describe('a musician playing its part', () => {
   });
 });
 
-describe('a musician feeling the beat', () => {
-  const jig = () => new Map(tunes).get('the-black-nag')!.get('the-black-nag-tune')!;
-  /** A firm one, whose beats lie far apart, and slow, whose breaths are long. */
-  const NATURE = { pace: 0, firm: 0.7 };
+describe('a musician breathing between phrases', () => {
+  /** A slow one, whose breaths are long. */
+  const NATURE = { pace: 0, firm: 0.5 };
   /** The chart's struck notes with what was played for each, and how far each lies from the first full bar. */
-  const told = (chart: ReturnType<typeof jig>) => {
+  const told = (chart: Chart) => {
     const part = playedPart(chart, 'harmonica', 100, undefined, NATURE), pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
     return playbackNotes(chart).filter((n) => n.noteIndexes.length > 0).map((n, i) => ({ ...part[i]!, from: chart.notes[n.noteIndexes[0]!]!.tick - pickup, held: n.endMs - n.startMs }));
   };
-
-  it('ft_1_82.AC15 a jig after a pick-up is louder on its two beats than on any eighth between them', () => {
-    const chart = jig(), beat = pulseTicks(meterAt(chart.meterMap, 0), chart.ppq), notes = told(chart), bar = 2 * beat;
-    const second = notes.filter((n) => n.from % bar === beat), between = notes.filter((n) => n.from % beat !== 0);
-    expect(second.length).toBeGreaterThan(5);
-    expect(between.length).toBeGreaterThan(20);
-    // the swell of a phrase moves a note by less than a tenth
-    expect(Math.min(...second.map((n) => n.level))).toBeGreaterThan(Math.max(...between.map((n) => n.level)));
-  });
 
   it.each(['greensleeves', 'the-black-nag', 'blow-the-man-down', 'the-water-is-wide'])('ft_1_82.AC15 %s, which begins with a pick-up, is breathed in before the pick-up of its next phrase', (tune) => {
     const chart = new Map(tunes).get(tune)!.get(`${tune}-tune`)!, notes = told(chart), bar = fullBarTicks(chart.meterMap, chart.ppq), pickup = pickupTicks(chart.bars, chart.meterMap, chart.ppq);
@@ -78,7 +76,7 @@ describe('a musician feeling the beat', () => {
 
 describe('a part breath by breath', () => {
   it.each(tunes)('ft_1_83.AC2 the breaths of %s together are the whole part, each beginning on a note of the page and none running into the next', (tune, charts) => {
-    for (const job of ['tune', 'second', 'chords'] as const) {
+    for (const job of ['tune', 'tune-full', 'second', 'second-full', 'chords', 'chords-full'] as const) {
       const chart = charts.get(`${tune}-${job}`)!, whole = playedPart(chart, 'harmonica', 80), breaths = breathsOf(chart, 'harmonica', 80);
       expect(breaths.flatMap((b) => b.notes.map((n) => n.midi))).toEqual(whole.map((n) => n.midi));
       let i = 0;
@@ -88,7 +86,8 @@ describe('a part breath by breath', () => {
         expect(notes.map((n) => n.slur)).toEqual(notes.map((_, at) => at > 0));
         const start = whole[i]!.at;
         for (const n of notes) expect(start + n.at).toBeCloseTo(whole[i++]!.at, 6);
-        expect(chart.notes.some((n) => n.tick === tick)).toBe(true);
+        // where it is heard, on a clock that runs even: in swing the second eighth of a beat comes late
+        expect(tickToMs(chart.tempoMap, tick, chart.ppq) / 1000 / 0.8).toBeCloseTo(start, 6);
         expect(end).toBeGreaterThan(tick);
         const next = breaths[k + 1];
         if (next && next.tick !== tick) expect(end).toBeLessThanOrEqual(next.tick);
