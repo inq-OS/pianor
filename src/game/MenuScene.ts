@@ -376,6 +376,7 @@ export class MenuScene extends PixelScene {
     const page = pageOf(total, Math.floor(target / (options.perPage ?? 6)), options).page;
     if (page !== this.page) {
       this.page = page;
+      this.putBackOf = null;
       this.redraw();
     }
     this.focusOn(this.pieceButtons[target - this.paging.first]);
@@ -1160,6 +1161,7 @@ export class MenuScene extends PixelScene {
       this.bookPager(slice, book, (page) => {
         this.page = page;
         this.setsOpenFor = null;
+        this.putBackOf = null;
         // drawn again in place, so the ring stays on the corner and the next key is never lost to a restart (ft_Y_13.AC6)
         this.redraw();
       });
