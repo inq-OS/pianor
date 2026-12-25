@@ -64,7 +64,7 @@ import type { WindWay } from './paint/motion';
 import { cloudX, fadeWeights, type CloudCourse } from './windMotion';
 import { STILL_AIR, type Air } from './windField';
 import type { Mote } from './motes';
-import { DECKS, deckSlide, deckTile } from './overcast';
+import { DECKS, deckSlide, deckTiles } from './overcast';
 import { BURSTS, burstsAt, RAIN_SHEETS, rainSlide, rainTile, type RainDepth } from './rain';
 import { gullLook, type Flock } from './flock';
 import type { LoadedPictures } from './pack';
@@ -1043,8 +1043,9 @@ export abstract class PixelScene extends Phaser.Scene {
   /** The closed sky of a rainy day (`overcast.ts`) over the top `sky` fine pixels of `area`, in the picture's own cloud `tones`, drifting the wind's way: behind the day's clouds. */
   protected overcast(area: Rect, sky: number, tones: readonly number[], air: Air, seed: number): void {
     if (tones.length === 0) return;
+    const tiles = deckTiles(sky, tones, seed % 1000);
     DECKS.forEach((deck, k) => {
-      const tile = deckTile(k, sky, tones, seed % 1000), y = area.y + Math.round(deck.y * sky) - 1; // the tile's first row is clear
+      const tile = tiles[k]!, y = area.y + Math.round(deck.y * sky) - 1; // the tile's first row is clear
       const image = new TiledImage(this, area.x / ART_DETAIL, y / ART_DETAIL, area.w, tile.height, tile).setScale(1 / ART_DETAIL).setName('overcast');
       this.root.add(image);
       const place = (time: number): void => { image.slideTo(air.way * deckSlide(k, air.wind, air.time(time, area.w / 2)), 0); };

@@ -962,10 +962,12 @@ export class AdventureScene extends PixelScene {
 
   /** The bonfire `ms` later, with whoever is here now: those who live here, or those a script brings on. */
   private keepFire(ms: number): void {
-    const before = this.bonfire.high;
-    this.bonfire.tick(ms, this.scripted ? this.scripted.view().actors.map(({ x, y, state }) => ({ x, y, walking: state === 'walk' })) : [...this.people.keys()].flatMap((id) => this.walkers.stance(id) ?? []));
+    // until it is known who is here today, nobody has looked at it yet
+    if (this.sceneData.id !== FIRE_RULES.scene || (!this.scripted && this.today === null)) return;
+    const before = this.bonfire.high, still = !motionAllowed();
+    this.bonfire.tick(ms, this.scripted ? this.scripted.view().actors.map(({ x, y, state }) => ({ x, y, walking: state === 'walk' })) : [...this.people.keys()].flatMap((id) => this.walkers.stance(id) ?? []), still);
     // with reduced motion nothing is drawn again by itself
-    if (!motionAllowed() && this.sceneData.id === FIRE_RULES.scene && this.bonfire.high !== before) this.time.delayedCall(0, () => this.redraw());
+    if (still && this.bonfire.high !== before) this.time.delayedCall(0, () => this.redraw());
   }
 
   /**

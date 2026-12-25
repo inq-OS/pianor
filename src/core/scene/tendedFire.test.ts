@@ -36,6 +36,14 @@ describe('ft_1_19.AC16 the bonfire burns only while somebody is around it', () =
     expect(f.high).toBe(0);
   });
 
+  it('ft_1_19.AC16 with reduced motion it is up or down at once, never between', () => {
+    const f = fire();
+    for (const [people, high] of [[[], 0], [[place('on-the-left-log')], 1], [[], 0]] as const) {
+      f.tick(16, people, true);
+      expect(f.high).toBe(high);
+    }
+  });
+
   it('ft_1_19.AC16 burns on while one walks about it', () => {
     const f = fire();
     f.tick(0, [place('on-the-right-log')]);

@@ -19,13 +19,13 @@ export class TendedFire {
 
   constructor(readonly at: WorldPoint) {}
 
-  /** `ms` later, with `people` in the scene: one who rests by it makes it up, one who only passes keeps it going. The first look of a visit finds it as they have it. */
-  tick(ms: number, people: Iterable<WorldPoint & { readonly walking: boolean }>): void {
+  /** `ms` later, with `people` in the scene: one who rests by it makes it up, one who only passes keeps it going. The first look of a visit finds it as they have it, and with `still` (reduced motion) every one does: up or down at once. */
+  tick(ms: number, people: Iterable<WorldPoint & { readonly walking: boolean }>, still = false): void {
     const near = [...people].filter((p) => Math.hypot(p.x - this.at.x, (p.y - this.at.y) * TENDED.depth) <= TENDED.reach);
     const kept = near.some((p) => !p.walking) || (near.length > 0 && this.high > 0);
     this.alone = kept ? 0 : this.alone + ms;
-    const burns = this.alone < TENDED.keeps;
-    if (!this.seen) this.high = burns ? 1 : 0;
+    const burns = kept || (!still && this.alone < TENDED.keeps);
+    if (!this.seen || still) this.high = burns ? 1 : 0;
     else this.high = Math.max(0, Math.min(1, this.high + (burns ? ms / TENDED.rises : -ms / TENDED.sinks)));
     this.seen = true;
   }

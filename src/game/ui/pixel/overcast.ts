@@ -59,6 +59,15 @@ function bellies(count: number, seed: number): { from: number; wide: number; dee
 const STEPS = 9;
 const mix = (a: number, b: number, u: number): number => [16, 8, 0].reduce((rgb, at) => rgb | (Math.round(((a >> at) & 0xff) * (1 - u) + ((b >> at) & 0xff) * u) << at), 0);
 
+/** The decks of the last sky laid: a scene is drawn again often, and its sky stays. */
+let laid: { readonly key: string; readonly tiles: readonly ReturnType<typeof deckTile>[] } | null = null;
+/** All the decks' tiles, back to front, painted once for a sky. */
+export function deckTiles(sky: number, tones: readonly number[], seed: number): readonly ReturnType<typeof deckTile>[] {
+  const key = [sky, seed, ...tones].join();
+  if (laid?.key !== key) laid = { key, tiles: DECKS.map((_, k) => deckTile(k, sky, tones, seed)) };
+  return laid.tiles;
+}
+
 /** Deck `k` of a sky `sky` fine pixels high, as an RGBA tile: clear in its first row (a tile's rows wrap, and would show under it) and under its scalloped edge. `tones` are the picture's own cloud colours, dark to light. */
 export function deckTile(k: number, sky: number, tones: readonly number[], seed = 0): { width: number; height: number; rgba: Uint8Array } {
   const deck = DECKS[k]!, height = Math.max(4, Math.round(deck.h * sky)) + 1, deep = Math.max(3, deck.belly * sky), rgba = new Uint8Array(DECK_WIDTH * height * 4);
