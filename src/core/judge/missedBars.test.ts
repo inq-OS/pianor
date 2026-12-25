@@ -1,6 +1,6 @@
 // Covers core_01.AC11: the auto reset after two bars with nothing played right.
 import { describe, expect, it } from 'vitest';
-import { MissedBars, AUTO_RESET_BARS } from './missedBars';
+import { MissedBars, RESET_RULES } from './missedBars';
 import type { BarCompleted, JudgeEvent, PlayStats } from './types';
 
 const stats = (notes: number, played: number, wrong = 0): PlayStats => ({
@@ -17,7 +17,7 @@ function feed(events: JudgeEvent[][]): boolean[] {
 
 describe('MissedBars (core_01.AC11)', () => {
   it('core_01.AC11 asks for a reset once two bars in a row pass with no note played right', () => {
-    expect(AUTO_RESET_BARS).toBe(2);
+    expect(RESET_RULES.bars).toBe(2);
     expect(feed([[bar(0, 4, 0)], [bar(1, 3, 0)]])).toEqual([false, true]);
   });
 

@@ -1,4 +1,5 @@
 // Covers core_01.AC2.
+import { PRESS_RULES } from './pressRules';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import littleSteps from '../../../tests/fixtures/charts/little-steps.v2.json';
@@ -7,7 +8,6 @@ import { chartSchema, type Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
 import { Transport } from '../transport';
 import { TempoMode } from './tempo';
-import { DEFAULT_TOGETHER_WINDOW_MS } from './wait';
 import { DEFAULT_TEMPO_WINDOWS, timingOf } from './timing';
 import type { CorrectNoteJudged, JudgeEvent, NoteEvent, NoteJudged, NoteMissed, PieceCompleted } from './types';
 
@@ -244,8 +244,8 @@ describe('TempoMode: chords and two hands', () => {
   it('hands exactly the together window apart still count as together, one ms more does not', () => {
     const { mode, at } = started(both);
     const events = [
-      ...mode.handle(on(64, at(0))), ...mode.handle(on(48, at(0) + DEFAULT_TOGETHER_WINDOW_MS)),
-      ...mode.handle(on(65, at(2))), ...mode.handle(on(47, at(2) + DEFAULT_TOGETHER_WINDOW_MS + 1)),
+      ...mode.handle(on(64, at(0))), ...mode.handle(on(48, at(0) + PRESS_RULES.togetherMs)),
+      ...mode.handle(on(65, at(2))), ...mode.handle(on(47, at(2) + PRESS_RULES.togetherMs + 1)),
     ];
     expect(piece(events)!.result.bothHands).toEqual({ notes: 4, together: 2 });
   });

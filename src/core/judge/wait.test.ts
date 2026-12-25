@@ -129,7 +129,7 @@ describe('WaitMode: cursor and wrong notes', () => {
 
   it('mashing wrong keys never drops accuracy below the first-try count', () => {
     const mode = new WaitMode(chart);
-    // presses 100 ms apart: sooner, the same key is one press sent twice (DOUBLE_PRESS_MS)
+    // presses 100 ms apart: sooner, the same key is one press sent twice (PRESS_RULES.doubleMs)
     for (let i = 0; i < 50; i++) mode.handle(on(90, i * 100));
     const events = [...mode.handle(on(60, 5000)), ...drive(mode, chart.notes.slice(1).map((n) => on(n.midi, 6000 + n.tick * 100)))];
     const result = piece(events)!.result;
