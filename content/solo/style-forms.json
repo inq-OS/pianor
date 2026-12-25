@@ -30,6 +30,9 @@
     {"style": "blues", "mode": "major", "chords": "I7 V7 IV7 IV7 | I7 V7 I7 I7"},
     {"style": "blues", "mode": "major", "chords": "I7 IV7 I7 I7 | V7 IV7 I7 I7"},
     {"style": "blues", "mode": "major", "chords": "IV7 IV7 I7 I7 | V7 IV7 I7 I7"},
-    {"style": "blues", "mode": "major", "chords": "I7 I7 IV7 IV7 | I7 V7 I7 I7"}
+    {"style": "blues", "mode": "major", "chords": "I7 I7 IV7 IV7 | I7 V7 I7 I7"},
+    {"style": "blues", "mode": "major", "chords": "I7 I7 I7 I7 | IV7 IV7 I7 I7 | V7 IV7 I7 I7"},
+    {"style": "blues", "mode": "major", "chords": "I7 IV7 I7 I7 | IV7 IV7 I7 I7 | V7 IV7 I7 I7"},
+    {"style": "blues", "mode": "major", "chords": "I7 IV7 I7 I7 | IV7 IV7 I7 I7 | V7 V7 I7 I7"}
   ]
 }

@@ -45,6 +45,13 @@ export function timeStops(piece: EditorPiece, hand: EditorHand, bar: number, len
   return [...stops].sort((a, b) => a - b);
 }
 
+/** The free places of a bar, where the next played key can be written: the stops of each hand that no note starts at, earliest first. */
+export function freeStops(piece: EditorPiece, bar: number, length: EditorLength): { hand: EditorHand; bar: number; start: number }[] {
+  return handsOf(piece).flatMap((hand) => timeStops(piece, hand, bar, length)
+    .filter((start) => !piece.notes.some((n) => n.hand === hand && n.bar === bar && n.start === start))
+    .map((start) => ({ hand, bar, start }))).sort((a, b) => a.start - b.start);
+}
+
 /** Left (-1) or right (1): the previous or next stop of the hand, across bar lines; at either end of the piece it stays. */
 export function moveInTime(piece: EditorPiece, cursor: KeyCursor, direction: 1 | -1, length: EditorLength): KeyCursor {
   const here = timeStops(piece, cursor.hand, cursor.bar, length);

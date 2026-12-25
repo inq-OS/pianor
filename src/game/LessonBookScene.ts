@@ -42,6 +42,8 @@ export interface LessonBookData {
 export class LessonBookScene extends PixelScene {
   /** A screen of the application layer (d338): its words and icons sharp, Kiur, the frame and the prizes pixel. */
   protected override sharpText = true;
+  protected override pianoNavigation = true;
+  protected override pianoByLine = true;
   /** The area the book is open at (its index in the catalog), one a spread. */
   private area = 0;
   /** The placeholder pressed last, saying "not written yet" for a moment. */

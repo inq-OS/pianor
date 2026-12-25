@@ -21,15 +21,26 @@ async function toStudio(page: Page) {
   return { errors, studio };
 }
 
+/** Presses the staff of the desk's picture `up` half staff spaces over note `midi`, `along` staff spaces to its right. */
+async function pressStaff(studio: Page, midi: number, up: number, along = 0) {
+  const head = (await studio.locator(`svg.stage [data-note="${midi}"]`).boundingBox())!;
+  const space = head.height; // a head fills the space between two lines
+  await studio.mouse.click(head.x + head.width / 2 + along * space, head.y + head.height / 2 - (up * space) / 2);
+}
+
+/** Looks for a shipped lesson by its name: the areas are closed until then. */
+const find = (studio: Page, word: string) => studio.locator('[data-action="find"]').fill(word);
+
 test.describe('the lesson studio (ft_1_43)', () => {
   test('ft_1_43.AC1 ft_1_43.AC4 the teacher opens the studio from the register, copies a shipped lesson, undoes and redoes it, and finds it kept', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     const mine = studio.locator('[data-part="mine"]');
     await expect(mine).toContainText('No lesson of yours yet');
+    await find(studio, 'half steps');
     // the shipped lesson's steps are shown before it is copied (d286)
     const shipped = studio.locator('[data-shipped="half-step"]');
     await expect(shipped).toContainText('Half steps');
-    await expect(shipped.locator('.chip')).toHaveCount(6);
+    await expect(shipped.locator('.signs')).toHaveAttribute('title', 'Show, Copy, Pitfall, Try, Play along, Check');
 
     await shipped.getByRole('button', { name: /Copy to mine/ }).click();
     await expect(mine.locator('[data-lesson="my-half-step"]')).toContainText('from Half steps, version 1');
@@ -49,6 +60,36 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43 rule 1: any shipped lesson is found and copied, and a lesson is named, doubled, removed and brought back on its row', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    // an area opens on a press; a word finds a lesson in any
+    await studio.locator('[data-area="H"] summary').click();
+    await expect(studio.locator('[data-shipped="cadences"]')).toBeVisible();
+    await find(studio, 'tritone');
+    await expect(studio.locator('[data-shipped]')).toHaveCount(1);
+    await studio.locator('[data-shipped="tritone"]').getByRole('button', { name: /Copy to mine/ }).click();
+    const rows = studio.locator('[data-part="mine"] [data-lesson]');
+    const name = (n: number) => rows.nth(n).locator('input.title');
+    // typed and left by a press on another button of the page: the name is kept and the press still lands
+    await name(0).fill('Tritones for Tuesday');
+    await rows.nth(0).locator('[data-action="duplicate"]').click();
+    await expect(name(0)).toHaveValue('Tritones for Tuesday');
+    await expect(name(1)).toHaveValue('Tritones for Tuesday (copy)');
+    // Ctrl+Z in a text box is the box's own, and a name being typed is not said to be saved
+    await name(1).pressSequentially('x');
+    await expect(studio.locator('.saved')).toContainText('Saving');
+    await studio.keyboard.press('Control+z');
+    await expect(rows).toHaveCount(2);
+    await name(1).fill('Tritones for Tuesday (copy)');
+    await rows.nth(0).locator('[data-action="remove"]').click();
+    await expect(rows).toHaveCount(1);
+    await studio.locator('[data-part="removed"] button').click();
+    await expect(rows).toHaveCount(2);
+    await rows.nth(0).getByRole('button', { name: /Open/ }).click();
+    await expect(studio.locator('.deskHead h2')).toHaveText('Tritones for Tuesday');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43 rule 3: the teacher writes a lesson on the picture of the student\'s screen, with a teacher-only note beside it, and leaving it keeps a new version', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
     await studio.locator('#topic').selectOption('D1');
@@ -60,17 +101,16 @@ test.describe('the lesson studio (ft_1_43)', () => {
 
     // words on the teacher's card, on the picture
     await studio.locator('[data-block-type="say"]').click();
-    await studio.locator('[data-part="tools"] textarea').fill('Count the keys.');
-    await studio.locator('[data-part="tools"] textarea').press('Tab');
+    await expect(studio.locator('[data-part="tools"] textarea')).toBeFocused();
+    await studio.keyboard.type('Count the keys.');
+    await studio.keyboard.press('Tab');
     await expect(studio.locator('svg.stage')).toContainText('Count the keys.');
 
     // a staff, and a note put on its G line by a click
     await studio.locator('[data-block-type="staff"]').click();
     await expect(studio.locator('svg.stage [data-note]')).toHaveCount(1);
     await expect(studio.locator('svg.stage [data-chosen]')).toHaveCount(1);
-    const box = (await studio.locator('svg.stage').boundingBox())!;
-    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
-    await studio.mouse.click(box.x + box.width * (150 / vw!), box.y + box.height * (76 / vh!));
+    await pressStaff(studio, 60, 4, 6);
     await expect(studio.locator('svg.stage [data-note="67"]')).toHaveCount(1);
     // the teacher's card has a band of its own: it never covers the staff
     const card = (await studio.locator('svg.stage .card').boundingBox())!;
@@ -93,7 +133,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-part="mine"] [data-lesson]')).toContainText('version 2');
 
     // a lesson still open on the desk when the tab goes: the edit is kept, and the next start makes its version, once
-    await studio.locator('[data-part="mine"] [data-lesson] button').click();
+    await studio.locator('[data-part="mine"] [data-lesson]').getByRole('button', { name: /Open/ }).click();
     await studio.locator('.stepTools select').selectOption('explain');
     await expect(studio.locator('[data-step]')).toHaveCount(8);
     await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
@@ -102,6 +142,83 @@ test.describe('the lesson studio (ft_1_43)', () => {
       await expect(studio.locator('[data-part="mine"] [data-lesson]')).toContainText('version 3');
       await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
     }
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_43 rule 3: the staff is the student\'s own: sharps, chords, a key signature and both clefs, each note chosen and changed on it', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    await studio.locator('[data-block-type="staff"]').click();
+    const notes = () => studio.locator('svg.stage [data-note]').evaluateAll((heads) => heads.map((head) => Number(head.getAttribute('data-note'))));
+    const chosen = studio.locator('[data-note-name]');
+    // the note a press would put shows first (d286), then goes in, chosen
+    const head = (await studio.locator('svg.stage [data-note="60"]').boundingBox())!;
+    await studio.mouse.move(head.x + 100, head.y);
+    await expect(studio.locator('svg.stage [data-ghost]')).toHaveCount(1);
+    await pressStaff(studio, 60, 3, 6);
+    await expect.poll(notes).toEqual([60, 65]);
+    await expect(chosen).toHaveAttribute('data-note-name', 'F4');
+    await studio.keyboard.press('#');
+    await expect(chosen).toHaveAttribute('data-note-name', 'F#4');
+    // over a note: its chord
+    await pressStaff(studio, 60, 2);
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    // the key signature keeps the sounds
+    await studio.getByLabel('Key signature').selectOption('1');
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    await pressStaff(studio, 60, 0);
+    await expect(chosen).toHaveAttribute('data-note-name', 'C4');
+    // a press that cannot put a note (off the keyboard) leaves the note chosen as it is
+    await pressStaff(studio, 60, 26, 3);
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    await expect(chosen).toHaveAttribute('data-note-name', 'C4');
+    // ft_1_44 rule 7: only the marks true of the notes are offered, and one put on shows on the picture
+    const third = studio.locator('[data-mark-kind="majorThird"]');
+    await expect(third).toHaveAttribute('aria-pressed', 'false');
+    await expect(studio.locator('[data-mark-kind="minorThird"]')).toHaveCount(0);
+    await third.click();
+    await expect(third).toHaveAttribute('aria-pressed', 'true');
+    await expect(studio.locator('svg.stage [data-staff-mark="majorThird:0:1"]')).toHaveCount(1);
+    await studio.getByLabel('Mark from C4 to').selectOption('0');
+    await studio.locator('[data-mark-kind="subdominant"]').click();
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(2);
+    // undo goes back to the marks of the whole chord
+    await studio.keyboard.press('Control+z');
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(1);
+    await expect(studio.getByLabel('Mark from C4 to')).toHaveValue('');
+    // a mark's button under the pointer shows its mark before it is put on
+    await studio.getByLabel('Mark from C4 to').selectOption('0');
+    await studio.locator('[data-mark-kind="subdominant"]').hover();
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(2);
+    await studio.mouse.move(2, 2);
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(1);
+    await studio.locator('[data-mark-kind="subdominant"]').click();
+    await expect(studio.locator('svg.stage [data-staff-mark]')).toHaveCount(2);
+    // a list in use keeps the arrows: they step through the signatures, and the note stays
+    await studio.getByLabel('Key signature').focus();
+    for (const fifths of ['2', '3']) {
+      await studio.keyboard.press('ArrowDown');
+      await expect(studio.getByLabel('Key signature')).toHaveValue(fifths);
+      await expect(studio.getByLabel('Key signature')).toBeFocused();
+    }
+    await studio.getByLabel('Key signature').selectOption('1');
+    await expect.poll(notes).toEqual([60, 64, 66]);
+    // an octave down: the bass staff joins
+    await studio.getByRole('button', { name: 'An octave down' }).click();
+    await expect.poll(notes).toEqual([48, 64, 66]);
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+
+    // the lesson screen shows the same notes, written the same
+    const opened = studio.waitForEvent('popup');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    const staff = await game.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { playing(): { staff: { notes: number[]; chords?: number[]; fifths?: number; marks: { kind: string }[] } } } }).run.playing().staff);
+    expect(staff).toMatchObject({ notes: [48, 64, 66], chords: [2, 1], fifths: 1 });
     expectNoErrors(errors);
   });
 
@@ -114,9 +231,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await studio.locator('[data-part="tools"] textarea').fill('Count the keys.');
     await studio.locator('[data-part="tools"] textarea').press('Tab');
     await studio.locator('[data-block-type="staff"]').click();
-    const box = (await studio.locator('svg.stage').boundingBox())!;
-    const [, , vw, vh] = (await studio.locator('svg.stage').getAttribute('viewBox'))!.split(' ').map(Number);
-    await studio.mouse.click(box.x + box.width * (150 / vw!), box.y + box.height * (76 / vh!));
+    await pressStaff(studio, 60, 4, 6);
     await expect(studio.locator('svg.stage [data-note="67"]')).toHaveCount(1);
     // step 2 (Copy): a task, which plays the staff before it
     await studio.locator('[data-step="1"]').click();
@@ -158,8 +273,61 @@ test.describe('the lesson studio (ft_1_43)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_43.AC8 a check asks a number of a topic\'s questions and gives its medal in the lesson screen', async ({ page }) => {
+    const { errors, studio } = await toStudio(page);
+    await studio.locator('#topic').selectOption('D1');
+    await studio.getByRole('button', { name: /New lesson/ }).click();
+    await expect(studio.locator('[data-part="no-medal"]')).toBeVisible();
+    await studio.locator('[data-step="5"]').click();
+    await studio.locator('[data-block-type="task"]').click();
+    // with nothing to ask yet the picture says so
+    await expect(studio.locator('svg.stage')).toContainText('Nothing to play yet');
+    await studio.getByLabel('The student plays').selectOption({ label: 'Half steps' });
+    await expect(studio.locator('svg.stage')).toContainText('Half steps ×8 🏅');
+    await expect(studio.locator('[data-part="no-medal"]')).toHaveCount(0);
+    // a number typed is not said to be saved, and stays when the press that leaves its box is on its own choice
+    await studio.getByLabel('How many questions').fill('12');
+    await expect(studio.locator('.saved')).toContainText('Saving');
+    await studio.locator('[data-action="counted"]').click();
+    await expect(studio.locator('svg.stage')).toContainText('Half steps ×12 🏅');
+    // the task's words on the picture choose it, also over a staff, which keeps its notes
+    await studio.locator('[data-block-type="staff"]').click();
+    await studio.locator('svg.stage').getByText('Half steps ×12').click();
+    await expect(studio.getByLabel('How many questions')).toHaveValue('12');
+    await expect(studio.locator('svg.stage [data-note]')).toHaveCount(1);
+    // and it stands clear of the staff: a note as high as C6 goes on and off beside a task
+    await pressStaff(studio, 60, 14, 4);
+    await expect(studio.locator('svg.stage [data-note="84"]')).toHaveCount(1);
+    await studio.keyboard.press('Delete');
+    await expect(studio.locator('svg.stage [data-note="84"]')).toHaveCount(0);
+    await studio.locator('svg.stage').getByText('Half steps ×12').click();
+    // the number typed and left by a press on Play this step: kept, and the press still lands
+    const opened = studio.waitForEvent('popup');
+    await studio.getByLabel('How many questions').fill('2');
+    await studio.locator('[data-action="play-step"]').click();
+    const game = await opened;
+    await expect(studio.locator('svg.stage')).toContainText('Half steps ×2 🏅');
+    await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
+    await game.waitForLoadState();
+    await game.goto(`${game.url()}&device=virtual&loop=timer&players=test&intro=0&learn=0`);
+    await game.waitForFunction(() => (window as { __game?: unknown }).__game !== undefined);
+    await waitForScene(game, 'lesson');
+    const run = () => game.evaluate(() => {
+      const r = (window.__game.scene.getScene('lesson') as unknown as { run: { step(): string; counted(): { at: number; of: number } | null; current(): { answer: number[]; played: number } | null; medal(): string | null } }).run;
+      return { step: r.step(), counted: r.counted(), current: r.current(), medal: r.medal() };
+    });
+    expect((await run()).counted).toEqual({ at: 1, of: 2 });
+    for (let i = 0; i < 2; i++) {
+      const { current } = await run();
+      for (const midi of current!.answer.slice(current!.played)) await game.evaluate((m) => { window.__virtualDevice!.press(m, 80); window.__virtualDevice!.release(m); }, midi);
+    }
+    await expect.poll(async () => (await run()).medal).toBe('gold');
+    expectNoErrors(errors);
+  });
+
   test('ft_1_43.AC7 a lesson of the teacher\'s is given on the Plans page, shows on the student\'s road, plays there and keeps its medal', async ({ page }) => {
     const { errors, studio } = await toStudio(page);
+    await find(studio, 'half steps');
     await studio.locator('[data-shipped="half-step"]').getByRole('button', { name: /Copy to mine/ }).click();
     await expect(studio.locator('[data-saved="yes"]')).toHaveCount(1);
     await studio.close();

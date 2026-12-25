@@ -26,7 +26,7 @@ export const COLOUR_SCALES: Readonly<Record<Colour, { readonly scale: readonly n
   blue: { scale: [0, 2, 3, 4, 5, 6, 7, 9, 10], rests: [0, 4, 7, 10, 9] },
 };
 
-const ROLES = ['line', 'close', 'riff', 'easy'] as const;
+const ROLES = ['line', 'close', 'riff', 'easy', 'turn'] as const;
 
 /** A cell's note: half steps over the root, start and length in ticks from the cell's start. */
 export interface CellNote {
@@ -37,7 +37,7 @@ export interface CellNote {
 
 export interface Cell {
   readonly over: Colour;
-  /** `line` runs on into the next cell; `close` ends a phrase; a `riff` is a phrase of its own, short enough to be known again, an `easy` one a riff in quarters and eighths on the beat, for bars traded with a beginner. */
+  /** `line` runs on into the next cell; `close` ends a phrase; a `riff` is a phrase of its own, short enough to be known again, an `easy` one a riff in quarters and eighths on the beat, for bars traded with a beginner; a `turn` the bar before the last of a twelve-bar blues, on its way to the home chord's fifth. */
   readonly role: (typeof ROLES)[number];
   readonly notes: readonly CellNote[];
   readonly ticks: number;
