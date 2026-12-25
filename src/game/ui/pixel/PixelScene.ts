@@ -279,8 +279,8 @@ const MORE_PULSE_VISITS = 3;
 const LONG_PRESS_MS = 450;
 const LONG_PRESS_SLIP = 12;
 
-const MENU_GAP = 2;
-const MENU_PAD = 3;
+export const MENU_GAP = 2;
+export const MENU_PAD = 3;
 
 /**
  * A scene drawn in art pixels. It works out the whole-number zoom for the screen (`frameView`), puts everything in a
