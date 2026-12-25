@@ -1,7 +1,8 @@
-// ft_1_94.AC7: the pieces in the styles are ours and have their style's own left hand
+// ft_1_94.AC7, AC8: the pieces in the styles are ours and have their style's own left hand
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { playbackLengthMs, type Chart } from '../../src/core/chart';
 import { checkPieceFolder } from './folder';
 import { loadLevelsFile } from './levels';
 
@@ -35,5 +36,20 @@ describe('the pieces in the styles (ft_1_94 rule 10)', () => {
     // the last bars of a line may rest on a chord, a cadence may turn
     const own = struck.filter((row, i) => row.join() === rows[i % rows.length]!.join()).length;
     expect(own / struck.length, id).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it.each(Object.keys(PIECES))('ft_1_94.AC8 %s has a beginner\'s version: the same song, one note a hand at a time, slower and lighter', (id) => {
+    const read = (folder: string) => JSON.parse(readFileSync(join(DIR, folder, 'piece.meta.json'), 'utf-8')) as { title: string; level: number; chords: string; status: string; tags: string[] };
+    const full = read(id), easy = read(`${id}-beginner`);
+    expect(easy).toMatchObject({ title: full.title, chords: full.chords, level: 6, status: 'approved' });
+    expect(easy.tags).toEqual(expect.arrayContaining([PIECES[id]!.tag, 'beginner']));
+    const [hard, simple] = [id, `${id}-beginner`].map((folder) => checkPieceFolder(DIR, folder, levels).compiled!.chart!) as [Chart, Chart];
+    for (const hand of simple.tracks) {
+      const starts = simple.notes.filter((n) => n.track === hand.id).map((n) => n.tick);
+      expect(new Set(starts).size, hand.id).toBe(starts.length);
+    }
+    expect(playbackLengthMs(simple)).toBeGreaterThan(playbackLengthMs(hard));
+    expect(simple.bars).toHaveLength(hard.bars.length);
+    expect(simple.notes.length).toBeLessThan(hard.notes.length);
   });
 });
