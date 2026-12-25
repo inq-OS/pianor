@@ -63,7 +63,7 @@ test.describe('the System config page (ft_1_63)', () => {
       return route.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { hourly_units: { wind_speed_10m: 'm/s', precipitation: 'mm' }, hourly: { time: hours, wind_speed_10m: all(16), precipitation: all(0), temperature_2m: all(15) } } });
     });
     const wind = () => page.evaluate(() => (window.__game.scene.getScene('profiles') as unknown as { look: { wind: number } }).look.wind);
-    const errors = await openGame(page, '?device=virtual&now=1998-07-06T09:00:00Z', 'en', 'profiles');
+    const errors = await openGame(page, '?device=virtual&now=1998-07-06T09:00:00Z&wind=day&weather=day', 'en', 'profiles');
     expect(await wind()).toBeLessThan(3);
     expect(asked).toBe(0);
     await page.goto('/system.html?device=virtual');
@@ -74,7 +74,7 @@ test.describe('the System config page (ft_1_63)', () => {
     await page.getByRole('button', { name: 'Try', exact: true }).click();
     await page.locator('#trial').getByRole('button', { name: 'Save them' }).click();
     await expect(page.locator('#trial')).toHaveCount(0);
-    await openGame(page, '?device=virtual&now=1998-07-06T09:00:00Z', 'en', 'profiles');
+    await openGame(page, '?device=virtual&now=1998-07-06T09:00:00Z&wind=day&weather=day', 'en', 'profiles');
     expect(await wind()).toBe(3);
     expect(asked).toBe(1);
     expectNoErrors(errors);
