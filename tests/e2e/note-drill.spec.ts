@@ -108,6 +108,25 @@ test.describe('problem notes and the note drill (ft_1_51)', () => {
     expectNoErrors(errors);
   });
 
+  test('ft_1_51.AC12 a piece played twice before is known by heart: a third play keeps what the hands did, no note, chord, step or note value', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual');
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { recordBarPlays(plays: unknown[]): Promise<boolean> } };
+      const at = new Date().toISOString(), hand = { notes: 1, firstTry: 1 };
+      const plays = Array.from({ length: 32 }, (_, i) => ({ at, pieceId: 'evening-chords', bar: i % 16, notes: 2, firstTry: 2, timing: null, mode: 'wait', tempoPercent: 100, section: null, misses: [], hands: { LH: hand, RH: hand } }));
+      await profiles.recordBarPlays(plays);
+    });
+    await openPiece(page, 'Evening Chords');
+    await playStepsWithVirtualPiano(page, EVENING_CHORDS);
+    await toScoreScreen(page);
+    const kinds = await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context') as { profiles: { practiceRecordOf(): Promise<{ items: Record<string, unknown> }> } };
+      return [...new Set(Object.keys((await profiles.practiceRecordOf()).items).map((item) => item.split(':')[0]))];
+    });
+    expect(kinds).toEqual(['hands']);
+    expectNoErrors(errors);
+  });
+
   test('ft_1_51.AC8 the chords of a played piece go into the record, each hand\'s chord once', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual');
     await openPiece(page, 'Evening Chords');

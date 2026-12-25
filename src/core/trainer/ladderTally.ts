@@ -12,7 +12,7 @@
  *   sorted against its rivals by the gaps beside it (rule 21, `sortRhythm`), at the student's own pace: right, wrong, or
  *   unsure, which is no answer. Nor is a gap whose steps had a wrong key.
  *
- * Each place is asked once a pass. Pure: judge events in, item answers out. AX-3 provisional: the gaps a run needs before its
+ * Each place is asked once a pass. In a bar known by heart (ft_1_51 rule 1) only what the hands do is answered: nothing there is read. Pure: judge events in, item answers out. AX-3 provisional: the gaps a run needs before its
  * rhythm is judged, and a stop (a gap far longer than the pace) as a wrong value.
  */
 import { type Chart, heardMs, meterAt, pickupTicks, pulseTicks, ticksPerBar, tickToMs } from '../chart';
@@ -34,6 +34,8 @@ interface StepPlay {
   onsetMs: number | null;
   wrong: boolean;
   hinted: boolean;
+  /** Its bar is known by heart. */
+  byHeart: boolean;
 }
 
 export class PieceLadderTally {
@@ -93,8 +95,8 @@ export class PieceLadderTally {
     return this.gapAnswers(this.pass);
   }
 
-  /** One judge event; other kinds are passed over. */
-  judged(event: JudgeEvent): void {
+  /** One judge event; other kinds are passed over. `read`: its bar is still read, not known by heart. */
+  judged(event: JudgeEvent, read = true): void {
     if (event.type === 'PieceCompleted') {
       this.newPass();
       return;
@@ -102,7 +104,7 @@ export class PieceLadderTally {
     if (event.type !== 'NoteJudged' && event.type !== 'NoteMissed') return;
     if (event.stepIndex < this.lastStep) this.newPass();
     this.lastStep = event.stepIndex;
-    const step = this.pass.get(event.stepIndex) ?? { onsetMs: null, wrong: false, hinted: false };
+    const step = this.pass.get(event.stepIndex) ?? { onsetMs: null, wrong: false, hinted: false, byHeart: !read };
     if (event.hints.noteNames) step.hinted = true;
     if (event.type === 'NoteJudged' && event.verdict === 'correct') {
       step.onsetMs ??= event.timeMs;
@@ -130,13 +132,13 @@ export class PieceLadderTally {
     const out: ItemAnswer[] = [];
     for (const [k, step] of pass) {
       if (step.hinted) continue;
-      for (const item of this.landingItems.get(k) ?? []) out.push({ item, firstTry: !step.wrong });
+      for (const item of this.landingItems.get(k) ?? []) if (!step.byHeart || item.startsWith('hands:')) out.push({ item, firstTry: !step.wrong });
     }
-    for (const { items, right } of this.gapAnswers(pass)) for (const item of items) out.push({ item, firstTry: right });
+    for (const { items, right, byHeart } of this.gapAnswers(pass)) if (!byHeart) for (const item of items) out.push({ item, firstTry: right });
     return out;
   }
 
-  private gapAnswers(pass: ReadonlyMap<number, StepPlay>): { items: string[]; right: boolean }[] {
+  private gapAnswers(pass: ReadonlyMap<number, StepPlay>): { items: string[]; right: boolean; byHeart: boolean }[] {
     const last = Math.max(0, ...pass.keys());
     const gaps = this.gaps.slice(1, last + 1).map((gap, i): PlayedGap => {
       const a = pass.get(i), b = pass.get(i + 1);
@@ -146,7 +148,7 @@ export class PieceLadderTally {
     if (gaps.filter((gap) => gap.playedMs !== null).length < RHYTHM_RULES.minGaps) return [];
     return sortRhythm(gaps).flatMap((verdict, i) => {
       const items = this.gapItems.get(i + 1);
-      return items && (verdict === 'right' || verdict === 'wrong') ? [{ items, right: verdict === 'right' }] : [];
+      return items && (verdict === 'right' || verdict === 'wrong') ? [{ items, right: verdict === 'right', byHeart: pass.get(i + 1)?.byHeart === true }] : [];
     });
   }
 }
