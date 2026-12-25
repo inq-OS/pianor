@@ -58,6 +58,15 @@ describe('the actors drawn in the scenes (ft_1_24.AC3)', () => {
     expect(actorPose(fisherman, 'idle', 'day', 0, 1, 'side', 'log')!.art).toMatchObject({ rgba });
   });
 
+  it('ft_1_82.AC33 seated on a log or a ledge the traveler plays the guitar, the lantern put down', () => {
+    const traveler = templates.find((a) => a.id === 'traveller')!, features = traveler.template!.features;
+    expect(features.held).toBe('lantern');
+    for (const seat of ['log', 'ledge'] as const) {
+      const { rgba } = figureFrames({ ...features, held: 'guitar', heldColour: 'tan' }, 'idle', { hour: 'day', seat })[0]!;
+      expect(actorPose(traveler, 'idle', 'day', 0, 1, 'side', seat)!.art).toMatchObject({ rgba });
+    }
+  });
+
   it('ft_1_24.AC10 a walk is seen from the side, from the front and from behind, each frame its own, and is cast ahead frame by frame', () => {
     const villager = templates.find((a) => a.id === 'villager')!, puuvaim = actors.find((a) => a.id === 'puuvaim')!;
     const rgba = (seen: 'side' | 'toward' | 'away') => { const { art } = actorPose(villager, 'walk', 'dawn', 1, 1, seen)!; return 'rgba' in art ? art.rgba : null; };

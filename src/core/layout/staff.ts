@@ -662,7 +662,7 @@ export function pageOfNotes(layout: StaffLayout, notes: number | readonly number
 }
 
 /** Glyph metrics, in staff spaces: where the views' shapes sit relative to the staff lines and the note column. */
-const GLYPH = {
+export const GLYPH = {
   /** The clef's left edge, right of the start bar line. */
   clefX: 0.4,
   /** The treble clef curls 1.5 spaces above the top line to 1.5 below the bottom line. */
@@ -962,8 +962,9 @@ function planFrame(chart: Chart, staves: readonly StaffSpec[], keys: KeyPlan, me
   const last = staves.length - 1;
   const above = rooms.map((r, i) => r.above + (grand && i === 0 ? ARROW_ROOM : 0));
   const rows = rowsOver(chart, staves, rooms[0]!, above[0]!, options.chordRoom === true);
-  above[0] = Math.max(rows.above, options.nameRoom === true ? NAME_ROOM : 0);
-  const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM : 0));
+  above[0] = Math.max(rows.above, options.swingRoom === true && chart.swing ? SWING_MARK_RISE + SWING_MARK_HEIGHT - MARGIN_Y : 0, options.nameRoom === true ? NAME_ROOM : 0);
+  const signsUnder = options.dynamicRoom === true && marksUnder(chart, staves[last]!) ? DYNAMIC_DROP : 0;
+  const below = rooms.map((r, i) => r.below + (i === last ? ARROW_ROOM + signsUnder : 0));
   if (grand && options.staffGap === 'short') {
     // the short gap: one staff space under the top staff and one over the bottom one, middle C on the line between
     const pins = hairpinRoom(chart, staves[0]!);
