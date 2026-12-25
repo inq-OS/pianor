@@ -472,6 +472,16 @@ describe('learning a learned piece again (ft_1_32.AC24)', () => {
     expect(relearn(old, 'gold', DEFAULT_LEARN_SETTINGS, '1998-11-23').learnedAt).toBe(old.lastDay);
   });
 
+  it('ft_1_36.AC19 a piece learned again keeps when it was learned the first time', () => {
+    const again = (from: LearnProgress, day: string) => play(relearn(from, 'gold', DEFAULT_LEARN_SETTINGS, day), all(11), day);
+    const twice = again(learned, '1998-11-23');
+    expect(isLearned(plan, twice)).toBe(true);
+    expect(twice.learnedAt).not.toBe(learned.learnedAt);
+    expect(again(twice, '1998-11-24').firstLearnedAt).toBe(learned.learnedAt);
+    expect(learnProgressSchema.parse(twice).firstLearnedAt).toBe(learned.learnedAt);
+    expect(learned.firstLearnedAt).toBeUndefined();
+  });
+
   it('ft_1_32.AC24 starting the new learning over keeps the piece learned with its clef', () => {
     const again = play(relearn(learned, 'gold', DEFAULT_LEARN_SETTINGS, '1998-11-23'), all(3), '1998-11-23');
     expect(startOver(again, DEFAULT_LEARN_SETTINGS, '1998-11-24')).toMatchObject({ step: 0, learnedAt: learned.learnedAt, clef: 'gold' });

@@ -317,12 +317,15 @@ async function startGame(): Promise<void> {
   const switchListeners = new Set<() => void>();
   // Play this step (ft_1_43): a tab the studio opened starts in its lesson, saving nothing
   const lessonPreview = autoplay ? null : await studioPreview(store, params, sessionStorage, Date.now());
+  // live mode (ft_1_43 rule 7): that lesson follows the teacher's window and shows what the pen draws
+  const liveRun = lessonPreview ? params.get('live') : null;
+  const live = liveRun ? (await import('./studio/liveScreen')).startLiveScreen(liveRun) : null;
   const gate: KeyGate = new KeyGate(inputs.keyboard, () => context.pianoEnds?.() ?? null);
   // the calling keys are the piano's own, so the gate hears those; behind it a short piano's stand-in keys turn into the notes asked (ft_1_89 rule 7)
   const played = new StandInKeyboard(gate);
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
-    lessonPreview,
+    lessonPreview: lessonPreview && live ? { ...lessonPreview, live } : lessonPreview,
     keyboard: played, lights: inputs.lights, microphone: inputs.microphone, awaited: (step) => { gate.setAsked([...(step?.keys ?? []), ...(step?.strike ?? []), ...(step?.others ?? [])].map((midi) => keyFor(midi))); played.awaits(step); inputs.awaited(step); }, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || !inputs.keyboardProfile().known ? undefined : inputs.keyboardProfile().lightsKeys), pianos,
     // the on-screen piano's end keys while no piano is connected (the EZ-220's); else those of the piano, null until they are known (ft_1_90)
     // off for a player whose teacher says so (ft_1_90 rule 19)
@@ -476,6 +479,7 @@ async function startGame(): Promise<void> {
     const scene = game.scene.getScenes(true).find((s) => !isOpenOverlay(s.scene.key));
     return scene ? { key: scene.scene.key, scene, data: scene.sys.settings.data } : null;
   });
+  if (live) game.events.on(Phaser.Core.Events.POST_RENDER, () => live.photograph(game.canvas));
   game.events.once(Phaser.Core.Events.READY, () => {
     // the game's first picture is up: the page's own splash (index.html) goes
     game.events.once(Phaser.Core.Events.POST_RENDER, removeSplash);

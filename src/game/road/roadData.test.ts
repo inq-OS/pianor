@@ -63,7 +63,7 @@ describe('a trainer of a plan', () => {
         curriculumOf: () => Promise.resolve(curriculum), knowledgeOf: () => Promise.resolve(emptyKnowledge()), practiceLogOf: () => Promise.resolve(null),
         trainerRoundsOf: () => Promise.resolve({ sight: 0, ear: 0, rhythm: rounds }), learnSettingsOf: () => Promise.resolve({ ...DEFAULT_LEARN_SETTINGS, rhythm: on }),
       },
-    } as never, 'p-1');
+    }, 'p-1');
     return stateOf(roadsOf(read, curriculum, '1999-01-10'), 'keep-the-beat');
   };
 
