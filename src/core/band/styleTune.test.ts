@@ -51,7 +51,7 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
 
   it('ft_1_94.AC6 every note lies where its instrument sounds like itself, and a hand has the strings for it', () => {
     for (const { plays } of [...rumba.stretches, ...musette.stretches]) for (const { instrument, notes } of plays) for (const n of notes) {
-      expect(n.midi).toBeGreaterThanOrEqual(VOICE_SAMPLES[instrument][0]! - 5);
+      expect(n.midi).toBeGreaterThanOrEqual(VOICE_SAMPLES[instrument][0] - 5);
       expect(n.midi).toBeLessThanOrEqual(VOICE_SAMPLES[instrument].at(-1)! + 5);
       expect(n.length).toBeGreaterThan(0);
       expect(n.level).toBeGreaterThan(0);
@@ -78,6 +78,8 @@ describe('a tune in a style on the island (ft_1_94 rule 9)', () => {
   it('ft_1_94.AC6 a hand alone never holds a low fret under a high note, and a blown tune ends on the last chord', () => {
     const all = notesOf(rumba, 'traveller');
     for (const high of all.filter((n) => n.midi >= 70)) for (const low of all.filter((n) => n.midi < 56 && n.level > 0.3 && Math.abs(n.at - high.at) < 0.03)) expect([40, 45, 50, 55], `${high.at}`).toContain(low.midi);
+    // three strings lie below the open G, and no hand plays two notes on one
+    for (const guitar of [all, notesOf(musette, 'traveller')]) for (const n of guitar) expect(guitar.filter((m) => m.midi < 55 && m.at >= n.at && m.at < n.at + 0.06).length, `${n.at}`).toBeLessThanOrEqual(3);
     expect(musette.stretches.at(-1)!.plays.map((p) => p.character)).toEqual(['accordionist', 'traveller']);
   });
 

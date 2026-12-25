@@ -54,6 +54,8 @@ const RULES = {
 /** Quarter notes nearer than this are one moment, and strokes of one string within so many seconds one stroke. */
 const NEAR = 0.01;
 const SAME_STROKE_S = 0.05;
+/** Seconds a hand takes over all the strings of one stroke, at most. */
+const STROKE_S = 0.08;
 const MIDI_MAX = 127;
 
 export interface StylePlayer { readonly character: CharacterId; readonly instrument: VoiceInstrument }
@@ -63,7 +65,7 @@ const midisOf = (tune: StyleTune): number[] => Object.values(tune.parts).flatMap
 /** By how many half steps `instrument` moves the tune, by whole octaves and as little as it can; null where it has no room for it. */
 function moveFor(tune: StyleTune, instrument: VoiceInstrument): number | null {
   const samples = VOICE_SAMPLES[instrument], midis = midisOf(tune);
-  const [low, high] = [samples[0]! - RULES.reach, samples.at(-1)! + RULES.reach];
+  const [low, high] = [samples[0] - RULES.reach, samples.at(-1)! + RULES.reach];
   return [0, 12, -12].find((m) => Math.min(...midis) + m >= low && Math.max(...midis) + m <= high) ?? null;
 }
 
@@ -102,6 +104,19 @@ function strokes({ tune, round, loud }: Ground, low: number, { only = () => true
     if (heard.has(key) || !only(Math.floor(n.startMs / round.barMs + 1e-4))) return [];
     heard.add(key);
     return [{ midi, at, length: Math.min((n.endMs - n.startMs) / MS_PER_SECOND, (RULES.grip * 60) / tune.bpm), level: loud((n.velocity / MIDI_MAX) ** even * RULES.ground * (n.part === 'bass' ? 1 : RULES.chords), at), ...steady }];
+  });
+}
+
+/** What a guitar can hold of `notes`: below its open third string there are three strings, so of four such notes in one stroke one within the chord goes. */
+function fretted(notes: readonly VoiceNote[]): VoiceNote[] {
+  const strokes: VoiceNote[][] = [];
+  for (const n of [...notes].sort((a, b) => a.at - b.at)) {
+    if (strokes.length > 0 && n.at - strokes.at(-1)![0]!.at < STROKE_S) strokes.at(-1)!.push(n);
+    else strokes.push([n]);
+  }
+  return strokes.flatMap((stroke) => {
+    const low = stroke.filter((n) => n.midi < OPEN.at(-1)!).sort((a, b) => a.midi - b.midi), gone = low.slice(2, -1);
+    return stroke.filter((n) => !gone.includes(n));
   });
 }
 
@@ -155,7 +170,8 @@ export function styleTune(tune: StyleTune, { lead, ground }: { readonly lead: St
   const close = [root, ...keysOf(tones, root + 5, root + 19).slice(0, 4)].map((midi, i): VoiceNote => ({ midi, at: end + i * RULES.roll, length: RULES.last - i * RULES.roll, level: loud(i === 0 ? RULES.alone.bass : RULES.alone.inner, end), ...steady }));
   // a blown or bowed tune holds its last note over that chord
   if (!plucks) sung.push({ midi: melody.at(-1)!.midi, at: end, length: RULES.last * RULES.held, level: loud(RULES.tune.between, end), ...steady });
-  const under = [...(ground ? strokes(made, low) : [...strokes(made, low, { only: (i) => !sings(i), even: RULES.even }), ...thumbAndFingers(made, melody, sings)]), ...close];
+  const held = (notes: VoiceNote[]) => ((ground ?? lead).instrument === 'nylon' ? fretted(notes) : notes);
+  const under = [...(ground ? held(strokes(made, low)) : [...held(strokes(made, low, { only: (i) => !sings(i), even: RULES.even })), ...thumbAndFingers(made, melody, sings)]), ...close];
   const playing = ground ? [{ ...lead, notes: sung }, { ...ground, notes: under }] : [{ ...lead, notes: [...sung, ...under].sort((a, b) => a.at - b.at) }];
 
   const cuts = [...Array.from({ length: Math.ceil(bars.length / RULES.stretch) }, (_, i) => i * RULES.stretch * bar), end + RULES.last];
@@ -172,4 +188,4 @@ export function styleTune(tune: StyleTune, { lead, ground }: { readonly lead: St
 const thumbKey = (pc: number): number => RULES.thumb.low + pitchClass(pc - RULES.thumb.low);
 const keysOf = (tones: readonly number[], low: number, high: number): number[] => Array.from({ length: Math.max(0, high - low + 1) }, (_, i) => low + i).filter((k) => tones.includes(pitchClass(k)));
 /** The lowest key an instrument is still itself on. */
-const lowest = (instrument: VoiceInstrument): number => VOICE_SAMPLES[instrument][0]! - RULES.reach;
+const lowest = (instrument: VoiceInstrument): number => VOICE_SAMPLES[instrument][0] - RULES.reach;
