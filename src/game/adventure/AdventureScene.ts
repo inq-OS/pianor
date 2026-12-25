@@ -175,6 +175,7 @@ import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, typ
 const PAN_MS = 900;
 /** How much of the fire is pressed before the people round it, in cells: its flames. */
 const FLAMES = { w: 16, h: 24 };
+const meets = (press: { x: number; y: number; width: number; height: number }, at: Rect): boolean => press.x < at.x + at.w && press.x + press.width > at.x && press.y < at.y + at.h && press.y + press.height > at.y;
 /** How long it takes to look up a tall picture, or back down it (ft_1_19.AC15; AX-3 provisional): slow enough to feel how high it is. */
 const LOOK_UP_MS = 2600;
 
@@ -1551,16 +1552,17 @@ export class AdventureScene extends PixelScene {
     this.keepFire(ms);
     for (const [id, show] of this.people) show(time, live && !held.has(id));
     const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a));
-    // people side by side by the fire would cover all of it, so its flames come before them; who walks past it is pressed before the flames
-    const passing = this.flames ? front.filter((id) => this.walkers.stance(id)?.walking) : [], stand = front.filter((id) => !passing.includes(id)), order = `${passing.join()};${stand.join()}`;
+    // people side by side by the fire would cover all of it, so its flames come before them all but who walks past, and before that one only who is nearer still
+    const { flames } = this, over = flames ? front.reduce((n, id, i) => (this.walkers.stance(id)?.walking && meets(this.presses.get(id)!.rect, flames.area) ? i + 1 : n), 0) : 0, order = `${front.join()};${over}`;
     if (order === this.pressOrder || !this.figureStage) return;
     this.pressOrder = order;
-    for (const id of passing) this.presses.get(id)!.layOver(this.figureStage.layer);
-    if (front.length > 0 && this.flames) {
-      this.flames.press.setArea(this.flames.area);
-      this.flames.press.layOver(this.figureStage.layer);
+    const { layer } = this.figureStage, lay = (ids: readonly string[]) => { for (const id of ids) this.presses.get(id)!.layOver(layer); };
+    lay(front.slice(0, over));
+    if (front.length > 0 && flames) {
+      flames.press.setArea(flames.area);
+      flames.press.layOver(layer);
     }
-    for (const id of stand) this.presses.get(id)!.layOver(this.figureStage.layer);
+    lay(front.slice(over));
   }
 
   /** How `id` moves by its nature, the hour and the wind as the visit began. */

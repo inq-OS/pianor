@@ -15,12 +15,15 @@ async function openEmber(page: Page, done: readonly string[] = [], visitor?: str
   await walkToKnoll(page, done.map((step) => ({ kind: 'pass-the-ember', step, of: 7, right: 7, wrong: 0, counted: true })), visitor);
   await expect.poll(() => sceneButton(page, KNOLL, 'Fire place')).toBeGreaterThanOrEqual(0);
   await page.waitForTimeout(500);
-  // whoever stands beside the fire, its flames are pressed before them, and who walks past before the flames
-  expect(await page.evaluate((k) => {
+  // whoever stands beside the fire, its flames are pressed before them; the nearer of two people comes first, as everywhere
+  const order = await page.evaluate((k) => {
     type Press = { panel: { parentContainer: { getIndex(o: object): number } } };
-    const { flames, presses, walkers } = window.__game.scene.getScene(k) as unknown as { flames: { press: Press }; presses: Map<string, Press>; walkers: { stance(id: string): { walking: boolean } | null } }, at = ({ panel }: Press) => panel.parentContainer.getIndex(panel);
-    return [...presses].every(([id, press]) => (at(press) > at(flames.press)) === (walkers.stance(id)?.walking === true));
-  }, KNOLL)).toBe(true);
+    const { flames, presses, walkers } = window.__game.scene.getScene(k) as unknown as { flames: { press: Press }; presses: Map<string, Press>; walkers: { stance(id: string): { y: number; walking: boolean } | null } }, at = ({ panel }: Press) => panel.parentContainer.getIndex(panel);
+    const people = [...presses].map(([id, press]) => ({ at: at(press), y: walkers.stance(id)?.y ?? 0, walking: walkers.stance(id)?.walking === true })).sort((a, b) => b.at - a.at);
+    return { flames: at(flames.press), top: people[0]!.at, walks: people.some((p) => p.walking), feet: people.map((p) => p.y) };
+  }, KNOLL);
+  if (!order.walks) expect(order.flames).toBeGreaterThan(order.top);
+  expect(order.feet).toEqual([...order.feet].sort((a, b) => b - a));
   await clickButton(page, KNOLL, await sceneButton(page, KNOLL, 'Fire place'));
   await expect.poll(async () => (await talkState(page))?.node).toBe('ask');
   await talkToGame(page, 'ember');
