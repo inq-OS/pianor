@@ -112,6 +112,16 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     expect(run.stops).toBe(0);
   });
 
+  it.each([
+    { abc: 'C2 D2 | E F G A | B A G F | E D C2 |', gaps: [490, 1510, 745, 730, 750, 750, 750, 750, 750, 750, 750, 750, 750] },
+    { abc: 'C2 D2 | E2 F2 | G2 A2 | B2 c2 |', gaps: [490, 1510, 1500, 1460, 1500, 1500, 1500] },
+  ])('ft_1_64.AC6 a first gap a third of its length, so that some gaps read as stops at it and some do not, costs its bar alone: $abc', ({ abc, gaps }) => {
+    const chart = chartFromAbc(abc), times = gaps.reduce((all, gap) => [...all, all.at(-1)! + gap], [1000]);
+    const run = pulseRun(chart, play(chart, (_, i) => times[i]!), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([false, true, true, true]);
+    expect([run.stops, run.bpm]).toEqual([0, 80]);
+  });
+
   it('ft_1_64.AC6 a piece that opens on a long held chord, played 30% fast with its next notes a little early, still counts', () => {
     // as the Fantaisie-Impromptu's opening: the long gap sets the pace, not the two short ones after it
     const held = chartFromAbc('C4- | C4 | C D E F | G A B c | c B A G | F E D C |');

@@ -226,6 +226,18 @@ function stepTimes(chart: Chart, events: readonly JudgeEvent[]): { times: Map<nu
   return { times, wrongBars, wrongSteps };
 }
 
+/** The middle of these gaps' paces (played ms per written ms), each weighed by its written length and a swing gap read as it was played. */
+function lockPace(gaps: readonly Pending[]): number {
+  const pace = gapsPace(gaps.map((p) => ({ played: p.played, ...p.gap })));
+  return 1 / weightedMedian(gaps.map((p) => {
+    const written = nearerAt(p.gap, p.played, pace);
+    return { value: written / p.played, weight: written };
+  }));
+}
+
+/** How many of these gaps are in time at `pace`. */
+const fitting = (gaps: readonly Pending[], pace: number): number => gaps.filter((p) => isMedal(bandOf((p.played - nearerAt(p.gap, p.played, pace) * pace) / (p.beat * pace), p.beat * pace))).length;
+
 /** The Pulse clock over one run's gaps (rule 4): it locks on, then holds, and judges each gap as it comes. */
 class PulseClock {
   /** Played ms per written ms at the pace it started at; null until it has one. */
@@ -294,15 +306,11 @@ class PulseClock {
     if (!slipped) this.rate = this.locked * followRate(this.rate / this.locked, speed / this.locked, weighedGain(DEFAULT_FOLLOW_RULES, written, beat));
   }
 
-  /** A stop at a guessed pace: once most gaps are, at least as many as a lock takes, the clock locks onto them instead. */
+  /** A stop at a guessed pace: once most gaps are, at least as many as a lock takes, the clock locks on. */
   private doubt(p: Pending): void {
     this.doubted.push(p);
-    const paced = this.doubted.filter((d) => d.pace !== null);
-    if (paced.length < PULSE_FOLLOW.lockGaps || paced.length <= this.lockGaps) return;
-    this.pending.push(...this.doubted);
-    this.paces.push(...paced.map((d) => d.pace!));
-    this.paces.sort((a, b) => a.x - b.x);
-    this.finish();
+    const paced = this.doubted.filter((d) => d.pace !== null).length;
+    if (paced >= PULSE_FOLLOW.lockGaps && paced > this.lockGaps) this.finish();
   }
 
   /** The student's pace on the clock, played ms per written ms; 1 before it has one. */
@@ -317,17 +325,22 @@ class PulseClock {
   finish(): void {
     if (this.locked !== null || this.lockGaps === 0) return;
     const followed = this.pending.filter((p) => p.pace !== null);
-    const pace = gapsPace(followed.map((p) => ({ played: p.played, ...p.gap })));
-    for (const p of this.pending) {
+    // the doubted gaps are heard too where a pace found with them fits more of the gaps than one found without
+    const all = [...this.pending.splice(0), ...this.doubted.splice(0)].sort((a, b) => a.note.step - b.note.step);
+    const paced = all.filter((p) => p.pace !== null);
+    const [without, withAll] = [lockPace(followed), lockPace(paced)];
+    const pace = fitting(paced, withAll) > fitting(paced, without) ? withAll : without;
+    for (const p of all) {
       p.written = p.note.writtenMs = nearerAt(p.gap, p.played, pace);
       if (p.pace) p.pace.pace = p.played / p.written;
     }
-    const lockSpeeds = followed.map((p) => ({ value: (this.scale! * p.written) / p.played, weight: p.written }));
+    this.paces.push(...paced.filter((p) => !followed.includes(p)).map((p) => p.pace!));
+    this.paces.sort((a, b) => a.x - b.x);
     // the band holds it near a pace the player is known by, not near a guess
-    const speed = weightedMedian(lockSpeeds);
+    const speed = this.scale! / pace;
     this.rate = this.guessed ? speed : Math.min(1 + PULSE_FOLLOW.lockBand, Math.max(1 - PULSE_FOLLOW.lockBand, speed));
     this.locked = this.rate;
-    for (const p of this.pending.splice(0)) this.judge(p, this.rate);
+    for (const p of all) this.judge(p, this.rate);
   }
 
   private judge(p: Pending, rate: number): void {
