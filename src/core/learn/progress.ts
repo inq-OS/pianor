@@ -16,6 +16,7 @@ import { rowsAfter, stepRowSchema, type StepRow } from './stepRows';
 import { mendProgressSchema, type MendProgress } from './mendProgress';
 import { slipProgressSchema, type SlipProgress } from './slipProgress';
 import { touchProgressSchema, type TouchProgress } from './touchQuest';
+import { CALL_MOST } from '../navigation/pianoNavigation';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, type AutotrainNumber } from '../autotrain/rules';
 
 /**
@@ -323,6 +324,8 @@ export const learnSettingsSchema = z.object({
    */
   pianoKeys: z.boolean().optional(),
   pianoStaves: z.int().min(1).max(4).optional(),
+  /** The player's own keys for calling the notes up, going back and the next notes (ft_1_90 rule 22), as MIDI numbers; each absent: the standard one. An optional field, no version bump (d069.3). */
+  navKeys: z.object({ call: z.array(z.int().min(0).max(127)).min(1).max(CALL_MOST).optional(), back: z.int().min(0).max(127).optional(), next: z.int().min(0).max(127).optional() }).optional(),
 });
 
 /** Whether a learning run shows its live tempo in the top bar: only when the player turned it on (rule 18). */

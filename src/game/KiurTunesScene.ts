@@ -120,8 +120,8 @@ export class KiurTunesScene extends PixelScene {
     const tune = this.run.tune();
     if (tune === 'making') {
       const first = this.makingSince === null;
-      this.makingSince ??= performance.now();
-      if (performance.now() - this.makingSince > MAKING_MS) return this.end();
+      this.makingSince ??= this.playNow();
+      if (this.playNow() - this.makingSince > MAKING_MS) return this.end();
       // the page before stays up until the next one is there; at the first one, squares by Kiur fill in turn
       this.turning = true;
       if (first || !this.session) this.redraw();
@@ -135,7 +135,7 @@ export class KiurTunesScene extends PixelScene {
     this.now = tune;
     if (tune === null) return this.end();
     this.judged = [];
-    this.shownAt = performance.now();
+    this.shownAt = this.playNow();
     this.session = new PlaySession(this, {
       chart: tune.tune.chart,
       keyboard: contextOf(this).keyboard,
@@ -163,7 +163,7 @@ export class KiurTunesScene extends PixelScene {
     if (!now || this.turning) return;
     this.turning = true;
     this.pay(now);
-    this.run.finish(now, this.judged, performance.now() - this.shownAt);
+    this.run.finish(now, this.judged, this.playNow() - this.shownAt);
     this.made.prepare(this.run.requests());
     this.pending = this.time.delayedCall(TURN_MS, () => this.next());
     this.redraw();
@@ -182,7 +182,7 @@ export class KiurTunesScene extends PixelScene {
   private skip(): void {
     const { now } = this;
     if (!now || this.turning) return;
-    this.run.skip(now, this.judged, performance.now() - this.shownAt);
+    this.run.skip(now, this.judged, this.playNow() - this.shownAt);
     this.next();
   }
 
@@ -234,7 +234,7 @@ export class KiurTunesScene extends PixelScene {
     if (this.run.played > 0) this.fineImage(LINE.x * ART_DETAIL + KIUR_SIZE.w + 6, LINE.pile * ART_DETAIL, tunePile(this.run.played)).setName('tunePile');
     if (!this.session) {
       if (this.makingSince === null) return;
-      const filled = Math.floor((performance.now() - this.makingSince) / MAKING_STEP_MS) % 4;
+      const filled = Math.floor((this.playNow() - this.makingSince) / MAKING_STEP_MS) % 4;
       this.root.add(new PixelImage(this, LINE.x + Math.ceil(KIUR_SIZE.w / ART_DETAIL) + 4, LINE.pile + 4, ladderDots(filled, 3, 4, 3)).setName('making'));
       return;
     }

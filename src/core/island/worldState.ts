@@ -3,7 +3,7 @@
  * can be derived from the practice log is derived, not stored (d092). Only the types are here.
  */
 import type { Job, TuneKind } from '../band/tune';
-import type { CharacterId, DayString, ItemId, PieceId } from '../contracts';
+import type { CharacterId, DayString, ItemId, PieceId, StringKey } from '../contracts';
 
 export interface WorldState {
   readonly flags: readonly string[];
@@ -27,6 +27,16 @@ export interface WorldState {
   readonly helped?: Readonly<Record<CharacterId, { readonly rounds: number; readonly on?: DayString; readonly wellOn?: DayString; readonly of?: string }>>;
   /** The student's band (ft_1_83): see `BandState`. Optional, as saves from before it have none (d069.3). */
   readonly band?: BandState;
+  /** The tunes characters sent to each other by the student (ft_1_95), oldest first; one without `heardAt` is on its way. Optional, as saves from before it have none (d069.3). */
+  readonly carried?: readonly CarriedTune[];
+}
+/** A tune of `from`'s that the student agreed to take to `to`, and when that one heard it, every note right (ISO time). */
+export interface CarriedTune {
+  readonly piece: PieceId;
+  readonly from: CharacterId;
+  readonly to: CharacterId;
+  readonly askedOn: DayString;
+  readonly heardAt?: string;
 }
 /**
  * How far each musician is won: the counted rounds of what it asked of its own, the day those persuaded it, and the day it joined,
@@ -63,6 +73,8 @@ export interface MetRecord {
   readonly lastDay: DayString;
   /** When the character last said what it remembers of the student (ft_1_22.AC14, ISO time). Optional, as saves from before it have none (d069.3). */
   readonly toldAt?: string;
+  /** The lines it said to the student met again, each once, the latest last (ft_1_22.AC22). Optional, as saves from before it have none (d069.3). */
+  readonly said?: readonly StringKey[];
   /** For a `generated` name, drawn once. */
   readonly generatedName?: string;
   /** The phrase book is these, over all characters. */

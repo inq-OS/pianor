@@ -152,7 +152,7 @@ import { frameFits } from './core/layout/frame';
 import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
-import { comingLines, yourLines } from './game/humming';
+import { comingLines, linesFromStudent } from './game/humming';
 import { comingPieces } from './game/pieceMap/hand';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig, keepStepping } from './game/gameLoop';
@@ -279,10 +279,10 @@ async function startGame(): Promise<void> {
   cast.natureOf = (character) => castDefaults.latest().cast.characters?.[character]?.nature;
   // each press's loudness on the active player's own measured range (core_23), on the keyboard's until measured
   touch.rangeOf = (model) => playerRange(systemConfig.current(), profiles.profile.id, model);
-  // the characters hum the tunes the active player has learned, and the one they are about to (ft_1_82.AC17, AC20)
-  cast.tunes = () => {
+  // the characters hum the tunes the active player has learned, the one they are about to (ft_1_82.AC17, AC20), and those they brought this one (ft_1_95.AC5)
+  cast.tunes = (character) => {
     const book = [pieces.list(), profiles.hiddenPieces] as const;
-    return [...comingLines(comingPieces(profiles), ...book), ...yourLines(...book, profiles.profile.learning ?? {})];
+    return [...comingLines(comingPieces(profiles), ...book), ...linesFromStudent(character, profiles.worldSeen, ...book, profiles.profile.learning ?? {})];
   };
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)
@@ -338,7 +338,11 @@ async function startGame(): Promise<void> {
     keyboard: played, lights: inputs.lights, microphone: inputs.microphone, awaited: (step) => { gate.setAsked([...(step?.keys ?? []), ...(step?.strike ?? []), ...(step?.others ?? [])].map((midi) => keyFor(midi))); played.awaits(step); inputs.awaited(step); }, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || !inputs.keyboardProfile().known ? undefined : inputs.keyboardProfile().lightsKeys), pianos,
     // the on-screen piano's end keys while no piano is connected (the EZ-220's); else those of the piano, null until they are known (ft_1_90)
     // off for a player whose teacher says so (ft_1_90 rule 19)
-    pianoEnds: () => (!pianoKeysOn(profiles.learnSettings) ? null : inputs.midi?.getStatus().state !== 'connected' ? { low: 36, high: 96 } : context.pianos?.keys() ?? null),
+    pianoEnds: () => {
+      const { learnSettings } = profiles, range = pianoKeysOn(learnSettings) ? context.pianoRange?.() : null;
+      return range ? { ...range, own: learnSettings?.navKeys } : null;
+    },
+    pianoRange: () => (inputs.midi?.getStatus().state !== 'connected' ? { low: 36, high: 96 } : context.pianos?.keys() ?? null),
     keyboardSwitch: {
       shown: () => keyboardHost.style.display !== 'none',
       toggle: () => toggleKeyboard(),

@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, firstPieceOffered, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 import { TARGET_VIEW } from './targetView';
 
 // Covers ft_1_35.AC8: the teacher's Tempo settings for a player, reached from the menu (slice 5).
@@ -75,7 +75,7 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { player: string }).player);
   await press(page, 'teacher', 'Add a piece');
   await waitForScene(page, 'teacherPiece');
-  const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
+  const first = await firstPieceOffered(page);
   await clickButton(page, 'teacherPiece', first);
   await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '100%', 'Bars missed most']));
   const piece: string = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { piece: string } }).draft.piece);

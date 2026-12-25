@@ -21,9 +21,9 @@ export interface BandReturn {
   readonly host?: string;
 }
 
-/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18): the place, and the book's pages it lay open at. */
+/** A tune opened from the phrase book in a place on Keri (ft_1_22.AC18) or in the room (AC20): the place, and the book's pages it lay open at. */
 export interface PlaceReturn {
-  readonly place: KeriScreen;
+  readonly place: KeriScreen | 'profile';
   readonly book: number;
 }
 

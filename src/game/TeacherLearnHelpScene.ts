@@ -1,3 +1,8 @@
+import { midiToSpelling } from '../core/chart/pitch';
+import { AUTOPLAY_SOURCE, type NoteEvent } from '../core/judge/types';
+import { pianoPicture } from '../core/layout/pianoPicture';
+import { LOST_MS, type EndKeys } from '../core/navigation/pianoNavigation';
+import { noteLabel } from '../core/text/noteName';
 import { pagerBoxes } from '../core/layout/cardGrid';
 import { AUTOTRAIN_RULES, type AutotrainNumber } from '../core/autotrain/rules';
 import type { LearnSettings } from '../core/learn/progress';
@@ -11,10 +16,13 @@ import { startScene } from './scenes';
 import {
   canStepLapNumber, clearLapNumber, ownLapNumber, shownLapNumber, stepLapNumber,
   canStepTempoNumber, clearTempoNumber, helpChanged, helpOn, learnHelpChanged, learnHelpNote, learnHelpPages, ownTempoNumber, setLearnHelp, setTeacherCounts, shownTempoNumber, stepTempoNumber,
-  PIANO_STAVES, pianoStavesOf, setPianoStaves, TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, tempoNumberText, type LearnHelpLine, type LearnHelpPart,
+  clearNavKeys, NAV_KEY_LINES, navKeysOf, setNavKeys, PIANO_STAVES, pianoStavesOf, setPianoStaves, TEACHER_COUNTS, teacherCountsOf, tempoNumberShown, tempoNumberText, type LearnHelpLine, type LearnHelpPart, type NavKeyLine,
 } from './teacher/learnHelpForm';
-import { C } from './ui/pixel/palette';
+import { MICROPHONE_SOURCE } from '../io/keyboard';
+import { C, PALETTE } from './ui/pixel/palette';
 import { inkDot } from './ui/pixel/paint/register';
+import { END_SIGN, endSign } from './ui/sharp/pianoNavShapes';
+import { SharpImage } from './ui/sharp/SharpImage';
 import { type ToolbarItem } from './ui/pixel/PixelScene';
 import { TeacherPage } from './TeacherPage';
 
@@ -28,7 +36,15 @@ const CHOICE_GAP = 9;
 /** A step button (an inked box, d130), as on the young-player page. */
 const STEP = { w: 22, gap: 3 } as const;
 /** Each part's heading. */
-const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', counts: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', playing: 'teacher.learnHelp.stand', rhythm: 'teacher.learnHelp.stand', band: 'teacher.learnHelp.band', laps: 'teacher.learnHelp.laps', piano: 'teacher.learnHelp.piano', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+const PART_TITLE = { notes: 'teacher.learnHelp', learn: 'teacher.learnHelp', counts: 'teacher.learnHelp', book: 'teacher.learnHelp.book', stand: 'teacher.learnHelp.stand', playing: 'teacher.learnHelp.stand', rhythm: 'teacher.learnHelp.stand', band: 'teacher.learnHelp.band', laps: 'teacher.learnHelp.laps', piano: 'teacher.learnHelp.piano', keys: 'teacher.learnHelp.keys', tempo: 'teacher.learnHelp.tempo', numbers: 'teacher.learnHelp.numbers' } as const satisfies Record<LearnHelpPart, string>;
+/** The picture of the piano under the keys' lines. */
+const PIANO_H = 26;
+/** The EZ-220's keys, while no piano is known. */
+const USUAL_RANGE: EndKeys = { low: 36, high: 96 };
+/** The box that asks for a key, and the one that says it listens. */
+const KEY_BOX_W = 60;
+/** A key's sign, as high as its line. */
+const SIGN_SCALE = 0.8;
 /** A number's line: what it shows, and what its buttons do to the draft. */
 interface SteppedLine {
   name: string;
@@ -68,6 +84,10 @@ export class TeacherLearnHelpScene extends TeacherPage {
   private kept = false;
   /** The page of lines shown. */
   private page = 0;
+  /** Why the keys just pressed were not taken, in place of the page's note. */
+  private refusal = '';
+  /** A line waits for its keys: those down now, all that were, and whether a note chose the line. */
+  private listening: { readonly key: NavKeyLine; readonly down: Map<number, number>; readonly pressed: Set<number>; readonly byNote: boolean } | null = null;
 
   constructor() {
     super('teacherLearnHelp');
@@ -82,11 +102,17 @@ export class TeacherLearnHelpScene extends TeacherPage {
     this.leaving = false;
     this.kept = false;
     this.page = 0;
+    this.listening = null;
+    this.refusal = '';
   }
 
   override create(): void {
     super.create();
     guardTeacher(this);
+    const { keyboard } = contextOf(this), hear = (event: NoteEvent) => this.hearKey(event);
+    // the piano's own keys, not those a short piano stands in for
+    const off = keyboard.onEveryKey?.((event) => { hear(event); return false; }) ?? keyboard.onNote(hear);
+    this.events.once('shutdown', off);
     const player = this.player;
     void contextOf(this).profiles.learnSettingsOf(player).then((settings) => {
       if (!this.scene.isActive() || this.player !== player) return;
@@ -96,7 +122,47 @@ export class TeacherLearnHelpScene extends TeacherPage {
     });
   }
 
+  /** While a line waits for its keys they choose nothing (ft_1_90 rule 22). */
+  protected override pianoFree(): boolean {
+    return this.listening === null && super.pianoFree();
+  }
+
+  private get range(): EndKeys {
+    return contextOf(this).pianoRange?.() ?? USUAL_RANGE;
+  }
+
+  private listenFor(key: NavKeyLine): void {
+    const again = this.listening?.key === key;
+    this.listening = again ? null : { key, down: new Map(), pressed: new Set(), byNote: this.pianoNavigator?.up === true };
+    this.refusal = '';
+    this.redraw();
+  }
+
+  /** The keys of the line that waits: all that went down until the last of them is let go. */
+  private hearKey(event: NoteEvent): void {
+    const { listening, draft } = this;
+    if (!listening || !draft || event.source === AUTOPLAY_SOURCE || event.source === MICROPHONE_SOURCE) return;
+    if (event.kind === 'on' && event.velocity > 0) {
+      // one never seen let go (a cable pulled) is no part of what is pressed now
+      for (const [midi, at] of listening.down) if (performance.now() - at >= LOST_MS) { listening.down.delete(midi); listening.pressed.delete(midi); }
+      listening.down.set(event.midi, performance.now());
+      listening.pressed.add(event.midi);
+      return this.redraw();
+    }
+    if (!listening.down.delete(event.midi) || listening.down.size > 0) return;
+    const next = setNavKeys(draft, listening.key, this.range, [...listening.pressed]);
+    if (next) this.change(next);
+    else {
+      // it goes on listening: the hands are at the piano
+      this.listening = { ...listening, down: new Map(), pressed: new Set() };
+      this.refusal = t(listening.key === 'call' ? 'teacher.learnHelp.key.badCall' : 'teacher.learnHelp.key.badOne');
+      this.redraw();
+    }
+    if (next && listening.byNote) this.pianoNavigator?.comeUp();
+  }
+
   protected override back(): void {
+    if (this.listening) { this.listening = null; this.refusal = ''; this.redraw(); return; }
     if (this.unsaved() && !this.leaving) { this.leaving = true; this.redraw(); return; }
     startScene(this, 'teacher', { player: this.player });
   }
@@ -111,6 +177,8 @@ export class TeacherLearnHelpScene extends TeacherPage {
   }
 
   private change(next: LearnSettings): void {
+    this.listening = null;
+    this.refusal = '';
     this.draft = next;
     this.kept = false;
     this.status = '';
@@ -144,12 +212,16 @@ export class TeacherLearnHelpScene extends TeacherPage {
       if ('aid' in entry) this.aidLine(book, y, draft, entry.aid);
       else if ('counts' in entry) this.countsLine(book, y, draft);
       else if ('staves' in entry) this.stavesLine(book, y, draft);
+      else if ('key' in entry) this.keyLine(book, y, draft, entry.key);
       else if ('lap' in entry) this.lapLine(book, y, draft, entry.lap);
       else this.numberLine(book, y, draft, entry.number);
     });
     const last = this.ruleToFoot({ ...book, bottom: book.bottom - REGISTER.pager }, first);
     const rowsEnd = first + entries.length * REGISTER.row;
-    if (part !== 'tempo' && part !== 'numbers') {
+    if (part === 'keys') {
+      this.keysPicture({ x: left.x, y: rowsEnd + 6, w: right.x + right.w - left.x, h: PIANO_H }, draft);
+      this.ruledText({ x: left.x, w: right.x + right.w - left.x }, rowsEnd + PIANO_H + 6 + REGISTER.row, this.refusal || t(!this.listening ? 'teacher.learnHelp.keysNote' : this.listening.key === 'call' ? 'teacher.learnHelp.key.pressCall' : 'teacher.learnHelp.key.pressOne'), this.refusal ? C.redDark : C.umberDark);
+    } else if (part !== 'tempo' && part !== 'numbers') {
       // what each aid does, in the lines' order, under them down the left page and on down the right one
       let page = left;
       let y = rowsEnd;
@@ -178,7 +250,7 @@ export class TeacherLearnHelpScene extends TeacherPage {
     const h = REGISTER.row + 1;
     const wide = (label: string) => this.textWidth(label) + 14;
     const box = (x: number, label: string, disabled: boolean, to: number) =>
-      this.button({ x, y: y + h / 2, width: wide(label), height: h, look: 'ink', inkBox: true, label, labelWidth: wide(label) - 4, disabled, onClick: () => { this.page = to; this.redraw(); } });
+      this.button({ x, y: y + h / 2, width: wide(label), height: h, look: 'ink', inkBox: true, label, labelWidth: wide(label) - 4, disabled, onClick: () => { this.page = to; this.listening = null; this.refusal = ''; this.redraw(); } });
     const previous = t('menu.previous'), next = t('menu.next');
     box(book.left.x + wide(previous) / 2, previous, index === 0, index - 1);
     box(book.right.x + book.right.w - wide(next) / 2, next, index === count - 1, index + 1);
@@ -224,6 +296,33 @@ export class TeacherLearnHelpScene extends TeacherPage {
     this.choiceBoxes(right, right.x + 4, y, PIANO_STAVES.map((staves) => ({
       label: staves === null ? t('teacher.learnHelp.staves.grow') : String(staves), chosen: staves === now, onClick: () => this.change(setPianoStaves(draft, staves)),
     })), off);
+  }
+
+  /** What a key of the player's own does: its name and the keys at the left page's edge, pale while they are the standard ones; on the right the box that asks for them, and back to the standard. */
+  private keyLine(book: RegisterLayout, y: number, draft: LearnSettings, key: NavKeyLine): void {
+    const { left, right } = book, own = draft.navKeys?.[key] !== undefined, waits = this.listening?.key === key;
+    const naming = contextOf(this).profiles.noteNaming;
+    const keys = waits ? [...this.listening!.pressed].sort((a, b) => a - b) : navKeysOf(draft, key, this.range);
+    this.valueLine(left, y, t(`teacher.learnHelp.key.${key}`), C.umberDark, keys.map((midi) => `${noteLabel(midiToSpelling(midi), naming)}${Math.floor(midi / 12) - 1}`).join(' '), own || waits ? C.ink : C.buffDeep);
+    const x = right.x + 4;
+    this.button({ x: x + KEY_BOX_W / 2, y: y + 3, width: KEY_BOX_W, height: REGISTER.row, look: 'ink', inkBox: true, inkFilled: true, label: t(waits ? 'teacher.learnHelp.key.listen' : 'teacher.learnHelp.key.set'), labelWidth: KEY_BOX_W - 4, onClick: () => this.listenFor(key) }).setActive(waits);
+    // always there, so every line is one of two boxes for the notes (rule 17)
+    this.button({ disabled: !own || waits, x: x + KEY_BOX_W + STEP.gap + STEP.w / 2, y: y + 3, width: STEP.w, height: REGISTER.row, look: 'ink', inkBox: true, label: 'x', labelWidth: STEP.w - 4, tooltip: t('teacher.learnHelp.key.usual'), onClick: () => this.change(clearNavKeys(draft, key, this.range)) });
+    if (waits) return;
+    // its sign as the game will show it
+    const sign = endSign(key === 'next' ? 'high' : 'low', key === 'call' ? { does: 'open' } : key === 'back' ? { does: 'back' } : { does: 'next', page: 0, pages: 3 }, this.range, keys);
+    this.root.add(new SharpImage(this, right.x + right.w - END_SIGN.w * SIGN_SCALE, y - 3, sign, new Map(), this.px.scale, SIGN_SCALE).setName(`keySign:${key}`));
+  }
+
+  /** The piano with the chosen keys on it in gold (d286); while a line waits, the keys pressed for it. */
+  private keysPicture(box: { x: number; y: number; w: number; h: number }, draft: LearnSettings): void {
+    const { range, listening } = this, gold = listening ? [...listening.pressed] : NAV_KEY_LINES.flatMap((key) => navKeysOf(draft, key, range));
+    const g = this.add.graphics();
+    this.root.add(g);
+    for (const { midi, white, rect: r } of pianoPicture(range.low, range.high, box)) {
+      g.fillStyle(PALETTE[C.ink]!).fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle(PALETTE[gold.includes(midi) ? C.gold : white ? C.white : C.ink]!).fillRect(r.x + 0.3, r.y + 0.3, r.w - 0.6, r.h - 0.6);
+    }
   }
 
   /**

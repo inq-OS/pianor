@@ -98,6 +98,10 @@ describe('setting a piano up', () => {
     ear.note(67, 2300);
     expect(ear.heard(67, 2303)).toBe(true);
     expect(ear.proven).toBe(true);
+    // the clock read twice can put an echo a little before its note, but not far
+    ear.note(69, 3000);
+    expect(ear.heard(69, 2975)).toBe(false);
+    expect(ear.heard(69, 2985)).toBe(true);
   });
 
   it('ft_1_89.AC8 the tap test keeps the delay with the click it was played along with, and asks again after uneven taps', () => {

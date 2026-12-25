@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NoteEvent } from '../core/judge/types';
+import type { NavKeys } from '../core/navigation/pianoNavigation';
 import { Emitter } from './emitter';
 import { KeyGate } from './KeyGate';
 import type { KeyboardInput } from './keyboard';
 
-function setUp(plays = true) {
+function setUp(plays = true, own?: NavKeys) {
   const keys = new Emitter<NoteEvent>(), heard: string[] = [];
   const source: KeyboardInput = { id: 'test', getStatus: () => ({ state: 'connected', name: 'test' }), onNote: (l) => keys.on(l), onStatus: () => () => undefined, dispose: () => undefined };
-  const gate = new KeyGate(source, () => ({ low: 36, high: 96 }));
+  const gate = new KeyGate(source, () => ({ low: 36, high: 96, own }));
   gate.onNote((e) => heard.push(`${e.kind} ${e.midi}`));
   gate.onEveryKey(() => plays);
   const key = (kind: 'on' | 'off', midi: number) => keys.emit({ kind, midi, velocity: kind === 'on' ? 70 : 0, timeMs: performance.now(), source: 'synthetic' });
@@ -77,5 +78,31 @@ describe('the keyboard as the screens hear it', () => {
     for (const midi of [43, 45, 47]) { key('on', midi); key('off', midi); }
     stop();
     expect(heard).toEqual(['on 47', 'off 47']);
+  });
+
+  it('ft_1_90.AC26 the calling keys of the player\'s own are held back, the standard ones are music, and so is one the piece asks for', () => {
+    const { gate, heard, key } = setUp(true, { call: [37, 39] });
+    key('on', 37);
+    key('on', 39);
+    expect(heard).toEqual([]);
+    vi.advanceTimersByTime(5000);
+    key('off', 37);
+    key('off', 39);
+    vi.advanceTimersByTime(1000);
+    heard.length = 0;
+    key('on', 36);
+    key('off', 36);
+    expect(heard).toEqual(['on 36', 'off 36']);
+    vi.advanceTimersByTime(1000);
+    gate.setAsked([39]);
+    key('on', 39);
+    expect(heard).toContain('on 39');
+    // the watcher is told when the piece asks for the whole call, so it opens nothing
+    const asked: boolean[] = [];
+    gate.onEveryKey((_event, all) => { asked.push(all); return true; });
+    key('off', 39);
+    gate.setAsked([37, 39, 60]);
+    key('on', 37);
+    expect(asked).toEqual([false, true]);
   });
 });

@@ -129,14 +129,14 @@ export class TouchTrainerScene extends PixelScene {
     }
     // the hold bars over the notes (rule 3); the line is three bars, one page
     this.layoutNow = layout;
-    this.drawMarks(this.help ? this.round.live(contextOf(this).audio.clock.nowMs()) : new Map());
+    this.drawMarks(this.help ? this.round.live(this.playTime(contextOf(this).audio.clock.nowMs())) : new Map());
     this.staff.tintByTouch(this.staff.touchMarksShown);
   }
 
   /** Every frame: while a key is down its bar fills (rule 7), at the pace of the round so far. */
   override update(): void {
     if (!this.help || !this.staff || this.overAtMs !== null) return;
-    const live = this.round.live(contextOf(this).audio.clock.nowMs());
+    const live = this.round.live(this.playTime(contextOf(this).audio.clock.nowMs()));
     if (live.size === 0 && !this.filling) return;
     this.drawMarks(live);
   }
@@ -158,7 +158,7 @@ export class TouchTrainerScene extends PixelScene {
     this.level = null;
     this.roundCount += 1;
     this.round = new TouchRound(this.choice, this.exercisePay());
-    this.asked.show(this.round.item, performance.now());
+    this.asked.show(this.round.item, this.playNow());
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive()) return;
       if (this.overAtMs !== null) {
@@ -166,7 +166,7 @@ export class TouchTrainerScene extends PixelScene {
         return;
       }
       const before = this.round.play();
-      const result = this.round.press(event);
+      const result = this.round.press({ ...event, timeMs: this.playTime(event.timeMs) });
       if (result.verdict === 'ignored' || result.verdict === 'over') return;
       const note = before.awaiting.length === 1 ? this.round.chart.notes[before.awaiting[0]!]!.midi : null;
       if (result.verdict !== 'released') this.markTip = watchPianoShift(this, { source: event.source, midi: event.midi, verdict: result.verdict, stepIndex: before.stepIndex, run: `touch${this.roundCount}` }, note, note === null ? null : keyFor(note));
@@ -176,10 +176,10 @@ export class TouchTrainerScene extends PixelScene {
       } else if (result.verdict === 'correct') this.playedWrong = null;
       // the round is over once the last key is up: every hold is known
       if (this.round.finished) {
-        this.overAtMs = performance.now();
+        this.overAtMs = this.playNow();
         // a line with no note in the asked touch does not show it
         if (this.round.right === 0) this.asked.miss();
-        this.asked.right(performance.now());
+        this.asked.right(this.playNow());
         this.level = this.settle() ?? this.level;
       }
       this.redraw();
@@ -199,7 +199,7 @@ export class TouchTrainerScene extends PixelScene {
   }
 
   private againIfOver(): void {
-    if (this.overAtMs !== null && performance.now() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
+    if (this.overAtMs !== null && this.playNow() - this.overAtMs >= AGAIN_PAUSE_MS) this.startRound();
   }
 
   private choose(change: Partial<TouchChoice>): void {

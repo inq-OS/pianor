@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { fireMusic } from '../../core/band/fireMusic';
 import { balladTune } from '../../core/band/ballad';
+import { bandOrShared, sharedHere, sharedTune, type SharedPair } from '../../core/band/sharedTune';
 import { meetingPlan, meetingTune, nextMeetingTune, type MeetingPart, type MeetingTune } from '../../core/band/meeting';
 import { styleTune } from '../../core/band/styleTune';
 import type { Seats } from '../../core/band/seats';
@@ -14,14 +15,15 @@ import type { Together } from '../../io/audio';
 import { bandTuneKinds } from '../adventure/bandWishes';
 import { MUSICIANS } from '../adventure/scenesData';
 import { contextOf } from '../context';
-import { dialsNow, SCENE_VOICES } from '../humming';
+import { dialsNow, FROM, SCENE_VOICES, sentTune } from '../humming';
 import { BALLADS } from './ballads';
 import { STYLE_TUNES } from './styleTunes';
-import { partsTaken } from './musiciansUnder';
+import { partsTaken, touchOf } from './musiciansUnder';
 
 /**
  * What those `present` in a scene play together, as music; null with fewer than two. By the `fire` on a jolly evening whoever plays
- * (`fireMusic`), on their evenings the one alone in the shelter or whoever plays in a style (`lone`), elsewhere the musicians of the student's band (`meetingPlan`); `fair`: the day the whole band plays there.
+ * (`fireMusic`), on their evenings the one alone in the shelter or whoever plays in a style (`lone`), elsewhere the musicians of the student's band (`meetingPlan`)
+ * in turn with two who share a tune the student carried (`sharedHere`, ft_1_95); `fair`: the day the whole band plays there.
  */
 export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, fire, lone }: { readonly fair: boolean; readonly lone?: LoneEvening | undefined; readonly fire?: FireEvening | undefined }, ...[present, now, heard, rng]: Parameters<Together>): MeetingTune | null {
   const { pieces, profiles, castDefaults } = contextOf(scene);
@@ -37,7 +39,7 @@ export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, f
     const touch = dialsNow(lone.who, castDefaults.latest().cast.characters?.[lone.who]?.nature, now);
     return ballad ? balladTune(ballad, { character: lone.who, instrument: 'nylon', touch }, STORM_RULES) : null;
   }
-  const partsOf = (tune: string, seats: Seats, rests: Readonly<Record<string, readonly number[]>> = {}): MeetingPart[] => partsTaken(scene, tune, seats, now).flatMap(({ character, part, ...taken }) => (character === undefined ? [] : [{ ...taken, job: jobOf(part), character, rests: rests[character], habits: SCENE_VOICES.find((v) => v.character === character)?.habits?.map(({ is }) => is) }]));
+  const partsOf = (tune: string, seats: Seats, rests: Readonly<Record<string, readonly number[]>> = {}): MeetingPart[] => partsTaken(scene, tune, seats, now).flatMap(({ character, part, ...taken }) => (character === undefined ? [] : [{ ...taken, job: jobOf(part), character, rests: rests[character], habits: habitsOf(character) }]));
   // every tune of the band is offered with all its parts, so nobody seated is left without one
   const music = (tune: string, seats: Seats, parts: readonly MeetingPart[], how?: Parameters<typeof meetingTune>[2]) => (parts.length === Object.keys(seats).length ? meetingTune(tune, parts, how) : null);
   // the two of an evening in a style go on with dances, as by the fire
@@ -47,5 +49,23 @@ export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, f
     if (plan) return music(plan.tune, plan.seats, partsOf(plan.tune, plan.seats), FIRE_RULES);
   }
   const plan = meetingPlan(world, present, { musicians: MUSICIANS, tunes: pieces.bandTunes(), learned: (part) => profiles.learnProgressOf(part).learnedAt !== undefined }, heard, rng);
-  return plan && music(plan.tune, plan.seats, partsOf(plan.tune, plan.seats, plan.rests), fair ? FAIR_RULES : undefined);
+  const band = plan && music(plan.tune, plan.seats, partsOf(plan.tune, plan.seats, plan.rests), fair ? FAIR_RULES : undefined);
+  return bandOrShared(band, () => sharedByTwo(scene, world, present, now, heard), { fair, heard, isShared: (id) => id.startsWith(FROM) });
 }
+
+/** The tune that two of those `present` share, heard here longest ago, as the two play it; null where nobody shares one that is still in the student's book. */
+function sharedByTwo(scene: Phaser.Scene, world: WorldState, present: readonly string[], now: Parameters<Together>[1], heard: readonly string[]): MeetingTune | null {
+  const { pieces, profiles } = contextOf(scene), idOf = ({ piece, from }: SharedPair) => sentTune(from, piece);
+  const player = (character: string) => {
+    const voice = SCENE_VOICES.find((v) => v.character === character);
+    return voice && { character, instrument: voice.instrument, touch: touchOf(scene, character, now), habits: habitsOf(character) };
+  };
+  for (const pair of sharedHere(world, present, { heard, hidden: profiles.hiddenPieces }, idOf)) {
+    const chart = pieces.find(pair.piece)?.chart, from = player(pair.from), to = player(pair.to);
+    const tune = chart && from && to ? sharedTune(idOf(pair), chart, from, to) : null;
+    if (tune) return tune;
+  }
+  return null;
+}
+
+const habitsOf = (character: string) => SCENE_VOICES.find((v) => v.character === character)?.habits?.map(({ is }) => is);

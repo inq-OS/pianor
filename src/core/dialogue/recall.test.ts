@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { meetCharacter, memoriesTold } from '../island/presenceRules';
 import type { MetRecord, WorldState } from '../island/worldState';
 import { Random } from '../random';
-import { ofTheMoment, recallsOf, TITLE_FITS, type RecallInput } from './recall';
+import { ofTheMoment, recallsOf, tellsHum, TITLE_FITS, type RecallInput } from './recall';
 
 const met: MetRecord = { firstDay: '2000-01-01', lastDay: '2000-01-10', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
 const turn = (token: 'student' | 'visitor') => ({ token });
@@ -41,6 +41,19 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     expect(kinds({ ...told, today: '2000-01-10', learned: [{ title: 'New', at: '2000-01-10T13:00:00Z' }] })).toEqual(['learned', 'again', 'plain']);
   });
 
+  it('ft_1_95.AC4 its tune heard by a friend is the first thing it speaks of, on the same day too, and once', () => {
+    const carried = [{ name: 'Fisherman', title: 'Old', at: '2000-01-10T10:00:00Z' }, { name: 'Fiddler', title: 'New', at: '2000-01-10T13:00:00Z' }];
+    const told = { met: { ...met, toldAt: '2000-01-10T12:00:00Z' }, today: '2000-01-10', carried };
+    expect(recallsOf({ ...base, ...told, exchanges: [at('2000-01-11', 'won')] })[0]).toEqual({ kind: 'carried', words: { name: 'Fiddler', tune: 'New' } });
+    expect(kinds({ ...told, met: { ...met, toldAt: '2000-01-10T14:00:00Z' } })).toEqual(['again', 'plain']);
+  });
+
+  it('ft_1_95.AC2 while its tune is on its way it tells where the one stands who waits for it, after its memories and before the moment', () => {
+    const sentTo = { name: 'Fisherman', place: 'at the docks' };
+    expect(recallsOf({ ...base, sentTo, hummed: { title: 'A Tune', as: 'hummed' } })[0]).toEqual({ kind: 'sent', words: sentTo });
+    expect(kinds({ sentTo, wellOn: '2000-01-10' }).slice(0, 2)).toEqual(['healed', 'sent']);
+  });
+
   /** Lives through `days` as the scene does: what happened that morning, then a talk at noon that is taken up by help on some days. */
   function live(days: readonly { readonly well?: boolean; readonly mine?: boolean; readonly won?: boolean; readonly ill?: boolean }[], start?: MetRecord): string[][] {
     let world: WorldState = { flags: [], items: [], met: start ? { oak: start } : {}, teacherVisits: [] };
@@ -52,7 +65,7 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
       if (day.mine) mineOn.push(today);
       if (day.won) exchanges.push(at(today, 'won'));
       const said = day.ill ? [] : recallsOf({ ...base, met: world.met.oak, today, exchanges, mineOn, wellOn }).map((r) => r.kind).filter((kind) => !ofTheMoment(kind));
-      if (!day.ill && world.met.oak) world = memoriesTold(world, 'oak', `${today}T12:00:00Z`);
+      if (!day.ill && world.met.oak) world = memoriesTold(world, 'oak', `${today}T12:00:00Z`, 'l.x');
       world = meetCharacter(world, 'oak', today);
       return said;
     });
@@ -133,6 +146,11 @@ describe('what a character says of the moment (ft_1_22.AC14)', () => {
   it('ft_1_82.AC13 it tells which tune it was humming, after anything it remembers and before the moment', () => {
     const hummed = { title: 'Billy Boy', as: 'hummed' as const };
     expect(recallsOf({ ...base, hummed })).toEqual([{ kind: 'hummed', words: { tune: 'Billy Boy' } }, { kind: 'plain' }]);
+    // a memory with a tune in it comes first, and leaves the hum to be told at the next press
+    const carried = [{ name: 'Fiddler', title: 'A Tune', at: '2000-01-11T12:00:00Z' }];
+    expect(tellsHum(recallsOf({ ...base, hummed }))).toBe(true);
+    expect(recallsOf({ ...base, hummed, carried })[0]!.kind).toBe('carried');
+    expect(tellsHum(recallsOf({ ...base, hummed, carried }))).toBe(false);
     expect(kinds({ hummed: { ...hummed, as: 'hummedBook' } })).toEqual(['hummedBook', 'plain']);
     expect(kinds({ hummed: { ...hummed, as: 'hummedYours' } })).toEqual(['hummedYours', 'plain']);
     expect(kinds({ hummed, exchanges: [at('2000-01-10', 'won')] })).toEqual(['answers', 'hummed', 'plain']);

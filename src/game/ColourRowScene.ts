@@ -157,7 +157,7 @@ export class ColourRowScene extends PixelScene {
     });
     // the on-screen keys show one octave here, for simplicity (the maintainer's ask; ft_1_61 rule 9)
     contextOf(this).keyboardSwitch.setRange?.(rowKeys('right'));
-    watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.turns?.stop(), back: () => this.turns?.resume(performance.now()) });
+    watchKeyBash(this, contextOf(this).keyboard, () => this.leave(), { held: () => this.turns?.stop(), back: () => this.turns?.resume(this.playNow()) });
     this.input.on('pointerdown', (_pointer: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (over.length === 0) this.nextIfOver();
     });
@@ -182,7 +182,7 @@ export class ColourRowScene extends PixelScene {
       if (song) {
         const { piano, clock } = contextOf(this).audio;
         this.turns = new SongTurns(song, !this.young || youngHelpOn(this.young, 'hear'), new ChartPlayer(piano, clock));
-        this.turns.start(performance.now());
+        this.turns.start(this.playNow());
         this.startTune();
         return;
       }
@@ -261,7 +261,7 @@ export class ColourRowScene extends PixelScene {
     const top = this.mainTop + SHEET_TOP * scale;
     const height = Math.max(1, (this.mainRows - SHEET_TOP - SHEET_FOOT) * scale);
     const sheet = { x: 0, y: top, width: this.scale.width, height };
-    const now = performance.now();
+    const now = this.playNow();
     const at = this.onDot()!;
     const beads = this.turns && { states: this.turns.run.beads, current: at.sounding?.phrase ?? this.turns.run.phrase };
     const under = beads ? height * BEADS_SHARE : 0;
@@ -347,7 +347,7 @@ export class ColourRowScene extends PixelScene {
   override update(): void {
     const play = this.play;
     if (!play || this.leaving) return;
-    const now = performance.now();
+    const now = this.playNow();
     if (this.turns && this.stepTurns(this.turns, play, now)) return;
     this.shimmerNew(now);
     this.showRow(now);
@@ -405,7 +405,7 @@ export class ColourRowScene extends PixelScene {
     const context = contextOf(this);
     const { width } = this.scale;
     // of a pair both keys at once, and once the first is down only the other
-    const down = this.play?.half(performance.now()) ?? null;
+    const down = this.play?.half(this.playNow()) ?? null;
     const targets = rowNotes([on.tune.dots[on.dot]!]).filter((note) => note.letter !== down).flatMap(({ letter, midi }) => {
       const key = pointedKey(midi, this.onStaff, this.hand);
       const rect = context.keyboardSwitch.keyRect?.(key);
@@ -430,11 +430,11 @@ export class ColourRowScene extends PixelScene {
     this.shimmered = new Set();
     this.sweepAtMs = null;
     // notes first (rule 11): holding comes once the teacher asks for it
-    this.play = tune ? new RowPlay(tune, this.young !== undefined && youngHelpOn(this.young, 'holds'), performance.now()) : null;
+    this.play = tune ? new RowPlay(tune, this.young !== undefined && youngHelpOn(this.young, 'holds'), this.playNow()) : null;
     this.keyLight = startKeyLightPlay();
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
       if (!this.scene.isActive() || !this.play) return;
-      const now = performance.now();
+      const now = this.playNow();
       const on = event.kind === 'on' && event.velocity > 0;
       if (!on) { this.play.release(event.midi, now, event.source === 'on-screen'); return; }
       if (this.turns) {
@@ -493,7 +493,7 @@ export class ColourRowScene extends PixelScene {
   /** After a tune: a clean one (every dot right at first try, every bubble full) moves on; otherwise the same again. */
   private nextIfOver(): void {
     const play = this.play;
-    if (this.turns || !play || this.overAtMs === null || this.result === null || performance.now() - this.overAtMs < AGAIN_PAUSE_MS) return;
+    if (this.turns || !play || this.overAtMs === null || this.result === null || this.playNow() - this.overAtMs < AGAIN_PAUSE_MS) return;
     if (tuneClean(this.result)) this.tuneAt += 1;
     this.startTune();
   }
@@ -505,8 +505,8 @@ export class ColourRowScene extends PixelScene {
     if (turns) {
       const { phase } = turns.run;
       return [
-        { label: displayText(t('young.song.hear')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('young.song.hear'), ...(phase === 'play' || phase === 'listen' ? {} : { disabled: true }), onClick: () => { turns.hearAgain(performance.now()); this.newTurn(turns); } },
-        { label: displayText(t('young.song.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.song.next'), onClick: () => { turns.skip(performance.now()); this.newTurn(turns); } },
+        { label: displayText(t('young.song.hear')), icon: TOOL_ICONS.repeat, iconOnly: true, tooltip: t('young.song.hear'), ...(phase === 'play' || phase === 'listen' ? {} : { disabled: true }), onClick: () => { turns.hearAgain(this.playNow()); this.newTurn(turns); } },
+        { label: displayText(t('young.song.next')), icon: TOOL_ICONS.skip, iconOnly: true, tooltip: t('young.song.next'), onClick: () => { turns.skip(this.playNow()); this.newTurn(turns); } },
       ];
     }
     return [

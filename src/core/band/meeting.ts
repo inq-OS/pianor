@@ -95,6 +95,10 @@ export interface MeetingPart {
   readonly rests?: readonly number[] | undefined;
   /** What its player does round a tune (ft_1_82 rule 20). */
   readonly habits?: readonly Habit[] | undefined;
+  /** The half steps, whole octaves, the part is moved by; what suits the instrument when absent. */
+  readonly move?: number | undefined;
+  /** As loud as this job is; as its own when absent. */
+  readonly loudAs?: Job | undefined;
 }
 
 /** What a tune the band played is known by among the tunes heard in a scene, before its id. */
@@ -119,6 +123,8 @@ export interface MeetingTune {
   readonly rest?: number;
   /** A tune of whoever leads, known by its id in the tunebook, and not one of the band's; then one may play alone. */
   readonly own?: boolean;
+  /** Its id is what it is known by among the tunes heard in a scene, as of a tune sent (ft_1_95). */
+  readonly named?: boolean;
 }
 
 /**
@@ -128,29 +134,44 @@ export interface MeetingTune {
  */
 export function meetingTune(id: string, asWritten: readonly MeetingPart[], { level, row, quick = 1 }: { readonly level: number; readonly row?: number; readonly quick?: number } = MEETING_RULES): MeetingTune {
   const parts = quick === 1 ? asWritten : asWritten.map((p) => ({ ...p, chart: { ...p.chart, tempoMap: p.chart.tempoMap.map((t) => ({ ...t, bpm: t.bpm * quick })) } }));
-  const { bars, tempoMap, ppq } = parts[0]!.chart, every = Array.from({ length: ROUNDS }, (_, r) => r);
+  const every = Array.from({ length: ROUNDS }, (_, r) => r);
   const heard = parts.filter(({ rests }) => every.some((r) => !rests?.includes(r)));
   const set = parts.some(({ rests }) => (rests?.length ?? 0) > 0) && heard.length >= MEETING_RULES.least && heard.some(({ job }) => job === 'tune');
   const plays = ({ job, rests }: MeetingPart, r: number) => (set ? !rests?.includes(r) : job === 'tune' || r > 0);
-  const seconds = (tick: number) => tickToMs(tempoMap, tick, ppq) / MS_PER_SECOND;
-  const { stretchBars, longest } = MEETING_RULES;
-  // a bar left over at the end belongs to the stretch before it
-  const cuts = [...bars.filter((_, i) => i % stretchBars === 0 && (i === 0 || bars.length - i > 1)).map((b) => seconds(b.startTick)), seconds(bars.at(-1)!.endTick)], round = cuts.at(-1)! - cuts[0]!;
-  const played = parts.map((part) => ({ part, notes: playedPart(part.chart, part.instrument, 100, moveOf(part.chart, part.instrument), part.touch, part.job) }));
   // the student's own three are kept, however long the tune
-  const rounds = set ? ROUNDS : Math.min(ROUNDS, Math.max(2, Math.ceil(longest / round)));
-  const { chords, scale, pulse, downbeat } = chordsOf(parts);
+  const rounds = set ? ROUNDS : roundsFor(parts[0]!.chart);
+  const lead = parts.find((p) => p.job === 'tune')!;
+  // a round in which only the student would play is not waited through; a rest inside one is
+  const all = stretchesOf(id, every.slice(0, rounds).map((r) => parts.filter((part) => plays(part, r))), parts, level).filter((stretches) => stretches.some((s) => s.plays.length > 0));
+  return { ...(row === undefined ? {} : { row }), id, leads: lead.character, who: parts.map((p) => p.character), stretches: all.flat() };
+}
+
+/** How many times a tune goes round: twice at least, and none more is begun once it has lasted long enough. */
+export function roundsFor(chart: Chart): number {
+  const cuts = cutsOf(chart);
+  return Math.min(ROUNDS, Math.max(2, Math.ceil(MEETING_RULES.longest / (cuts.at(-1)! - cuts[0]!))));
+}
+
+/** The seconds at which a tune is cut into its stretches, its beginning and its end with them; a bar left over at the end belongs to the stretch before it. */
+function cutsOf({ bars, tempoMap, ppq }: Chart): number[] {
+  const seconds = (tick: number) => tickToMs(tempoMap, tick, ppq) / MS_PER_SECOND;
+  return [...bars.filter((_, i) => i % MEETING_RULES.stretchBars === 0 && (i === 0 || bars.length - i > 1)).map((b) => seconds(b.startTick)), seconds(bars.at(-1)!.endTick)];
+}
+
+/** The stretches of each round, played by those who have a part in it; `parts` are all of them, for the chords. */
+export function stretchesOf(id: string, rounds: readonly (readonly MeetingPart[])[], parts: readonly MeetingPart[], level: number): Stretch[][] {
+  const cuts = cutsOf(parts[0]!.chart), { chords, scale, pulse, downbeat } = chordsOf(parts);
+  const played = new Map(parts.map((part) => [part, playedPart(part.chart, part.instrument, 100, part.move ?? moveOf(part.chart, part.instrument), part.touch, part.loudAs ?? part.job)]));
   // the student may let whoever has the tune rest at first: it is heard as written when it first comes
-  const lead = parts.find((p) => p.job === 'tune')!, begins = every.find((r) => plays(lead, r));
-  const all = Array.from({ length: rounds }, (_, r) => cuts.slice(1).map((to, i): Stretch => {
+  const begins = rounds.findIndex((round) => round.some((p) => p.job === 'tune'));
+  return rounds.map((round, r) => cuts.slice(1).map((to, i): Stretch => {
     const from = cuts[i]!;
-    const here = played.filter(({ part }) => plays(part, r)).flatMap(({ part: { job, character, instrument, habits = [] }, notes }): StretchPlay[] => {
+    const here = round.flatMap((part): StretchPlay[] => {
+      const { job, character, instrument, habits = [] } = part, notes = played.get(part)!;
       // a hair's breadth, as the two times are reckoned by different ways
       const own = notes.filter(({ at }) => at >= from - 0.001 && at < to - 0.001).map((n) => ({ ...n, at: Math.max(0, n.at - from), level: n.level * level }));
       return own.length > 0 ? [{ job, habits, character, instrument, notes: own }] : [];
     });
-    return { seconds: to - from, plays: dressStretch(here, { first: r === begins && i === 0, again: r > (begins ?? 0), downbeat: downbeat - from, seconds: to - from, chords: chords.map((c) => ({ ...c, from: c.from - from, to: c.to - from })), scale, pulse }, new Random(`${id} ${r} ${i}`)) };
+    return { seconds: to - from, plays: dressStretch(here, { first: r === begins && i === 0, again: r > Math.max(0, begins), downbeat: downbeat - from, seconds: to - from, chords: chords.map((c) => ({ ...c, from: c.from - from, to: c.to - from })), scale, pulse }, new Random(`${id} ${r} ${i}`)) };
   }));
-  // a round in which only the student would play is not waited through; a rest inside one is
-  return { ...(row === undefined ? {} : { row }), id, leads: lead.character, who: parts.map((p) => p.character), stretches: all.filter((stretches) => stretches.some((s) => s.plays.length > 0)).flat() };
 }

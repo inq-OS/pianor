@@ -167,9 +167,10 @@ export function setupOf(walk: SetupWalk): PianoSetup | null {
 
 /**
  * How long after a note was sent the same note coming in is the piano's echo, in ms, and how many echoes of one
- * question prove it: a student playing along with the tune may hit one or two of its notes in time.
+ * question prove it: a student playing along with the tune may hit one or two of its notes in time. A key's time
+ * went over the audio clock and back, so an echo can seem to come up to `slipMs` early.
  */
-export const ECHO_RULES = { withinMs: 120, proof: 3 };
+export const ECHO_RULES = { withinMs: 120, proof: 3, slipMs: 20 };
 
 /** Tells the piano sending back our own notes from a person's keys. */
 export class EchoEar {
@@ -182,7 +183,7 @@ export class EchoEar {
 
   /** Whether the note-on that came in at `atMs` is one of ours coming back. */
   heard(midi: number, atMs: number): boolean {
-    const at = this.sent.findIndex((s) => s.midi === midi && atMs >= s.atMs && atMs - s.atMs <= ECHO_RULES.withinMs);
+    const at = this.sent.findIndex((s) => s.midi === midi && atMs >= s.atMs - ECHO_RULES.slipMs && atMs - s.atMs <= ECHO_RULES.withinMs);
     if (at < 0) return false;
     this.sent.splice(at, 1);
     this.echoes += 1;
