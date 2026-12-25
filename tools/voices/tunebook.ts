@@ -1,6 +1,7 @@
 /**
  * A voice's tunebook (ft_1_70 rule 1): `content/voices/<id>/tunes.abc`, one ABC tune after another, each in the game's
- * ABC subset with its title (`T:`), its id (`R:`), `R:swing` in a line of its own where its eighths swing, its source (`S:`) and its licence (`Z:`). Its key line names the tune's
+ * ABC subset with its title (`T:`), its id (`R:`), `R:swing` in a line of its own where its eighths swing, its source (`S:`) and its licence (`Z:`); a ballad also has the chords
+ * its player sings it to, a bar for every whole bar (`N:chords`, as a piece's `chords`; ft_1_82 rule 23). Its key line names the tune's
  * own home note, major or minor by its third, so a Dorian tune stands in minor with its sixth written as an accidental. Pure.
  */
 import { compilePiece } from '../../src/core/piece/compile';
@@ -28,8 +29,9 @@ export function readTunebook(text: string): Tune[] {
     if (!title || !source || !/^[a-z0-9-]+$/u.test(id)) problems.push(`${id || part.slice(0, 20)}: needs a title, an id and a source`);
     if (!(OPEN_LICENSES as readonly string[]).includes(license)) problems.push(`${id}: licence "${license}" is not one of ${OPEN_LICENSES.join(', ')}`);
     if (tunes.some((t) => t.id === id)) problems.push(`${id}: twice`);
+    const chords = /^N:chords (.*)$/mu.exec(part)?.[1]?.trim();
     const abc = part.split('\n').filter((l) => !/^[RSZ]:(?!swing$)/u.test(l)).join('\n');
-    const meta = JSON.stringify({ id, title, level: 1, status: 'draft', hands: ['RH'], phrases: [], styles: ['folk'], tags: [], source, license, generator: { kind: 'open-file' } });
+    const meta = JSON.stringify({ id, title, level: 1, status: 'draft', hands: ['RH'], phrases: [], styles: ['folk'], tags: [], source, license, ...(chords === undefined ? {} : { chords }), generator: { kind: 'open-file' } });
     const { chart, diagnostics } = compilePiece({ abc, meta, abcFile: `${id}.abc`, metaFile: `${id}.json` });
     if (chart) tunes.push({ id, title, source, license, chart });
     else problems.push(...diagnostics.map((d) => `${id}: ${d.message}`));

@@ -53,6 +53,23 @@ describe('who stands where today, for every player (ft_1_37 slice 3)', () => {
     expect([after('1998-11-21'), after('1998-11-22')]).toEqual(['plaza', undefined]);
   });
 
+  it('ft_1_82.AC30 on a stormy evening one plays alone at the docks and everybody else is elsewhere, whoever is unwell', () => {
+    const always = setCast(setCast(plain, 'puuvaim', { chance: 1 }), 'fisherman', { chance: 1 });
+    const at = (wind: 0 | 3, curriculum = always, minute?: number) => castToday(input({ curriculum, ballads: ['air'], ...(minute === undefined ? {} : { minute }), outing: { ...PLAIN_OUTING, moment: { move: 0, phase: 'dusk', wind }, minutes: 60 } }), rules);
+    const calm = at(0), storm = at(3);
+    expect(calm.lone).toBeUndefined();
+    expect(storm.lone).toMatchObject({ tune: 'air', who: 'traveller', scene: 'docks', guest: true });
+    expect(storm.characters.traveller).toBe('docks');
+    expect(Object.keys(storm.characters).sort()).toEqual(['fisherman', 'puuvaim', 'traveller']);
+    expect(Object.entries(storm.characters).filter(([, scene]) => scene === 'docks')).toHaveLength(1);
+    // only the music brought the one alone
+    expect(comesToday(storm, 'traveller')).toBe(false);
+    expect(comesToday(storm, 'fisherman')).toBe(true);
+    // nor is the shelter kept for one whose hours are over
+    const early = setCast(always, 'traveller', { hours: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [[9, 12]]])) });
+    expect(at(3, early, 21 * 60).lone).toBeUndefined();
+  });
+
   it('ft_1_82.AC28 the evening by the fire calls its players there, once it is dusk and unless the teacher keeps them away', () => {
     const tunes = [{ id: 'haul', kind: 'sea' }] as const, ids = ['puuvaim', 'fisherman', 'other'];
     const fireBook = { musicians: new Map(ids.map((id) => [id, { jobs: ['tune', 'second'] as const, tune: id }])), tunes };

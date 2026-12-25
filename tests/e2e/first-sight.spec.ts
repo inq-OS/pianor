@@ -81,21 +81,21 @@ test.describe('First sight (ft_1_49)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_58.AC14 the focus menu offers jazz manouche, cool jazz and a blues: the passage is swung and counts as read in that style', async ({ page }) => {
+  test('ft_1_58.AC14 the focus menu offers jazz manouche, cool jazz and a blues: the passage is swung, or a waltz, and counts as read in that style', async ({ page }) => {
     const errors = await openSight(page);
     const { seed } = await snap(page);
     await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { setFrame(change: object): void }).setFrame({ level: 6 }), SCENE);
     // the new level's passage comes a moment later and would close a menu opened before it
     await expect.poll(() => snap(page).then((x) => x.seed)).not.toBe(seed);
-    for (const [label, style] of [['Blues, swung', 'blues'], ['Cool jazz, swung', 'cool'], ['Jazz manouche, swung', 'manouche']] as const) {
+    for (const [label, style] of [['Blues, swung', 'blues'], ['Cool jazz, swung', 'cool'], ['Jazz manouche, swung or a waltz', 'manouche']] as const) {
       const now = await page.evaluate((key) => (window.__game.scene.getScene(key) as unknown as { focusLabel(): string }).focusLabel(), SCENE);
       await clickButton(page, SCENE, await reachButton(page, SCENE, `Focus: what the passages train: ${now}`));
       await expect.poll(async () => (await sceneButton(page, SCENE, label)) >= 0).toBe(true);
       if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-menu-${style}.png` });
       await clickButton(page, SCENE, await sceneButton(page, SCENE, label));
       await expect.poll(() => page.evaluate((key) => {
-        const v = window.__game.scene.getScene(key) as unknown as { passage: { chart: { swing?: boolean }; meta: string } };
-        return [v.passage.chart.swing, (JSON.parse(v.passage.meta) as { tags: string[] }).tags];
+        const v = window.__game.scene.getScene(key) as unknown as { passage: { chart: { swing?: boolean }; meta: string; abc: string } };
+        return [v.passage.chart.swing ?? v.passage.abc.includes('M:3/4'), (JSON.parse(v.passage.meta) as { tags: string[] }).tags];
       }, SCENE)).toEqual([true, [style]]);
       if (process.env.SIGHT_PREVIEW) await page.screenshot({ path: `${process.env.SIGHT_PREVIEW}-${style}.png` });
     }

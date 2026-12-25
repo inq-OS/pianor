@@ -1,11 +1,11 @@
 // Covers ft_1_86.AC7 to AC10: the round opened from the fisherman's talk in his hut, reached from the menu, played to its end
 // with a wrong key and a wait on the way, its round kept and paid; left early; and sailed on without the student. AC11: both parts, one in each hand.
-// AC12: a round people sing, after a made one. AC13: the accordionist's, by the fire.
+// AC12: a round people sing, after a made one. AC13: the accordionist's, by the fire. AC14: the Tartu student's.
 import { type Page } from '@playwright/test';
 import { BOAT_RULES } from '../../src/core/boatround/voyage';
 import { expect, test } from './fixtures';
 import { clickButton, expectNoErrors, menuButton, openGame, playWithVirtualPiano, sceneButton, waitForScene } from './helpers';
-import { KNOLL, talkToGame } from './turns';
+import { KNOLL, talkToGame, walkToKnoll } from './turns';
 
 interface BoatRound { phase: 'alone' | 'next' | 'round' | 'over'; step: string; bpm: number; lap: number; tick: number; played: number; amiss: number[]; boat: number | null; fact: string | null; done: boolean }
 interface Hut {
@@ -240,6 +240,24 @@ test.describe('the boat round (ft_1_86)', () => {
     await page.keyboard.press('Escape');
     await expect.poll(() => state(page, KNOLL)).toBeNull();
     await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', left: true, asked: 'sung:row-your-boat', by: 'accordionist' });
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_86.AC14 the Tartu student plays the round on a page nobody has seen, also where one people sing would come next', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await page.evaluate(() => {
+      const { profiles } = window.__game.registry.get('context');
+      profiles.active = { ...profiles.active, ladderLevels: { ...profiles.active.ladderLevels, 'reading-c4': 4, 'reading-g4': 2, 'reading-c5': 1, values: 10 } };
+    });
+    await walkToKnoll(page, [{ kind: 'boat-round', step: 'waits', of: 8, right: 8, wrong: 0, counted: false, by: 'fisherman', asked: 'fisherman|1' }], 'scholar');
+    await expect.poll(() => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as Hut).talkTo('scholar'), KNOLL)).toBe(true);
+    await talkToGame(page, 'boatRound');
+    await expect.poll(() => state(page, KNOLL)).toMatchObject({ phase: 'alone', step: 'waits' });
+    await playWithVirtualPiano(page, await keys(page, KNOLL));
+    await expect.poll(async () => (await state(page, KNOLL))?.phase).toBe('round');
+    expect(await playOnTime(page, 3, -1, KNOLL)).toBe(3);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => (await rounds(page)).at(-1)).toMatchObject({ kind: 'boat-round', step: 'waits', left: true, by: 'scholar', asked: expect.stringMatching(/^scholar\|/) });
     expectNoErrors(errors);
   });
 });

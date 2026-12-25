@@ -1,24 +1,32 @@
 import type Phaser from 'phaser';
 import { fireMusic } from '../../core/band/fireMusic';
-import { meetingPlan, meetingTune, type MeetingPart, type MeetingTune } from '../../core/band/meeting';
+import { balladTune } from '../../core/band/ballad';
+import { meetingPlan, meetingTune, nextMeetingTune, type MeetingPart, type MeetingTune } from '../../core/band/meeting';
 import type { Seats } from '../../core/band/seats';
 import { jobOf } from '../../core/band/tune';
 import { FAIR_RULES } from '../../core/island/fairDay';
 import { FIRE_RULES, type FireEvening } from '../../core/island/fireEvening';
+import { STORM_RULES, type LoneEvening } from '../../core/island/stormEvening';
 import type { WorldState } from '../../core/island/worldState';
 import type { Together } from '../../io/audio';
 import { bandTuneKinds } from '../adventure/bandWishes';
 import { MUSICIANS } from '../adventure/scenesData';
 import { contextOf } from '../context';
-import { SCENE_VOICES } from '../humming';
+import { dialsNow, SCENE_VOICES } from '../humming';
+import { BALLADS } from './ballads';
 import { partsTaken } from './musiciansUnder';
 
 /**
  * What those `present` in a scene play together, as music; null with fewer than two. By the `fire` on a jolly evening whoever plays
- * (`fireMusic`), elsewhere the musicians of the student's band (`meetingPlan`); `fair`: the day the whole band plays there.
+ * (`fireMusic`), in a storm the one in the shelter alone (`lone`), elsewhere the musicians of the student's band (`meetingPlan`); `fair`: the day the whole band plays there.
  */
-export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, fire }: { readonly fair: boolean; readonly fire?: FireEvening | undefined }, ...[present, now, heard, rng]: Parameters<Together>): MeetingTune | null {
-  const { pieces, profiles } = contextOf(scene);
+export function playedTogether(scene: Phaser.Scene, world: WorldState, { fair, fire, lone }: { readonly fair: boolean; readonly lone?: LoneEvening | undefined; readonly fire?: FireEvening | undefined }, ...[present, now, heard, rng]: Parameters<Together>): MeetingTune | null {
+  const { pieces, profiles, castDefaults } = contextOf(scene);
+  if (lone && present.includes(lone.who)) {
+    const ids = BALLADS.map((b) => b.tune), next = heard.includes(lone.tune) ? nextMeetingTune(ids, heard, rng) : lone.tune, ballad = BALLADS.find((b) => b.tune === next);
+    const touch = dialsNow(lone.who, castDefaults.latest().cast.characters?.[lone.who]?.nature, now);
+    return ballad ? balladTune(ballad, { character: lone.who, instrument: 'nylon', touch }, STORM_RULES) : null;
+  }
   const partsOf = (tune: string, seats: Seats, rests: Readonly<Record<string, readonly number[]>> = {}): MeetingPart[] => partsTaken(scene, tune, seats, now).flatMap(({ character, part, ...taken }) => (character === undefined ? [] : [{ ...taken, job: jobOf(part), character, rests: rests[character], habits: SCENE_VOICES.find((v) => v.character === character)?.habits?.map(({ is }) => is) }]));
   // every tune of the band is offered with all its parts, so nobody seated is left without one
   const music = (tune: string, seats: Seats, parts: readonly MeetingPart[], how?: Parameters<typeof meetingTune>[2]) => (parts.length === Object.keys(seats).length ? meetingTune(tune, parts, how) : null);
