@@ -633,6 +633,17 @@ describe('the hands ladder in the made pairs (core_21 rule 28)', () => {
       }
     });
 
+    it('core_21.AC42 the maker looks for tunes two or three notes held together can follow: few are refused', () => {
+      // narrow, middling and wide reading
+      const students = [undefined, { 'reading-c4': 10, 'reading-g4': 3, 'reading-c5': 4, 'reading-c3': 5, values: 8, intervals: 5 }, own];
+      for (const level of [7, 8]) {
+        const made = students.map((levels) => poolFor({ ladder: 'hands', level, count: 8, seed: 'look', ...(levels ? { levels } : {}) }, withHands));
+        for (const { pairs } of made) expect(pairs).toHaveLength(8);
+        const refused = made.map((m) => m.refused.filter((r) => r.reason.includes('cannot play')).reduce((sum, r) => sum + r.count, 0));
+        expect(refused.reduce((x, y) => x + y, 0), `hands ${level}`).toBeLessThan(80); // 8 and 32; without the maker's own look 229 and 191
+      }
+    });
+
     it('core_21.AC42 in a harmonic minor the left hand plays the raised seventh as the tune does', () => {
       const pairs = inHarmonic();
       const made = pairs.flatMap((p) => (['moving-bass', 'broken-chord', 'two-of-chord', 'chords'] as const).flatMap((texture) => { const r = remake(p, { kind: 'texture', texture }, withHands); return r.ok ? [r.pair] : []; }));

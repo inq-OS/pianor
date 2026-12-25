@@ -24,7 +24,7 @@ import { ExactChain, FAILED, type ChainModel, type ChainVisit } from './chain.ts
 import type { TemplateRepository } from './reflect.ts';
 import type { Cadence, Figure, Form, HandCell, RhythmCell } from './schema.ts';
 import { bandFor, type FoundLoads } from './bands.ts';
-import { IdeaComposer, type IdeaNotes, type IdeaRequest } from './ideas.ts';
+import { DRAFTS, IdeaComposer, MORE_DRAFTS, type IdeaNotes, type IdeaRequest } from './ideas.ts';
 import { fitsLevels, marksOf, pulseOf, TRIPLET_EIGHTH, type StatingTemplate } from './requirements.ts';
 import { handNotes, tonalNumbers, tonalProblem, type TonalModel, type TonalNumbers } from './tonal.ts';
 
@@ -576,7 +576,7 @@ export type TextureKind = (typeof TEXTURE_KINDS)[number];
 
 /**
  * What each texture adds on the hands ladder (core_22 rule 18), so its level there is the highest of them (rule 28). AX-3
- * provisional: textures are code; d358 has them as content (TODO in core_21).
+ * provisional: textures are code; d358 has them as content (IDEA in core_21).
  */
 export const TEXTURE_HANDS: Readonly<Record<TextureKind, readonly HandsThing[]>> = {
   'hands-by-turns': ['left hand', 'hands by turns'],
@@ -916,12 +916,15 @@ function outside(allowed: Allowed, bar: PlacedBar, beat: number, root: number): 
   return out / Math.max(1, all);
 }
 
-/** AX-3 provisional: what a draft of a tune costs for each bar no chord may stand under where the left hand is to play whole chords (`ONLY_FIFTH`), so the maker looks for one it can. */
+/**
+ * AX-3 provisional: what a draft of a tune costs for each bar no chord may stand under where the left hand is to hold notes together, so the maker looks
+ * for one it can: under whole chords the fifth's leads home (`ONLY_FIFTH`), under two or three notes any the hand has under its fingers (`roots`).
+ */
 const UNCHORDED = 3;
-const unchorded = (allowed: Allowed, bars: readonly PlacedBar[], half: number, beat: number): number =>
+const unchorded = (allowed: Allowed, bars: readonly PlacedBar[], half: number, beat: number, roots: ReadonlySet<number> | null): number =>
   UNCHORDED * bars.filter((b, bar) => !FOLLOWED.some(([root]) =>
     chordStands(allowed, root, { first: bar === 0, asks: bar === half - 1, leads: bar === bars.length - 2, last: bar === bars.length - 1 })
-    && (bar !== bars.length - 2 || root === leadsHome(allowed)) && outside(allowed, b, beat, root) <= 1 - HELD_CHORD_FIT)).length;
+    && (roots ? roots.has(root) : bar !== bars.length - 2 || root === leadsHome(allowed)) && outside(allowed, b, beat, root) <= 1 - HELD_CHORD_FIT)).length;
 
 /**
  * What it costs to put a chord of the key under a bar of the tune (rule 41), Infinity where it may not: more than half of
@@ -1255,6 +1258,8 @@ interface Focus {
   /** Whether a left hand of whole chords is asked, and whether one may be drawn: its tune is to have a chord under every bar. */
   readonly chorded: boolean;
   readonly wholeChords: boolean;
+  /** Where two or three notes together are asked: the chords the left hand can hold in a key, by their roots, for its tune to be made over; else null. */
+  readonly holds: ((allowed: Allowed) => ReadonlySet<number>) | null;
 }
 
 /** Whether the next pair of a focus is to have two hands: chosen once, and anew at every draw after too many are refused. */
@@ -1847,13 +1852,20 @@ function layerKey(bar: number, left: number, half: number, c: { base: string; qu
   return [c.base, left, c.answer, shown, ...(bar < half ? [half, c.question] : []), ...(bar === half ? ['first'] : []), bar <= half ? c.opening : ''].join('/');
 }
 
+/** What a draft costs where a left hand of notes together is to follow it (`unchorded`), and how many drafts a rhythm gets. */
+function carriedBy(focus: Pick<Focus, 'chorded' | 'both' | 'wholeChords' | 'holds'>, allowed: Allowed, half: number, beat: number): { cost: (bars: readonly PlacedBar[]) => number; drafts: number } {
+  const roots = focus.holds?.(allowed) ?? null;
+  const asked = roots !== null || focus.chorded || (focus.both && focus.wholeChords);
+  return { cost: (bars) => (asked ? unchorded(allowed, bars, half, beat, roots) : 0), drafts: roots ? MORE_DRAFTS : DRAFTS };
+}
+
 /**
  * One draw as the constrained chain of rule 22: the first pass's meter, form, cadences and the bar that shows the new value
  * (the same one in question and answer, rule 39) as `draw` takes them, then the cells and pitches of every bar drawn at
  * once from the chain, so the checks it holds never refuse. `random` picks what the chain is made for, `tuneRandom` the tune. A repeated opening draws the question's first
  * bar first, then the rest with that bar fixed in both places.
  */
-function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: Pick<Focus, 'name' | 'misses' | 'crossed' | 'chorded' | 'both' | 'wholeChords'>): Draw | string {
+function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<PoolContext, 'repo' | 'taste'>, allowed: Allowed, fresh: NewThing, cache: ChainCache, focus: Pick<Focus, 'name' | 'misses' | 'crossed' | 'chorded' | 'both' | 'wholeChords' | 'holds'>): Draw | string {
   const meters = [...new Set([...repo.cells, ...(repo.handCells ?? [])].map((c) => `${c.meter.num}-${c.meter.den}`))];
   const readable = meters.map((m) => [m, cellsFor(repo, allowed, m)] as const).filter(([, cs]) => cs.length > 0);
   const crossable = focus.crossed ? readable.filter(([m]) => m.endsWith('-4')) : readable;
@@ -1881,16 +1893,18 @@ function drawExact(random: Random, tuneRandom: Random, { repo, taste }: Pick<Poo
       return sums;
     });
   };
-  if (focus.misses <= (focus.chorded ? CHORDED_MISSES : IDEA_MISSES)) {
+  if (focus.misses <= (focus.chorded || focus.holds ? CHORDED_MISSES : IDEA_MISSES)) {
     let stock = cache.ideas.get(base);
     if (!stock) cache.ideas.set(base, (stock = ideaStock({ repo, ...(taste ? { taste } : {}) }, allowed, fresh, cells, focus.crossed)));
+    const carried = carriedBy(focus, allowed, form.bars, stock.beat);
     const as = (bars: readonly PlacedBar[]): Draw => ({ bars: [...bars], form, meter: { num, den }, cadences: [questionId, answer.id] });
     const tune = new IdeaComposer({
       ...stock, diminished: diminished(allowed), leads: leadsHome(allowed), half: form.bars, repeated: form.opening === 'repeated', question: question?.degrees ?? null, answer: answer.degrees,
       // a phrase closes on a long note: a new value no such bar writes is shown before it
       showAt: showAt === form.bars - 1 && !cells.some((c) => showsLength(c, fresh) && endsLong(c)) ? tuneRandom.int(0, form.bars - 2) : showAt,
       problem: (bars) => notesProblem(as(bars), allowed) ?? shownProblem(bars.slice(form.bars), allowed, fresh),
-      dislike: (bars) => (taste ? -Math.log(suits(bars, allowed.degree, taste.moves)) : 0) + (focus.chorded || (focus.both && focus.wholeChords) ? unchorded(allowed, bars, form.bars, stock.beat) : 0),
+      dislike: (bars) => (taste ? -Math.log(suits(bars, allowed.degree, taste.moves)) : 0) + carried.cost(bars),
+      drafts: carried.drafts,
     }, tuneRandom).compose();
     if (tune) {
       // a folk form decides itself how the answer opens (rule 40), so the pair is named for the tune made
@@ -2228,6 +2242,21 @@ export function poolFor(request: PoolRequest, context: PoolContext): PoolResult 
   return { pairs: selfBand ? nearestMedian(pairs, request.count, shownBy, context.near) : pairs, held: heldBy(band, context, selfBand && pairs.length >= wanted), refused: [...refused.entries()].sort((a, b) => b[1] - a[1]).map(([reason, count]) => ({ reason, count })) };
 }
 
+/** The roots of the chords the left hand can hold for a texture of two or three notes together, by key; null for another texture. */
+function rootsHeld(ladders: readonly Ladder[], levels: Readonly<Record<string, number>>, forced: TextureKind | null): Focus['holds'] {
+  const of = forced === 'chords' ? voicingsOf : forced === 'open-fifth' || forced === 'two-of-chord' ? twoOf : null;
+  if (!of) return null;
+  const known = new Map<Allowed, ReadonlySet<number>>();
+  return (allowed) => {
+    let roots = known.get(allowed);
+    if (!roots) {
+      const left = allowedAt(ladders, levels, 'LH', allowed);
+      known.set(allowed, (roots = new Set(FOLLOWED.map(([root]) => root).filter((root) => of(left, root).length > 0))));
+    }
+    return roots;
+  };
+}
+
 /** The level's new things a pair can show, each with its keys, from a start the seed picks, so few pairs asked at a time still go round them all (rule 36). */
 function focusesFor(request: PoolRequest, context: PoolContext, levels: Readonly<Record<string, number>>, hand: 'RH' | 'LH', fresh: NewThing): Focus[] {
   const { ladders } = context;
@@ -2238,7 +2267,7 @@ function focusesFor(request: PoolRequest, context: PoolContext, levels: Readonly
     const near = keysAt(ladders, levels, hand, one.fresh, context.keys ?? MADE_KEYS, KEY_NOTES, coloursOf(context.taste));
     const wide = near.length === 0 && !context.keys;
     const keys = wide ? widerKeysAt(ladders, levels, hand, one.fresh) : near;
-    return keys.length === 0 ? [] : [{ ...one, keys, wide, made: 0, misses: 0, both: null, together: null, crossed: forced === 'bass-and-chord', chorded: forced !== null && WHOLE_CHORDS.includes(forced), wholeChords: WHOLE_CHORDS.some((kind) => kinds.has(kind)) }];
+    return keys.length === 0 ? [] : [{ ...one, keys, wide, made: 0, misses: 0, both: null, together: null, crossed: forced === 'bass-and-chord', chorded: forced !== null && WHOLE_CHORDS.includes(forced), wholeChords: WHOLE_CHORDS.some((kind) => kinds.has(kind)), holds: rootsHeld(ladders, levels, forced) }];
   });
   if (focuses.length < 2) return focuses;
   const start = Random.derive(request.seed, 'made-focus', request.ladder, request.level).int(0, focuses.length - 1);
@@ -2270,8 +2299,8 @@ export const SELF_BAND_DRAW = 3;
 
 /**
  * The `count` pairs whose load is nearest the median, in the order they were made; the earlier made wins a tie. Each way the
- * hands play (one hand, or each texture) is held apart, to its own median, in the share it was drawn: a second hand is on no
- * ladder yet (TODO(R2) in core_21: the hands ladder), so its load would otherwise push every two-hand pair out of the band.
+ * hands play (one hand, or each texture) is held apart, to its own median, in the share it was drawn: the scorer
+ * weighs a second hand heavily (TODO in core_08), so its load would otherwise push every two-hand pair out of the band.
  * So is each new thing of the level (`shownBy`, rule 36): a note only a key of many flats writes would else be dropped as the hard one.
  */
 export function nearestMedian(pairs: readonly MadePair[], count: number, shownBy: readonly string[] = [], near: ReadonlyMap<string, number> = new Map()): MadePair[] {
