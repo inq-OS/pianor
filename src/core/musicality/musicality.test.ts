@@ -1,4 +1,4 @@
-// Covers the facts and findings a judge of written music reads (core_25 rules 1 to 6), on small tunes written for each case.
+// Covers the facts and findings a judge of written music reads (core_25 rules 1 to 6 and 10), on small tunes written for each case.
 import { describe, expect, it } from 'vitest';
 import type { Chart } from '../chart';
 import { compilePiece } from '../piece/compile';
@@ -87,6 +87,13 @@ describe('places worth a second look (core_25 rule 4)', () => {
     expect(over('[D,^F,A,]', 'd ^f a d')).not.toContain('odd-chord');
   });
 
+  it('core_25.AC3 reads a last note tied over the bar line against what lies under it there, or before where nothing does', () => {
+    const end = (last: string, lh: string) => kinds(tune(`c2 e2 | g2 e2 | ${last} |]`, `[C,E,G,]4 | [C,E,G,]4 | ${lh} |]`)).filter((k) => k.endsWith('-end'));
+    expect(end('c4- | c4', '[F,A,]4 | [C,E,G,]4')).toEqual([]);
+    expect(end('c4- | c4', '[F,A,]4 | z4')).toEqual(['open-end']);
+    expect(end('f4- | f4', '[G,,B,,D,]4 | z4')).toEqual(['half-end']);
+  });
+
   it('core_25.AC3 tells an end at home, an end on the fifth and an end nowhere apart', () => {
     const end = (last: string, low: string) => kinds(tune(`c e g e | ${last}4 |]`, `[C,E,G,]4 | ${low} |]`)).filter((k) => k.endsWith('end'));
     expect(end('c', '[C,E,G,]4')).toEqual([]);
@@ -103,14 +110,14 @@ describe('the lines a reviewer reads (core_25 rules 5 and 6)', () => {
 
   it('core_25.AC4 says how many real passages of the style hold a finding, and marks a rare one', () => {
     const rates = parseRates({ schemaVersion: 1, styles: { book: { passages: 100, share: { grind: 0.03 } }, jazz: { passages: 10, share: { grind: 0.6 } } } });
-    const lines = (style?: string) => findingLines(clash, readMusic(clash).findings, rates, style).filter((l) => l.includes('grind'));
+    const lines = (style?: string) => findingLines(readMusic(clash), readMusic(clash).findings, rates, style).filter((l) => l.includes('grind'));
     expect(lines()[0]).toMatch(/^RARE bar 1: grind: F5 against E3 .*\[3 in 100 real book passages have one\]$/);
     expect(lines('jazz')[0]).toMatch(/^bar 1: grind: .*\[60 in 100 real jazz passages have one\]$/);
     expect(lines('waltz')[0]).toMatch(/book/);
   });
 
   it('core_25.AC4 counts the share of passages with a finding, not the findings', () => {
-    expect(ratesOf([clash, HOME, HOME, HOME])).toMatchObject({ passages: 4, share: { grind: 0.25, foreign: 0 } });
+    expect(ratesOf([clash, HOME, HOME, HOME].map((chart) => ({ chart })))).toMatchObject({ passages: 4, share: { grind: 0.25, foreign: 0 } });
   });
 
   it('core_25.AC5 writes every tune note with its beat, degree, length and move, and the notes under it', () => {

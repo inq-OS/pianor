@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 2,
+  "id": "ninth-chords",
+  "version": 1,
+  "topic": "G12",
+  "needs": ["B4", "G5", "G6", "G7"],
+  "encompasses": [{"from": "G12", "to": "G5", "weight": 0.5}],
+  "steps": [
+    { "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 64, 67, 70, 74, 48, 64, 67, 71, 74, 48, 63, 67, 70, 74], "marks": [{"from": 0, "to": 4, "kind": "dominantNinth"}, {"from": 5, "to": 9, "kind": "majorNinth"}, {"from": 10, "to": 14, "kind": "minorNinth"}], "names": "C3 E4 G4 Bb4 D5 C3 E4 G4 B4 D5 C3 Eb4 G4 Bb4 D5", "chords": [5, 5, 5]}
+    ] },
+    { "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "id": "higher", "kind": "show", "blocks": [
+      {"type": "staff", "notes": [48, 70, 74, 77, 48, 70, 76, 81], "marks": [{"from": 0, "to": 3, "kind": "dominantEleventh"}, {"from": 4, "to": 7, "kind": "dominantThirteenth"}], "names": "C3 Bb4 D5 F5 C3 Bb4 E5 A5", "chords": [4, 4]}
+    ] },
+    { "id": "higher-copy", "kind": "copy", "blocks": [
+      {"type": "task"}
+    ] },
+    { "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.ninth.pitfall"},
+      {"type": "staff", "notes": [48, 64, 67, 70, 48, 64, 67, 70, 74], "marks": [{"from": 0, "to": 3, "kind": "dominantSeventh"}, {"from": 4, "to": 8, "kind": "dominantNinth"}], "names": "C3 E4 G4 Bb4 C3 E4 G4 Bb4 D5", "chords": [4, 5]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "id": "minor", "kind": "pitfall", "blocks": [
+      {"type": "say", "text": "lessons.ninth.minor"},
+      {"type": "staff", "notes": [50, 66, 69, 73, 76, 50, 65, 69, 72, 76], "marks": [{"from": 0, "to": 4, "kind": "majorNinth"}, {"from": 5, "to": 9, "kind": "minorNinth"}], "names": "D3 F#4 A4 C#5 E5 D3 F4 A4 C5 E5", "chords": [5, 5]},
+      {"type": "task", "reason": "neighbour-key"}
+    ] },
+    { "kind": "try", "blocks": [
+      {"type": "task", "items": {"kind": "ninth", "kinds": ["dominantNinth", "majorNinth", "minorNinth"]}}
+    ] },
+    { "kind": "playAlong", "blocks": [
+      {"type": "say", "text": "lessons.line.playAlong"},
+      {"type": "staff", "notes": [50, 65, 69, 72, 76, 43, 65, 69, 71, 74, 48, 64, 67, 71, 74], "marks": [], "names": "D3 F4 A4 C5 E5 G2 F4 A4 B4 D5 C3 E4 G4 B4 D5", "chords": [5, 5, 5]},
+      {"type": "task"}
+    ] },
+    { "kind": "check", "blocks": [
+      {"type": "task", "items": {"kind": "ninth", "kinds": ["dominantNinth", "majorNinth", "minorNinth"]}, "count": 6}
+    ] }
+  ]
+}
