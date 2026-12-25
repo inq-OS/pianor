@@ -4,7 +4,7 @@ import { setLanguage } from '../core/text/language';
 import { chartWith } from '../../tests/helpers/charts';
 import type { PlaceNow } from '../core/sound/sceneVoices';
 import { playsPlainly } from '../core/voices';
-import { comingLines, playsLike, toldOf, yourLines } from './humming';
+import { carriedLines, comingLines, playsLike, shippedTitles, toldOf, yourLines } from './humming';
 import type { Piece } from './pieceList';
 
 afterEach(() => setLanguage('en'));
@@ -54,10 +54,23 @@ describe('the tune a character was humming (ft_1_82)', () => {
     }
   });
 
+  it('ft_1_95.AC5 a tune sent to a character goes round with that one alone, told as whose it is; none it has of its own, none turned off', () => {
+    const pieces = [tune('boat', 'The Boat'), tune('own:reel', 'The Reel'), tune('syne', 'Auld Lang Syne')];
+    const sent = (piece: string, to: string, heardAt?: string) => ({ piece, from: 'fiddler', to, askedOn: '2000-01-10', ...(heardAt ? { heardAt } : {}) });
+    const world = { carried: [sent('boat', 'fisherman', '2000-01-10T10:00:00Z'), sent('own:reel', 'fisherman', '2000-01-12T10:00:00Z'), sent('boat', 'puuvaim')] };
+    const heard = (id: string, hidden: string[] = []) => [...new Set(carriedLines(id, world, pieces, hidden).map((l) => l.tune))];
+    const told = heard('fisherman').map((id) => toldOf(id, pieces, [], { nameOf: (who) => `the ${who}` }));
+    expect(told).toEqual(['The Boat', 'The Reel'].map((title) => ({ title, as: 'hummedFrom', name: 'the fiddler' })));
+    expect(heard('fisherman', ['boat'])).toHaveLength(1);
+    expect([heard('puuvaim'), heard('scholar'), carriedLines('fisherman', null, pieces, [])]).toEqual([[], [], []]);
+    const known = shippedTitles('puuvaim')[0]!, theirs = { carried: [sent('t', 'puuvaim', '2000-01-10T10:00:00Z')] };
+    expect(carriedLines('puuvaim', theirs, [tune('t', known)], [])).toEqual([]);
+  });
+
   it('ft_1_82.AC21 a tune played with others of the band is told by its title', () => {
     const titleOf = (id: string) => (id === 'up-she-rises' ? 'Up She Rises' : undefined);
-    expect(toldOf('band:up-she-rises', [], [], titleOf)).toEqual({ title: 'Up She Rises', as: 'hummed' });
-    expect(toldOf('band:gone', [], [], titleOf)).toBeNull();
+    expect(toldOf('band:up-she-rises', [], [], { bandTitleOf: titleOf })).toEqual({ title: 'Up She Rises', as: 'hummed' });
+    expect(toldOf('band:gone', [], [], { bandTitleOf: titleOf })).toBeNull();
   });
 
   it('ft_1_82.AC17 no study, no tune turned off, none a character knows anyway, none too long a name to tell', () => {

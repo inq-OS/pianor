@@ -1,8 +1,21 @@
 {
   "schemaVersion": 1,
   "id": "puuvaim",
-  "start": "tune-whole",
+  "start": "carry-heard",
   "nodes": {
+    "carry-heard": {
+      "speaker": "character",
+      "line": "talk.puuvaim.carry.heard",
+      "when": {
+        "carry": "heard"
+      },
+      "effects": [
+        {
+          "leave": true
+        }
+      ],
+      "next": "tune-whole"
+    },
     "tune-whole": {
       "speaker": "character",
       "line": "talk.puuvaim.tuneWhole",
@@ -146,7 +159,69 @@
           "next": "bye"
         }
       ],
+      "next": "carry-asks"
+    },
+    "carry-asks": {
+      "speaker": "character",
+      "line": "talk.puuvaim.carry.asks",
+      "when": {
+        "carry": "asks"
+      },
+      "choices": [
+        {
+          "text": "talk.carry.take",
+          "next": "carry-takes"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
+      "next": "carry-arrives"
+    },
+    "carry-takes": {
+      "speaker": "character",
+      "line": "talk.carry.place",
+      "effects": [
+        {
+          "carry": "take"
+        }
+      ]
+    },
+    "carry-arrives": {
+      "speaker": "character",
+      "line": "talk.puuvaim.carry.arrives",
+      "when": {
+        "carry": "arrives"
+      },
+      "choices": [
+        {
+          "text": "talk.puuvaim.playTune",
+          "next": "carry-plays"
+        },
+        {
+          "text": "talk.puuvaim.askOther",
+          "next": "ask"
+        },
+        {
+          "text": "talk.puuvaim.askLater",
+          "next": "bye"
+        }
+      ],
       "next": "hello"
+    },
+    "carry-plays": {
+      "speaker": "character",
+      "line": "talk.puuvaim.listening",
+      "effects": [
+        {
+          "carry": "play"
+        }
+      ]
     },
     "play-tune": {
       "speaker": "character",
@@ -409,6 +484,9 @@
     }
   },
   "recalls": {
+    "carried": [
+      "talk.puuvaim.recall.carried"
+    ],
     "mine": [
       "talk.puuvaim.recall.mine1",
       "talk.puuvaim.recall.mine2"
@@ -474,6 +552,9 @@
     ],
     "hummedYours": [
       "talk.puuvaim.recall.hummedYours"
+    ],
+    "hummedFrom": [
+      "talk.carry.hummed"
     ]
   },
   "sees": {

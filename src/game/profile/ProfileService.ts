@@ -1171,6 +1171,11 @@ export class ProfileService {
     return this.keeper.readWorld(id);
   }
 
+  /** The active player's world as last read or saved here, for what cannot wait for the store (the characters' humming); null before. */
+  get worldSeen(): WorldState | null {
+    return this.keeper.worldSeen(this.active.id);
+  }
+
   /** Saves a player's world alone, the other documents untouched (core_11.AC4); false when the save failed. */
   saveWorld(id: string, world: WorldState): Promise<boolean> {
     return this.keeper.writeWorld(id, world);

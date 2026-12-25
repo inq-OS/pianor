@@ -41,6 +41,13 @@ describe('what a character remembers of the student (ft_1_22.AC14)', () => {
     expect(kinds({ ...told, today: '2000-01-10', learned: [{ title: 'New', at: '2000-01-10T13:00:00Z' }] })).toEqual(['learned', 'again', 'plain']);
   });
 
+  it('ft_1_95.AC4 its tune heard by a friend is the first thing it speaks of, on the same day too, and once', () => {
+    const carried = [{ name: 'Fisherman', title: 'Old', at: '2000-01-10T10:00:00Z' }, { name: 'Fiddler', title: 'New', at: '2000-01-10T13:00:00Z' }];
+    const told = { met: { ...met, toldAt: '2000-01-10T12:00:00Z' }, today: '2000-01-10', carried };
+    expect(recallsOf({ ...base, ...told, exchanges: [at('2000-01-11', 'won')] })[0]).toEqual({ kind: 'carried', words: { name: 'Fiddler', tune: 'New' } });
+    expect(kinds({ ...told, met: { ...met, toldAt: '2000-01-10T14:00:00Z' } })).toEqual(['again', 'plain']);
+  });
+
   /** Lives through `days` as the scene does: what happened that morning, then a talk at noon that is taken up by help on some days. */
   function live(days: readonly { readonly well?: boolean; readonly mine?: boolean; readonly won?: boolean; readonly ill?: boolean }[], start?: MetRecord): string[][] {
     let world: WorldState = { flags: [], items: [], met: start ? { oak: start } : {}, teacherVisits: [] };

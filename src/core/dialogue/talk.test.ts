@@ -462,6 +462,41 @@ describe('A character asks for its tune again (ft_1_22.AC17)', async () => {
   });
 });
 
+describe('A tune sent from one character to another (ft_1_95)', async () => {
+  const cast = Object.values(import.meta.glob<{ id: string; phrases: Record<string, string[]>; ailments?: unknown[] }>('../../../content/characters/*.json', { eager: true, import: 'default' }));
+  const talks = await Promise.all(cast.filter((c) => Object.values(c.phrases).flat().length > 0).map(async ({ id, ailments }) => ({ id, ails: ailments !== undefined, conv: conversationSchema.parse((await import(`../../../content/conversations/${id}.json`)).default) })));
+  const knows = (id: string): TalkFacts => ({ ...facts, flags: [`met-${id}`, `known-${id}`, `${id}-taught-said`], met: [id], taught: ['both-hands', 'fisherman-1', 'accordionist-1'] });
+  const tune = { piece: 'both-hands', from: 'a', to: 'b' }, words = { name: 'Friend', tune: 'Both Hands', place: 'at the docks' };
+
+  it('ft_1_95.AC2 it asks for its tune to be taken to a friend; a yes says where that one is, something else is its menu', () => {
+    for (const { id, conv } of talks) {
+      const asks = startTalk(conv, { ...knows(id), carry: { moment: 'asks', tune, words } })!;
+      expect(asks).toMatchObject({ line: `talk.${id}.carry.asks`, words });
+      expect(continueTalk(conv, asks, 0)).toMatchObject({ line: 'talk.carry.place', words, outcome: { carry: 'take' }, end: true });
+      expect(continueTalk(conv, asks, 1)!.node).toBe('menu');
+      // its own tune, missed for days, is asked for first
+      expect(startTalk(conv, { ...knows(id), tuneMissed: 'both-hands', carry: { moment: 'asks', tune, words } })!.node).toBe('tune');
+    }
+  });
+
+  it('ft_1_95.AC2 the friend asks for the tune sent to it, and hears it played', () => {
+    for (const { id, conv } of talks) {
+      const waits = startTalk(conv, { ...knows(id), carry: { moment: 'arrives', tune, words } })!;
+      expect(waits).toMatchObject({ line: `talk.${id}.carry.arrives`, words });
+      expect(continueTalk(conv, waits, 0)!.outcome).toEqual({ carry: 'play' });
+      expect(continueTalk(conv, waits, 1)!.node).toBe('menu');
+      if (conv.nodes['unwell'] ?? conv.nodes['grey']) expect(startTalk(conv, { ...knows(id), unwell: true, ails: id === 'puuvaim' ? 'broken-branch' : 'grey-sky', carry: { moment: 'arrives', tune, words } })!.line).not.toContain('carry');
+    }
+  });
+
+  it('ft_1_95.AC3 heard whole it says so; with wrong keys it says how many were right, as of any tune played for it', () => {
+    for (const { id, conv } of talks) {
+      expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 12, total: 12 }, carry: { moment: 'heard', tune, words } })).toMatchObject({ line: `talk.${id}.carry.heard`, end: true });
+      expect(startTalk(conv, { ...knows(id), tunePlayed: { right: 9, total: 12 } })).toMatchObject({ line: `talk.${id}.tuneSlips` });
+    }
+  });
+});
+
 describe('The fisherman takes turns playing (ft_1_70.AC9)', async () => {
   const fisherman = conversationSchema.parse((await import('../../../content/conversations/fisherman.json')).default);
   const known: TalkFacts = { ...facts, flags: ['met-fisherman', 'known-fisherman', 'fisherman-taught-said'], met: ['fisherman'] };

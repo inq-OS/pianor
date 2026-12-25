@@ -7,6 +7,8 @@ import type { HalfHeld } from '../halves/held';
 import type { AilmentPicture } from '../ailment/ailment';
 import type { BandMoment } from '../band/evening';
 import type { CharacterId, ItemId, NodeId, PieceId, StringKey } from '../contracts';
+import type { CarryMoment } from '../island/carriedTunes';
+import type { CarriedTune } from '../island/worldState';
 import { Random } from '../random';
 import { ofTheMoment, type Recall } from './recall';
 import type { Choice, Condition, Conversation, ConversationNode, Effect, Speaker } from './conversation';
@@ -36,6 +38,8 @@ export interface TalkFacts {
   readonly tuneMissed?: PieceId;
   /** The student comes back from playing it: the notes right first try of its notes. */
   readonly tunePlayed?: { readonly right: number; readonly total: number };
+  /** A tune sent from one character to another (ft_1_95): where this one stands with it, and the words for the tune, the other one and its place; absent: none. */
+  readonly carry?: { readonly moment: CarryMoment; readonly tune: Pick<CarriedTune, 'piece' | 'from' | 'to'>; readonly words: NonNullable<Recall['words']> };
   /** Where the student stands with it as a musician of their band (ft_1_83); absent: it does not think of one. */
   readonly band?: BandMoment;
   /** The pieces the character may teach now (approved, or picked by the teacher); absent: every piece. A choice that leads straight to teaching another is not offered. */
@@ -46,8 +50,8 @@ export interface TalkFacts {
   readonly recallSeed?: string;
 }
 
-/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `trade`, `help`, `playTune`, `band`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true | 'sung' } | { ember: true } | { halves: true } | { trade: true } | { help: true } | { playTune: true } | { band: string } | { checkup: PieceId } | { leave: true }>;
+/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `trade`, `help`, `playTune`, `carry`, `band`, `checkup`) or leave: a node that has one ends the talk. */
+export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true } | { boatRound: true | 'sung' } | { ember: true } | { halves: true } | { trade: true } | { help: true } | { playTune: true } | { carry: 'take' | 'play' } | { band: string } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -85,13 +89,14 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
   if ('half' in c) return (f.half ?? 'none') === c.half;
   if ('tuneMissed' in c) return (f.tuneMissed !== undefined) === c.tuneMissed;
   if ('tunePlayed' in c) return f.tunePlayed !== undefined && (f.tunePlayed.right === f.tunePlayed.total) === (c.tunePlayed === 'whole');
+  if ('carry' in c) return f.carry?.moment === c.carry;
   if ('band' in c) return f.band === c.band;
   if ('all' in c) return c.all.every((x) => conditionHolds(x, f));
   return c.any.some((x) => conditionHolds(x, f));
 }
 
 function outcomeOf(e: Effect): e is Outcome {
-  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'halves' in e || 'trade' in e || 'help' in e || 'playTune' in e || 'band' in e || 'checkup' in e || 'leave' in e;
+  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'halves' in e || 'trade' in e || 'help' in e || 'playTune' in e || 'carry' in e || 'band' in e || 'checkup' in e || 'leave' in e;
 }
 
 function applyEffect(f: TalkFacts, e: Effect): TalkFacts {
@@ -142,6 +147,7 @@ function show(conv: Conversation, id: NodeId | undefined, facts: TalkFacts): Tal
       choices,
       effects,
       ...(node.when && 'tunePlayed' in node.when && facts.tunePlayed ? { words: { ...facts.tunePlayed } } : {}),
+      ...(facts.carry && ((node.when && 'carry' in node.when) || (outcome && 'carry' in outcome)) ? { words: facts.carry.words } : {}),
       // said once a talk: a node come back to says its own line
       ...(recalled ? { ...recalled, recalled: true, facts: { ...after, recalls: [] } } : { facts: after }),
       ...(outcome !== undefined ? { outcome } : {}),

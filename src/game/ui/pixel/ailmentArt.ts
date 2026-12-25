@@ -250,9 +250,21 @@ export function ailmentPicture(id: AskPicture, well = false): Bitmap {
 
 const thoughts = new Map<string, Bitmap>();
 /** The picture, or the same made well, in a thought, its puffs leading down toward the head under its middle. */
-export function ailmentThought(id: AilmentPicture, well = false): Bitmap {
-  const key = `${id}:${well}`, picture = ailmentPicture(id, well);
-  const made = thoughts.get(key) ?? pictureOf(THOUGHT_SIZE.w, THOUGHT_SIZE.h, (pen) => {
+export const ailmentThought = (id: AilmentPicture, well = false): Bitmap => inThought(`${id}:${well}`, () => ailmentPicture(id, well));
+
+/** What one who waits for a tune thinks of (ft_1_95): two notes joined by their beam. */
+export const tuneThought = (): Bitmap => inThought('tune', () => pictureOf(PICTURE.w, PICTURE.h, (pen) => {
+  for (const cx of [11, 25]) {
+    blob(pen, cx, 20, 4.6, 3.6, C.ink, C.ink);
+    for (let y = 4; y <= 20; y++) for (const x of [cx + 3, cx + 4]) pen(x, y, C.ink);
+  }
+  for (let x = 14; x <= 29; x++) for (let y = 2; y <= 6; y++) pen(x, y, C.ink);
+}));
+
+function inThought(key: string, draw: () => Bitmap): Bitmap {
+  const known = thoughts.get(key);
+  if (known) return known;
+  const picture = draw(), made = pictureOf(THOUGHT_SIZE.w, THOUGHT_SIZE.h, (pen) => {
     blob(pen, THOUGHT_SIZE.w / 2 - 0.5, 18.5, THOUGHT_SIZE.w / 2 - 0.5, 18.5, C.white, C.dim);
     blob(pen, 25, 39, 3.4, 2.6, C.white, C.dim);
     blob(pen, 26, 44, 1.8, 1.5, C.white, C.dim);

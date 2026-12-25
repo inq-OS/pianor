@@ -45,6 +45,10 @@ const TUNE_HEAD = 0.7;
 /** The room between two tunes, in screen pixels on a 1920 wide screen. */
 const TUNE_GAP = 24;
 
+/** A friend's face beside the teacher's, as a share of it, and the most room all of them take, in cells. */
+const FRIEND_SIDE = 0.7;
+const FRIENDS_ROOM = 34;
+
 /** A tune a character taught (ft_1_22.AC18), with how it begins. */
 export interface BookTuneEntry {
   readonly id: string;
@@ -54,6 +58,8 @@ export interface BookTuneEntry {
   readonly start: Chart;
   /** Its teacher's face, `side` fine pixels a side. */
   readonly face: (side: number) => RgbaArt | null;
+  /** Those the student took it to (ft_1_95.AC6), and the one who still waits for it. */
+  readonly friends: readonly { readonly id: string; readonly waits: boolean; readonly face: (side: number) => RgbaArt | null }[];
 }
 
 /** A pair in the book, with its charts and its piece's title. */
@@ -432,18 +438,30 @@ export class PhraseBookView {
     const at = this.cell(x + 20 * z, y), end = this.cell(x + w - 20 * z, y);
     const face = tune.face(cells * ART_DETAIL), book = learnBook();
     if (face) this.addUnder(new PixelImage(this.scene, at.x, at.y + 1, face).setScale(1 / ART_DETAIL).setName('bookFace'));
-    const left = at.x + cells + 3, right = end.x - book.width / ART_DETAIL;
+    const left = at.x + cells + 3, shown = end.x - book.width / ART_DETAIL, right = shown - this.drawFriends(tune.friends, shown - 2, at.y, cells);
     // two lines at most beside the face
     const width = (text: string) => measure(drawnText(text)), room = right - left - 3;
     const [first = '', ...rest] = wrapToWidth(tune.title, room, width);
     const words = [first, ...(rest.length > 0 ? [clipToWidth(rest.join(' '), room, width)] : [])].join('\n');
     const title = this.addUnder(new PixelText(this.scene, left, at.y, words, { color: C.ink }).setName('bookTitle'));
     title.setY(at.y + Math.max(1, Math.round((cells + 2 - title.height) / 2)));
-    this.addUnder(new PixelImage(this.scene, right, at.y + Math.round((cells + 2 - book.height / ART_DETAIL) / 2), book).setScale(1 / ART_DETAIL).setName('bookPlay'));
+    this.addUnder(new PixelImage(this.scene, shown, at.y + Math.round((cells + 2 - book.height / ART_DETAIL) / 2), book).setScale(1 / ART_DETAIL).setName('bookPlay'));
     const rect = { x: x + 10 * z, y: y + head, w: w - 20 * z, h: rowsOf(tune.start) * ROW_H * z };
     this.staves.push(this.input.staff(tune.start, rect));
     this.hits.push({ pair: tune.id, rect: { x: rect.x, y, w: rect.w, h: head + rect.h }, head: { x: rect.x, y, w: rect.w, h: head } });
     return head + rect.h;
+  }
+
+  /** The small faces of those who have the tune from the student, right-aligned at `end`, closer together the more they are; the one who waits for it pale. Gives the width they take. */
+  private drawFriends(friends: BookTuneEntry['friends'], end: number, top: number, cells: number): number {
+    if (friends.length === 0) return 0;
+    const side = Math.round(cells * FRIEND_SIDE), step = Math.min(side + 1, Math.floor((FRIENDS_ROOM - side) / Math.max(1, friends.length - 1)));
+    const width = side + step * (friends.length - 1);
+    friends.forEach(({ waits, face }, i) => {
+      const art = face(side * ART_DETAIL);
+      if (art) this.addUnder(new PixelImage(this.scene, end - width + i * step, top + cells + 1 - side, art).setScale(1 / ART_DETAIL).setAlpha(waits ? 0.4 : 1).setName(waits ? 'bookWaits' : 'bookFriend'));
+    });
+    return width + 2;
   }
 
   /** The open spread: two pages, the heard pairs left under a blue ring, mine right under a gold coin. */

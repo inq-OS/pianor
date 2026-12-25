@@ -26,10 +26,10 @@ function playing({ instrument }: SceneVoice): Pick<FigureRequest, 'range' | 'rin
 
 /**
  * Figures for the scene's voices that name a repertoire, by id; one without gets none and plays what is written for it.
- * `natureOf`: the dials a grown-up turned for a character, over its own; read at every figure. `heardFrom`: the lines of the student's tunes now, which all of them pick
+ * `natureOf`: the dials a grown-up turned for a character, over its own; read at every figure. `heardFrom`: the lines a character has from the student now, which it picks
  * up, but not where a grown-up tries a character's dials. `cells`: the phrases of those who play jazz.
  */
-export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: (character: string) => Nature | undefined = () => undefined, heardFrom: () => readonly HeardLine[] = () => [], cells: readonly Cell[] = []): Hum {
+export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: (character: string) => Nature | undefined = () => undefined, heardFrom: (character: string) => readonly HeardLine[] = () => [], cells: readonly Cell[] = []): Hum {
   const moves = new Map([...repertoires].map(([id, { sayings }]) => [id, movesIn(sayings)]));
   return (voice, { chord, chords, alone, seconds, heard, begun, after, answers, before, asked, now, dials, done }, rng) => {
     const id = voice.tunes;
@@ -38,7 +38,7 @@ export function humFrom(repertoires: ReadonlyMap<string, Repertoire>, natureOf: 
     const { range, rings } = playing(voice);
     // the hour and the storm move a character whose dials were turned as they move any
     const felt = ({ manner }: Repertoire, turned: Nature | undefined) => (now ? mannerNow({ ...manner, ...turned }, now) : { ...manner, ...turned });
-    const figure = makeFigure({ ...own, cells: voice.jazz ? cells : undefined, habits: voice.habits && habitsNow(voice.habits, { now, alone, done }), heardFrom: dials ? [] : heardFrom(), manner: felt(own, dials ?? natureOf(voice.character)), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, begun, after, answers, before, asked }, new Random(rng()));
+    const figure = makeFigure({ ...own, cells: voice.jazz ? cells : undefined, habits: voice.habits && habitsNow(voice.habits, { now, alone, done }), heardFrom: dials ? [] : heardFrom(voice.character), manner: felt(own, dials ?? natureOf(voice.character)), moves: moves.get(id)!, chord, chords, range, moment: { alone }, rings, seconds, heard, begun, after, answers, before, asked }, new Random(rng()));
     if (!figure) return null;
     const second = (other: SceneVoice) => {
       const theirs = other.tunes === undefined ? undefined : repertoires.get(other.tunes);

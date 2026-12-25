@@ -241,6 +241,8 @@ const worldStateSchema = z.object({
     })).exactOptional(),
     room: z.object({ tune: z.string().min(1), seats: z.partialRecord(z.enum(JOBS), z.string().min(1)), full: z.literal(true).exactOptional(), rests: z.partialRecord(z.enum(JOBS), z.array(z.int().min(0))).exactOptional() }).exactOptional(),
   }).exactOptional(),
+  // ft_1_95: added without a version step (d069.3)
+  carried: z.array(z.object({ piece: z.string().min(1), from: z.string().min(1), to: z.string().min(1), askedOn: day, heardAt: z.string().min(1).exactOptional() })).exactOptional(),
 });
 
 /** The world document: `WorldState` (ft_1_25; contract A.8). */

@@ -3,8 +3,8 @@ id: "ft_1_22"
 title: "Conversations with characters, the phrases they teach and the phrase book"
 scope: "Pressing a character in a scene opens a short conversation in the manner of the classic adventure games; the character says who it is and how it ties to music, offers to teach a phrase of its style (three tries, on the staff and heard), and the phrases learned fill the student's phrase book; an optional knowledge layer per player (the character's field, gated by playing, with control questions and a level per subject); the tug of ft_1_21 is one outcome of a conversation"
 effort: "large"
-status: "in progress: dialogue engine, its linter, Puuvaim and the fisherman (character, conversation, their tunes, face), the conversation view in the scene and teaching a phrase over the scene (AC3) and ??? until asked who they are (AC10) built; the border guard's conversation is to come; pairs in the book built in the core (AC11, AC12), the book in the backpack built (AC13), the taught tunes first in it (AC18); characters remember the student (AC14) tell of each other (AC15) ask for the tune they taught again (AC17) and teach their next tune once one is known (AC19)"
-completeness: 47
+status: "in progress: dialogue engine, its linter, Puuvaim and the fisherman (character, conversation, their tunes, face), the conversation view in the scene and teaching a phrase over the scene (AC3) and ??? until asked who they are (AC10) built; the border guard's conversation is to come; pairs in the book built in the core (AC11, AC12), the book in the backpack built (AC13), the taught tunes first in it (AC18), the book in the room too (AC20); characters remember the student (AC14) tell of each other (AC15) ask for the tune they taught again (AC17) and teach their next tune once one is known (AC19) and send each other tunes by the student (ft_1_95)"
+completeness: 49
 depends_on: ["ft_1_21", "ft_1_19", "ft_1_20", "core_18"]
 ---
 # ft_1_22: Conversations with characters, the phrases they teach and the phrase book

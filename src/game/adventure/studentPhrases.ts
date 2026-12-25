@@ -14,6 +14,7 @@ import { pieceTitle } from '../../core/text/pieceTitle';
 import { contextOf } from '../context';
 import { startScene } from '../scenes';
 import type { PlaceReturn } from '../songReturn';
+import type { RgbaArt } from '../ui/pixel/PixelObjects';
 import { actorFace } from './actorFace';
 import { actorOf } from './scenesData';
 import type { ExchangeStaff } from './exchangeView';
@@ -57,15 +58,24 @@ function bookPairs(scene: Phaser.Scene, world: WorldState | null): BookPairEntry
   });
 }
 
+const faceOf = (character: string) => (side: number): RgbaArt | null => {
+  const actor = actorOf(character);
+  return actor ? actorFace(actor, side) : null;
+};
+
+/** Who has a taught tune from the student too, and who still waits for it (ft_1_95.AC6). */
+const friendsOf = (world: WorldState, from: string, piece: PieceId): BookTuneEntry['friends'] => (world.carried ?? [])
+  .filter((c) => c.from === from && c.piece === piece).map((c) => ({ id: c.to, waits: c.heardAt === undefined, face: faceOf(c.to) }));
+
 /** The tunes the characters taught the student (ft_1_22.AC18), by character, heard until played clean on a later day. */
 function bookTunes(scene: Phaser.Scene, world: WorldState | null): BookTuneEntry[] {
   const { pieces, profiles } = contextOf(scene);
   if (!world) return [];
   return phraseBook(world, cleanDaysOf(scene, profiles.profile.practice)).flatMap(({ character, piece, state }) => {
-    const chart = pieces.find(piece)?.chart, actor = actorOf(character);
+    const chart = pieces.find(piece)?.chart;
     if (!chart) return [];
     const start = sliceChart(chart, 0, Math.min(TUNE_START_BARS, chart.bars.length) - 1);
-    return [{ id: `${character}:${piece}`, piece, title: pieceTitle(chart), state, start, face: (side: number) => (actor ? actorFace(actor, side) : null) }];
+    return [{ id: `${character}:${piece}`, piece, title: pieceTitle(chart), state, start, face: faceOf(character), friends: friendsOf(world, character, piece) }];
   });
 }
 
