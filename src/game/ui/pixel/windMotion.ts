@@ -1,3 +1,4 @@
+import type { Weather } from '../../../core/sky/weather.ts';
 import type { Wind } from '../../../core/sky/wind.ts';
 import type { WindWay } from './paint/motion.ts';
 
@@ -27,7 +28,7 @@ export const DRIFT: readonly number[] = [0.5, 0.8, 1.3, 2];
 /**
  * The day's sky until the real weather sets it (ft_Y_14): a number that places the day's clouds, and how much of the
  * sky they cover (0 clear to 1 all the painted clouds). AX-3 provisional: picked from the day's number as the wind is
- * (`windOfDay`), more cover in more wind; a storm always brings every cloud.
+ * (`windOfDay`), more cover in more wind; a storm and rain always bring every cloud.
  */
 export interface DaySky {
   seed: number;
@@ -44,9 +45,9 @@ function hash(n: number, salt: number): number {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-export function daySky(instant: number, wind: Wind): DaySky {
+export function daySky(instant: number, wind: Wind, weather: Weather = 'clear'): DaySky {
   const seed = Math.floor(instant / DAY_MS);
-  return { seed, cover: wind === 3 ? 1 : Math.min(1, 0.45 + 0.4 * hash(seed, 1) + 0.1 * wind) };
+  return { seed, cover: wind === 3 || weather === 'rain' ? 1 : Math.min(1, 0.45 + 0.4 * hash(seed, 1) + 0.1 * wind) };
 }
 
 /** A cloud of a picture as painted: its place in the picture (fine pixels), its size, and how near it is (0 far, 1 near). */
