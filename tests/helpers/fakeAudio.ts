@@ -25,6 +25,9 @@ export class FakeSource extends FakeNode {
   buffer: unknown = null;
   readonly playbackRate = new FakeParam();
   readonly detune = new FakeParam();
+  loop = false;
+  loopStart = 0;
+  loopEnd = 0;
   startedAt: number | null = null;
   /** Where in its buffer it began, in seconds. */
   startedFrom = 0;
