@@ -101,7 +101,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 2 | (built) Heard in the game: the voices of those present (ft_1_41) play these figures, one phrase running into the next | medium |
 | 2b | (built) The traveler's old ballads, so a third character plays on through its own tunes | simple |
 | 3 | (built, but for rain and mood, which wait for ft_Y_14 and ft_1_73 slice 4) The moment: hour and storm turn the dials; a character answers the phrase another has just played | medium |
-| 4 | (built) The border guard's jazz: his 17 tunes of 1872 to 1922 as a voice, in swing, and lines of his own joined from the phrases of his solos; heard in a scene once he comes to the island ([ft_1_22](ft_1_22-conversations-and-phrase-book.md)) | large |
+| 4 | (built) The border guard's jazz: his tunes of 1872 to 1922 as a voice, in swing, and lines of his own joined from the phrases of his solos; heard in a scene once he comes to the island ([ft_1_22](ft_1_22-conversations-and-phrase-book.md)) | large |
 | 5 | (built) "What was that?": the character says which tune it hummed | simple |
 | 6 | (built) The dials on the character dashboard, each change heard before it is saved | medium |
 | 7 | (built) The same nature in what a character asks in an exchange, teaches and plays in a tug | simple |
@@ -119,7 +119,7 @@ The traveler's ballads, the same way among passages of the other two (36 passage
 | 12 | (built) Four to six habits each, after what players do: a tune that gathers them, a rest before one returns, the hour, the weather and the company | medium |
 | 13 | (built) A jolly evening by the fire: the tune of the day calls the people | medium |
 | 14 | (built) A stormy evening: one plays old ballads alone in the docks' hut | medium |
-| 15 | (built) More tunes for the guard (23), the technician (27) and the fiddler (27), so that a long evening comes round to the same line later | small |
+| 15 | (built) More tunes for the guard (23), the technician (27) and the fiddler (26), so that a long evening comes round to the same line later | small |
 
 - NEEDS-HUMAN: listen to the characters alone and together (clips in the project's files, `character-music/`) and say who is who, and whose dials are wrong.
 - IDEA: **skill as a library of phrases** (rule 18 plays from one; the skill itself is not built). A solo is joined from short cells kept free of key, with an idea that comes back changed; a character's skill is how it takes an idea up again, how smooth its joints are and how many cells it knows, and the student's own could grow the same way. Tried and read blind, with what real solos do, in [joined-solos.md](../knowledge/joined-solos.md). In the repository only phrases we write; those cut from protected solos stay in `private/`.

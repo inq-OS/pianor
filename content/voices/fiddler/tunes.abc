@@ -310,22 +310,6 @@ d3/2 f/2 d e c A | B/2 A/2 B/2 c/2 d B/2 A/2 G/2 F/2 E/2 D/2 | E3/2 D/2 E F3/2 E
 d3/2 f/2 d e c A | B/2 A/2 B/2 c/2 d B/2 A/2 G/2 F/2 E/2 D/2 | E3/2 D/2 E F D B, | A,/2 D3/2 D D2 |]
 
 X:22
-T:The Flower o' the Quern
-R:flower-o-the-quern
-S:James Scott Skinner (died 1927); published 1884; an open score file from the PDMX dataset (QmfAFXKbPkHtXiBdEqgAhDK6Wk3waCuCq2bDoeRuH5p5CZ)
-Z:public-domain
-M:4/4
-L:1/8
-Q:1/4=84
-K:G
-V:RH clef=treble
-V:RH
-D2 | G2 G2 F2 E D | c2 c2 B2 d2 | d2 B A G2 A B | A6 D2 |
-G2 G2 F2 E D | c2 c2 B2 d2 | d c E A G2 F2 | G6 G2 |
-c2 c3/2 c/2 c2 e3/2 e/2 | d2 d3/2 B/2 d2 g3/2 d/2 | d2 B3/2 A/2 G2 A B | A6 D2 |
-G2 G2 F2 E D | c2 c2 B2 d2 | d c E A G F B3/2 A/2 | G6 |]
-
-X:23
 T:Planxty Irwin
 R:planxty-irwin
 S:Turlough O'Carolan (died 1738), printed by John Lee (death not known); published 1780; an open score file from the PDMX dataset (QmWKQuaHkwXt2zbBdcuoE1rmYmDQcWQLpTsoqYZBsYQRKU)
@@ -341,7 +325,7 @@ g2 f e f g | d2 c B A G | c2 A B c d | G2 F G2 d |
 g2 g g3/2 f/2 g | a3/2 b/2 a a f d | b2 b a3/2 b/2 g | f3/2 g/2 e d e f |
 g2 f e f g | d2 c B A G | c2 A B c d | G2 F G2 |]
 
-X:24
+X:23
 T:Fanny Power
 R:fanny-power
 S:Turlough O'Carolan (died 1738), printed by John Lee (death not known); published 1780; an open score file from the PDMX dataset (QmPco247Q2qaCkqtrzJ5fvjHuRSgdFeJDAatkdy32gdEEq)
@@ -357,7 +341,7 @@ A G F A B c | d2 G G2 F | E2 D C F E | F3 F2 A |
 c A/2 B/2 c c A/2 B/2 c | F A F F A F | d B/2 c/2 d d B/2 c/2 d | G B G G B G |
 A B c d e f | e f g c d c | A2 F G A G | F3 F2 |]
 
-X:25
+X:24
 T:Ved Rondane
 R:ved-rondane
 S:Edvard Grieg (died 1907), Aasmund Olavsson Vinje (died 1870); published 1880; its first verse, an octave higher; an open score file from the PDMX dataset (QmdTi4RsKWWG8Nu434NUL1QSeXHCyw911pxdRYNXzG6N2f)
@@ -373,7 +357,7 @@ f3 f g g b3/2 g/2 | g2 f4 z ^d | f3/2 f/2 f d f3/2 f/2 f ^g | f4 z B e f |
 g3/2 g/2 g3 ^d e f | a2 g2 z ^d e f | a3/2 g/2 g3 g e g | f6 z d |
 g a b a g a g e | g2 d4 z B | d e f e d e d B | d2 G6 |]
 
-X:26
+X:25
 T:Fjäriln vingad syns på Haga
 R:fjaril-vingad
 S:Carl Michael Bellman (died 1795); published 1791; an octave higher; an open score file from the PDMX dataset (QmXJMoNjgVVPWX8XWkL67dSa3ivTn9dQ4vyDFmbgKM2x2h)
@@ -389,7 +373,7 @@ G2 G2 G2 G2 | c2 c2 z2 g e | d2 d2 d c d e | c4 z2 g f |
 e2 e2 e2 a2 | g2 f2 z2 f e | d2 d2 d2 g2 | f2 e2 z2 c A |
 G2 G2 G2 G2 | c2 c2 z2 g e | d2 d2 d c d e | c6 |]
 
-X:27
+X:26
 T:Du gamla, du fria
 R:du-gamla-du-fria
 S:traditional, collected by Richard Dybeck (died 1877); published 1845; its last line sung twice; an open score file from the PDMX dataset (QmQHvxmhkcFAytfwPrMG9KJvs7X1eajfbmDcpBvReDN9ZX)
