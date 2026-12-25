@@ -5,10 +5,11 @@ const e = 240, q = 480, long = 720, h = 960, dotted = 1440;
 const four = { num: 4, den: 4 }, three = { num: 3, den: 4 };
 
 /**
- * How a song in quick notes or in three beats goes, by the kinds of its lines: said, answered, said again and brought to
- * rest; run on without a stop, answered, said again and brought to rest.
+ * How a song in quick notes or in three beats goes, by the kinds of its lines: 0 says, 1 answers, 2 runs on without a stop,
+ * 3 comes to rest. The student has every second line, so the fullest ones are theirs, and theirs is the line in which the
+ * beginning comes back.
  */
-const FORM = [0, 1, 0, 3, 2, 1, 0, 3];
+const FORM = [0, 2, 0, 3, 1, 0, 2, 3];
 
 /**
  * The rhythms a song can have. One rhythm on every line was read as a stamp, so all but the first have the four kinds of
@@ -35,7 +36,7 @@ export const RHYTHMS: readonly Rhythm[] = [
   },
   {
     id: 'dot', values: ['dottedQuarter', 'eighth', 'quarter', 'half'], meter: four, order: FORM,
-    lines: [[long, e, q, q, q, q, h], [h, q, q, long, e, h], [long, e, q, q, q, q, q, q], [long, e, q, q, h, h]],
+    lines: [[long, e, q, q, q, q, h], [h, q, q, long, e, h], [long, e, q, q, q, q, q, q], [long, e, e, e, q, h, h]],
   },
   {
     id: 'turn', values: ['eighth', 'quarter', 'half', 'dottedHalf'], meter: three, order: FORM,

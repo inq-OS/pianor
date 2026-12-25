@@ -11,6 +11,7 @@ import {
   askedSong, atFirstTry, callsOf, chartAfter, deal, isChain, isFound, keyOf, LAST_WORD, LAST_WORD_RULES, LAST_WORD_STEPS, leftsTurn, lengthsOf, linesChart, makeSong, midiOf, playWord, RHYTHMS, roundOf, songRequest, startFind,
   startOf, stepAfter, stepOf, stillOpen, WORD, wordOf, type Find, type Line, type SongRequest,
 } from '.';
+import { LineJudge } from './song';
 
 const { moves } = parseVoicePack(oakVoice);
 const LADDERS = SHIPPED_LADDERS;
@@ -63,11 +64,24 @@ describe('the song (ft_1_85.AC1)', () => {
 });
 
 describe('the song is worth singing (ft_1_85.AC13)', () => {
-  const many = RHYTHMS.flatMap((rhythm, i) => [0, 1, 2].map((k) => { const ask = { ...first, rhythm, high: k % 2 ? 8 : 5 }; return { ask, lines: makeSong(ask, Random.derive('worth', i, k)).lines }; }));
+  const many = RHYTHMS.flatMap((rhythm, i) => [0, 1, 2, 3, 4, 5].map((k) => { const ask = { ...first, rhythm, high: k % 2 ? 8 : 5 }; return { ask, lines: makeSong(ask, Random.derive('worth', i, k)).lines }; }));
   const share = (good: (typeof many)[number][]) => good.length / many.length;
 
-  it('comes back to how it began in its second half', () => {
-    expect(share(many.filter(({ lines }) => lines.slice(4).some((l) => String(l.slice(0, 5)) === String(lines[0]!.slice(0, 5)))))).toBeGreaterThan(0.75);
+  it('comes back to how it began in its second half, notes and rhythm', () => {
+    const opening = ({ ask, lines }: (typeof many)[number], i: number) => `${lines[i]!.slice(0, 5)}|${lengthsOf(ask.rhythm, i).slice(0, 5)}`;
+    expect(share(many.filter((song) => [4, 5, 6, 7].some((i) => opening(song, i) === opening(song, 0))))).toBeGreaterThan(0.85);
+  });
+
+  it('seldom stands still on three keys', () => {
+    const still = (line: Line) => line.some((_, i) => i + 6 <= line.length && Math.max(...line.slice(i, i + 6)) - Math.min(...line.slice(i, i + 6)) < 3);
+    expect(share(many.filter(({ lines }) => lines.some(still)))).toBeLessThan(0.3);
+  });
+
+  it('weighs the same notes anew in a line of another rhythm', () => {
+    const { rhythm } = songs.find(({ ask }) => ask.rhythm.id === 'waltz')!.ask, ask = { ...first, rhythm }, line = [5, 4, 3, 1, 0, 1, 3, 1], judge = new LineJudge(ask);
+    const [says, answers] = [rhythm.lines[0]!, rhythm.lines[1]!], alone = new LineJudge(ask).score(line, answers);
+    expect(judge.score(line, says)).not.toBe(alone);
+    expect(judge.score(line, answers)).toBe(alone);
   });
 
   it('lands on its highest note, held or first in a bar', () => {
@@ -81,7 +95,7 @@ describe('the song is worth singing (ft_1_85.AC13)', () => {
     expect(share(many.filter(lands))).toBeGreaterThan(0.9);
   });
 
-  it('has one rhythm on every line only in quarters and halves; else no two lines running have the same, and the opening\'s comes back', () => {
+  it('keeps nearly one rhythm only in quarters and halves; else no two lines running have the same, and the opening\'s comes back in a line of the student\'s', () => {
     for (const rhythm of RHYTHMS) {
       const lines = Array.from({ length: 8 }, (_, i) => String(lengthsOf(rhythm, i))), bar = (rhythm.meter.num * 1920) / rhythm.meter.den;
       for (const line of rhythm.lines) {
@@ -93,7 +107,10 @@ describe('the song is worth singing (ft_1_85.AC13)', () => {
       if (rhythm.id === 'walk') continue;
       expect(new Set(lines).size).toBe(4);
       expect(lines.some((line, i) => line === lines[i + 1])).toBe(false);
-      expect(lines.slice(4)).toContain(lines[0]);
+      expect(lines[5]).toBe(lines[0]);
+      // the student has no less to play than in the plainest song
+      const own = rhythm.order.filter((_, i) => i % 2 === 1).reduce((sum, kind) => sum + rhythm.lines[kind]!.length, 0);
+      expect(own).toBeGreaterThanOrEqual(28);
     }
   });
 });

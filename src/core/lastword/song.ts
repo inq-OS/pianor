@@ -62,7 +62,7 @@ const RULES = {
   /** The line ends: off the plan, off it at the half, off it at the end, the same end twice running. */
   offPlan: -1.2, offHalf: -5, offHome: -20, /** The same at the half where the call past it leaves less room. */ offHalfCalled: -11, sameEnd: -1.5,
   figure: 1.6, figuresEnough: 4, tooMany: -2, rhyme: 0.6, twin: -1.5,
-  /** The first line's opening heard again late, the last line's close heard at the half. */
+  /** The first line's opening heard again late in its own rhythm, the last line's close heard at the half. */
   opening: 10, openingMoved: 2, close: 4,
   /** One high point, past the first quarter and before the last. */
   climax: 2.5, climaxAgain: -1.6, span: 1.5,
@@ -95,6 +95,8 @@ const shapeOf = (line: Line, from: number, to: number) => {
 };
 /** F and B, the white keys three whole steps apart. */
 const tritone = (a: number, b: number) => { const [low, high] = [Math.min(a, b), Math.max(a, b)]; return high - low === 3 && ((low % 7) + 7) % 7 === 3; };
+/** The notes by which a song's beginning is known. */
+const OPENING = WORD + 2;
 const STALL = 6;
 const HALF_NOTE = 960;
 const highest = (notes: Line) => Math.max(...notes);
@@ -105,9 +107,10 @@ const stalls = (line: Line) => line.filter((_, i) => {
 }).length;
 
 /** What a line is worth by itself, whatever stands around it. */
-class LineJudge {
+export class LineJudge {
   private readonly likes: readonly (readonly number[])[];
-  private readonly known = new Map<string, number>();
+  /** The scores so far by the lengths of a line, then its notes: the same notes stand on other beats in another kind of line. */
+  private readonly known = new Map<readonly number[], Map<string, number>>();
   private readonly beat: number;
   private readonly bar: number;
   private readonly grounds: Ground['chords'];
@@ -124,9 +127,11 @@ class LineJudge {
   }
 
   score(line: Line, lengths: readonly number[]): number {
-    const key = `${lengths.length}|${line.join()}`;
-    let score = this.known.get(key);
-    if (score === undefined) this.known.set(key, (score = this.melody(line) + this.chords(line, lengths)));
+    let known = this.known.get(lengths);
+    if (!known) this.known.set(lengths, (known = new Map()));
+    const key = line.join();
+    let score = known.get(key);
+    if (score === undefined) known.set(key, (score = this.melody(line) + this.chords(line, lengths)));
     return score;
   }
 
@@ -227,10 +232,11 @@ function wholeScore(lines: readonly Line[], ask: SongRequest, plan: readonly num
   score += RULES.figure * Math.min(RULES.figuresEnough, inner) + (inner > RULES.figuresEnough + 1 ? RULES.tooMany * (inner - RULES.figuresEnough - 1) : 0);
   score += RULES.rhyme * Math.min(RULES.figuresEnough, commonest(words.map((w) => shapeOf(w, 0, WORD))));
   for (let i = 1; i < n; i++) if (shapeOf(lines[i]!, 0, lines[i]!.length) === shapeOf(lines[i - 1]!, 0, lines[i - 1]!.length)) score += RULES.twin;
-  const head = lines[0]!.slice(0, WORD + 2), headShape = shapeOf(head, 0, head.length);
-  const late = lines.slice(half + 1).map((l) => l.slice(0, WORD + 2));
-  if (late.some((l) => String(l) === String(head))) score += RULES.opening;
-  else if (late.some((l) => shapeOf(l, 0, l.length) === headShape)) score += RULES.openingMoved;
+  const head = lines[0]!.slice(0, OPENING), headShape = shapeOf(head, 0, head.length);
+  const beginsAs = (i: number) => String(lengthsOf(ask.rhythm, i).slice(0, head.length)) === String(lengthsOf(ask.rhythm, 0).slice(0, head.length));
+  const late = lines.map((l, i) => ({ notes: l.slice(0, head.length), same: beginsAs(i) })).slice(half + 1);
+  if (late.some(({ notes, same }) => same && String(notes) === String(head))) score += RULES.opening;
+  else if (late.some(({ notes }) => shapeOf(notes, 0, notes.length) === headShape)) score += RULES.openingMoved;
   if (String(lines[half]!.slice(-WORD - 1)) === String(lines[n - 1]!.slice(-WORD - 1))) score += RULES.close;
   const tops = lines.map(highest), top = highest(tops), where = tops.indexOf(top);
   if (where >= n / 4 && where < (n * 3) / 4) score += RULES.climax;
@@ -258,14 +264,16 @@ export function* songInSteps(ask: SongRequest, random: Random): Generator<undefi
   const inside = (step: number) => Math.min(ask.high, Math.max(ask.low, step));
   const lengths = Array.from({ length: ask.lines }, (_, i) => lengthsOf(ask.rhythm, i));
   const free = lengths.map((l) => l.length - 2 * WORD);
-  // the head stays as it is, whatever is changed, and is called again past the half, for the student to find
-  const calls = head.length > 0 ? [0, calledAgain(ask.lines)] : [];
-  const headed = (w: number[][], b: number[][]) => calls.forEach((line) => head.forEach((step, i) => {
+  /** Writes the first notes of a line, over its words and what is between them. */
+  const call = (notes: Line, line: number, w: number[][], b: number[][]) => notes.forEach((step, i) => {
     const at = i - WORD - b[line]!.length;
     if (i < WORD) w[line]![i] = step;
     else if (at < 0) b[line]![i - WORD] = step;
     else w[line + 1]![at] = step;
-  }));
+  });
+  // the head stays as it is, whatever is changed, and is called again past the half, for the student to find
+  const again = calledAgain(ask.lines);
+  const headed = (w: number[][], b: number[][]) => { for (const line of head.length > 0 ? [0, again] : []) call(head, line, w, b); };
   let best: Song | null = null;
   for (let start = 0; start < SEARCH.starts; start++) {
     let words = Array.from({ length: ask.lines + 1 }, () => [any(), any(), any()]);
@@ -294,6 +302,7 @@ export function* songInSteps(ask: SongRequest, random: Random): Generator<undefi
         if (b[from]!.length === b[to]!.length) b[to] = b[from]!.map((s) => inside(s + w[to]![WORD - 1]! - w[from]![WORD - 1]!));
       }
       if (random.chance(0.05)) w[random.int(0, w.length - 1)] = [...random.pick(w)];
+      if (random.chance(0.03)) call([...w[0]!, ...b[0]!, ...w[1]!].slice(0, OPENING), again, w, b);
       headed(w, b);
       const then = worth(sing(w, b));
       const heat = SEARCH.heat * (1 - k / SEARCH.changes) ** SEARCH.slope + SEARCH.cold;
