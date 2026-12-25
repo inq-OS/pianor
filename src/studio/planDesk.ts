@@ -9,7 +9,7 @@ import { areaNameKey } from '../core/lessons/catalog';
 import type { LessonSource } from '../core/lessons/source';
 import { PLAN_ROUNDS_MAX, PLAN_TITLE_MAX, PLAN_TRAINERS, type Plan, type PlanRefs, type TestSpec } from '../core/plans/plan';
 import { ownLessonName, topicName } from '../core/studio/names';
-import { addBox, boxOf, joinBoxes, nameBox, partBoxes, planLacks, removeBox, setRounds, setUnit, setWayTest, type Joined, type NewBox, type Place } from '../core/studio/planBoard';
+import { addBox, boxOf, hasNext, joinBoxes, moveBox, nameBox, neighbour, partBoxes, planLacks, removeBox, removeUnit, setRounds, setUnit, setWayTest, type Joined, type NewBox, type Place } from '../core/studio/planBoard';
 import { t, type StringKey } from '../core/text/strings';
 import { nodeName } from '../game/road/nodeName';
 import type { GameContext } from '../game/context';
@@ -21,12 +21,14 @@ export interface PlanState {
   /** The box chosen, or the way from one box to the next; one of them at most. */
   chosen: string | null;
   way: { from: string; to: string } | null;
+  /** Whether what is added after a box with something after it begins a branch, rather than standing in the line. */
+  branch: boolean;
   /** The boxes of the loop the last way asked would have closed. */
   loop: readonly string[] | null;
   /** What the teacher looks for at the left, and the lists open there; kept over a redraw. */
   readonly look: { find: string; readonly lists: Set<string> };
 }
-export const newPlanState = (): PlanState => ({ chosen: null, way: null, loop: null, look: { find: '', lists: new Set() } });
+export const newPlanState = (): PlanState => ({ chosen: null, way: null, branch: false, loop: null, look: { find: '', lists: new Set() } });
 
 /** What a plan can be made of. */
 export interface PlanParts {
@@ -54,6 +56,8 @@ export interface PlanDeskProps {
 
 /** What the plan's boxes must name to be there: the lessons, tests and (once read) pieces the game has. */
 export const planRefs = (parts: PlanParts): PlanRefs => ({
+  // a lesson of the teacher's makes no recall cards yet, so a review has nothing to ask of it
+  cards: new Set(parts.shipped.map((l) => l.id)),
   lessons: new Set([...parts.shipped, ...parts.mine].map((l) => l.id)),
   tests: new Set(parts.tests.map((s) => s.id)),
   ...(parts.pieces ? { pieces: new Set(parts.pieces.list.map((p) => p.id)) } : {}),
@@ -95,16 +99,16 @@ export function drawPlanDesk(props: PlanDeskProps): HTMLElement {
       ...tools(props, name)));
 }
 
-const placeOf = (plan: Plan, { chosen, way }: PlanState): Place => {
+const placeOf = (plan: Plan, { chosen, way, branch }: PlanState): Place => {
   if (way && plan.links.some((l) => l.from === way.from && l.to === way.to)) return { between: way };
-  return chosen !== null && boxOf(plan, chosen) ? { after: chosen } : null;
+  return chosen !== null && boxOf(plan, chosen) ? { after: chosen, branch } : null;
 };
 
 /** What can be put on the board, with where a press puts it. */
-function palette({ plan, state, parts, edit }: PlanDeskProps, place: Place, name: (id: string) => string): HTMLElement {
+function palette({ plan, state, parts, edit, choose }: PlanDeskProps, place: Place, name: (id: string) => string): HTMLElement {
   const put = (box: NewBox) => {
     let id: string | null = null;
-    edit((kept) => { const made = addBox(kept, box, placeOf(kept, state)); id = made.id; return made.plan; }, () => ({ chosen: id, way: null }));
+    edit((kept) => { const made = addBox(kept, box, placeOf(kept, state)); id = made.id; return made.plan; }, () => ({ chosen: id, way: null, branch: false }));
   };
   const item = (box: NewBox, label: string) => {
     const there = plan.nodes.some((n) => n.kind === box.kind && n.ref === box.ref && box.ref !== undefined);
@@ -135,6 +139,7 @@ function palette({ plan, state, parts, edit }: PlanDeskProps, place: Place, name
   drawLists();
   return h('nav', { class: 'palette card', 'aria-label': t('studio.plan.add') },
     h('p', { class: 'goes', 'data-part': 'goes' }, `＋ ${goes}`),
+    hasNext(plan, place) && h('div', { class: 'choices', 'data-part': 'in-line' }, ...([[false, '↓', 'studio.plan.inLine'], [true, '⑂', 'studio.plan.branch']] as const).map(([branch, sign, key]) => h('button', { class: 'part', 'aria-pressed': String(state.branch === branch), onclick: () => choose({ branch }) }, `${sign} ${t(key)}`))),
     h('div', { class: 'choices' }, item({ kind: 'group' }, t('studio.plan.unit')), item({ kind: 'review' }, t('road.review')), item({ kind: 'milestone', ...(parts.prize === undefined ? {} : { prize: parts.prize }) }, t('road.milestone'))),
     h('input', { type: 'search', value: state.look.find, placeholder: `🔍 ${t('studio.plan.find')}`, 'aria-label': t('studio.plan.find'), 'data-action': 'find-part', oninput: (e) => { state.look.find = (e.target as HTMLInputElement).value; drawLists(); } }),
     lists);
@@ -205,7 +210,10 @@ function board({ plan, state, choose, edit }: PlanDeskProps, name: (id: string) 
     const label = `${name(link.from)} → ${name(link.to)}`, middle = points[Math.floor(points.length / 2)]!, before = points[Math.floor(points.length / 2) - 1]!;
     const shape = svg('g', { class: `way${on ? ' on' : ''}${link.kind === 'suggests' ? ' soft' : ''}`, tabindex: 0, role: 'button', 'aria-pressed': String(on), 'aria-label': label, 'data-way': `${link.from}>${link.to}` },
       svg('title', {}, label), svg('path', { d, class: 'wayInk', 'marker-end': 'url(#arrow)' }), svg('path', { d, class: 'wayHit' }));
-    if (link.test !== undefined) shape.append(svg('text', { x: (middle.x + before.x) / 2 + 8, y: (middle.y + before.y) / 2 + 5, class: 'wayTest' }, '✓'));
+    if (link.test !== undefined) shape.append(svg('text', { x: (middle.x + before.x) / 2 + 14, y: (middle.y + before.y) / 2 + 5, class: 'wayTest' }, '✓'));
+    // the plus on a way says that something can be put there
+    const x = (middle.x + before.x) / 2, y = (middle.y + before.y) / 2;
+    shape.append(svg('circle', { cx: x, cy: y, r: 8, class: 'plus' }), svg('text', { x, y: y + 5, class: 'plusSign', 'text-anchor': 'middle' }, '+'));
     const pick = () => choose({ chosen: null, way: { from: link.from, to: link.to } });
     shape.addEventListener('click', pick);
     shape.addEventListener('keydown', (e) => { if ((e).key === 'Enter' || (e).key === ' ') { e.preventDefault(); pick(); } });
@@ -233,12 +241,18 @@ function tools(props: PlanDeskProps, name: (id: string) => string): Child[] {
         h('option', { value: '' }, t('studio.plan.wayTest.none')), ...parts.tests.map((s) => h('option', { value: s.id, selected: s.id === link.test }, testName(s))))),
       h('button', { class: 'danger', 'data-key': 'Delete', 'data-action': 'part-way', title: t('studio.undoBrings'), onclick: () => edit((p) => partBoxes(p, link.from, link.to), { chosen: link.to, way: null }) }, '🗑 ', t('studio.plan.partWay')))];
   }
-  if (!node) return [h('div', { class: 'card tools' }, h('p', { class: 'note' }, t('studio.plan.start')))];
+  if (!node) {
+    if (plan.nodes.length === 0) return [];
+    const hint = (sign: string, key: StringKey) => h('p', { class: 'hint' }, h('span', { class: 'sign', 'aria-hidden': 'true' }, sign), t(key));
+    return [h('div', { class: 'card tools', 'data-part': 'plan-hints' }, hint('▭', 'studio.plan.hintBox'), hint('⊕', 'studio.plan.hintWay'), hint('○', 'studio.plan.hintDot'))];
+  }
   const { id } = node, before = plan.links.filter((l) => l.to === id), units = plan.nodes.filter((n) => n.kind === 'group' && n.id !== id);
   const others = plan.nodes.filter((n) => n.id !== id && !before.some((l) => l.from === n.id));
+  const holds = plan.nodes.filter((n) => n.group === id).length;
   const own = node.kind === 'lesson' && parts.mine.some((l) => l.id === node.ref);
   return [h('div', { class: 'card tools', 'data-part': 'box-tools' },
     h('h3', {}, `${SYMBOL[node.kind]} ${name(id)}`),
+    h('div', { class: 'choices' }, ...([['earlier', '↑', 'studio.earlier'], ['later', '↓', 'studio.later']] as const).map(([to, sign, key]) => h('button', { 'data-action': `move-${to}`, disabled: neighbour(plan, id, to) === null, onclick: () => join(props, (p) => moveBox(p, id, to), id) }, `${sign} ${t(key)}`))),
     own && h('button', { onclick: () => openLesson(node.ref!) }, '✎ ', t('studio.plan.open')),
     h('label', {}, t('studio.plan.boxName'), h('input', { type: 'text', maxlength: String(PLAN_TITLE_MAX), value: node.title ?? '', placeholder: name(id), 'aria-label': t('studio.plan.boxName'), onchange: (e) => { const typed = (e.target as HTMLInputElement).value; edit((p) => nameBox(p, id, typed)); } })),
     node.kind === 'trainer' && h('label', {}, t('studio.plan.rounds'), h('input', { type: 'number', min: '1', max: String(PLAN_ROUNDS_MAX), value: String(node.plays ?? 1), 'aria-label': t('studio.plan.rounds'), onchange: (e) => { const rounds = Number((e.target as HTMLInputElement).value); edit((p) => setRounds(p, id, rounds)); } })),
@@ -247,8 +261,9 @@ function tools(props: PlanDeskProps, name: (id: string) => string): Child[] {
     ...before.map((l) => h('div', { class: 'hiddenRow', 'data-after': l.from }, h('span', {}, name(l.from)), h('button', { title: t('studio.plan.part', { name: name(l.from) }), 'aria-label': t('studio.plan.part', { name: name(l.from) }), onclick: () => edit((p) => partBoxes(p, l.from, id)) }, '✕'))),
     others.length > 0 && h('select', { 'aria-label': t('studio.plan.after'), onchange: (e) => { const from = (e.target as HTMLSelectElement).value; if (from) join(props, (p) => joinBoxes(p, from, id), id); } },
       h('option', { value: '' }, `＋ ${t('studio.plan.afterAdd')}`), ...others.map((n) => h('option', { value: n.id }, name(n.id)))),
-    node.kind !== 'group' && units.length > 0 && h('label', {}, t('studio.plan.inUnit'), h('select', { 'aria-label': t('studio.plan.inUnit'), onchange: (e) => { const unit = (e.target as HTMLSelectElement).value || null; join(props, (p) => setUnit(p, id, unit), id); } },
+    node.kind !== 'group' && units.length > 0 && h('label', {}, t('studio.plan.inUnit'), h('select', { 'aria-label': t('studio.plan.inUnit'), onchange: (e) => { const unit = (e.target as HTMLSelectElement).value || null; edit((p) => setUnit(p, id, unit)); } },
       h('option', { value: '' }, t('studio.plan.noUnit')), ...units.map((u) => h('option', { value: u.id, selected: u.id === node.group }, name(u.id))))),
-    h('button', { class: 'danger', 'data-key': 'Delete', 'data-action': 'remove-box', title: t('studio.undoBrings'), onclick: () => edit((p) => removeBox(p, id), { chosen: before[0]?.from ?? null }) }, '🗑 ', t('studio.plan.removeBox')))];
+    h('button', { class: 'danger', 'data-key': 'Delete', 'data-action': 'remove-box', title: t('studio.undoBrings'), onclick: () => edit((p) => removeBox(p, id), { chosen: before[0]?.from ?? null }) }, '🗑 ', t(holds > 0 ? 'studio.plan.removeFrame' : 'studio.plan.removeBox')),
+    holds > 0 && h('button', { class: 'danger', 'data-action': 'remove-unit', title: t('studio.undoBrings'), onclick: () => edit((p) => removeUnit(p, id), { chosen: before[0]?.from ?? null }) }, '🗑 ', t('studio.plan.removeUnit', { n: holds })))];
 }
 

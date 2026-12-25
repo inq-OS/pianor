@@ -6,7 +6,7 @@ import { SHIPPED_PLANS } from '../game/road/shippedPlans';
 import { layoutBoard, nextBox, type Board } from './planLayout';
 
 const empty: Plan = { schemaVersion: 1, id: 'my-plan', nodes: [], links: [] };
-const add = (plan: Plan, ref: string, after: string | null) => addBox(plan, { kind: 'lesson', ref }, after === null ? null : { after }).plan;
+const add = (plan: Plan, ref: string, after: string | null) => addBox(plan, { kind: 'lesson', ref }, after === null ? null : { after, branch: true }).plan;
 const at = (board: Board, id: string) => board.boxes.find((b) => b.id === id)!;
 
 describe('the plans desk\'s board (ft_1_43 rule 5)', () => {

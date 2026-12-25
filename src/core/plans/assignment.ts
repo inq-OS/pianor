@@ -96,9 +96,14 @@ function openedFor(curriculum: Pick<Curriculum, 'assignments'>, who: AssignedPla
   return (curriculum.assignments ?? []).filter((a) => assignsTo(a, who) && (a.opens === undefined || a.opens <= today));
 }
 
-/** The plans on the player's road: the default plan, the plans the curriculum lists, then those of an opened assignment, each once. */
+/**
+ * The plans on the player's road: the default plan, the plans the curriculum lists, then those of an opened assignment, each
+ * once. A plan of the teacher's own that is given to the player with an opening day is not on it before that day.
+ */
 export function roadPlanIds(curriculum: Pick<Curriculum, 'plans' | 'assignments'>, who: AssignedPlayer, today: DayString): string[] {
-  const ids = [DEFAULT_PLAN_ID, ...(curriculum.plans ?? []).map((p) => p.plan), ...openedFor(curriculum, who, today).map((a) => a.plan)];
+  const opened = openedFor(curriculum, who, today).map((a) => a.plan);
+  const waits = (plan: string) => !opened.includes(plan) && (curriculum.assignments ?? []).some((a) => a.plan === plan && assignsTo(a, who));
+  const ids = [DEFAULT_PLAN_ID, ...(curriculum.plans ?? []).filter((p) => p.own === undefined || !waits(p.plan)).map((p) => p.plan), ...opened];
   return [...new Set(ids)];
 }
 

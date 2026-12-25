@@ -148,6 +148,8 @@ export interface PlanRefs {
   readonly lessons?: ReadonlySet<string>;
   readonly pieces?: ReadonlySet<string>;
   readonly tests?: ReadonlySet<string>;
+  /** The lessons that make recall cards, which a review asks. */
+  readonly cards?: ReadonlySet<string>;
   /** The item ids a milestone's prize may name (`content/items/items.json`, ft_1_20's backpack). */
   readonly prizes?: ReadonlySet<string>;
 }

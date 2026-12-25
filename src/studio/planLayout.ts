@@ -16,7 +16,7 @@ export interface Board { readonly boxes: readonly BoardBox[]; readonly ways: rea
 
 export function layoutBoard(plan: Plan): Board {
   const graph = new dagre.graphlib.Graph({ compound: true, multigraph: true });
-  graph.setGraph({ rankdir: 'TB', ranksep: 34, nodesep: 28, marginx: MARGIN, marginy: MARGIN + FRAME_HEAD });
+  graph.setGraph({ rankdir: 'TB', ranksep: 46, nodesep: 28, marginx: MARGIN, marginy: MARGIN + FRAME_HEAD });
   const held = (id: string) => plan.nodes.filter((n) => n.group === id).map((n) => n.id);
   const frame = new Set(plan.nodes.filter((n) => n.kind === 'group' && held(n.id).length > 0).map((n) => n.id));
   // put in last first: the layout then sets boxes side by side in the plan's order from the left

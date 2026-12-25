@@ -406,7 +406,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(status).toContainText('Ready');
     // a press beside the boxes chooses nothing: the next one stands by itself, until the dot under a box is dragged to it
     await studio.locator('svg.board').click({ position: { x: 3, y: 3 } });
-    await expect(studio.locator('[data-part="goes"]')).toContainText('by itself');
+    await expect(studio.locator('[data-part="goes"]')).toContainText('Starts a new road');
     await add('steps and skips', 'steps-and-skips');
     await expect(studio.locator('[data-way]')).toHaveCount(1);
     const drag = async (from: string, to: string) => {
@@ -461,10 +461,16 @@ test.describe('the lesson studio (ft_1_43)', () => {
     await expect(studio.locator('[data-box="half-step"]')).toBeFocused();
     await studio.keyboard.press('ArrowDown');
     await expect(studio.locator('[data-box="whole-step"]')).toBeFocused();
+    // a step earlier: the two trade places, and back
+    await studio.locator('[data-action="move-earlier"]').focus();
+    await studio.keyboard.press('Enter');
+    await expect(studio.locator('[data-way="whole-step>half-step"]')).toHaveCount(1);
+    await studio.keyboard.press('Control+z');
+    await expect(studio.locator('[data-way="half-step>whole-step"]')).toHaveCount(1);
     // out of the unit, and after another by the list
     await studio.getByRole('combobox', { name: 'In the unit' }).selectOption('');
     await expect(studio.locator('[data-after]')).toHaveCount(1);
-    await studio.getByRole('button', { name: 'Not after Half steps' }).focus();
+    await studio.getByRole('button', { name: 'Not after Unit 1' }).focus();
     await studio.keyboard.press('Enter');
     await expect(studio.locator('[data-way]')).toHaveCount(0);
     await studio.getByRole('combobox', { name: 'Comes after' }).selectOption('half-step');

@@ -162,3 +162,9 @@ button[aria-pressed='true'] { background: linear-gradient(#ffe39a, var(--brass))
 .way.on .wayInk, .way:hover .wayInk, .way:focus-visible .wayInk { stroke: #7a1fa2; stroke-width: 4; }
 .dragged { fill: none; stroke: var(--cloth4); stroke-width: 3; stroke-dasharray: 6 4; pointer-events: none; }
 .dragged.refused { stroke: var(--margin); }
+.plus { fill: var(--card); stroke: var(--ink2); stroke-width: 1.5; }
+.board .plusSign { font-size: 15px; }
+.way:hover .plus, .way:focus-visible .plus, .way.on .plus { fill: var(--brass); stroke: #7a1fa2; }
+.part[aria-pressed='true'] { background: #ffe39a; border-width: 2px; }
+.hint { display: flex; gap: 8px; align-items: baseline; margin: 6px 0; }
+.hint .sign { font-size: 20px; min-width: 22px; text-align: center; color: #7a1fa2; }

@@ -53,7 +53,7 @@ export function createTeacherDesk(store: KeyValueStore, now?: () => number, fetc
       const read = await readStudio(store).catch(() => null);
       if (!read?.ok) return [];
       const lessons = known.lessons && new Set([...known.lessons, ...read.studio.lessons.map((l) => l.source.id)]);
-      return (read.studio.plans ?? []).filter((plan) => canGive(plan, { ...known, ...(lessons ? { lessons } : {}) }));
+      return (read.studio.plans ?? []).filter((plan) => canGive(plan, { ...known, ...(known.lessons ? { cards: known.lessons } : {}), ...(lessons ? { lessons } : {}) }));
     },
     contact: () => store.get(CONTACT_KEY).catch(() => null).then(parseContact),
     keepContact: (address) => (address === null ? store.remove(CONTACT_KEY) : store.set(CONTACT_KEY, serializeContact(address))).then(() => true).catch(() => false),

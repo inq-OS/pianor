@@ -177,7 +177,15 @@ async function start(): Promise<void> {
   };
   const openPlan = (id: string) => {
     plan = { id, state: newPlanState() };
-    if (pieces === null) void readPieces().then((read) => { pieces = read; if (plan) draw(); });
+    if (pieces === null) void readPieces().then((read) => {
+      pieces = read;
+      if (!plan) return;
+      // a name being typed is kept first, as leaving its box does
+      const back = focused();
+      if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+      draw();
+      back();
+    });
     draw();
   };
   const step = (back: boolean) => {
@@ -249,7 +257,7 @@ async function start(): Promise<void> {
   function drawPlan(at: { id: string; state: PlanState }, board: Plan): void {
     const back = focused(), wrap = page.querySelector('.boardWrap'), seen = { left: wrap?.scrollLeft ?? 0, top: wrap?.scrollTop ?? 0, parts: page.querySelector('.parts')?.scrollTop ?? 0 };
     const onBoard = document.activeElement?.closest('.board') != null;
-    const go = (next: Partial<PlanState>) => { at.state = { ...at.state, loop: null, ...next }; };
+    const go = (next: Partial<PlanState>) => { at.state = { ...at.state, branch: false, loop: null, ...next }; };
     page.replaceChildren(drawPlanDesk({
       plan: board, state: at.state,
       parts: { shipped: SHIPPED, mine: history.current.lessons.map((l) => l.source), catalog: LESSON_CATALOG, tests: TEST_SPECS, prize: PLAN_PRIZE, pieces },
