@@ -1,0 +1,25 @@
+X:309
+T:Sonatina in C, second movement
+M:3/4
+L:1/8
+Q:1/4=92
+K:F
+% A slow song over triplets that never stop.
+V:RH clef=treble
+V:LH clef=bass
+V:RH
+!p!!2!c4 f2 | !1!A4 !3!c2 | !1!F4 !trill!G2 | {FG}A2 (3F !2!A !3!c (3!5!f f f |
+!3!d2 (3!1!F !2!B d (3!4!f f f | c2 (3!5!a g f (3e d !3!c | (3c !1!E !2!G (3!5!c F A (3c F !2!A | c3/2 A/2 G2 z2 |
+!mf!(3[!3!d!5!f] [df] [df] (3[!2!c!4!e] [ce] [ce] (3[=Bd] [Bd] [Bd] | !5!g2 (3!1!G A =B (3!1!c d e | (3!1!A !5!f !4!d (3[!1!E!5!c] [Ec] [Ec] (3[!1!D!5!=B] [DB] [DB] | [!1!F!5!d]4 [!1!E!4!c]2 |
+!p!(3!1!c c c (3_e d c (3!3!B A G | (3!3!^F !5!A D (3!2!G B D (3!3!A c !1!D | !mf!(3!3!B B B (3d c B (3A G !4!F | (3E !5!G C (3!2!F !3!A c (3[Ac] [!2!G!4!B] [FA] |
+[FA]2 (3[!1!E!2!G] [Ac] [Ac] (3[Ac] [GB] [FA] | [FA]2 [EG]2 z2 | !p!!2!c4 f2 | !1!A4 !3!c2 |
+!3!_E4 !trill!E2 | (3{D_E}D !1!F !3!B (3d d d d2 | (3[!3!G!5!B] [GB] [GB] (3[!2!F!4!A] [FA] [FA] (3[!1!E!3!G] [EG] [EG] | !5!c3/2 !1!F/2 (3!5!f e d (3!1!c !3!B A |
+(3G B !5!d !1!F2 !trill!!2!G2 | {FG}F6 |]
+V:LH
+(3!5!F, A, C (3F, A, C (3F, A, C | (3F, A, C (3F, A, C (3F, A, C | (3!5!C, !2!F, !1!A, (3!5!C, F, A, (3C, E, G, | (3!4!F, A, !1!C z4 |
+(3!5!F, B, !1!D z4 | (3F, A, C (3F, A, C (3F, A, C | B,2 !1!A,2 !2!F,2 | (3C, F, A, (3C, E, G, (3C, E, G, |
+!5!G,,4 !1!F,2 | (3!3!E, !2!G, !1!C E,4 | F,2 G,2 !1!G,,2 | C,,2 !2!G,,2 !1!C,2 |
+Z | !1!C2 B,2 !4!^F,2 | G,2 z4 | !2!B,2 !1!A,2 !2!F,2 |
+(3C, !1!C C C2 z2 | (3C, C C (3!3!C D !1!C (3B, A, G, | (3!5!F, A, C (3F, A, C (3F, A, C | (3F, A, C (3F, A, C (3F, A, C |
+(3F, A, C (3F, A, C (3F, A, C | B,4 z2 | !5!C,,4 !1!B,,2 | (3!5!A,, !2!C, !1!F, (3!5!A,, !2!C, F, (3A,, C, F, |
+(3!4!B,, D, !1!G, (3!5!C, F, !1!A, (3C, E, G, | (3!5!F,, A,, !2!C, (3!1!F, C, !3!A,, F,,2 |]
