@@ -3,8 +3,8 @@ id: "ft_1_94"
 title: "Styles: flamenco, bossa nova, tango, musette and others"
 scope: "Twelve styles of music the band can play in: flamenco rumba and soleá, bossa nova, tango, klezmer, valse musette, French chanson, labajalg, choro, blues, ragtime and noir jazz, each with its rhythm, bass, meter, tempo and chords; chosen in the backing tracks, with hand percussion; later in the island's evenings and in passages and pieces the student reads"
 effort: "large"
-status: "built: the twelve styles as ways of playing in the backing tracks, over their own chords, the player's or a song's; the maintainer liked a clip of each; hand claps, shaker, box drum and sticks beat with seven of them; left: brushes for noir, the styles on the island, passages and pieces to read"
-completeness: 30
+status: "built: the twelve styles as ways of playing in the backing tracks, over their own chords, the player's or a song's; the maintainer liked a clip of each; hand claps, shaker, box drum and sticks beat with seven of them; a rumba and a musette waltz for the island's players are written and tested, not yet called by an evening; left: that evening, tunes in the other styles, brushes for noir, passages and pieces to read"
+completeness: 37
 depends_on: ["ft_1_81"]
 ---
 # ft_1_94: Styles
@@ -23,8 +23,9 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 6. **The style's own chords** stand in the menu of progressions while the track is played in it.
 7. **The title names the way of playing and the meter,** "My tracks: Tango, 4/4": the styles share one picture on the settings bar. In the menu they stand apart from the plain ways. Soleá is written "Soleares" there, its other name, for the pixel font has no "á".
 8. **Hands beat beside the band** in the styles that have them (`taps` in `FIGURES`; `src/io/audio/Taps.ts`): claps and a box drum in the rumba, claps in the soleares, hard on its five accents, shaker and sticks in the bossa, a shaker in choro and blues, the box drum in klezmer and as the foot on the floor in the labajalg. Tango, musette, chanson and ragtime are played without. A beat is placed by the moment it first comes near its loudest, for a shaker takes about 30 to 45 ms to get there. While the attached keyboard plays the band they are silent (ft_1_81 rule 22), and under a song's page in practice there are none: the student counts there.
+9. **A tune in a style for the island** (`content/styles/tunes.json`: parts with their chords and notes, and a form) is played by one with the tune over another's guitar or harp, or by a guitar alone (`src/core/band/styleTune.ts`). What lies under it is the style's own rows, so it sounds as on the student's track. A guitar alone plays them with the whole hand in the bars without a tune; under the tune the thumb has the bass and two soft strings fill where the tune strikes nothing, never above it, and no low fret is held under a high note. A phrase of four bars swells to its third; a blown tune holds its last note over the last chord. Accordions play no chords there: their long notes blur the tune. The tunes are ours, a minute and a half to two minutes, cut every four bars so somebody can leave.
 
-`AX-3 provisional:` the rows, tempos, instruments and hands of `FIGURES`; that the labajalg leans on one and three.
+`AX-3 provisional:` the numbers of `styleTune.ts`; the rows, tempos, instruments and hands of `FIGURES`; that the labajalg leans on one and three.
 
 ## Slices
 
@@ -32,7 +33,7 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 |---|---|---|
 | 1 | (built) Twelve styles in the backing tracks | medium |
 | 2 | (built) Hand percussion from free recordings: claps, shaker, box drum, sticks; brushes for noir wait for a free recording | simple |
-| 3 | The styles on the island: a character or an evening plays in one, with a tune of its own (with [ft_1_82](ft_1_82-characters-hum.md)) | medium |
+| 3 | The styles on the island: (built) a rumba for one guitar and a waltz for accordion and guitar; an evening that calls their players, with [ft_1_82](ft_1_82-characters-hum.md); then tunes in other styles | medium |
 | 4 | Read and play in a style: the tunes of the sketches as pieces, First sight passages, the left hand of each style by steps | large |
 
 - IDEA: brushes on a snare for noir jazz; FreePats' set has none.
@@ -46,3 +47,4 @@ AX-0: a style is learned by playing in it: its rhythm in the left hand, its scal
 - **ft_1_94.AC3** Chords set by hand stay under a style, in its meter; a progression nobody changed gives way to the style's own; undo brings both back.
 - **ft_1_94.AC4** From the menu a student opens their own tracks, picks a style by name, hears it and finds it again later; a song offers only the styles of its meter.
 - **ft_1_94.AC5** Claps, shaker, box drum and sticks beat in whole bars with the styles that have them, each heard on its time, no two strokes in a row the same recording, and stop with the band.
+- **ft_1_94.AC6** A tune in a style is heard whole in the order of its form over the style's rhythm, by those who can play it, every note where its instrument sounds like itself and where a hand can hold it, in a minute and a half to three; one alone keeps the rhythm under it.
