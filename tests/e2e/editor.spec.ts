@@ -1436,7 +1436,7 @@ test.describe('piece maker: the left click, the bubble on a note or a rest, and 
     const errors = await openGame(page, EDITOR);
     await openEditor(page);
     await selectNote(page, 0, 0, 'G');
-    const beside = async (step: string, choice: string) => {
+    const beside = async (step: 'G' | 'A', choice: string) => {
       await rightClick(page, { bar: 0, start: 0, step });
       await clickButton(page, 'editor', await lastButton(page, 'editor', 'Another note here'));
       return lastButton(page, 'editor', choice);
