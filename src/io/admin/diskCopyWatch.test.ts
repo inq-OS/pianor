@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryStore } from '../storage/MemoryStore';
-import { diskCopyWatch } from './diskCopyWatch';
+import { DISK_COPY_FAILED_KEY, diskCopyWatch } from './diskCopyWatch';
 
 function sign() {
   const calls: [string, boolean][] = [];
@@ -24,5 +24,20 @@ describe('disk copy watch', () => {
     const later = sign();
     await diskCopyWatch(store, later.sign)('disk:playlog', false);
     expect(later.calls).toEqual([['disk:playlog', false]]);
+  });
+
+  it('ft_1_63.AC14 keeps since when the copies fail for the System config page, until every kind is written again', async () => {
+    const store = new MemoryStore();
+    let hour = 1;
+    const watch = diskCopyWatch(store, sign().sign, () => `2000-01-01T0${hour++}:00:00.000Z`);
+    await watch('disk:playlog', false);
+    expect(await store.get(DISK_COPY_FAILED_KEY)).toBeNull();
+    await watch('disk:playlog', true);
+    await watch('disk:playlog', false);
+    await watch('disk:config', false);
+    await watch('disk:config', true);
+    expect(await store.get(DISK_COPY_FAILED_KEY)).toBe('2000-01-01T01:00:00.000Z');
+    await watch('disk:playlog', true);
+    expect(await store.get(DISK_COPY_FAILED_KEY)).toBeNull();
   });
 });

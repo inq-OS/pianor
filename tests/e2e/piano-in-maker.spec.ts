@@ -17,7 +17,7 @@ async function openMaker(page: Page): Promise<void> {
 }
 
 test('ft_1_90.AC16 a tune is written, one of its notes chosen by bar and note and made sharp, and writing goes on at a chosen place', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.slow();
   const errors = await openGame(page);
   await openMaker(page);
   const panel = () => page.evaluate(() => { const s = window.__game.scene.getScene('editor') as unknown as { panel: string | null; piece: { beats: number; bpm?: number; fifths: number } }; return { panel: s.panel, beats: s.piece.beats, fifths: s.piece.fifths }; });
