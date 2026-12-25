@@ -1,4 +1,5 @@
 import { expect, test as base } from '@playwright/test';
+import { takeTurn } from '../../tools/e2e/alone';
 import { drawLess } from './drawLess';
 import { realPageErrors } from './helpers';
 import { serverUrl } from './servers';
@@ -13,6 +14,7 @@ import { E2E_GPU } from './targetView';
  * - Page errors: every test fails on an error the page throws or logs (Chrome's audio-device noise left out), whether or not
  *   it calls `expectNoErrors`. A test that provokes an error on purpose says so with `test.use({ allowPageErrors: true })`.
  * - Each browser plays from a server of its own (`serverUrl`), so two tests side by side share nothing.
+ * - A test that measures milliseconds has the tag `@alone`: it plays while no other test does (`tools/e2e/alone.ts`).
  * - Without a GPU the game paints the screen in one frame of three (`drawLess`), except in the visual area.
  */
 export interface E2eOptions {
@@ -21,6 +23,8 @@ export interface E2eOptions {
 }
 
 interface E2eFixtures {
+  /** Waits for the test's turn on this machine (automatic). */
+  turn: void;
   /** Collects the page's errors from its first moment and fails the test on any at its end (automatic). */
   pageErrorGuard: void;
 }
@@ -59,6 +63,16 @@ const TIMELINE_SCRIPT = `(() => {
 export const test = base.extend<E2eOptions & E2eFixtures>({
   allowPageErrors: [false, { option: true }],
   baseURL: async ({ baseURL }, use, testInfo) => use(serverUrl(baseURL!, testInfo.parallelIndex)),
+  // the wait is no part of the test's time
+  turn: [
+    // eslint-disable-next-line no-empty-pattern -- Playwright asks for the braces
+    async ({}, use, testInfo) => {
+      const end = await takeTurn('build/e2e-turns', testInfo.tags.includes('@alone'));
+      await use();
+      end();
+    },
+    { auto: true, timeout: 0 },
+  ],
   pageErrorGuard: [
     async ({ page, allowPageErrors }, use, testInfo) => {
       await page.addInitScript(TIMELINE_SCRIPT);
