@@ -271,7 +271,7 @@ export class LessonScene extends PixelScene {
       this.wrongUntil = performance.now() + WRONG_FLASH_MS;
       this.wrongKey = result.midi;
       this.lostRun = runBefore;
-      this.later(WRONG_FLASH_MS, () => this.redraw());
+      this.later(WRONG_FLASH_MS, () => (result.away ? this.takeWrongWay() : this.redraw()));
       if (result.pitfall) this.cardUntil = Number.POSITIVE_INFINITY;
     }
     this.redraw();
@@ -335,8 +335,17 @@ export class LessonScene extends PixelScene {
     this.takeUp();
   }
 
+  /** The wrong answer was seen: the step it leads to begins (core_17 rule 11). */
+  private takeWrongWay(): void {
+    if (!this.run.leave()) return;
+    this.redraw();
+    this.enterStep();
+  }
+
   /** The lesson goes on after it was held: the step on the staff, which begins if it is watched or had not begun. */
   private takeUp(): void {
+    // held while a wrong answer was shown: its way is taken now
+    if (!this.asking && this.run.leave()) this.toEnter = true;
     this.redraw();
     // under the question whether to leave nothing plays; its No comes here again
     if (this.asking) return;
@@ -988,6 +997,9 @@ export class LessonScene extends PixelScene {
     }
     const now = this.run.current();
     if (!now) return;
+    // a question of the teacher's own is not answered by the ear: only its example is heard again
+    const { task, sound } = this.run.playing()!;
+    if (task?.ask) return sound ? this.playNotes(sound.notes) : undefined;
     // the shown notes of a question; the notes to copy, or a sound asked back by ear. A phrase read in the check sounds only as
     // far as it was played, since hearing it would answer it
     const heard = now.read && this.run.step() === 'check' ? now.shown.slice(0, now.played) : this.run.asked() ? now.shown : now.answer;
@@ -999,6 +1011,7 @@ export class LessonScene extends PixelScene {
     const items: ToolbarItem[] = [{ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), onClick: () => this.listenAgain() }];
     // a bar to read is not heard first; the show plays again
     if ((this.rhythmNow() || this.lesson?.check.items.kind === 'rhythm') && !this.watched()) items.length = 0;
+    if (this.run.playing()?.task?.ask && !this.run.playing()!.sound) items.length = 0;
     if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {

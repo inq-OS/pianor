@@ -493,4 +493,35 @@ test.describe('theory lessons (ft_1_39)', () => {
     await expect.poll(medals).toContain('own-rhythm');
     expectNoErrors(errors);
   });
+
+  test('core_17 rule 11: a teacher\'s own question is answered on the keys, a wrong answer goes back to what was told, and the third time its answer is lit', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual', 'en', 'profiles');
+    await page.evaluate(() => {
+      const source = { schemaVersion: 2, id: 'my-minor', version: 1, topic: 'G4', needs: [], steps: [
+        { id: 'told', kind: 'explain', blocks: [{ type: 'say', text: 'C minor has E flat' }, { type: 'staff', notes: [60, 63, 67], chords: [3], marks: [] }] },
+        { id: 'minor', kind: 'copy', blocks: [{ type: 'say', text: 'Play C minor' }, { type: 'task', ask: { notes: [60, 63, 67], chords: [3], anyOctave: true } }], way: { wrong: 'told' } },
+        { id: 'end', kind: 'explain', blocks: [{ type: 'say', text: 'Well heard' }] },
+      ] };
+      (window.__game.scene.getScene('profiles') as unknown as { scene: { start(k: string, data: unknown): void } }).scene.start('lesson', { id: 'my-minor', preview: { source, step: 1 } });
+    });
+    await waitForScene(page, 'lesson');
+    const step = () => page.evaluate(() => (window.__game.scene.getScene('lesson') as unknown as { run: { at(): number } }).run.at());
+    const lit = () => lampsLit(page).then((keys) => keys.sort((a, b) => a - b));
+    await expect.poll(() => sceneTexts(page, 'lesson')).toContain('Play C minor');
+    // nothing gives the answer away: no light, and no ear to hear it
+    expect(await lit()).toEqual([]);
+    expect(await sceneButton(page, 'lesson', 'Listen again')).toBe(-1);
+    for (let i = 0; i < 2; i++) {
+      await press(page, 64);
+      await expect.poll(step).toBe(0);
+      await expect.poll(async () => (await sceneButton(page, 'lesson', 'Next')) >= 0, { timeout: 15_000 }).toBe(true);
+      await clickButton(page, 'lesson', await sceneButton(page, 'lesson', 'Next'));
+      await expect.poll(step).toBe(1);
+    }
+    await expect.poll(lit).toEqual([60, 63, 67]);
+    // an octave lower is right too
+    for (const midi of [48, 51, 55]) await press(page, midi);
+    await expect.poll(step).toBe(2);
+    expectNoErrors(errors);
+  });
 });

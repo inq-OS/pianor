@@ -45,6 +45,17 @@ export const fingerMarkSchema = z.object({
 export type FingerMarkBlock = z.infer<typeof fingerMarkSchema>;
 
 /**
+ * A question of the teacher's own, answered on the keys (core_17 rule 11): its notes, together or one after another as `chords`
+ * says (the size of each strike), where they stand or in any octave. The student does not see them.
+ */
+const askSchema = z.object({ notes, chords: z.array(z.number().int().min(1)).min(1).exactOptional(), anyOctave: z.boolean().exactOptional() }).strict()
+  .refine((ask) => ask.chords === undefined || ask.chords.reduce((sum, n) => sum + n, 0) === ask.notes.length, 'the strikes do not add up to the notes');
+export type AskedKeys = z.infer<typeof askSchema>;
+
+/** Where a step leads (core_17 rule 11), by the ids of steps: after a right answer (left out: the step after it), and after a wrong one (left out: the same step until it is right). */
+const waySchema = z.object({ right: z.string().min(1).exactOptional(), wrong: z.string().min(1).exactOptional() }).strict();
+
+/**
  * A step's blocks: words said (a string key in a shipped lesson, d326), the teacher's own notes, notes drawn with their marks,
  * keys lit, finger marks on the keys (ft_1_44), notes sounded (drawn or not), and the task the student plays (items made by
  * a generator, how many, or the pitfall's reason; a task with neither plays the step's notes).
@@ -56,12 +67,12 @@ export const blockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('keys'), notes, ...flags }).strict(),
   z.object({ type: z.literal('sound'), notes, shown: z.boolean(), ...flags }).strict(),
   z.object({ type: z.literal('fingers'), marks: z.array(fingerMarkSchema).min(1), mode: z.enum(MARKS_MODES).optional(), ...flags }).strict(),
-  z.object({ type: z.literal('task'), items: itemsSchema.optional(), count: z.number().int().min(1).max(20).optional(), reason: z.enum(PITFALL_REASONS).optional(), ...flags }).strict(),
+  z.object({ type: z.literal('task'), items: itemsSchema.optional(), count: z.number().int().min(1).max(20).optional(), reason: z.enum(PITFALL_REASONS).optional(), ask: askSchema.exactOptional(), ...flags }).strict(),
 ]);
 export type Block = z.infer<typeof blockSchema>;
 
 /** A step: its kind and blocks; an `id` names it for a variant when two steps share a kind (a step a variant adds has one). */
-export const stepSchema = z.object({ id: z.string().regex(/^[a-z0-9-]+$/).optional(), kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema) }).strict();
+export const stepSchema = z.object({ id: z.string().regex(/^[a-z0-9-]+$/).optional(), kind: z.enum(STEP_KINDS), blocks: z.array(blockSchema), way: waySchema.exactOptional() }).strict();
 export type LessonStep = z.infer<typeof stepSchema>;
 
 /** The most characters of a lesson's own name: what a row of the register's Plans page holds beside its count. */

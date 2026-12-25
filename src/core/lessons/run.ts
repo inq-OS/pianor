@@ -41,12 +41,16 @@ export interface PlayedStep {
   /** The step's own finger marks (ft_1_44) and how they treat the marks before them; null when it places none. */
   fingers: { marks: FingerMarkBlock[]; mode: MarksMode } | null;
   task: Task | null;
+  /** Where the step leads, as places in the lesson: after a right answer, and after a wrong one (null: it is asked until it is right). */
+  way: { right: number; wrong: number | null };
 }
 
 /** The steps of a source as played: teacher-only blocks and the teacher's notes left out; a task with nothing to play is none. */
 export function playedSteps(source: LessonSource): PlayedStep[] {
   let staff: PlayedStep['staff'] = null;
-  return source.steps.map((step) => {
+  // a way to a step that is not there (left out of a version) is none
+  const place = (id: string | undefined) => { const at = id === undefined ? -1 : source.steps.findIndex((s) => s.id === id); return at < 0 ? null : at; };
+  return source.steps.map((step, i) => {
     const blocks = step.blocks.filter((b) => !b.teacherOnly && b.type !== 'note');
     const first = <T extends Block['type']>(type: T) => blocks.find((b): b is Extract<Block, { type: T }> => b.type === type);
     const own = first('staff');
@@ -62,10 +66,10 @@ export function playedSteps(source: LessonSource): PlayedStep[] {
     const sound = first('sound');
     const fingers = first('fingers');
     const task = first('task') ?? null;
-    const playable = task !== null && (task.items !== undefined || staff !== null || keys.length > 0 || sound !== undefined);
+    const playable = task !== null && (task.items !== undefined || task.ask !== undefined || staff !== null || keys.length > 0 || sound !== undefined);
     return {
       kind: step.kind, ref: step.id ?? step.kind, say: first('say')?.text ?? null, staff, ownStaff: own !== undefined, keys: [...keys],
-      sound: sound ? { notes: [...sound.notes], shown: sound.shown } : null, task: playable ? task : null,
+      sound: sound ? { notes: [...sound.notes], shown: sound.shown } : null, task: playable ? task : null, way: { right: place(step.way?.right) ?? i + 1, wrong: place(step.way?.wrong) },
       fingers: fingers ? { marks: [...fingers.marks], mode: fingers.mode ?? 'fade' } : null,
     };
   });
@@ -104,6 +108,8 @@ export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords'
 export const LESSON_RULES = {
   /** `AX-3 provisional:` clean items in a row that finish Try (AX-1: a run, not a total). */
   tryRun: 5,
+  /** `AX-3 provisional:` how often a step's wrong way is taken; then its answer is lit and it is played until right (AX-1: more repetitions, never a dead end). */
+  wrongWays: 2,
   /** `AX-3 provisional:` bars in a row, counted in and tapped whole, that finish Try in a lesson on rhythm. */
   rhythmRun: 3,
   /**
@@ -132,7 +138,8 @@ export type LessonPress =
   /** A bar asked in time that does not count: it is asked again. */
   | { verdict: 'missed' }
   /** `pitfall`: the mistake has the reason of the lesson's pitfall, so its card comes back. */
-  | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean };
+  /** `away`: the step's wrong way is taken (core_17 rule 11): no key counts until `leave` goes there. */
+  | { verdict: 'wrong'; midi: number; reason: WrongReason; pitfall: boolean; away?: true };
 
 /** What is kept of a step left halfway (`LessonRun.replay`). */
 interface PausedStep {
@@ -156,12 +163,20 @@ export class LessonRun {
   private reached = 0;
   /** The step left halfway to play a done one again, kept to go on with. */
   private paused: PausedStep | null = null;
+  /** A done step is played again by the student's press, and the lesson then goes on where it was. */
+  private again = false;
+  /** How often each step's wrong way was taken. */
+  private readonly wrongWays = new Map<number, number>();
+  /** A wrong answer takes the step's wrong way once `leave` is called. */
+  private leaving = false;
   /** Steps begun so far, so a step begun twice deals other items the second time. */
   private begun = 0;
   private items: LessonItem[] = [];
   private itemIndex = 0;
   private played = 0;
   private wrongOnItem = 0;
+  /** An item of the step was not right at once. */
+  private missed = false;
   private run = 0;
   private finishedInStep = 0;
   private firstTry = 0;
@@ -267,12 +282,13 @@ export class LessonRun {
       this.paused = { items: this.items, itemIndex: this.itemIndex, wrongOnItem: this.wrongOnItem, finishedInStep: this.finishedInStep, run: this.run, firstTry: this.firstTry, tally: this.tally };
     }
     this.enter(index);
+    this.again = true;
     return true;
   }
 
   /** True while a done step is played again with a step still to finish at the furthest place. */
   replaying(): boolean {
-    return this.stepIndex < this.reached && this.reached < this.steps.length;
+    return this.again && this.stepIndex < this.reached && this.reached < this.steps.length;
   }
 
   /** Leaves the done step being played again for the furthest place, where that was left. False when none is played again. */
@@ -282,9 +298,26 @@ export class LessonRun {
     return true;
   }
 
-  /** The place after the step being played: the furthest when it was done before. */
-  private onward(): void {
-    this.goTo(Math.max(this.stepIndex + 1, this.reached));
+  /** The way on from the step being played: where the lesson was, when the step was played again by a press; else its wrong way after a wrong answer in it, or its right one. */
+  private onward(missed = false): void {
+    if (this.again) return this.goTo(this.reached);
+    const { right } = this.playing()!.way, wrong = missed ? this.wrongWay() : null;
+    if (wrong !== null) this.wrongWays.set(this.stepIndex, (this.wrongWays.get(this.stepIndex) ?? 0) + 1);
+    this.goTo(wrong ?? right);
+  }
+
+  /** Where a wrong answer in this step leads now; null when it is asked until it is right. The step with the medal has no wrong way: its first tries are the medal. */
+  private wrongWay(): number | null {
+    const { wrong } = this.playing()!.way;
+    return this.again || this.stepIndex === this.medalStep || (this.wrongWays.get(this.stepIndex) ?? 0) >= LESSON_RULES.wrongWays ? null : wrong;
+  }
+
+  /** Goes the wrong way a wrong answer opened (`away`), once it was shown; false when none is open. */
+  leave(): boolean {
+    if (!this.leaving) return false;
+    if (this.tally) this.finished.push({ ref: this.playing()!.ref, tally: this.tally });
+    this.onward(true);
+    return true;
   }
 
   /** Enters `index`, going on with it where it was left halfway, the item then asked from its start. */
@@ -301,6 +334,7 @@ export class LessonRun {
   startAt(index: number): void {
     this.paused = null;
     this.reached = 0;
+    this.wrongWays.clear();
     this.enter(Math.max(0, Math.min(index, this.steps.length - 1)));
   }
 
@@ -326,7 +360,9 @@ export class LessonRun {
     if (!item || item.rhythm) return [];
     const awaited = strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!);
     const step = this.step();
-    if (step === 'copy' || step === 'pitfall') return awaited;
+    // the wrong way was walked as often as it is: the answer is shown
+    if ((this.wrongWays.get(this.stepIndex) ?? 0) >= LESSON_RULES.wrongWays) return awaited;
+    if (step === 'copy' || step === 'pitfall') return this.playing()?.task?.ask ? [] : awaited;
     if (step !== 'try') return [];
     const { litUntil, afterWrongUntil, afterWrong, stuck } = LESSON_RULES.fade;
     if (this.finishedInStep < litUntil || this.wrongOnItem >= stuck) return awaited;
@@ -351,14 +387,20 @@ export class LessonRun {
 
   press(event: NoteEvent): LessonPress {
     if (event.kind === 'off' || event.velocity === 0) return { verdict: 'ignored' };
-    const item = this.items[this.itemIndex];
-    if (!item || item.rhythm || this.played >= item.answer.length) return { verdict: 'ignored' };
+    const asked = this.items[this.itemIndex];
+    if (this.leaving || !asked || asked.rhythm || this.played >= asked.answer.length) return { verdict: 'ignored' };
+    const item = this.inOctaveOf(asked, event.midi);
     const taken = takeKey(item, this.played, event.midi);
     if (!taken) {
       this.wrongOnItem += 1;
       this.tally?.miss();
       if (this.untilRun()) this.run = 0;
       const { reason } = classifyWrongNote(event.midi, strikeLeft(item.answer.length, item.chords, this.played).map((i) => item.answer[i]!));
+      // the one question of a step is answered: its wrong way is taken; a step of several is played to its end first
+      if (this.items.length === 1 && !this.untilRun() && this.wrongWay() !== null) {
+        this.leaving = true;
+        return { verdict: 'wrong', midi: event.midi, reason, pitfall: false, away: true };
+      }
       // the card shows a step, so it comes back only where steps are what is asked
       const kind = this.itemsKind();
       return { verdict: 'wrong', midi: event.midi, reason, pitfall: (kind === 'step' || kind === 'majorScale' || (kind === 'minorScale' && !this.bothWays())) && reason === this.pitfallReason };
@@ -369,6 +411,13 @@ export class LessonRun {
     if (this.played < item.answer.length) return { verdict: 'right', itemDone: false, stepDone: false };
     this.earned += this.pay(`lesson:${this.lesson.id}:${asWritten(item.answer, item.chords).join('-')}`, { notes: item.answer, ms: this.rightMs, misses: this.wrongOnItem }, skillOfTopic(this.lesson.topic));
     return { verdict: 'right', itemDone: true, stepDone: this.finishItem() };
+  }
+
+  /** The teacher's own question in the octave the student begins it in, where any will do (`anyOctave`). */
+  private inOctaveOf(item: LessonItem, midi: number): LessonItem {
+    if (this.played > 0 || !this.playing()?.task?.ask?.anyOctave) return item;
+    const like = strikeLeft(item.answer.length, item.chords, 0).map((i) => item.answer[i]!).find((note) => (midi - note) % 12 === 0);
+    return like === undefined ? item : { ...item, answer: item.answer.map((note) => note + midi - like) };
   }
 
   /** A bar asked in time is over (`RhythmRun` judged it): one that counts ends the item, any other is asked again. */
@@ -444,6 +493,7 @@ export class LessonRun {
   private finishItem(): boolean {
     const clean = this.wrongOnItem === 0;
     const untilRun = this.untilRun();
+    if (!clean) this.missed = true;
     this.tally?.right(this.clock());
     this.finishedInStep += 1;
     if (untilRun) this.run = clean ? this.run + 1 : 0;
@@ -456,7 +506,8 @@ export class LessonRun {
         this.scored = this.firstTry;
         this.result = medalOf(this.checkScore().of - this.firstTry);
       }
-      this.onward();
+      // a run ends clean, so a step played until one has no wrong answer to go by
+      this.onward(this.missed && !untilRun);
     } else {
       this.itemIndex += 1;
       if (untilRun && this.itemIndex >= this.items.length) this.moreItems();
@@ -483,6 +534,9 @@ export class LessonRun {
     this.itemIndex = 0;
     this.played = 0;
     this.wrongOnItem = 0;
+    this.missed = false;
+    this.leaving = false;
+    this.again = false;
     this.rightMs = [];
     this.finishedInStep = 0;
     this.run = 0;
@@ -493,6 +547,7 @@ export class LessonRun {
     if (!step || !task) return;
     if (task.items && task.count !== undefined) this.items = lessonItems(task.items, `${this.seed}#${step.ref}${again ? `#again${this.begun}` : ''}`, task.count);
     else if (task.items) this.moreItems();
+    else if (task.ask) this.items = [{ shown: [], answer: [...task.ask.notes], ...(task.ask.chords ? { chords: task.ask.chords } : {}) }];
     else {
       // the step's own notes: its staff, else its lit keys, else its sound (not on the staff when it is not shown); else the last staff before it
       if (step.staff && step.ownStaff) this.items = staffAsked(step.staff, step.kind);
