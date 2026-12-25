@@ -34,7 +34,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 9. **On to the next step** with five coins of seven; no round moves back.
 10. **Pay:** a note right at the first key pays as in a lesson, also in a game left early, which never counts for a step.
    **Once more** as in the boat round (ft_1_86 rule 7): the same page is there again after the end.
-11. **Where:** pressing the fire on the knoll while somebody well is there. With nobody there the fire is only looked at.
+11. **Where:** pressing the fire on the knoll while somebody well is there; its flames are pressed before whoever stands beside them (not before who walks past), and somebody the student has met asks before a stranger does. With nobody there the fire is only looked at.
 
 `AX-3 provisional:` the numbers in `EMBER_RULES`, the ember's picture and flight, how strongly the others play. When Kiur comes to the door the round is begun again; what was right before is paid, but not twice.
 

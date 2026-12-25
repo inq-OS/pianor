@@ -39,6 +39,7 @@ import { baselinePercent } from '../core/learn/tempo';
 import type { BandPlayer } from './band/BandPlayer';
 import { roundsOf, seatsInRound } from '../core/band/rounds';
 import { loadMusicians, partsTaken, playTogether, type PartTaken } from './band/musiciansUnder';
+import { bothWithOwn, playsBoth } from './band/bothWithOwn';
 import { ownChordNames } from './band/ownChordNames';
 import { loadBand, playUnder } from './band/songBandUnder';
 import { VISITOR_BOX, VISITOR_INK } from './adventure/exchangeView';
@@ -102,7 +103,7 @@ import { LANE_ICONS } from './ui/pixel/laneArt';
 import { beatQuarters, msPerBeat } from '../core/chart/time';
 import { stripeBeat } from '../core/young/heldStripes';
 import { openOverlay, restartScene, startScene, type OverlayOutcome } from './scenes';
-import { bandOf, goBackFrom, placeOf, withoutLead, withoutOut, type SongReturn } from './songReturn';
+import { bandOf, goBackFrom, placeOf, withoutChords, withoutLead, withoutOut, type SongReturn } from './songReturn';
 import { allSettled } from './saveSign';
 import { songIdOfChart, songStaffMarks } from '../core/song/songChart';
 import { HAT_NOD_MS, type PartMarks, type SectionMarks, type StaffView } from './ui/staff/StaffView';
@@ -785,10 +786,22 @@ export class PracticeScene extends PixelScene {
   /** The pass left for the settings, to be picked up in `create` (`PracticeData.resume`); null on any other start. */
   private resume: PracticeData['resume'] | null = null;
 
+  /** The left hand plays chords the student gave a tune of the band (ft_1_83 rule 7, step 5), not the ones written. */
+  private ownLeft = false;
+
   /** The whole piece this start is about: the chart it brings, or the piece it names. */
-  private chartToPlay({ chart, chartId = '' }: PracticeData): Chart {
-    const found = chart ?? this.pieceToPlay(chartId)?.chart;
+  private chartToPlay({ chart, chartId = '', fromSong, learn }: PracticeData): Chart {
+    const found = chart ?? this.pieceToPlay(chartId)?.chart, band = bandOf(fromSong);
     if (!found) throw new Error(`Unknown piece: ${chartId}`);
+    this.ownLeft = false;
+    if (band?.chords && playsBoth(band.bandTune, found.id)) {
+      // Learn teaches the piece as it is written, and the band goes by the written chords with it
+      if (learn) this.startData.fromSong = withoutChords(band);
+      else {
+        this.ownLeft = true;
+        return bothWithOwn(this, found, band.bandTune, band.chords);
+      }
+    }
     return found;
   }
 
@@ -910,7 +923,7 @@ export class PracticeScene extends PixelScene {
 
   /** The mistake markers over the bars shown (ft_1_32.AC5); none in a draft preview, which has no practice log. */
   private markersShown(section: { first: number } | undefined): ReadonlyMap<number, number> {
-    return this.preview || this.playsPartner ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
+    return this.preview || this.madeLeft ? new Map() : markersFor(contextOf(this).profiles, this.fullChart.id, this.chart, section?.first ?? 0);
   }
 
   /** The piece a start names; a superuser also plays a draft from the book's Drafts bookmark before approving it (ft_0_11 rule 5). */
@@ -1042,6 +1055,11 @@ export class PracticeScene extends PixelScene {
   /** The student plays the left hand made from the chords, which is not the piece's own: nothing of it is kept as the piece's. */
   private get playsPartner(): boolean {
     return this.startData.turns !== undefined && handsOf(this.chart).includes('LH');
+  }
+
+  /** The left hand is made for this play or by the student: its bars say nothing about the piece. */
+  private get madeLeft(): boolean {
+    return this.playsPartner || this.ownLeft;
   }
 
   /** The parts swap as the lap ends: not in bars that hold notes for one hand only. */
@@ -1327,8 +1345,7 @@ export class PracticeScene extends PixelScene {
     this.wasAway = false;
     this.autoSinceLogged = false;
     this.heldBars = [];
-    // a left hand written from the chords is not the piece's own: its bars say nothing about the piece
-    const ownBars = !this.preview && !this.playsPartner;
+    const ownBars = !this.preview && !this.madeLeft;
     const { chart: played, play: { writtenBar } } = this.playSession;
     this.barRead = !ownBars ? null : barReader(() => contextOf(this).profiles.profile.practice, this.fullChart.id, played, (bar) => (writtenBar?.[bar] ?? bar) + (logged?.first ?? 0));
     this.barRecorder = !ownBars ? null : new BarRecorder(this.playSession.chart, { pieceId: this.fullChart.id, mode: play.mode, tempoPercent: this.percent, section: logged }, () => new Date(), this.playSession.play.writtenBar);
@@ -2151,10 +2168,10 @@ export class PracticeScene extends PixelScene {
     this.metronomeOn = true;
   }
 
-  /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys. */
+  /** Whether the song's band can play under this play: free practice of a piece with a backing; not into a microphone, which would hear it as keys, nor under chords of the student's own, which it does not have. */
   private get bandOffered(): boolean {
     if (this.locked || this.preview || this.startData.snippet || this.startData.helper) return false;
-    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || this.backingOffered);
+    return (contextOf(this).microphone?.state() ?? 'off') === 'off' && (this.musicians !== null || (this.backingOffered && !this.ownLeft));
   }
 
   private get backingOffered(): boolean {
@@ -2170,7 +2187,7 @@ export class PracticeScene extends PixelScene {
   private chordLine(first: number): NamedChord[] {
     const { profiles } = contextOf(this);
     if (profiles.staffSettings.chords !== true || !this.chordLineOffered) return [];
-    const own = this.musicians ? bandOf(this.startData.fromSong)?.chords : undefined;
+    const own = this.musicians || this.ownLeft ? bandOf(this.startData.fromSong)?.chords : undefined;
     if (own) return ownChordNames(this.song, own, profiles.noteNaming).map(({ tick, name }) => ({ tick: tick - this.song.bars[first]!.startTick, name }));
     const { song, keptBacking: kept } = this;
     if (this.songChords?.song !== song || this.songChords.kept !== kept) this.songChords = { song, kept, read: songChords(song, kept) };
@@ -2391,7 +2408,7 @@ export class PracticeScene extends PixelScene {
    */
   private keepPlayEvidence(result: PieceResult): void {
     // one hand alone read half of each bar: no evidence (ft_0_15 rule 6)
-    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined || this.playsPartner) return;
+    if (this.preview || this.looping || !playedToTheEnd(result) || result.hints.noteNames > 0 || this.handNow !== undefined || this.madeLeft) return;
     const bars = this.playBars;
     this.playBars = [];
     void contextOf(this).profiles.addPlayEvidence(this.fullChart, bars).catch((error: unknown) => console.error('addPlayEvidence failed', error));
@@ -2404,7 +2421,7 @@ export class PracticeScene extends PixelScene {
     const may = startsFirstSight({
       // a pass picked up after the settings goes on as what it was: its own bars are in the save by now
       unseen: this.playSession.resumed ? this.resume?.firstSight === true : profiles.isUnseen(id),
-      inBook: pieces.find(id) !== undefined && !this.preview,
+      inBook: pieces.find(id) !== undefined && !this.preview && !this.ownLeft,
       asGiven: this.learn !== null || this.intro !== null,
       section: isSection(this.chart),
       hand: this.handNow,

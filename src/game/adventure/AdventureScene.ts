@@ -103,7 +103,7 @@ import { backpackOf, keptEntries, toolsCarried, tunePages } from './backpack';
 import { TeachView } from './teachView';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
+import { askerOf, circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
 import type { Player } from '../../core/turns/players';
@@ -173,6 +173,9 @@ import { type LifeLayer, type PictureFigure, type SceneDive, type SceneFire, typ
 
 /** How long the view takes to pan down into a place's second view, or up out of it (ft_1_19). */
 const PAN_MS = 900;
+/** How much of the fire is pressed before the people round it, in cells: its flames. */
+const FLAMES = { w: 16, h: 24 };
+const meets = (press: { x: number; y: number; width: number; height: number }, at: Rect): boolean => press.x < at.x + at.w && press.x + press.width > at.x && press.y < at.y + at.h && press.y + press.height > at.y;
 /** How long it takes to look up a tall picture, or back down it (ft_1_19.AC15; AX-3 provisional): slow enough to feel how high it is. */
 const LOOK_UP_MS = 2600;
 
@@ -318,6 +321,8 @@ export class AdventureScene extends PixelScene {
   /** Their press areas, and the order these lie in: whoever stands in front takes the press. */
   private readonly presses = new Map<string, PixelButton>();
   private pressOrder = '';
+  /** The fire's press (ft_1_87 rule 11), and its flames, which are pressed before those who stand round them. */
+  private flames: { press: PixelButton; area: Rect } | null = null;
   /** Who waits: the pointer or the focus is on them, or they are unwell and stay where they are. */
   private readonly pointedAt = new Set<string>();
   private readonly staying = new Set<string>();
@@ -778,6 +783,7 @@ export class AdventureScene extends PixelScene {
     this.beyond = null;
     this.people.clear();
     this.presses.clear();
+    this.flames = null;
     this.pressOrder = '';
     this.pointedAt.clear();
     this.staying.clear();
@@ -1130,8 +1136,8 @@ export class AdventureScene extends PixelScene {
     const pressArea = (box: Rect, label: string, onClick: () => void) =>
       this.button({ ...rectCentre(box), label, picture: createBitmap(Math.max(1, Math.round(box.w)), Math.max(1, Math.round(box.h))), onClick });
     for (const spot of this.sceneData.hotspots) {
-      const box = boxOf(spot.area);
-      pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
+      const box = boxOf(spot.area), press = pressArea(box, lineText(spot.name), () => { if (spot.game !== 'ember' || !this.openFire()) this.lookAt(spot.id); });
+      if (spot.game === 'ember') this.flames = { press, area: { x: box.x + (box.w - FLAMES.w) / 2, y: box.y + box.h - FLAMES.h, ...FLAMES } };
     }
     for (const { thing, opens, line } of this.storyHere) {
       const box = boxOf(thing.area);
@@ -1545,10 +1551,18 @@ export class AdventureScene extends PixelScene {
     if (motionAllowed()) this.noticing.tick(ms, this.noticed(live, held), this.heard);
     this.keepFire(ms);
     for (const [id, show] of this.people) show(time, live && !held.has(id));
-    const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a)), order = front.join();
+    const feet = (id: string) => this.walkers.stance(id)?.y ?? 0, front = [...this.presses.keys()].sort((a, b) => feet(b) - feet(a));
+    // people side by side by the fire would cover all of it, so its flames come before them all but who walks past, and before that one only who is nearer still
+    const { flames } = this, over = flames ? front.reduce((n, id, i) => (this.walkers.stance(id)?.walking && meets(this.presses.get(id)!.rect, flames.area) ? i + 1 : n), 0) : 0, order = `${front.join()};${over}`;
     if (order === this.pressOrder || !this.figureStage) return;
     this.pressOrder = order;
-    for (const id of front) this.presses.get(id)!.layOver(this.figureStage.layer);
+    const { layer } = this.figureStage, lay = (ids: readonly string[]) => { for (const id of ids) this.presses.get(id)!.layOver(layer); };
+    lay(front.slice(0, over));
+    if (front.length > 0 && flames) {
+      flames.press.setArea(flames.area);
+      flames.press.layOver(layer);
+    }
+    lay(front.slice(over));
   }
 
   /** How `id` moves by its nature, the hour and the wind as the visit began. */
@@ -1802,11 +1816,11 @@ export class AdventureScene extends PixelScene {
     });
   }
 
-  /** The fire pressed while somebody is there: the first of them asks to pass the ember round. False: nobody is, or something is open. */
+  /** The fire pressed while somebody is there: the first of them the student has met asks to pass the ember round, for a stranger would only say hello. False: nobody is, or something is open. */
   openFire(): boolean {
     // pressed twice: the talk is on its way
     if (this.opening) return true;
-    const [first] = this.fireside;
+    const near = this.fireside, asks = askerOf(near.map(({ def }) => def.id), Object.keys(this.world?.met ?? {})), first = near.find(({ def }) => def.id === asks);
     if (!first || !this.free) return false;
     void this.openTalk(first.def, first.head, 'fire');
     return true;

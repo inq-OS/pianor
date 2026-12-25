@@ -50,8 +50,8 @@ export interface BandState {
   readonly evenings?: Readonly<Record<CharacterId, EveningRecord>>;
   /** The chords the student gave each tune (ft_1_83 rule 7, step 4): the keys at each place of a chord, none where none was given. */
   readonly chords?: Readonly<Record<string, readonly (readonly number[])[]>>;
-  /** The band in the student's room as it was left: the tune, who does which job (`band/seats.ts`, `student` for the student), whether the student's part is the fuller one, the rounds in which a job rests (`band/rounds.ts`), whether the student gives the beat (`band/following.ts`), and whether the band goes by the student's `chords` where it has some. */
-  readonly room?: { readonly tune: string; readonly seats: Readonly<Partial<Record<Job, string>>>; readonly full?: true; readonly rests?: Readonly<Partial<Record<Job, readonly number[]>>>; readonly leads?: true; readonly ownChords?: true };
+  /** The band in the student's room as it was left: the tune, who does which job (`band/seats.ts`, `student` for the student), whether the student's part is the fuller one, the rounds in which a job rests (`band/rounds.ts`), whether the student gives the beat (`band/following.ts`), whether the band goes by the student's `chords` where it has some, and whether the student plays the chords beside the tune, with `both` hands. */
+  readonly room?: { readonly tune: string; readonly seats: Readonly<Partial<Record<Job, string>>>; readonly full?: true; readonly rests?: Readonly<Partial<Record<Job, readonly number[]>>>; readonly leads?: true; readonly ownChords?: true; readonly both?: true };
 }
 /** An evening asked for: the day agreed, what its host wished to hear (`band/wishes.ts`; none where it asked for its own tune), the day it was played, whether every wish came true, and the first day this host ever heard the band to the end, where that was an evening before this one. */
 export interface EveningRecord {

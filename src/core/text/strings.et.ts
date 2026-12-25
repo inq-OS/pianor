@@ -4475,6 +4475,8 @@ export const stringsEt: Record<StringKey, string> = {
   'band.job.second': 'teine hääl',
   'band.job.chords': 'akordid',
   'band.job.bass': 'bass',
+  'band.job.both': 'viis ja akordid',
+  'band.both': 'Viis parema, akordid vasaku käega',
   'band.nobody': 'pole kedagi',
   'band.you': 'sina',
   'band.tunes': 'Bändi lood',
