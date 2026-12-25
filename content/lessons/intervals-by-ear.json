@@ -17,7 +17,7 @@
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [
-      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "D4 E4", "given": 1}, {"notes": "F4 G4", "given": 1}, {"notes": "D4 F4", "given": 1}, {"notes": "F4 A4", "given": 1}, {"notes": "C4 F4", "given": 1}, {"notes": "D4 G4", "given": 1}, {"notes": "D4 A4", "given": 1}, {"notes": "F4 C5", "given": 1}, {"notes": "D4 D5", "given": 1}, {"notes": "G4 G5", "given": 1}, {"notes": "A4 F4", "given": 1}, {"notes": "C5 G4", "given": 1}, {"notes": "A4 G4", "given": 1}, {"notes": "C5 C4", "given": 1}]}}
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 D4", "given": 1}, {"notes": "C4 A4", "given": 1}, {"notes": "C4 G4", "given": 1}, {"notes": "D4 F4", "given": 1}, {"notes": "D4 G4", "given": 1}, {"notes": "D4 A4", "given": 1}, {"notes": "D4 C4", "given": 1}, {"notes": "E4 F4", "given": 1}, {"notes": "E4 C4", "given": 1}, {"notes": "F4 A4", "given": 1}, {"notes": "F4 C5", "given": 1}, {"notes": "F4 D4", "given": 1}, {"notes": "G4 A4", "given": 1}, {"notes": "G4 C4", "given": 1}, {"notes": "G4 E4", "given": 1}, {"notes": "G4 D5", "given": 1}, {"notes": "G4 E5", "given": 1}, {"notes": "A4 F4", "given": 1}, {"notes": "A4 B4", "given": 1}, {"notes": "A4 D4", "given": 1}, {"notes": "A4 E4", "given": 1}, {"notes": "C5 G4", "given": 1}, {"notes": "C5 A4", "given": 1}, {"notes": "C5 F4", "given": 1}, {"notes": "C5 B4", "given": 1}, {"notes": "C5 C4", "given": 1}, {"notes": "D5 D4", "given": 1}, {"notes": "D5 A4", "given": 1}, {"notes": "C4 C5", "given": 1}]}}
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
@@ -25,7 +25,7 @@
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [
-      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "D4 E4", "given": 1}, {"notes": "F4 G4", "given": 1}, {"notes": "D4 F4", "given": 1}, {"notes": "F4 A4", "given": 1}, {"notes": "C4 F4", "given": 1}, {"notes": "D4 G4", "given": 1}, {"notes": "D4 A4", "given": 1}, {"notes": "F4 C5", "given": 1}, {"notes": "D4 D5", "given": 1}, {"notes": "G4 G5", "given": 1}, {"notes": "A4 F4", "given": 1}, {"notes": "C5 G4", "given": 1}, {"notes": "A4 G4", "given": 1}, {"notes": "C5 C4", "given": 1}]}, "count": 8}
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 D4", "given": 1}, {"notes": "C4 A4", "given": 1}, {"notes": "C4 G4", "given": 1}, {"notes": "D4 F4", "given": 1}, {"notes": "D4 G4", "given": 1}, {"notes": "D4 A4", "given": 1}, {"notes": "D4 C4", "given": 1}, {"notes": "E4 F4", "given": 1}, {"notes": "E4 C4", "given": 1}, {"notes": "F4 A4", "given": 1}, {"notes": "F4 C5", "given": 1}, {"notes": "F4 D4", "given": 1}, {"notes": "G4 A4", "given": 1}, {"notes": "G4 C4", "given": 1}, {"notes": "G4 E4", "given": 1}, {"notes": "G4 D5", "given": 1}, {"notes": "G4 E5", "given": 1}, {"notes": "A4 F4", "given": 1}, {"notes": "A4 B4", "given": 1}, {"notes": "A4 D4", "given": 1}, {"notes": "A4 E4", "given": 1}, {"notes": "C5 G4", "given": 1}, {"notes": "C5 A4", "given": 1}, {"notes": "C5 F4", "given": 1}, {"notes": "C5 B4", "given": 1}, {"notes": "C5 C4", "given": 1}, {"notes": "D5 D4", "given": 1}, {"notes": "D5 A4", "given": 1}, {"notes": "C4 C5", "given": 1}]}, "count": 8}
     ] }
   ]
 }

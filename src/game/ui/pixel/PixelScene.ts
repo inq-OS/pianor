@@ -83,7 +83,7 @@ const MARK_GAP = 2;
 /** A part of a line of marks (`markLine`): text, an icon, or art on the fine grid. */
 export type MarkPart = string | Bitmap | { fine: Bitmap | RgbaArt };
 
-/** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its bottom, one staff space. */
+/** What `drawAnswerSlot` drew, in the over-staff layer's pixels: the box's left edge and width, its top and bottom, one staff space. */
 export interface AnswerSlot {
   layer: Phaser.GameObjects.Container;
   g: Phaser.GameObjects.Graphics;
@@ -91,6 +91,7 @@ export interface AnswerSlot {
   marks: SceneText[];
   x: number;
   w: number;
+  y1: number;
   y2: number;
   S: number;
 }
@@ -3157,15 +3158,19 @@ export abstract class PixelScene extends Phaser.Scene {
     layer.add(g);
     g.fillStyle(wrong ? WRONG_FILL : QUESTION_FILL, 1);
     g.fillRect(x, y1, w, y2 - y1);
-    // a chord has a "?" for each key still to strike, one over the other
-    const marks = Array.from({ length: waiting }, (_, i) => {
+    const box = { layer, x, w, y1, y2 };
+    return { ...box, g, marks: this.answerMarks(box, waiting, wrong), S };
+  }
+
+  /** The "?" in an answer's box: a chord has one for each key still to strike, one over the other. */
+  protected answerMarks({ layer, x, w, y1, y2 }: Pick<AnswerSlot, 'layer' | 'x' | 'w' | 'y1' | 'y2'>, waiting: number, wrong = false): SceneText[] {
+    return Array.from({ length: waiting }, (_, i) => {
       const mark = this.sceneText(0, 0, '?', { color: wrong ? C.red : C.blue });
       const row = (y2 - y1) / waiting, size = Math.min(2, row / mark.height);
       mark.setScale(size).setPosition(Math.round(x + (w - mark.width * size) / 2), Math.round(y1 + row * (i + 0.5) - (mark.height * size) / 2)).setName('answerMark');
       layer.add(mark);
       return mark;
     });
-    return { layer, g, marks, x, w, y2, S };
   }
 
   /** A button on a layer of `overStaff`, kept with the screen's other buttons (focus, tests, drawing again). */

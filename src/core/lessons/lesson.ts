@@ -15,6 +15,7 @@ import { topicGraph, type TopicGraph } from '../knowledge/topics';
 import { catalogTopicIds, type Catalog } from './catalog';
 
 import { rhythmItems, strikes, type WrittenBar } from './rhythm';
+import { asWritten } from './strikes';
 import type { FormAsked, VoiceAsked } from './form';
 import { ledBy, wrongLead, type AlongAsked } from './along';
 import { isPlaced, placedGroups } from './findQuestions';
@@ -872,7 +873,9 @@ function drawGroups(items: LessonItems): LessonItem[][] | null {
 
 /** `count` items, one of each group in its turn, in a new order each time round, so a check leaves none out; no item twice in a row, nor again while its group has another. */
 function groupDraw(groups: readonly LessonItem[][], random: Random, count: number, after: LessonItem | null): LessonItem[] {
-  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.scale, a.named, a.number, a.rhythm, a.heard && a.answer]) === JSON.stringify([b.shown, b.sign, b.cadence, b.scale, b.named, b.number, b.rhythm, b.heard && b.answer]);
+  // a chord's keys stand in the order they were struck in
+  const sounds = ({ heard, answer, chords }: LessonItem) => heard && asWritten(answer, chords);
+  const same = (a: LessonItem | null | undefined, b: LessonItem) => a != null && JSON.stringify([a.shown, a.sign, a.cadence, a.scale, a.named, a.number, a.rhythm, sounds(a)]) === JSON.stringify([b.shown, b.sign, b.cadence, b.scale, b.named, b.number, b.rhythm, sounds(b)]);
   const out: LessonItem[] = [], fresh = groups.map((group) => [...group]);
   let left: number[] = [], previous = after;
   while (out.length < count) {

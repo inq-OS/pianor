@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { spellingToMidi } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
 import { lessonChart } from './chart';
-import { heardGroups, heardWhole } from './heardQuestions';
+import { heardGroups, heardPlaces, heardWhole } from './heardQuestions';
 import { lessonItems, staysInLesson } from './lesson';
 import { itemsSchema } from './parts';
 import { LESSON_RULES, LessonRun } from './run';
@@ -38,6 +38,30 @@ describe('a question found by ear (ft_1_39.AC16)', () => {
   it('sounds the notes shown and then the answer, a chord longer than a note, whatever order its keys came in', () => {
     const item = asked(CHORDS)[1]!;
     expect(heardWhole(item)).toEqual({ answer: [65, 65, 69, 72], chords: [1, 3], beats: [1, 2] });
+  });
+
+  it('tells how many are still to be found, and which place sounds', () => {
+    const [one] = asked(heard({ notes: 'C4 E4 G4 F4 A4 C5 C4 E4 G4', chords: [3, 3, 3], given: 1 }, { notes: 'C4 D4', given: 1 })) as [ReturnType<typeof asked>[number]];
+    expect(heardPlaces({ ...one, played: 0 }, null)).toEqual({ later: [3], sounding: -1, shown: [] });
+    expect(heardPlaces({ ...one, played: 1 }, 0)).toEqual({ later: [3], sounding: -1, shown: [0, 1, 2] });
+    expect(heardPlaces({ ...one, played: 0 }, 2)).toEqual({ later: [3], sounding: 1, shown: [] });
+    // the first chord found: it stands on the staff, and the second is asked
+    expect(heardPlaces({ ...one, played: 3 }, 1)).toEqual({ later: [], sounding: -1, shown: [3, 4, 5] });
+    expect(heardPlaces({ ...one, played: 3 }, 2)).toEqual({ later: [], sounding: 0, shown: [] });
+  });
+
+  it('writes a first note that is struck again as a note of its own', () => {
+    const [again] = asked(heard({ notes: 'E4 E4 F4', given: 1 }, { notes: 'C4 D4', given: 1 }));
+    expect(lessonChart({ ...again!, played: 2 }, true).notes.map((note) => spellingToMidi(note.spelling))).toEqual([64, 64, 65]);
+  });
+
+  it('is not asked once its wrong way is taken', () => {
+    const told = { id: 'told', kind: 'explain', blocks: [{ type: 'say', text: 'C E' }] };
+    const run = new LessonRun(lesson(told, { id: 'ear', way: { wrong: 'told' }, ...step('check', NOTES, { count: 1 }), kind: 'copy' }, step('check', NOTES, { count: 2 })), 's');
+    run.next();
+    expect(run.heardNow()).not.toBeNull();
+    expect(run.press(on(30))).toMatchObject({ verdict: 'wrong', away: true });
+    expect(run.heardNow()).toBeNull();
   });
 
   it('draws both of two questions that look the same and sound different', () => {
@@ -83,5 +107,12 @@ describe('a phrase played from memory (ft_1_39.AC17)', () => {
     expect(run.current()!.played).toBe(0);
     for (const midi of answer) expect(run.press(on(midi)).verdict).toBe('right');
     expect(run.checkScore()).toMatchObject({ firstTry: 0 });
+  });
+
+  it('takes only notes written once', () => {
+    const with_ = (more: object, all: object = {}) => itemsSchema.safeParse({ ...MEMORY, ...all, of: [{ notes: 'C4 C4 E4', ...more }, MEMORY.of[1]] }).success;
+    expect(with_({})).toBe(true);
+    expect(with_({ ties: [0] })).toBe(false);
+    expect(with_({}, { touch: true })).toBe(false);
   });
 });

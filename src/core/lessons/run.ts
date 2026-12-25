@@ -119,7 +119,7 @@ export function staffsItem(staffs: readonly NonNullable<PlayedStep['staff']>[]):
 }
 
 /** Whether the asked item begins with the note it shows (a scale's tonic, not a chord's root) and that is still to be played: the cursor waits on it. */
-export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords'> & { played: number }): boolean {
+export function awaitsShown(item: Pick<LessonItem, 'shown' | 'answer' | 'chords' | 'heard'> & { played: number }): boolean {
   return item.played === 0 && startsShown(item);
 }
 
@@ -576,7 +576,7 @@ export class LessonRun {
   /** The question found by ear that is asked now, under a name of its own for each time it is asked; null where none is, or it is found. */
   heardNow(): { id: string; item: LessonItem } | null {
     const item = this.items[this.itemIndex];
-    return item?.heard && this.played < item.answer.length ? { id: `${this.begun}:${this.tryRound}:${this.itemIndex}`, item } : null;
+    return !this.leaving && item?.heard && this.played < item.answer.length ? { id: `${this.begun}:${this.tryRound}:${this.itemIndex}`, item } : null;
   }
 
   /** A trill played longer than the lesson counts it, or left for the next note sooner: what is played then stands where that key does in the answer. */

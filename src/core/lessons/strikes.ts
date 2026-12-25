@@ -59,8 +59,8 @@ const moved = <T>(list: readonly T[], from: number, to: number): T[] => {
   return out;
 };
 
-/** Whether what is asked begins with the one note shown, struck alone (a scale's tonic, a figure's first note, not a chord's root): it is one note, drawn once. */
-export const startsShown = ({ shown, answer, chords }: Pick<LessonItem, 'shown' | 'answer' | 'chords'>): boolean => shown.length === 1 && (chords?.[0] ?? 1) === 1 && answer[0] === shown[0];
+/** Whether what is asked begins with the one note shown, struck alone (a scale's tonic, a figure's first note, not a chord's root): it is one note, drawn once. What is found by ear may begin with that note struck again. */
+export const startsShown = ({ shown, answer, chords, heard }: Pick<LessonItem, 'shown' | 'answer' | 'chords' | 'heard'>): boolean => !heard && shown.length === 1 && (chords?.[0] ?? 1) === 1 && answer[0] === shown[0];
 
 /** The notes as they are written, whatever order a chord's keys were struck in: each strike from its lowest up. */
 export function asWritten(notes: readonly number[], chords?: readonly number[]): number[] {

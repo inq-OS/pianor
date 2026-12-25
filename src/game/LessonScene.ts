@@ -4,7 +4,7 @@ import { midiToSpelling, type Spelling } from '../core/chart/pitch';
 import { isCadence, isChord, isNumeral, isScale, isTone, type MarkKind } from '../core/lessons/parts';
 import { blackGroups, earOn, keyboardOn, keyboardRange } from '../core/lessons/keyboard';
 import { headOf, isLoudness, isSuddenSign, phraseWriting } from '../core/lessons/phrase';
-import { heardWhole } from '../core/lessons/heardQuestions';
+import { heardPlaces, heardWhole } from '../core/lessons/heardQuestions';
 import { isNamedUnder } from '../core/lessons/signMarks';
 import { BEAT_MS, playedSoFar, soundsOf, type Heard } from '../core/lessons/sounds';
 import { strikeLeft, strikeBegun, strikeOthers } from '../core/lessons/strikes';
@@ -51,7 +51,7 @@ import { markLabelX, markPieces, markSides } from '../core/layout/lessonMarks';
 import { HAND_UNITS, handPicture } from '../core/layout/handPicture';
 import { FINGER_COLOURS, fingerView } from '../core/layout/fingerMarks';
 import { lessonKeyRange, lessonKeys, type LessonKeys } from '../core/layout/lessonKeys';
-import { PixelScene, QUESTION_FILL, type ToolbarItem } from './ui/pixel/PixelScene';
+import { PixelScene, QUESTION_FILL, type AnswerSlot, type ToolbarItem } from './ui/pixel/PixelScene';
 import { ICONS } from './ui/pixel/iconArt';
 import { PEN_COLOURS, penOutline } from './ui/penStroke';
 import { TOOL_ICONS } from './ui/pixel/toolArt';
@@ -106,6 +106,8 @@ const WRONG_FLASH_MS = 700;
 const PICKED_MS = 500;
 /** `AX-3 provisional:` what was found by ear stands on the staff this long, and the next question sounds so long after it is asked. */
 const FOUND_MS = 1100, HEARD_AFTER_MS = 400;
+/** The places still to be found by ear after the one asked: how pale they are, and how far apart in widths of the box. */
+const LATER_ALPHA = 0.4, LATER_STEP = 1.5;
 /** The "?" breathes while it waits for the answer: one breath this long (ms of wall time). */
 const PULSE_MS = 600;
 const MARK_LABEL = { half: C.red, whole: C.blue, interval: C.purpleDark, sign: C.purpleDark } as const;
@@ -198,6 +200,10 @@ export class LessonScene extends PixelScene {
   private lostRun = 0;
   private pulse: Phaser.Tweens.Tween | null = null;
   private timers: Phaser.Time.TimerEvent[] = [];
+  /** What `playNotes` still has to play, the keys it holds down now, and which strike of a question found by ear sounds. */
+  private soundTimers: Phaser.Time.TimerEvent[] = [];
+  private readonly sounding = new Set<number>();
+  private heardAt: number | null = null;
   /** The finger marks laid out on the keyboard at the foot as last drawn (ft_1_44), for the tests; null with none. */
   private laidFingers: LessonKeys | null = null;
   /** The keys lit on the keyboard under the staff as last drawn and the sizes of the groups numbered over it, for the tests; null with no keyboard. */
@@ -282,7 +288,7 @@ export class LessonScene extends PixelScene {
       }
       if (this.bar) return this.bar.key(event);
       // the answer being played stops what sounds of the question
-      if (event.kind === 'on' && event.velocity > 0 && this.run.heardNow()) this.hush();
+      if (event.kind === 'on' && event.velocity > 0 && this.run.heardNow()) this.stopSound(event.midi);
       this.answered(this.run.cleanRun(), this.run.press(event));
     });
     if (this.preview?.live) {
@@ -320,8 +326,9 @@ export class LessonScene extends PixelScene {
         this.redraw();
       });
     } else if (result.verdict === 'picked') {
-      this.hush();
-      this.later(this.run.current()?.heard ? FOUND_MS : PICKED_MS, () => this.answered(this.run.cleanRun(), this.run.settle()));
+      const found = this.run.current()?.heard;
+      if (!found) this.hush();
+      this.later(found ? FOUND_MS : PICKED_MS, () => this.answered(this.run.cleanRun(), this.run.settle()));
     } else if (result.verdict === 'wrong') {
       this.wrongUntil = this.playNow() + WRONG_FLASH_MS;
       this.wrongKey = result.midi;
@@ -414,6 +421,7 @@ export class LessonScene extends PixelScene {
     // under the question whether to leave nothing plays; its No comes here again
     if (this.asking) return;
     if (this.watched() || this.toEnter) this.enterStep();
+    else this.soundQuestion();
   }
 
   /** The question's keys: Left and Right move between its answers, Enter and Space press one. */
@@ -452,6 +460,9 @@ export class LessonScene extends PixelScene {
     this.dropBar();
     for (const timer of this.timers) timer.remove();
     this.timers = [];
+    this.stopSound();
+    // a question cut short sounds again when the lesson goes on
+    this.heardId = '';
     const { piano } = contextOf(this).audio;
     for (const midi of [...(this.run.playing()?.sound?.notes ?? []), ...(this.run.current()?.answer ?? [])]) piano.noteOff(midi);
   }
@@ -621,7 +632,7 @@ export class LessonScene extends PixelScene {
     } else if (asked) {
       drawGiven(staff, chart.notes.length, now.shown.length, now);
       // what was found by ear stands a moment, and asks nothing more
-      if (now.played < now.answer.length) this.drawQuestion(layout, top, wrong, keysWaiting(now), strikeBegun(now), now.under);
+      if (now.played < now.answer.length) this.drawQuestion(staff, layout, top, wrong, now);
     } else {
       const at = (this.showing ?? strikeLeft(now.answer.length, now.chords, now.played)).map((i) => headOf(now, i));
       staff.setLabelled(now.marks.length > 0);
@@ -960,10 +971,27 @@ export class LessonScene extends PixelScene {
   }
 
   /** The "?" where the answer goes, after the notes on the staff. */
-  private drawQuestion(layout: StaffLayout, top: number, wrong: boolean, waiting: number, begun: boolean, under?: true): void {
-    const slot = this.drawAnswerSlot(layout, top, 0, wrong, waiting, begun, under);
+  private drawQuestion(staff: StaffView, layout: StaffLayout, top: number, wrong: boolean, now: LessonItem & { played: number }): void {
+    const slot = this.drawAnswerSlot(layout, top, 0, wrong, keysWaiting(now), strikeBegun(now), now.under);
+    if (slot && now.heard) {
+      const { later, sounding, shown } = heardPlaces(now, this.heardAt);
+      // how many more are to be found after this one, and which of them sounds
+      const boxes = [[slot.g, ...slot.marks], ...later.map((keys, i) => this.laterSlot(slot, i + 1, keys))];
+      if (this.heardAt !== null) {
+        boxes.forEach((box, i) => box.forEach((part) => part.setAlpha(i === sounding ? 1 : LATER_ALPHA)));
+        staff.setCursor(shown.length > 0 ? shown : null);
+        return;
+      }
+    }
     // the box breathes while it waits, and stands still red after a wrong key
     if (slot && !wrong) this.pulse = this.tweens.add({ targets: [slot.g, ...slot.marks], alpha: 0.45, duration: PULSE_MS, yoyo: true, repeat: -1 });
+  }
+
+  /** The place of a note or chord found by ear after the one that is asked now: its box, paler, `at` places to the right. */
+  private laterSlot(slot: AnswerSlot, at: number, keys: number): (Phaser.GameObjects.Graphics | AnswerSlot['marks'][number])[] {
+    const x = slot.x + Math.round(at * slot.w * LATER_STEP), g = this.add.graphics().setAlpha(LATER_ALPHA);
+    slot.layer.add(g.fillStyle(QUESTION_FILL, 1).fillRect(x, slot.y1, slot.w, slot.y2 - slot.y1));
+    return [g, ...this.answerMarks({ ...slot, x }, keys).map((mark) => mark.setAlpha(LATER_ALPHA))];
   }
 
   /** Where the clean run stands clear under the staff and the cursor's arrow. */
@@ -1101,7 +1129,7 @@ export class LessonScene extends PixelScene {
     const heard = this.toEnter ? null : this.run.heardNow();
     if (!heard || heard.id === this.heardId) return;
     this.heardId = heard.id;
-    this.playNotes(heardWhole(heard.item), HEARD_AFTER_MS);
+    this.playQuestion(heard.item, HEARD_AFTER_MS);
   }
 
   /** A watched step is over (Kiur's show cut short with it): the next one begins. */
@@ -1112,12 +1140,46 @@ export class LessonScene extends PixelScene {
     this.redraw();
   }
 
-  private playNotes(item: Heard, afterMs = 0): void {
+  /** Plays an item's notes in place of what sounded before; `strike` is told which of them begins, and null when they are over. */
+  private playNotes(item: Heard, afterMs = 0, strike?: (at: number | null) => void): void {
+    this.stopSound();
+    const { piano } = contextOf(this).audio, { sounds, beats } = soundsOf(item);
+    const at = (ms: number, then: () => void): void => void this.soundTimers.push(this.time.delayedCall(afterMs + ms, then));
+    sounds.forEach(({ notes, from, to, velocity }, i) => {
+      const keys = notes.map((n) => item.answer[n]!);
+      at(from * SHOW_NOTE_MS, () => {
+        for (const key of keys) {
+          piano.noteOn(key, velocity);
+          this.sounding.add(key);
+        }
+        strike?.(i);
+      });
+      at(to * SHOW_NOTE_MS, () => {
+        for (const key of keys) {
+          piano.noteOff(key);
+          this.sounding.delete(key);
+        }
+      });
+    });
+    if (strike) at(beats * SHOW_NOTE_MS, () => strike(null));
+  }
+
+  /** What `playNotes` plays stops, and only that; the key the student just struck, `struck`, is theirs and sounds on. */
+  private stopSound(struck?: number): void {
+    for (const timer of this.soundTimers) timer.remove();
+    this.soundTimers = [];
     const { piano } = contextOf(this).audio;
-    for (const { notes, from, to, velocity } of soundsOf(item).sounds) {
-      this.later(afterMs + from * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOn(item.answer[n]!, velocity)));
-      this.later(afterMs + to * SHOW_NOTE_MS, () => notes.forEach((n) => piano.noteOff(item.answer[n]!)));
-    }
+    for (const key of this.sounding) if (key !== struck) piano.noteOff(key);
+    this.sounding.clear();
+    this.heardAt = null;
+  }
+
+  /** The question's notes sound, each one's place on the staff lit with it. */
+  private playQuestion(item: LessonItem, afterMs = 0): void {
+    this.playNotes(heardWhole(item), afterMs, (at) => {
+      this.heardAt = at;
+      this.redraw();
+    });
   }
 
   /** Whether the step is one of rhythm: its bars are heard, tapped or played in time. */
@@ -1246,7 +1308,7 @@ export class LessonScene extends PixelScene {
     // a question of the teacher's own is not answered by the ear: only its example is heard again
     const { task, sound } = this.run.playing()!;
     if (task?.ask || task?.pick) return sound ? this.playNotes({ answer: sound.notes }) : undefined;
-    if (this.run.asked() && now.heard) return this.playNotes(heardWhole(now));
+    if (this.run.asked() && now.heard) return this.run.heardNow() ? this.playQuestion(now) : undefined;
     // the shown notes of a question; the notes to copy, or a sound asked back by ear. A phrase read in the check sounds only as
     // far as it was played, since hearing it would answer it
     if (now.read && this.run.step() === 'check') this.playNotes(playedSoFar(now, now.played));
@@ -1260,7 +1322,9 @@ export class LessonScene extends PixelScene {
     if (this.asking) return [];
     const playing = this.run.playing(), rhythm = this.rhythmNow() || this.lesson?.check.items.kind === 'rhythm';
     const items: ToolbarItem[] = [];
-    if (playing ? earOn(playing, rhythm) : !rhythm) items.push({ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), ref: (ear) => this.lightEar(ear), onClick: () => this.listenAgain() });
+    // from memory, in the check, there is nothing to hear: it would be the answer
+    const mute = this.run.step() === 'check' && this.run.current()?.memory === true;
+    if (!mute && (playing ? earOn(playing, rhythm) : !rhythm)) items.push({ label: t('ear.playAgain'), icon: ICONS.ear, iconOnly: true, tooltip: t('ear.playAgain'), ref: (ear) => this.lightEar(ear), onClick: () => this.listenAgain() });
     if (this.run.step() === 'show' && this.rhythmNow()) items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.endShow() });
     if (this.watched() && this.run.step() !== 'show') items.push({ label: t('lessons.next'), icon: TOOL_ICONS.play, iconOnly: true, tooltip: t('lessons.next'), main: true, onClick: () => this.goOn() });
     if (this.run.step() === 'done') {
@@ -1318,6 +1382,7 @@ export class LessonScene extends PixelScene {
     this.stopShow();
     for (const timer of this.timers) timer.remove();
     this.timers = [];
+    this.stopSound();
     this.unsubscribe?.();
     this.unsubscribe = null;
     contextOf(this).lights.setLitKeys([]);

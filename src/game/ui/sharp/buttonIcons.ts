@@ -24,6 +24,9 @@ function eye(): SharpIcon {
   return icon(10, 7, [ellipse(5, 3.5, 4.4, 2.9, { stroke: W, width: 1 }), disc(5, 3.5, 1.5, W)]);
 }
 
+/** The same crossed out: played from memory. */
+const eyeShut = (): SharpIcon => icon(10, 7, [ellipse(5, 3.5, 4.4, 2.9, { stroke: W, width: 1 }), disc(5, 3.5, 1.5, W), line([pt(1.6, 0.5), pt(8.4, 6.5)], 1, W)]);
+
 /** An open spanner, laid slanting, its jaw at the top right. */
 function wrench(): SharpIcon {
   return icon(10, 9, [line([pt(1.2, 7.8), pt(6, 3.6)], 2.1, W), arc(7.2, 2.7, 1.8, 0.25, 0.25 + Math.PI * 1.5, 1.8, W)]);
@@ -122,7 +125,7 @@ const stop = (): SharpIcon => icon(10, 10, [rect(0, 0, 10, 10, K, 1.4), rect(1, 
 
 /** Registered in `sharpIcons.ts`: by the name of the pixel icon each replaces (`iconId.ts`). */
 export const BUTTON_ICONS: Readonly<Record<string, () => SharpIcon>> = {
-  'tool.bug': bug, 'tool.eye': eye, 'tool.wrench': wrench, 'tool.skip': skip, 'tool.young': young, 'tool.alert': alert, 'tool.clickSound': clickSound,
+  'tool.bug': bug, 'tool.eye': eye, 'tool.eyeShut': eyeShut, 'tool.wrench': wrench, 'tool.skip': skip, 'tool.young': young, 'tool.alert': alert, 'tool.clickSound': clickSound,
   'tool.tiePick': tiePick, 'tool.slurPick': slurPick,
   'tool.touch': () => touched(9, [...dots, slur]), 'tool.touchStaccato': () => touched(9, dots), 'tool.touchLegato': () => touched(9, [slur]),
   'tool.touchOff': () => touched(5, []), 'tool.touchFill': touchFill,

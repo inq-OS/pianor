@@ -17,7 +17,7 @@
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [
-      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 D4 E4 C4", "given": 1}, {"notes": "C4 E4 D4 C4", "given": 1}, {"notes": "C4 E4 G4 E4", "given": 1}, {"notes": "C4 D4 E4 G4", "given": 1}, {"notes": "G4 F4 E4 D4", "given": 1}, {"notes": "G4 E4 F4 G4", "given": 1}, {"notes": "G4 E4 D4 C4", "given": 1}, {"notes": "E4 F4 G4 E4", "given": 1}, {"notes": "E4 D4 C4 G4", "given": 1}, {"notes": "E4 G4 F4 E4 C4", "given": 1}, {"notes": "C4 G4 F4 E4 D4", "given": 1}, {"notes": "G4 F4 E4 F4 G4", "given": 1}]}}
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 D4 E4 C4", "given": 1}, {"notes": "C4 E4 D4 C4", "given": 1}, {"notes": "C4 E4 G4 E4", "given": 1}, {"notes": "C4 D4 E4 G4", "given": 1}, {"notes": "G4 F4 E4 D4", "given": 1}, {"notes": "G4 E4 F4 G4", "given": 1}, {"notes": "G4 E4 D4 C4", "given": 1}, {"notes": "E4 F4 G4 E4", "given": 1}, {"notes": "E4 D4 C4 G4", "given": 1}, {"notes": "E4 G4 F4 E4 C4", "given": 1}, {"notes": "C4 G4 F4 E4 D4", "given": 1}, {"notes": "G4 F4 E4 F4 G4", "given": 1}, {"notes": "C4 C4 D4 E4", "given": 1}, {"notes": "G4 G4 F4 E4", "given": 1}, {"notes": "E4 D4 D4 C4", "given": 1}]}}
     ] },
     { "kind": "playAlong", "blocks": [
       {"type": "say", "text": "lessons.line.playAlong"},
@@ -25,7 +25,7 @@
       {"type": "task"}
     ] },
     { "kind": "check", "blocks": [
-      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 D4 E4 C4", "given": 1}, {"notes": "C4 E4 D4 C4", "given": 1}, {"notes": "C4 E4 G4 E4", "given": 1}, {"notes": "C4 D4 E4 G4", "given": 1}, {"notes": "G4 F4 E4 D4", "given": 1}, {"notes": "G4 E4 F4 G4", "given": 1}, {"notes": "G4 E4 D4 C4", "given": 1}, {"notes": "E4 F4 G4 E4", "given": 1}, {"notes": "E4 D4 C4 G4", "given": 1}, {"notes": "E4 G4 F4 E4 C4", "given": 1}, {"notes": "C4 G4 F4 E4 D4", "given": 1}, {"notes": "G4 F4 E4 F4 G4", "given": 1}]}, "count": 6}
+      {"type": "task", "items": {"kind": "heard", "of": [{"notes": "C4 D4 E4 C4", "given": 1}, {"notes": "C4 E4 D4 C4", "given": 1}, {"notes": "C4 E4 G4 E4", "given": 1}, {"notes": "C4 D4 E4 G4", "given": 1}, {"notes": "G4 F4 E4 D4", "given": 1}, {"notes": "G4 E4 F4 G4", "given": 1}, {"notes": "G4 E4 D4 C4", "given": 1}, {"notes": "E4 F4 G4 E4", "given": 1}, {"notes": "E4 D4 C4 G4", "given": 1}, {"notes": "E4 G4 F4 E4 C4", "given": 1}, {"notes": "C4 G4 F4 E4 D4", "given": 1}, {"notes": "G4 F4 E4 F4 G4", "given": 1}, {"notes": "C4 C4 D4 E4", "given": 1}, {"notes": "G4 G4 F4 E4", "given": 1}, {"notes": "E4 D4 D4 C4", "given": 1}]}, "count": 6}
     ] }
   ]
 }

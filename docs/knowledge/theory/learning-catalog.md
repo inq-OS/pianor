@@ -237,7 +237,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | O1 | Finding a heard note | trained | ear trainer |
 | O2 | Two heard notes | trained | ear trainer |
 | O3 | Major or minor by ear | trained | major and minor trainer ([ft_1_76](../../features/ft_1_76-major-and-minor.md)): a tune's thirds played back by ear |
-| O4 | Chord qualities by ear | needs a feature | |
+| O4 | Chords by ear | needs a feature | |
 | O5 | Cadences by ear | needs a feature | the home note is heard and found (ft_1_75); no cadence is told from another |
 | O6 | Playing back a heard rhythm | needs a feature | |
 | O7 | Playing back a heard melody | needs a feature | the Mend quest asks for a few missing notes of a heard tune (ft_1_68); no whole tune is played back |

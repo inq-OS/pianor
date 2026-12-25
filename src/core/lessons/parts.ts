@@ -10,6 +10,7 @@ import type { Hairpin } from '../chart/directions';
 import type { OctaveLine } from '../chart/octaveLines';
 import type { RoadMark } from '../chart/roadMap';
 import { beatsSchema, clefChangesSchema, hairpinsSchema, gracesSchema, lowerSchema, motifAgain, octavesSchema, pedalsSchema, repeatsSchema, roadSchema, signsSchema, symbolsSchema, untoldTouch, wordsSchema, wrongPhrase, type BarsTwice, type StaffSign } from './phrase';
+import { isOrnamentSign } from './ornament';
 import { ALONG_ASKED, placesAsked, wrongLead, type AlongAsked } from './along';
 import { FORM_ASKED, isFormAsked, isVoiceAsked, partAsked, VOICE_ASKED, voicePlaces, wrongParts, type FormAsked, type VoiceAsked } from './form';
 import { strikesOf } from './strikes';
@@ -283,7 +284,8 @@ export const itemsSchema = z.discriminatedUnion('kind', [
   /** Phrases read from the staff whole, each written out, `chords` how many of the notes each strike holds, with its `ties` and `slurs`, or a `change` of key, its lengths, signs and repeats: the student plays every note shown, in its order. With `memory` the notes still to come are hidden from the first key on, and a wrong key shows them again from the start. With `touch` how the keys are held and struck is judged too (`touch.ts`), of single notes written once. */
   z.object({ kind: z.literal('read'), touch: z.literal(true).exactOptional(), memory: z.literal(true).exactOptional(), of: z.array(phraseSchema).min(2).refine((of) => new Set(of.map((p) => spelledNotes(p.notes).map(spellingToMidi).join(' '))).size > 1, { message: 'two different phrases at least' }) })
     .refine(({ touch, of }) => !touch || !of.some((p) => (p.chords && !rollsAll(p)) || p.ties || p.repeats || p.road), { message: 'touch is judged of single notes and rolled chords written once: no other chords, ties or repeats' })
-    .refine(({ touch, of }) => !touch || of.every((p) => untoldTouch(spelledNotes(p.notes).length, p) === null), { message: 'a hairpin or a change of pace over too few notes to tell' }),
+    .refine(({ touch, of }) => !touch || of.every((p) => untoldTouch(spelledNotes(p.notes).length, p) === null), { message: 'a hairpin or a change of pace over too few notes to tell' })
+    .refine(({ touch, memory, of }) => !memory || (!touch && !of.some((p) => p.ties ?? p.repeats ?? p.road ?? p.graces ?? p.lower ?? p.signs?.find(([, sign]) => isOrnamentSign(sign)))), { message: 'from memory are played notes written once: no ties, repeats, ornaments or second voice, and no touch' }),
   /** Four notes, each as loud as the sign under it says ("p", "ff"): played from the softest to the loudest, or back. */
   z.object({ kind: z.literal('dynamics') }),
   /** Four notes, each as fast as the word over it says ("Largo", "Presto"): played from the slowest to the fastest, or back. */

@@ -19,7 +19,7 @@
       {"type": "task"}
     ] },
     { "kind": "pitfall", "blocks": [
-      {"type": "staff", "notes": [60, 64, 60, 65], "marks": [{"from": 0, "to": 1, "kind": "third"}], "names": "C4 E4 C4 F4", "beats": [1, 1, 1, 1]},
+      {"type": "staff", "notes": [60, 64, 60, 65, 60, 67], "marks": [{"from": 0, "to": 1, "kind": "third"}, {"from": 2, "to": 3, "kind": "fourth"}, {"from": 4, "to": 5, "kind": "fifth"}], "names": "C4 E4 C4 F4 C4 G4", "beats": [1, 1, 1, 1, 2, 2]},
       {"type": "task", "reason": "length"}
     ] },
     { "kind": "try", "blocks": [

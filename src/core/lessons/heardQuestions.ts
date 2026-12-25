@@ -25,3 +25,13 @@ export function heardWhole({ shown, answer, given, chords }: LessonItem): Heard 
   const before = strikesOf(shown.length, given), after = strikesOf(answer.length, chords), sizes = [...before, ...after].map((strike) => strike.length);
   return { answer: [...shown, ...answer], chords: sizes, beats: sizes.map((size) => (size > 1 ? CHORD_BEATS : 1)) };
 }
+
+/**
+ * Where such a question stands on the staff while strike `at` of it sounds (null: none): `later`, how many keys each strike after the one asked now has; `sounding`, whose
+ * box is lit (0 the one asked now, -1 none); `shown`, the notes on the staff that sound, as places in what is drawn.
+ */
+export function heardPlaces({ shown, answer, given, chords, played }: LessonItem & { played: number }, at: number | null): { later: number[]; sounding: number; shown: number[] } {
+  const before = strikesOf(shown.length, given), after = strikesOf(answer.length, chords), done = after.filter((strike) => strike.at(-1)! < played).length;
+  const drawn = [...before, ...after.slice(0, done).map((strike) => strike.map((i) => i + shown.length))];
+  return { later: after.slice(done + 1).map((strike) => strike.length), sounding: at === null ? -1 : Math.max(-1, at - drawn.length), shown: at === null ? [] : drawn[at] ?? [] };
+}
