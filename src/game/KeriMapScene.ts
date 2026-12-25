@@ -30,6 +30,7 @@ import { motionAllowed } from './motion';
 import { PixelScene, type ToolbarItem } from './ui/pixel/PixelScene';
 import { backpackOf } from './adventure/backpack';
 import { PAINTED } from './ui/pixel/keri/keriPictures';
+import { inWeather } from './ui/pixel/rain';
 import { currentLook } from './ui/pixel/sky/skyLooks';
 import { cloudCourses, daySky } from './ui/pixel/windMotion';
 import { airOf } from './ui/pixel/windField';
@@ -237,9 +238,10 @@ export class KeriMapScene extends PixelScene {
     const { width, height } = this.px;
     const sky = contextOf(this).flags.sky;
     this.look ??= currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
-    const picture = this.loaded(PAINTED.map, this.look.phase);
-    if (!picture) return;
-    const { palette } = picture;
+    const dry = this.loaded(PAINTED.map, this.look.phase);
+    if (!dry) return;
+    // a day of rain dulls the island and lets the lighthouse's lamp glow, as in every place (ft_1_14.AC10)
+    const { picture, lit } = inWeather(dry, this.look.weather), { palette } = picture;
     const { crop, at } = keriMapView({ w: width, h: height });
     // a window larger than the picture shows more of the deep sea its rim ends in
     const deep = palette[picture.frames[0]!.pixels[0]!]!;
@@ -258,7 +260,7 @@ export class KeriMapScene extends PixelScene {
     // the sea's two looks melt into each other in no set rhythm, quicker as a gust crosses (`flicker.ts`), not on a beat
     const sea = all(picture.frames.map((frame) => laid(frame, 0, 0)));
     this.blend(sea, (time) => glowAt(air.time(time, crop.x + crop.w / 2) * 0.45, sea.length, seed + 3));
-    this.beam(picture.beam, crop, at, palette);
+    this.beam(picture.beam, crop, at, lit.palette);
     // gulls wheel over the island as a flock (`flock.ts`), by day and in the half light
     if (this.look.phase !== 'night') {
       const room = { x: crop.x + 30, y: crop.y + 24, w: crop.w - 60, h: crop.h - 70 };
@@ -272,6 +274,8 @@ export class KeriMapScene extends PixelScene {
     this.root.add(under);
     this.walkLayer = { under, x: at.x - crop.x, y: at.y - crop.y };
     this.drawWalkers();
+    // the rain falls from the clouds, so under them
+    if (this.look.weather === 'rain') this.rain('far', { x: 0, y: 0, w: width * ART_DETAIL, h: height * ART_DETAIL }, air, this.look.phase, seed);
 
     /** A box of the picture (fine pixels) in the screen's layout cells. */
     const cells = (r: Rect): Rect => ({ x: (at.x + r.x - crop.x) / ART_DETAIL, y: (at.y + r.y - crop.y) / ART_DETAIL, w: r.w / ART_DETAIL, h: r.h / ART_DETAIL });
