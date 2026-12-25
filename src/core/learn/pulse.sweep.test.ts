@@ -90,6 +90,12 @@ describe('the likely ways of playing a Pulse run, element by element', () => {
     expect(run.stops).toBe(at.length);
   });
 
+  it.each([[[0, 1]], [[0, 2]]])('ft_1_64.AC6 two stops of the first bar, at gaps %j, the first of them the guess: the clock waits until most gaps agree on a pace', (stops) => {
+    const run = pulseRun(melody, play(melody, (ms, i) => ms + stops.filter((gap) => i > gap).length * 2500), null);
+    expect(run.bars.map((b) => b?.even)).toEqual([false, true, true, true]);
+    expect([run.stops, run.bpm]).toEqual([2, 80]);
+  });
+
   it('ft_1_64.AC6 a stop in the lock-on is told as a stop once the pace is known, and stays out of the pace and the drift', () => {
     // the pace it starts at is 60, so 1700 ms more on a quarter of 750 is not yet a stop there
     const long = chartFromAbc(Array(6).fill('C D E F | G A B c |').join(' '));
