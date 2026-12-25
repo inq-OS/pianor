@@ -4,52 +4,58 @@
  */
 import { strikesOf } from '../lessons/strikes';
 import type { Block, KeptStroke, LessonSource } from '../lessons/source';
-import { setBlock } from './edit';
-import type { StaffBlock } from './staffEdit';
+import { removeBlock, setBlock } from './edit';
+import { notesBefore, type StaffBlock } from './staffEdit';
 
 export type Spotlight = Extract<Block, { type: 'spotlight' }>;
 
-/** Where a row changed and by how many: `by` put in at `at`, or (below 0) taken out from there. */
-interface Shift { at: number; by: number }
-
-function shiftOf(before: readonly string[], after: readonly string[]): Shift {
-  let at = 0;
-  while (at < before.length && at < after.length && before[at] === after[at]) at++;
-  return { at: Math.min(at, before.length, after.length), by: after.length - before.length };
+/** A run of places after the row changed; `before` gives each thing in it its old place. Undefined when all of the run is gone. */
+function movedSpan([from, to]: readonly [number, number], before: readonly (number | null)[]): [number, number] | undefined {
+  const now = before.flatMap((was, i) => (was !== null && was >= from && was <= to ? [i] : []));
+  return now.length === 0 ? undefined : [now[0]!, now.at(-1)!];
 }
 
-/** A span of a row's places after the row changed; undefined when all of it was taken out. */
-export function movedSpan([from, to]: readonly [number, number], { at, by }: Shift): [number, number] | undefined {
-  if (by >= 0) return [from >= at ? from + by : from, to >= at ? to + by : to];
-  const start = from < at ? from : Math.max(at, from + by), end = to < at ? to : Math.max(at - 1, to + by);
-  return end < start ? undefined : [start, end];
+/** For each strike of `before`, its place among the strikes of `after`; null when all its notes are gone. */
+function strikesNow(before: StaffBlock, after: StaffBlock, notes: readonly (number | null)[]): (number | null)[] {
+  const now = strikesOf(after.notes.length, after.chords);
+  return strikesOf(before.notes.length, before.chords).map((places) => {
+    const at = now.findIndex((strike) => strike.some((i) => notes[i] != null && places.includes(notes[i])));
+    return at < 0 ? null : at;
+  });
 }
 
-const strikeNames = (block: StaffBlock) => strikesOf(block.notes.length, block.chords).map((places) => places.map((i) => block.notes[i]).sort().join('+'));
-
-/** A stroke by a staff after its strikes changed: from the changed place on it goes along; null when the strike it was drawn by is gone. */
-function movedStroke(stroke: KeptStroke, { at, by }: Shift): KeptStroke | null {
-  const by0 = stroke.at ?? 0;
-  if (stroke.on !== 'staff' || by === 0 || by0 < at) return stroke;
-  if (by < 0 && by0 < at - by) return null;
-  return { ...stroke, at: by0 + by, points: stroke.points.map(([x, y]): [number, number] => [x + by, y]) };
+/** A light or a drawing of the step once its staff `before` is `after` (null: taken out); null when nothing is left of it, any other block as it is. */
+export function followStaff(block: Block, before: StaffBlock, after: StaffBlock | null): Block | null {
+  const notes = after ? notesBefore(before, after) : [];
+  if (block.type === 'spotlight' && block.on === 'staff' && block.span) {
+    const { span, ...held } = block, moved = movedSpan(span, notes);
+    return moved?.[0] === span[0] && moved[1] === span[1] ? block : moved ? { ...held, span: moved } : held;
+  }
+  if (block.type !== 'drawing') return block;
+  const strikes = after ? strikesNow(before, after, notes) : [];
+  const strokes = block.strokes.flatMap((stroke): KeptStroke[] => {
+    const was = stroke.at ?? 0;
+    if (stroke.on !== 'staff') return [stroke];
+    const now = strikes[was] ?? null;
+    if (now === null) return [];
+    return now === was ? [stroke] : [{ ...stroke, at: now, points: stroke.points.map(([x, y]): [number, number] => [x + now - was, y]) }];
+  });
+  return strokes.length === 0 ? null : strokes.every((s, n) => s === block.strokes[n]) && strokes.length === block.strokes.length ? block : { ...block, strokes };
 }
+
+const withFollowed = (lesson: LessonSource, at: number, before: StaffBlock, after: StaffBlock | null): LessonSource =>
+  ({ ...lesson, steps: lesson.steps.map((step, n) => (n !== at ? step : { ...step, blocks: step.blocks.flatMap((b) => followStaff(b, before, after) ?? []) })) });
 
 /** The lesson with staff `i` of step `at` as `block`, the step's light and drawing following the notes. */
 export function setStaff(lesson: LessonSource, at: number, i: number, block: StaffBlock): LessonSource {
   const before = lesson.steps[at]?.blocks[i], made = setBlock(lesson, at, i, block);
-  if (before?.type !== 'staff') return made;
-  const notes = shiftOf(before.notes.map(String), block.notes.map(String)), strikes = shiftOf(strikeNames(before), strikeNames(block));
-  if (notes.by === 0 && strikes.by === 0) return made;
-  return { ...made, steps: made.steps.map((step, n) => (n !== at ? step : { ...step, blocks: step.blocks.flatMap((b): Block[] => {
-    if (b.type === 'spotlight' && b.on === 'staff' && b.span) {
-      const { span, ...held } = b, moved = movedSpan(span, notes);
-      return [moved ? { ...held, span: moved } : held];
-    }
-    if (b.type !== 'drawing') return [b];
-    const strokes = b.strokes.flatMap((s) => movedStroke(s, strikes) ?? []);
-    return strokes.length > 0 ? [{ ...b, strokes }] : [];
-  }) })) };
+  return before?.type === 'staff' && before !== block ? withFollowed(made, at, before, block) : made;
+}
+
+/** Block `i` of step `at` taken out; with a staff goes what is drawn on it, and the light is on no note of it any more. */
+export function takeOut(lesson: LessonSource, at: number, i: number): LessonSource {
+  const before = lesson.steps[at]?.blocks[i], made = removeBlock(lesson, at, i);
+  return before?.type === 'staff' ? withFollowed(made, at, before, null) : made;
 }
 
 /** The light a step begins with: its staff, or its keys where it has no staff. */

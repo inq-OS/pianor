@@ -58,7 +58,7 @@ export function drawOver({ lesson, at, chosen, keys, reminders, edit, choose }: 
   const spotAt = blocks.findIndex((b) => b.type === 'spotlight'), spot = blocks[spotAt] as Spotlight | undefined;
   if (!spot && !blocks.some((b) => b.type === 'drawing')) return [];
   const layout = staff ? stagedStaff(staff, reminders) : null, k = 1 / PAPER_SCALE;
-  const on: DrawnOn = { staff: layout ? { layout, page: 0, x: PAPER.x, y: PAPER.y, k } : null, keys, page: PAGE };
+  const on: DrawnOn = { staff: layout ? { layout, page: 0, x: PAPER.x, y: PAPER.y, k, struck: staff!.notes.length } : null, keys, page: PAGE };
   const over = spot ? [drawLight(spot, chosen === spotAt)] : [];
   blocks.forEach((block, i) => { if (block.type === 'drawing') over.push(drawStrokes(block, i)); });
   if (spot && chosen === spotAt) over.push(...sheets(spot));

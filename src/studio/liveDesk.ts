@@ -56,7 +56,7 @@ export function startLiveDesk({ lesson, name, run, start, openScreen, keep, leav
     },
   });
   // the student's window knows where its notes and keys stand, so it says how the drawing is held to them
-  const pen = new LivePen(board, (on) => channel.send({ type: 'drawing', step: on, drawing: pen.now() }), () => draw(), (on) => { if (screen === 'there') channel.send({ type: 'keep', step: on }); });
+  const pen = new LivePen(board, (on) => channel.send({ type: 'drawing', step: on, drawing: pen.now() }), () => draw(), (on) => { if (screen === 'there') channel.send({ type: 'keep', step: on }); }, true);
   // the frame holds only a picture, so a press on it can mean nothing but the pen
   pen.hold(true);
   pen.show(step, shape);

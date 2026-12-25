@@ -11,7 +11,7 @@ import { askExercise, CHECK_COUNT, countTask, exerciseOf, MAX_COUNT, type Exerci
 import { topicName } from '../core/studio/names';
 import { answerNames, askOwn, dropLast, isTogether, setTogether, strikeKeys } from '../core/studio/ownAnswer';
 import { NO_WORDS, askPick, changeOption, optionAsk, pickLacks, setOption, setPickKind } from '../core/studio/pickEdit';
-import { removeBlock, setBlock } from '../core/studio/edit';
+import { setBlock } from '../core/studio/edit';
 import { alterNote, fingerNote, moveNote, removeNote, setClefs, setMeasure, setSignature, type Edited, type StaffBlock } from '../core/studio/staffEdit';
 import { chordOf, fittingMarks, hasMark, markSpan, toggleMark, withoutSteps } from '../core/studio/staffMarks';
 import { inkOf, MARK_INK, markText } from '../game/markText';
@@ -25,7 +25,7 @@ import { FINGER_COLOURS } from '../core/layout/fingerMarks';
 import { presetFingers } from '../core/fingering/preset';
 import { midiToSpelling, noteName, type Spelling } from '../core/chart/pitch';
 import { isStringKey, t, type StringKey } from '../core/text/strings';
-import { setStaff } from '../core/studio/spotEdit';
+import { setStaff, takeOut } from '../core/studio/spotEdit';
 import { h, hex, type Child } from './dom';
 import { drawingTools, spotTools } from './overPicture';
 
@@ -108,7 +108,7 @@ export function blockTools(desk: Desk, chosen: Block, i: number): Child[] {
   if (chosen.type === 'spotlight') tools.push(...spotTools(desk, chosen, i));
   if (chosen.type === 'drawing') tools.push(...drawingTools(desk, chosen, i));
   if (chosen.type === 'sound') tools.push(h('button', { 'aria-pressed': chosen.shown ? 'true' : 'false', onclick: () => edit((l) => setBlock(l, at, i, { ...chosen, shown: !chosen.shown }), { chosen: i }) }, chosen.shown ? '👁 ' : '🙈 ', t(chosen.shown ? 'studio.sound.shown' : 'studio.sound.hidden')));
-  tools.push(h('button', { class: 'danger', title: t('studio.undoBrings'), onclick: () => edit((l) => removeBlock(l, at, i), { chosen: null }) }, '🗑 ', t('studio.removeBlock')));
+  tools.push(h('button', { class: 'danger', title: t('studio.undoBrings'), onclick: () => edit((l) => takeOut(l, at, i), { chosen: null }) }, '🗑 ', t('studio.removeBlock')));
   return tools;
 }
 

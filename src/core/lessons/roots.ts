@@ -29,6 +29,38 @@ export function rootGroups({ steps }: Pick<LessonSource, 'steps'>): RootGroup[] 
   });
 }
 
+/** `step` with these roots, or going along with the one before it; itself when it is so already. */
+function rooted(step: LessonStep, roots: readonly number[] | null, withRoot: boolean): LessonStep {
+  if (step.roots === (roots ?? undefined) && (step.withRoot === true) === withRoot) return step;
+  const held = { ...step };
+  delete held.roots;
+  delete held.withRoot;
+  return { ...held, ...(roots ? { roots: [...roots] } : {}), ...(withRoot ? { withRoot: true as const } : {}) };
+}
+
+/**
+ * `steps` made of those of `before` by adding, taking out or moving some (`from`: each one's old place, null for a new one),
+ * with the groups that went round roots together still together: the first left has the roots, one put between goes along, and
+ * no step joins a group it was not in.
+ */
+export function keepGroups(before: readonly LessonStep[], steps: readonly LessonStep[], from: readonly (number | null)[]): LessonStep[] {
+  const groups = rootGroups({ steps: [...before] }), groupAt = from.map((was) => groups.findIndex((g) => was !== null && was >= g.first && was <= g.last));
+  const medal = steps.map(taskCount).lastIndexOf(true), made: LessonStep[] = [...steps];
+  const placed = new Set<number>();
+  groups.forEach(({ roots }, g) => {
+    const first = groupAt.indexOf(g), end = groupAt.lastIndexOf(g);
+    if (first < 0 || first === medal) return;
+    made[first] = rooted(steps[first]!, roots, false);
+    placed.add(first);
+    for (let i = first + 1; i <= end && i !== medal && (groupAt[i] === g || (groupAt[i] === -1 && !steps[i]!.roots)); i++) {
+      made[i] = rooted(steps[i]!, null, true);
+      placed.add(i);
+    }
+  });
+  // what went along with a step no longer before it, or never did, joins no other
+  return made.map((step, i) => (placed.has(i) || !step.withRoot || from[i] === null ? step : rooted(step, null, false)));
+}
+
 /** The notes a block holds, on its staff or its keys; none for words. */
 function notesOf(block: Block): readonly number[] {
   switch (block.type) {
@@ -67,10 +99,13 @@ function lettersFor(notes: readonly Spelling[], fifths: readonly number[], by: n
 }
 
 type StaffBlock = Extract<Block, { type: 'staff' }>;
+const writtenAs = (block: StaffBlock): readonly Spelling[] => spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi));
+/** The letters a staff moves by; null where its notes cannot all be written so. */
+const staffLetters = (block: StaffBlock, by: number): number | null =>
+  lettersFor(writtenAs(block), [...(block.fifths === undefined ? [] : [block.fifths]), ...(block.change ? [block.change[1]] : [])], by);
+
 function movedStaff(block: StaffBlock, by: number): StaffBlock {
-  const written = spellingsOf(block.notes, block.names) ?? block.notes.map((midi) => midiToSpelling(midi));
-  const signed = [...(block.fifths === undefined ? [] : [block.fifths]), ...(block.change ? [block.change[1]] : [])];
-  const letters = lettersFor(written, signed, by), notes = block.notes.map((n) => n + by);
+  const written = writtenAs(block), letters = staffLetters(block, by), notes = block.notes.map((n) => n + by);
   if (letters === null) {
     const plain = { ...block, notes };
     delete plain.names;
@@ -83,11 +118,15 @@ function movedStaff(block: StaffBlock, by: number): StaffBlock {
   };
 }
 
-/** A drawing follows the notes or the keys it stands by, by letters. */
-const movedStrokes = (strokes: readonly KeptStroke[], letters: number): KeptStroke[] =>
-  strokes.map((s) => (s.on === 'page' ? s : { ...s, points: s.points.map(([x, y]): [number, number] => (s.on === 'keys' ? [x + letters, y] : [x, y - letters / 2])) }));
+const whiteKeys = (by: number): number => Math.round((by * 7) / 12);
+/** A drawing follows the notes by the letters their staff (`staff`) moves by, and the keys by as many white ones; `back`, the other way. */
+function movedStrokes(strokes: readonly KeptStroke[], staff: StaffBlock | undefined, by: number, back = false): KeptStroke[] {
+  const way = back ? -1 : 1, keys = way * whiteKeys(by), letters = way * ((staff && staffLetters(staff, by)) ?? whiteKeys(by));
+  return strokes.map((s) => (s.on === 'page' ? s : { ...s, points: s.points.map(([x, y]): [number, number] => (s.on === 'keys' ? [x + keys, y] : [x, y - letters / 2])) }));
+}
+const staffOf = (step: LessonStep | undefined): StaffBlock | undefined => step?.blocks.find((b): b is StaffBlock => b.type === 'staff');
 
-function movedBlock(block: Block, by: number): Block {
+function movedBlock(block: Block, by: number, staff: StaffBlock | undefined): Block {
   const up = (notes: readonly number[]) => notes.map((n) => n + by);
   switch (block.type) {
     case 'staff': return movedStaff(block, by);
@@ -99,7 +138,7 @@ function movedBlock(block: Block, by: number): Block {
       ...(block.pick ? { pick: { ...block.pick, options: block.pick.options.map((o) => (o.notes ? { ...o, notes: up(o.notes) } : o)) } } : {}),
     };
     case 'spotlight': return block.on === 'keys' && block.span ? { ...block, span: [block.span[0] + by, block.span[1] + by] } : block;
-    case 'drawing': return { ...block, strokes: movedStrokes(block.strokes, Math.round((by * 7) / 12)) };
+    case 'drawing': return { ...block, strokes: movedStrokes(block.strokes, staff, by) };
     default: return block;
   }
 }
@@ -110,15 +149,15 @@ const movedBy = (lesson: Pick<LessonSource, 'steps'>, group: RootGroup, round: n
 /** Whether the notes of step `first` to `last` fit the keyboard `by` half steps away, there or an octave off. */
 export const rootFits = (lesson: Pick<LessonSource, 'steps'>, first: number, last: number, by: number): boolean => fitted(lesson.steps.slice(first, last + 1), by) !== null;
 
-/** Strokes drawn while `group` was on its root `round`, as they stand on the steps as written. */
-export const strokesAsWritten = (lesson: Pick<LessonSource, 'steps'>, group: RootGroup, round: number, strokes: readonly KeptStroke[]): KeptStroke[] =>
-  movedStrokes(strokes, 0 - Math.round((movedBy(lesson, group, round) * 7) / 12));
+/** Strokes drawn over step `at` while `group` was on its root `round`, as they stand on the step as written. */
+export const strokesAsWritten = (lesson: Pick<LessonSource, 'steps'>, group: RootGroup, round: number, at: number, strokes: readonly KeptStroke[]): KeptStroke[] =>
+  movedStrokes(strokes, staffOf(lesson.steps[at]), movedBy(lesson, group, round), true);
 
 /** The lesson with the steps of `group` on its root `round` (counted from 0); as written where that root does not fit the keyboard. */
 export function onRoot(lesson: LessonSource, group: RootGroup, round: number): LessonSource {
   const by = movedBy(lesson, group, round);
   if (by === 0) return lesson;
-  return { ...lesson, steps: lesson.steps.map((s, i) => (i < group.first || i > group.last ? s : { ...s, blocks: s.blocks.map((b) => movedBlock(b, by)) })) };
+  return { ...lesson, steps: lesson.steps.map((s, i) => (i < group.first || i > group.last ? s : { ...s, blocks: s.blocks.map((b) => movedBlock(b, by, staffOf(s))) })) };
 }
 
 /** The root a step is written on, for the names of the others: the lowest note struck first in it, or null when it holds no notes. */

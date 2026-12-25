@@ -96,6 +96,11 @@ export class LiveBoard {
     return JSON.stringify(this.on(step).strokes) !== (this.kept.get(step) ?? '[]');
   }
 
+  /** Whether a drawing over `step` was kept, whatever was done to it since. */
+  wasKept(step: number): boolean {
+    return (this.kept.get(step) ?? '[]') !== '[]';
+  }
+
   /** The drawing over `step` is in the lesson as it stands. */
   keep(step: number): void {
     this.kept.set(step, JSON.stringify(this.on(step).strokes));
@@ -104,6 +109,34 @@ export class LiveBoard {
   /** The other window's drawing over `step`, in place of this one's. */
   take(step: number, drawing: Drawing): void {
     this.drawings.set(step, drawing);
+  }
+}
+
+/** How strokes are held to the notes and keys of the picture in sight; null while there is none. */
+export type HoldStrokes = (strokes: readonly PenStroke[]) => KeptStroke[] | null;
+
+/**
+ * The strokes over each step as they were held to its notes when they were drawn: by the time the drawing is kept the step may
+ * show another root or another page.
+ */
+export class HeldStrokes {
+  private readonly steps = new Map<number, Map<string, KeptStroke>>();
+
+  /** Holds what was just drawn over the step in sight, and forgets what was taken away for good. */
+  drawn(step: number, { strokes, cleared }: Drawing, hold: HoldStrokes): void {
+    const was = this.steps.get(step), now = new Map<string, KeptStroke>();
+    for (const stroke of [...strokes, ...(cleared ?? [])]) {
+      const name = JSON.stringify(stroke), held = was?.get(name) ?? hold([thinned(stroke)])?.[0];
+      if (held) now.set(name, held);
+    }
+    this.steps.set(step, now);
+  }
+
+  /** The drawing as the lesson keeps it; null when a stroke of it is held to nothing yet. */
+  kept(step: number, drawing: Drawing, hold: HoldStrokes): KeptStroke[] | null {
+    this.drawn(step, drawing, hold);
+    const held = drawing.strokes.flatMap((stroke) => this.steps.get(step)!.get(JSON.stringify(stroke)) ?? []);
+    return held.length === drawing.strokes.length ? held : null;
   }
 }
 

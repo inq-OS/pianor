@@ -1,7 +1,7 @@
 // Covers core_17 rule 11 on the desk: the spotlight and a kept drawing follow the notes they stand by while the staff is edited.
 import { describe, expect, it } from 'vitest';
 import { lessonSourceSchema, type Block } from '../lessons/source';
-import { movedSpan, newSpot, setStaff, spotOn } from './spotEdit';
+import { newSpot, setStaff, spotOn, takeOut } from './spotEdit';
 import { addNote, removeNote, type StaffBlock } from './staffEdit';
 
 const staff: StaffBlock = { type: 'staff', notes: [60, 62, 64, 65], marks: [] };
@@ -22,7 +22,6 @@ describe('the light on some of a staff\'s notes', () => {
     expect(lightAfter(removeNote(staff, 1).block)).toEqual({ ...spot, span: [1, 1] });
     expect(lightAfter(removeNote(staff, 2).block)).toEqual({ ...spot, span: [1, 1] });
     expect(lightAfter({ ...staff, notes: [60, 65] })).toEqual({ type: 'spotlight', on: 'staff' });
-    expect(movedSpan([2, 2], { at: 2, by: -1 })).toBeUndefined();
   });
 
   it('on the keys has nothing to do with the staff', () => {
@@ -46,4 +45,17 @@ it('a drawing by a note goes along with it, and is gone with it', () => {
   expect(after(by(2), removeNote(staff, 2).block)).toBeUndefined();
   // a note put over another makes a chord: the strikes are as many
   expect(after(by(2), addNote(staff, { with: 0 }, G).block)).toEqual(by(2));
+});
+
+it('of two like notes the light and the drawing stay by the one they were on', () => {
+  const like: StaffBlock = { ...staff, notes: [60, 60, 62] }, second: Block = { type: 'spotlight', on: 'staff', span: [1, 1] };
+  const stroke = (at: number): Block => ({ type: 'drawing', strokes: [{ ink: 'red', on: 'staff', at, points: [[at, 1]] }] });
+  const lesson = lessonOf(like, second, stroke(1));
+  expect(setStaff(lesson, 0, 0, removeNote(lesson.steps[0]!.blocks[0] as StaffBlock, 0).block).steps[0]!.blocks.slice(1)).toEqual([{ ...second, span: [0, 0] }, stroke(0)]);
+});
+
+it('a staff taken out takes its drawing along, and the light is on no note of the next one', () => {
+  const drawing: Block = { type: 'drawing', strokes: [{ ink: 'red', on: 'staff', at: 1, points: [[1, 1]] }, { ink: 'red', on: 'page', points: [[0.5, 0.5]] }] };
+  const left = takeOut(lessonOf(staff, spot, drawing), 0, 0).steps[0]!.blocks;
+  expect(left).toEqual([{ type: 'spotlight', on: 'staff' }, { type: 'drawing', strokes: [{ ink: 'red', on: 'page', points: [[0.5, 0.5]] }] }]);
 });

@@ -334,7 +334,7 @@ test.describe('the lesson studio (ft_1_43)', () => {
     // kept in the lesson from here, held to its notes by the student's window; one more stroke can be kept too
     await studio.locator('[data-action="pen-keep"]').click();
     await expect(studio.locator('[data-action="pen-keep"]')).toBeDisabled();
-    await expect(studio.locator('[data-action="pen-keep"]')).toHaveText('✓');
+    await expect(studio.locator('[data-action="pen-keep"]')).toContainText('✓');
     // cleared, brought back, and another step has a clean picture
     await studio.locator('[data-action="pen-clear"]').click();
     await expect(strokes(game)).toHaveCount(0);

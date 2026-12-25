@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepDrawing, keptIn, LiveBoard, liveMessage, notesFor, thinned, type PenStroke } from './live';
+import { HeldStrokes, keepDrawing, keptIn, LiveBoard, liveMessage, notesFor, thinned, type PenStroke } from './live';
 import { lessonSourceSchema, type LessonSource } from '../lessons/source';
 
 const stroke = (x: number): PenStroke => ({ ink: 'red', points: [[x, 0.5], [x + 0.1, 0.5]] });
@@ -82,4 +82,13 @@ it('ft_1_43 rule 7: a drawing is kept in its step in place of the one there, and
   expect(keepDrawing(lesson, 0, [])).toBe(lesson);
   expect(keepDrawing(lesson, 4, [kept])).toBe(lesson);
   expect(thinned({ ink: 'red', points: [[0, 0], [0.001, 0], [0.002, 0], [0.01, 0], [0.011, 0]] }).points).toEqual([[0, 0], [0.01, 0], [0.011, 0]]);
+});
+
+it('a stroke is held to the notes that were in sight when it was drawn, though the step shows others when it is kept', () => {
+  const held = new HeldStrokes(), a: PenStroke = { ink: 'red', points: [[0.1, 0.1]] }, b: PenStroke = { ink: 'blue', points: [[0.2, 0.2]] };
+  const by = (at: number) => (strokes: readonly PenStroke[]) => strokes.map(({ ink, points }) => ({ ink, on: 'staff' as const, at, points }));
+  held.drawn(1, { strokes: [a], cleared: null }, by(0));
+  expect(held.kept(1, { strokes: [a, b], cleared: null }, by(4))?.map((s) => s.at)).toEqual([0, 4]);
+  expect(held.kept(1, { strokes: [a, b], cleared: null }, by(7))?.map((s) => s.at)).toEqual([0, 4]);
+  expect(held.kept(2, { strokes: [a], cleared: null }, () => null)).toBeNull();
 });

@@ -45,8 +45,10 @@ export function rootsCard({ lesson, at, looked, edit, choose, may }: RootsProps)
       h('button', { 'data-action': 'roots-first', onclick: () => choose({ step: group.first, chosen: null }) }, '✎ ', t('studio.roots.open', { n: group.first + 1 })));
   }
   const roots = group?.roots ?? [0], last = group?.last ?? at;
-  let furthest = furthestWith(lesson, at);
-  while (furthest > at && !may(furthest)) furthest--;
+  // up to the first step that cannot be changed here
+  const reach = furthestWith(lesson, at);
+  let furthest = at;
+  while (furthest < reach && may(furthest + 1)) furthest++;
   return card(
     h('p', { class: 'note' }, t(may(at) ? 'studio.roots.help' : 'studio.roots.master')),
     h('div', { class: 'choices roots' }, ...ROOT_STEPS.map((by) => {

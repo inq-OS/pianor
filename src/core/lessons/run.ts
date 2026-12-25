@@ -283,7 +283,7 @@ export class LessonRun {
   /** Strokes drawn over the step now, as they stand on the step as written. */
   asWritten(strokes: readonly KeptStroke[]): KeptStroke[] {
     const group = this.groupNow();
-    return group ? strokesAsWritten(this.lesson, group, this.rounds.get(group) ?? 0, strokes) : [...strokes];
+    return group ? strokesAsWritten(this.lesson, group, this.rounds.get(group) ?? 0, this.stepIndex, strokes) : [...strokes];
   }
 
   /** Where a right answer leads: out of steps with a root left, to the first of them on the next root (core_17 rule 11). */

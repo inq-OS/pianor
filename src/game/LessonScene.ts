@@ -197,6 +197,8 @@ export class LessonScene extends PixelScene {
   /** The keys lit on the keyboard under the staff as last drawn and the sizes of the groups numbered over it, for the tests; null with no keyboard. */
   /** The step's staff, keys and paper as last drawn; null while something else stands there. */
   private picture: DrawnOn | null = null;
+  /** How many notes of the staff as last drawn are struck, the second heads of tied ones left out. */
+  private struck = 0;
   /** The keyboard's keys as last drawn, and what the spotlight lights, in layout cells. */
   private drawnKeyboard: LessonKeys['keys'] | null = null;
   private shownSpot: Rect | null = null;
@@ -535,7 +537,7 @@ export class LessonScene extends PixelScene {
     else this.dropBar();
     const layout = rhythm ? null : this.drawStaffNow(step, keysRows + foot);
     const picture: DrawnOn = {
-      staff: layout ? { layout, page: this.staff!.currentPage, x: 0, y: STAFF_TOP, k: 1 / scale } : null,
+      staff: layout ? { layout, page: this.staff!.currentPage, x: 0, y: STAFF_TOP, k: 1 / scale, struck: this.struck } : null,
       keys: this.drawnKeyboard, page: { x: 0, y: STAFF_TOP, w: width, h: this.mainRows - STAFF_TOP - foot },
     };
     this.picture = picture;
@@ -557,6 +559,7 @@ export class LessonScene extends PixelScene {
     // a step with nothing on the staff (a sound asked back by ear) draws none
     if (!now || now.shown.length === 0) return null;
     const chart = lessonChart(now, asked);
+    this.struck = chart.notes.length - chart.notes.filter((n) => n.tieNext).length;
     const top = this.mainTop + STAFF_TOP * scale;
     const height = Math.max(1, (this.mainRows - STAFF_TOP - 4 - under) * scale);
     const runs = asked && step === 'try', runFloor = this.mainRows - under - 12;

@@ -110,7 +110,10 @@ async function start(): Promise<void> {
   let pending = 0;
   let failed = false;
   const savedSign = h('span', { class: 'saved', 'data-saved': 'yes' });
+  /** Whether words or a number in a box are not kept yet: the sign says so until the box is left, whatever else is stored meanwhile. */
+  let typing: EventTarget | null = null;
   const showSaved = () => {
+    if (typing !== null && typing === document.activeElement && !failed) { savedSign.dataset['saved'] = 'no'; savedSign.replaceChildren('… ', t('studio.saving')); return; }
     savedSign.dataset['saved'] = failed ? 'failed' : pending === 0 ? 'yes' : 'no';
     savedSign.replaceChildren(failed ? '✗ ' : pending === 0 ? '✓ ' : '… ', failed ? t('studio.notSaved') : pending === 0 ? t('studio.saved') : t('studio.saving'));
   };
@@ -323,9 +326,9 @@ async function start(): Promise<void> {
 
   // text being typed is not kept yet, and the sign says so until its box is left
   page.addEventListener('input', (e) => {
-    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'search')) savedSign.replaceChildren('… ', t('studio.saving'));
+    if (e.target instanceof HTMLTextAreaElement || (e.target instanceof HTMLInputElement && e.target.type !== 'search')) { typing = e.target; showSaved(); }
   });
-  page.addEventListener('focusout', () => setTimeout(showSaved));
+  page.addEventListener('focusout', () => { typing = null; setTimeout(showSaved); });
 
   const top = h('header', { class: 'top' });
   document.body.prepend(top);
