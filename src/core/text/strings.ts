@@ -2792,6 +2792,7 @@ export const strings = {
   'kiur.headsUp.fire.knoll': 'Somebody is making merry music by the bonfire tonight. Shall we go and listen?',
   'kiur.headsUp.lone.docks': 'What weather! Somebody is sheltering in the hut at the docks and playing the guitar.',
   'kiur.headsUp.rumba.docks': 'What a quiet evening! Somebody is playing a guitar dance from far away in the hut at the docks.',
+  'kiur.headsUp.labajalg.knoll': 'A harmonica and a guitar are playing an old Estonian waltz by the bonfire tonight.',
   'kiur.headsUp.waltz.plaza': 'An accordion and a guitar are playing a waltz on the plaza tonight. Shall we go and listen?',
   'kiur.headsUp.teacher.boat': "A boat is coming from far away. I think it is the teacher.",
   'kiur.headsUp.teacher.landed': "The teacher's boat has landed. She is waiting for you at the piano.",
