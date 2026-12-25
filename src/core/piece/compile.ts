@@ -166,6 +166,8 @@ export function compilePiece(input: CompileInput): CompileResult {
                 ...(n.articulations ? { articulations: n.articulations } : {}),
                 ...(n.rolled ? { rolled: true as const } : {}),
                 ...(n.courtesy ? { courtesy: true as const } : {}),
+                ...(n.leaning ? { leaning: true as const } : {}),
+                ...(n.gliss ? { gliss: true as const } : {}),
               },
             }))
           : [],

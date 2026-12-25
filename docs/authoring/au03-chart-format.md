@@ -22,7 +22,7 @@ The shape below is generated from the zod schema in `src/core/chart/schema.ts`, 
   meterMap: [{ tick: int>=0, num: int>0, den: int>0 }]
   keyMap: [{ tick: int>=0, fifths: int>=-7, mode: "major" | "minor" }]
   tracks: [{ id: string, role: "play" | "accompaniment" | "click", hand: "RH" | "LH" | null, clef: "treble" | "bass" }]
-  notes: [{ tick: int>=0, dur: int>0, midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 }, track: string, voice: int>=1, bar: int>=0, finger?: int>=1, tieNext?: boolean, dynamic?: "pp" | "p" | "mp" | "mf" | "f" | "ff", sudden?: "sf" | "sfz" | "fp", articulations?: ["staccatissimo" | "staccato" | "tenuto" | "accent" | "marcato" | "fermata"], rolled?: true, courtesy?: true, text?: string }]
+  notes: [{ tick: int>=0, dur: int>0, midi: int>=0, spelling: { step: "C" | "D" | "E" | "F" | "G" | "A" | "B", alter: int>=-2, octave: int>=-1 }, track: string, voice: int>=1, bar: int>=0, finger?: int>=1, tieNext?: boolean, dynamic?: "pp" | "p" | "mp" | "mf" | "f" | "ff", sudden?: "sf" | "sfz" | "fp", articulations?: ["staccatissimo" | "staccato" | "tenuto" | "accent" | "marcato" | "fermata"], rolled?: true, courtesy?: true, leaning?: true, gliss?: true, text?: string }]
   rests?: [{ tick: int>=0, dur: int>0, track: string, voice: int>=1, bar: int>=0 }]
   bars: [{ index: int>=0, startTick: int>=0, endTick: int>=0 }]
   phrases: [{ name: string, startBar: int>=0, endBar: int>=0 }]
@@ -51,7 +51,7 @@ Bars, notes and phrases are **0-based** in the chart (`bar`, `startBar`, `endBar
 
 `graces` (optional, core_09.AC31, d121) lists grace notes as `{ track, voice, tick, pitch, slash }`, `tick` the start of the note they go before; several on one note are a group (at most four, core_09.AC60, [d306](../decisions/notation.md#d306)) in the order they are played, as they stand in the list. Two in a row differ in pitch, and the last differs from its note.
 
-A note's `rolled` (optional, core_09.AC95) stands on every note of a chord with the wavy line before it, and `courtesy` (optional, core_09.AC96) on a note whose accidental is printed in brackets as a reminder; both are `true` or absent.
+A note's `rolled` (optional, core_09.AC95) stands on every note of a chord with the wavy line before it, and `courtesy` (optional, core_09.AC96) on a note whose accidental is printed in brackets as a reminder. `leaning` (core_09.AC97) marks the small note of a long appoggiatura, both its notes standing at the length they are played, and `gliss` (core_09.AC98) a note with a glissando to the next of its voice. Each is `true` or absent.
 
 `ornaments` (optional, core_09.AC60, [d306](../decisions/notation.md#d306)) lists ornament signs as `{ track, voice, tick, kind, upper?, lower? }` on the single note of that track and voice starting at `tick`, one a note: `kind` is `trill`, `upperMordent`, `lowerMordent` or `turn`, and `upper` and `lower` are the spelled neighbours it uses (a trill and an upper mordent the upper one, a lower mordent the lower one, a turn both), above and below the note. `unrollRepeats` copies them into each pass, and a section keeps those of its notes. No `schemaVersion` bump.
 

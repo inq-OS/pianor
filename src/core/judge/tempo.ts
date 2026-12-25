@@ -1,9 +1,9 @@
-import { portatoNotes, rollError, rollPlaces, rollSlackMs, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { glissandosOf, portatoNotes, rollError, rollPlaces, rollSlackMs, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
-import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
+import { buildSteps, stepGraces, stepOrnaments, stepSlides, type PlayStep } from './steps';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, GRACE_EARLY_MS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, type FollowRules, type HoldRules, type TempoWindows } from './timing';
 import { DEFAULT_TOGETHER_WINDOW_MS, doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
@@ -126,6 +126,8 @@ export class TempoMode implements PlayMode {
   private readonly links: TieLinks;
   /** The places of the notes of rolled chords (core_09.AC95). */
   private readonly rolls: ReturnType<typeof rollPlaces>;
+  /** Per step, the keys a glissando runs over (core_09.AC98). */
+  private readonly slides: ReadonlySet<number>[];
   /** Per chart note: the tick where it (its tie chain) ends. */
   private readonly endTicks: number[];
   /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key. */
@@ -158,10 +160,14 @@ export class TempoMode implements PlayMode {
     const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
     this.links = links;
     this.rolls = rollPlaces(chart);
+    this.slides = stepSlides(chart, this.steps);
+    const slidFrom = new Set(glissandosOf(chart).map((g) => g.from));
     const portato = portatoNotes(chart);
     this.endTicks = chart.notes.map((note, i) => {
       const last = tieChain(links, i).at(-1);
       const end = last === undefined ? note : chart.notes[last]!;
+      // the hand leaves the first key of a glissando as soon as it slides (core_09.AC98)
+      if (slidFrom.has(i)) return note.tick + 1;
       // a staccato note is held in full once held for the length it sounds (core_09.AC79), a portato one likewise (ft_1_60.AC11)
       return end.tick + soundingTicks(end.dur, note.articulations, portato.has(i));
     });
@@ -478,6 +484,10 @@ export class TempoMode implements PlayMode {
 
   /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `GRACE_EARLY_MS` before its time. */
   private isGracePress(midi: number, timeMs: number): boolean {
+    // the keys of a glissando, from its first note's time on
+    for (const i of [this.stepIndex, this.stepIndex + 1]) {
+      if (this.slides[i]?.has(midi) && (i === this.stepIndex || timeMs >= this.timeOf(this.stepIndex) || this.pressed.size > 0)) return true;
+    }
     for (let i = this.stepIndex; i < this.steps.length; i++) {
       const at = this.timeOf(i);
       if (at - GRACE_EARLY_MS > timeMs) return false; // this step and every later one are too far ahead

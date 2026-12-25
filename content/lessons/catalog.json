@@ -131,11 +131,11 @@
     ] },
     { "id": "J", "topics": [
       { "id": "J1", "status": "drawn" },
-      { "id": "J2", "status": "needs drawing" },
+      { "id": "J2", "status": "drawn" },
       { "id": "J3", "status": "drawn" },
       { "id": "J4", "status": "drawn" },
       { "id": "J5", "status": "drawn" },
-      { "id": "J6", "status": "needs drawing" }
+      { "id": "J6", "status": "drawn" }
     ] },
     { "id": "K", "topics": [
       { "id": "K1", "status": "drawn" },

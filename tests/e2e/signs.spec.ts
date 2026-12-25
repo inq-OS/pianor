@@ -112,6 +112,25 @@ test.describe('signs on the staff (core_09)', () => {
     expectNoErrors(errors);
   });
 
+  test('(core_09.AC97, core_09.AC98) long appoggiaturas and a glissando are drawn, and played with the keys between', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Slide Sampler');
+    const { small, slides } = await page.evaluate(() => {
+      const { slidesShown, layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      return { slides: slidesShown as number, small: (layout.notes as { scale?: number }[]).filter((n) => n.scale !== undefined).length };
+    });
+    expect(slides).toBe(1);
+    expect(small).toBe(4);
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    for (const tick of [...new Set(at.map(([t]) => t))]) {
+      if (tick === 2 * 1920) for (const key of [69, 71, 72, 74, 76, 77]) await playWithVirtualPiano(page, [key]);
+      await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    }
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
   test('(core_09.AC90) a clef that changes inside a staff is drawn, and the next line starts in it', async ({ page }) => {
     const errors = await openGame(page);
     await openPiece(page, 'Clef Sampler');

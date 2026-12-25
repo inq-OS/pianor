@@ -1,4 +1,4 @@
-import { tieChain, tieLinks, type Chart } from '../chart';
+import { glissandosOf, tieChain, tieLinks, type Chart } from '../chart';
 
 /** One thing the player must do: press a note, or all notes of a chord (same tick). */
 export interface PlayStep {
@@ -61,6 +61,16 @@ export function stepGraces(chart: Chart, steps: readonly PlayStep[]): ReadonlySe
     const graces = (chart.graces ?? []).filter((g) => g.tick === step.tick && notes.some((n) => n.track === g.track && n.voice === g.voice));
     return new Set(graces.map((g) => g.pitch.midi));
   });
+}
+
+/**
+ * Per step, the keys a glissando runs over on its way to the step or past it (core_09.AC98), black ones too: only its two
+ * notes are asked for, so a press of a key between them is ignored, never wrong.
+ */
+export function stepSlides(chart: Chart, steps: readonly PlayStep[]): ReadonlySet<number>[] {
+  const slides = glissandosOf(chart).map(({ from, to }) => [chart.notes[from]!, chart.notes[to]!] as const);
+  return steps.map((step) => new Set(slides.filter(([a, b]) => a.tick < step.tick && step.tick <= b.tick).flatMap(([a, b]) =>
+    Array.from({ length: Math.abs(a.midi - b.midi) - 1 }, (_, k) => Math.min(a.midi, b.midi) + k + 1))));
 }
 
 /**

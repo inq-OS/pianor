@@ -48,6 +48,10 @@ export const noteSchema = z.object({
   rolled: z.literal(true).optional(),
   /** Its accidental is printed, in brackets, though the key and the bar already give it (core_09.AC96). Absent means only when needed. */
   courtesy: z.literal(true).optional(),
+  /** A long appoggiatura (core_09.AC97): written small, its time taken from the note after it, which is written with the length of both. */
+  leaning: z.literal(true).optional(),
+  /** A glissando to the next note of its voice (core_09.AC98). */
+  gliss: z.literal(true).optional(),
   text: z.string().optional(),
 });
 

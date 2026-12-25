@@ -136,6 +136,18 @@ export interface AccidentalGlyph {
   courtesy?: true;
 }
 
+/** The wavy line of a glissando (core_09.AC98) between two notes (chart indexes), or its part on one line. */
+export interface SlideGlyph {
+  system: number;
+  staff: number;
+  from: number;
+  to: number;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 /** The wavy line before a rolled chord (core_09.AC95): its middle, its ends and the chart notes it stands for. */
 export interface RollGlyph {
   system: number;
@@ -182,6 +194,8 @@ export interface NoteGlyph {
   accidentalLeft: number | null;
   /** The middle of the wavy line left of a rolled chord (core_09.AC95), on each of its notes; absent when it is not rolled. */
   rollX?: number;
+  /** The small note of a long appoggiatura (core_09.AC97): the share of a normal note's size it is drawn at; absent on a normal note. */
+  scale?: number;
   ledgerLines: { y: number; x1: number; x2: number }[];
   /** Note name hint, drawn under the note when enabled (over it on the top staff of a grand staff where the other hand's notes are in the way). A chord's names are all on its lowest head, low to high; its other heads have ''. */
   label: string;
@@ -600,6 +614,8 @@ export interface StaffLayout {
   articulations?: ArticulationGlyph[];
   /** The wavy lines of rolled chords (core_09.AC95); absent when there are none. */
   rolls?: RollGlyph[];
+  /** The wavy lines of glissandos (core_09.AC98); absent when there are none. */
+  slides?: SlideGlyph[];
   /** The words along the staves (core_09.AC88); absent when the piece has none. */
   words?: WordGlyph[];
   /** The signs that send the player around (core_09.AC91), in the order they stand; absent when there are none. */

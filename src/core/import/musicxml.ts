@@ -21,6 +21,7 @@ import { withClefs, type ClefChange } from '../chart/clefs.ts';
 import type { Direction, Hairpin } from '../chart/directions.ts';
 import { barRepeatProblem, restRunProblem } from '../chart/barSigns.ts';
 import { atBarStart, inRoadOrder, roadProblem, type RoadMark, type RoadSign } from '../chart/roadMap.ts';
+import { glissandosOf } from '../chart/glissando.ts';
 import { opposedMark, sortedMarks, type Articulation } from '../chart/articulations.ts';
 import { child, childAt, childrenOf, parseXml, textOf, XmlError, type XmlElement } from './xml.ts';
 import type { ZipEntry } from './zip.ts';
@@ -118,6 +119,8 @@ interface RawNote extends Pitch {
   /** The wavy line of a rolled chord (core_09.AC95), and an accidental printed as a reminder (core_09.AC96). */
   rolled?: true;
   courtesy?: true;
+  /** A glissando or slide starts here (core_09.AC98). */
+  gliss?: true;
   /** The beam group it is in (by staff), and whether it carries a time modification (a tuplet as written). */
   beam?: number;
   timed?: boolean;
@@ -231,13 +234,24 @@ function articulationsOf(el: XmlElement): Articulation[] {
 const ORNAMENT_ELEMENTS: Readonly<Record<string, OrnamentKind>> = { 'trill-mark': 'trill', mordent: 'lowerMordent', 'inverted-mordent': 'upperMordent', turn: 'turn' };
 
 /** A note's articulations, ornament sign, roll and courtesy accidental, each only when it has one. */
-function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' | 'courtesy'> {
+function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' | 'courtesy' | 'gliss'> {
   const marks = articulationsOf(el);
   const ornament = ornamentOf(el);
   const rolled = childrenOf(el, 'notations').some((n) => child(n, 'arpeggiate'));
+  const gliss = childrenOf(el, 'notations').some((n) => [...childrenOf(n, 'glissando'), ...childrenOf(n, 'slide')].some((g) => g.attrs.type === 'start'));
   const printed = child(el, 'accidental')?.attrs;
   const courtesy = printed?.cautionary === 'yes' || printed?.parentheses === 'yes';
-  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}) };
+  return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}), ...(gliss ? { gliss } : {}) };
+}
+
+/** Glissandos that do not go from one single note right to the next over some keys (core_09.AC98) are left out, said once. */
+function dropLoneSlides(r: ScoreReader, notes: Chart['notes']): void {
+  const good = new Set(glissandosOf({ notes }).map((g) => g.from));
+  notes.forEach((n, i) => {
+    if (!n.gliss || good.has(i)) return;
+    delete n.gliss;
+    r.warn.add('glissandos that do not go from one note right to the next left out');
+  });
 }
 
 /** The ornament sign of a note (core_09.AC60), the first when it has several. */
@@ -1900,6 +1914,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
       ...(n.rolled ? { rolled: n.rolled } : {}),
       ...(n.courtesy ? { courtesy: n.courtesy } : {}),
+      ...(n.gliss ? { gliss: n.gliss } : {}),
     };
   });
   const { notes, turned } = chordFingersUpright(read, (track) => tracks.find((t) => t.id === track)?.hand ?? null);
@@ -1922,6 +1937,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   // before the notes are sorted: the ornaments find their notes by the reading's order
   const { keyMap, ornaments } = keysAndOrnaments(r, notes, at);
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
+  dropLoneSlides(r, notes);
   applyDynamics(r, notes, ids, at);
   const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const repeats = readRepeats(r);

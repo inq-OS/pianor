@@ -1,4 +1,4 @@
-import { ARTICULATION_PLAYBACK, type Chart, heardMs, ROLL_ALLOWANCE_MS, tickToMs, tieChain, tieLinks } from '../chart';
+import { ARTICULATION_PLAYBACK, type Chart, heardMs, glissandosOf, ROLL_ALLOWANCE_MS, tickToMs, tieChain, tieLinks } from '../chart';
 import { buildSteps, stepGraces, stepOrnaments, DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, fullHoldMs, swingError, TempoMode, timingOf, type PlayMode } from '../judge';
 import { AUTOPLAY_SOURCE } from '../judge/types';
 import { Transport } from '../transport';
@@ -71,8 +71,11 @@ function contextOf(chart: Chart) {
   // steps' presses, not the judge's own rule, so a judge that cuts a value wrong shows
   const pressedAt = new Map<number, number[]>();
   for (const step of steps) for (const i of step.noteIndices) pressedAt.set(chart.notes[i]!.midi, [...(pressedAt.get(chart.notes[i]!.midi) ?? []), step.tick]);
+  const slidFrom = new Set(glissandosOf(chart).map((g) => g.from));
   const endTick = (i: number) => {
     const note = chart.notes[i]!;
+    // the first key of a glissando is left at once (core_09.AC98)
+    if (slidFrom.has(i)) return note.tick + 1;
     const last = chart.notes[tieChain(links, i).at(-1) ?? i]!;
     // a staccato note sounds a share of its written length, and is held in full once held that long (core_09.AC79); under
     // a slur of its voice the dot is a portato, a longer share (ft_1_60.AC11)

@@ -53,6 +53,11 @@ A staff has five lines and four spaces. Positions count up in diatonic steps: 0 
 
 - A wavy line left of a chord, from its lowest note to its highest, before its accidentals: the notes are played one after another from the lowest up and held. A line on each staff means each hand rolls by itself.
 
+### Long appoggiaturas and glissandos (core_09.AC97, AC98)
+
+- A small note with no slash and a slur to the next takes its written length from that note, on the beat: a small quarter before a half is played as two quarters, leaning on the first. A small note with a slash is short and takes no time.
+- A wavy line from one note to the next: slide over the keys between them, on the piano mostly the white ones, and arrive in time.
+
 ## 4. Accidentals
 
 - Spelling is stored as a step (`C` to `B`) plus an alteration: `-2` double flat, `-1` flat, `0` natural, `+1` sharp, `+2` double sharp (`pitch.ts`). The same pitch can be spelled two ways (C# or Db); the spelling is part of the data.

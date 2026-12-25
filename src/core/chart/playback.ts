@@ -5,6 +5,7 @@ import { writtenLoudness } from './loudness.ts';
 import { ornamentNotes } from './ornaments.ts';
 import { ARTICULATION_PLAYBACK, isShortened, markedVelocity, portatoNotes, soundingTicks } from './articulations.ts';
 import { rollPlaces, ROLL_SHARE, ROLL_STEP_MS } from './rolled.ts';
+import { GLISS_KEY_MS, glissandosOf } from './glissando.ts';
 import { swingOf } from './swing.ts';
 
 /** One sounding note of a chart, with tied notes joined into one. Times are song time from the first tick, in ms. */
@@ -17,7 +18,7 @@ export interface PlaybackNote {
   noteIndexes: number[];
   /** A grace note (d121): it is no chart note, so nothing on the staff lights for it. */
   grace?: true;
-  /** A note of an ornament after its first (core_09.AC61): the staff already lit its note at the first. */
+  /** A note of an ornament after its first (core_09.AC61), or a key a glissando runs over (core_09.AC98): the staff already lit its note at the first. */
   ornament?: true;
 }
 
@@ -54,7 +55,7 @@ export function touchShare(touch: NonNullable<PlaybackOptions['touch']>): number
  * Each grace note sounds `GRACE_LEAD_MS` before its main note and stops at that note's onset (a group of them one after
  * another); the main note's time is as written. A note with an ornament sign sounds the sign's notes (`ornamentNotes`).
  * A staccato note sounds `ARTICULATION_PLAYBACK.staccatoShare` of its written length, a portato one (a dot under a slur) `portatoShare` and an accented note
- * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A rolled chord sounds from its lowest note up (core_09.AC95). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
+ * `ARTICULATION_PLAYBACK.accentVelocity` louder (core_09.AC79). Dynamics, hairpins and sudden accents are heard (core_09.AC87). A glissando runs over the white keys between its notes (core_09.AC98). A rolled chord sounds from its lowest note up (core_09.AC95). A fermata changes nothing in playback yet (AX-3 provisional: TODO(R2) in core_09).
  */
 export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): PlaybackNote[] {
   const { velocity = PLAYBACK_VELOCITY, tempoScale = 1 } = options;
@@ -112,7 +113,16 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     const startMs = ms(g.tick) - before * GRACE_LEAD_MS;
     return { midi: g.pitch.midi, startMs, endMs: startMs + GRACE_LEAD_MS, velocity: loudAs(main), noteIndexes: [], grace: true };
   });
-  return [...notes, ...graces].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);
+  // A glissando (core_09.AC98) holds its first note until the run over the white keys has to start, the last key ending at its last note.
+  const slides = glissandosOf(chart).filter(({ from }) => heard.has(chart.notes[from]!.track)).flatMap(({ from, to, keys }): PlaybackNote[] => {
+    const start = notes.find((n) => n.noteIndexes.includes(from));
+    if (!start) return [];
+    const endMs = ms(chart.notes[to]!.tick), step = Math.min(GLISS_KEY_MS, (endMs - start.startMs) / (keys.length + 1));
+    const runMs = endMs - keys.length * step;
+    start.endMs = runMs;
+    return keys.map((midi, k) => ({ midi, startMs: runMs + k * step, endMs: runMs + (k + 1) * step, velocity: start.velocity, noteIndexes: [], ornament: true }));
+  });
+  return [...notes, ...graces, ...slides].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);
 }
 
 /**

@@ -12,6 +12,7 @@
  */
 import type { Articulation } from '../chart/articulations.ts';
 import { rollPlaces } from '../chart/rolled.ts';
+import { leaningOf, type Leaning } from '../chart/leaning.ts';
 import { clefsOf, type ClefChange } from '../chart/clefs.ts';
 import { isHairpin } from '../chart/directions.ts';
 import { keyAt, printedAccidentals, remindedAccidentals } from '../chart/key.ts';
@@ -23,7 +24,7 @@ import { isJump } from '../chart/roadMap.ts';
 import { cellRooms, layoutBarRepeats, layoutRestRuns, lineCells, restRunOf, shareRestRuns } from './barSigns.ts';
 import { tieLinks } from '../chart/ties.ts';
 import { planBeams, type BeamInput, type BeamRun } from './beams.ts';
-import { ROLL_GAP, ROLL_WIDTH, layoutRolls } from './rolls.ts';
+import { ROLL_GAP, ROLL_WIDTH, layoutWaves } from './rolls.ts';
 import { touchRoomAbove } from './touchMarks.ts';
 import { ROAD_MIDDLE, ROAD_ROOM, layoutRoad } from './roadSigns.ts';
 import { WORD_MIDDLE, WORD_ROOM, layoutWords, wordGap, wordsOn } from './words.ts';
@@ -32,7 +33,7 @@ import { LABEL_HALF, LABEL_LINE, SCORE_STEP, clearNames, layoutHairpins, placeGa
 import { ACCIDENTAL_BOX, COURTESY_BRACKET, accidentalColumns, accidentalKind, keyChangeSigns, keySignaturePositions, signRooms } from './accidentals.ts';
 import type { NoteValue, StaffLayoutOptions, BarSpacing, StaffReserve, NoteGlyph, GraceGlyph, OrnamentGlyph, ArticulationGlyph, RestGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, EndingGlyph, KeyAccidentalGlyph, StaffInfo, SystemLayout, BarLayout, BarRoom, TimeSignatureLayout, StaffLayout } from './staffTypes.ts';
 
-export type { AccidentalGlyph, RollGlyph, NoteValue, StaffLayoutOptions, BarSpacing, NoteGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, BarLayout, StaffLayout } from './staffTypes.ts';
+export type { AccidentalGlyph, RollGlyph, SlideGlyph, NoteValue, StaffLayoutOptions, BarSpacing, NoteGlyph, BeamGlyph, TieGlyph, SlurGlyph, TupletGlyph, BarLayout, StaffLayout } from './staffTypes.ts';
 export { LABEL_LINE } from './staffGap.ts';
 export { ACCIDENTAL_BOX, accidentalColumns, accidentalKind, keySignaturePositions, type AccidentalKind } from './accidentals.ts';
 
@@ -110,6 +111,8 @@ const MIN_SLOT = 2.6;
 const STEM_POSITIONS = 7;
 /** A grace note (core_09.AC32, d121): its head, stem and marks at this share of a normal note's size. */
 const GRACE_SCALE = 0.6;
+/** The stem of a long appoggiatura's small note, in staff spaces. */
+const SMALL_STEM = 2.1;
 /** Staff spaces between a grace's ink and the ink of its main note (its accidentals or heads), and the clear room kept after the grace's room, from the note before. */
 const GRACE_GAP = 0.4;
 const GRACE_CLEAR = 0.5;
@@ -196,9 +199,10 @@ interface StaffSpec {
 type ClefAt = (tick: number) => Clef;
 
 /** The stem direction two voices give a note of `voice` in `bar` (core_09.AC53): up in voice 1, down in voice 2; up on one line; undefined in a bar of one voice. */
-function voiceStemUp(spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>, note: Pick<ChartNote, 'bar' | 'voice'>): boolean | undefined {
+function voiceStemUp(spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>, note: Pick<ChartNote, 'bar' | 'voice' | 'leaning'>): boolean | undefined {
   if (spec.oneLine) return true;
-  return spec.twoVoiceBars.has(note.bar) ? note.voice === 1 : undefined;
+  // a small note's stem points up, as a grace's does (core_09.AC97)
+  return spec.twoVoiceBars.has(note.bar) ? note.voice === 1 : note.leaning;
 }
 
 /** The accidentals of every drawn staff: which are printed, their chord columns, and the room each tick needs. */
@@ -1189,6 +1193,8 @@ interface Placer {
   /** Chord names in the labels (core_09.AC59), or undefined for the notes only. */
   chordNames: StaffLayoutOptions['chordNames'];
   chart: Chart;
+  /** The chart's long appoggiaturas (core_09.AC97). */
+  leaning: Leaning;
   /** A whole bar of the meter bar `index` is in (core_09.AC78). */
   fullOf(index: number): number;
   bars: readonly BarLayout[];
@@ -1238,7 +1244,7 @@ function makePlacer(chart: Chart, staves: readonly StaffSpec[], frame: Frame, pl
       bar.columns = (spacing[bar.index]?.columns ?? []).map((c) => ({ tick: c.tick, x: xAt(bar, startTick + c.tick, false) }));
     }
   }
-  return { S, naming, chordNames, chart, fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open, fullNotesAtStart, tipLimits: reserve ? reserveTipLimits(reserve) : undefined };
+  return { S, naming, chordNames, chart, leaning: leaningOf(chart), fullOf, bars: placed.bars, systems: placed.systems, accidentalPlan: frame.accidentalPlan, xAt, open, fullNotesAtStart, tipLimits: reserve ? reserveTipLimits(reserve) : undefined };
 }
 
 /** The stem direction a chord gets on its own: from its lowest and highest heads. */
@@ -1251,7 +1257,7 @@ function chordStemUpOf(group: readonly { note: ChartNote }[], clefAt: ClefAt): b
  * The beamed runs of one staff's chord groups (core_09.AC40, `beams.ts`): beats counted from each bar's start, and from
  * the end of a pick-up bar, which is played as the last beats of a whole bar.
  */
-function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }[])[], clefAt: ClefAt, spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>): BeamRun[] {
+function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote; index: number }[])[], clefAt: ClefAt, spec: Pick<StaffSpec, 'twoVoiceBars' | 'oneLine'>): BeamRun[] {
   const full = fullBarTicks(chart.meterMap, chart.ppq);
   const barOf = (tick: number) => {
     const bar = chart.bars.find((b) => tick >= b.startTick && tick < b.endTick) ?? chart.bars[chart.bars.length - 1]!;
@@ -1261,14 +1267,17 @@ function staffBeams(chart: Chart, groups: readonly (readonly { note: ChartNote }
   };
   // Each voice is beamed on its own (d164); in a bar of two voices its beams take the voice's stem direction.
   const runs: BeamRun[] = [];
+  const leaning = leaningOf(chart);
   for (const voice of [1, 2]) {
-    const of = groups.flatMap((g, i) => (g[0]!.note.voice === voice ? [i] : []));
+    const of = groups.flatMap((g, i) => (g[0]!.note.voice === voice && !leaning.small.has(g[0]!.index) ? [i] : []));
     if (of.length === 0) continue;
     const inputs = of.map((i): BeamInput => {
       const g = groups[i]!;
       const note = g[0]!.note;
       const tuplet = tupletIndexOf(chart, note);
       const base = { tick: note.tick, dur: note.dur, positions: g.map((e) => staffPosition(e.note.spelling, clefAt(note.tick))) };
+      const whole = leaning.written.get(g[0]!.index);
+      if (whole !== undefined) return { ...base, written: whole };
       return tuplet < 0 ? base : { ...base, written: writtenDurOf(chart, note), tuplet };
     });
     for (const run of planBeams(inputs, beamTicks(chart.meterMap[0]!), barOf)) {
@@ -1322,7 +1331,8 @@ function chordGlyphs(
   const { S, accidentalPlan, naming } = p;
   const first = group[0]!;
   // a triplet note is drawn at its written value (an eighth triplet as eighths), never from its 160 ticks (core_09.AC50)
-  const { value, dotted, double } = noteShapeOf(writtenDurOf(p.chart, first.note));
+  const { value, dotted, double } = noteShapeOf(p.leaning.written.get(first.index) ?? writtenDurOf(p.chart, first.note));
+  const k = p.leaning.small.has(first.index) ? GRACE_SCALE : 1;
   const bar = p.bars[first.note.bar]!;
   const staff = p.systems[bar.system]!.staves[staffIndex]!;
   const positions = group.map((e) => staffPosition(e.note.spelling, clefAt(first.note.tick)));
@@ -1330,8 +1340,8 @@ function chordGlyphs(
   const high = positions[positions.length - 1]!;
   const up = beam.stemUp ?? chordStemUp(low, high);
   const column = p.xAt(bar, first.note.tick, !p.fullNotesAtStart && first.note.dur === p.fullOf(bar.index) && !p.open.has(bar.index)) + shift;
-  const headRx = (value === 'whole' ? GLYPH.head.rxWhole : GLYPH.head.rx) * S;
-  const headRy = GLYPH.head.ry * S;
+  const headRx = (value === 'whole' ? GLYPH.head.rxWhole : GLYPH.head.rx) * S * k;
+  const headRy = GLYPH.head.ry * S * k;
   // From the end where the stem starts: a head a second from the one before it goes to the other side of the stem.
   const fromBase = up ? group.map((_, i) => i) : group.map((_, i) => group.length - 1 - i);
   const displaced = displacedHeads(positions, up);
@@ -1360,7 +1370,7 @@ function chordGlyphs(
     let stem: NoteGlyph['stem'] = null;
     if (value !== 'whole' && i === base) {
       const stemX = up ? column + headRx : column - headRx;
-      stem = { x: stemX, y1: y, y2: yOf(staff, stemTip(low, high, up), S), up };
+      stem = { x: stemX, y1: y, y2: k === 1 ? yOf(staff, stemTip(low, high, up), S) : y + (up ? -1 : 1) * SMALL_STEM * S, up };
     }
     const beamed = beam.beamed(index);
     const flags = beamed || stem === null ? 0 : FLAGS_OF[value];
@@ -1378,8 +1388,9 @@ function chordGlyphs(
       ...(dot2 ? { dot2 } : {}),
       headRx, headRy, stem, flag: flags > 0, flags, beamed,
       accidental: chordAccidentals[i] ?? null, accidentalLeft,
+      ...(k === 1 ? {} : { scale: k }),
       ...(accidentalPlan.rollOf.has(index) ? { rollX: rollXs[0]! } : {}),
-      ledgerLines: ledgerLinePositions(position).map((lp) => ({ y: yOf(staff, lp, S), x1: x - LEDGER_HALF * S, x2: x + LEDGER_HALF * S })),
+      ledgerLines: ledgerLinePositions(position).map((lp) => ({ y: yOf(staff, lp, S), x1: x - LEDGER_HALF * S * k, x2: x + LEDGER_HALF * S * k })),
       label: group.length === 1 ? noteLabel(note.spelling, naming) : '',
       finger: group.length === 1 || i === group.length - 1 ? note.finger ?? null : null,
       headFinger: note.finger ?? null,
@@ -1954,7 +1965,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
   const slursOf = () => staves.flatMap((staffSpec, i) => layoutStaffSlurs(placer, staffSpec, i, perStaff[i]!.notes));
   const tuplets = perStaff.flatMap((st) => st.tuplets).sort((a, b) => a.index - b.index);
   const ornaments = ornamentsOf(chart, noteGlyphs, beams, placed.systems, S);
-  const rolls = layoutRolls(noteGlyphs, S);
+  const waves = layoutWaves(chart, noteGlyphs, placed.bars, S);
   const articulations = articulationsOf(chart, noteGlyphs, beams, ornaments, placed.systems, S);
   if (staves.length > 1) {
     const ink: GapInk = { notes: noteGlyphs, beams, slurs: slursOf(), marks: [...ornaments, ...articulations], bars: placed.bars, systems: placed.systems, staffSpace: S };
@@ -1982,7 +1993,7 @@ export function layoutStaff(chart: Chart, options: StaffLayoutOptions): StaffLay
     ...(clefChanges.length > 0 ? { clefChanges } : {}),
     ...(ornaments.length > 0 ? { ornaments } : {}),
     ...(articulations.length > 0 ? { articulations } : {}),
-    ...(rolls.length > 0 ? { rolls } : {}),
+    ...waves,
     ...(hairpins.length > 0 ? { hairpins } : {}),
     ...(words.length > 0 ? { words } : {}),
     ...(road.length > 0 ? { road } : {}),

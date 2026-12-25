@@ -12,7 +12,7 @@ function barText(chart: Chart, track: string, bar: number): string {
   // a slur that goes past the bar stands elsewhere in the next one, so such a bar is never like it
   const slurs = (chart.slurs ?? []).filter((s) => s.track === track && s.startTick < endTick && s.endTick >= startTick).map((s) => [s.startTick - startTick, s.endTick - startTick, s.voice]);
   // in the order they are read: a quest may keep them in another
-  const notes = here(chart.notes).sort((a, b) => a.tick - b.tick || a.midi - b.midi || a.voice - b.voice).map(({ tick, dur, midi, voice, spelling, tieNext, articulations, sudden, rolled, courtesy }) => [tick, dur, midi, voice, spelling.step, spelling.alter, spelling.octave, tieNext === true, [...(articulations ?? [])].sort(), sudden, rolled, courtesy]);
+  const notes = here(chart.notes).sort((a, b) => a.tick - b.tick || a.midi - b.midi || a.voice - b.voice).map(({ tick, dur, midi, voice, spelling, tieNext, articulations, sudden, rolled, courtesy, leaning, gliss }) => [tick, dur, midi, voice, spelling.step, spelling.alter, spelling.octave, tieNext === true, [...(articulations ?? [])].sort(), sudden, rolled, courtesy, leaning, gliss]);
   return JSON.stringify([endTick - startTick, notes, here(chart.rests).map(({ tick, dur, voice }) => [tick, dur, voice]), here(chart.graces), here(chart.ornaments), tuplets, slurs]);
 }
 

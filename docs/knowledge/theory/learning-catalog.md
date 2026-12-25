@@ -176,11 +176,11 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Id | Topic | Status | Where |
 |---|---|---|---|
 | J1 | Grace notes | drawn | |
-| J2 | Appoggiatura | needs drawing | |
+| J2 | Appoggiatura | drawn | |
 | J3 | Mordent, upper and lower | drawn | |
 | J4 | Trill | drawn | |
 | J5 | Turn | drawn | |
-| J6 | Glissando | needs drawing | |
+| J6 | Glissando | drawn | |
 
 ## K. Dynamics, tempo and expression
 

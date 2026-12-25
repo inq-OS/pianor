@@ -4,7 +4,7 @@ import Phaser from 'phaser';
 import { strokePolyline } from './polyline';
 import type { NoteProgress, NoteTiming } from '../../../core/judge/types';
 import type { PlaySettings } from '../../../core/judge/playSettings';
-import { rollPoints } from '../../../core/layout/rolls';
+import { rollPoints, slidePoints } from '../../../core/layout/rolls';
 import { ACCIDENTAL_BOX } from '../../../core/layout/accidentals';
 import { partBracket } from '../../../core/layout/partBracket';
 import { SHIFT_ARROW, shiftPlaces } from '../../../core/layout/staffGap';
@@ -22,7 +22,7 @@ import { dotLook, laneArrow, laneLift, liftedY, paceColour, type LaneDot, type L
 import { markHeight } from '../../../core/layout/markHeight';
 import { barShapes } from '../../../core/layout/barlines';
 import { beamsApart } from '../../../core/layout/beams';
-import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
+import { FLAGS_OF, LABEL_LINE, accidentalKind, pageOfNotes, type AccidentalGlyph, type BeamGlyph, type NoteGlyph, type NoteValue, type RollGlyph, type SlideGlyph, type SlurGlyph, type StaffLayout, type TieGlyph, type TupletGlyph } from '../../../core/layout/staff';
 import type { ArticulationGlyph, BarRepeatGlyph, GraceGlyph, HairpinGlyph, OrnamentGlyph, RestRunGlyph } from '../../../core/layout/staffTypes';
 import { ROAD_SIGN_WIDTH } from '../../../core/layout/roadSigns';
 import { WORD_SIZE } from '../../../core/layout/words';
@@ -2235,7 +2235,7 @@ export class StaffView {
     for (const sign of layout.ornaments ?? []) if (this.onPage(sign.system) && !inSign.has(sign.main)) this.drawOrnament(sign);
     // a mark stands by its note's height, so one left standing would tell where a missing note goes
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && shown(mark.note)) this.drawArticulation(mark);
-    for (const roll of layout.rolls ?? []) if (this.onPage(roll.system) && roll.notes.every(shown)) this.drawRoll(roll);
+    this.drawWaves(shown);
     for (const pin of layout.hairpins ?? []) if (this.onPage(pin.system)) this.drawHairpin(pin);
     if (layout.swingMark && this.onPage(layout.swingMark.system)) this.drawSwingMark(layout.swingMark);
     for (const beam of layout.beams) if (this.onPage(beam.system) && beam.notes.every(shown)) this.drawBeam(beam);
@@ -2253,7 +2253,7 @@ export class StaffView {
     const heads = new Set(this.bubbles.filter((b) => this.printedHead(b.slot)).map((b) => layout.notes[b.slot]!.index));
     const real = (index: number | null) => shown(index) && (index === null || heads.has(index));
     for (const mark of layout.articulations ?? []) if (this.onPage(mark.system) && real(mark.note)) this.drawArticulation(mark);
-    for (const roll of layout.rolls ?? []) if (this.onPage(roll.system) && roll.notes.every(real)) this.drawRoll(roll);
+    this.drawWaves(real);
     for (const tuplet of layout.tuplets) if (this.onPage(tuplet.system) && tuplet.notes.every(real)) this.drawTuplet(tuplet);
     for (const slur of layout.slurs) if (this.onPage(slur.system) && real(slur.from) && real(slur.to)) this.drawSlur(slur);
   }
@@ -2298,7 +2298,7 @@ export class StaffView {
       g.fillStyle(color, 1).fillEllipse(n.x, n.y, w, h);
       if (line > 0) g.fillStyle(fill, 1).fillEllipse(n.x, n.y, w - line * 2, h - line * 2);
     } else {
-      const thick = S * (n.value === 'whole' ? 0.32 : 0.24);
+      const thick = S * (n.value === 'whole' ? 0.32 : 0.24) * (n.scale ?? 1);
       g.fillStyle(this.theme.paper, 1).fillEllipse(n.x, n.y, w, h);
       g.lineStyle(thick, color, 1).strokeEllipse(n.x, n.y, w - thick, h - thick * 0.6);
       if (line > 0) g.lineStyle(thick - line, fill, 1).strokeEllipse(n.x, n.y, w - thick, h - thick * 0.6);
@@ -2312,7 +2312,7 @@ export class StaffView {
     const S = this.layout.staffSpace;
     if (!n.stem) return;
     this.notesGfx.lineStyle(Math.max(2, S * 0.13), color, 1).lineBetween(n.stem.x, n.stem.y1, n.stem.x, n.stem.y2);
-    for (let k = 0; k < flags; k++) this.drawFlagAt({ ...n.stem, y2: n.stem.y2 + (n.stem.up ? 1 : -1) * k * S * 0.8 }, color);
+    for (let k = 0; k < flags; k++) this.drawFlagAt({ ...n.stem, y2: n.stem.y2 + (n.stem.up ? 1 : -1) * k * S * 0.8 * (n.scale ?? 1) }, color, n.scale);
   }
 
   private drawNotes(): void {
@@ -2347,13 +2347,14 @@ export class StaffView {
         return;
       }
       this.drawHead(n, color);
-      if (n.accidental) this.drawSign(g, n.accidental, color);
+      if (n.accidental) this.drawSign(g, n.accidental, color, n.scale);
       this.drawStem(n, color, n.index !== null && apart.has(n.index) ? FLAGS_OF[n.value] : n.flags);
     });
     this.gracesDrawn = [];
     this.ornamentsDrawn = [];
     this.articulationsDrawn = [];
     this.rollsDrawn = [];
+    this.slidesDrawn = 0;
     this.hairpinsDrawn = [];
     this.swingDrawn = false;
     this.repeatsDrawn = [];
@@ -2527,6 +2528,12 @@ export class StaffView {
     this.ornamentsDrawn.push({ index: sign.index, x: sign.x, y: sign.y, kind: sign.kind });
   }
 
+  private slidesDrawn = 0;
+  /** How many glissando lines are drawn on the page shown (end-to-end tests). */
+  get slidesShown(): number {
+    return this.slidesDrawn;
+  }
+
   private rollsDrawn: number[] = [];
   /** How many notes each rolled chord drawn on the page shown has (end-to-end tests). */
   get rollsShown(): readonly number[] {
@@ -2539,8 +2546,8 @@ export class StaffView {
   }
 
   /** A note's accidental, a courtesy one between its brackets (core_09.AC96). */
-  private drawSign(g: Phaser.GameObjects.Graphics, sign: AccidentalGlyph, color: number): void {
-    this.drawAccidental(g, sign.alter, sign.x, sign.y, color);
+  private drawSign(g: Phaser.GameObjects.Graphics, sign: AccidentalGlyph, color: number, scale = 1): void {
+    this.drawAccidental(g, sign.alter, sign.x, sign.y, color, scale);
     if (!sign.courtesy) return;
     const S = this.layout.staffSpace, half = ACCIDENTAL_BOX[accidentalKind(sign.alter)].width / 2 + 0.1;
     for (const side of [-1, 1]) {
@@ -2554,6 +2561,19 @@ export class StaffView {
     const S = this.layout.staffSpace;
     strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.16), this.isPast(roll.system, roll.x) ? PAST_GREY : this.theme.ink, 1), rollPoints(roll, S));
     this.rollsDrawn.push(roll.notes.length);
+  }
+
+  /** The wavy lines of rolled chords and glissandos whose notes are all `there`. */
+  private drawWaves(there: (index: number | null) => boolean): void {
+    for (const roll of this.layout.rolls ?? []) if (this.onPage(roll.system) && roll.notes.every(there)) this.drawRoll(roll);
+    for (const slide of this.layout.slides ?? []) if (this.onPage(slide.system) && there(slide.from) && there(slide.to)) this.drawSlide(slide);
+  }
+
+  /** The wavy line of a glissando (core_09.AC98), grey once its first note is passed. */
+  private drawSlide(slide: SlideGlyph): void {
+    const S = this.layout.staffSpace;
+    strokePolyline(this.notesGfx.lineStyle(Math.max(2, S * 0.14), this.isPast(slide.system, slide.x1) ? PAST_GREY : this.theme.ink, 1), slidePoints(slide, S));
+    this.slidesDrawn++;
   }
 
   /** A sharp, flat or natural centred on (cx, cy), drawn from its strokes (`ACCIDENTAL_STROKES`), at `scale` of its size (a grace's is smaller). */

@@ -59,6 +59,10 @@ export interface AbcNote {
   rolled?: true;
   /** `!courtesy!` before the note: its accidental is printed though not needed (core_09.AC96). */
   courtesy?: true;
+  /** The small note of a long appoggiatura, `{c1}` (core_09.AC97). */
+  leaning?: true;
+  /** After `!~(!`: a glissando to the next note (core_09.AC98). */
+  gliss?: true;
 }
 
 /** A grace note written before a note: no length (core_09.AC31, d121); `{gab}C` writes a group of them (core_09.AC60). `slash` is `{/g}`. */
@@ -221,6 +225,8 @@ interface VoiceState extends AbcVoice, Layer {
    */
   /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC86). */
   openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
+  /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `midi` once that note is read. */
+  openGliss: { line: number; column: number; midi?: number } | null;
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
   tupletStarts: { bar: number; offset: number; line: number; column: number; span: number }[];
   /** The key changes this voice wrote, each at a bar line (core_09.AC56), with the K: name and where it was written. */
@@ -256,7 +262,8 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 
 type Finger = { value: number; column: number };
 type DynamicMark = { value: Dynamic | Sudden; column: number };
-type GraceMark = { notes: AbcNote[]; slash: boolean; column: number };
+/** `long`: the length a long appoggiatura takes from its note (core_09.AC97). */
+type GraceMark = { notes: AbcNote[]; slash: boolean; column: number; long?: number };
 type OrnamentMark = { kind: OrnamentKind; column: number };
 type ArticulationMark = { kinds: Set<Articulation>; column: number };
 
@@ -289,6 +296,8 @@ class MusicLine {
   private roll: number | undefined;
   /** Where a `!courtesy!` waiting for its note was written (core_09.AC96). */
   private courtesy: number | undefined;
+  /** Where a `!~)!` waiting for its note was written (core_09.AC98). */
+  private glissEnd: number | undefined;
 
   constructor(
     private readonly host: MusicHost,
@@ -335,12 +344,40 @@ class MusicLine {
     if (this.marks) this.error(this.marks.column, 'a touch, accent or fermata mark needs a note after it');
     this.marks = undefined;
     this.noRoll('needs a chord after it');
+    if (this.glissEnd !== undefined) this.error(this.glissEnd, '!~)! needs a note after it');
+    this.glissEnd = undefined;
   }
 
   /** Report an `!arpeggio!` that has no chord to go on, and drop it. */
   private noRoll(why: string): void {
     if (this.roll !== undefined) this.error(this.roll, `!arpeggio! ${why}`);
     this.roll = undefined;
+  }
+
+  /** `!~(!` before the first note of a glissando (core_09.AC98). */
+  private startGliss(column: number): void {
+    if (this.voice.layer === 2) this.error(column, 'a glissando in voice 2 (after &) is not supported');
+    else if (this.voice.openGliss) this.error(column, 'a glissando must end before the next one starts');
+    else this.voice.openGliss = { line: this.line, column };
+  }
+
+  /** The note after a `!~(!` starts its glissando; the one after that must end it (core_09.AC98). */
+  private slide(notes: readonly AbcNote[], column: number): void {
+    const v = this.voice, ends = this.glissEnd, open = v.openGliss;
+    this.glissEnd = undefined;
+    if (v.layer === 2 || !open) {
+      if (ends !== undefined) this.error(ends, 'this glissando has no start (write !~(! before its first note)');
+      return;
+    }
+    if (notes.length > 1) this.error(column, 'a glissando goes from one single note to another, not from or to a chord');
+    else if (open.midi === undefined) {
+      if (ends !== undefined) this.error(ends, 'a glissando needs two notes');
+      v.openGliss = { ...open, midi: notes[0]!.midi };
+      notes[0]!.gliss = true;
+      return;
+    } else if (ends === undefined) this.host.error(open.line, open.column, 'a glissando ends on the next note: write !~)! before it');
+    else if (Math.abs(notes[0]!.midi - open.midi) < 3) this.error(column, 'a glissando needs keys between its two notes');
+    v.openGliss = null;
   }
 
   /** Mark the chord after an `!arpeggio!` as rolled (core_09.AC95). */
@@ -399,14 +436,23 @@ class MusicLine {
     const slash = body.startsWith('/');
     const notes: AbcNote[] = [];
     let k = slash ? 1 : 0;
+    let long: number | undefined;
     while (k < body.length) {
       if (body[k] === ' ') {
         k++;
         continue;
       }
       if (/[0-9/]/.test(body[k]!)) {
-        this.error(column, 'a grace note has no length (write the length on the main note)');
-        return;
+        // `{c1}B2`: a long appoggiatura, which takes that much of the note after it (core_09.AC97)
+        const { dur, next } = this.host.readLength(body, k, this.line);
+        if (dur === null) return;
+        if (slash || notes.length !== 1 || body.slice(next).trim() !== '') {
+          this.error(column, 'only a single grace with no slash has a length, a long appoggiatura: "{c1}B2"');
+          return;
+        }
+        long = dur;
+        k = next;
+        continue;
       }
       const acc = readAccidental(body, k);
       const p = readPitch(body, acc.next);
@@ -429,7 +475,7 @@ class MusicLine {
       this.error(column, 'a note takes one grace group: write its notes in one pair of braces');
       return;
     }
-    this.grace = { notes, slash, column };
+    this.grace = { notes, slash, column, ...(long === undefined ? {} : { long }) };
   }
 
   /** The dynamic written before the next note or chord, if any. */
@@ -587,6 +633,8 @@ class MusicLine {
     else if (/^[1-5]$/.test(name)) this.finger = { value: Number(name), column: this.i + 1 };
     else if (span) this.readSpan(span, this.i + 1);
     else if (name === 'arpeggio') this.roll = this.i + 1;
+    else if (name === '~(') this.startGliss(this.i + 1);
+    else if (name === '~)') this.glissEnd = this.i + 1;
     else if (name === 'courtesy') this.courtesy = this.i + 1;
     else if (name === 'simile') this.readSimile(this.i + 1);
     else if (road) this.readRoadSign(road, this.i + 1, close + 1);
@@ -594,7 +642,7 @@ class MusicLine {
     else if (isDynamic(name) || isSudden(name)) this.dynamic = { value: name, column: this.i + 1 };
     else if (ornament && this.ornament) this.error(this.i + 1, 'a note takes one ornament');
     else if (ornament) this.ornament = { kind: ornament, column: this.i + 1 };
-    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
+    else this.unsupported(this.i + 1, `the decoration !${name}! (only fingerings !1! to !5!, dynamics, !sf!, !sfz!, !fp!, hairpins !<(! !<)! !>(! !>)!, !staccato!, !wedge!, !tenuto!, !accent! (!>!), !marcato! (!^!), !fermata! and !trill!, !mordent!, !uppermordent!, !turn!, !arpeggio! before a chord, !courtesy! before a note, !~(! and !~)! before the two notes of a glissando, and the signs !segno!, !coda!, !dacoda!, !fine!, !D.C.! and !D.S.! with alfine or alcoda, and !simile! for a bar printed as a bar repeat sign)`);
     this.i = close + 1;
     return true;
   }
@@ -762,6 +810,8 @@ class MusicLine {
     const marks = this.takeMarks();
     if (marks) this.error(marks.column, 'a touch, accent or fermata mark cannot go on a rest');
     this.noRoll('cannot go on a rest');
+    if (voice.openGliss && voice.layer === 1) this.host.error(voice.openGliss.line, voice.openGliss.column, 'a glissando goes from one note right to the next, with no rest between');
+    if (voice.layer === 1) voice.openGliss = null;
     this.flushFinger('a rest cannot have a fingering');
     this.flushDynamic();
     this.i++;
@@ -914,6 +964,8 @@ class MusicLine {
     if (marks && voice.pendingTie && notes.some((n) => voice.pendingTie!.midis.includes(n.midi))) this.error(marks.column, 'a touch, accent or fermata mark cannot go on the second note of a tie (write it on the first)');
     else if (marks) for (const n of notes) n.articulations = sortedMarks(marks.kinds);
     this.rollChord(notes);
+    const sliding = voice.openGliss !== null && voice.layer === 1;
+    this.slide(notes, column);
     const { dur, next } = this.host.readLength(s, this.i, line);
     this.i = next;
     let tie: { midis: number[]; pitches: string[]; line: number; column: number } | null = null;
@@ -933,12 +985,36 @@ class MusicLine {
     if (dynamic !== undefined && notes[0]) Object.assign(notes[0], isSudden(dynamic) ? { sudden: dynamic } : { dynamic });
     // A grace note sits before this note: not on a tie's second note, and the last never with the same pitch (core_09.AC31).
     let before: AbcGrace[] | undefined;
+    let main = dur;
     if (grace && voice.pendingTie) this.error(grace.column, 'a grace note cannot come before the second note of a tie');
     else if (grace && notes[0] && grace.notes.at(-1)!.midi === notes[0].midi) this.error(grace.column, 'a grace note cannot have the same pitch as its main note');
+    else if (grace?.long !== undefined && sliding) this.error(grace.column, 'a glissando cannot start or end at a long appoggiatura');
+    else if (grace?.long !== undefined) main = this.leanOn(grace, notes, dur, column);
     else if (grace) before = grace.notes.map((note) => ({ note, slash: grace.slash, line, column: grace.column }));
     const ornament = ornamentMark ? this.ornamentOn(ornamentMark, notes) : undefined;
-    this.host.addItem(voice, { kind: 'notes', tick: voice.tick, dur, notes, line, column, ...(before ? { graces: before } : {}), ...(ornament ? { ornament } : {}) }, line, column);
+    this.host.addItem(voice, { kind: 'notes', tick: voice.tick, dur: main, notes, line, column, ...(before ? { graces: before } : {}), ...(ornament ? { ornament } : {}) }, line, column);
     if (tie) voice.pendingTie = tie;
+  }
+
+  /**
+   * The small note of a long appoggiatura goes in before its main note, with the loudness mark written before both and a slur
+   * to the main note (core_09.AC97). Returns what is left of the main note's length.
+   */
+  private leanOn(grace: GraceMark, notes: AbcNote[], dur: number, column: number): number {
+    const { voice: v, line } = this, long = grace.long!, main = notes[0]!;
+    const refused = v.openTuplet ? 'a long appoggiatura cannot stand in a tuplet' : long >= dur ? 'a long appoggiatura must be shorter than the note it leans on' : undefined;
+    if (refused) {
+      this.error(grace.column, refused);
+      return dur;
+    }
+    const small: AbcNote = { ...grace.notes[0]!, leaning: true, ...(main.dynamic ? { dynamic: main.dynamic } : {}), ...(main.sudden ? { sudden: main.sudden } : {}) };
+    delete main.dynamic;
+    delete main.sudden;
+    const from = v.tick;
+    const slurred = v.openSlur !== null;
+    this.host.addItem(v, { kind: 'notes', tick: from, dur: long, notes: [small], line, column }, line, column);
+    if (!slurred) v.slurs.push({ startTick: from, endTick: v.tick, ...(v.layer === 2 ? { voice: 2 as const } : {}) });
+    return dur - long;
   }
 
   /**
@@ -1000,7 +1076,7 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
 
   const voices = new Map<string, VoiceState>();
   const newVoice = (id: string, line: number): VoiceState => ({
-    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openSpan: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
+    id, items: [], bars: 0, pickup: 0, endTick: 0, shortBars: [], lastBar: null, repeats: [], repeatOpen: null, ending: null, awaitSecond: null, openSlur: null, slurs: [], tuplets: [], directions: [], roadMap: [], barRepeats: [], restRuns: [], clefChanges: [], tempos: [], openSpan: null, openGliss: null, openTuplet: null, tupletStarts: [], line, tick: 0, barStart: 0, barErrored: false, pendingTie: null, accidentals: new Map(), keyChanges: [], meterChanges: [],
     layer: 1, other: newLayer(), overlaid: false, mainFilled: 0,
   });
 
@@ -1427,10 +1503,11 @@ export function parseAbc(text: string, file = 'piece.abc'): ParsedAbc {
   return { ...result, ...swingField(swingMark.at, meter, error) };
 }
 
-/** A slur or a hairpin still open at the end of its voice, and words with no music after them. */
-function checkOpenSpans({ openSlur, openSpan, directions, tick, line }: VoiceState, error: (line: number, column: number, message: string) => void): void {
+/** A slur, a hairpin or a glissando still open at the end of its voice, and words with no music after them. */
+function checkOpenSpans({ openSlur, openSpan, openGliss, directions, tick, line }: VoiceState, error: (line: number, column: number, message: string) => void): void {
   if (openSlur) error(openSlur.line, openSlur.column, 'a slur that starts here is not closed with ")"');
   if (openSpan) error(openSpan.line, openSpan.column, `a ${openSpan.kind} that starts here has no end`);
+  if (openGliss) error(openGliss.line, openGliss.column, 'a glissando that starts here has no end (write !~)! before the next note)');
   for (const d of directions) if (d.kind === 'words' && d.startTick >= tick) error(line, 1, `the words "${d.text!}" need a note after them`);
 }
 

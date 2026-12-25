@@ -17,6 +17,7 @@ import { METERS, PPQ, meterAt, meterName, ticksPerBar } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch, type Clef } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
+import { foldLeaning } from '../chart/leaning';
 import { tupletOf } from '../chart/tuplets';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
 import { ORNAMENT_DECORATION } from '../chart/ornaments';
@@ -82,6 +83,10 @@ interface Onset {
   tiedInto?: true;
   /** The grace note or group before it, in playing order (core_09.AC60). */
   graces?: NonNullable<Chart['graces']>[number][];
+  /** The small note of a long appoggiatura before it, which takes its time from it (core_09.AC97). */
+  lean?: ChartNote;
+  /** A glissando starts or ends here (core_09.AC98), as ABC. */
+  slide?: string;
   /** Its ornament sign (core_09.AC66). */
   ornament?: NonNullable<Chart['ornaments']>[number];
   /** The words over it (core_09.AC88). */
@@ -452,6 +457,7 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
         delete part.articulations;
         delete part.rolled;
         delete part.courtesy;
+        delete part.gliss;
       }
       parts.push(part);
       at += len;
@@ -815,6 +821,33 @@ function placeSpans(chart: Chart, track: string, onsets: Onset[], warnings: stri
   if (leftOut > 0) warnings.push(`${leftOut === 1 ? 'a hairpin' : `${leftOut} hairpins`} with no note of the hand's first voice left out`);
 }
 
+/** The small notes of long appoggiaturas on the notes they lean on (core_09.AC97); a warning where the note cannot carry one. */
+function placeLeans(leans: ReturnType<typeof foldLeaning>['leans'], onsets: readonly Onset[], warnings: string[]): void {
+  let lost = 0;
+  for (const { tick, voice, note } of leans) {
+    const o = onsets.find((x) => x.tick === tick && x.notes.some((n) => n.voice === voice));
+    if (o && o.notes.length === 1 && !o.graces && !o.tiedInto && !o.triplet && !o.group && ABC_LENGTHS.has(note.dur) && note.dur < o.dur) o.lean = note;
+    else lost++;
+  }
+  if (lost > 0) warnings.push(lost === 1 ? 'a long appoggiatura is left out: its note is written plain' : `${lost} long appoggiaturas are left out: their notes are written plain`);
+}
+
+/** Glissandos (core_09.AC98) from one single note of the first line right to the next. */
+function placeSlides(lines: HandLines, warnings: string[]): void {
+  let lost = lines.two.filter((o) => o.notes.some((n) => n.gliss)).length;
+  lines.one.forEach((o, i) => {
+    if (!o.notes.some((n) => n.gliss)) return;
+    const next = lines.one[i + 1];
+    const goes = next && next.tick === o.tick + o.dur && o.notes.length === 1 && next.notes.length === 1 && !o.tie && !o.lean && !next.lean && Math.abs(next.notes[0]!.midi - o.notes[0]!.midi) >= 3 && !o.slide;
+    if (!goes) lost++;
+    else {
+      o.slide = '!~(!';
+      next.slide = '!~)!';
+    }
+  });
+  if (lost > 0) warnings.push(`${lost === 1 ? 'a glissando that does' : `${lost} glissandos that do`} not go from one single note right to the next left out`);
+}
+
 /** A slur from a note of voice 1 to one of voice 2 (or back) is left out, with a warning: the subset slurs within a voice. */
 function slursAcross(chart: Chart, frame: Frame, hand: EditorHand, lines: HandLines, place: Place, warnings: string[]): void {
   if (lines.split.size === 0) return;
@@ -855,6 +888,7 @@ function isLastGrace(chart: Chart, g: NonNullable<Chart['graces']>[number]): boo
 function accidentalsOf(onsets: readonly Onset[], keyMap: readonly KeyEntry[]): string[] {
   const written = onsets.flatMap((o) => [
     ...(o.graces ?? []).map((g) => ({ ...g.pitch.spelling, tick: o.tick, bar: o.bar })),
+    ...(o.lean ? [{ ...o.lean.spelling, tick: o.tick, bar: o.bar }] : []),
     ...o.notes.map((n) => ({ ...n.spelling, tick: o.tick, bar: o.bar, tieNext: o.tie || (o.tiedKeys?.has(n.midi) ?? false) })),
   ]);
   return printedAccidentals(written, keyMap).map((a) => (a === null ? '' : ACCIDENTALS[a]!));
@@ -876,6 +910,7 @@ function restsFor(ticks: number): string[] {
 function onsetText(o: Onset, marks: () => string): string {
   let grace = '';
   if (o.graces) grace = `{${o.graces[0]!.slash ? '/' : ''}${o.graces.map((g) => `${marks()}${abcPitch(g.pitch.spelling.step, g.pitch.spelling.octave)}`).join('')}}`;
+  if (o.lean) grace = `{${marks()}${abcPitch(o.lean.spelling.step, o.lean.spelling.octave)}${ABC_LENGTHS.get(o.lean.dur) || '1'}}`;
   const sign = o.ornament ? `!${ORNAMENT_DECORATION[o.ornament.kind]}!` : '';
   const art = sortedMarks(o.notes.flatMap((n) => n.articulations ?? [])).map((a) => ARTICULATION_DECORATION[a]).join('');
   const pitches = o.notes.map((n) => `${n.finger === undefined ? '' : `!${n.finger}!`}${n.courtesy ? `!courtesy!${marks() || ACCIDENTALS[n.spelling.alter]!}` : marks()}${abcPitch(n.spelling.step, n.spelling.octave)}${o.tiedKeys?.has(n.midi) ? '-' : ''}`);
@@ -883,7 +918,7 @@ function onsetText(o: Onset, marks: () => string): string {
   const dynamic = loud?.dynamic ?? loud?.sudden;
   const roll = o.notes.length > 1 && o.notes.some((n) => n.rolled) && !o.tiedInto ? '!arpeggio!' : '';
   const body = pitches.length > 1 ? `[${pitches.join('')}]` : pitches[0]!;
-  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
+  return `${o.clef ? clefField(o.clef) : ''}${(o.words ?? []).map((w) => `"^${w}"`).join('')}${o.spans?.open ?? ''}${dynamic ? `!${dynamic}!` : ''}${o.opens ? '(' : ''}${grace}${art}${sign}${roll}${o.slide ?? ''}${body}${ABC_LENGTHS.get(o.dur) ?? TRIPLET_WRITTEN.get(o.dur)}${o.tie ? '-' : ''}${o.closes ? ')' : ''}${o.spans?.close ?? ''}`;
 }
 
 /** One line of a hand in bar `b`: its onsets with rests in every gap, filling the bar. */
@@ -983,7 +1018,8 @@ function voiceText(frame: Frame, hand: EditorHand, lines: HandLines, keyMap: rea
 }
 
 /** The chart as the ABC text of a game piece, or why it cannot be one and every place to fix in the score. */
-export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAbcResult {
+export function chartToAbc(source: Chart, options: ChartAbcOptions = {}): ChartAbcResult {
+  const { chart, leans } = foldLeaning(source);
   const warnings: string[] = [];
   const frame = frameOf(chart, options, warnings);
   if (typeof frame === 'string') return { ok: false, reason: frame, problems: [] };
@@ -1003,6 +1039,8 @@ export function chartToAbc(chart: Chart, options: ChartAbcOptions = {}): ChartAb
   for (const hand of hands) {
     const lines = written.get(hand)!;
     placeMarks(chart, frame, hand, lines.one, place, warnings);
+    placeLeans(leans.filter((l) => l.track === frame.tracks.get(hand)!.id), [...lines.one, ...lines.two], warnings);
+    placeSlides(lines, warnings);
     placeSpans(chart, frame.tracks.get(hand)!.id, lines.one, warnings);
     placeClefs(chart, frame, frame.tracks.get(hand)!.id, lines, warnings);
     words.push(...placeWords(chart, frame, frame.tracks.get(hand)!.id, lines, warnings));
