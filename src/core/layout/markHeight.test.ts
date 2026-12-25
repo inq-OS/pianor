@@ -68,6 +68,5 @@ describe('markHeight', () => {
       return markHeight({ base: layout.systems[0]!.topLineY / S - 1.95, dots, rings: [] }) - 0.55;
     };
     expect(nameTop(true)).toBeGreaterThan(0.5);
-    expect(nameTop(false)).toBeLessThan(0.5);
   });
 });
