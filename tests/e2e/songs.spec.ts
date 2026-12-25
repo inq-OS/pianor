@@ -932,6 +932,13 @@ test.describe('songs made of pieces', () => {
     await expect.poll(() => shownNames(page, 'songNotice')).toEqual([]);
     expect(await activeScenes(page)).toContain('song');
     expect(await rowLabels(page)).toEqual(['Evening Tune', '1 Later', '2 Intro', '3 Verse', '3.1 River']);
+    // Undo while a place is asked for takes back the last move and ends the asking
+    await pressInBubble(page, 'song', 'Move');
+    await clickButton(page, 'song', await lastButton(page, 'song', 'Elsewhere'));
+    await expect.poll(() => shownNames(page, 'songNotice')).toHaveLength(1);
+    await page.keyboard.press('Control+z');
+    await expect.poll(() => rowLabels(page)).toEqual(['Evening Tune', '1 Intro', '2 Later', '3 Verse', '3.1 River']);
+    expect(await shownNames(page, 'songNotice')).toEqual([]);
     expectNoErrors(errors);
   });
 
