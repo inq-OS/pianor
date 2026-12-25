@@ -23,7 +23,7 @@ AX-0: the student comes in on the beat again and again, from a place on the page
 2. **Whose bar it is:** every third bar is somebody else's, and with each round the turns move by one. In six rounds the student plays every bar four times. The characters at the fire who are well take their bars by turns, three at most; one is enough. A musician of the band ([ft_1_83](ft_1_83-students-band.md)) plays them on their own instrument, by their own nature, in the octave where it sounds like itself; everybody else, and an instrument not fetched yet, is heard on the piano. So the ear tells whose bar it is, also in the third step.
 3. **The clock never waits.** The student reads the page for as long as they like; any key, or a press, starts it with one bar counted in, and the click goes on to the end.
 4. **The pace** starts at 60 beats a minute; a clean round makes the next one a little faster, one with more than one bar amiss as much slower, never under the start.
-5. **The end:** all play the last bar three times together, the others an octave lower.
+5. **The end:** all play the last bar three times together, the others an octave lower on the piano, a musician where their instrument lies (rule 2), softer than the student.
 6. **Three steps,** kept as rounds in the log (core_24), never a level that locks:
    - **the whole page:** the others' bars are written too, each in its player's ink, the student's in blue;
    - **the student's own bars:** the others' are empty, so the student counts;
@@ -76,4 +76,4 @@ Read blind as notes by reviewer agents, one to a board, five boards, mixed with 
 - **ft_1_87.AC7** The clock waits for nobody: with no key pressed the notes are missed, the ember dims, and the next round comes on time.
 - **ft_1_87.AC8** From the second step on, who plays with the left hand and reads C3 to A3 has the later rounds and the end in it, an octave lower on the bass staff, with two bars to change in; nobody else is asked for it.
 - **ft_1_87.AC9** The tune stays on the keys and note values the student reads, brings its beginning back past the half, ends its first half away from home and its last bar at home by step, and is another one each time.
-- **ft_1_87.AC10** Every note of the others sounds once, a musician's on their own instrument and in one octave through the rounds, under the student where both play; left, all fall silent.
+- **ft_1_87.AC10** Every note of the others sounds once, a musician's on their own instrument, every bar of a page in one octave, softer where the student plays the same; at most three characters are in the circle; left, all fall silent.

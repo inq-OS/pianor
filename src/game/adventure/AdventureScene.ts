@@ -96,7 +96,7 @@ import { TeachView } from './teachView';
 import { exchangeStrip } from '../../core/layout/exchangeStrip';
 import { ExchangeView, type ExchangeConcept, type ExchangeQuestion, type ExchangeStaff } from './exchangeView';
 import { madeQuestionsHere } from './madeQuestions';
-import { EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
+import { circleOf, EMBER_STEPS, emberGame, emberStepAfter, emberTuneInSteps, type EmberStep } from '../../core/ember';
 import { firstHalfGame, halfHeldFor, halvesStepAfter, heldHalf, tuneText, twoHalvesGame, type HalvesStep } from '../../core/halves';
 import type { TurnGame } from '../../core/turns';
 import type { Player } from '../../core/turns/players';
@@ -1678,12 +1678,6 @@ export class AdventureScene extends PixelScene {
     });
   }
 
-  /** Those who pass it round with the student: `def`, then who has an instrument, then others, until the circle is full. */
-  private roundTheFire(def: CharacterDef): CharacterId[] {
-    const ids = this.fireside.map((f) => f.def.id).filter((id) => id !== def.id);
-    return [def.id, ...ids.filter((id) => MUSICIANS.has(id)), ...ids.filter((id) => !MUSICIANS.has(id))].slice(0, EMBER_RULES.circle);
-  }
-
   /** The fire pressed while somebody is there: the first of them asks to pass the ember round. False: nobody is, or something is open. */
   openFire(): boolean {
     // pressed twice: the talk is on its way
@@ -2799,7 +2793,7 @@ export class AdventureScene extends PixelScene {
   }
 
   /** The tunes of the boat round (ft_1_86), and of the ember and the halves (ft_1_87, ft_1_88), made while the character talks: those its talk can come to. */
-  private roundMaker: { readonly seed: string; readonly boat: BoatAsk; readonly round: MadeInSteps<RoundTune> | null; readonly ember: MadeInSteps<RoundTune> | null } | null = null;
+  private roundMaker: { readonly seed: string; readonly boat: BoatAsk; readonly circle: readonly CharacterId[]; readonly round: MadeInSteps<RoundTune> | null; readonly ember: MadeInSteps<RoundTune> | null } | null = null;
   private stopRoundMaker(): void {
     this.roundMaker?.round?.stop();
     this.roundMaker?.ember?.stop();
@@ -2815,14 +2809,15 @@ export class AdventureScene extends PixelScene {
     // settled now, for who stands by may walk on while they talk
     const boat = this.boatAsk(def), apart = boat.step.hands !== undefined;
     if (rounds && boat.third) void contextOf(this).audio.musicians.load(boat.third.instrument);
-    for (const id of ember ? this.roundTheFire(def) : halves ? [def.id] : []) {
+    const circle = ember ? circleOf(def.id, this.fireside.map((f) => f.def.id), (id) => MUSICIANS.has(id)) : [def.id];
+    for (const id of ember || halves ? circle : []) {
       const musician = MUSICIANS.get(id);
       if (musician) void contextOf(this).audio.musicians.load(musician.instrument);
     }
     const ask = (hands: Parameters<typeof tuneRequest>[2]) => tuneRequest(GENERATOR_LADDERS, contextOf(this).profiles.ladderLevels, hands);
     const lower = (ember && this.emberAsk().left) || (halves && this.halvesAsk().hands !== undefined);
     const round = rounds ? new MadeInSteps(this, tuneInSteps(ask({ lower: apart, apart }), Random.derive(seed, 'round'))) : null;
-    this.roundMaker = { seed, boat, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember')), round ?? undefined) : null };
+    this.roundMaker = { seed, boat, circle, round, ember: ember || halves ? new MadeInSteps(this, emberTuneInSteps(ask({ lower }), Random.derive(seed, 'ember')), round ?? undefined) : null };
   }
 
   /** The step of the boat round with `def` now, and in the one for three who joins in: the first musician of those here and well. */
@@ -2894,8 +2889,8 @@ export class AdventureScene extends PixelScene {
   private openEmber(def: CharacterDef, head: { x: number; y: number }): boolean {
     const { roundMaker: maker } = this;
     if (!maker?.ember) return false;
-    const others = this.roundTheFire(def), { step, left } = this.emberAsk();
-    return this.openTurns(def, head, emberGame(maker.ember.made(), step, others.length, left), others, maker.seed);
+    const { circle } = maker, { step, left } = this.emberAsk();
+    return this.openTurns(def, head, emberGame(maker.ember.made(), step, circle.length, left), circle, maker.seed);
   }
 
   /** The conversation's `halves` outcome (ft_1_88): the half `def` knows, or, with the other's half carried here, both; the log keeps the tune itself, for the other to go on with. */

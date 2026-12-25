@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Random } from '../random';
 import type { RoundTune } from '../boatround';
 import { allCoins, emberBar, FASTER, pageRound, paceAfter, shownRound, studentNotes, studentRound, turnsRoundOf, TURN_BAR, pageNotes, pageOf } from '../turns';
-import { EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, glowAfter, isStudents } from './game';
+import { circleOf, EMBER_BARS, EMBER_RULES, EMBER_STEPS, emberGame, emberStepAfter, glowAfter, isStudents } from './game';
 import { emberTuneInSteps } from './tune';
 
 function made(seed: number): RoundTune {
@@ -28,6 +28,13 @@ describe('whose bar it is (ft_1_87.AC1)', () => {
       who.delete(null);
       expect([...who].sort()).toEqual(Array.from({ length: characters }, (_, i) => i));
     }
+  });
+
+  it('is a circle of three characters at most: the one asked, then who has an instrument', () => {
+    const plays = (who: string) => who !== 'spirit' && who !== 'guard';
+    expect(circleOf('spirit', ['guard', 'fiddler', 'spirit', 'scholar', 'fisherman'], plays)).toEqual(['spirit', 'fiddler', 'scholar']);
+    expect(circleOf('fiddler', ['guard', 'fiddler', 'spirit'], plays)).toEqual(['fiddler', 'guard', 'spirit']);
+    expect(circleOf('spirit', ['spirit'], plays)).toEqual(['spirit']);
   });
 
   it('shows the bars behind the ember as the next round has them, the last one a bar longer as it went, but in the last round as they were played', () => {

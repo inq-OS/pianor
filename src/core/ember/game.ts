@@ -44,6 +44,12 @@ export function emberStepAfter(rounds: readonly { readonly kind: string; readonl
   return EMBER_STEPS[at]!;
 }
 
+/** Who passes it round with the student, of those at the fire: the one `asked`, then who has an instrument, then the rest, until the circle is full. */
+export function circleOf<T>(asked: T, atTheFire: readonly T[], hasInstrument: (who: T) => boolean): T[] {
+  const others = atTheFire.filter((who) => who !== asked);
+  return [asked, ...others.filter(hasInstrument), ...others.filter((who) => !hasInstrument(who))].slice(0, EMBER_RULES.circle);
+}
+
 /** Every third bar is somebody else's: the student plays two of three, and the third is time to read on. */
 const TURN = 3;
 export const isStudents = (bar: number, round: number): boolean => (bar + round) % TURN !== 0;

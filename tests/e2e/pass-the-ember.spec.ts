@@ -115,12 +115,13 @@ test.describe('pass the ember (ft_1_87)', () => {
     });
     await openEmber(page, [], 'scholar');
     const own = () => page.evaluate(() => (window as unknown as { __own: string[] }).__own);
-    // fetched while the talk goes on, those of the circle only
+    // fetched while the talk goes on
     const fetched = () => page.evaluate((all) => all.filter((one) => window.__game.registry.get('context').audio.musicians.has(one)), INSTRUMENTS);
     await expect.poll(async () => (await fetched()).length).toBeGreaterThan(1);
-    await playOnTime(page, 40);
+    await playOnTime(page, 1);
+    // nobody plays, and the clock runs on through other bars of theirs
+    await expect.poll(async () => new Set(await own()).size, { timeout: 40_000 }).toBeGreaterThan(1);
     const heard = new Set(await own());
-    expect(heard.size).toBeGreaterThan(1);
     expect(heard.size).toBeLessThanOrEqual(EMBER_RULES.circle);
     expect(await fetched()).toEqual(expect.arrayContaining([...heard]));
     await page.keyboard.press('Escape');

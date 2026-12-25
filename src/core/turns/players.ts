@@ -1,5 +1,5 @@
 /**
- * How the others of a game of rounds in time play their notes (ft_1_87 rule 5): who has an instrument plays them on it as in
+ * How the others of a game of rounds in time play their notes (ft_1_87 rule 2): who has an instrument plays them on it as in
  * the band (ft_1_83), by their nature; everybody else's are the piano's. Pure.
  */
 import { breathsOf, moveOf, type Breath, type Touch } from '../band/playing.ts';

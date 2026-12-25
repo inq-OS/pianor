@@ -12,7 +12,7 @@ function made(seed: number): RoundTune {
   for (;;) { const { done, value } = steps.next(); if (done) return value; }
 }
 const tune = made(1), END = EMBER_RULES.rounds, game = emberGame(tune, EMBER_STEPS[0]!, 3);
-const fiddler: Player = { instrument: 'fiddle', touch: undefined }, scholar: Player = { instrument: 'clarinet', touch: { pace: 0, firm: 1 } };
+const fiddler: Player = { instrument: 'fiddle', touch: undefined }, scholar: Player = { instrument: 'clarinet', touch: { pace: 0, firm: 1 } }, fisherman: Player = { instrument: 'harmonica', touch: undefined };
 /** The first is the oak spirit, who has no instrument. */
 const circle = [null, fiddler, scholar];
 
@@ -28,11 +28,11 @@ describe('the others on their own instruments (ft_1_87.AC10)', () => {
     expect(pianoNotes(game.rounds[0]!, [null, null, null])).toEqual(game.rounds[0]!.others);
   });
 
-  it('play the notes of the page, all rounds in one octave, where the instrument sounds like itself', () => {
+  it('play the notes of the page, every bar of it in one octave, where the instrument sounds like itself', () => {
     for (let at = 0; at < END; at++) {
       const { others, notes } = game.rounds[at]!, page = studentRound({ ...game, rounds: [{ ...game.rounds[at]!, whose: () => null }] }, 0, 60);
       expect(page.notes).toHaveLength(notes.length);
-      for (const { instrument, tick, notes: [first] } of breathsIn(game, at, circle, 60)) {
+      for (const { instrument, tick, notes: [first] } of breathsIn(game, at, [fisherman, fiddler, scholar], 60)) {
         expect(first!.midi).toBe(others.find((n) => n.tick === tick)!.midi + octaveFor(instrument, page.notes.map((n) => n.midi)));
       }
     }
