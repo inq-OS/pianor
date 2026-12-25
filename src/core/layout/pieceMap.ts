@@ -236,7 +236,7 @@ export const QUEST = { size: 14, tall: 13, count: 18, line: 8, gap: 1, off: 2, r
  */
 export function questPlace(stage: { readonly gate: Rect }, low: boolean, k: number): { mark: Rect; count: Rect } {
   const { size, tall, count: w, line: h, gap, off, rise, apart } = QUEST;
-  const x = (low ? stage.gate.x + stage.gate.w / 2 + MAP.prize / 2 + 4 : stage.gate.x + stage.gate.w + off) + k * (w + apart);
+  const x = (low ? stage.gate.x + stage.gate.w / 2 + MAP.prize / 2 + 10 : stage.gate.x + stage.gate.w + off) + k * (w + apart);
   const y = stage.gate.y - (low ? gap + h + tall : rise);
   return { mark: { x: x + (w - size) / 2, y, w: size, h: tall }, count: { x, y: y + tall, w, h } };
 }

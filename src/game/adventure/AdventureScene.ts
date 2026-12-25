@@ -1986,7 +1986,7 @@ export class AdventureScene extends PixelScene {
     const { id } = who, well = this.stays === id || (this.unwell?.id === id && this.unwell.pleasure), ailment = this.ailmentNow(who);
     if (!ailment && !this.waitsForTune(id)) return box;
     const size = { w: THOUGHT_SIZE.w / ART_DETAIL, h: THOUGHT_SIZE.h / ART_DETAIL }, spot = thoughtSpot({ headX, box, size, area, facing });
-    const picture = ailment ? ailmentThought(ailment.picture, well) : tuneThought();
+    const phase = this.look?.phase ?? 'day', picture = ailment ? ailmentThought(ailment.picture, well, phase) : tuneThought(phase);
     const image = this.fineImage(Math.round(spot.x * ART_DETAIL), Math.round(spot.y * ART_DETAIL), picture).setName(`${ailment ? (well ? 'well' : 'ailment') : 'waits'}:${id}`);
     const { y } = image;
     const step = (time: number): void => void image.setVisible(shows()).setY(y - (motionAllowed() && Math.floor(time / THOUGHT_BOB_MS) % 2 === 1 ? 1 : 0));
@@ -2273,7 +2273,7 @@ export class AdventureScene extends PixelScene {
    * (as a press beside the board does). A wanderer who is unwell shows the picture of it made well, Help, in the book's place (ft_1_73). A press on either within `DOUBLE_TAP_MS` of the board showing is a double tap on the
    * wanderer, and is ignored. The board keeps clear of the words `said`. AX-3 provisional: the words under the pictures.
    */
-  private wandererBoard(at: Rect, pickPlay: () => unknown, { said, close = () => this.closeWanderer(), play = { word: t('wanderer.play'), name: 'wanderer:play', fine: learnBook() } }: { said?: Rect; close?: () => void; play?: { word: string; name: string; fine: Bitmap } } = {}): void {
+  private wandererBoard(at: Rect, pickPlay: () => unknown, { said, close = () => this.closeWanderer(), play = { word: t('wanderer.play'), name: 'wanderer:play', fine: learnBook() } }: { said?: Rect; close?: () => void; play?: { word: string; name: string; fine: Bitmap | RgbaArt } } = {}): void {
     const middle = standPanel(at, 2, WORDED_GAP), down = said ? clearOfWords({ ...middle.panel, h: middle.panel.h + WANDERER_WORD_ROWS }, said, at) : 0;
     const [panel, ...cells] = [middle.panel, ...middle.cells].map((r) => ({ ...r, y: r.y + down })) as [Rect, ...Rect[]];
     const answered = () => this.time.now - this.wandererAskedAt >= DOUBLE_TAP_MS;
