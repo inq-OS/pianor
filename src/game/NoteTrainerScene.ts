@@ -2,8 +2,9 @@ import { keyFor, noteOfKey } from '../core/piano/standIn';
 import stepsJson from '../../content/trainer/steps.json';
 import { readingRange } from '../core/trainer/readingRound';
 import type { TrainerRange } from '../core/trainer/noteTrainer';
-import type { ExercisePay } from '../core/progression/exercisePay';
-import { createDrillRound, createRound, giveKey, NOTE_TRAINER_LIVES, noteWorth, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
+import { QUICK_MS, type ExercisePay } from '../core/progression/exercisePay';
+import { AskByNeed } from '../core/trainer/askByNeed';
+import { createDrillRound, createRound, giveKey, NOTE_TRAINER_LIVES, noteWorth, onRange, pressKey, tellLost, type PressVerdict, type TrainerRound } from '../core/trainer/noteTrainer';
 import { createDrillQueue, drillDue, drillNotes, noteAnswerItem, NoteTally, type PracticeRecord } from '../core/trainer/noteDrill';
 import { dayString } from '../io/teacher/teacherDesk';
 import { roundResultLine } from '../core/trainer/trainerResult';
@@ -109,6 +110,8 @@ export class NoteTrainerScene extends PixelScene {
   private drillStep = 0;
   /** The player's note record and drill as last read; null before it is read. */
   private book: PracticeRecord | null = null;
+  /** What this visit asks next, by the student's need (ft_0_17.AC15). */
+  private needs = new AskByNeed('note', QUICK_MS.note);
   /** The round just lost, whose last note's miss the pay is still to hear (`tellLost`); null when none. */
   private lost: TrainerRound | null = null;
   /** A young player's key light (ft_1_61 rule 20). */
@@ -132,6 +135,7 @@ export class NoteTrainerScene extends PixelScene {
       this.keeper.finish();
     });
     this.book = null;
+    this.needs = new AskByNeed('note', QUICK_MS.note);
     void this.readBook();
     // key bashing brings Kiur to the door here too (ft_1_15.AC8); the door is the way out
     watchKeyBash(this, contextOf(this).keyboard, () => this.leave());
@@ -231,7 +235,6 @@ export class NoteTrainerScene extends PixelScene {
     const levels = contextOf(this).profiles.ladderLevels;
     // the reading level a player sees is the sum over the branches (core_22 rule 19)
     this.levelAt = READING_LADDERS.reduce((sum, l) => sum + (levels[l.id] ?? 0), 0);
-    this.levelRange = readingRange(READING_LADDERS, levels);
     this.roundCount += 1;
     this.wrong = null;
     this.levelUp = null;
@@ -239,11 +242,13 @@ export class NoteTrainerScene extends PixelScene {
     this.overAtMs = null;
     this.stopListening();
     this.endLost();
+    // after the lost round's last miss is told: what is unsure decides how far ahead the round goes (ft_0_17.AC15)
+    this.levelRange = this.rangeOfLevel();
     this.evidence?.keep();
     this.keeper.session.nextItem();
     // a right name pays by what the student has shown of that note, saved at once (ft_0_17.AC13, AC3)
     void this.keepNotes();
-    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay());
+    this.round = drill ?? createRound(this.rangeFor(index), `${Date.now()}-${this.roundCount}`, this.notePay(), this.needs);
     this.notes.show(this.round.target, performance.now());
     this.evidence = new RoundEvidence(contextOf(this).profiles, { kind: 'noteNames', step: this.staffStep === LEVEL_STEP ? `reading-${this.levelAt}` : steps[this.staffStep]!.id });
     this.unsubscribe = contextOf(this).keyboard.onNote((event) => {
@@ -279,7 +284,13 @@ export class NoteTrainerScene extends PixelScene {
   }
 
   private notePay(): ExercisePay {
-    return this.exercisePay(() => this.notes.waited(performance.now()));
+    const waited = () => this.notes.waited(performance.now());
+    return this.needs.hears(this.exercisePay(waited), waited);
+  }
+
+  /** The reading level's range, ahead of the level while few notes are unsure (ft_0_17.AC15). */
+  private rangeOfLevel(): TrainerRange {
+    return readingRange(READING_LADDERS, contextOf(this).profiles.ladderLevels, (item) => this.needs.unsure(item));
   }
 
   private hasDrill(): boolean {
@@ -291,6 +302,11 @@ export class NoteTrainerScene extends PixelScene {
     return contextOf(this).profiles.practiceRecordOf().then((book) => {
       if (!this.scene.isActive()) return;
       this.book = book;
+      // the visit's first reading, just after its first note was shown: that note stays, the next ones come by need (ft_0_17.AC15)
+      if (this.needs.start(book)) {
+        this.levelRange = this.rangeOfLevel();
+        if (this.stepIndex === LEVEL_STEP && !this.drilling) this.round = onRange(this.round, this.levelRange);
+      }
       this.redraw();
     });
   }

@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { midiToSpelling, STEP_SEMITONES, type Spelling, type Step } from '../chart/pitch';
 import type { NoteEvent } from '../judge/types';
 import { EXERCISE_PAY, flatExercisePay, QUICK_MS, type ExerciseAnswer, type ExercisePay, type ExerciseWorth } from '../progression/exercisePay';
+import type { AskByNeed } from './askByNeed';
 import { nextInDrill, type DrillQueue } from './practiceRecord';
 import { Random } from '../random';
 import { noteLabel, type NoteNaming } from '../text/noteName';
@@ -283,8 +284,9 @@ export class ChordRound {
    * student has shown of it (ft_0_10.AC11). Given a drill's queue of chord keys instead of a step (ft_1_51 rule 5), the
    * round asks them in order with no lives: a chord with a wrong key comes back a few chords later, and the round is over
    * when the queue is empty. Of a step's chords, every other one asked is one of `wanted` (their items; core_26 rule 11).
+   * `needs` brings a missed chord back and asks the needier ones more often (ft_1_29.AC12); without it every chord is as likely.
    */
-  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: ExercisePay = flatExercisePay, wanted: readonly string[] = []) {
+  constructor(content: ChordContent, stepIndex: number | DrillQueue<string>, private readonly seed: string, private readonly pay: ExercisePay = flatExercisePay, wanted: readonly string[] = [], private readonly needs?: AskByNeed) {
     this.content = content;
     if (typeof stepIndex !== 'number') {
       const chords = stepIndex.queue.flatMap((item) => chordOfItem(content, item) ?? []);
@@ -417,9 +419,11 @@ export class ChordRound {
 
   private pick(previous: Chord | null): Chord {
     const random = Random.derive(this.seed, this.solved);
-    const from = this.wanted.length > 0 && this.solved % 2 === 0 ? this.wanted : this.chords;
-    const others = from.filter((c) => c !== previous);
-    const chord = random.pick(others.length > 0 ? others : from);
+    const itemOf = (c: Chord) => itemOfChord(this.content, c);
+    const but = (list: readonly Chord[]) => (list.some((c) => c !== previous) ? list.filter((c) => c !== previous) : list);
+    const from = but(this.wanted.length > 0 && this.solved % 2 === 0 ? this.wanted : this.chords);
+    const back = this.needs?.due((item) => but(this.chords).some((c) => itemOf(c) === item));
+    const chord = back ? this.chords.find((c) => itemOf(c) === back)! : this.needs ? this.needs.draw(random, from, itemOf) : random.pick(from);
     if (this.withStaffNote) {
       const pc = random.pick(chord.pitchClasses);
       const midi = STAFF_NOTE_LOW + pc;
