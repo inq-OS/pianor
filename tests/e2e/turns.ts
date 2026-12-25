@@ -89,7 +89,7 @@ export interface Kept { kind: string; step: string; of: number; right: number; w
 export const rounds = (page: Page) => page.evaluate(() => (window.__game.registry.get('context').profiles.profile.rounds ?? []) as Kept[]);
 
 /** The student's own way: the menu, the room, its door, the map of Keri, the knoll, both characters known and well, and the rounds `done` before; with a `visitor` known and there today, in the place of the others who come and go. */
-export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visitor?: string): Promise<void> {
+export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visitor?: string, onTheWay?: (scene: string) => Promise<void>): Promise<void> {
   await page.evaluate(async ({ kept, visitor }) => {
     const { profiles } = window.__game.registry.get('context');
     const world = await profiles.worldOf(profiles.profile.id), today = new Date().toLocaleDateString('sv');
@@ -108,8 +108,10 @@ export async function walkToKnoll(page: Page, done: readonly Kept[] = [], visito
   await clickButton(page, 'menu', await menuButton(page, 'Back'));
   await waitForScene(page, 'profile');
   await expect.poll(() => sceneButton(page, 'profile', 'Door')).toBeGreaterThanOrEqual(0);
+  await onTheWay?.('profile');
   await clickButton(page, 'profile', await sceneButton(page, 'profile', 'Door'));
   await waitForScene(page, 'keriMap');
+  await onTheWay?.('keriMap');
   await clickButton(page, 'keriMap', await sceneButton(page, 'keriMap', 'Grassy knoll'));
   await waitForScene(page, KNOLL);
 }

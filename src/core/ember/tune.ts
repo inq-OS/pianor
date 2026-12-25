@@ -62,13 +62,17 @@ function endWorth(last: readonly number[]): number {
 /** `AX-3 provisional:` at most so many of the notes begin in the first halves of the bars, or of two who share the tune at half bars one has too little to play (ft_1_88). */
 const FIRST_HALVES = 0.64;
 
-/** The three rhythms of a tune, few enough to be heard again: all the ways that share its notes well enough. */
-function rhythmsFor({ pieces, bars }: Form, eighths: boolean): Record<Part['rhythm'], Rhythm>[] {
+/** `AX-3 provisional:` where bars are shared note by note, so many of those between the first and the last have quick notes. */
+const QUICK_BARS = 4;
+
+/** The three rhythms of a tune, few enough to be heard again: all the ways that share its notes well enough; for `shared` bars those with quick notes in most of them. */
+function rhythmsFor({ pieces, bars }: Form, eighths: boolean, shared: boolean): Record<Part['rhythm'], Rhythm>[] {
   const read = (all: readonly Rhythm[]) => all.filter((r) => eighths || !r.includes(1)), going = read(GOING);
   const early = (rhythm: Rhythm) => { let at = 0; return rhythm.filter((length) => (at += length) - length < 4).length; };
   const ways = going.flatMap((first) => going.filter((r) => r !== first).flatMap((other) => read(RESTING).filter((r) => ![first, other].some((o) => String(o) === String(r))).map((rest) => ({ first, other, rest }))));
   return ways.filter((way) => {
     const all = bars.map(({ piece }) => way[pieces[piece]!.rhythm]), count = (of: (r: Rhythm) => number) => all.reduce((sum, r) => sum + of(r), 0);
+    if (shared && all.slice(1, LAST).filter((r) => r.includes(1)).length < QUICK_BARS) return false;
     return count(early) <= FIRST_HALVES * count((r) => r.length);
   });
 }
@@ -108,10 +112,10 @@ function worthOf({ pieces: parts, bars }: Form, pieces: Pieces, ask: TuneRequest
   return score;
 }
 
-/** Makes a tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. */
-export function* emberTuneInSteps(ask: TuneRequest, random: Random): Generator<undefined, RoundTune> {
+/** Makes a tune by weighing every rule at once over the whole (simulated annealing); it stops every few changes, so a screen can make one between its frames. `shared`: for bars shared note by note (rule 6). */
+export function* emberTuneInSteps(ask: TuneRequest, random: Random, shared = false): Generator<undefined, RoundTune> {
   const inside = (step: number) => Math.min(ask.high, Math.max(ask.low, step));
-  const form = random.pick(FORMS), names = Object.keys(form.pieces), ways = rhythmsFor(form, ask.eighths);
+  const form = random.pick(FORMS), names = Object.keys(form.pieces), ways = rhythmsFor(form, ask.eighths, shared);
   let best: RoundTune | null = null;
   for (let start = 0; start < SEARCH.starts; start++) {
     const rhythms = random.pick(ways);
