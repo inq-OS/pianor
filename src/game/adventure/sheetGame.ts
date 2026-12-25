@@ -4,7 +4,7 @@ import type { Chart } from '../../core/chart';
 import type { JudgeEvent, NoteJudged, PlayMode, PlayState } from '../../core/judge';
 import { playedMark } from '../../core/layout/playedMark';
 import type { Rect } from '../../core/layout/rect';
-import { noteLabel, type NoteNaming } from '../../core/text/noteName';
+import { noteLabel } from '../../core/text/noteName';
 import type { KeyboardInput } from '../../io/keyboard';
 import { contextOf } from '../context';
 import { notesReadInto } from '../practice/notesRead';
@@ -15,7 +15,7 @@ import { onceSent } from './onceSent';
 import { overlayCatcher } from './overlayExit';
 import { SheetArt } from './sheetArt';
 import type { TalkPlace } from './talkView';
-import type { TugDevices } from './tugView';
+import type { SceneDevices } from './sceneDevices';
 
 /** How often a game on the clock goes on, how far ahead of the clock its notes are handed over, and from a start to its first click (ms). */
 export const TICK_MS = 16;
@@ -31,9 +31,9 @@ export interface SheetInput {
   /** The scene under its top bar, in screen pixels. */
   readonly area: Rect;
   readonly place: TalkPlace;
-  readonly devices: TugDevices & { readonly naming?: NoteNaming };
-  /** The page fitted into its rectangle, four bars a line. */
-  readonly page: (chart: Chart, rect: Rect) => ExchangeStaff;
+  readonly devices: SceneDevices;
+  /** The page fitted into its rectangle, four bars a line or as many as said. */
+  readonly page: (chart: Chart, rect: Rect, barsALine?: number) => ExchangeStaff;
   readonly door?: Rect;
   /** Played to its end just now: its page is there once more, and goes by itself when nobody plays. */
   readonly again?: boolean;

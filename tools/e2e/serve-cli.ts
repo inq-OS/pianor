@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 
 // `tsx tools/e2e/serve-cli.ts <folder> <port> <servers>`: builds the game for the browser tests into <folder> and serves it on
 // <port> and the next ones, a server for each browser (playwright.config.ts starts this). Each keeps its home book (ft_Y_17) in
-// a file of its own, new for every run, so two tests side by side never write one book.
+// a file of its own, new for every run, so two tests side by side never write one book; so with the folder of its bug reports (ft_1_16).
 const [folder = 'build/e2e', port = '5180', servers = '1'] = process.argv.slice(2);
 const vite = join(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js');
 
@@ -23,9 +23,10 @@ const stop = (code: number): never => {
 
 /** Resolves once the server on `at` answers. Vite's lock is for two servers by mistake; these only read the folder. */
 async function serve(at: number): Promise<void> {
-  const book = join(books, `home-${at}.json`);
+  const book = join(books, `home-${at}.json`), reports = join(books, `reports-${at}`);
   rmSync(book, { force: true });
-  const child = spawn(process.execPath, [vite, 'preview', '--mode', 'development', '--outDir', folder, '--port', String(at), '--strictPort', '--bypass-lock'], { stdio: 'inherit', env: { ...process.env, PIANOR_HOME_FILE: book } });
+  rmSync(reports, { force: true, recursive: true });
+  const child = spawn(process.execPath, [vite, 'preview', '--mode', 'development', '--outDir', folder, '--port', String(at), '--strictPort', '--bypass-lock'], { stdio: 'inherit', env: { ...process.env, PIANOR_HOME_FILE: book, PIANOR_REPORTS: reports } });
   children.add(child);
   // a port somebody holds ends that server, and with it the run
   child.once('exit', (code) => stop(code || 1));

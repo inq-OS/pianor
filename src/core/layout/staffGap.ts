@@ -63,7 +63,12 @@ export interface GapInk {
   bars: readonly BarLayout[];
   systems: readonly SystemLayout[];
   staffSpace: number;
+  /** Octave lines that stand in the gap already (core_09.AC103), from their sign to their end. */
+  lines?: readonly { system: number; x1: number; x2: number; y: number }[];
 }
+
+const lineBoxes = (ink: Pick<GapInk, 'lines' | 'staffSpace'>, system: number): Box[] =>
+  (ink.lines ?? []).filter((l) => l.system === system).map((l) => ({ x1: l.x1, x2: l.x2, y1: l.y - LABEL_HALF * ink.staffSpace, y2: l.y + LABEL_HALF * ink.staffSpace }));
 
 /**
  * A name of the top staff that would lie on a head, stem, beam or accidental of the staff under it stands over its note
@@ -133,7 +138,7 @@ export function placeGapDynamics(ink: GapInk): void {
     const mark = n.dynamic;
     const [upper, lower] = ink.systems[n.system]!.staves;
     const near = nearOf(n, inBar);
-    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...ink.beams.filter((b) => b.system === n.system).map(beamBox), ...placed];
+    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...ink.beams.filter((b) => b.system === n.system).map(beamBox), ...lineBoxes(ink, n.system), ...placed];
     const { x, y, box } = clearPlace(
       n, boxes, near, bars.get(n.bar)!, S, { half: (mark.text.length * CHAR * S) / 2, tall: LABEL_HALF * S },
       (upper!.bottomLineY + lower!.topLineY) / 2, Math.max(0, (lower!.topLineY - upper!.bottomLineY) / 2 - LABEL_HALF * S),
@@ -162,7 +167,7 @@ function gapHeight(ink: Omit<GapInk, 'slurs' | 'marks'>, system: number, { x1, x
   const S = ink.staffSpace, staves = ink.systems[system]!.staves, top = staves[0]!, bottom = staves[1]!;
   const middle = (top.bottomLineY + bottom.topLineY) / 2, from = level ?? middle;
   const near = ink.notes.filter((n) => n.system === system && n.column >= x1 - 2 * S && n.column <= x2 + 2 * S);
-  const boxes = [...near.flatMap((n) => [...noteBoxes(n, S), ...dynamicBox(n, S)]), ...ink.beams.filter((b) => b.system === system).map(beamBox)];
+  const boxes = [...near.flatMap((n) => [...noteBoxes(n, S), ...dynamicBox(n, S)]), ...ink.beams.filter((b) => b.system === system).map(beamBox), ...lineBoxes(ink, system)];
   const reach = Math.max(0, (bottom.topLineY - top.bottomLineY) / 2 - half);
   let y = from, best = Infinity;
   for (let d = 0; d <= 2 * reach + 1e-6; d += MARK_STEP * S) for (const cy of d === 0 ? [from] : [from - d, from + d]) {
@@ -238,10 +243,11 @@ const SHIFT_RISE = 1.2;
  * staff's stand between the staves, where the top staff's low notes, names and marks are too, so each goes to the nearest
  * place clear of both hands (`clearPlace`).
  */
-export function shiftPlaces(layout: Pick<StaffLayout, 'notes' | 'beams' | 'bars' | 'systems' | 'staffSpace'>, shifts: ReadonlyMap<number, 'up' | 'down'>): { note: number; system: number; staff: number; column: number; x: number; y: number; direction: 'up' | 'down' }[] {
+export function shiftPlaces(layout: Pick<StaffLayout, 'notes' | 'beams' | 'bars' | 'systems' | 'staffSpace' | 'octaves' | 'words'>, shifts: ReadonlyMap<number, 'up' | 'down'>): { note: number; system: number; staff: number; column: number; x: number; y: number; direction: 'up' | 'down' }[] {
   const S = layout.staffSpace;
   const bars = new Map(layout.bars.map((b) => [b.index, b]));
   const inBar = byBar(layout.notes);
+  const lines = (layout.octaves ?? []).map((o) => ({ system: o.system, x1: layout.words?.find((w) => w.index === o.index && w.system === o.system)?.x ?? o.x1, x2: o.x2, y: o.y }));
   return layout.notes.flatMap((n) => {
     const direction = shifts.get(n.index);
     if (direction === undefined) return [];
@@ -251,7 +257,7 @@ export function shiftPlaces(layout: Pick<StaffLayout, 'notes' | 'beams' | 'bars'
     if (n.staff === 0) return [place];
     const near = nearOf(n, inBar);
     const dynamics = near.flatMap((m) => (m.dynamic ? [{ x1: m.dynamic.x - (m.dynamic.text.length * CHAR * S) / 2, x2: m.dynamic.x + (m.dynamic.text.length * CHAR * S) / 2, y1: m.dynamic.y - LABEL_HALF * S, y2: m.dynamic.y + LABEL_HALF * S }] : []));
-    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...dynamics, ...layout.beams.filter((b) => b.system === n.system).map(beamBox)];
+    const boxes = [...near.flatMap((m) => noteBoxes(m, S)), ...dynamics, ...layout.beams.filter((b) => b.system === n.system).map(beamBox), ...lineBoxes({ lines, staffSpace: S }, n.system)];
     const { x, y: clear } = clearPlace(n, boxes, near, bars.get(n.bar)!, S, { half: SHIFT_ARROW.half * S, tall: SHIFT_ARROW.tall * S }, y, S);
     return [{ ...place, x, y: clear }];
   });

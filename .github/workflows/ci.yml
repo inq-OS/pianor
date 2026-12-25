@@ -10,8 +10,8 @@ name: CI
 #     check job, and so the merge, waits for them; a failed part runs a second time on a new machine (rerun-browser.yml),
 #     and with the label taken off the check passes without them
 #   - label `ci:visual` on a pull request: also the screenshot tests alone (the visual area)
-#   Adding a label and editing the description are handled by pr-events.yml, so this workflow never makes a run whose
-#   check job is skipped: on the pull request, "CI / check" is always the result of the last push.
+#   Adding a label and editing the description are handled by pr-events.yml, so this workflow runs for a push alone: on the
+#   pull request, "CI / check" is always the result of the last push, skipped when everything it needs passed.
 #   - nightly on main and a manual run: everything, every area (no push to main runs CI; pull requests run the browser
 #     tests only with a label, so the nightly run is what catches a merge that broke one; a red one is fixed first)
 on:
@@ -43,7 +43,12 @@ jobs:
     # not always(): the check of a run that a new push replaced would still queue for a machine, and the new push waits for it.
     # In a cancelled run GitHub marks this job cancelled, not skipped, so it never counts as passed; and a needed job that ran
     # out of time does not make the run cancelled, so the check is still started (both tried on a pull request, d090), and fails.
-    if: ${{ !cancelled() && !github.event.pull_request.draft }}
+    # When everything passed there is nothing left to judge: the job is skipped, which takes no machine, and GitHub counts a
+    # skipped required check as passed, also when a rerun turned a red run green (tried on a branch).
+    if: >-
+      !cancelled() && !github.event.pull_request.draft &&
+      !(needs.static.result == 'success' && needs.unit.result == 'success' &&
+      (needs.browser.result == 'success' || needs.browser.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

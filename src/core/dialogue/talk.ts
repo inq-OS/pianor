@@ -52,8 +52,8 @@ export interface TalkFacts {
   readonly said?: readonly StringKey[];
 }
 
-/** The effects that start playing (`teach`, `tug`, `exchange`, `lastWord`, `trade`, `help`, `playTune`, `carry`, `band`, `checkup`) or leave: a node that has one ends the talk. */
-export type Outcome = Extract<Effect, { teach: PieceId } | { tug: 1 | 2 | 3 } | { exchange: true } | { lastWord: true | 'calls' } | { boatRound: true | 'sung' | 'made' } | { ember: true } | { halves: true } | { trade: true } | { help: true } | { playTune: true } | { carry: 'take' | 'play' } | { band: string } | { checkup: PieceId } | { leave: true }>;
+/** The effects that start playing (`teach`, `exchange`, `lastWord`, `trade`, `help`, `playTune`, `carry`, `band`, `checkup`) or leave: a node that has one ends the talk. */
+export type Outcome = Extract<Effect, { teach: PieceId } | { exchange: true } | { lastWord: true | 'calls' } | { boatRound: true | 'sung' | 'made' } | { ember: true } | { halves: true } | { trade: true } | { help: true } | { playTune: true } | { carry: 'take' | 'play' } | { band: string } | { checkup: PieceId } | { leave: true }>;
 
 /** One node as shown: the line, the choices the student may pick, and what showing it did. */
 export interface TalkStep {
@@ -98,7 +98,7 @@ export function conditionHolds(c: Condition, f: TalkFacts): boolean {
 }
 
 function outcomeOf(e: Effect): e is Outcome {
-  return 'teach' in e || 'tug' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'halves' in e || 'trade' in e || 'help' in e || 'playTune' in e || 'carry' in e || 'band' in e || 'checkup' in e || 'leave' in e;
+  return 'teach' in e || 'exchange' in e || 'lastWord' in e || 'boatRound' in e || 'ember' in e || 'halves' in e || 'trade' in e || 'help' in e || 'playTune' in e || 'carry' in e || 'band' in e || 'checkup' in e || 'leave' in e;
 }
 
 function applyEffect(f: TalkFacts, e: Effect): TalkFacts {
@@ -222,9 +222,9 @@ export function lintConversation(conv: Conversation, opts: { hasKey?: (key: Stri
       issues.push({ node: id, message: 'every choice has a condition: give one choice none, or the talk can end with nothing to pick' });
     }
     const outcomes = (node.effects ?? []).filter(outcomeOf);
-    if (outcomes.length > 1) issues.push({ node: id, message: 'has more than one of teach, tug, checkup and leave' });
+    if (outcomes.length > 1) issues.push({ node: id, message: 'has more than one of teach, exchange, checkup and leave' });
     if (outcomes.length > 0 && (node.choices !== undefined || (node.next !== undefined && node.when === undefined))) {
-      issues.push({ node: id, message: 'ends the talk (teach, tug, checkup or leave) but has choices or a next after it' });
+      issues.push({ node: id, message: 'ends the talk (teach, exchange, checkup or leave) but has choices or a next after it' });
     }
     if (opts.hasKey) {
       for (const key of [node.line, ...(node.choices ?? []).map((c) => c.text)]) {

@@ -3,7 +3,7 @@
  * bars moved within them. The moved line is what is played; which of its notes the student supplies is the step's.
  * The move is core_19's (`moved`): every interval kept. Pure; the same tune, step and seed give the same round.
  */
-import { sliceChart, tieLinks, type Chart, type ChartNote } from '../chart';
+import { chartWithoutSymbols, sliceChart, tieLinks, type Chart, type ChartNote } from '../chart';
 import { keyAlters, keyAt } from '../chart/key.ts';
 import { diatonicIndex, isBlackKey, pitchClass } from '../chart/pitch.ts';
 import { melodyOf, phrasesOf, type BarSpan } from '../phrases/index.ts';
@@ -131,7 +131,8 @@ export function transposePage(round: Pick<TransposeRound, 'written' | 'moved' | 
   };
   const joined = songChart(song, (id) => parts[id])!.chart;
   const movedFrom = written.notes.length;
-  return { chart: joined, asked: round.asked.map((i) => i + movedFrom), movedFrom };
+  // the page asks the notes in a new key: no chord symbols over it, as those of the old line would run on over the new one
+  return { chart: chartWithoutSymbols(joined), asked: round.asked.map((i) => i + movedFrom), movedFrom };
 }
 
 /** The asked notes that sound first: one, or one of each hand. */

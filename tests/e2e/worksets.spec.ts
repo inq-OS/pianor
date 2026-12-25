@@ -96,7 +96,7 @@ test('ft_1_65.AC7 a song\'s single part is put into a workset from its song page
   const errors = await openGame(page);
   await clickButton(page, 'menu', await bookTool(page, 'Songs'));
   await waitForScene(page, 'songs');
-  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Morning Song'));
+  await clickButton(page, 'songs', await sceneButton(page, 'songs', 'Made-up Morning'));
   await waitForScene(page, 'song');
   // the first part row with a piece of its own: the intro; its button opens the choices, 3 puts it in
   await clickButton(page, 'song', await sceneButton(page, 'song', 'Put in a workset'));

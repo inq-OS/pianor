@@ -25,6 +25,7 @@ import { TempoMode, WaitMode, keyLightAfterEvent, keyLightAwaited, keyLightDueMs
 import type { FollowRules } from '../../core/judge/timing';
 import type { Lead } from '../../core/band/following';
 import { countSanctuaryWrong, sanctuaryOpen, startSanctuaryCount, type Sanctuary, type SanctuaryCount } from '../../core/lighting/keyLightPolicy';
+import { DEFAULT_HELPER_INK, type HelperInk } from '../../core/layout/helperInk';
 import { barNumbersToShow, type BarNumberSettings } from '../../core/layout/barNumbers';
 import { beatLine, flashSystem } from '../../core/layout/beatHelpers';
 import { clickWaveTick, laneDots, waveTick, type LaneLook, type LaneMark } from '../../core/layout/beatLane';
@@ -46,7 +47,7 @@ import { STAFF_INK } from '../../core/layout/scoreColour';
 import { noteLabel, type NoteNaming } from '../../core/text/noteName';
 import { Transport } from '../../core/transport';
 import type { Press, SpotStage } from '../../core/learn/spots';
-import type { RunPlayed } from '../../core/learn/steadyOffset';
+import type { JudgedRun, RunPlayed } from '../../core/learn/steadyOffset';
 import { MICROPHONE_SOURCE, type AwaitedStep, type KeyboardInput, type KeyLightOutput } from '../../io/keyboard';
 import type { Mascot } from '../ui/pixel/PixelObjects';
 import { SpeechBubble, type BubbleSpot } from '../ui/pixel/SpeechBubble';
@@ -116,6 +117,8 @@ export interface StaffPrefs {
   readonly durationHelp: DurationHelp;
   /** What the hint label under a chord says: its notes, its name or both (core_09.AC59); absent reads as the notes. */
   readonly chordLabels?: 'notes' | 'name' | 'both';
+  /** How strong the note names, finger numbers and bar numbers stand on the staff; absent reads as full. */
+  readonly helperInk?: HelperInk;
   /** The lines hold the same bars, so their notes stand one under the other. */
   readonly aligned?: boolean;
 }
@@ -166,8 +169,6 @@ export interface PlaySessionOptions {
    * follows the player by these rules instead of running on (core_01.AC12), a lap that goes on at `startAtMs` from the pace `rate`.
    */
   tempo?: { percent: number; scoreView: PlaySettings['scoreView']; startAtMs?: number; loop?: boolean; start?: TempoStart; follow?: FollowRules; rate?: number };
-  /** Wait mode only: a wrong key moves on instead of waiting (level 1 of the tug of ft_1_21.AC6, `WaitMode` `moveOnWrong`; no caller until it is built). */
-  moveOnWrong?: boolean;
   /**
    * Wait mode only: the keys of a pass left for the settings (`passKeys`), handed to the fresh judge so the pass goes on at
    * the note it stood on; `nowMs` is the clock now. Keys that would finish the piece are not picked up (`resumed` false).
@@ -208,6 +209,8 @@ export interface PlaySessionOptions {
    * run ends, starts over or is left; the player's practice record keeps them. Left out: nothing is kept.
    */
   answers?: (answers: ItemAnswer[]) => void;
+  /** The run may be judged again once it is over (ft_1_67 rule 14): its answers wait for `settle`. */
+  settles?: boolean;
   /** Whether a bar of the played chart is still read and not known by heart (ft_1_51 rule 1), asked at each note. Left out: every bar is. */
   barRead?: (bar: number) => boolean;
   /**
@@ -317,14 +320,16 @@ export class PlaySession {
   }
 
   /** The notes read and the chords played in this run, for the player's practice record (ft_1_51 rule 1). */
-  private readonly notesRead = new PieceNoteTally();
+  private notesRead = new PieceNoteTally();
   /** Whether what an event of the key just judged tells was read: its bar is not known by heart yet (ft_1_51 rule 1). */
   private readNow: (event: JudgeEvent) => boolean = () => true;
+  /** Of each bar judged in this run, whether it was read as it was played: a judgement after the run goes by the same. */
+  private readonly barsRead = new Map<number, boolean>();
   /** Wait mode: the time from each note awaited to its right key (ft_1_61 rule 3). */
   private readonly reach = new PieceReachTally();
-  private readonly chordsPlayed: PieceChordTally;
+  private chordsPlayed!: PieceChordTally;
   /** The note values and steps played in this run (core_22 rule 16); null when the run keeps no answers. */
-  private readonly ladderPlayed: PieceLadderTally | null;
+  private ladderPlayed: PieceLadderTally | null = null;
   /** `destroy()` ran: nothing may light a key after it (a policy read that came in late). */
   private destroyed = false;
   private wrongTimer: Phaser.Time.TimerEvent | null = null;
@@ -351,8 +356,7 @@ export class PlaySession {
     this.written = options.chart;
     this.play = unrollRepeats(options.chart);
     this.chart = this.play.chart;
-    this.chordsPlayed = new PieceChordTally(options.answers ? pieceChords(this.chart, buildSteps(this.chart), CHORDS.qualities) : new Map());
-    this.ladderPlayed = options.answers ? new PieceLadderTally(this.chart) : null;
+    this.tallyAfresh();
     this.hints = options.hints ?? { noteNames: false, fingers: false };
     this.lastWrong = options.wrongKey ?? null;
     this.unevenBars = options.unevenBars ?? [];
@@ -421,8 +425,41 @@ export class PlaySession {
     return this.settledState ?? this.controllerNow.getState();
   }
 
-  /** The run is over and was judged again (ft_1_67 rule 14): its notes take that judgement's colours, for every staff drawn from now on, and a wrong key it does not have goes. */
-  showSettled(state: PlayState): void {
+  /** The notes read, the chords, note values and steps played are counted from nothing. */
+  private tallyAfresh(): void {
+    const { answers } = this.options;
+    this.notesRead = new PieceNoteTally();
+    this.chordsPlayed = new PieceChordTally(answers ? pieceChords(this.chart, buildSteps(this.chart), CHORDS.qualities) : new Map());
+    this.ladderPlayed = answers ? new PieceLadderTally(this.chart) : null;
+  }
+
+  /** Counts what `events` tell; a bar known by heart is no reading (`isRead`). */
+  private tally(events: readonly JudgeEvent[], isRead: (event: JudgeEvent) => boolean): void {
+    for (const event of events) {
+      const read = isRead(event);
+      if (read) {
+        this.notesRead.judged(event);
+        this.chordsPlayed.judged(event);
+      }
+      this.ladderPlayed?.judged(event, read);
+    }
+  }
+
+  /**
+   * A run whose record waited for its end (`settles`) is over: as judged again (ft_1_67 rule 14), its notes show and are kept
+   * as that judgement has them; `null`, it stands as judged live.
+   */
+  settle(run: Pick<JudgedRun, 'state' | 'events'> | null): void {
+    if (run) {
+      this.showSettled(run.state);
+      this.tallyAfresh();
+      this.tally(run.events, readAtOnce(run.events, (bar) => this.barsRead.get(bar) ?? true));
+    }
+    this.keepAnswers();
+  }
+
+  /** Its notes take the later judgement's colours, for every staff drawn from now on, and a wrong key it does not have goes. */
+  private showSettled(state: PlayState): void {
     this.settledState = state;
     this.applyState(state);
     if (state.lastJudged?.verdict === 'wrong') return;
@@ -522,7 +559,7 @@ export class PlaySession {
     this.litStep = null;
     this.offeredStep = null;
     this.awaitedTick = this.awaitedAfterMs = this.helpAtMs = null;
-    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints, ...(this.options.moveOnWrong ? { moveOnWrong: true } : {}) }), this.keyPlan);
+    const waitMode = (): PlayMode => onPianoKeys(this.chart, new WaitMode(this.chart, { hints: this.hints }), this.keyPlan);
     let mode: PlayMode = this.transport
       ? onPianoKeys(this.chart, new TempoMode(this.chart, this.transport, {
         hints: this.hints, loop: this.options.tempo?.loop === true, start: this.options.tempo?.start ?? 'anyKey',
@@ -586,16 +623,9 @@ export class PlaySession {
         this.touchWatch.judged(events);
         this.heldKeys.judged(events);
         if (this.touchShown) this.drawTouch();
-        this.readNow = readAtOnce(events, this.options.barRead ?? (() => true));
-        for (const event of events) {
-          const read = this.readNow(event);
-          if (read) {
-            this.notesRead.judged(event);
-            this.chordsPlayed.judged(event);
-          }
-          this.ladderPlayed?.judged(event, read);
-        }
-        if (events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
+        this.readNow = readAtOnce(events, (bar) => this.barsRead.set(bar, this.options.barRead?.(bar) ?? true).get(bar)!);
+        this.tally(events, this.readNow);
+        if (!this.options.settles && events.some((e) => e.type === 'PieceCompleted')) this.keepAnswers();
         callbacks.onEvents?.(events, state);
       },
     }, this.hints, mode, false);
@@ -786,6 +816,13 @@ export class PlaySession {
     return keyAt(keyMap, this.cursorTick ?? keyMap[0]!.tick);
   }
 
+  /** The bar of the staff the play stands in (0-based, of the chart played), by the next note asked; null once all are played. */
+  get barNow(): number | null {
+    const next = this.controllerNow.getState().awaiting[0], note = next === undefined ? undefined : this.chart.notes[next];
+    const bar = note === undefined ? -1 : barIndexAtTick(this.written.bars, this.staffTick(note.tick));
+    return bar < 0 ? null : bar;
+  }
+
   /** The next note awaited after a key: the bar where a lane that follows the click runs its wave. */
   private followCursor(state: PlayState): void {
     const next = state.awaiting[0];
@@ -844,7 +881,7 @@ export class PlaySession {
     this.controllerNow.setHints(hints);
   }
 
-  /** Stop listening to the keyboard (the piece or the tug is over); what is on screen stays. */
+  /** Stop listening to the keyboard (the piece or the exchange is over); what is on screen stays. */
   stop(): void {
     this.controllerNow.dispose();
     this.keepAnswers();
@@ -863,7 +900,7 @@ export class PlaySession {
   private layoutOptions(area: { width: number; height: number }, prefs: StaffPrefs, chordRoom: boolean) {
     // in Tempo mode with the Scores view, room above chords for their stacked scores, so none goes off the page
     // the staff space range counts CSS pixels, so Windows display scaling keeps the notes as big as the player had them
-    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
+    return { viewport: { width: area.width, height: area.height }, scroll: true, ...staffSpaceLimits(this.scene.scale.zoom), scoreRoom: this.transport !== null && this.scoreView === 'number', touchRoom: this.touchShown, chordRoom, nameRoom: this.options.partMarks !== undefined, staffGap: prefs.staffGap, noteNaming: prefs.noteNaming, ...chordNamesOption(prefs), aligned: prefs.aligned === true, fullNotesAtStart: this.colourLook?.stripes === true, ...(this.options.restingTracks ? { restingTracks: this.options.restingTracks } : {}) };
   }
 
   /**
@@ -891,7 +928,7 @@ export class PlaySession {
     // a learning run draws the whole piece, numbered from its first bar
     const numbers = barNumbersToShow(prefs.barNumberSettings.mode, drawn.bars.length, this.options.shown ? 0 : section?.first ?? 0, firstPrintedBar(section?.whole ?? this.written));
     // the parchment runs the whole width of the area, also past a staff that leaves room at its right
-    this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
+    this.view = new StaffView(this.scene, layout, undefined, { ...this.hints, chordFingers: this.options.chordFingers === true, ink: prefs.helperInk ?? DEFAULT_HELPER_INK }, { x: 0, y: area.top }, numbers, room > 0 ? { x: 0, width: area.width } : undefined);
     this.view.setDurationMarks(durationMarks(layout, drawn, prefs.durationHelp));
     this.view.setLanes(this.laneLooks.map((look) => ({ dots: laneDots(layout, drawn, look.place, look.offset), look })), drawn.ppq);
     // where the hand moves, shown with the finger numbers (ft_1_30.AC10)

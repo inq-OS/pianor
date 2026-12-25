@@ -69,7 +69,7 @@ export interface Miss {
 }
 
 /**
- * A wrong key where there is no staff to draw it on (the ear trainer, the tug): the awaited note's name with ✓, the played
+ * A wrong key where there is no staff to draw it on (the ear trainer, the exchange): the awaited note's name with ✓, the played
  * one's with ✗, then the reason's mark, so the arrow always says where the played key was against a named note:
  * "E✓ F✗ ½▲". An octave off names the letter once, as both keys have it: "C✓ 8▲".
  */

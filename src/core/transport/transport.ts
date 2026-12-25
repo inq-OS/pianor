@@ -1,5 +1,5 @@
-import type { Chart } from '../chart';
-import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
+import type { Chart, Meter } from '../chart';
+import { MS_PER_MINUTE, swingMaps, beatQuarters, fullBarTicks, groupPulses, msPerBeat, msToTick, pickupTicks, pulseTicks, pulsesPerBar, tickToMs } from '../chart';
 
 export interface TransportOptions {
   /** Speed as a percent of the piece's own tempo; 100 is as written, more than 100 is faster. Default 100. */
@@ -16,6 +16,8 @@ export interface MetronomePlan {
   beatsPerBar: number;
   /** One click in quarters when it is not a quarter: 1.5 in 6/8, 2 in 2/2, 0.5 in 3/8 (d332); a quarter when left out. */
   beatQuarters?: number;
+  /** The clicks of a bar (from 0) that start a group in an odd meter, clicked higher (core_09.AC99): [2, 4] in 7/8; absent in an even one. */
+  groupBeats?: number[];
   startAtMs: number;
   /** The number of the first click, counted from the start, when the click joins later (`metronomeFrom`); 0 when left out. */
   firstBeat?: number;
@@ -56,6 +58,7 @@ export interface ClickChange {
   beat: number;
   beatsPerBar: number;
   beatQuarters: number;
+  groupBeats?: number[];
 }
 
 /** The clock time of click `n` of `plan`: its pulse and tempo up to the first change, then each change's own (core_09.AC78, AC89). */
@@ -92,14 +95,20 @@ export interface CountInGrace {
 const ticksMs = (bpm: number, ppq: number): number => MS_PER_MINUTE / (bpm * ppq);
 
 /** What the metronome clicks for a chart: the tempo (quarter BPM), the pulses in a bar and a pulse's length (d332). */
-export type ClickPlan = Pick<MetronomePlan, 'bpm' | 'beatsPerBar' | 'beatQuarters'>;
+export type ClickPlan = Pick<MetronomePlan, 'bpm' | 'beatsPerBar' | 'beatQuarters' | 'groupBeats'>;
+
+/** The clicks that start a group, as a plan holds them: left out in an even meter (core_09.AC99). */
+export function groupBeatsOf(meter: Meter): Pick<MetronomePlan, 'groupBeats'> {
+  const groupBeats = groupPulses(meter);
+  return groupBeats.length > 0 ? { groupBeats } : {};
+}
 
 /** The pulse of a chart's meter as the metronome takes it: `beatQuarters` only when a click is not a quarter (d332). */
-export function pulseOf(chart: Chart): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
+export function pulseOf(chart: Chart): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters' | 'groupBeats'> {
   // a whole bar, not bars[0], which is short in a piece with a pick-up (core_09.AC22)
   const meter = chart.meterMap[0]!;
   const quarters = beatQuarters(meter, chart.ppq);
-  return { beatsPerBar: pulsesPerBar(meter, chart.ppq), ...(quarters === 1 ? {} : { beatQuarters: quarters }) };
+  return { beatsPerBar: pulsesPerBar(meter, chart.ppq), ...(quarters === 1 ? {} : { beatQuarters: quarters }), ...groupBeatsOf(meter) };
 }
 
 /** The ms between two clicks of `plan`: its pulse at its tempo. */
@@ -321,7 +330,7 @@ export class Transport {
   }
 
   /** The meter's pulse, which the click counts (d332). */
-  private get pulse(): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters'> {
+  private get pulse(): Pick<MetronomePlan, 'beatsPerBar' | 'beatQuarters' | 'groupBeats'> {
     return pulseOf(this.chart);
   }
 
@@ -344,7 +353,7 @@ export class Transport {
       beat += Math.round((m.tick - tick) / pulse);
       tick = m.tick;
       pulse = pulseTicks(m, this.chart.ppq);
-      out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq) });
+      out.push({ beat, beatsPerBar: pulsesPerBar(m, this.chart.ppq), beatQuarters: beatQuarters(m, this.chart.ppq), ...groupBeatsOf(m) });
     }
     return out;
   }

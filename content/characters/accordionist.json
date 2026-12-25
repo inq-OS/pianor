@@ -11,7 +11,7 @@
   "phrases": { "1": ["accordionist-1", "accordionist-2", "accordionist-3"] },
   "prizes": ["pearl-button"],
   "lessons": ["talk.accordionist.who"],
-  "meet": { "practiceMinutes": 30, "cooldownCleanPlays": 3, "evening": "fisherman" },
+  "meet": { "practiceMinutes": 30, "evening": "fisherman" },
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "village": 6 },
   "habits": [

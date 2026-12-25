@@ -1,6 +1,7 @@
 // Covers ft_0_05.AC1, ft_0_09.AC2, ft_0_16.AC5, ft_Y_13.AC3.
 import { existsSync } from 'node:fs';
 import { type Page, type TestInfo } from '@playwright/test';
+import { paintAll } from './drawLess';
 import { expect, test } from './fixtures';
 import { E2E_FIXED_TIME, LITTLE_STEPS, expectE2EPlayer, expectNoErrors, openGame, openPiece, playWithKeys, toScoreScreen, useOneLine, waitForScene, type PageErrors } from './helpers';
 
@@ -26,6 +27,11 @@ async function openForPicture(page: Page, query?: string): Promise<PageErrors> {
   return errors;
 }
 
+/** The screen as it is now against its baseline: the tests paint only now and then (`drawLess.ts`), so the game paints every frame meanwhile. */
+async function matchesPicture(page: Page, name: string): Promise<void> {
+  await paintAll(page, () => expect(page).toHaveScreenshot(name));
+}
+
 // One size (d105): the laptop's full screen, 1920x1080 at Windows 125% scaling (playwright.config.ts).
 test.describe('grand staff', () => {
   test('two hands: treble above bass with a brace, aligned notes and one lit note per hand', async ({ page }, testInfo) => {
@@ -33,7 +39,7 @@ test.describe('grand staff', () => {
     const errors = await openForPicture(page, '?device=virtual');
     await openPiece(page, 'Both Hands');
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('grand-staff.png');
+    await matchesPicture(page, 'grand-staff.png');
     expectNoErrors(errors);
   });
 });
@@ -51,7 +57,7 @@ test.describe('staff', () => {
     const errors = await openForPicture(page);
     await openPiece(page, 'Little Steps');
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('practice.png');
+    await matchesPicture(page, 'practice.png');
     expectNoErrors(errors);
   });
 
@@ -80,7 +86,7 @@ test.describe('practice screen with the on-screen piano off (ft_Y_12)', () => {
     await page.evaluate(() => window.__game.registry.get('context').profiles.updateKeyboardSettings({ onScreen: false }));
     await openPiece(page, 'Little Steps');
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('practice-keyboard-hidden.png');
+    await matchesPicture(page, 'practice-keyboard-hidden.png');
     expectNoErrors(errors);
   });
 });
@@ -90,7 +96,7 @@ test.describe('menu', () => {
     skipWithoutBaselineOnCi(testInfo, 'menu-new-player.png');
     const errors = await openForPicture(page);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('menu-new-player.png');
+    await matchesPicture(page, 'menu-new-player.png');
     expectNoErrors(errors);
   });
 
@@ -99,7 +105,7 @@ test.describe('menu', () => {
     const errors = await openForPicture(page);
     await page.keyboard.press('ArrowDown');
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('menu-focus.png');
+    await matchesPicture(page, 'menu-focus.png');
     expectNoErrors(errors);
   });
 });
@@ -111,7 +117,7 @@ test.describe('settings screen', () => {
     await page.evaluate(() => { window.__game.scene.start('settings'); });
     await waitForScene(page, 'settings');
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('settings.png');
+    await matchesPicture(page, 'settings.png');
     expectNoErrors(errors);
   });
 });
@@ -139,7 +145,7 @@ test.describe('piece editor (preliminary)', () => {
     const hover = await at(1, 0, 'A');
     await page.mouse.move(hover.x, hover.y);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('editor.png');
+    await matchesPicture(page, 'editor.png');
     expectNoErrors(errors);
   });
 });
@@ -152,7 +158,7 @@ test.describe('results screen', () => {
     await playWithKeys(page, LITTLE_STEPS);
     await toScoreScreen(page);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('results-five-stars.png');
+    await matchesPicture(page, 'results-five-stars.png');
     expectNoErrors(errors);
   });
 });
@@ -175,7 +181,7 @@ test.describe('tempo mode', () => {
       view.setPlayhead({ system: 0, page: 0, x: l.notes[5].x - l.staffSpace * 0.6, y1: l.systems[0].topLineY - l.staffSpace * 1.2, y2: l.systems[0].bottomLineY + l.staffSpace * 1.2 });
     });
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot('tempo.png');
+    await matchesPicture(page, 'tempo.png');
     expectNoErrors(errors);
   });
 });

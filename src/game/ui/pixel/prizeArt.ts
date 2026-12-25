@@ -1,7 +1,7 @@
 /**
  * The characters' prizes in the band's inventory (ft_1_21.AC15; ft_1_20 item model): each a painted thing, as
  * MI2's inventory shows things, not a sign on a scrap (the scraps are the piece maker's music signs, `itemArt.ts`). A
- * prize is the student's to keep and stands for one won tug, so it is drawn to look worth having: bold flat bands, a
+ * prize is the student's to keep and stands for one won exchange, so it is drawn to look worth having: bold flat bands, a
  * dark line round it in the darkest tone of its own colour (the house rule, `docs/art-direction.md` section 1), a glint.
  *
  * On the fine grid (d110), the size of a piece maker item (`ITEM_SIZE`), so a slot shows one with `fineIcon`. A picture
@@ -453,6 +453,7 @@ export const PRIZE_PICTURES: Readonly<Record<string, () => Bitmap>> = {
   rosin,
   'lamp-prism': lampPrism,
   'tuning-fork': tuningFork,
+  'signal-whistle': signalWhistle,
   'key-lamp': keyLamp,
 };
 
@@ -494,6 +495,19 @@ function tuningFork(): Bitmap {
   bar(23, 24, 33);
   blob(out, { x: 25, y: 34 }, { x: 4, y: 3 }, C.silverDark, (u, v) => (u + v < -0.5 ? C.white : C.silver));
   for (const [x, side] of [[13, -1], [36, 1]] as const) for (let i = 0; i < 2; i++) for (let y = 7 - i; y <= 15 + i; y++) set(x + side * i * 4 + (Math.abs(y - 11) > 2 + i ? -side : 0), y, C.goldLight);
+  return out;
+}
+
+/** The border guard's signal whistle (`signal-whistle`): a round brass chamber, the mouthpiece to its left with the slot the sound comes out of, and a red cord through its ring. */
+function signalWhistle(): Bitmap {
+  const out = createBitmap(ITEM_SIZE.width, ITEM_SIZE.height);
+  const set = (x: number, y: number, colour: number) => { out.pixels[y * out.width + x] = colour; };
+  for (let i = 0; i < 17; i++) for (const [d, colour] of [[0, C.redLight], [1, C.red], [2, C.redDark]] as const) set(41 + Math.round(3 * Math.sin((16 - i) / 3)), 5 + i + d, colour);
+  blob(out, { x: 39, y: 23 }, { x: 3.5, y: 3.5 }, C.orangeDark, () => C.goldDark);
+  for (let x = 8; x <= 30; x++) for (let y = 12; y <= 21; y++) set(x, y, x === 8 || y === 12 || y === 21 ? C.orangeDark : y < 15 ? C.goldLight : y > 18 ? C.goldDark : C.gold);
+  blob(out, { x: 30, y: 23 }, { x: 10, y: 11 }, C.orangeDark, (u, v) => (u + v < -0.7 ? C.goldLight : u + v > 0.7 ? C.goldDark : C.gold));
+  for (let x = 18; x <= 23; x++) for (let y = 12; y <= 16; y++) if (x - 18 >= y - 12) set(x, y, C.night);
+  blob(out, { x: 31, y: 24 }, { x: 3, y: 3 }, C.orangeDark, (u, v) => (u + v < 0 ? C.goldDark : C.gold));
   return out;
 }
 

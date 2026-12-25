@@ -85,6 +85,6 @@ export interface MetRecord {
    */
   readonly taughtOn?: Readonly<Record<PieceId, DayString>>;
   readonly tugs: { readonly won: number; readonly lost: number; readonly bestLevel: 0 | 1 | 2 | 3 };
-  /** The last lost tug's piece and ISO time: the cool-down counts clean plays of that piece from here (ft_1_25.AC3). */
+  /** From saves of the old tug, kept and read by nothing: a lost exchange keeps no character away (ft_1_21.AC28). */
   readonly lastLostTug?: { readonly piece: PieceId; readonly at: string };
 }

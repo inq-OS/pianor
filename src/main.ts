@@ -15,6 +15,10 @@ import { EarSessionScene } from './game/EarSessionScene';
 import { EarStatsScene } from './game/EarStatsScene';
 import { EditorLeaveScene } from './game/EditorLeaveScene';
 import { IntroScene } from './game/IntroScene';
+import { ReportScene } from './game/ReportScene';
+import { Reports } from './game/report/reports';
+import { createReportDesk } from './io/report/reportDesk';
+import { debugLog } from './core/debug/debugLog';
 import { CircleOfFifthsScene } from './game/CircleOfFifthsScene';
 import { BootScene } from './game/BootScene';
 import { CONTEXT_KEY, MIDI_CHANGED, type GameContext } from './game/context';
@@ -167,15 +171,17 @@ function removeSplash(): void {
 async function startGame(): Promise<void> {
   const keyboardHost = document.getElementById('keyboard')!;
   const params = new URLSearchParams(window.location.search);
-  // `?debug=1` (ft_Y_15): the debug log starts first, so an error while the game starts is in it; without it nothing runs
-  const debug = appConfig.flags.debug ? startDebug() : null;
+  // the debug log (ft_Y_15) starts first, so an error while the game starts is in it: bug reports carry it (ft_1_16); a release
+  // build, which has no reports, keeps one only with `?debug=1`. Written out here so the bundler drops the reports from it.
+  const reporting = import.meta.env.VITE_PIANOR_RELEASE !== '1';
+  const debug = appConfig.flags.debug || reporting ? startDebug(appConfig.flags.debug) : null;
   setLanguage(appConfig.flags.language);
   // the page says which language it is in, so the browser (a screen reader, its spelling) reads it right
   document.documentElement.lang = appConfig.flags.language;
   setSceneryStill(appConfig.theme.reducedMotion);
 
   // Composition root: inputs exist at once (on-screen + computer keyboard); real MIDI joins when the browser allows it.
-  const { audio, inputs, midiLog, touch, cast, pianos } = createSoundAndInput(keyboardHost, { waitForSound: true });
+  const { audio, inputs, midiLog, touch, cast, pianos, time } = createSoundAndInput(keyboardHost, { waitForSound: true });
   // Autoplay (ft_Y_09, dev only) plays with a player and pieces that live in memory only: nothing real is read or written.
   const autoplay = import.meta.env.DEV ? appConfig.flags.autoplay : null;
   const store = autoplay ? new MemoryStore() : (await chooseStore()).store;
@@ -317,12 +323,15 @@ async function startGame(): Promise<void> {
   const switchListeners = new Set<() => void>();
   // Play this step (ft_1_43): a tab the studio opened starts in its lesson, saving nothing
   const lessonPreview = autoplay ? null : await studioPreview(store, params, sessionStorage, Date.now());
+  // live mode (ft_1_43 rule 7): that lesson follows the teacher's window and shows what the pen draws
+  const liveRun = lessonPreview ? params.get('live') : null;
+  const live = liveRun ? (await import('./studio/liveScreen')).startLiveScreen(liveRun) : null;
   const gate: KeyGate = new KeyGate(inputs.keyboard, () => context.pianoEnds?.() ?? null);
   // the calling keys are the piano's own, so the gate hears those; behind it a short piano's stand-in keys turn into the notes asked (ft_1_89 rule 7)
   const played = new StandInKeyboard(gate);
   const context: GameContext = {
     leave: () => leaveGame(browserLeaving()),
-    lessonPreview,
+    lessonPreview: lessonPreview && live ? { ...lessonPreview, live } : lessonPreview,
     keyboard: played, lights: inputs.lights, microphone: inputs.microphone, awaited: (step) => { gate.setAsked([...(step?.keys ?? []), ...(step?.strike ?? []), ...(step?.others ?? [])].map((midi) => keyFor(midi))); played.awaits(step); inputs.awaited(step); }, autoPlay, midi: null, audio, profiles, flags: { actors, editor, learn, hearFirst: appConfig.flags.hearFirst, demo, staffDemo, sky, devTools: import.meta.env.DEV, autoplay: autoplay !== null, draftsShown: appConfig.flags.showDraftContent, pageBase: window.location.href, intro: appConfig.flags.intro, newPieceCard: appConfig.flags.newPieceCard, worksetFill: appConfig.flags.worksetFill, kiurAbed: appConfig.flags.kiurAbed }, pieces, songs, ownPieces, ownSongs, files: browserTextFiles, savesPersist: persistent, saveSign, admin, profileLocks, powerUsers, pieceApprovals, versionsByHand: await createVersionsRecord(store), powerLock, castDefaults, generatorMarks: createGeneratorMarks(store), teacher: createTeacherDesk(store), adminSettings, timingLog, connectedLights: () => (context.midi === null || !inputs.keyboardProfile().known ? undefined : inputs.keyboardProfile().lightsKeys), pianos,
     // the on-screen piano's end keys while no piano is connected (the EZ-220's); else those of the piano, null until they are known (ft_1_90)
     // off for a player whose teacher says so (ft_1_90 rule 19)
@@ -455,11 +464,21 @@ async function startGame(): Promise<void> {
       EditorLeaveScene,
       IntroScene,
       CircleOfFifthsScene,
+      ...(import.meta.env.VITE_PIANOR_RELEASE === '1' ? [] : [ReportScene]),
       KeriMapScene,
       ...adventureScenes(),
     ],
   });
   game.registry.set(CONTEXT_KEY, context);
+  // a bug report from any screen (ft_1_16): the beetle, or F8
+  if (import.meta.env.VITE_PIANOR_RELEASE !== '1') {
+    const reports = context.reports = new Reports(game, { desk: createReportDesk(), log: debugLog, time, build: import.meta.env.VITE_PIANOR_COMMIT ?? 'dev' });
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'F8' || e.repeat) return;
+      e.preventDefault();
+      reports.openTop();
+    }, true);
+  }
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
   const placeSounds = new PlaceSounds(audio.ambience, {
     volume: () => profiles.ambienceVolume,
@@ -476,6 +495,7 @@ async function startGame(): Promise<void> {
     const scene = game.scene.getScenes(true).find((s) => !isOpenOverlay(s.scene.key));
     return scene ? { key: scene.scene.key, scene, data: scene.sys.settings.data } : null;
   });
+  if (live) game.events.on(Phaser.Core.Events.POST_RENDER, () => live.photograph(game.canvas));
   game.events.once(Phaser.Core.Events.READY, () => {
     // the game's first picture is up: the page's own splash (index.html) goes
     game.events.once(Phaser.Core.Events.POST_RENDER, removeSplash);

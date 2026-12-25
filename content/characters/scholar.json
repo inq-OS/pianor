@@ -11,7 +11,7 @@
   "phrases": { "1": ["scholar-1", "scholar-2", "scholar-3"] },
   "prizes": ["pencil-stub"],
   "lessons": ["talk.scholar.who"],
-  "meet": { "practiceMinutes": 60, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 60 },
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "village": 3, "nature": 3 },
   "habits": [{ "when": { "winds": [3] }, "likes": { "nature": 8 } }],

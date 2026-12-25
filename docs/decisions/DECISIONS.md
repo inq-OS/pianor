@@ -71,11 +71,11 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d090](workflow.md#d090) | CI runs on GitHub's hosted runners: `static checks`, `unit tests` and `art rules` side by side on every pull request push, with `check` as the required gate over the first two; the browser jobs on a label, which the gate then waits for, or on main, through the day and nightly |  |
 | [d092](saves.md#d092) | Profile v16 adds the practice log, one list of per-bar plays | core_10 |
 | [d093](play.md#d093) | Tempo mode grades how long each note is held | core_01 |
-| [d095](game.md#d095) | The tug plays the student's piece; a character sets only the level | ft_1_21 |
+| [d095](game.md#d095) | An exchange asks about the student's own pieces; the character sets only how it asks | ft_1_21 |
 | [d097](art.md#d097) | The sky follows the sun over Keri, computed offline; looks are layers | ft_1_14, ft_Y_14 |
 | [d098](game.md#d098) | Practice earns the piece its XP and level by its own rule, and the player XP by the difficulty played (d356); levels lock no piece, and XP stays where it is built | ft_1_13, ft_0_10, ft_1_12, ft_1_09, core_04 |
 | [d099](game.md#d099) | The on-screen keyboard is hidden at first and its switch is on the settings screen, and on the colour row's settings bar | ft_Y_12, ft_0_16, ft_1_61 |
-| [d100](play.md#d100) | The tug is read from the staff, harder at each level | ft_1_21, core_01 |
+| [d100](play.md#d100) | What a character asks is read from the staff, never played from memory | ft_1_21, core_01 |
 | [d101](notation.md#d101) | Ties are drawn and allowed at every level; dynamic marks are shown, not judged, but in the one challenge that asks for soft playing | core_09, core_01, ft_1_83 |
 | [d105](stack.md#d105) | A browser window plays; the size line shows only when the window cannot hold the tested layout | ft_0_13, ft_0_14 |
 | [d107](art.md#d107) | Private room art reaches the game only at build time; the repository ships only its own drawn picture | ft_1_08 |
@@ -99,9 +99,9 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d126](game.md#d126) | The main menu is the lantern over Keri filling the screen, with the players down a parchment sheet, and paints every row itself | ft_1_07, ft_1_20 |
 | [d127](stack.md#d127) | The scenery moves whatever the operating system says; only the game's own switch stands it still | ft_1_08, ft_1_17, ft_1_19 |
 | [d128](art.md#d128) | The room stays a lit set but is drawn as the 1991 rooms are: a bent view, leaning things, light in pools, flat island in the windows | ft_1_18, ft_1_20, ft_1_08 |
-| [d129](game.md#d129) | A character challenges the student in a scene, and the two trade the phrases of the student's piece; a lost challenge still earns XP and never takes any away | ft_1_21, ft_1_19, ft_0_10 |
+| [d129](game.md#d129) | A character challenges the student in a scene with questions and answers in music, an exchange; a lost one still earns XP and never takes any away | ft_1_21, ft_1_19, ft_0_10 |
 | [d130](art.md#d130) | Screens that are not painted places lie on the warden's walnut desk, with parchment card, open book, card catalogue, scroll and door | ft_1_08, ft_1_02c, ft_1_07, ft_1_15, ft_1_10, core_06 |
-| [d132](game.md#d132) | Characters are met by practising, talked to first, teach phrases for a phrase book, and give an item for a won tug; every character ties to music | ft_1_21, ft_1_22, ft_1_23, ft_1_19, ft_1_20, ft_1_07 |
+| [d132](game.md#d132) | Characters are met by practising, talked to first, teach phrases for a phrase book, and give an item for a won exchange; every character ties to music | ft_1_21, ft_1_22, ft_1_23, ft_1_19, ft_1_20, ft_1_07 |
 | [d135](game.md#d135) | A character's piece goes learn, practise, show, and the characters are built in order: the tree spirit, then the Prangli fisherman, then the border guard | ft_1_21, ft_1_22 |
 | [d136](saves.md#d136) | A player's save is five documents (profile, practiceLog, world, curriculum, knowledge), each with its own version and migrations | core_11, core_14 |
 | [d137](stack.md#d137) | Scenes are `SceneData` files run by one `AdventureScene` on a world base scene, with actors, scripts and map walkers | ft_1_24, ft_1_19 |
@@ -129,7 +129,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d172](art.md#d172) | Every picture that shows the lighthouse draws it big and grand | ft_1_18, ft_1_19, ft_1_07 |
 | [d174](art.md#d174) | Sky and background are butter smooth; grain and pixel-art crispness lie only on things | ft_1_19 |
 | [d176](art.md#d176) | The garden scene is paused: no passes or pushes on it until the maintainer reopens it | ft_1_19 |
-| [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, the tug is a rope board along the screen's foot, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
+| [d177](art.md#d177) | Meeting a character: the line floats over the speaker's head in their own colour, and Puuvaim is a burl face only there when available | ft_1_21, ft_1_22 |
 | [d178](art.md#d178) | The circle of fifths is a ship's helm whose rim is the ring of counts | ft_1_28 |
 | [d179](game.md#d179) | Keri's place words: the north jetty is for the warden and special characters, most visitors and the teacher land at the southern docks; the terrace is before the main door, the garden at the house's south-east end; walkers show on the map only while they move | ft_1_19, ft_1_27, ft_1_24, ft_1_25 |
 | [d180](game.md#d180) | Every place where a painting swaps a real Keri feature for an MI one is logged as a decision; lore and a tour-guide layer are documented only | ft_1_18, ft_1_19 |
@@ -156,7 +156,7 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d263](game.md#d263) | The knoll's tree spirit is Tammehaldjas, a folk spirit whose tunes are a runo-manner line, the first half of Frère Jacques and the opening of Greensleeves; the node that teaches a phrase piece first says that piece's about line | ft_1_22 |
 | [d269](notation.md#d269) | Repeats and their first and second endings stay written once in the chart and are unrolled for playing, so the student reads the repeat sign and the endings' brackets | core_09, core_03, core_10 |
 | [d277](game.md#d277) | A device holds at most eight players, each with a unique name; a new instance of the game starts with none, the first screen asks for the first player's name, and players are only ever added by the person | ft_1_07 |
-| [d278](game.md#d278) | The piano is a sandbox: a piece picked there plays in full with no learning gate, except a character's piece, which is still learned bar by bar first; learning and tugging go through Kiur, and a tug needs a learned piece | ft_1_32, ft_1_21 |
+| [d278](game.md#d278) | The piano is a sandbox: a piece picked there plays in full with no learning gate, except a character's piece, which is still learned bar by bar first; learning and taking turns go through Kiur, and he asks only about a learned piece | ft_1_32, ft_1_21 |
 | [d279](game.md#d279) | An old telephone on the room's round table rings while the teacher's curriculum holds a piece whose learning has not begun, and a press on it opens that piece in bar-by-bar learning | ft_1_34 |
 | [d281](play.md#d281) | Learning a piece is perfect runs, bar by bar in 4-bar chunks, each chunk tested, then the joins and the whole piece, which may slip (d300); a run whose notes were right enough counts for its pace unless it was clearly uneven | ft_1_32 |
 | [d282](game.md#d282) | Actions open in a bubble round the pointer on a right click, a screen pins its few most-used actions in one slim strip, and the items a student keeps are in a backpack | ft_1_20 |
@@ -172,17 +172,17 @@ An entry says only what holds now (d151): a later decision that changes one rewr
 | [d297](game.md#d297) | The intro's learn stage learns the lesson's bars bar by bar and ends at the learned moment, with no extra whole play | ft_1_31, ft_1_32 |
 | [d298](game.md#d298) | The teacher sets each character per player (on, weekdays, chance, piece, neediness) and sends wanderers, who ask for one piece and give a plain keepsake; a wanderer with an ailment may also come by itself | ft_1_37, ft_1_25, ft_1_21, ft_1_73 |
 | [d299](play.md#d299) | A beat lane shows the beat: a row of dots along the staff where a wave runs at the tempo, nudging each beat and note dot it passes; in a learning run each key's dot is coloured against the student's own pace; a click at that pace is a setting, off by default | core_13, ft_1_32 |
-| [d300](game.md#d300) | A long run in Learn may slip: a join of chunks and the last play of the whole piece count with as many slips as the silver accuracy line of their length allows, in Notes and in Pulse; a run of one chunk must be perfect, and the first two of Notes' three whole plays count with any mistakes | ft_1_32, ft_1_64 |
+| [d300](game.md#d300) | A long run in Learn may slip: a join of chunks and the last play of the whole piece count with as many slips as the silver accuracy line of their length allows, in Notes and in Pulse (there also with one note in 20 off the beat); a run of one chunk must be perfect, and the first two of Notes' three whole plays count with any mistakes | ft_1_32, ft_1_64 |
 | [d301](game.md#d301) | Key bashing brings Kiur to the door whenever it happens on a screen the student plays on | ft_1_15 |
 | [d302](game.md#d302) | Keri's places become close-ups whose painted lines are the staff, each hosting a built trainer as a job that changes the island for good | ft_1_38, ft_Y_16, ft_1_19, ft_1_18 |
 | [d303](game.md#d303) | The theory lesson book lists everything there is to learn, built or not: a topic with no lesson yet stands in it as a ghosted placeholder with its name only | ft_1_39 |
 | [d305](game.md#d305) | The theory lessons' order is a skill tree of prerequisites over the catalog ids, cut into stages, with nothing locked | ft_1_39 |
 | [d306](notation.md#d306) | Trills, mordents, turns and grace groups are read, drawn and heard, and stay optional for the student: playing their notes is never wrong and never needed | core_09 |
-| [d307](game.md#d307) | A tug or a teaching is left by the corner Back as by Esc, nudges an idle turn once, and marks why each wrong phrase missed | ft_1_21, ft_1_22 |
+| [d307](game.md#d307) | An exchange or a teaching is left by the corner Back as by Esc, and a teaching nudges an idle turn once | ft_1_21, ft_1_22 |
 | [d308](game.md#d308) | A player's name is typed on the computer keyboard into the game's name box, which has no letter buttons, takes the Estonian letters with Q, W, X and Y and one space or hyphen between letters, and asks "Your name?" | ft_1_07 |
 | [d309](game.md#d309) | In the room Esc never leaves for the player list; the corner Back asks "Change player?" once, with Yes and No, before going there | ft_1_07, ft_1_20 |
 | [d310](game.md#d310) | What is said in the room stands on a plate near its speaker with a small next mark; a press on a room object during a line closes the line and does what was pressed, and the teacher waits in the doorway until her check-up is played | ft_1_27, ft_1_34 |
-| [d312](game.md#d312) | While the student plays (practice, learning, a tug, a teaching), the game speaks in symbols and numbers, never in sentences | ft_1_21, ft_1_22, ft_1_32, ft_0_08 |
+| [d312](game.md#d312) | While the student plays (practice, learning, an exchange, a teaching), the game speaks in symbols and numbers, never in sentences | ft_1_21, ft_1_22, ft_1_32, ft_0_08 |
 | [d313](game.md#d313) | A parent sends real-life errands from a phone page on the home network; a carrier the parent picks brings the list into the room after one short play, and a finished list pays game coins, errand coins traded for real money, or a real-life token | ft_Y_17 |
 | [d314](art.md#d314) | Two grades in one picture: the place is nostalgic 1991 pixel art, and its small living details are made to the highest grade the stack allows | ft_1_19, ft_1_18 |
 | [d315](stack.md#d315) | The phone pages of the home port (errands, the teacher's phone) are for the household on the home network only, the teacher's phone is the parent's for now, and their security model is a must: every control in `docs/home-network-security.md` has a test or a human check before the feature counts as done | ft_Y_17, ft_Y_18, ft_Y_19 |

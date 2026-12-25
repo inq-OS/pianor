@@ -31,12 +31,13 @@ test.describe('touch over a piece (ft_1_60)', () => {
     expect(empty.every((h) => h === null)).toBe(true);
     // a press every half second, each key let go after about seven tenths of it: portato
     await page.evaluate(async (keys) => {
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-      for (const midi of keys) {
-        window.__virtualDevice!.press(midi, 64);
-        await wait(330);
-        window.__virtualDevice!.release(midi);
-        await wait(170);
+      const start = performance.now(), until = (at: number) => new Promise((r) => setTimeout(r, Math.max(0, at - performance.now())));
+      for (const [i, midi] of keys.entries()) {
+        const at = start + i * 500;
+        await until(at);
+        window.__virtualDevice!.press(midi, 64, at);
+        await until(at + 330);
+        window.__virtualDevice!.release(midi, at + 330);
       }
     }, LITTLE_STEPS);
     // the pass's score shows with the count beside the touch's sign
@@ -89,14 +90,15 @@ test.describe('touch over a piece (ft_1_60)', () => {
     await pickChoice(page, 'practice', 'Wait', 'Portato');
     await expect.poll(() => view(page, (v) => v.playSession.staffView!.touchMarksShown.every((m) => m.target !== null))).toBe(true);
     await page.evaluate(async (keys) => {
-      const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+      const until = (at: number) => new Promise((r) => setTimeout(r, at - performance.now()));
+      let at = performance.now();
       for (const midi of keys.slice(0, 2)) {
-        window.__virtualDevice!.press(midi, 64);
-        await wait(350);
-        window.__virtualDevice!.release(midi);
-        await wait(150);
+        window.__virtualDevice!.press(midi, 64, at);
+        await until(at + 350);
+        window.__virtualDevice!.release(midi, at + 350);
+        await until(at += 500);
       }
-      window.__virtualDevice!.press(keys[2]!, 64);
+      window.__virtualDevice!.press(keys[2]!, 64, at);
     }, LITTLE_STEPS);
     await expect.poll(() => view(page, (v) => v.playSession.staffView!.touchMarksShown.some((m) => (m.live ?? 0) > 0.2))).toBe(true);
     await page.evaluate((keys) => window.__virtualDevice!.release(keys[2]!), LITTLE_STEPS);

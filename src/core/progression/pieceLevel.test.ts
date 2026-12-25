@@ -6,7 +6,7 @@ import fixture from '../../../tests/fixtures/saves/profile.v17.json';
 import type { PieceResult } from '../judge/types';
 import { parseProgressionConfig } from './config';
 import { parseProfile } from './migrate';
-import { deriveProgress, emptyProfile, profileSchema, recordAttempt, addTugRecord } from './profile';
+import { deriveProgress, emptyProfile, profileSchema, recordAttempt, addExchangeRecord } from './profile';
 import { computePassXp, levelForXp } from './xp';
 
 const config = parseProgressionConfig(progressionJson);
@@ -23,7 +23,7 @@ const result = (chartId: string, accuracy = 1): PieceResult => ({
   hints: { noteNames: 0, fingers: 0 }, bothHands: { notes: 0, together: 0 },
 });
 
-const tug = (pieceId: string, xp: number) => ({ characterId: 'puuvaim', pieceId, won: true, potentialXp: xp, exchanges: 2, xp });
+const exchange = (xp: number) => ({ at: NOW.toISOString(), visitor: 'puuvaim', outcome: 'won' as const, turns: [{ pair: 'q', wrong: 0, firstTry: xp, notes: xp, token: 'student' as const, cracked: false }], xp });
 
 describe('piece XP and piece level (ft_1_13)', () => {
   it('ft_1_13.AC1: a piece earns the ft_0_10 XP of each of its passes, and its level comes from the piece curve', () => {
@@ -55,18 +55,18 @@ describe('piece XP and piece level (ft_1_13)', () => {
     expect(out.events[0]).toMatchObject({ piece: { xp: 70, before: { level: 1 }, after: levelForXp(70, config.pieceLevels) } });
   });
 
-  it('ft_1_13.AC2: XP saved before is kept, and tugs still add player XP', () => {
+  it('ft_1_13.AC2: XP saved before is kept, and exchanges still add player XP', () => {
     const saved = todayOf(fixture);
     const before = deriveProgress(saved, config).totalXp;
     const played = recordAttempt(saved, result('little-steps'), config, NOW);
     expect(played.after.totalXp).toBe(before);
-    const fought = addTugRecord(played.profile, tug('little-steps', 30), config, NOW);
+    const fought = addExchangeRecord(played.profile, exchange(30), config);
     expect(fought.after.totalXp).toBe(before + 30);
   });
 
   it('ft_1_13.AC3: a level-up announces no unlocked pieces: player levels lock no piece', () => {
-    const out = addTugRecord(fresh(), tug('a', 300), config, NOW);
-    expect(out.events.map((e) => e.type)).toEqual(['TugFinished', 'LevelUp', 'SkillLevelUp']);
+    const out = addExchangeRecord(fresh(), exchange(300), config);
+    expect(out.events.map((e) => e.type)).toEqual(['LevelUp', 'SkillLevelUp']);
   });
 
   it('ft_1_13.AC1: piece XP and level never go down, and the player XP never moves, however passes come (property)', async () => {

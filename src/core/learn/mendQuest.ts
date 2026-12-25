@@ -1,5 +1,5 @@
 import type { Chart, ChartNote } from '../chart';
-import { clefsOf, tickToMs } from '../chart';
+import { clefsOf, tickToMs, withoutBarSigns } from '../chart';
 import { keyAt } from '../chart/key';
 import { diatonicIndex, ledgerLinePositions, spellingToMidi, staffPosition, type Spelling } from '../chart/pitch';
 import { Random } from '../random';
@@ -222,7 +222,7 @@ export function fallenChart({ written, missing }: Pick<MendRound, 'written' | 'm
   const end = Math.max(note.dur, written.bars.at(-1)!.endTick - written.bars.at(-1)!.startTick);
   const midi = spellingToMidi(spelling);
   return {
-    ...written, tempoMap: [written.tempoMap[0]!], meterMap: [{ ...meter, tick: 0 }], keyMap: [{ ...keyAt(written.keyMap, note.tick), tick: 0 }],
+    ...withoutBarSigns(written), tempoMap: [written.tempoMap[0]!], meterMap: [{ ...meter, tick: 0 }], keyMap: [{ ...keyAt(written.keyMap, note.tick), tick: 0 }],
     notes: [{ tick: 0, dur: note.dur, midi, spelling, track: note.track, voice: 1, bar: 0 }], rests: [],
     bars: [{ index: 0, startTick: 0, endTick: end }], phrases: [{ name: 'fallen', startBar: 0, endBar: 0 }],
     repeats: undefined, roadMap: undefined, slurs: undefined, tuplets: undefined, graces: undefined, ornaments: undefined, directions: undefined,

@@ -1,5 +1,5 @@
 import type { EndKeys } from '../core/navigation/pianoNavigation';
-import type { LessonSource } from '../core/lessons/source';
+import type { LessonPreview } from './LessonScene';
 import type { PlayTimingLog } from '../core/timing/midiLog';
 import type { AdminSettings } from '../core/admin/adminSettings';
 import type { GameAudio } from '../io/audio';
@@ -25,6 +25,7 @@ import type { ProfileService } from './profile/ProfileService';
 import type { SkyPhase } from '../core/sky/skyPhase';
 import type { Weather } from '../core/sky/weather';
 import type { Wind } from '../core/sky/wind';
+import type { Reports } from './report/reports';
 import type { SaveSign } from './saveSign';
 
 /** How the dev staff demo (`?demo=staff`) lays out: a number left out is null and the scene uses its own. */
@@ -152,7 +153,7 @@ export interface GameContext {
   /** The teacher's desk behind the academic hat (ft_1_26, d140): her own password, the curricula and their statuses. */
   teacher: TeacherDesk;
   /** Play this step (ft_1_43): the studio's lesson and step this tab was opened to play, saving nothing; null as usual. */
-  lessonPreview?: { source: LessonSource; step: number } | null;
+  lessonPreview?: LessonPreview | null;
   /** The MIDI timing log (ft_Y_27): told when a piece starts and ends and what the judge made of each key; absent on dev pages. */
   timingLog?: PlayTimingLog;
   /** The device's admin settings, read once at start; the admin hub updates it when it saves a change. */
@@ -169,6 +170,8 @@ export interface GameContext {
   savesPersist: boolean;
   /** The lost-save sign left of the gear: a save whose result a screen does not show itself goes through it. */
   saveSign: SaveSign;
+  /** Bug reports (ft_1_16): every screen has a beetle for one while this is there. Absent in a release build and on dev pages. */
+  reports?: Reports;
   /** The on-screen keyboard switch on the settings screen's toolbar (d099). */
   keyboardSwitch: KeyboardSwitch;
 }

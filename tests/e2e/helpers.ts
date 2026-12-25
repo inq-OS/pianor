@@ -141,7 +141,8 @@ export async function toPieceList(page: Page): Promise<void> {
 }
 
 /**
- * The index of the button with this label on a scene shown now, or -1. A label that is not on the screen may be an option
+ * The index of the button with this label on a scene shown now, or soon after (`BUTTON_COMES_MS`); -1 when it does not come.
+ * A label that is not on the screen may be an option
  * of the bubble (ft_1_20, d282): the bubble is opened from More (as a player would press it) and its options are looked at too.
  */
 export async function sceneButton(page: Page, sceneKey: string, label: string): Promise<number> {
@@ -174,7 +175,8 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   const set = await inSettings(page, sceneKey, label);
   if (set >= 0) return set;
   const opened = await openBubbleFromMore(page, sceneKey);
-  if (!opened) return -1;
+  // a screen that reads a save first draws its buttons a moment after it opens
+  if (!opened) return comesLater(page, find);
   const inRing = await find();
   if (inRing >= 0) return inRing;
   // the rare options of a ring are grouped under one slot (d282): open each group in turn
@@ -187,6 +189,21 @@ export async function sceneButton(page: Page, sceneKey: string, label: string): 
   }
   return -1;
 }
+
+/** How long a button may take to come on a slow machine before a test is told that it is not there (ms). */
+const BUTTON_COMES_MS = 1500;
+
+/** The index `find` gives once it finds something, or -1 when nothing has come in `BUTTON_COMES_MS`. */
+async function comesLater(page: Page, find: () => Promise<number>): Promise<number> {
+  const until = Date.now() + BUTTON_COMES_MS;
+  for (let found = await find(); ; found = await find()) {
+    if (found >= 0 || Date.now() > until) return found;
+    await page.waitForTimeout(50);
+  }
+}
+
+/** The first piece the teacher's page offers to add: the pieces are read from the player's save, and written in her register (d145). */
+export const firstPieceOffered = (page: Page) => comesLater(page, () => page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink')));
 
 /** The last button `label` on the scene, opening the open bubble's groups in turn when it is not shown (d282); -1 when it is nowhere. */
 async function inGroups(page: Page, key: string, label: string): Promise<number> {
@@ -349,7 +366,8 @@ export async function openFromStand(page: Page, name: string): Promise<void> {
  */
 export async function pressInPanel(page: Page, sceneKey: string, opener: string, name: string): Promise<void> {
   await expect(async () => {
-    if ((await sceneButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
+    // a first look, which does not wait: the panel is shut nearly every time
+    if ((await lastButton(page, sceneKey, name)) < 0) await clickButton(page, sceneKey, await sceneButton(page, sceneKey, opener));
     await expect.poll(() => sceneButton(page, sceneKey, name), { timeout: 2_000 }).toBeGreaterThanOrEqual(0);
   }).toPass();
   await clickButton(page, sceneKey, await sceneButton(page, sceneKey, name));
@@ -366,7 +384,7 @@ export async function goToMainMenu(page: Page): Promise<void> {
 export async function leaveRoom(page: Page): Promise<void> {
   // a line of Kiur's (a curriculum piece's advice) can open as the room is read and take the first Back, and while it is
   // read the corner shows no Back: Escape closes it, then Back asks
-  for (let tries = 0; tries < 4 && (await sceneButton(page, 'profile', 'Yes')) < 0; tries++) {
+  for (let tries = 0; tries < 4 && (await lastButton(page, 'profile', 'Yes')) < 0; tries++) {
     const back = await sceneButton(page, 'profile', 'Change player');
     if (back >= 0) await clickButton(page, 'profile', back);
     else await page.keyboard.press('Escape');
@@ -543,8 +561,12 @@ async function buttonDrawn(page: Page, sceneKey: string, index: number): Promise
   }), { key: sceneKey, i: index });
 }
 
-/** The middle of a scene's button on the page, for the real mouse: the canvas starts below the toolbar. */
-export function buttonPoint(page: Page, sceneKey: string, index: number): Promise<{ x: number; y: number }> {
+/**
+ * The middle of a scene's button on the page, for the real mouse: the canvas starts below the toolbar. The button has been drawn by
+ * then: a pointer moved onto one that was not would light nothing until it moves again.
+ */
+export async function buttonPoint(page: Page, sceneKey: string, index: number): Promise<{ x: number; y: number }> {
+  await buttonDrawn(page, sceneKey, index);
   return page.evaluate(
     ({ key, i }) => {
       const scene = window.__game.scene.getScene(key);
@@ -582,7 +604,6 @@ export async function bookTool(page: Page, label: string): Promise<number> {
 }
 
 export async function clickButton(page: Page, sceneKey: string, index: number): Promise<void> {
-  await buttonDrawn(page, sceneKey, index);
   const point = await buttonPoint(page, sceneKey, index);
   const frame = await page.evaluate(() => window.__game.loop.frame);
   await page.mouse.click(point.x, point.y);
@@ -660,18 +681,18 @@ export async function playWithVirtualPiano(page: Page, midis: number[]): Promise
   }, midis);
 }
 
-/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. */
+/** Each key at its written time on the clock that runs in the scene `key` (its session's transport): those of one tick together. A key carries that time, so a busy machine does not make it late. */
 export async function playOnTheClock(page: Page, key: string, notes: readonly { readonly midi: number; readonly tick: number }[]): Promise<void> {
   await page.evaluate(({ scene, due }) => new Promise<void>((done) => {
     const left = [...due].sort((a, b) => a.tick - b.tick);
     const step = () => {
       const { session, playSession } = window.__game.scene.getScene(scene) as unknown as Record<'session' | 'playSession', { transport?: { timeOfTick(tick: number): number | null } | null } | null | undefined>;
       const transport = session?.transport ?? playSession?.transport; // the practice screen's own `session` is its score so far
-      const now = window.__game.registry.get('context').audio.clock.nowMs();
+      const { clock } = window.__game.registry.get('context').audio, now = clock.nowMs();
       while (left.length > 0 && (transport?.timeOfTick(left[0]!.tick) ?? Infinity) <= now) {
-        const { midi } = left.shift()!;
-        window.__virtualDevice!.press(midi, 80);
-        window.__virtualDevice!.release(midi);
+        const { midi, tick } = left.shift()!, at = clock.toDomTime(transport!.timeOfTick(tick)!);
+        window.__virtualDevice!.press(midi, 80, at);
+        window.__virtualDevice!.release(midi, at);
       }
       if (left.length === 0) done();
       else setTimeout(step, 5);
@@ -969,8 +990,8 @@ export const roundsKept = (page: Page) => page.evaluate(() => {
   return rounds.map(({ kind, step, of, right, wrong, counted, plays, left }) => ({ kind, step, of, right, wrong, counted, ...(plays ? { plays } : {}), ...(left ? { left } : {}) }));
 });
 
-/** How many loudnesses the phrase a character plays now has, in the scene's exchange, teaching or tug: one when it is played plainly. */
-export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach' | 'tug'): Promise<number> =>
+/** How many loudnesses the phrase a character plays now has, in the scene's exchange or teaching: one when it is played plainly. */
+export const loudnessesOf = (page: Page, scene: string, view: 'exchange' | 'teach'): Promise<number> =>
   page.evaluate(([key, of]) => {
     const { player } = (window.__game.scene.getScene(key!) as unknown as Record<string, { player: { notes: { velocity: number }[] } }>)[of!]!;
     return new Set(player.notes.map((n) => n.velocity)).size;
@@ -982,4 +1003,26 @@ export async function setShortPiano(page: Page, low: number, high: number): Prom
     const { pianos } = window.__game.registry.get('context');
     await pianos!.save(pianos!.attached()!.key, { low: low!, high: high!, light: null, sound: null, drums: false, delay: null });
   }, [low, high]);
+}
+
+/** What Kiur's or the teacher's exchange over the room shows (ft_1_21.AC14); null when none is open. */
+export const trainerState = (page: Page) =>
+  page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { trainerState: { who: 'visitor' | 'student' | null; turn: number; done: string | null } | null }).trainerState);
+/** Cuts the question playing over the room short. */
+export const endTrainerPhrase = (page: Page) => page.evaluate(() => (window.__game.scene.getScene('profile') as unknown as { endTrainerPhrase(): void }).endTrainerPhrase());
+/** The keys of the answer the student plays now over the room. */
+export const trainerKeys = (page: Page) =>
+  page.evaluate(() => ((window.__game.scene.getScene('profile') as unknown as { trainerPhrase: { notes: { midi: number }[] } | null }).trainerPhrase?.notes ?? []).map((n) => n.midi));
+/** One question over the room, the `turn`th from 0: cut short, then answered with `wrong` wrong keys first. */
+export async function answerInRoom(page: Page, turn: number, wrong = 0): Promise<void> {
+  await expect.poll(async () => (await trainerState(page))?.turn, { timeout: 15_000 }).toBe(turn);
+  // the question may have ended by itself by now: then it is the student's turn already
+  await expect.poll(async () => {
+    const who = (await trainerState(page))?.who;
+    if (who === 'visitor') await endTrainerPhrase(page);
+    return who;
+  }).toBe('student');
+  const keys = await trainerKeys(page);
+  await playWithVirtualPiano(page, [...Array.from({ length: wrong }, () => (keys.includes(61) ? 63 : 61)), ...keys]);
+  await expect.poll(async () => (await trainerState(page))?.turn).toBe(turn + 1);
 }

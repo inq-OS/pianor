@@ -1,10 +1,10 @@
 import { PRESS_RULES } from './pressRules';
 import type { Chart } from '../chart';
-import { heardMs, nearerGapMs, tickToMs, tieChain, type TieLinks, tieLinks } from '../chart';
+import { heardMs, nearerGapMs, rollPlaces, rollSlackMs, tickToMs, type TieLinks, tieLinks } from '../chart';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
-import { buildSteps, stepGraces, stepOrnaments } from './steps';
+import { buildSteps, stepGraces, stepOrnaments, stepSlides, slidOver, type SlideKeys } from './steps';
 import {
   JUDGE_EVENT_VERSION, type Hints, type JudgeEvent, type NoteEvent, type NoteJudged, type NoteProgress, type PlayMode, type PlayState,
 } from './types';
@@ -14,11 +14,6 @@ export interface WaitModeOptions {
   hints?: Hints;
   /** Keys of a two-hand step count as played together when pressed within this many ms. Default 300. */
   togetherWindowMs?: number;
-  /**
-   * A wrong key does not wait: it is judged wrong, the step's notes not yet pressed are missed and the cursor moves on
-   * (a level-1 tug, played from memory with no tempo; d100). Default false.
-   */
-  moveOnWrong?: boolean;
 }
 
 /**
@@ -120,11 +115,14 @@ export class WaitMode implements PlayMode {
   private stepSplit = false;
   private stepLastPressMs = 0;
   private readonly togetherWindowMs: number;
-  private readonly moveOnWrong: boolean;
   private readonly links: TieLinks;
   private lastJudged: NoteJudged | null = null;
   /** When each key of the open step was pressed right, for telling a key sent twice from a repeated note. */
   private pressedAt = new Map<number, number>();
+  /** The places of the notes of rolled chords (core_09.AC95). */
+  private readonly rolls: ReturnType<typeof rollPlaces>;
+  /** Per step, the keys a glissando runs over (core_09.AC98). */
+  private readonly slides: SlideKeys[][];
   /** When each key was last pressed, for a key sent twice. */
   private readonly twice = new SentTwice();
   /** The keys of the last ornament sign played, still open (`openOrnament`, d306): its return to the main note may come after its neighbour moved the cursor on. */
@@ -137,12 +135,13 @@ export class WaitMode implements PlayMode {
     this.graces = stepGraces(chart, this.steps);
     this.ornaments = stepOrnaments(chart, this.steps);
     this.repeatGaps = repeatGapTicks(chart, this.steps);
+    this.rolls = rollPlaces(chart);
+    this.slides = stepSlides(chart, this.steps);
     this.tracker = new ResultTracker(chart, this.steps);
     this.progress = chart.notes.map(() => 'pending');
     this.retried = chart.notes.map(() => false);
     this.hints = options.hints ? { ...options.hints } : { noteNames: false, fingers: false };
     this.togetherWindowMs = options.togetherWindowMs ?? PRESS_RULES.togetherMs;
-    this.moveOnWrong = options.moveOnWrong === true;
     this.links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
   }
 
@@ -204,7 +203,7 @@ export class WaitMode implements PlayMode {
         return [];
       }
       // The grace note before the awaited note is played or not, as the student likes: never wrong, never needed (d121).
-      if (this.graces[step.index]!.has(event.midi)) return [];
+      if (this.graces[step.index]!.has(event.midi) || slidOver(this.slides[step.index]!, this.pressed, event.midi)) return [];
       // An ornament is played or not, as the student likes (d306): its notes before the main note, and after it until the next step starts.
       if (this.ornaments[step.index]!.has(event.midi)) return [];
       if (step.index > 0 && this.pressed.size === 0 && this.ornaments[step.index - 1]!.has(event.midi)) return [];
@@ -216,12 +215,7 @@ export class WaitMode implements PlayMode {
       this.tracker.recordMistake(step.index);
       const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, ...(tried !== null ? { intervalErrorMs: tried } : {}) };
       this.lastJudged = judged;
-      if (!this.moveOnWrong) return [judged];
-      for (const i of awaiting) this.progress[i] = 'missed';
-      // a tied note goes with the note it is tied from: right when that key was pressed, missed when not
-      for (const root of step.noteIndices) for (const tied of tieChain(this.links, root)) this.progress[tied] = this.progress[root]!;
-      for (const { index, root } of step.unisons) this.progress[index] = this.progress[root]!;
-      return [judged, ...this.finishStep(step, event.timeMs)];
+      return [judged];
     }
 
     let intervalErrorMs: number | null = null;
@@ -249,7 +243,7 @@ export class WaitMode implements PlayMode {
         this.retried[tied] = this.wrongsInStep > 0;
       }
       if (step.hands.length === 2) {
-        const together = this.wrongsInStep === 0 && this.stepLastPressMs - this.stepOnsetMs <= this.togetherWindowMs;
+        const together = this.wrongsInStep === 0 && this.stepLastPressMs - this.stepOnsetMs <= this.togetherWindowMs + rollSlackMs(this.rolls, step.noteIndices);
         this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
       }
       // a repeat kept for the next step: judged there, at the time it was pressed
@@ -276,9 +270,9 @@ export class WaitMode implements PlayMode {
     this.stepSplit = this.stepOnsetMs !== null;
   }
 
-  /** The step is over (all its keys, or a wrong key with `moveOnWrong`): the cursor goes to the next one. */
+  /** The step is over: the cursor goes to the next one. */
   private finishStep(step: (typeof this.steps)[number], timeMs: number): JudgeEvent[] {
-    // a step left by a wrong key has no onset of its own: the rhythm is measured again from the next played step
+    // a step with no onset of its own (the student was away) measures nothing: the rhythm is measured again from the next played step
     this.lastOnsetMs = this.stepSplit ? null : this.stepOnsetMs;
     this.stepSplit = false;
     this.lastExpectedMs = this.stepOnsetMs === null ? null : heardMs(this.chart, step.tick);

@@ -1,10 +1,10 @@
 import { PRESS_RULES } from './pressRules';
-import { meterAt, nearerGapMs, portatoNotes, pulseTicks, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
+import { glissandosOf, meterAt, nearerGapMs, portatoNotes, pulseTicks, rollError, rollPlaces, rollSlackMs, soundingTicks, tieChain, tieLinks, type Chart, type TieLinks } from '../chart';
 import type { Transport } from '../transport';
 import { classifyWrongNote } from './classify';
 import { ResultTracker } from './results';
 import { SentTwice } from './sentTwice';
-import { buildSteps, stepGraces, stepOrnaments, type PlayStep } from './steps';
+import { buildSteps, stepGraces, stepOrnaments, stepSlides, slidOver, type SlideKeys, type PlayStep } from './steps';
 import { DEFAULT_HOLD_RULES, DEFAULT_TEMPO_WINDOWS, RELEASES, followRate, fullHoldMs, holdAgainst, timingOf, weighedGain, type FollowRules, type HoldRules, type TempoWindows } from './timing';
 import { doublePressMs, NO_ORNAMENT, openOrnament, ornamentGoesOn, repeatGapTicks } from './wait';
 import {
@@ -127,6 +127,10 @@ export class TempoMode implements PlayMode {
   /** The following clock: the last step played in full and its first press. */
   private lastPlayed: { index: number; pressMs: number } | null = null;
   private readonly links: TieLinks;
+  /** The places of the notes of rolled chords (core_09.AC95). */
+  private readonly rolls: ReturnType<typeof rollPlaces>;
+  /** Per step, the keys a glissando runs over (core_09.AC98). */
+  private readonly slides: SlideKeys[][];
   /** Per chart note: the tick where it (its tie chain) ends. */
   private readonly endTicks: number[];
   /** Open holds by key: MIDI releases a key before it can be pressed again, so one per key (`OpenHold.key`). */
@@ -138,6 +142,8 @@ export class TempoMode implements PlayMode {
   private stepIndex = 0;
   private pressed = new Set<number>();
   private pressTimes: number[] = [];
+  /** When the beat was, by each press: the press itself, or for a note of a roll the place on the beat it stands for (core_09.AC95). */
+  private beatTimes: number[] = [];
   private wrongsInStep = 0;
   private missedInStep = 0;
   private lastJudged: NoteJudged | null = null;
@@ -158,10 +164,15 @@ export class TempoMode implements PlayMode {
     this.tracker = new ResultTracker(chart, this.steps, true, this.gradeHold);
     const links = tieLinks(chart, new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id)));
     this.links = links;
+    this.rolls = rollPlaces(chart);
+    this.slides = stepSlides(chart, this.steps);
+    const slidFrom = new Set(glissandosOf(chart).map((g) => g.from));
     const portato = portatoNotes(chart);
     this.endTicks = chart.notes.map((note, i) => {
       const last = tieChain(links, i).at(-1);
       const end = last === undefined ? note : chart.notes[last]!;
+      // the hand leaves the first key of a glissando as soon as it slides (core_09.AC98)
+      if (slidFrom.has(last ?? i)) return end.tick + 1;
       // a staccato note is held in full once held for the length it sounds (core_09.AC79), a portato one likewise (ft_1_60.AC11)
       return end.tick + soundingTicks(end.dur, note.articulations, portato.has(i));
     });
@@ -268,7 +279,9 @@ export class TempoMode implements PlayMode {
 
   /** The following clock: `step` is played, so the clock is on its first press, at the tempo its gap asks for. */
   private followStep(step: PlayStep): void {
-    const pressMs = Math.min(...this.pressTimes);
+    const first = Math.min(...this.pressTimes);
+    // a roll begun early keeps its beat, one begun late sets it; a step waited for has no beat to stand against, so its first press is the beat
+    const pressMs = this.waited ? first : Math.max(first, Math.min(...this.beatTimes));
     let rate = this.transport.rate, early = 0;
     const last = this.lastPlayed;
     if (last && !this.waited && pressMs > last.pressMs) {
@@ -334,12 +347,13 @@ export class TempoMode implements PlayMode {
     }
     if (step.hands.length === 2) {
       const spread = this.pressTimes.length > 0 ? Math.max(...this.pressTimes) - Math.min(...this.pressTimes) : 0;
-      const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs;
+      const together = this.wrongsInStep === 0 && this.missedInStep === 0 && spread <= this.togetherWindowMs + rollSlackMs(this.rolls, step.noteIndices);
       this.tracker.recordBothHands(step.index, step.noteIndices.length, together);
     }
     this.stepIndex++;
     this.pressed = new Set();
     this.pressTimes = [];
+    this.beatTimes = [];
     this.wrongsInStep = 0;
     this.missedInStep = 0;
     this.stepOver[step.index] = true;
@@ -383,7 +397,7 @@ export class TempoMode implements PlayMode {
 
     const at = this.timeOf(step.index);
     const evenAt = this.transport.evenTimeOfTick(step.tick)!;
-    const errorMs = swingError(event.timeMs, at, evenAt);
+    const pressError = swingError(event.timeMs, at, evenAt);
     if (match === undefined) {
       if (step.noteIndices.some((i) => this.chart.notes[i]!.midi === event.midi)) return events; // a repeat of a note already played
       if (this.isGracePress(event.midi, event.timeMs)) return events; // played or not as the student likes (d121)
@@ -391,11 +405,13 @@ export class TempoMode implements PlayMode {
       const diagnosis = classifyWrongNote(event.midi, awaiting.map((i) => this.chart.notes[i]!.midi));
       this.wrongsInStep++;
       this.tracker.recordMistake(step.index);
-      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, intervalErrorMs: errorMs };
+      const judged: NoteJudged = { ...base, type: 'NoteJudged', verdict: 'wrong', midi: event.midi, ...diagnosis, intervalErrorMs: pressError };
       this.lastJudged = judged;
       return [...events, judged];
     }
 
+    // a rolled chord's notes come one after another (core_09.AC95)
+    const errorMs = rollError(pressError, this.rolls.get(match));
     // scored against the window as it was cut on that side, from the place the error is counted from (the nearer of a swing
     // eighth's two); a note the following clock waited for is late, whatever its window
     const scored = timingOf(errorMs, this.windows, errorMs < 0 ? Math.min(at, evenAt) - from : to - Math.max(at, evenAt));
@@ -403,6 +419,7 @@ export class TempoMode implements PlayMode {
     const firstTry = this.wrongsInStep === 0;
     this.pressed.add(match);
     this.pressTimes.push(event.timeMs);
+    this.beatTimes.push(event.timeMs - pressError + errorMs);
     this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi, step.index, event.timeMs);
     this.progress[match] = 'correct';
     this.tracker.recordCorrect(step.index, firstTry, errorMs, this.hints);
@@ -490,6 +507,8 @@ export class TempoMode implements PlayMode {
 
   /** A press of `midi` at `timeMs` is the grace note of the open step or a later one: at most `PRESS_RULES.graceEarlyMs` before its time. */
   private isGracePress(midi: number, timeMs: number): boolean {
+    // the keys of a glissando, from its first note's time on
+    if (slidOver(this.slides[this.stepIndex] ?? [], this.pressed, midi)) return true;
     for (let i = this.stepIndex; i < this.steps.length; i++) {
       const at = this.timeOf(i);
       if (at - PRESS_RULES.graceEarlyMs > timeMs) return false; // this step and every later one are too far ahead

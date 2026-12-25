@@ -76,11 +76,11 @@ function openPiece(scene: Phaser.Scene, id: string, from: 'pieceMap' | 'profile'
 }
 
 /**
- * A teacher's own lesson given to the student (ft_1_43.AC7): read from the studio document as it is now and played in the
+ * A teacher's own lesson given to the student (ft_1_43.AC7): read from the studio document as it is now, in the student's own version (core_17 rule 4), and played in the
  * lesson screen, kept as a shipped one; a lesson the studio no longer holds opens the lesson book.
  */
 export async function openOwnLesson(scene: Phaser.Scene, id: string): Promise<void> {
-  const own = (await contextOf(scene).teacher.lessons().catch(() => [])).find((l) => l.id === id);
+  const own = (await contextOf(scene).teacher.lessons(contextOf(scene).profiles.profile.id).catch(() => [])).find((l) => l.id === id);
   if (!scene.sys.isActive()) return;
   if (own) startScene(scene, 'lesson', { id, own });
   else startScene(scene, 'lessonBook', undefined);

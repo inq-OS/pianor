@@ -180,15 +180,14 @@ function topLevel(ladder: Ladder, row: LevelDefinition): number {
   const fits = (rule: Ladder['levels'][number]['rule']): boolean => {
     if (rule.kind === 'values') return (rule.notes ?? []).every((n) => row.noteValues.includes(n)) && (rule.marks ?? []).every((m) => (m === 'triplet' ? row.tuplets : m === 'tie' ? row.ties : true));
     if (rule.kind === 'intervals') return rule.steps.every((s) => s <= Math.max(1, row.maxLeapSteps));
-    // before the eighth notes the left hand takes its turn or holds a note; no texture shows the levels past three together yet
-    if (rule.kind === 'hands') return rule.things.every((t) => t === 'right hand' || t === 'left hand' || (bothHands && !BEYOND_TEXTURES.has(t) && (row.level >= BLACK_KEYS_FROM || !MOVING_HANDS.has(t))));
+    if (rule.kind === 'hands') return rule.things.every((t) => t === 'right hand' || t === 'left hand' || (bothHands && row.level >= (HANDS_FROM.get(t) ?? 0)));
     return true;
   };
   const beyond = ladder.levels.find((l) => !fits(l.rule));
   return beyond ? Math.max(0, ...ladder.levels.filter((l) => l.level < beyond.level).map((l) => l.level)) : Math.max(...ladder.levels.map((l) => l.level));
 }
-const MOVING_HANDS = new Set<string>(['two at once', 'hands contrary', 'three at once']);
-const BEYOND_TEXTURES = new Set<string>(['hands two rhythms', 'four at once', 'two voices']);
+/** The first row of the frame that takes each harder thing of two hands (`AX-3 provisional:` the rows of the last three): before the eighth notes the left hand takes its turn or holds a note. */
+const HANDS_FROM: ReadonlyMap<string, number> = new Map([['two at once', BLACK_KEYS_FROM], ['hands contrary', BLACK_KEYS_FROM], ['three at once', BLACK_KEYS_FROM], ['hands two rhythms', 6], ['four at once', 7], ['two voices', 7]]);
 
 /** Everything one try asks of the generator. */
 interface Wish {
@@ -220,8 +219,8 @@ function rowWish(row: LevelDefinition, ladders: readonly Ladder[], random: Rando
     reading: { treble: hand === 'LH' ? null : treble, bass: hand === 'RH' ? null : bass, blackKeys: row.level >= BLACK_KEYS_FROM, fifths: 0 },
     levels: Object.fromEntries(ladders.filter(isMade).map((l) => [l.id, topLevel(l, row)])),
     ask: { kind: 'any' },
-    // only quarter-beat meters are written for now (d332)
-    meters: new Set(row.meters.filter((m) => m.den === 4).map(meterId)),
+    // only quarter-beat meters of two to four beats are written for now (d332, core_09.AC99)
+    meters: new Set(row.meters.filter((m) => m.den === 4 && m.num <= 4).map(meterId)),
     chromatic: false,
     few: CELLS.any,
   };

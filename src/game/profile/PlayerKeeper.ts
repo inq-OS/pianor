@@ -44,6 +44,8 @@ export class PlayerKeeper {
   private readonly worlds = new Map<string, string | null>();
   /** Each player's world as it was last read or saved here. */
   private readonly seen = new Map<string, WorldState>();
+  /** Each player's curriculum as this window last read or wrote it. */
+  private readonly curricula = new Map<string, string | null>();
   private turns: Promise<unknown> = Promise.resolve();
   /** For each time another state was put in memory: whether every change of the one before it was saved. */
   private readonly endings: boolean[] = [];
@@ -239,7 +241,12 @@ export class PlayerKeeper {
 
   /** A player's curriculum, as every change asked for before leaves it; null when it cannot be read. */
   readCurriculum(id: string): Promise<Curriculum | null> {
-    return this.inTurn(() => this.loadDocument(id, 'curriculum'));
+    return this.inTurn(async () => {
+      const text = await this.options.repository.documentText(id, 'curriculum').catch(() => undefined);
+      const curriculum = text === undefined ? null : await this.loadDocument(id, 'curriculum');
+      if (text !== undefined && curriculum !== null) this.curricula.set(id, text);
+      return curriculum;
+    });
   }
 
   private async loadDocument<N extends 'world' | 'curriculum'>(id: string, name: N): Promise<PlayerDocuments[N] | null> {
@@ -269,9 +276,20 @@ export class PlayerKeeper {
     });
   }
 
-  /** Saves a player's curriculum alone; not guarded by the lock: the teacher's page may be another window (d159). */
+  /**
+   * Saves a player's curriculum alone; not guarded by the lock: the teacher's page may be another window (d159). False, with
+   * nothing written, when another window (the studio's students desk) wrote one since this window read it, until it is read again.
+   */
   writeCurriculum(id: string, curriculum: Curriculum): Promise<boolean> {
-    return this.inTurn(() => this.saveDocument(id, 'curriculum', curriculum));
+    return this.inTurn(async () => {
+      const now = () => this.options.repository.documentText(id, 'curriculum').catch(() => undefined);
+      const read = this.curricula.get(id);
+      if (read !== undefined && read !== (await now())) return false;
+      const saved = await this.saveDocument(id, 'curriculum', curriculum);
+      const text = saved ? await now() : undefined;
+      if (text !== undefined) this.curricula.set(id, text);
+      return saved;
+    });
   }
 
   /** Writes one document alone; false when the save failed, or the player has none: deleted meanwhile, or the stand-in. */

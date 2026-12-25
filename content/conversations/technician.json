@@ -16,16 +16,12 @@
       "talk.technician.recall.newTune"
     ],
     "answers": [
-      "talk.technician.recall.answers"
+      "talk.technician.recall.answers",
+      "talk.technician.recall.answers3"
     ],
     "unfinished": [
-      "talk.technician.recall.unfinished"
-    ],
-    "tugWon": [
-      "talk.technician.recall.tugWon"
-    ],
-    "tugLost": [
-      "talk.technician.recall.tugLost"
+      "talk.technician.recall.unfinished",
+      "talk.technician.recall.unfinished3"
     ],
     "away": [
       "talk.technician.recall.away"
@@ -634,17 +630,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.technician.askTug",
+          "text": "talk.technician.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "technician-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -662,17 +651,10 @@
           "next": "teach"
         },
         {
-          "text": "talk.technician.askTug",
+          "text": "talk.technician.askExchange",
           "next": "exchange",
           "when": {
-            "any": [
-              {
-                "taught": "technician-1"
-              },
-              {
-                "exchange": true
-              }
-            ]
+            "exchange": true
           }
         },
         {
@@ -694,22 +676,9 @@
     "exchange": {
       "speaker": "character",
       "line": "talk.technician.exchange",
-      "when": {
-        "exchange": true
-      },
-      "next": "tug",
       "effects": [
         {
           "exchange": true
-        }
-      ]
-    },
-    "tug": {
-      "speaker": "character",
-      "line": "talk.technician.tug",
-      "effects": [
-        {
-          "tug": 1
         }
       ]
     },

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { chartWith } from '../../tests/helpers/charts';
 import type { Chart } from '../core/chart';
-import { composersOf, groupsOf, isStudy, offeredPieces, piecesByComposer, piecesUnderBookmark, piecesThatAreOn, tunePieces, type Piece } from './pieceList';
+import { composersOf, groupsOf, isStudy, offeredPieces, piecesByComposer, piecesByStyle, stylesIn, surnameOf, piecesUnderBookmark, piecesThatAreOn, tunePieces, type Piece } from './pieceList';
 
 const chart = (id: string, title = id): Chart => ({ ...chartWith([{ tick: 0, dur: 1920, midi: 60 }]), id, title });
 
@@ -125,9 +125,34 @@ describe('the book filtered by composer (ft_1_12.AC15)', () => {
     expect(composersOf(pieces)).toEqual(['J. S. Bach', 'Friedrich Burgmüller', 'Carl Czerny']);
   });
 
+  it('ft_1_12.AC15 a namesake\'s number stays with the surname', () => {
+    expect(['Johann Strauss II', 'J. S. Bach', 'Anonymous'].map(surnameOf)).toEqual(['Strauss II', 'Bach', 'Anonymous']);
+  });
+
+  it('ft_1_12.AC15 one composer is written one way in the bundled pieces, so the filter lists each once', () => {
+    const files = Object.values(import.meta.glob<{ composer?: string }>('../../content/pieces/*/piece.meta.json', { eager: true, import: 'default' }));
+    const names = [...new Set(files.flatMap((f) => f.composer ?? []))];
+    const sameInitial = names.filter((a) => names.some((b) => a !== b && surnameOf(a) === surnameOf(b) && a[0] === b[0]));
+    expect(sameInitial).toEqual([]);
+  });
+
   it('ft_1_12.AC15 keeps only the chosen composer\'s pieces, in their order, and every piece with no composer chosen', () => {
     expect(piecesByComposer(pieces, 'Carl Czerny').map((p) => p.chart.id)).toEqual(['a', 'd']);
     expect(piecesByComposer(pieces, null).map((p) => p.chart.id)).toEqual(['a', 'b', 'c', 'd', 'e']);
+  });
+});
+
+describe('the book filtered by style (core_05.AC6)', () => {
+  const pieces = [piece('a', { styles: ['jazz'] }), piece('b'), piece('c', { styles: ['folk', 'exercise'] }), piece('d', { styles: ['folk'] })];
+
+  it('core_05.AC6 offers the styles some piece has, in the closed list\'s order', () => {
+    expect(stylesIn(pieces, ['folk', 'classical', 'jazz', 'exercise'])).toEqual(['folk', 'jazz', 'exercise']);
+  });
+
+  it('core_05.AC6 keeps every piece that has the style, one of several styles too, and every piece with no style chosen', () => {
+    expect(piecesByStyle(pieces, 'folk').map((p) => p.chart.id)).toEqual(['c', 'd']);
+    expect(piecesByStyle(pieces, 'exercise').map((p) => p.chart.id)).toEqual(['c']);
+    expect(piecesByStyle(pieces, null).map((p) => p.chart.id)).toEqual(['a', 'b', 'c', 'd']);
   });
 });
 

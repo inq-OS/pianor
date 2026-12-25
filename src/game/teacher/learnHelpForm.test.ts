@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { PULSE_RULES } from '../../core/learn/pulse';
 import { setLanguage } from '../../core/text/language';
+import { t } from '../../core/text/strings';
 import { CONCEPT_RULES } from '../../core/exchange/concept';
 import { DEFAULT_LEARN_SETTINGS } from '../../core/learn/progress';
 import { AUTOTRAIN_AIDS, AUTOTRAIN_BOUNDS, AUTOTRAIN_RULES, autotrainRulesFor } from '../../core/autotrain/rules';
@@ -25,6 +26,7 @@ describe('the teacher\'s Learn help page', () => {
     expect('pulseHelp' in on).toBe(false);
     expect(learnHelpChanged(DEFAULT_LEARN_SETTINGS, on)).toBe(false);
     // the player's other learning settings stay as they were
+    expect(setLearnHelp(DEFAULT_LEARN_SETTINGS, 'pulseLoop', false)).toEqual({ ...DEFAULT_LEARN_SETTINGS, pulseLoop: false });
     expect(setLearnHelp({ ...DEFAULT_LEARN_SETTINGS, stepBars: 2 }, 'pulseClick', false).stepBars).toBe(2);
   });
 
@@ -43,9 +45,27 @@ describe('the teacher\'s Learn help page', () => {
     const off = setLearnHelp(DEFAULT_LEARN_SETTINGS, 'noteLoop', false);
     expect(off).toEqual({ ...DEFAULT_LEARN_SETTINGS, noteLoop: false });
     expect(setLearnHelp(off, 'noteLoop', true)).toEqual(DEFAULT_LEARN_SETTINGS);
-    expect(learnHelpNote('noteLoop')).toContain('missed 2 times in a row is repeated with the notes around it until right 2 times in a row, 6 tries at most');
+    expect(learnHelpNote('noteLoop')).toContain('missed 2 times in a row repeats until right 2 times, 6 tries at most');
+    expect(learnHelpNote('noteLoop')).toContain('hardest bar after 5 fails (long: 3)'); // ft_1_32.AC33
     setLanguage('et');
-    expect(learnHelpNote('noteLoop')).toContain('2 korda järjest eksitud nooti');
+    expect(learnHelpNote('noteLoop')).toContain('2 korda järjest vale noot');
+  });
+
+  it.each(['en', 'et'] as const)('ft_1_64.AC17 the pages of the loops have room for each line\'s name and for what it does, %s', (language) => {
+    setLanguage(language);
+    // a page holds 7 lines of 25 letters down its left and as many down its right, the switches' rows among them
+    const room = 25, rows = 7;
+    const wrapped = (text: string) => text.split(' ').reduce<string[]>((lines, word) => {
+      const last = lines.at(-1);
+      return last !== undefined && last.length + 1 + word.length <= room ? [...lines.slice(0, -1), `${last} ${word}`] : [...lines, word];
+    }, []).length;
+    for (const { entries } of learnHelpPages(rows).filter((page) => page.part === 'notes' || page.part === 'learn')) {
+      const aids = entries.flatMap((e) => ('aid' in e ? [e.aid] : []));
+      for (const aid of aids) expect(t(`teacher.learnHelp.line.${aid}`).length, aid).toBeLessThanOrEqual(room);
+      const notes = aids.map((aid) => wrapped(learnHelpNote(aid)!)), left = rows - entries.length;
+      expect(notes).toHaveLength(2);
+      expect(Math.max(...notes)).toBeLessThanOrEqual(left);
+    }
   });
 
   it('ft_1_32.AC31 a new piece is heard once unless the teacher turns it off for the player', () => {
@@ -220,12 +240,12 @@ describe('the Tempo layer on the teacher\'s Learn help page (ft_1_35 rule 18)', 
     expect(tempoNumberShown('slowBy', 0.05)).toBe('5%');
     expect(helpChanged({} as never, 'walk')).toBe(false);
     expect(helpChanged(setLearnHelp({} as never, 'walk', false), 'walk')).toBe(true);
-    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers']);
-    // Performance's lowest counting medal is a line beside Pulse's aid (ft_1_67 rule 5)
-    expect(learnHelpPages(20)[1]!.entries).toContainEqual({ counts: true });
+    expect(learnHelpPages(20).map((p) => p.part)).toEqual(['notes', 'learn', 'counts', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers']);
+    // Performance's lowest counting medal has a page of its own, as Pulse's two aids leave no room for its words (ft_1_67 rule 5)
+    expect(learnHelpPages(20)[2]!.entries).toContainEqual({ counts: true });
     const short = learnHelpPages(8);
-    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers', 'numbers']);
-    expect(short.slice(9).map((p) => p.entries.length)).toEqual([6, 6]);
+    expect(short.map((p) => p.part)).toEqual(['notes', 'learn', 'counts', 'book', 'stand', 'rhythm', 'band', 'laps', 'piano', 'tempo', 'numbers', 'numbers']);
+    expect(short.slice(10).map((p) => p.entries.length)).toEqual([6, 6]);
     expect(short.flatMap((p) => p.entries).filter((e) => 'number' in e)).toHaveLength(TEMPO_NUMBERS.length);
   });
 });

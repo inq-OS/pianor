@@ -45,10 +45,10 @@ export function stormEvening(day: DayString, { phase, wind, weather }: Pick<Mome
   return mayBeAlone(who, scene, island) ? { tune: random.pick(ballads), who, scene } : null;
 }
 
-/** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge. */
-export const shelterIn = (scene: Pick<SceneData, 'places'>): StandingPlace | undefined => scene.places.find((p) => p.seat === 'ledge');
+/** Where they sit in `scene`, the shelter's own or one it is a part of: the ledge, or a log by the fire. */
+export const shelterIn = ({ places }: Pick<SceneData, 'places'>): StandingPlace | undefined => places.find((p) => p.seat === 'ledge') ?? places.find((p) => p.seat === 'log');
 
-/** The place of the one who plays alone in a storm, in every view of the shelter: `scene`, whose characters are those of `characters`; nobody's elsewhere. */
+/** The place of the one who plays on such an evening, in every view of the shelter: `scene`, whose characters are those of `characters`; nobody's elsewhere. */
 export function placeAlone(scene: Pick<SceneData, 'places'>, characters: string, lone: Pick<LoneEvening, 'who' | 'scene'> | undefined): ReadonlyMap<CharacterId, StandingPlace> {
   const place = lone?.scene === characters ? shelterIn(scene) : undefined;
   return new Map(lone && place ? [[lone.who, place]] : []);

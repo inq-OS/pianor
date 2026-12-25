@@ -1,6 +1,6 @@
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickButton, expectNoErrors, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
+import { clickButton, expectNoErrors, firstPieceOffered, goToMainMenu, openGame, profileButton, sceneButton, sceneTexts, waitForScene } from './helpers';
 import { TARGET_VIEW } from './targetView';
 
 // Covers ft_1_35.AC8: the teacher's Tempo settings for a player, reached from the menu (slice 5).
@@ -36,10 +36,12 @@ test('ft_1_35.AC8 the teacher turns a Tempo aid off and sets a Tempo number for 
   await expect.poll(() => sceneTexts(page, 'teacherLearnHelp')).toEqual(expect.arrayContaining(['Learn help', 'New piece: hear it once', 'Notes: loop a missed note']));
   // every line of a page has its note
   const book = async () => (await sceneTexts(page, 'teacherLearnHelp')).join(' ').replace(/\s+/g, ' ');
-  for (const note of ['played whole', 'notes around it']) expect(await book()).toContain(note);
+  for (const note of ['played whole', 'repeats until right']) expect(await book()).toContain(note);
   await press(page, 'teacherLearnHelp', 'Next');
-  for (const note of ['Pulse: help click', 'Performance: counts from', 'uneven runs', 'student chooses']) await expect.poll(book).toContain(note);
+  for (const note of ['Pulse: help click', 'uneven runs']) await expect.poll(book).toContain(note);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/teacher-learn-help.png` });
+  await press(page, 'teacherLearnHelp', 'Next');
+  for (const note of ['Performance: counts from', 'student chooses']) await expect.poll(book).toContain(note);
   // the book's and the oak spirit's on the next
   await press(page, 'teacherLearnHelp', 'Next');
   for (const note of ['Book: tidy card', 'offers to tidy', 'phrase book only']) await expect.poll(book).toContain(note);
@@ -73,7 +75,7 @@ test('ft_1_35.AC8 the teacher sets a player\'s Tempo target for a piece and sees
   const player = await page.evaluate(() => (window.__game.scene.getScene('teacher') as unknown as { player: string }).player);
   await press(page, 'teacher', 'Add a piece');
   await waitForScene(page, 'teacherPiece');
-  const first = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece').buttons as { options: { look?: string } }[]).findIndex((b) => b.options.look === 'ink'));
+  const first = await firstPieceOffered(page);
   await clickButton(page, 'teacherPiece', first);
   await expect.poll(() => sceneTexts(page, 'teacherPiece')).toEqual(expect.arrayContaining(['Tempo target', '100%', 'Bars missed most']));
   const piece: string = await page.evaluate(() => (window.__game.scene.getScene('teacherPiece') as unknown as { draft: { piece: string } }).draft.piece);

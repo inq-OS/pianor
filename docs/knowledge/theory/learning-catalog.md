@@ -42,7 +42,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | B8 | Reading chords on the staff | drawn | |
 | B9 | Two voices in one hand | drawn | |
 | B10 | Clef changes inside a piece | drawn | |
-| B11 | Octave signs 8va, 8vb, 15ma | needs drawing | |
+| B11 | Octave signs 8va, 8vb, 15ma | drawn | |
 | B12 | Alto and tenor clefs | idea | |
 
 ## C. Rhythm and meter
@@ -63,10 +63,10 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | C12 | Pick-up bars | drawn | |
 | C13 | Syncopation | drawn | |
 | C14 | Triplets | drawn | |
-| C15 | Other tuplets (duplets, quintuplets) | needs drawing | five, six and more notes to a beat group are drawn (core_09); duplets are not |
+| C15 | Other tuplets (duplets, quintuplets) | drawn | five, six and more notes to a beat group, and two or four in the time of three (core_09) |
 | C16 | Swing feel | drawn | heard, marked and judged in a piece marked for swing (core_09), [ft_1_58](../../features/ft_1_58-smooth-jazz.md) |
 | C17 | Two against three | drawn | |
-| C18 | Odd meters (5/4, 7/8) | needs drawing | |
+| C18 | Odd meters (5/4, 7/8) | drawn | |
 | C19 | Meter changes inside a piece | drawn | |
 | C20 | Beaming | drawn | |
 
@@ -80,7 +80,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | D4 | An accidental lasts to the bar line | drawn | |
 | D5 | Enharmonic names | drawn | |
 | D6 | Double sharps and double flats | drawn | |
-| D7 | Courtesy accidentals | needs drawing | |
+| D7 | Courtesy accidentals | drawn | |
 | D8 | The chromatic scale | drawn | |
 
 ## E. Scales and keys
@@ -137,7 +137,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | G13 | Slash chords | drawn | |
 | G14 | Broken chords and arpeggios | drawn | |
 | G15 | Voicing a chord | drawn | |
-| G16 | Arpeggiated chord sign | needs drawing | |
+| G16 | Arpeggiated chord sign | drawn | |
 
 ## H. Harmony
 
@@ -156,7 +156,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | H11 | Voice leading | drawn | |
 | H12 | Harmonising a melody | drawn | piece maker (ft_1_02) |
 | H13 | Accompaniment patterns (Alberti bass, waltz, stride) | drawn | |
-| H14 | Playing from a lead sheet | needs drawing | |
+| H14 | Playing from a lead sheet | drawn | |
 | H15 | Figured bass | idea | |
 
 ## I. Articulation and touch
@@ -176,11 +176,11 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Id | Topic | Status | Where |
 |---|---|---|---|
 | J1 | Grace notes | drawn | |
-| J2 | Appoggiatura | needs drawing | |
+| J2 | Appoggiatura | drawn | |
 | J3 | Mordent, upper and lower | drawn | |
 | J4 | Trill | drawn | |
 | J5 | Turn | drawn | |
-| J6 | Glissando | needs drawing | |
+| J6 | Glissando | drawn | |
 
 ## K. Dynamics, tempo and expression
 
@@ -201,7 +201,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 
 | Id | Topic | Status | Where |
 |---|---|---|---|
-| L1 | The sustain pedal and its marks | needs drawing | |
+| L1 | The sustain pedal and its marks | drawn | |
 | L2 | Una corda | drawn | |
 | L3 | Hand signs (m.d., m.s.) and crossing hands | drawn | |
 
@@ -213,7 +213,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | M2 | First and second endings | drawn | |
 | M3 | D.C. al Fine | drawn | |
 | M4 | D.S. al Coda and the coda | drawn | |
-| M5 | Bar repeat and multi-bar rests | needs drawing | |
+| M5 | Bar repeat and multi-bar rests | drawn | |
 | M6 | Simile | drawn | |
 
 ## N. Melody and form
@@ -268,7 +268,7 @@ Ids are `<area letter><number>` and stay fixed once given; a lesson in the conte
 | Q4 | Playing from memory | trained | recall check (ft_1_32) |
 | Q5 | Writing music | trained | piece maker (ft_1_02) |
 | Q6 | Improvising over chords | needs a feature | |
-| Q7 | Playing with another player | trained | tug with characters (ft_1_21) |
+| Q7 | Playing with another player | trained | exchange with characters (ft_1_21) |
 
 ## R. Styles and history
 

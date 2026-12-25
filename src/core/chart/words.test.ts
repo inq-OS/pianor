@@ -43,9 +43,9 @@ describe('words along the staff (core_09.AC88)', () => {
     expect(chartOf('C4 |]', '"Andante"').tempoMap).toEqual([{ tick: 0, bpm: tempoFromWords('Andante') }]);
   });
 
-  it('core_09.AC88 refuses a word it does not know, a chord symbol, a tempo word in the music, words with no note after them and no tempo', () => {
+  it('core_09.AC88 refuses a word it does not know, a chord symbol that is none, a tempo word in the music, words with no note after them and no tempo', () => {
     expect(errorsOf('"^hello"C4 |]')).toEqual([expect.stringContaining('no word of music')]);
-    expect(errorsOf('"Am"C4 |]')).toEqual([expect.stringContaining('a chord symbol')]);
+    expect(errorsOf('"Ax"C4 |]')).toEqual([expect.stringContaining('no chord symbol')]);
     expect(errorsOf('"^Allegro"C4 |]')).toEqual([expect.stringContaining('goes in a Q: line')]);
     expect(errorsOf('C4 "^dolce"|]')).toEqual([expect.stringContaining('need a note after them')]);
     expect(errorsOf('C4 |]', '"dolce"')).toEqual([expect.stringContaining('says no tempo by itself')]);

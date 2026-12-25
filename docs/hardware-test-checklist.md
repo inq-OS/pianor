@@ -63,6 +63,14 @@ Update the game first, switch the EZ-220 on, plug its cable into the laptop and 
 - Frees: the same way of moving on every other screen.
 - Covers: piano-navigation "AC9 on the real EZ-220"
 
+### report: Report a bug from the piano bench (2 min)
+
+- Press: In the middle of a piece the two lowest white keys together, then the note of the beetle ("Teata veast"; the highest key turns the page). Play the note of one of the four signs, then of "Edasi". Then once more with F8, a few words, and Esc.
+- Expect: The game stands still under the report and the piece goes on where it was. In the game's folder `logs/reports` has a folder for each, with the picture and your words.
+- Ask: Quick enough to use while the student plays? [yes / no]
+- Ask: Does the faint beetle beside the gear get in the student's way? [no / yes]
+- Covers: report-a-bug "a bug report at the real piano"
+
 ## Part: At the piano, when you have more time
 
 About 40 minutes in all. Each step stands alone, the ones that free most are first.
@@ -181,6 +189,17 @@ About 40 minutes in all. Each step stands alone, the ones that free most are fir
 - Ask: Are the accuracy lines fair? [too strict / right / too easy]
 - Covers: ft_1_35 "try the Tempo layer on one learned piece"
 - Covers: ft_1_68 "a Touch run on the real EZ-220"
+
+### lesson-touch: The lessons on touch (5 min)
+
+- Press: The lesson book on the stand, the lessons on slurs (legato), dots (staccato), accents and the fermata. In each, play the phrase as it is written, then once wrong on purpose: with gaps, too long, all alike, let go too soon.
+- Expect: As written it counts. Wrong on purpose it is asked again, and the bars over the staff (triangles for accents) show what your fingers did.
+- Ask: Notes under a slur? [right / too strict / too easy]
+- Ask: Notes with a dot? [right / too strict / too easy]
+- Ask: Accents? [right / too strict / too easy]
+- Ask: The fermata? [right / too strict / too easy]
+- Frees: the limits every student's lessons on touch start with.
+- Covers: ft_1_39 "the touch limits of the lessons on the real EZ-220"
 
 ### snippet: A fast snippet (2 min)
 

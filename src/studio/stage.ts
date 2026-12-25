@@ -63,7 +63,7 @@ export function readPress(layout: StaffLayout, block: StaffBlock, x: number, y: 
 export interface StagedKey { midi: number; x: number; w: number; black: boolean; lit: boolean }
 
 /** The keyboard at the foot of the stage: C3 to C5 by default (ft_1_44 rule 10), widened to every lit key. */
-export function stagedKeys(lit: readonly number[], area = KEYS): StagedKey[] {
+export function stagedKeys(lit: readonly number[], area: { readonly x: number; readonly w: number } = KEYS): StagedKey[] {
   const low = Math.min(DEFAULT_RANGE.low, ...lit.map((m) => m - (m % 12)));
   const high = Math.max(DEFAULT_RANGE.high, ...lit.map((m) => m - (m % 12) + 12));
   const whites: number[] = [];

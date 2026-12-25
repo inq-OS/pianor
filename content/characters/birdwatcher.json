@@ -11,7 +11,7 @@
   "phrases": { "1": ["birdwatcher-1", "birdwatcher-2", "birdwatcher-3"] },
   "prizes": ["blue-eggshell"],
   "lessons": ["talk.birdwatcher.who"],
-  "meet": { "practiceMinutes": 90, "cooldownCleanPlays": 3 },
+  "meet": { "practiceMinutes": 90 },
   "scenes": ["knoll", "crossroads", "plaza"],
   "likes": { "nature": 6, "water": 4 },
   "habits": [{ "when": { "winds": [3] }, "likes": { "nature": 1, "water": 0, "village": 8 } }],

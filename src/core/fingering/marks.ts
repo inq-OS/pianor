@@ -4,10 +4,10 @@
  * rule would give another finger, on the first note of the hand, and on the first note of each phrase (the hand is set down
  * there again, and practice often starts there). Pure.
  */
-import { diatonicIndex, type Chart, type LevelDefinition } from '../chart/index.ts';
+import { diatonicIndex, type Chart, type ChartNote, type LevelDefinition } from '../chart/index.ts';
 import { chartHands, type ChartHand } from './chart.ts';
 import type { Finger } from './costs.ts';
-import { FingerReader } from './place.ts';
+import { FingerReader, type KeyRead } from './place.ts';
 import { steadyFingering } from './steady.ts';
 
 export interface FingerPlan {
@@ -17,12 +17,14 @@ export interface FingerPlan {
   marks: Set<number>;
 }
 
-/** The chart's note indexes of each slice of a hand, lowest key first. */
-function slicedNotes(h: ChartHand): number[][] {
-  const out: number[][] = h.sliced.slices.map(() => []);
-  h.sliced.places.forEach((p, k) => (out[p.slice]![p.key] = h.notes[k]!));
+/** The chart's note indexes on each key of each slice of a hand, lowest key first: none on a key only held on, two where two voices share one. */
+function slicedNotes(h: ChartHand): number[][][] {
+  const out: number[][][] = h.sliced.slices.map((slice) => slice.pitches.map(() => []));
+  h.sliced.places.forEach((p, k) => out[p.slice]![p.key]!.push(h.notes[k]!));
   return out;
 }
+
+const keyOf = (n: ChartNote): KeyRead => ({ midi: n.midi, whiteKey: diatonicIndex(n.spelling), bar: n.bar });
 
 export function planFingers(chart: Chart, level?: Pick<LevelDefinition, 'fingerings'>): FingerPlan {
   const plan: FingerPlan = { fingers: new Map(), marks: new Set() };
@@ -30,18 +32,19 @@ export function planFingers(chart: Chart, level?: Pick<LevelDefinition, 'fingeri
   for (const h of chartHands(chart, level, true)) {
     const { slices } = h.sliced;
     const notes = slicedNotes(h);
-    const best = steadyFingering(h.hand, slices, notes.map((n) => chart.notes[n[0]!]!.bar));
+    const best = steadyFingering(h.hand, slices, notes.map((keys) => chart.notes[keys.flat()[0]!]!.bar));
     const opens = new Set(phraseStarts.map((tick) => slices.findIndex((s) => s.start >= tick && !s.tied?.every(Boolean))));
     const reader = new FingerReader(h.hand);
     best.fingers.forEach((fingers, s) => {
       if (fingers === null) return;
-      const keys = notes[s]!.map((n) => ({ midi: chart.notes[n]!.midi, whiteKey: diatonicIndex(chart.notes[n]!.spelling), bar: chart.notes[n]!.bar }));
-      const read = fingers.every((f, k) => reader.read(keys[k]!) === f);
-      if (!read || opens.has(s)) notes[s]!.forEach((n) => plan.marks.add(n));
-      fingers.forEach((f, k) => {
-        plan.fingers.set(notes[s]![k]!, f);
-        reader.play(keys[k]!, f);
-      });
+      const struck = notes[s]!.flatMap((on, k) => (on.length === 0 ? [] : [{ on, finger: fingers[k]!, read: keyOf(chart.notes[on[0]!]!) }]));
+      const read = struck.every(({ finger, read: key }) => reader.read(key) === finger);
+      for (const { on, finger, read: key } of struck) {
+        // one number on a key two voices share
+        if (!read || opens.has(s)) plan.marks.add(on.find((n) => chart.notes[n]!.finger !== undefined) ?? on[0]!);
+        for (const n of on) plan.fingers.set(n, finger);
+        reader.play(key, finger);
+      }
     });
   }
   return plan;

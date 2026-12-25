@@ -4,7 +4,7 @@
   "titles": {
     "et": "Hea kuu"
   },
-  "level": 5,
+  "level": 6,
   "status": "approved",
   "hands": [
     "RH"
@@ -39,8 +39,8 @@
     "phrase",
     "technician"
   ],
-  "chords": "C | G7 | C G7 | C | G7 | C | F | G7 | C | G7 | C G7 | C",
-  "source": "traditional tune, with words by Karl Enslin (died 1875), published 1851, public domain; the whole tune, moved from G to C major",
+  "chords": "G | D7 | G D7 | G | D7 | G | C | D7 | G | D7 | G D7 | G",
+  "source": "traditional tune, with words by Karl Enslin (died 1875), published 1851, public domain; the whole tune, in G major",
   "license": "public-domain",
   "generator": {
     "kind": "manual"

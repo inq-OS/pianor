@@ -10,7 +10,7 @@ interface Teach { who: 'character' | 'student' | null; piece: string; level: num
 const knoll = 'knoll';
 const teach = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { teachState: Teach | null }).teachState, knoll);
 const talk = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { talkState: TalkState | null }).talkState, knoll);
-const endPhrase = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endTugPhrase(): void }).endTugPhrase(), knoll);
+const endPhrase = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { endPhrase(): void }).endPhrase(), knoll);
 const taughtOn = (page: Page) => page.evaluate(async () => {
   const { profiles } = window.__game.registry.get('context');
   const world = (await profiles.worldOf(profiles.profile.id)) as { met: Record<string, { taughtOn?: Record<string, string> }> };
@@ -172,11 +172,12 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
       const pick = async () => {
         for (let i = 0; i < 12 && (await talk(page))?.showing !== 'choices'; i++) await page.keyboard.press('Space');
         const { node } = (await talk(page))!;
-        await page.keyboard.press('2'); // "Teach me a tune!", or "Something else." while he is unwell (ft_1_73) or the band asks first (ft_1_83)
+        await page.keyboard.press('2'); // "Teach me a tune!", or "Something else." while he wants something himself (ft_1_73), as on some days
         await page.keyboard.press('Space');
         return node;
       };
-      for (let i = 0; i < 3 && /^(unwell|band-)/.test(await pick()); i++);
+      // what he opens with differs by day: anything but his menu leads there by its second choice
+      for (let i = 0; i < 3 && !['ask', 'menu'].includes(await pick()); i++);
       await expect.poll(async () => (await talk(page))?.node).toBe('teach');
       const { line } = (await talk(page))!;
       for (let i = 0; i < 20 && (await activeScenes(page)).includes(knoll) && (await talk(page)) !== null; i++) await page.keyboard.press('Space');
@@ -207,8 +208,6 @@ test.describe('Puuvaim teaches his phrase bar by bar (ft_1_32.AC15)', () => {
     await page.evaluate(async (k) => {
       const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile;
       const met = { firstDay: '1998-11-18', lastDay: '1998-11-19', taught: ['technician-1'], taughtOn: { 'technician-1': '1998-11-19' }, tugs: { won: 0, lost: 0, bestLevel: 0 } };
-      // learned bar by bar, or the tug's piece would be taught again first (d135)
-      await profiles.saveLearnProgress('technician-1', { step: 0, wholeStreak: 0, recall: false, confirm: false, misses: 0, medals: [], lastDay: '1998-11-19', learnedAt: '1998-11-19T10:00:00.000Z' });
       await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, flags: ['met-technician', 'known-technician', 'technician-taught-said'], met: { technician: met } });
       window.__game.scene.stop('menu');
       window.__game.scene.start(k);

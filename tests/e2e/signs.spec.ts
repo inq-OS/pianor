@@ -1,4 +1,4 @@
-// Covers core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88.
+// Covers core_09.AC84, core_09.AC86, core_09.AC87, core_09.AC88, core_09.AC101 to core_09.AC104.
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { expectNoErrors, openGame, openPiece, playWithVirtualPiano, results, toScoreScreen } from './helpers';
@@ -26,6 +26,13 @@ const loudness = (page: Page) =>
       wide: pins.every((p) => p.x2 > p.x1), marks: (view.layout.notes as { dynamic?: { text: string } }[]).flatMap((n) => (n.dynamic ? [n.dynamic.text] : [])),
     };
   });
+
+/** Plays every note of the open piece as it sounds, up to the score screen. */
+async function playWritten(page: Page): Promise<void> {
+  const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+  for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+  await toScoreScreen(page);
+}
 
 test.describe('signs on the staff (core_09)', () => {
   test('(core_09.AC84) a tenuto, a wedge and a marcato are drawn where the layout put them, and the piece plays to its end', async ({ page }) => {
@@ -79,6 +86,119 @@ test.describe('signs on the staff (core_09)', () => {
     expect(at.at(-1)![0]).toBe(11 * 1920);
     for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
     await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC93, core_09.AC94) bar repeat signs and a rest of four bars are drawn, and their bars are played', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Simile Sampler');
+    const shown = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.barSignsShown as { repeats: number[]; rests: number[] });
+    expect(shown).toEqual({ repeats: [1, 1, 2], rests: [4] });
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    expect(at).toHaveLength(26);
+    for (const tick of [...new Set(at.map(([t]) => t))]) await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC95, core_09.AC96) rolled chords and a courtesy accidental are drawn, and the piece is played', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Roll Sampler');
+    const { rolls, courtesy } = await page.evaluate(() => {
+      const { rollsShown, layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      return { rolls: rollsShown as number[], courtesy: (layout.notes as { index: number; accidental: { courtesy?: true } | null }[]).filter((n) => n.accidental?.courtesy).length };
+    });
+    expect(rolls).toEqual([3, 3, 3, 2, 3, 2]);
+    expect(courtesy).toBe(1);
+    await playWritten(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC97, core_09.AC98) long appoggiaturas and a glissando are drawn, and played with the keys between', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Slide Sampler');
+    const { small, slides } = await page.evaluate(() => {
+      const { slidesShown, layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      return { slides: slidesShown as number, small: (layout.notes as { scale?: number }[]).filter((n) => n.scale !== undefined).length };
+    });
+    // over the line's end, so in two parts
+    expect(slides).toBe(2);
+    expect(small).toBe(4);
+    const at = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.chart.notes.map((n: { midi: number; tick: number }) => [n.tick, n.midi]) as [number, number][]);
+    for (const tick of [...new Set(at.map(([t]) => t))]) {
+      if (tick === 2 * 1920) for (const key of [69, 71, 72, 74, 76, 77]) await playWithVirtualPiano(page, [key]);
+      await playWithVirtualPiano(page, at.filter(([t]) => t === tick).map(([, midi]) => midi));
+    }
+    await toScoreScreen(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC99) odd meters are drawn, beamed in their groups and played to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Odd Sampler');
+    const { beams, meters } = await page.evaluate(() => {
+      const { layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      return {
+        beams: (layout.beams as { notes: number[] }[]).map((b) => b.notes.length),
+        meters: (layout.timeSignatures as { staff: number; num: number; den: number }[]).filter((t) => t.staff === 0).map((t) => `${t.num}/${t.den}`),
+      };
+    });
+    expect(meters).toEqual(['7/8', '5/8', '5/4']);
+    expect(beams).toEqual([2, 2, 3, 3, 2, 2, 3, 2]);
+    await playWritten(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC100) the pedal stands under the lower staff, changed and let go, and the piece is played to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Pedal Sampler');
+    const { ends, words } = await page.evaluate(() => {
+      const { layout, wordsShown } = window.__game.scene.getScene('practice').playSession.staffView;
+      return { words: wordsShown as string[], ends: (layout.pedals as { system: number; start: string; end: string }[]).filter((p) => p.system === 0).map((p) => `${p.start}/${p.end}`) };
+    });
+    expect(ends).toEqual(['none/change', 'change/change', 'change/change', 'change/change', 'change/hook']);
+    expect(words).toContain('Ped.');
+    await playWritten(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC101, AC102) two and four notes in the time of three and the signs of common and cut time are drawn, and the piece is played to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Two Sampler');
+    const { signs, tuplets } = await page.evaluate(() => {
+      const { layout } = window.__game.scene.getScene('practice').playSession.staffView;
+      const { chart } = window.__game.scene.getScene('practice').playSession;
+      return { signs: (layout.timeSignatures as { sign?: string }[]).map((t) => t.sign).filter(Boolean), tuplets: (chart.tuplets as { actual: number; normal: number }[]).map((t) => `${t.actual}:${t.normal}`) };
+    });
+    expect(new Set(signs)).toEqual(new Set(['common', 'cut']));
+    expect(new Set(tuplets)).toEqual(new Set(['2:3', '4:3']));
+    await playWritten(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC103) octave lines stand over and under the staff, and the notes under them are played where they sound', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Octave Sampler');
+    const lines = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.layout.octaves.length as number);
+    expect(lines).toBeGreaterThan(1);
+    await playWritten(page);
+    expect(await results(page)).toMatchObject({ mistakes: 0 });
+    expectNoErrors(errors);
+  });
+
+  test('(core_09.AC104) the chord symbols of a lead sheet stand over the melody, and it is played to the end', async ({ page }) => {
+    const errors = await openGame(page);
+    await openPiece(page, 'Lead Sampler');
+    const shown = await page.evaluate(() => window.__game.scene.getScene('practice').playSession.staffView.chordLineShown as string[]);
+    expect(shown).toEqual(['F', 'B♭', 'C7', 'Am7', 'D7♭9', 'Gm7', 'C7sus4', 'F/A', 'B♭maj7', 'F°7', 'F6']);
+    await playWritten(page);
     expect(await results(page)).toMatchObject({ mistakes: 0 });
     expectNoErrors(errors);
   });
