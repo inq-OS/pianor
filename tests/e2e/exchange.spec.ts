@@ -293,7 +293,7 @@ async function toItsMove(page: Page, visitor: string, seen: boolean): Promise<vo
   if (seen) await page.evaluate(async (flags) => {
     const { profiles } = window.__game.registry.get('context'), world = await profiles.worldOf(profiles.profile.id);
     await profiles.saveWorld(profiles.profile.id, { ...world, flags: [...world.flags, ...flags] });
-  }, ['lead', 'whole', 'known', 'heard', 'ahead'].map((m) => `exchange-shown-${m}`));
+  }, ['lead', 'whole', 'known', 'heard', 'ahead', 'onward'].map((m) => `exchange-shown-${m}`));
   await page.evaluate((k) => { window.__game.scene.stop('menu'); window.__game.scene.start(k); }, knoll);
   await askForExchange(page, visitor);
   await turn(page, 0);
@@ -360,6 +360,20 @@ test.describe('each character\'s own move after a clean answer (ft_1_21.AC37)', 
     await playWithVirtualPiano(page, [keys.includes(61) ? 63 : 61]);
     expect(await dark()).toBe(0);
     await playWithVirtualPiano(page, steps.slice(1).flat());
+    await expect.poll(async () => { const now = await exchange(page); return [now?.turn, now?.student]; }).toEqual([2, 2]);
+    await page.keyboard.press('Escape');
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_21.AC37 the traveler: breaks off after the first bar, and the student plays on to the end', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&actors=1');
+    await toItsMove(page, 'traveller', true);
+    await expect.poll(async () => { const now = await exchange(page); return [now?.move, now?.who]; }).toEqual(['onward', 'visitor']);
+    await shot(page, 'move-onward-visitor');
+    await endPhrase(page);
+    await expect.poll(async () => (await exchange(page))?.who).toBe('student');
+    await shot(page, 'move-onward-student');
+    await playWithVirtualPiano(page, await answerKeys(page));
     await expect.poll(async () => { const now = await exchange(page); return [now?.turn, now?.student]; }).toEqual([2, 2]);
     await page.keyboard.press('Escape');
     expectNoErrors(errors);

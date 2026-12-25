@@ -71,14 +71,20 @@ export interface ResolvedCastSetting {
   readonly jitter: number;
 }
 
+/** What of the content's rules a setting falls back on. */
+export type CastDefaults = Pick<PresenceRules, 'appearChance' | 'offAtFirst'>;
+
+/** Whether a character comes where nobody has said so either way (ft_1_25.AC11). */
+export const onAtFirst = (rules: Pick<PresenceRules, 'offAtFirst'>, character: CharacterId): boolean => !rules.offAtFirst.includes(character);
+
 /**
  * A character's setting with every default filled in: `holder`'s own fields over `base` (the setting under it, such as the
  * admin's default under the teacher's, ft_1_50), then the content's defaults.
  */
-export function castSettingOf(holder: CastHolder, character: CharacterId, rules: Pick<PresenceRules, 'appearChance'>, base: CastSetting = {}): ResolvedCastSetting {
+export function castSettingOf(holder: CastHolder, character: CharacterId, rules: CastDefaults, base: CastSetting = {}): ResolvedCastSetting {
   const set = layeredSetting(base, holder.cast?.characters?.[character]);
   const resolved: ResolvedCastSetting = {
-    on: set.on ?? true,
+    on: set.on ?? onAtFirst(rules, character),
     weekdays: [...new Set(set.weekdays ?? ALL_WEEKDAYS)].sort((a, b) => a - b),
     chance: set.chance ?? rules.appearChance,
     neediness: set.neediness ?? DEFAULT_NEEDINESS,

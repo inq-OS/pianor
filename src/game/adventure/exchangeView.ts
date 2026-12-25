@@ -4,7 +4,7 @@ import { playsPlainly, type Plays } from '../../core/voices/playing';
 import type { DotState } from '../../core/exchange/concept';
 import { answer, leave, startExchange, tokenNow, type ExchangeRules, type ExchangeState } from '../../core/exchange/answer';
 import type { TurnCharts } from '../../core/exchange/exchangePlay';
-import { choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
+import { characterEnds, choiceOf, moveDue, openAnswers, studentFirst, type Move, type MoveTurn } from '../../core/exchange/moves';
 import type { ExchangeWarmUp } from '../../core/exchange/warmUp';
 import { showEndable, showSteps, type ShowOnset, type ShowStep } from '../../core/exchange/show';
 import { isEcho } from '../../core/exchange/trial';
@@ -978,7 +978,7 @@ export class ExchangeView {
       view.setCursorInk(null);
       this.showAnswer();
       // the visitor's part after the student's stays empty until it is played
-      if (this.moved?.move === 'lead' && this.fact === null) view.setHidden(turn.questionOnStaff);
+      if (characterEnds(this.moved?.move) && this.fact === null) view.setHidden(turn.questionOnStaff);
       // the lit note breathes until the first key, as at a lesson's start: your turn
       if (this.playingNow === 'student' && !this.showing) view.breathe(true);
     }
