@@ -403,13 +403,7 @@ export class TempoMode implements PlayMode {
     this.ornamentOpen = openOrnament(this.ornamentOpen, this.ornaments[step.index]!, event.midi, step.index, event.timeMs);
     this.progress[match] = 'correct';
     this.tracker.recordCorrect(step.index, firstTry, errorMs, this.hints);
-    if (this.gradeHold) {
-      this.timings[match] = { ...timing, pressScore: timing.score };
-      this.openHold(match, step.index, event.timeMs, timing);
-    } else {
-      this.timings[match] = timing;
-      this.tracker.recordTiming(step.index, errorMs, timing.verdict, timing.score);
-    }
+    this.recordPress(match, step.index, event.timeMs, timing);
     const judged: NoteJudged = {
       ...base, type: 'NoteJudged', verdict: 'correct', midi: event.midi, noteIndex: match, firstTry, intervalErrorMs: errorMs, timing,
     };
@@ -495,16 +489,17 @@ export class TempoMode implements PlayMode {
     return false;
   }
 
-  /**
-   * A press of `midi` at `timeMs` is a note of an ornament sign (core_09.AC65, d306): a pitch the sign uses, from
-   * `GRACE_EARLY_MS` before its note's time to the next step's time, on the step before the open one or the open one.
-   */
+  /** The ornament sign written on a note, if any. */
+  private signOf(noteIndex: number): NonNullable<Chart['ornaments']>[number] | undefined {
+    const n = this.chart.notes[noteIndex]!;
+    return (this.chart.ornaments ?? []).find((o) => o.track === n.track && o.voice === n.voice && o.tick === n.tick);
+  }
+
   /** The awaited note of `step` whose ornament sign uses `midi`, if any (`ornamentNotes` of d306). */
   private ornamentedNote(step: PlayStep, awaiting: readonly number[], midi: number): number | undefined {
     if (!this.ornaments[step.index]!.has(midi)) return undefined;
     return awaiting.find((i) => {
-      const n = this.chart.notes[i]!;
-      const sign = (this.chart.ornaments ?? []).find((o) => o.track === n.track && o.voice === n.voice && o.tick === n.tick);
+      const sign = this.signOf(i);
       return sign !== undefined && (sign.upper?.midi === midi || sign.lower?.midi === midi);
     });
   }
@@ -514,6 +509,10 @@ export class TempoMode implements PlayMode {
     this.ornamentOpen = ornamentGoesOn(this.ornamentOpen, event.midi, event.timeMs) ?? this.ornamentOpen;
   }
 
+  /**
+   * A press of `midi` at `timeMs` is a note of an ornament sign (core_09.AC65, d306): a pitch the sign uses, from
+   * `GRACE_EARLY_MS` before its note's time to the next step's time, on the step before the open one or the open one.
+   */
   private isOrnamentPress(midi: number, timeMs: number): boolean {
     if (ornamentGoesOn(this.ornamentOpen, midi, timeMs)) return true;
     for (let i = Math.max(0, this.stepIndex - 1); i <= this.stepIndex && i < this.steps.length; i++) {
@@ -522,6 +521,17 @@ export class TempoMode implements PlayMode {
       if (timeMs >= this.timeOf(i) - GRACE_EARLY_MS && timeMs <= end) return true;
     }
     return false;
+  }
+
+  /** A right press goes into the results: with its hold still to come, or at once where the hold is not graded. */
+  private recordPress(noteIndex: number, stepIndex: number, pressMs: number, timing: NoteTiming): void {
+    // a trill or turn lifts its own key again and again, so its note has no length to grade: played or left out scores the same (core_09.AC65)
+    const signed = this.signOf(noteIndex) !== undefined;
+    if (this.gradeHold) this.timings[noteIndex] = { ...timing, pressScore: timing.score, ...(signed ? { hold: 100 } : {}) };
+    else this.timings[noteIndex] = timing;
+    if (this.gradeHold && !signed) return this.openHold(noteIndex, stepIndex, pressMs, timing);
+    this.tracker.recordTiming(stepIndex, timing.errorMs, timing.verdict, timing.score);
+    if (this.gradeHold) this.tracker.recordHold(stepIndex, true);
   }
 
   private openHold(noteIndex: number, stepIndex: number, pressMs: number, timing: NoteTiming): void {
