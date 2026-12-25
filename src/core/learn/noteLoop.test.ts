@@ -198,8 +198,11 @@ describe('the lap', () => {
 
   // both hands at every loop; one hand alone, which is slower to make, at the loops near a grace or a sign (it may be the
   // resting hand's) and one in 32 of the others
-  it.each([['both hands'], ['RH'], ['LH']] as const)('asks the piece\'s own steps at any note of every bundled piece, in the order the staff has them: %s', (hands) => {
-    const charts = Object.keys(abcs).flatMap((path) => compilePiece({ abc: abcs[path]!, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart ?? []);
+  it.each([
+    ['both hands', 'odd'], ['both hands', 'even'], ['RH', 'odd'], ['RH', 'even'], ['LH', 'odd'], ['LH', 'even'],
+  ] as const)('asks the piece\'s own steps at any note of every bundled piece, in the order the staff has them: %s, the %s pieces', (hands, half) => {
+    // in two halves, so that each stays far from the time limit as the book grows
+    const charts = Object.keys(abcs).filter((_, i) => i % 2 === (half === 'odd' ? 1 : 0)).flatMap((path) => compilePiece({ abc: abcs[path]!, meta: metas[path.replace('piece.abc', 'piece.meta.json')]! }).chart ?? []);
     expect(charts.length).toBeGreaterThan(50);
     for (const chart of charts) {
       const last = learnPlan(chart).at(-1);

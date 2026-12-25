@@ -1,0 +1,64 @@
+{
+  "id": "chopin-prelude-in-a",
+  "title": "Prelude in A major",
+  "titles": {
+    "et": "Prelüüd A-duur"
+  },
+  "composer": "Frédéric Chopin",
+  "level": 7,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "First question",
+      "bars": [
+        0,
+        4
+      ]
+    },
+    {
+      "name": "First answer",
+      "bars": [
+        5,
+        8
+      ]
+    },
+    {
+      "name": "Second question",
+      "bars": [
+        9,
+        12
+      ]
+    },
+    {
+      "name": "Home",
+      "bars": [
+        13,
+        16
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "a-major",
+    "three-four",
+    "dotted-eighth",
+    "chords",
+    "pick-up",
+    "two-hands"
+  ],
+  "source": "Frédéric Chopin (1810-1849), Prelude Op. 28 No. 7 (1839), public domain; from the public-domain typesetting of the Mutopia Project (ChopinFF/O28/Chop-28-7, after the Peters edition), converted by our own script and equal note for note to its MIDI file; the bass notes of bars 7, 13 and 15 an octave higher, because the piano has 61 keys; the lowest note of the big chord in bar 12 left out for a smaller hand; the loud and soft marks ours; the small grace note of bar 15 left out",
+  "license": "public-domain",
+  "generator": {
+    "kind": "import",
+    "params": {
+      "format": "musicxml",
+      "file": "chopin-prelude-in-a.xml"
+    }
+  }
+}
