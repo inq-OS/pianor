@@ -17,7 +17,7 @@ const stroke = (points: readonly (readonly [number, number])[], width: number, c
 /** A tube from one end to the other, its ink line round it. */
 const tube = (points: readonly (readonly [number, number])[], width: number, colour: number): SharpPart[] => [stroke(points, width + 2 * RIM, C.ink), stroke(points, width, colour)];
 
-const INSTRUMENTS: Partial<Record<VoiceInstrument, SharpIcon>> = {
+const INSTRUMENTS: Record<VoiceInstrument, SharpIcon> = {
   harmonica: icon(
     ...shape([[2.5, 5], [19.5, 5], [20.5, 7], [20.5, 11], [19.5, 13], [2.5, 13], [1.5, 11], [1.5, 7]], C.silver),
     rect(1.6, 7.6, 18.8, 2.8, C.redDark),
@@ -62,6 +62,13 @@ const INSTRUMENTS: Partial<Record<VoiceInstrument, SharpIcon>> = {
     ellipse(8.4, 9.9, 1.5, 1.5, { fill: C.umberDark }),
     stroke([[4.6, 12.4], [18.4, 3]], 0.5, C.white), stroke([[3.6, 11.4], [5.8, 14]], 0.9, C.umberDark),
   ),
+  saxophone: icon(
+    ...tube([[2.2, 3.4], [4.6, 2.2], [6.6, 3]], 1, C.gold),
+    ...shape([[5.8, 2.6], [7.4, 2.2], [11.6, 11.4], [13.2, 12.4], [14.6, 11.4], [14.2, 7.4], [12.8, 5], [20, 5], [18.8, 7.4], [18.6, 12.6], [15.8, 16], [11.4, 16], [8.6, 13.4]], C.gold),
+    stroke([[13.8, 5], [19, 5]], 1, C.goldLight),
+    ...[0.2, 0.42, 0.64, 0.86].map((s) => ellipse(6.6 + s * 4, 2.6 + s * 10, 0.8, 0.8, { fill: C.white })),
+    stroke([[1.4, 3.9], [3, 3]], 1.4, C.umberDark),
+  ),
   trumpet: icon(
     ...tube([[1.6, 7], [16, 7]], 1.1, C.gold),
     ...tube([[5.4, 7], [4.6, 9.8], [5.6, 12.6], [12.6, 12.6], [13.6, 9.8], [12.8, 7]], 1.1, C.gold),
@@ -99,7 +106,7 @@ const KINDS: Record<TuneKind, SharpIcon> = {
 };
 
 /** The picture of an instrument; null for one no musician of the band plays yet. */
-export const instrumentShape = (instrument: VoiceInstrument): SharpIcon | null => INSTRUMENTS[instrument] ?? null;
+export const instrumentShape = (instrument: VoiceInstrument): SharpIcon => INSTRUMENTS[instrument];
 export const kindShape = (kind: TuneKind): SharpIcon => KINDS[kind];
 
 /** `part` at `scale`, moved to (x, y). Arcs and letters stay out of the pictures above. */

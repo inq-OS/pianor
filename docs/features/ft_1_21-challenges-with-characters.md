@@ -108,7 +108,7 @@ All AX-3 provisional (d129) until it has been playtested.
 - TODO(painter, R2): the tree spirit's prize ladder (AC18) in `prizeArt.ts`: the oak leaf, acorn, golden leaf, singing branch and seed of life are plain first pictures; paint each rung a step finer than the last, the seed of life as the top prize.
 - The fisherman's five prizes (net float, net needle, gull feather, holed stone, ship's bell) are drawn in `prizeArt.ts`, each rung a step finer than the last; the plain rungs have no glint, the bell has points of light.
 - TODO(R2): the fisherman's tunes wait for the maintainer's pick. He teaches levels 1 and 2 for now, `fisherman-3` (the sea shanty verse) his level 2; his level 3 waits until a tune that fits is picked.
-- TODO(painter, R3): waits on ft_1_22 "the border guard, the third character": the five rungs of his prize ladder (AC18, [cast-and-phrases.md](../architect/cast-and-phrases.md) section 1) in `prizeArt.ts`.
+- TODO(painter, R3): the border guard: the four rungs of his prize ladder after the whistle (AC18, [cast-and-phrases.md](../architect/cast-and-phrases.md) section 1) in `prizeArt.ts`.
 - TODO(painter, R3): waits on the home trial of the exchange (AC30): Kiur the trainer's tug shows a note on his token, not his face, and the note dims at night; give him a small face of his own in `CHARACTER_FACES` (`tugArt.ts`).
 
 Parts: the musical exchange and the tug's rules, and the tug in a scene and its prize (released; agreements: `ExchangeResult`, `WorldState`, `Conversation` effects `tug` and `give`, the item ids of ft_1_20), in [the programme](../architect/program-characters-teacher.md#3-parts). The held slice tags below predate the work model; when those WPs are released they are replaced with one tag per part, and each project plans its own slices.
@@ -116,4 +116,4 @@ Parts: the musical exchange and the tug's rules, and the tug in a scene and its 
 Work tags ([how-we-work.md](../how-we-work.md)). Order: A, then B and C together, then D; E waits on the maintainer.
 
 - TODO(R3): rungs 4 and 5 of each prize ladder; waits on [ft_1_32](ft_1_32-learn-a-piece-bar-by-bar.md) "a song taught in levels".
-- TODO(R3): the border guard's ladder from [cast-and-phrases.md](../architect/cast-and-phrases.md) into content; waits on [ft_1_22](ft_1_22-conversations-and-phrase-book.md) "the border guard, the third character".
+- TODO(R3): the border guard's ladder from [cast-and-phrases.md](../architect/cast-and-phrases.md) into content: his first level and its whistle are in, the next need tunes of levels 2 and 3.

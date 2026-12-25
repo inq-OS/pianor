@@ -16,18 +16,26 @@ import { placeChords } from '../../core/layout/chordLine';
 import { playheadAt } from '../../core/layout/playhead';
 import type { Rect } from '../../core/layout/rect';
 import type { StaffLayout } from '../../core/layout/staffTypes';
+import type { Ring } from '../../core/layout/lastWordPlan';
 import { tradePlan, type TradePlan } from '../../core/layout/tradePlan';
 import type { VoiceInstrument } from '../../core/sound/sceneVoices';
+import { canSolo } from '../../core/solo/saxLead';
 import { answerLine, answersOver, TRADING, TRADING_BARS, type AnswerLine, type TradeSong } from '../../core/trading';
+import { FORM_RULES, formHeld, formOf, formSong, type FormKey, type FormSlip, type FormSong, type FormState } from '../../core/trading/form';
 import type { GameAudio } from '../../io/audio';
 import { BackingPlayer } from '../backing/BackingPlayer';
 import { BandPlayer } from '../band/BandPlayer';
+import { C, PALETTE } from '../ui/pixel/palette';
 import type { StaffView } from '../ui/staff/StaffView';
 import { STUDENT_INK, VISITOR_INK } from './exchangeView';
 import { AHEAD_MS, LEAD_MS, SheetGame, TICK_MS, type SheetInput } from './sheetGame';
 
 /** The notes of the chords the student may play over: there to be read, faint beside what is played. */
 const HINT_INK = 0x9c8660;
+/** What stands in the ring of an answer that did not keep the form. */
+const LACK_INK = 0xf6e7bd;
+/** The last note of an answer that is none of the chord's: a colour neither side writes in, and never red. */
+const OFF_INK = PALETTE[C.orange]!;
 const COUNT_INK = `#${STUDENT_INK.toString(16).padStart(6, '0')}`;
 /** The count before the student's bars, in staff spaces: it is read while the eye is on the line above. */
 const COUNT_SIZE = 3;
@@ -47,6 +55,8 @@ export interface TradeInput extends SheetInput {
   readonly seed: string;
   readonly instrument: VoiceInstrument;
   readonly touch: Touch | undefined;
+  /** The student is asked to keep the form (ft_1_83 rule 1): each ring says whether an answer did. */
+  readonly form?: true;
   readonly audio: Pick<GameAudio, 'band' | 'musicians'>;
   /** One line of four bars in its rectangle, with room for the chords' names over it. */
   readonly line: (chart: Chart, rect: Rect) => { view: StaffView; layout: StaffLayout };
@@ -55,8 +65,8 @@ export interface TradeInput extends SheetInput {
 export interface TradeHandlers {
   /** The character plays (true) or listens (false). */
   playing(on: boolean): void;
-  /** It is over, or was left: how many of the student's turns had something played in them. */
-  ended(answers: number): void;
+  /** It is over, or was left: whether the form was held to the end; null where it was not asked, or the trade was left before that. */
+  ended(held: boolean | null): void;
 }
 
 type Phase = 'ready' | 'trade' | 'over';
@@ -74,6 +84,8 @@ export class TradeView extends SheetGame {
   /** The character's bars, breath by breath a little ahead of their time, so that they stay with the band when the game is held up. */
   private readonly voice: BandPlayer;
   private readonly plan: TradePlan;
+  /** Every key of the student since it began, where the form is asked, and how each answer kept it. */
+  private readonly keys: FormKey[] = [];
   private readonly played: boolean[] = Array.from({ length: TRADING.answers }, () => false);
   private lines: { game: Line | null; answer: Line | null } = { game: null, answer: null };
   private at = -1;
@@ -87,11 +99,12 @@ export class TradeView extends SheetGame {
   private nowMark: Phaser.GameObjects.Graphics | null = null;
   private ringsKey = '';
   private rings: Phaser.GameObjects.Graphics | null = null;
+  private pennant: Phaser.GameObjects.Graphics | null = null;
 
   private constructor(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, private readonly input: TradeInput, private readonly handlers: TradeHandlers) {
     super(scene, layer, input);
-    const { song, phrases, seed, audio: { band }, devices: { clock } } = input;
-    this.trade = new Trade(phrases.content, seed, phrases.grid, song.tune);
+    const { audio: { band }, devices: { clock } } = input;
+    this.trade = this.newTrade();
     this.trade.alternates = true;
     // the student's own keys may sound on the piano itself; the band stays on the computer, where the character is heard
     this.player = new BackingPlayer({ ...band.guitars, piano: band.piano, bass: band.bass, sax: band.sax, taps: band.taps }, clock);
@@ -103,6 +116,12 @@ export class TradeView extends SheetGame {
     this.plan = tradePlan(input.area, TRADING.answers);
   }
 
+  /** A saxophone speaks in riffs where the song swings. */
+  private newTrade(): Trade {
+    const { song, phrases, seed, instrument } = this.input;
+    return new Trade(phrases.content, seed, phrases.grid, song.tune, instrument === 'saxophone' && canSolo(song.track));
+  }
+
   static open(scene: Phaser.Scene, layer: Phaser.GameObjects.Container, input: TradeInput, handlers: TradeHandlers): TradeView {
     const view = new TradeView(scene, layer, input, handlers);
     const { musicians, band } = input.audio;
@@ -112,12 +131,12 @@ export class TradeView extends SheetGame {
   }
 
   /** What it shows now, for the tests and the self-playing demo. */
-  get view(): { phase: Phase; bar: number; turn: TradeTurn['who'] | null; answers: readonly boolean[]; hints: number; written: number; chords: readonly string[]; endMs: number } {
+  get view(): { phase: Phase; bar: number; turn: TradeTurn['who'] | null; answers: readonly boolean[]; hints: number; written: number; chords: readonly string[]; endMs: number; form: readonly FormState[] | null } {
     const { answer } = this.lines;
     const hints = this.shown?.hints.length ?? 0;
     return {
       phase: this.phase, bar: this.at, turn: this.phase === 'trade' && this.at >= 0 ? this.trade.now(this.at).turn : null, answers: [...this.played],
-      hints, written: (answer?.chart.notes.length ?? 0) - hints, chords: answer?.view.chordLineShown ?? [], endMs: this.player.endMs,
+      hints, written: (answer?.chart.notes.length ?? 0) - hints, chords: answer?.view.chordLineShown ?? [], endMs: this.player.endMs, form: this.input.form ? this.form : null,
     };
   }
   private shown: AnswerLine | null = null;
@@ -164,7 +183,7 @@ export class TradeView extends SheetGame {
     super.clear();
     for (const line of [this.lines.game, this.lines.answer]) line?.view.destroy();
     this.lines = { game: null, answer: null };
-    this.rings = this.nowMark = null;
+    this.rings = this.nowMark = this.pennant = null;
     this.ringsKey = '';
     // a scene drawn anew has its people idle
     this.sounds = null;
@@ -182,6 +201,7 @@ export class TradeView extends SheetGame {
       if (at === null) return;
       if (!on) return this.trade.release(event.midi, at);
       this.trade.press(event.midi, at);
+      this.keys.push({ midi: event.midi, at });
     });
     this.draw();
   }
@@ -208,7 +228,7 @@ export class TradeView extends SheetGame {
 
   private say(turn: TradeTurn): void {
     const { instrument, touch } = this.input, { player } = this, chart = this.trade.written(turn), full = ticksPerBar(turn.track.meter, PPQ);
-    const breaths = breathsOf(chart, instrument, (100 * turn.track.bpm) / chart.tempoMap[0]!.bpm, undefined, touch);
+    const breaths = breathsOf(turn.track.swing ? { ...chart, swing: true } : chart, instrument, (100 * turn.track.bpm) / chart.tempoMap[0]!.bpm, undefined, touch);
     this.voice.play(breaths, { evenTimeOfTick: (tick) => player.msOf(turn.from + tick / full), get endMs() { return player.msOf(turn.from + TRADE_BARS); } }, false);
   }
 
@@ -259,7 +279,7 @@ export class TradeView extends SheetGame {
     this.halt();
     this.clear();
     this.tell(false);
-    this.handlers.ended(this.played.filter(Boolean).length);
+    this.handlers.ended(this.input.form && this.closed ? formHeld(this.form.slice(0, this.bars / (2 * TRADE_BARS))) : null);
   }
 
   protected draw(): void {
@@ -325,7 +345,7 @@ export class TradeView extends SheetGame {
   /** The tune's first four bars, as the trade will play them. */
   private get opening(): Chart {
     if (!this.openingChart) {
-      const { song, phrases, seed } = this.input, first = new Trade(phrases.content, seed, phrases.grid, song.tune);
+      const { song } = this.input, first = this.newTrade();
       first.notesAt(0, 0, roundOf(song.track));
       this.openingChart = first.written(first.now(0).game!);
     }
@@ -333,13 +353,13 @@ export class TradeView extends SheetGame {
   }
 
   private drawAnswer({ turn, chart, hints }: AnswerLine, mine: boolean): void {
-    const own = new Set(hints);
-    this.lines.answer = this.line(this.lines.answer, chart, this.plan.answer, !mine && hints.length === 0 && this.phase === 'trade', turn.bars, () => new Map(chart.notes.map((_, i) => [i, own.has(i) ? HINT_INK : STUDENT_INK])));
+    const own = new Set(hints), last = this.input.form && this.form[Math.floor(turn.from / (2 * TRADE_BARS))] === 'off' ? chart.notes.length - 1 : -1;
+    this.lines.answer = this.line(this.lines.answer, chart, this.plan.answer, !mine && hints.length === 0 && this.phase === 'trade', turn.bars, () => new Map(chart.notes.map((_, i) => [i, own.has(i) ? HINT_INK : i === last ? OFF_INK : STUDENT_INK])), last);
   }
 
   /** A line drawn anew when what stands on it changes. */
-  private line(before: Line | null, chart: Chart, room: Rect, faint: boolean, bars: readonly PlayedBar[], inks: () => ReadonlyMap<number, number>): Line {
-    const key = `${chart.notes.map((n) => `${n.midi}.${n.tick}.${n.dur}`).join()}|${faint}|${bars.map((b) => `${b.turn}.${b.bar}`).join()}`;
+  private line(before: Line | null, chart: Chart, room: Rect, faint: boolean, bars: readonly PlayedBar[], inks: () => ReadonlyMap<number, number>, marked = -1): Line {
+    const key = `${chart.notes.map((n) => `${n.midi}.${n.tick}.${n.dur}`).join()}|${faint}|${marked}|${bars.map((b) => `${b.turn}.${b.bar}`).join()}`;
     if (before?.key === key) return before;
     before?.view.destroy();
     this.count = null;
@@ -348,6 +368,14 @@ export class TradeView extends SheetGame {
     view.setChordLine(placeChords(layout, chart, this.names(bars)));
     if (faint) view.veil([{ from: 0, to: TRADE_BARS - 1 }], 'dim');
     return { view, layout, chart, key };
+  }
+
+  /** What an answer lacked, in its ring: the rest of a whole bar for a first bar left empty, the zigzag of a rub, in the ink of the note itself, for an end off the chord, two bars to pause for playing on. */
+  private lacks(g: Phaser.GameObjects.Graphics, { x, y, r }: Ring, slip: FormSlip): void {
+    const s = r * 0.5;
+    if (slip === 'late') g.fillStyle(LACK_INK, 1).fillRect(x - s * 1.2, y - s * 0.5, 2.4 * s, 2).fillRect(x - s * 0.8, y - s * 0.5, 1.6 * s, s);
+    else if (slip === 'off') g.lineStyle(3, OFF_INK, 1).beginPath().moveTo(x - s * 0.4, y - s).lineTo(x + s * 0.5, y - s * 0.35).lineTo(x - s * 0.5, y + s * 0.35).lineTo(x + s * 0.4, y + s).strokePath();
+    else g.fillStyle(LACK_INK, 1).fillRect(x - s * 0.7, y - s * 0.8, s * 0.5, 1.6 * s).fillRect(x + s * 0.2, y - s * 0.8, s * 0.5, 1.6 * s);
   }
 
   private names(bars: readonly PlayedBar[]): { tick: number; name: string }[] {
@@ -362,12 +390,26 @@ export class TradeView extends SheetGame {
     });
   }
 
-  /** A ring for each of the student's turns: filled once something was played in it, for there is nothing else to count. */
+  /** How each answer stands to the form by now. */
+  private get form(): FormState[] {
+    const now = this.phase === 'over' ? Infinity : this.at, song = (this.formOfSong ??= formSong(this.input.song.track));
+    return this.played.map((_, i) => formOf(this.keys, i, now, song));
+  }
+  private formOfSong: FormSong | null = null;
+
+  /** A ring for each of the student's turns: filled once something was played in it, for there is nothing else to count; where the form is asked, a coin for an answer that kept it, and in the ring of another what it lacked. */
   private drawRings(): void {
-    const over = answersOver(this.at), playing = this.trade.now(this.at).turn === 'player' && this.phase === 'trade', key = [...this.played, over, playing, this.phase].join();
+    const over = answersOver(this.at), playing = this.trade.now(this.at).turn === 'player' && this.phase === 'trade', form = this.input.form ? this.form : null, key = [...(form ?? this.played), over, playing, this.phase].join();
     if (key === this.ringsKey) return;
     this.ringsKey = key;
     this.rings?.destroy();
-    this.rings = this.art.rings('tradeRings', this.plan.rings, (i) => ({ ink: STUDENT_INK, is: this.played[i] ? 'done' : i < over ? 'spent' : 'open', now: playing && i === over }));
+    this.rings = this.art.rings('tradeRings', this.plan.rings, (i) => {
+      const is = !form ? (this.played[i] ? 'done' : i < over ? 'spent' : 'open') : form[i] === 'kept' ? 'coin' : form[i] === 'open' ? 'open' : 'spent';
+      return { ink: STUDENT_INK, is, now: playing && i === over };
+    });
+    if (!form) return;
+    form.forEach((state, i) => { if (state !== 'open' && state !== 'kept') this.lacks(this.rings!, this.plan.rings[i]!, state); });
+    this.pennant ??= this.art.pennant('tradePennant', this.plan.rings[FORM_RULES.need - 1]!);
+
   }
 }
