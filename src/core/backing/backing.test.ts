@@ -220,6 +220,11 @@ describe('the notes that fit (ft_1_81 rule 6)', () => {
     expect(chordSpellings(C, chord('iiø7')).map((s) => s.step + s.alter)).toEqual(['D0', 'F0', 'A-1', 'C0']);
   });
 
+  it('ft_1_81.AC6 writes a chord note that would need three flats with the letter below', () => {
+    // C flat, E double flat, G double flat, and A flat for B triple flat, which no staff writes
+    expect(chordSpellings({ fifths: -4, mode: 'minor' }, chord('bv°7')).map((s) => s.step + s.alter)).toEqual(['C-1', 'E-2', 'G-2', 'A-1']);
+  });
+
   it('ft_1_81.AC5 the bar shown is the one that sounds, though a change waits; only a section just opened stays open before the band is there', () => {
     const two = fillSection(addTurn(trackFrom(named('three-chords')), null, named('home-and-fifth'))!, 'B', named('round-of-four'));
     const round = roundOf(two);

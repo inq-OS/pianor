@@ -25,7 +25,7 @@ import { ladderDots, symbolBitmap } from './ui/pixel/skillArt';
 import type { CornerSymbol } from './ui/pixel/cornerArt';
 import type { PianoPlay, PianoTarget } from './ui/piano/PianoNavigator';
 import type { ToolbarItem } from './ui/pixel/PixelScene';
-import { backpackOf } from './adventure/backpack';
+import { backpackOf, tunePages } from './adventure/backpack';
 import type { PhraseBookView } from './adventure/phraseBookView';
 import { hasPhrases, phraseBookOver } from './adventure/studentPhrases';
 import { phraseBookPicture } from './ui/pixel/phraseBookArt';
@@ -663,7 +663,7 @@ export class ProfileDashboardScene extends RoomPictureScene {
   protected override backpackItems(): ToolbarItem[] {
     // the phrase book first, as in the places on Keri
     const book: ToolbarItem[] = !this.introStage && hasPhrases(this, this.world) ? [{ label: t('book.name'), icon: phraseBookPicture(), fineIcon: true, tooltip: t('book.name'), onClick: () => this.openPhraseBook() }] : [];
-    return [...book, ...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
+    return [...book, ...tunePages(contextOf(this).profiles.profile.rounds), ...backpackOf(this.world, this.road ? prizesEarnedBy(this.road.roads, contextOf(this).pieces, this.road.ownLessons) : undefined), ...this.errandItems()];
   }
 
   /** A scene object is reused on every visit: each visit to the room decides its sky again (ft_1_14 AC8). */

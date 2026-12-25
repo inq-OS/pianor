@@ -52,6 +52,19 @@ describe('tools/import/lilypond/ly2xml.py', () => {
     expect(xml).toContain('<repeat direction="backward"/>');
   });
 
+  it('a phrase kept in a name with a transpose of its own moves again where the music around it is transposed', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
+    const kept = `\\version "2.18.0"
+Strum = \\transpose c d { c'2 }
+MD = \\transpose c c' { \\Strum \\Strum | c'1 | }
+MS = { c1 | c1 | }
+\\score { \\new PianoStaff << \\new Staff { \\time 4/4 \\MD } \\new Staff { \\clef bass \\MS } >> \\layout {} }`;
+    writeFileSync(join(dir, 'in.ly'), kept);
+    execFileSync('python3', ['-I', join(__dirname, 'ly2xml.py'), join(dir, 'in.ly'), join(dir, 'out.xml'), join(dir, 'meta.json')], { stdio: 'pipe' });
+    const pitches = [...readFileSync(join(dir, 'out.xml'), 'utf-8').matchAll(/<step>(\w)<\/step>(?:<alter>.*?<\/alter>)?<octave>(\d)<\/octave>/g)].map((m) => m[1]! + m[2]!);
+    expect(pitches.filter((pitch) => pitch !== 'C3')).toEqual(['D5', 'D5', 'C5']);
+  });
+
   it('a short last ending and the pick-up after it are one bar, so the bars after them are not barred a beat off', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ly2xml-'));
     const waltz = `\\version "2.18.0"
