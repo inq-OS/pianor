@@ -3,7 +3,7 @@ import file from '../../../content/music/rounds.json';
 import { SHIPPED_LADDERS } from '../../../tests/helpers/ladders';
 import { sungAsked, sungNext, sungPages, suitsStudent } from './sung';
 import { rubs } from './tune';
-import { aloneChart, barsALine, BOAT_STEPS, boatNotes, clicksOf, countAt, enoughOf, linesOf, pageChart, paceOf, phraseTicks, roundPhrases, roundTicks, studentChart, type BoatStep } from './voyage';
+import { aloneChart, barsALine, BOAT_STEPS, boatNotes, boatRoundOf, clicksOf, countAt, enoughOf, linesOf, pageChart, paceOf, phraseTicks, roundPhrases, roundTicks, studentChart, type BoatStep } from './voyage';
 
 const sung = sungPages(file), row = sung.find((s) => s.id === 'row-your-boat')!, john = sung.find((s) => s.id === 'brother-john')!, evening = sung.find((s) => s.id === 'lovely-evening')!;
 const [waits, behind, hands] = ['waits', 'behind', 'both-hands'].map((id) => BOAT_STEPS.find((s) => s.id === id)!) as [BoatStep, BoatStep, BoatStep];
@@ -66,10 +66,11 @@ describe('the rounds people sing (ft_1_86.AC12)', () => {
     expect(suitsStudent(row, hands, SHIPPED_LADDERS, { ...all, 'reading-c3': 0 })).toBe(false);
   });
 
-  it('has one for a beginner: quarters and halves up to A4, a phrase a line, five of its six phrases to move on', () => {
+  it('has one for a beginner: quarters, halves and dotted halves up to A4, a phrase a line, five of its six phrases to move on', () => {
     const chart = pageChart(evening, 60);
     expect([Math.max(...chart.notes.map((n) => n.midi)), barsALine(evening), linesOf(evening), barsALine(row), linesOf(row), linesOf(john)]).toEqual([69, 6, 3, 4, 2, 2]);
     expect([roundPhrases(evening), enoughOf(6), enoughOf(8)]).toEqual([6, 5, 6]);
+    expect([[1], [1, 4]].map((amiss) => boatRoundOf(waits, 6, new Set(amiss), 0, false).counted)).toEqual([true, false]);
     const beginner = { ...all, 'reading-c5': 0, 'reading-g4': 1, values: 6 };
     expect(sung.filter((page) => suitsStudent(page, waits, SHIPPED_LADDERS, beginner))).toEqual([evening]);
     // three lines of two staves would be too small to read from the keys

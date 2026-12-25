@@ -21,7 +21,7 @@ async function askHalves(page: Page, who: string): Promise<string> {
 }
 
 /** What lies in the backpack, by its tooltips. */
-const carried = (page: Page) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { backpackItems(): { tooltip: string }[] }).backpackItems().map((item) => item.tooltip), KNOLL);
+const carried = (page: Page, scene = KNOLL) => page.evaluate((k) => (window.__game.scene.getScene(k) as unknown as { backpackItems(): { tooltip: string }[] }).backpackItems().map((item) => item.tooltip), scene);
 
 /** A tune as the log keeps it. */
 const ASKED = '2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 5:2 4:2 2:2 1:4 0:4|2:2 3:2 4:2 3:2 2:2 1:2 2:4|4:2 2:2 3:2 1:2 0:2 2:2 0:4';
@@ -58,7 +58,12 @@ test.describe('a tune in two halves (ft_1_88)', () => {
 
   test('ft_1_88.AC6 left with Esc the notes played are paid and the half learned before is still carried', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
-    await walkToKnoll(page, [{ kind: 'first-half', step: 'half-bars', of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked: ASKED }]);
+    // ft_1_88.AC9: it is in the backpack in the room and on the map too
+    const seen: string[] = [];
+    await walkToKnoll(page, [{ kind: 'first-half', step: 'half-bars', of: 8, right: 8, wrong: 0, counted: true, by: 'fisherman', asked: ASKED }], undefined, async (scene) => {
+      if ((await carried(page, scene)).includes('Half a tune. Who knows the rest: Oak spirit')) seen.push(scene);
+    });
+    expect(seen).toEqual(['profile', 'keriMap']);
     expect(await askHalves(page, 'puuvaim')).toBe('halves-other');
     expect(await playOnTime(page, 3)).toBe(3);
     await page.keyboard.press('Escape');

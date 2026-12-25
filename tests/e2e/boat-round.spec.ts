@@ -244,7 +244,7 @@ test.describe('the boat round (ft_1_86)', () => {
     expectNoErrors(errors);
   });
 
-  test('ft_1_86.AC16 who reads no further than A4 gets a round people sing too, its page a line to each voice\'s entry', async ({ page }) => {
+  test('ft_1_86.AC16 who reads up to A4 and the dotted half gets a round people sing too, its page a line to each voice\'s entry', async ({ page }) => {
     const errors = await openGame(page, '?device=virtual&actors=1');
     await page.evaluate(() => {
       const { profiles } = window.__game.registry.get('context');

@@ -21,8 +21,8 @@ const NEXT_MS = 900;
 const END_MS = 3500;
 /** How strongly the boat plays: under the student. */
 const BOAT_VELOCITY = 58;
-/** The water a line of the page stands over, and the boat on it: staff spaces under the staff, those a boat keeps clear for the notes under it, pixels of a wave. AX-3 provisional. */
-const WATER = { under: 3.7, clear: 1.6, ink: 0x3d7ea6, alpha: 0.55, wave: 26, high: 3 } as const;
+/** The water a line of the page stands over, and the boat on it: staff spaces under the staff, on a page of three lines those a boat keeps clear for the notes and its art rows over the sheet's edge, pixels of a wave. AX-3 provisional. */
+const WATER = { under: 3.7, clear: 1.6, edge: 5, ink: 0x3d7ea6, alpha: 0.55, wave: 26, high: 3 } as const;
 
 export interface BoatRoundEnd {
   readonly round: ReturnType<typeof boatRoundOf>;
@@ -358,10 +358,10 @@ export class BoatRoundView extends SheetGame {
 
   private waterY(system: number): number {
     const { view, layout } = this.sheet!;
-    // on a page of small notes the boat, which is always as big, lies deeper
-    const under = Math.max(WATER.under * layout.staffSpace, WATER.clear * layout.staffSpace + BOAT_WATERLINE * this.art.zoom);
-    // and the last line's water stays on the sheet, the hull under it too
-    return Math.min(view.origin.y + layout.systems[system]!.bottomLineY + under, this.plan.sheet.y + this.plan.sheet.h - 3 * this.art.zoom);
+    const line = view.origin.y + layout.systems[system]!.bottomLineY;
+    if (linesOf(this.input.tune) <= 2) return line + WATER.under * layout.staffSpace;
+    // the notes of a page of three lines are smaller, the boat is not: it lies deeper, and on the last line no deeper than the sheet
+    return Math.min(line + WATER.clear * layout.staffSpace + BOAT_WATERLINE * this.art.zoom, this.plan.sheet.y + this.plan.sheet.h - WATER.edge * this.art.zoom);
   }
 
   /** The boat has set out: the one it goes with has begun. */

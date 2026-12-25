@@ -41,6 +41,9 @@ describe('the things in the backpack', () => {
     expect(said(half, round('two-halves', 'puuvaim', false))).toEqual(said(half));
     expect(said(half, whole)).toEqual(['A tune made whole']);
     expect(said(half, whole, half, whole, { ...half, by: 'puuvaim' })).toEqual(['Half a tune. Who knows the rest: Fisherman', 'A tune made whole x2']);
+    // a giver nobody knows, and a log that cannot be read
+    expect(said({ ...half, by: 'nobody' })).toEqual(['Half a tune']);
+    expect(said({ ...half, asked: 'x' })).toEqual([]);
     const [torn, put] = tunePages([half, whole, half]);
     expect(same(torn!.icon!, put!.icon!)).toBe(false);
   });
