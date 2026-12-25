@@ -1,0 +1,54 @@
+{
+  "id": "beyer-two-little-flutes",
+  "title": "Two Little Flutes",
+  "titles": {
+    "et": "Kaks väikest flööti"
+  },
+  "composer": "Ferdinand Beyer",
+  "level": 7,
+  "unlockLevel": 6,
+  "status": "approved",
+  "hands": [
+    "RH",
+    "LH"
+  ],
+  "phrases": [
+    {
+      "name": "The flutes",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "The left hand spins",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "The flutes again",
+      "bars": [
+        17,
+        24
+      ]
+    }
+  ],
+  "styles": [
+    "classical"
+  ],
+  "tags": [
+    "c-major",
+    "three-eight",
+    "thirds",
+    "two-voices",
+    "staccato",
+    "two-hands"
+  ],
+  "source": "Ferdinand Beyer (1803-1863), Vorschule im Klavierspiel Op. 101, No. 97; Edition Peters 1895, ed. Adolf Ruthardt (1849-1934) (IMSLP #81208), read by machine and corrected by hand against the print, public domain; the title, the finger numbers and the loud and soft marks ours",
+  "license": "public-domain",
+  "generator": {
+    "kind": "manual"
+  }
+}
