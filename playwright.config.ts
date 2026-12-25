@@ -45,7 +45,7 @@ export default defineConfig({
   // each browser's software GPU keeps about one core busy: one browser per core but one (three on a 4-core cloud session,
   // 20.5 to about 16 minutes), never fewer than two and, until more is measured, never more than four.
   // CI: three on each machine (tests/e2e/servers.ts). One was the most a hosted runner of four cores could play until the tests
-  // left out two of three paintings (tests/e2e/drawLess.ts).
+  // left out most paintings (tests/e2e/drawLess.ts).
   workers: BROWSERS,
   forbidOnly: !!process.env.CI,
   // One retry everywhere: a test that times out on a slow machine and passes the second time is reported as flaky, one that
