@@ -1,6 +1,6 @@
 import { glissandosOf, type Glissando } from '../chart/glissando.ts';
 import type { Chart } from '../chart/schema.ts';
-import type { BarLayout, NoteGlyph, RollGlyph, SlideGlyph, StaffLayout } from './staffTypes.ts';
+import type { BarLayout, GraceGlyph, NoteGlyph, RollGlyph, SlideGlyph, StaffLayout } from './staffTypes.ts';
 
 /** The wavy line of a rolled chord (core_09.AC95), in staff spaces: its width, and the clear gap to the chord's ink right of it. */
 export const ROLL_WIDTH = 0.5;
@@ -34,13 +34,15 @@ function wave(length: number, S: number): { along: number; off: number }[] {
 export const rollPoints = (roll: Pick<RollGlyph, 'x' | 'top' | 'bottom'>, S: number): { x: number; y: number }[] =>
   wave(roll.bottom - roll.top, S).map(({ along, off }) => ({ x: roll.x + off, y: roll.top + along }));
 
+/** The room a glissando's line has at least, in staff spaces: the bar gives it to the note it goes to. */
+export const SLIDE_ROOM = 2;
 /** A part of a glissando's line shorter than this is not drawn. */
 const SLIDE_SHORTEST = 2;
 /** The gap a glissando's line keeps to the ink of its two notes, in staff spaces. */
 const SLIDE_GAP = 0.35;
 
 /** The wavy lines of the glissandos (core_09.AC98), from head to head; one that goes on in the next line is drawn in two parts. */
-function layoutSlides(slides: readonly Glissando[], notes: readonly NoteGlyph[], bars: readonly Pick<BarLayout, 'system' | 'x' | 'width'>[], S: number): SlideGlyph[] {
+function layoutSlides(slides: readonly Glissando[], notes: readonly NoteGlyph[], graces: readonly GraceGlyph[], bars: readonly Pick<BarLayout, 'system' | 'x' | 'width'>[], S: number): SlideGlyph[] {
   const glyphOf = new Map(notes.map((n) => [n.index, n]));
   const edge = (system: number, side: 'left' | 'right') => {
     const line = bars.filter((b) => b.system === system);
@@ -50,9 +52,9 @@ function layoutSlides(slides: readonly Glissando[], notes: readonly NoteGlyph[],
     const a = glyphOf.get(from), b = glyphOf.get(to);
     if (!a || !b) return [];
     const start = { x: Math.max(a.x + a.headRx, a.dot?.x ?? 0, a.dot2?.x ?? 0) + SLIDE_GAP * S, y: a.y };
-    const end = { x: (b.accidentalLeft ?? b.x - b.headRx) - SLIDE_GAP * S, y: b.y };
+    const end = { x: Math.min(b.accidentalLeft ?? b.x - b.headRx, ...graces.filter((g) => g.main === to).map((g) => g.left)) - SLIDE_GAP * S, y: b.y };
     const line = (system: number, p: typeof start, q: typeof end): SlideGlyph => ({ system, staff: a.staff, from, to, x1: p.x, y1: p.y, x2: q.x, y2: q.y });
-    if (a.system === b.system) return [line(a.system, start, end)];
+    if (a.system === b.system) return end.x > start.x ? [line(a.system, start, end)] : [];
     // over a line's end: each part aims at the height half-way between the two notes, on its own staff
     const half = ((a.position - b.position) / 2) * (S / 2);
     const first = line(a.system, start, { x: edge(a.system, 'right') - SLIDE_GAP * S, y: a.y + half });
@@ -63,8 +65,8 @@ function layoutSlides(slides: readonly Glissando[], notes: readonly NoteGlyph[],
 }
 
 /** The wavy lines of rolled chords and of glissandos, each only when the chart has some. */
-export function layoutWaves(chart: Chart, notes: readonly NoteGlyph[], bars: readonly Pick<BarLayout, 'system' | 'x' | 'width'>[], S: number): Pick<StaffLayout, 'rolls' | 'slides'> {
-  const rolls = layoutRolls(notes, S), slides = layoutSlides(glissandosOf(chart), notes, bars, S);
+export function layoutWaves(chart: Chart, notes: readonly NoteGlyph[], graces: readonly GraceGlyph[], bars: readonly Pick<BarLayout, 'system' | 'x' | 'width'>[], S: number): Pick<StaffLayout, 'rolls' | 'slides'> {
+  const rolls = layoutRolls(notes, S), slides = layoutSlides(glissandosOf(chart), notes, graces, bars, S);
   return { ...(rolls.length > 0 ? { rolls } : {}), ...(slides.length > 0 ? { slides } : {}) };
 }
 

@@ -258,7 +258,7 @@ class Taker {
     if (words > 0) this.warnings.push(`${plural(words, 'word', 'words')} along the staff the piece maker cannot write yet left out`);
     const rolled = new Set(this.chart.notes.filter((x) => x.rolled).map((x) => `${x.track}/${x.tick}`)).size, courtesy = this.chart.notes.filter((x) => x.courtesy).length;
     if (rolled > 0) this.warnings.push(`${plural(rolled, 'rolled chord', 'rolled chords')} taken without the wavy line, which the piece maker cannot write yet`);
-    const leaning = this.chart.notes.filter((x) => x.leaning).length, slides = this.chart.notes.filter((x) => x.gliss).length;
+    const leaning = this.chart.notes.filter((x) => x.leaning).length, slides = this.chart.notes.filter((x) => x.gliss !== undefined).length;
     if (leaning > 0) this.warnings.push(`${plural(leaning, 'long appoggiatura', 'long appoggiaturas')} taken as two plain notes: the piece maker cannot write the small one yet`);
     if (slides > 0) this.warnings.push(`${plural(slides, 'glissando', 'glissandos')} the piece maker cannot write yet left out`);
     if (courtesy > 0) this.warnings.push(`${plural(courtesy, 'courtesy accidental', 'courtesy accidentals')} the piece maker cannot write yet left out`);

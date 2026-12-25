@@ -75,8 +75,8 @@ function contextOf(chart: Chart) {
   const endTick = (i: number) => {
     const note = chart.notes[i]!;
     // the first key of a glissando is left at once (core_09.AC98)
-    if (slidFrom.has(i)) return note.tick + 1;
-    const last = chart.notes[tieChain(links, i).at(-1) ?? i]!;
+    const lastIndex = tieChain(links, i).at(-1) ?? i, last = chart.notes[lastIndex]!;
+    if (slidFrom.has(lastIndex)) return last.tick + 1;
     // a staccato note sounds a share of its written length, and is held in full once held that long (core_09.AC79); under
     // a slur of its voice the dot is a portato, a longer share (ft_1_60.AC11)
     const slurred = (chart.slurs ?? []).some((s) => s.track === note.track && s.voice === note.voice && s.startTick <= note.tick && note.tick <= s.endTick);

@@ -13,6 +13,7 @@ import { Transport } from '../transport';
 import { GLISS_KEY_MS, glissandosOf } from './glissando';
 import { leaningOf } from './leaning';
 import { playbackNotes } from './playback';
+import { unrollRepeats } from './repeats';
 import type { Chart } from './schema';
 
 const meta = (hands: string[]) => JSON.stringify({ id: 'x', title: 'X', level: 3, status: 'draft', hands, phrases: [], styles: [], tags: [], source: 'synthetic', license: 'CC0-1.0', generator: { kind: 'manual' } });
@@ -90,6 +91,7 @@ describe('a long appoggiatura (core_09.AC97)', () => {
     const alone: Chart = { ...chart, notes: chart.notes.filter((_, i) => i !== 1), slurs: [] };
     expect(leaningOf(alone).small.size).toBe(0);
     expect(staffOf(alone).notes[0]!.scale).toBeUndefined();
+    expect(staffOf(alone).notes[0]!.stem!.up).toBe(false);
   });
 
   it('asks for both notes, in time, like any others', () => {
@@ -175,12 +177,56 @@ describe('a glissando (core_09.AC98)', () => {
     expect(timingTruthRun('slide', both('!~(!C2 !~)!c2 | c4 |]', 'C,4 | D,4 |]')).findings).toEqual([]);
   });
 
+  it('is held no longer though a tie leads into its first note', () => {
+    const chart = chartOf('C4- | !~(!C2 !~)!c2 |]');
+    const transport = new Transport(chart, { countInBars: 0 });
+    transport.start(0);
+    const mode = new TempoMode(chart, transport);
+    press(mode, 60, 0);
+    mode.handle({ kind: 'off', midi: 60, velocity: 0, timeMs: 2500, source: 'virtual' });
+    mode.advance(2600);
+    expect(mode.getState().timings![0]).toMatchObject({ hold: 100 });
+    expect(rewritten(chart).chart.notes).toEqual(chart.notes);
+  });
+
+  it('forgives the keys while the other hand is still awaited, but not before its first note', () => {
+    const chart = both('G2 G2 |]', '!~(!C2 !~)!c2 |]');
+    const mode = new WaitMode(chart);
+    expect(wrongs([60, 62, 64, 67, 72].flatMap((midi, i) => press(mode, midi, i * 60)))).toBe(0);
+    expect(wrongs(press(new WaitMode(chart), 62, 0))).toBe(1);
+  });
+
+  it('forgives nothing when the computer plays it', () => {
+    const chart = both('G2 G2 |]', '!~(!C2 !~)!c2 |]');
+    const mode = new WaitMode({ ...chart, tracks: chart.tracks.map((t) => (t.id === 'LH' ? { ...t, role: 'accompaniment' as const } : t)) });
+    press(mode, 67, 0);
+    expect(wrongs(press(mode, 64, 200))).toBe(1);
+  });
+
+  it('is left out of the pass that a repeat sends elsewhere', () => {
+    const { chart } = unrollRepeats(chartOf('|: E2 D2 | A2 !~(!C2 :| !~)!c4 |]'));
+    expect(glissandosOf(chart).map(({ from, to }) => [chart.notes[from]!.bar, chart.notes[to]!.midi])).toEqual([[3, 72]]);
+  });
+
+  it('is played plain under an ornament sign', () => {
+    const notes = playbackNotes(chartOf('!~(!!trill!C2 !~)!c2 |]'));
+    expect(notes.map((n) => n.midi)).toEqual([60, 62, 64, 65, 67, 69, 71, 72]);
+  });
+
+  it('stops at the grace notes of its last note, and has room between two short notes', () => {
+    const graced = staffOf(chartOf('!~(!C2 !~)!{ab}c2 |]'));
+    expect(graced.slides![0]!.x2).toBeLessThan(Math.min(...graced.graces.map((g) => g.left)));
+    const tight = staffOf(chartOf('c/4!~(!C/4!~)!^c/4!~(!C/4 !~)!^c z2 |]'), { viewport: { width: 600, height: 400 } });
+    expect(tight.slides).toHaveLength(2);
+    for (const s of tight.slides!) expect(s.x2 - s.x1).toBeGreaterThan(tight.staffSpace);
+  });
+
   it('is read from MusicXML, and one with nowhere to go is left out with a warning', () => {
     const note = (step: string, octave: number, notations = '') => `<note><pitch><step>${step}</step><octave>${octave}</octave></pitch><duration>2</duration><voice>1</voice><type>half</type>${notations}</note>`;
     const xml = `<score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>${note('C', 4, '<notations><glissando type="start"/></notations>')}${note('C', 5, '<notations><glissando type="stop"/><slide type="start"/></notations>')}</measure></part></score-partwise>`;
     const read = musicXmlToChart(xml, 'x');
     if (!read.ok) throw new Error(read.reason);
-    expect(read.chart.notes.map((n) => n.gliss ?? false)).toEqual([true, false]);
+    expect(read.chart.notes.map((n) => n.gliss)).toEqual([12, undefined]);
     expect(read.warnings.join()).toContain('glissando');
     expect(rewritten(read.chart).abc).toContain('!~(!');
   });

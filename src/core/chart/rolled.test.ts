@@ -4,7 +4,7 @@ import { timingTruthRun } from '../autoplay/timingTruth';
 import { fromChart } from '../editor/fromChart';
 import { musicXmlToChart } from '../import/musicxml';
 import { chartToAbc } from '../import/toAbc';
-import { TempoMode, WaitMode, type JudgeEvent, type PlayMode } from '../judge';
+import { DEFAULT_FOLLOW_RULES, TempoMode, WaitMode, type JudgeEvent, type PlayMode } from '../judge';
 import { rollPoints } from '../layout/rolls';
 import { layoutStaff } from '../layout/staff';
 import type { StaffLayoutOptions } from '../layout/staffTypes';
@@ -109,6 +109,38 @@ describe('a rolled chord (core_09.AC95)', () => {
     expect(verdicts([160, 160, 160])[0]).toBeLessThan(100);
     expect(rollError(-100, { place: 2, count: 3 })).toBe(-100);
     expect(rollError(3 * ROLL_ALLOWANCE_MS, { place: 2, count: 3 })).toBe(ROLL_ALLOWANCE_MS);
+  });
+
+  it('leaves a clock that follows the student on the beat, wherever the roll stands against it', () => {
+    const chart = chartOf('C !arpeggio![CEG] F G |]');
+    for (const roll of [[600, 680, 760], [440, 520, 600]]) {
+      const transport = new Transport(chart, { countInBars: 0 });
+      transport.start(0);
+      const mode = new TempoMode(chart, transport, { follow: DEFAULT_FOLLOW_RULES });
+      const keys: [number, number][] = [[60, 0], [60, roll[0]!], [64, roll[1]!], [67, roll[2]!], [65, 1200], [67, 1800]];
+      const errors = keys.flatMap(([midi, at]) => {
+        mode.advance(at);
+        const events = press(mode, midi, at);
+        mode.handle({ kind: 'off', midi, velocity: 0, timeMs: at + 70, source: 'virtual' });
+        return events.flatMap((e) => (e.type === 'NoteJudged' && e.verdict === 'correct' ? [Math.round(Math.abs(e.timing!.errorMs))] : []));
+      });
+      expect(errors).toEqual([0, 0, 0, 0, 0, 0]);
+    }
+  });
+
+  it('sounds from the lowest up over two voices of unlike length, and none of it past its end', () => {
+    const notes = playbackNotes(chartOf('!arpeggio![eg]/4z/4 z/2 z3 & !arpeggio![CE]4 |]'));
+    expect(notes.map((n) => n.midi)).toEqual([60, 64, 76, 79]);
+    const short = playbackNotes(chartOf('!wedge!!arpeggio![CEG]4 |]'), { touch: 'staccatissimo' });
+    expect(short.every((n) => n.endMs > n.startMs)).toBe(true);
+  });
+
+  it('is on the whole chord when the score marks one note of it, and on none alone', () => {
+    const note = (step: string, extra = '', notations = '<notations><arpeggiate/></notations>') => `<note>${extra}<pitch><step>${step}</step><octave>4</octave></pitch><duration>2</duration><voice>1</voice><type>half</type>${notations}</note>`;
+    const xml = `<score-partwise><part-list><score-part id="P1"><part-name>P</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>${note('C')}${note('E', '<chord/>', '')}${note('D')}</measure></part></score-partwise>`;
+    const read = musicXmlToChart(xml, 'x');
+    if (!read.ok) throw new Error(read.reason);
+    expect(read.chart.notes.map((n) => n.rolled ?? false)).toEqual([true, true, false]);
   });
 
   it('agrees with the timing truth at every offset', () => {

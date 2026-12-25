@@ -71,10 +71,13 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
   const swung = swingOf(chart);
   const ms = (tick: number) => tickToMs(chart.tempoMap, swung ? swung(tick) : tick, chart.ppq) / tempoScale;
   const rolls = rollPlaces(chart);
-  const rollDelay = (index: number, lengthMs: number) => {
+  const rollDelay = (index: number, tick: number) => {
     const roll = rolls.get(index);
-    return roll ? roll.place * Math.min(ROLL_STEP_MS, (lengthMs * ROLL_SHARE) / (roll.count - 1)) : 0;
+    if (!roll) return 0;
+    const lengthMs = (ms(tick + roll.ticks) - ms(tick)) * (options.touch ? touchShare(options.touch) : 1);
+    return roll.place * Math.min(ROLL_STEP_MS, (lengthMs * ROLL_SHARE) / (roll.count - 1));
   };
+  const slides = glissandosOf(chart).filter(({ from }) => heard.has(chart.notes[from]!.track)), slidFrom = new Set(slides.map((s) => s.from));
   const notes: PlaybackNote[] = candidates
     .filter(({ index }) => !links.continuations.has(index))
     .map(({ note, index }) => {
@@ -88,9 +91,10 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
         ? last.tick + soundingTicks(last.dur, marks, portato.has(index))
         : Math.max(last.tick + last.dur, ...noteIndexes.map((i) => holds.get(i) ?? 0));
       const loud = markedVelocity(loudAs(note), marks);
-      const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick) + rollDelay(index, ms(endTick) - ms(note.tick)), endMs: ms(endTick), velocity: loud, noteIndexes };
+      const sound: PlaybackNote = { midi: note.midi, startMs: ms(note.tick) + rollDelay(index, note.tick), endMs: ms(endTick), velocity: loud, noteIndexes };
       const sign = ornamentOf.get(`${note.track}/${note.voice}/${note.tick}`);
-      if (!sign) return [sound];
+      // a note the hand slides away from has no time for its sign
+      if (!sign || slidFrom.has(noteIndexes.at(-1)!)) return [sound];
       // An ornament (core_09.AC61) sounds its notes through the written length, ties included; the last is held as the note
       // is. The first carries the chart notes, so the staff lights the note at its onset.
       const parts = ornamentNotes(sign.kind, note.midi, { ...(sign.upper ? { upper: sign.upper.midi } : {}), ...(sign.lower ? { lower: sign.lower.midi } : {}) }, last.tick + last.dur - note.tick);
@@ -114,7 +118,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     return { midi: g.pitch.midi, startMs, endMs: startMs + GRACE_LEAD_MS, velocity: loudAs(main), noteIndexes: [], grace: true };
   });
   // A glissando (core_09.AC98) holds its first note until the run over the white keys has to start, the last key ending at its last note.
-  const slides = glissandosOf(chart).filter(({ from }) => heard.has(chart.notes[from]!.track)).flatMap(({ from, to, keys }): PlaybackNote[] => {
+  const runs = slides.flatMap(({ from, to, keys }): PlaybackNote[] => {
     const start = notes.find((n) => n.noteIndexes.includes(from));
     if (!start) return [];
     const endMs = ms(chart.notes[to]!.tick), step = Math.min(GLISS_KEY_MS, (endMs - start.startMs) / (keys.length + 1));
@@ -122,7 +126,7 @@ export function playbackNotes(chart: Chart, options: PlaybackOptions = {}): Play
     start.endMs = runMs;
     return keys.map((midi, k) => ({ midi, startMs: runMs + k * step, endMs: runMs + (k + 1) * step, velocity: start.velocity, noteIndexes: [], ornament: true }));
   });
-  return [...notes, ...graces, ...slides].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);
+  return [...notes, ...graces, ...runs].sort((a, b) => a.startMs - b.startMs || a.midi - b.midi);
 }
 
 /**

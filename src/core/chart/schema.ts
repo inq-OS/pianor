@@ -50,8 +50,8 @@ export const noteSchema = z.object({
   courtesy: z.literal(true).optional(),
   /** A long appoggiatura (core_09.AC97): written small, its time taken from the note after it, which is written with the length of both. */
   leaning: z.literal(true).optional(),
-  /** A glissando to the next note of its voice (core_09.AC98). */
-  gliss: z.literal(true).optional(),
+  /** A glissando to the next note of its voice (core_09.AC98): how many half steps up (or down) it goes, so a chart that puts another note after it has none. */
+  gliss: z.int().refine((n) => n !== 0).optional(),
   text: z.string().optional(),
 });
 

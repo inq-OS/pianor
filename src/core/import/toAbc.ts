@@ -17,6 +17,7 @@ import { METERS, PPQ, meterAt, meterName, ticksPerBar } from '../chart/time';
 import { printedAccidentals, type KeyEntry } from '../chart/key';
 import { abcPitch, type Clef } from '../chart/pitch';
 import { MAX_GRACE_GROUP, type Chart, type ChartNote, type ChartTuplet } from '../chart/schema';
+import { slidesTo } from '../chart/glissando';
 import { foldLeaning } from '../chart/leaning';
 import { tupletOf } from '../chart/tuplets';
 import { isHairpin, SPAN_DECORATION, type Direction, type Hairpin } from '../chart/directions';
@@ -457,8 +458,8 @@ function tiedLengths(notes: readonly ChartNote[]): ChartNote[] {
         delete part.articulations;
         delete part.rolled;
         delete part.courtesy;
-        delete part.gliss;
       }
+      if (left > len) delete part.gliss; // a glissando leaves from the last part
       parts.push(part);
       at += len;
       left -= len;
@@ -834,11 +835,11 @@ function placeLeans(leans: ReturnType<typeof foldLeaning>['leans'], onsets: read
 
 /** Glissandos (core_09.AC98) from one single note of the first line right to the next. */
 function placeSlides(lines: HandLines, warnings: string[]): void {
-  let lost = lines.two.filter((o) => o.notes.some((n) => n.gliss)).length;
+  let lost = lines.two.filter((o) => o.notes.some((n) => n.gliss !== undefined)).length;
   lines.one.forEach((o, i) => {
-    if (!o.notes.some((n) => n.gliss)) return;
+    if (!o.notes.some((n) => n.gliss !== undefined)) return;
     const next = lines.one[i + 1];
-    const goes = next && next.tick === o.tick + o.dur && o.notes.length === 1 && next.notes.length === 1 && !o.tie && !o.lean && !next.lean && Math.abs(next.notes[0]!.midi - o.notes[0]!.midi) >= 3 && !o.slide;
+    const goes = next && next.tick === o.tick + o.dur && o.notes.length === 1 && next.notes.length === 1 && !o.tie && !o.lean && !next.lean && Math.abs(next.notes[0]!.midi - o.notes[0]!.midi) >= 3 && slidesTo(o.notes[0]!, next.notes[0]!.midi) && !o.slide;
     if (!goes) lost++;
     else {
       o.slide = '!~(!';

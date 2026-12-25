@@ -63,15 +63,28 @@ export function stepGraces(chart: Chart, steps: readonly PlayStep[]): ReadonlySe
   });
 }
 
-/**
- * Per step, the keys a glissando runs over on its way to the step or past it (core_09.AC98), black ones too: only its two
- * notes are asked for, so a press of a key between them is ignored, never wrong.
- */
-export function stepSlides(chart: Chart, steps: readonly PlayStep[]): ReadonlySet<number>[] {
-  const slides = glissandosOf(chart).map(({ from, to }) => [chart.notes[from]!, chart.notes[to]!] as const);
-  return steps.map((step) => new Set(slides.filter(([a, b]) => a.tick < step.tick && step.tick <= b.tick).flatMap(([a, b]) =>
-    Array.from({ length: Math.abs(a.midi - b.midi) - 1 }, (_, k) => Math.min(a.midi, b.midi) + k + 1))));
+/** The keys a glissando runs over, black ones too, and the note whose press starts it when the step still asks for it. */
+export interface SlideKeys {
+  from: number | null;
+  keys: ReadonlySet<number>;
 }
+
+/**
+ * Per step, the glissandos the student plays that are under way at it (core_09.AC98), from the step of the first note to that
+ * of the last. Only the two notes are asked for: a press of a key between them is ignored, never wrong (`slidOver`).
+ */
+export function stepSlides(chart: Chart, steps: readonly PlayStep[]): SlideKeys[][] {
+  const played = new Set(chart.tracks.filter((t) => t.role === 'play').map((t) => t.id));
+  const slides = glissandosOf(chart).filter(({ from }) => played.has(chart.notes[from]!.track)).map(({ from, to }) => {
+    const [a, b] = [chart.notes[from]!, chart.notes[to]!];
+    return { from, start: a.tick, end: b.tick, keys: new Set(Array.from({ length: Math.abs(a.midi - b.midi) - 1 }, (_, k) => Math.min(a.midi, b.midi) + k + 1)) };
+  });
+  return steps.map((step) => slides.filter((s) => s.start <= step.tick && step.tick <= s.end).map((s) => ({ from: step.noteIndices.includes(s.from) ? s.from : null, keys: s.keys })));
+}
+
+/** Whether `midi` is a key a glissando of the step runs over, its first note pressed. */
+export const slidOver = (slides: readonly SlideKeys[], pressed: ReadonlySet<number>, midi: number): boolean =>
+  slides.some((s) => s.keys.has(midi) && (s.from === null || pressed.has(s.from)));
 
 /**
  * Per step, the pitches an ornament sign on its notes uses, the note's own and its neighbours (core_09.AC65, d306): the

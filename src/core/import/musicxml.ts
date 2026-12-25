@@ -244,14 +244,32 @@ function signsOf(el: XmlElement): Pick<RawNote, 'marks' | 'ornament' | 'rolled' 
   return { ...(marks.length > 0 ? { marks } : {}), ...(ornament ? { ornament } : {}), ...(rolled ? { rolled } : {}), ...(courtesy ? { courtesy } : {}), ...(gliss ? { gliss } : {}) };
 }
 
-/** Glissandos that do not go from one single note right to the next over some keys (core_09.AC98) are left out, said once. */
-function dropLoneSlides(r: ScoreReader, notes: Chart['notes']): void {
-  const good = new Set(glissandosOf({ notes }).map((g) => g.from));
-  notes.forEach((n, i) => {
-    if (!n.gliss || good.has(i)) return;
+/** Stands for a glissando until its last note is known (`settleSigns`). */
+const SLIDE_READ = 0;
+
+/**
+ * The signs that need their neighbours: a glissando gets the distance to the note after it (core_09.AC98), one that does not go
+ * from one single note right to the next over some keys is left out, said once; a roll printed on one note of its chord is
+ * on every note of it, one on a single note on none (core_09.AC95).
+ */
+function settleSigns(r: ScoreReader, notes: Chart['notes']): void {
+  const voices = new Map<string, Chart['notes']>();
+  const at = (n: Chart['notes'][number], tick: number) => voices.get(`${n.track}/${n.voice}/${tick}`) ?? [];
+  for (const n of notes) voices.set(`${n.track}/${n.voice}/${n.tick}`, [...at(n, n.tick), n]);
+  for (const chord of voices.values()) {
+    if (!chord.some((n) => n.rolled)) continue;
+    for (const n of chord) {
+      if (chord.length > 1) n.rolled = true;
+      else delete n.rolled;
+    }
+  }
+  for (const n of notes) if (n.gliss !== undefined) n.gliss = (at(n, n.tick + n.dur)[0]?.midi ?? n.midi) - n.midi;
+  const good = new Set(glissandosOf({ notes }).map((g) => notes[g.from]!));
+  for (const n of notes) {
+    if (n.gliss === undefined || good.has(n)) continue;
     delete n.gliss;
     r.warn.add('glissandos that do not go from one note right to the next left out');
-  });
+  }
 }
 
 /** The ornament sign of a note (core_09.AC60), the first when it has several. */
@@ -1914,7 +1932,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
       ...(n.marks ? { articulations: sortedMarks(n.marks) } : {}),
       ...(n.rolled ? { rolled: n.rolled } : {}),
       ...(n.courtesy ? { courtesy: n.courtesy } : {}),
-      ...(n.gliss ? { gliss: n.gliss } : {}),
+      ...(n.gliss ? { gliss: SLIDE_READ } : {}),
     };
   });
   const { notes, turned } = chordFingersUpright(read, (track) => tracks.find((t) => t.id === track)?.hand ?? null);
@@ -1937,7 +1955,7 @@ export function musicXmlToChart(text: string, id: string): MusicXmlResult {
   // before the notes are sorted: the ornaments find their notes by the reading's order
   const { keyMap, ornaments } = keysAndOrnaments(r, notes, at);
   notes.sort((a, b) => a.tick - b.tick || a.midi - b.midi);
-  dropLoneSlides(r, notes);
+  settleSigns(r, notes);
   applyDynamics(r, notes, ids, at);
   const directions = [...chartHairpins(r, ids, bars.at(-1)!.endTick, at), ...chartWords(r, ids, bars.at(-1)!.endTick, at)].sort((a, b) => a.startTick - b.startTick);
   const repeats = readRepeats(r);

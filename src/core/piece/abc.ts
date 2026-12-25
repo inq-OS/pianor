@@ -61,8 +61,8 @@ export interface AbcNote {
   courtesy?: true;
   /** The small note of a long appoggiatura, `{c1}` (core_09.AC97). */
   leaning?: true;
-  /** After `!~(!`: a glissando to the next note (core_09.AC98). */
-  gliss?: true;
+  /** After `!~(!`: a glissando to the next note, so many half steps up or down (core_09.AC98). */
+  gliss?: number;
 }
 
 /** A grace note written before a note: no length (core_09.AC31, d121); `{gab}C` writes a group of them (core_09.AC60). `slash` is `{/g}`. */
@@ -225,8 +225,8 @@ interface VoiceState extends AbcVoice, Layer {
    */
   /** The hairpin a `!<(!` or `!>(!` opened, until its close (core_09.AC86). */
   openSpan: { kind: Hairpin; startTick: number; line: number; column: number } | null;
-  /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `midi` once that note is read. */
-  openGliss: { line: number; column: number; midi?: number } | null;
+  /** The glissando a `!~(!` opened, from the note after it to the next, which `!~)!` marks (core_09.AC98); `from` once that note is read. */
+  openGliss: { line: number; column: number; from?: AbcNote } | null;
   /** Each triplet read, where it starts in its bar, to check once the pick-up is known that it starts on a beat. */
   tupletStarts: { bar: number; offset: number; line: number; column: number; span: number }[];
   /** The key changes this voice wrote, each at a bar line (core_09.AC56), with the K: name and where it was written. */
@@ -370,13 +370,13 @@ class MusicLine {
       return;
     }
     if (notes.length > 1) this.error(column, 'a glissando goes from one single note to another, not from or to a chord');
-    else if (open.midi === undefined) {
+    else if (open.from === undefined) {
       if (ends !== undefined) this.error(ends, 'a glissando needs two notes');
-      v.openGliss = { ...open, midi: notes[0]!.midi };
-      notes[0]!.gliss = true;
+      v.openGliss = { ...open, from: notes[0]! };
       return;
     } else if (ends === undefined) this.host.error(open.line, open.column, 'a glissando ends on the next note: write !~)! before it');
-    else if (Math.abs(notes[0]!.midi - open.midi) < 3) this.error(column, 'a glissando needs keys between its two notes');
+    else if (Math.abs(notes[0]!.midi - open.from.midi) < 3) this.error(column, 'a glissando needs keys between its two notes');
+    else open.from.gliss = notes[0]!.midi - open.from.midi;
     v.openGliss = null;
   }
 
