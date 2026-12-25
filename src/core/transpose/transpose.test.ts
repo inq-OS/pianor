@@ -234,6 +234,8 @@ describe('a round of transposing (ft_1_72 rule 2)', () => {
     // a note held under the moving tune
     expect(transposeBars(tune('C D E F | G2 E2 | F E D E | C4 & z E G z |]'))).toEqual([]);
     expect(transposeBars(tune('C D C D | C2 D2 | C D C D | C4 |]'))).toEqual([]);
+    // bars a repeat sign plays twice are six to play and four to judge
+    expect(transposeBars(tune('|: C D E F | G2 E2 :| F E D E | C4 |]'))).toEqual([]);
   });
 });
 

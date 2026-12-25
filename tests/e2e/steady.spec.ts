@@ -138,9 +138,9 @@ test.describe('A steady beat (ft_1_77)', () => {
     const { step, notes } = await snap(page);
     expect(step).toBe('hands');
     await shot(page, '5-hands');
-    // the last place a little late, all its keys together, which this step lets off in every tune
-    const last = notes.at(-1)!.tick;
-    await playAtPace(page, notes, 600, Object.fromEntries(notes.flatMap((n, i) => (n.tick === last ? [[i, 0.22]] : []))));
+    // the last place a little late, all its keys together, which this step lets off in a tune of seven places or more
+    const last = notes.at(-1)!.tick, lets = new Set(notes.map((n) => n.tick)).size >= 7;
+    await playAtPace(page, notes, 600, Object.fromEntries(notes.flatMap((n, i) => (lets && n.tick === last ? [[i, 0.22]] : []))));
     await expect.poll(() => snap(page).then((s) => [s.phase, s.ended?.row])).toEqual(['over', 3]);
     expect((await kept(page)).cleared).toContain('hands');
     await shot(page, '6-hands-over');
