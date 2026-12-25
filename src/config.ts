@@ -2,6 +2,7 @@ import { parseLanguage, type Language } from './core/text/language';
 import type { StaffDemoView } from './game/context';
 import type { SkyPhase } from './core/sky/skyPhase';
 import { windFrom, type Wind } from './core/sky/wind';
+import { weatherFrom, type Weather } from './core/sky/weather';
 
 /** Single config object: feature flags and theme/scale settings. Views read this; nothing else. */
 export interface AppConfig {
@@ -92,11 +93,13 @@ export interface SkyFlag {
   readonly now: number | null;
   /** `?wind=0..3` or a sea state (`calm`, `waves`, `restless`, `stormy`): the wind over the sea in the painted pictures. */
   readonly wind: Wind | null;
+  /** `?weather=clear` or `rain`: what falls from the sky. */
+  readonly weather: Weather | null;
 }
 
 /** The dev-only sky switches, read from the page address. */
 export function skyFlag(params: URLSearchParams, dev: boolean): SkyFlag {
-  if (!dev) return { phase: null, now: null, wind: null };
+  if (!dev) return { phase: null, now: null, wind: null, weather: null };
   const phase = params.get('sky');
   const now = params.get('now');
   const instant = now ? Date.parse(now) : Number.NaN;
@@ -104,6 +107,7 @@ export function skyFlag(params: URLSearchParams, dev: boolean): SkyFlag {
     phase: phase === 'dawn' || phase === 'day' || phase === 'dusk' || phase === 'night' ? phase : null,
     now: Number.isNaN(instant) ? null : instant,
     wind: windFrom(params.get('wind')),
+    weather: weatherFrom(params.get('weather')),
   };
 }
 
