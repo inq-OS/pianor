@@ -28,7 +28,7 @@ import { SoundEffects } from './game/soundEffects';
 import { watchErrandsOverPlay } from './game/errandsOverPlay';
 import { watchErrandTakeover } from './game/errandTakeover';
 import { isOpenOverlay } from './game/scenes';
-import { currentLook } from './game/ui/pixel/sky/skyLooks';
+import { lookNow } from './game/visit/lookNow';
 import { createPowerUsers } from './io/admin/powerUsers';
 import { createCastDefaults } from './io/admin/castDefaults';
 import { createGeneratorMarks } from './io/admin/generatorMarks';
@@ -495,11 +495,16 @@ async function startGame(): Promise<void> {
     }, true);
   }
   // the place sounds (ft_1_40) follow the screen shown: each screen's start, and the screen under an overlay when it closes
+  let heardIn: Phaser.Scene | null = null;
+  const enterPlace = (scene: Phaser.Scene): void => {
+    heardIn = scene;
+    placeSounds.enter(scene.scene.key);
+  };
   const placeSounds = new PlaceSounds(audio.ambience, {
     volume: () => profiles.ambienceVolume,
     music: audio.music,
     musicVolume: () => profiles.musicVolume,
-    look: () => currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather),
+    look: () => lookNow(heardIn ?? game.scene.scenes[0]!),
   });
   context.placeSounds = placeSounds;
   context.soundEffects = new SoundEffects(audio.piano, audio.clock, { volume: () => profiles.effectsVolume, quiet: () => placeSounds.quiet });
@@ -517,9 +522,9 @@ async function startGame(): Promise<void> {
     for (const scene of game.scene.scenes) {
       const key = scene.scene.key;
       scene.events.on(Phaser.Scenes.Events.START, () => {
-        if (!isOpenOverlay(key)) placeSounds.enter(key);
+        if (!isOpenOverlay(key)) enterPlace(scene);
       });
-      scene.events.on(Phaser.Scenes.Events.RESUME, () => placeSounds.enter(key));
+      scene.events.on(Phaser.Scenes.Events.RESUME, () => enterPlace(scene));
     }
   });
   inputs.keyboard.onNote((event) => {

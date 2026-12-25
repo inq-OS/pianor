@@ -1,4 +1,4 @@
-// Covers ft_1_14.AC10, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32, ft_1_82.AC33, ft_1_82.AC35 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm, the evenings in a style), ft_1_42.AC4 (the effects' setting).
+// Covers ft_1_14.AC10, ft_1_14.AC13, ft_1_40.AC1, ft_1_40.AC7, ft_1_40.AC4 (the place sounds and their setting), ft_1_41.AC2, ft_1_41.AC4 (the music and its setting), ft_1_82.AC8, ft_1_82.AC23, ft_1_82.AC28, ft_1_82.AC29, ft_1_82.AC30, ft_1_82.AC32, ft_1_82.AC33, ft_1_82.AC35 (the characters' own figures, the band on the plaza, the evening by the fire, the one alone in a storm, the evenings in a style), ft_1_42.AC4 (the effects' setting).
 import { readFileSync } from 'node:fs';
 import { type Page } from '@playwright/test';
 import { expect, test } from './fixtures';
@@ -191,6 +191,53 @@ test.describe('place sounds (ft_1_40)', () => {
       expect([rain > 0, rainIndoors > 0]).toEqual(to === 'docks-hut-inside' ? [false, true] : [true, false]);
       await expect.poll(() => page.evaluate(() => window.__game.registry.get('context').audio.music.whoIsHere as string[] | null)).toEqual(['traveller']);
     }
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_14.AC13 a Saturday drawn as a storm is fine for the student whose band plays on the plaza, and keeps its storm for one without a band', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&sky=day&now=1999-11-20T12:00:00&wind=day&weather=day', 'en', 'profiles');
+    const look = (key: string) => page.evaluate((k) => { const { wind, weather } = (window.__game.scene.getScene(k) as unknown as { look: { wind: number; weather: string } }).look; return [wind, weather]; }, key);
+    const rain = () => page.evaluate(() => { const set = window.__game.registry.get('context').audio.ambience.set as { rain: number; rainIndoors: number }; return set.rain + set.rainIndoors; });
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    expect(await look('profile')).toEqual([3, 'rain']);
+    await expect.poll(rain).toBeGreaterThan(0);
+    await page.evaluate(async () => {
+      const { profiles } = window.__game.registry.get('context'), { id } = profiles.profile, joined = { rounds: 3, provenOn: '1999-11-01', joinedOn: '1999-11-02' };
+      await profiles.saveWorld(id, { ...(await profiles.worldOf(id))!, band: { musicians: { fisherman: { ...joined, job: 'second' }, accordionist: { ...joined, job: 'chords' } } } });
+      (window.__game.scene.getScene('profile') as unknown as { scene: { start(key: string): void } }).scene.start('profiles');
+    });
+    await waitForScene(page, 'profiles');
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    // from the first picture on, not only once the room has read who is where
+    expect(await look('profile')).toEqual([1, 'clear']);
+    await expect.poll(rain).toBe(0);
+    for (const [from, way, to] of [['profile', 'Door', 'keriMap'], ['keriMap', 'Village plaza', 'plaza']] as const) {
+      await expect.poll(() => sceneButton(page, from, way)).toBeGreaterThanOrEqual(0);
+      await clickButton(page, from, await sceneButton(page, from, way));
+      await waitForScene(page, to);
+      await expect.poll(() => look(to)).toEqual([1, 'clear']);
+      expect(await rain()).toBe(0);
+    }
+    expectNoErrors(errors);
+  });
+
+  test('ft_1_14.AC13 an evening with the band put off to a stormy day is fine to see and to hear, and the storm goes on after it', async ({ page }) => {
+    const errors = await openGame(page, '?device=virtual&sky=day&now=1999-11-20T12:00:00&wind=day&weather=day', 'en', 'profiles');
+    const at = (key: string) => page.evaluate((k) => {
+      const { look } = window.__game.scene.getScene(k) as unknown as { look: { wind: number; weather: string; phase: string } }, set = window.__game.registry.get('context').audio.ambience.set as { rain: number; rainIndoors: number };
+      return [look.phase, look.wind, look.weather, set.rain + set.rainIndoors > 0];
+    }, key);
+    const start = (from: string, key: string, data: object) => page.evaluate(([f, k, d]) => { (window.__game.scene.getScene(f) as unknown as { scene: { start(key: string, data: object): void } }).scene.start(k, d); }, [from, key, data] as const);
+    await clickButton(page, 'profiles', 0);
+    await waitForScene(page, 'profile');
+    await start('profile', 'knoll', { band: { character: 'fisherman', evening: { hour: 'night', with: [] } } });
+    await waitForScene(page, 'knoll');
+    await expect.poll(() => at('knoll')).toEqual(['night', 1, 'clear', false]);
+    await start('knoll', 'keriMap', {});
+    await waitForScene(page, 'keriMap');
+    await expect.poll(() => at('keriMap')).toEqual(['day', 3, 'rain', true]);
     expectNoErrors(errors);
   });
 

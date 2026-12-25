@@ -23,11 +23,11 @@ import { Outings, type Out } from '../../core/island/outings';
 import { walksBetween, type Walk } from '../../core/island/walks';
 import { practiceMinutes } from '../../core/progression/practiceTime';
 import { contextOf } from '../context';
-import { currentLook } from '../ui/pixel/sky/skyLooks';
 import { tunePieces } from '../pieceList';
 import { BALLADS } from '../band/ballads';
 import { STYLE_TUNES } from '../band/styleTunes';
 import { openHaunts } from './islandVisit';
+import { lookNow } from './lookNow';
 import { fullAccess } from '../fullAccess';
 import type { CastChanges } from '../../core/island/sceneCast';
 
@@ -90,7 +90,7 @@ export function comingTo(scene: string): Map<string, string> {
 
 /** What the outing is settled by, as it stands now. */
 function outingNow(scene: Phaser.Scene, { day, log, world, minute }: CastHereInput, learned: number): Outing {
-  const { sky } = contextOf(scene).flags, { phase, wind, weather } = currentLook(sky.now ?? Date.now(), sky.phase, sky.wind, sky.weather);
+  const { phase, wind, weather } = lookNow(scene);
   const played = practiceMinutes(log, day, (iso) => dayString(new Date(iso)));
   return { moment: { move: Math.floor(played.today / MOVE_MINUTES), phase, wind, weather }, world, minutes: played.total, learned, ...(minute === undefined ? {} : { minute }) };
 }

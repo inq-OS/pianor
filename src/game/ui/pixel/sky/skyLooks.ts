@@ -72,6 +72,6 @@ export function paletteFor(phase: SkyPhase): readonly number[] {
  * The look for this page load: the phase at `instant` (the PC clock by default), or the dev switch `?sky=` when given.
  * Decided once, when a picture of Keri (the room, the map, a scene) opens (ft_1_14 scope item 6).
  */
-export function currentLook(instant: number = Date.now(), forcedPhase: SkyPhase | null = null, forcedWind: Wind | null = null, forcedWeather: Weather | null = null): SceneLook {
-  return sceneLook(instant, KERI, forcedPhase, forcedWind, forcedWeather);
+export function currentLook(instant: number = Date.now(), forcedPhase: SkyPhase | null = null, forcedWind: Wind | null = null, forcedWeather: Weather | null = null, fine = false): SceneLook {
+  return sceneLook(instant, KERI, forcedPhase, forcedWind, forcedWeather, fine);
 }
