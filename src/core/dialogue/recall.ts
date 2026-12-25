@@ -112,5 +112,8 @@ function moments({ phase, wind, tunesLeft, elsewhere = [] }: RecallInput, again:
   return [...said, ...elsewhere.map(({ id, place }): Recall => ({ kind: 'sees', of: id, words: { place } }))];
 }
 
+/** Whether the talk that opens on the first of `recalls` names the tune just hummed (ft_1_82.AC13); a memory may name a tune too. */
+export const tellsHum = (recalls: readonly Recall[] | undefined): boolean => (HUMMED as readonly string[]).includes(recalls?.[0]?.kind ?? '');
+
 /** Whether a kind is of the moment: one of those is drawn, while a memory goes by its rank. */
 export const ofTheMoment = (kind: Recall['kind']): boolean => (['sees', ...MOMENTS] as readonly Recall['kind'][]).includes(kind);

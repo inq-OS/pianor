@@ -85,7 +85,9 @@ test.describe('a tune sent from one character to another (ft_1_95)', () => {
     await expect.poll(async () => (await talk(page, 'knoll'))?.showing).toBe('line');
     expect((await talk(page, 'knoll'))!.words).toMatchObject({ name: 'Fisherman', place: 'at the docks' });
     await shot(page, 'carry-3-where');
-    await readOn(page, 'knoll');
+    // the yes counts at once: left with Esc before he has said where, the tune is still on its way
+    await page.keyboard.press('Escape');
+    await expect.poll(() => talk(page, 'knoll')).toBeNull();
     await expect.poll(() => carried(page)).toMatchObject([{ piece: 'little-steps', to: 'fisherman' }]);
     // one tune at a time: he does not ask again, and says where the fisherman waits
     expect(await press(page, 'knoll', 'Oak spirit')).toMatchObject({ line: 'talk.carry.waits', words: { name: 'Fisherman', place: 'at the docks' } });

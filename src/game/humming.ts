@@ -58,9 +58,11 @@ export function comingLines(coming: readonly Piece['chart'][], pieces: readonly 
   return next ? linesIn(next, NEXT) : [];
 }
 
-/** The lines of the tunes the student learned last: no studies, none turned off, none a character knows anyway or whose name does not fit in what it says. */
-export function yourLines(pieces: readonly Piece[], hidden: readonly string[], learning: Readonly<Record<string, { readonly learnedAt?: string }>>): readonly HeardLine[] {
-  return tunePieces(piecesThatAreOn(pieces, hidden))
+type Learning = Readonly<Record<string, { readonly learnedAt?: string }>>;
+
+/** The lines of the tunes the student learned last: no studies, none turned off, none of `but`, none a character knows anyway or whose name does not fit in what it says. */
+export function yourLines(pieces: readonly Piece[], hidden: readonly string[], learning: Learning, but: ReadonlySet<string> = new Set()): readonly HeardLine[] {
+  return tunePieces(piecesThatAreOn(pieces, hidden).filter(({ chart }) => !but.has(chart.id)))
     .flatMap(({ chart }) => { const at = learning[chart.id]?.learnedAt; return at === undefined || !canBeTold(chart) ? [] : [{ chart, at }]; })
     .sort((a, b) => (a.at < b.at ? 1 : -1))
     .slice(0, NEWEST)
@@ -76,6 +78,12 @@ export function carriedLines(character: string, world: Pick<WorldState, 'carried
     const chart = on.find((p) => p.chart.id === piece)?.chart;
     return chart && !own.has(chart.title) && pieceTitle(chart).length <= TITLE_FITS ? linesIn(chart, `${FROM}${from}:`) : [];
   });
+}
+
+/** The tunes `character` has from the student: those brought to it, which it hums as their sender's alone, and the student's newest of the others. */
+export function linesFromStudent(character: string, world: Pick<WorldState, 'carried'> | null, pieces: readonly Piece[], hidden: readonly string[], learning: Learning): readonly HeardLine[] {
+  const brought = new Set((world ? tunesKnownTo(world, character) : []).map(({ piece }) => piece));
+  return [...yourLines(pieces, hidden, learning, brought), ...carriedLines(character, world, pieces, hidden)];
 }
 
 /** The scene's voices as the game ships them (ft_1_41). */

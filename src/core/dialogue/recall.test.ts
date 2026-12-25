@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { meetCharacter, memoriesTold } from '../island/presenceRules';
 import type { MetRecord, WorldState } from '../island/worldState';
 import { Random } from '../random';
-import { ofTheMoment, recallsOf, TITLE_FITS, type RecallInput } from './recall';
+import { ofTheMoment, recallsOf, tellsHum, TITLE_FITS, type RecallInput } from './recall';
 
 const met: MetRecord = { firstDay: '2000-01-01', lastDay: '2000-01-10', taught: [], tugs: { won: 0, lost: 0, bestLevel: 0 } };
 const turn = (token: 'student' | 'visitor') => ({ token });
@@ -154,6 +154,11 @@ describe('what a character says of the moment (ft_1_22.AC14)', () => {
   it('ft_1_82.AC13 it tells which tune it was humming, after anything it remembers and before the moment', () => {
     const hummed = { title: 'Billy Boy', as: 'hummed' as const };
     expect(recallsOf({ ...base, hummed })).toEqual([{ kind: 'hummed', words: { tune: 'Billy Boy' } }, { kind: 'plain' }]);
+    // a memory with a tune in it comes first, and leaves the hum to be told at the next press
+    const carried = [{ name: 'Fiddler', title: 'A Tune', at: '2000-01-11T12:00:00Z' }];
+    expect(tellsHum(recallsOf({ ...base, hummed }))).toBe(true);
+    expect(recallsOf({ ...base, hummed, carried })[0]!.kind).toBe('carried');
+    expect(tellsHum(recallsOf({ ...base, hummed, carried }))).toBe(false);
     expect(kinds({ hummed: { ...hummed, as: 'hummedBook' } })).toEqual(['hummedBook', 'plain']);
     expect(kinds({ hummed: { ...hummed, as: 'hummedYours' } })).toEqual(['hummedYours', 'plain']);
     expect(kinds({ hummed, exchanges: [at('2000-01-10', 'won')] })).toEqual(['answers', 'hummed', 'plain']);

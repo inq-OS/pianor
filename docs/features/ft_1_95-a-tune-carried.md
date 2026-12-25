@@ -42,8 +42,8 @@ Kept in the world: `carried`, who sent which tune to whom, when asked and when h
 ## Acceptance criteria
 
 - **ft_1_95.AC1** A character asks only with a tune that is the student's own, to one they know by name who is on the island and has not got it: the longest unplayed first, to the friend with the fewest; some days after the last, and never when a grown-up turned it off.
-- **ft_1_95.AC2** From the menu the student is asked, told where the friend stands, sees who waits, and plays the tune there from the staff. Every character that teaches has its lines, with the names in both languages, each on two pages at most.
+- **ft_1_95.AC2** From the menu the student is asked, told where the friend stands (the yes counts as it is given), sees who waits, and plays the tune there from the staff. Every character that teaches has its lines, with the names in both languages, each on two pages at most.
 - **ft_1_95.AC3** Every note right first try brings the tune; with a wrong key the friend says how many were right and hears it again at once, or another day. One tune is on its way at a time.
 - **ft_1_95.AC4** The one who sent it speaks of it first at the next meeting, once.
-- **ft_1_95.AC5** The friend hums the tune from then on, no other does, and pressed it says whose it is.
+- **ft_1_95.AC5** The friend hums the tune from then on as its sender's and says so when pressed; no other character hums it so, though all pick up the student's newest tunes (ft_1_82 rule 13).
 - **ft_1_95.AC6** The phrase book shows who has each taught tune, and who still waits for it.

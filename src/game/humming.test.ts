@@ -4,7 +4,7 @@ import { setLanguage } from '../core/text/language';
 import { chartWith } from '../../tests/helpers/charts';
 import type { PlaceNow } from '../core/sound/sceneVoices';
 import { playsPlainly } from '../core/voices';
-import { carriedLines, comingLines, playsLike, shippedTitles, toldOf, yourLines } from './humming';
+import { carriedLines, comingLines, linesFromStudent, playsLike, shippedTitles, toldOf, yourLines } from './humming';
 import type { Piece } from './pieceList';
 
 afterEach(() => setLanguage('en'));
@@ -65,6 +65,14 @@ describe('the tune a character was humming (ft_1_82)', () => {
     expect([heard('puuvaim'), heard('scholar'), carriedLines('fisherman', null, pieces, [])]).toEqual([[], [], []]);
     const known = shippedTitles('puuvaim')[0]!, theirs = { carried: [sent('t', 'puuvaim', '2000-01-10T10:00:00Z')] };
     expect(carriedLines('puuvaim', theirs, [tune('t', known)], [])).toEqual([]);
+  });
+
+  it('ft_1_95.AC5 the friend hums a newly learned tune that was brought to it as its sender\'s alone, never as the student\'s too; the others hum it as the student\'s', () => {
+    const pieces = [tune('boat', 'The Boat'), tune('kite', 'The Kite')], learning = { boat: on(1), kite: on(2) };
+    const world = { carried: [{ piece: 'boat', from: 'fiddler', to: 'fisherman', askedOn: '2000-01-10', heardAt: '2000-01-10T10:00:00Z' }] };
+    const told = (id: string) => [...new Set(linesFromStudent(id, world, pieces, [], learning).map((l) => l.tune))].map((t) => { const { title, as } = toldOf(t, pieces, [], { nameOf: () => 'x' })!; return `${title} ${as}`; }).sort();
+    expect(told('fisherman')).toEqual(['The Boat hummedFrom', 'The Kite hummedYours']);
+    expect(told('puuvaim')).toEqual(['The Boat hummedYours', 'The Kite hummedYours']);
   });
 
   it('ft_1_82.AC21 a tune played with others of the band is told by its title', () => {

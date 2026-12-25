@@ -142,7 +142,7 @@ import { frameFits } from './core/layout/frame';
 import { displayText, setLanguage } from './core/text/language';
 import { t } from './core/text/strings';
 import { C, css } from './game/ui/pixel/palette';
-import { carriedLines, comingLines, yourLines } from './game/humming';
+import { comingLines, linesFromStudent } from './game/humming';
 import { comingPieces } from './game/pieceMap/hand';
 import { loadStaffFont } from './game/ui/staff/staffFont';
 import { gameLoopConfig, keepStepping } from './game/gameLoop';
@@ -270,7 +270,7 @@ async function startGame(): Promise<void> {
   // the characters hum the tunes the active player has learned, the one they are about to (ft_1_82.AC17, AC20), and those they brought this one (ft_1_95.AC5)
   cast.tunes = (character) => {
     const book = [pieces.list(), profiles.hiddenPieces] as const;
-    return [...comingLines(comingPieces(profiles), ...book), ...yourLines(...book, profiles.profile.learning ?? {}), ...carriedLines(character, profiles.worldSeen, ...book)];
+    return [...comingLines(comingPieces(profiles), ...book), ...linesFromStudent(character, profiles.worldSeen, ...book, profiles.profile.learning ?? {})];
   };
   songs = new SongCatalogue({ files: bundledSongFiles(), showDrafts, piece: (id) => pieces.find(id), partsOff: (id) => profiles.songPartsOff(id), own: () => ownSongs.list() });
   // power users (ft_Y_20, d317): marked by the admin and protected by their own password (d316)

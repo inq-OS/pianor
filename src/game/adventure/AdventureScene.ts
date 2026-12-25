@@ -143,7 +143,7 @@ import { characterKnown, prizeFor, winPrize, type CharacterDef } from '../../cor
 import { applyTalkEffects, talkFactsOf } from '../../core/dialogue/talkWorld';
 import { meetCharacter, memoriesTold } from '../../core/island/presenceRules';
 import type { CarriedTune, WorldState } from '../../core/island/worldState';
-import { recallsOf, type RecallInput } from '../../core/dialogue/recall';
+import { recallsOf, tellsHum, type RecallInput } from '../../core/dialogue/recall';
 import type { Plays } from '../../core/voices';
 import { movesOf, playsLike, SCENE_VOICES, toldOf } from '../humming';
 import type { TalkFacts } from '../../core/dialogue/talk';
@@ -1594,6 +1594,8 @@ export class AdventureScene extends PixelScene {
     this.talk = TalkView.open(this, this.talkLayer, conversation, def, facts, { area: this.lineArea(), head, ...this.wishCardOf(def.id, facts.band) }, {
       effects: (effects) => {
         if (!this.world) return;
+        // the yes is kept as it is given, before the friend's place is read to its end (ft_1_95.AC2)
+        if (effects.some((e) => 'carry' in e && e.carry === 'take')) this.takeCarried(facts.carry?.tune);
         const next = applyTalkEffects(this.world, effects);
         if (next === this.world) return;
         const named = !characterKnown(this.world.flags, def.id) && characterKnown(next.flags, def.id);
@@ -1603,7 +1605,7 @@ export class AdventureScene extends PixelScene {
         if (named && this.sys.isActive()) this.redraw();
       },
       remembered: (line) => {
-        if (facts.recalls?.[0]?.words?.['tune'] !== undefined) this.tuneSaid.add(def.id);
+        if (tellsHum(facts.recalls)) this.tuneSaid.add(def.id);
         if (!this.world) return;
         this.world = memoriesTold(this.world, def.id, new Date(contextOf(this).flags.sky.now ?? Date.now()).toISOString(), line);
         save();
@@ -1649,7 +1651,7 @@ export class AdventureScene extends PixelScene {
     if ('halves' in outcome) return this.openHalves(def, head);
     if ('trade' in outcome) return this.openTrade(def, head);
     if ('help' in outcome) return this.openHelp(def.id);
-    if ('carry' in outcome) return this.openCarry(def.id, outcome.carry, facts.carry?.tune);
+    if ('carry' in outcome) return outcome.carry === 'play' && facts.carry !== undefined && this.playTuneFor(def.id, facts.carry.tune.piece);
     if ('playTune' in outcome) return facts.tuneMissed !== undefined && this.playTuneFor(def.id, facts.tuneMissed);
     return 'band' in outcome && this.openBand(def.id, outcome.band);
   }
@@ -1927,14 +1929,12 @@ export class AdventureScene extends PixelScene {
     return [...[...this.characterSpots.keys()].map((id) => ({ id, place: t('talk.carry.here') })), ...this.elsewhere()];
   }
 
-  /** The student agrees to take `tune` to its friend, or plays it there. */
-  private openCarry(id: CharacterId, what: 'take' | 'play', tune: Pick<CarriedTune, 'piece' | 'from' | 'to'> | undefined): boolean {
-    if (!tune || !this.world) return false;
-    if (what === 'play') return this.playTuneFor(id, tune.piece);
+  /** The student agrees to take `tune` to its friend. */
+  private takeCarried(tune: Pick<CarriedTune, 'piece' | 'from' | 'to'> | undefined): void {
+    if (!tune || !this.world) return;
     this.keepWorld(agreeToCarry(this.world, tune, this.todayString()));
     // its friend may stand right here, and thinks of the tune from now on
     this.redraw();
-    return false;
   }
 
   private tuneAskKey(id: CharacterId): string {
