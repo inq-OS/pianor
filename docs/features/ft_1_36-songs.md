@@ -3,7 +3,7 @@ id: "ft_1_36"
 title: "Songs made of pieces"
 scope: "A song is a tree like a folder of folders: groups, pieces, links to a piece that repeats, and blanks not written yet; the song's tempo, key and meter pass down to every part that does not set its own, an own value shown beside the crossed-out default; each player turns parts on and off; a piece plays alone, a group or the whole song plays as one staff the student pages through, with a map of the song's parts; songs listed behind a bookmark of the piece book and each song a page of the same book; one page for a song's tree and a piece's parts"
 effort: "large"
-status: "slices 1 to 3 done: the song file and its checks, the songs list and the song page, the whole song on one staff with its map, switches and records, own songs written on the song page with values that go into their pieces, moves to any place and songs as files; slice 4: a song is learned in Kiur's book piece by piece, then whole. Open: a character's song taught in levels with its final tug (the second half of AC19), built with ft_1_32 slice 4"
+status: "slices 1 to 3 done: the song file and its checks, the songs list and the song page, the whole song on one staff with its map, switches and records, own songs written on the song page with values that go into their pieces, moves to any place and songs as files; slice 4: a song is learned in Kiur's book piece by piece, then whole. Open: a character's song taught in levels, the whole song last (the second half of AC19), built with ft_1_32 slice 4"
 completeness: 95
 depends_on: ["core_06", "core_03", "ft_1_02a", "ft_1_12"]
 ---
@@ -92,5 +92,5 @@ Slice 4:
 
 ## TODO
 
-- TODO(R2): a character's song taught in levels, its whole song the final tug (AC19, second half): with ft_1_32 slice 4.
+- TODO(R2): a character's song taught in levels, its whole song the final level (AC19, second half), asked by the exchange of question and answer (ft_1_21): with ft_1_32 slice 4.
 - IDEA(Later): play any song transposed at play time into a key the player picks, from its written key; the song and its pieces keep their own key, nothing is rewritten.
