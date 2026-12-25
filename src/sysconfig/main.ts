@@ -32,7 +32,7 @@ import { chooseSaveStore } from '../io/storage/chooseSaveStore';
 import { openIndexedDbStore } from '../io/storage/IndexedDbStore';
 import { LocalStorageStore } from '../io/storage/LocalStorageStore';
 import type { DelayRun } from '../core/timing/delays';
-import { measuredDelay, type MeasuredDelay } from '../core/system/measuredDelay';
+import { measuredDelay, type MeasuredDelay } from '../core/timing/measuredDelay';
 import { NO_PIANOS, parsePianoSetups, PIANO_SETUPS_KEY, pianoKey, type PianoSetups } from '../core/piano/pianoSetup';
 import { createTimingStore } from '../io/debug/timingStore';
 import { sweepParameters } from './sweep';
@@ -64,6 +64,8 @@ let trial: Trial | null = null;
 const inForce = (): SystemConfig => trial?.config ?? saved;
 /** Values typed but not tried yet, by tunable id: a number, or null for back to the code's value. */
 const pending = new Map<string, number | null>();
+/** What was typed and not taken, by tunable id: it stays in its field, with why, until it is typed right or forgotten. */
+const notTaken = new Map<string, { text: string; why: string }>();
 let players: { id: string; name: string; learning: unknown }[] = [];
 let keyboard: WebMidiKeyboard | null = null;
 let midiProblem = '';
@@ -109,7 +111,7 @@ function shownValue(tunable: Tunable): number {
 /** The groups held open or shut by hand; the others are open while they hold a changed value. */
 const groupOpen = new Map<string, boolean>();
 /** What the values are narrowed to: a word, and only those that differ from the code. */
-const valueFilter = el('input', { type: 'search', id: 'value-filter', placeholder: 'Filter: a name, feature or word' });
+const valueFilter = el('input', { type: 'search', id: 'value-filter', size: 44, placeholder: 'Filter: a name, feature or word' });
 const onlyChanged = el('input', { type: 'checkbox', id: 'only-changed' });
 valueFilter.oninput = () => renderValues();
 onlyChanged.onchange = () => renderValues();
@@ -118,8 +120,9 @@ const isChanged = (tunable: Tunable): boolean => shownValue(tunable) !== default
 
 function groupBlock(group: Tunable['group']): HTMLElement | string {
   const word = valueFilter.value.trim().toLowerCase();
+  const words = word.split(/\s+/);
   const all = TUNABLES.filter((t) => t.group === group);
-  const shown = all.filter((t) => (!onlyChanged.checked || isChanged(t)) && (word === '' || `${t.id} ${t.source} ${t.feature} ${t.note}`.toLowerCase().includes(word)));
+  const shown = all.filter((t) => (!onlyChanged.checked || isChanged(t)) && words.every((w) => `${t.id} ${t.source} ${t.feature} ${t.note}`.toLowerCase().includes(w)));
   const narrowed = word !== '' || onlyChanged.checked;
   if (narrowed && shown.length === 0) return '';
   const changed = all.filter(isChanged).length;
@@ -141,8 +144,25 @@ function keepingFocus(draw: () => void): void {
   draw();
   if (at === valueFilter) valueFilter.focus();
   else if (at === onlyChanged) onlyChanged.focus();
-  else if (id !== undefined) valuesSection.querySelector<HTMLInputElement>(`input[data-tunable="${id}"]`)?.focus();
+  else if (id !== undefined) {
+    const field = valuesSection.querySelector<HTMLInputElement>(`input[data-tunable="${id}"]`);
+    field?.focus();
+    // as Tab leaves it: typing replaces the value
+    field?.select();
+  }
 }
+
+const typedChanges = () => [...pending].filter(([id, value]) => (value ?? undefined) !== inForce().values[id]);
+/** The orders the values shown break: the rules refuse such values as a whole, so they are never tried. */
+const brokenNow = () => brokenOrders(Object.fromEntries(TUNABLES.map((t) => [t.id, shownValue(t)])));
+const mayTry = (): boolean => typedChanges().length > 0 && brokenNow().length === 0;
+
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return;
+  // the field's own change comes first
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+  if (notTaken.size === 0 && mayTry()) void tryTyped();
+});
 
 function renderValues(): void {
   keepingFocus(drawValues);
@@ -150,36 +170,35 @@ function renderValues(): void {
 
 function drawValues(): void {
   const base = inForce();
-  const changes = [...pending].filter(([id, value]) => (value ?? undefined) !== base.values[id]);
+  const changes = typedChanges();
   const refused = Object.keys(base.values).filter((id) => !TUNABLES.some((t) => t.id === id));
-  // the rules refuse values that break an order as a whole, so they are never tried
-  const broken = brokenOrders(Object.fromEntries(TUNABLES.map((t) => [t.id, shownValue(t)])));
+  const broken = brokenNow();
   const groups = TUNABLE_GROUPS.map(groupBlock);
   valuesSection.replaceChildren(
     el('h2', {}, `Values you can change (${TUNABLES.length}, ${TUNABLES.filter(isChanged).length} changed)`),
-    el('p', { className: 'hint' }, 'Yellow: differs from the code. Type values, check the list under the tables, then Try: they go live at once and are saved only when you say so.'),
+    el('p', { className: 'hint' }, 'Yellow: differs from the code. Type values, check the list at the bottom, then Try (Ctrl+Enter): they go live at once and are saved only when you say so.'),
     el('div', { className: 'row' }, valueFilter, ' ', el('label', {}, onlyChanged, ' only changed')),
     ...groups,
     groups.every((g) => g === '') ? el('p', { className: 'hint' }, 'No value matches.') : '',
-    el('h2', {}, 'To try'),
-    changes.length === 0
-      ? el('p', { className: 'hint' }, 'Nothing typed.')
-      : el('table', { id: 'to-try' }, ...changes.map(([id, value]) => {
+    el('div', { className: 'to-try' },
+      el('div', { className: 'row' },
+        el('b', {}, changes.length === 0 ? 'Nothing typed. ' : `${changes.length} to try `),
+        Object.assign(button('Try', () => void tryTyped()), { disabled: !mayTry(), title: 'Ctrl+Enter' }),
+        button('Forget typed', () => {
+          pending.clear();
+          notTaken.clear();
+          renderValues();
+        }, true),
+        button('All back to the code', () => {
+          for (const tunable of TUNABLES) if (base.values[tunable.id] !== undefined) pending.set(tunable.id, null);
+          renderValues();
+        }, true)),
+      ...broken.map((order) => el('p', { className: 'bad' }, `Not in order, so not taken: ${order.map((id) => `${id} (${num(shownValue(tunableById(id)!))})`).join(' must be under ')}`)),
+      changes.length === 0 ? '' : el('div', { className: 'changes' }, el('table', { id: 'to-try' }, ...changes.map(([id, value]) => {
         const tunable = TUNABLES.find((t) => t.id === id)!;
         const from = base.values[id] ?? defaultValue(tunable);
         return el('tr', {}, el('td', {}, id), el('td', { className: 'num' }, num(from)), el('td', {}, '→'), el('td', { className: 'num' }, value === null ? `${num(defaultValue(tunable))} (code)` : num(value)), el('td', {}, tunable.unit));
-      })),
-    ...broken.map((order) => el('p', { className: 'bad' }, `Not in order, so not taken: ${order.map((id) => `${id} (${num(shownValue(tunableById(id)!))})`).join(' must be under ')}`)),
-    el('div', { className: 'row' },
-      Object.assign(button('Try', () => void tryTyped()), { disabled: changes.length === 0 || broken.length > 0 }),
-      button('Forget typed', () => {
-        pending.clear();
-        renderValues();
-      }, true),
-      button('All back to the code', () => {
-        for (const tunable of TUNABLES) if (base.values[tunable.id] !== undefined) pending.set(tunable.id, null);
-        renderValues();
-      }, true)),
+      })))),
     refused.length > 0 ? el('p', { className: 'bad' }, `Values the game no longer knows (ignored): ${refused.join(', ')}`) : '',
   );
 }
@@ -235,10 +254,10 @@ function trialBlock(): HTMLElement | string {
   const changes = configChanges(saved, trial.config);
   return el('div', { id: 'trial', className: 'row' },
     el('p', { className: 'value' }, `Trying ${changes.length} change${changes.length === 1 ? '' : 's'} live; the game asks at ${new Date(trial.until).toLocaleTimeString()}.`),
-    changes.length > 0 ? el('table', {}, ...changes.map((c) => el('tr', {}, el('td', {}, c.what), el('td', { className: 'num' }, c.from), el('td', {}, '→'), el('td', { className: 'num' }, c.to)))) : '',
     button('Save them', () => void keeper?.answer('save')),
     button('Revert', () => void keeper?.answer('revert').then(() => setStatus('Reverted to the saved values')), true),
-    button(`${TRIAL_RULES.minutes} more minutes`, () => void keeper?.answer('more'), true));
+    button(`${TRIAL_RULES.minutes} more minutes`, () => void keeper?.answer('more'), true),
+    changes.length > 0 ? el('div', { className: 'changes' }, el('table', {}, ...changes.map((c) => el('tr', {}, el('td', {}, c.what), el('td', { className: 'num' }, c.from), el('td', {}, '→'), el('td', { className: 'num' }, c.to))))) : '');
 }
 
 function tunableTable(tunables: Tunable[]): HTMLTableElement {
@@ -247,33 +266,39 @@ function tunableTable(tunables: Tunable[]): HTMLTableElement {
     ...tunables.map((tunable, i) => {
       const first = i === 0 || tunables[i - 1]!.holder !== tunable.holder;
       const value = shownValue(tunable);
-      const input = el('input', { type: 'number', min: String(tunable.min), max: String(tunable.max), step: String(tunable.step), value: num(value) });
+      const input = el('input', { type: 'number', min: String(tunable.min), max: String(tunable.max), step: String(tunable.step), value: notTaken.get(tunable.id)?.text ?? num(value) });
       input.dataset['tunable'] = tunable.id;
       input.onchange = () => {
         const typed = Number(input.value);
         if (input.value.trim() === '' || checkValue(tunable, typed) !== null) {
-          input.value = num(value);
-          setStatus(`${tunable.id}: ${input.value.trim() === '' ? 'empty' : 'outside'} ${num(tunable.min)} to ${num(tunable.max)}, not taken`);
+          const why = input.value.trim() === '' ? 'Not taken: empty' : `Not taken: outside ${num(tunable.min)} to ${num(tunable.max)}`;
+          notTaken.set(tunable.id, { text: input.value, why });
+          pending.delete(tunable.id);
+          setStatus(`${tunable.id}: ${why}`);
+          setTimeout(renderValues);
           return;
         }
+        notTaken.delete(tunable.id);
         pending.set(tunable.id, typed === defaultValue(tunable) ? null : typed);
         // once the Tab or the click that ended the typing has reached its own field
         setTimeout(renderValues);
       };
       const delay = measuredDelay(tunable, delayRuns);
-      const row = el('tr', { className: value !== defaultValue(tunable) ? 'changed' : '' },
+      const bad = notTaken.get(tunable.id);
+      const row = el('tr', { className: bad ? 'refused' : value !== defaultValue(tunable) ? 'changed' : '' },
         el('td', { title: tunable.source }, tunable.id),
         el('td', {}, input),
         el('td', {}, tunable.unit),
         el('td', { className: 'num' }, num(defaultValue(tunable))),
         el('td', { className: 'num', style: 'white-space:nowrap' }, `${num(tunable.min)} … ${num(tunable.max)}`),
         el('td', {},
-          delay?.fits && delay.ms !== value ? button(`Try ${delay.ms} ms`, () => void tryDelay(tunable, delay)) : '',
+          delay?.fits && delay.ms !== value && !tapTested(tunable.id) ? button(`Try ${delay.ms} ms`, () => void tryDelay(tunable, delay)) : '',
           value !== defaultValue(tunable) ? button('Code', () => {
+            notTaken.delete(tunable.id);
             pending.set(tunable.id, null);
             renderValues();
           }, true) : ''),
-        el('td', { className: 'note' }, `${tunable.note} (${tunable.feature})`),
+        el('td', { className: 'note' }, bad ? el('b', { className: 'bad' }, `${bad.why}. `) : '', `${tunable.note} (${tunable.feature})`),
         // the context belongs to the rules object: once, beside its first field
         first ? el('td', { className: 'note', rowSpan: tunables.filter((t) => t.holder === tunable.holder).length }, ...contextOf(tunable).flatMap((line, i) => (i === 0 ? [line] : [el('br'), line]))) : '');
       return row;
@@ -292,10 +317,14 @@ function ownDelay(): PianoSetups['pianos'][string]['delay'] {
   return (port && pianos.pianos[pianoKey(port)]?.delay) ?? null;
 }
 
+/** Whether that tap test stands in for this delay. */
+const tapTested = (id: string): boolean => ownDelay()?.click === (id === 'input.midi.lateMs' ? 'computer' : id === 'input.midi.keyboardClickLateMs' ? 'piano' : null);
+
 /** The timing lab's delay tried live with one press (rule 11); what is typed elsewhere stays typed. */
 async function tryDelay(tunable: Tunable, delay: MeasuredDelay): Promise<void> {
   const from = inForce().values[tunable.id] ?? defaultValue(tunable);
   pending.delete(tunable.id);
+  notTaken.delete(tunable.id);
   await tryConfig(withValue(inForce(), tunable.id, delay.ms === defaultValue(tunable) ? null : delay.ms), `Trying ${tunable.id} ${num(from)} → ${delay.ms} ms live; nothing saved yet`);
 }
 
@@ -310,8 +339,7 @@ function contextOf(tunable: Tunable): string[] {
     const own = tunable.measured === 'delay' ? 'input.midi.lateMs' : 'input.midi.keyboardClickLateMs';
     const delay = measuredDelay(tunableById(own)!, delayRuns);
     lines.unshift(delay ? `timing lab: ${delay.ms} ms (${delay.from})${delay.fits ? '' : ', out of bounds: measure again'}` : 'timing lab: no result on this computer');
-    const setup = tunable.id === own ? ownDelay() : null;
-    if (setup?.click === (tunable.measured === 'delay' ? 'computer' : 'piano')) lines.unshift(`not used now: the attached piano's own tap test counts (${setup!.lateMs} ms)`);
+    if (tapTested(own)) lines.unshift(`${own} is not used now: the attached piano's own tap test counts (${ownDelay()!.lateMs} ms)`);
   }
   if (tunable.measured === 'notesSpread') {
     // each player's own evenness in Notes, which the Pulse bands are set against (ft_1_64)

@@ -1,6 +1,6 @@
 /** The delay the timing lab measured on this computer, as a value a tunable can take with one press (ft_1_63 rule 11). Pure. */
-import { deriveDelays, latestRuns, proposedOffset, type DelayRun } from '../timing/delays';
-import type { Tunable } from './tunable';
+import { deriveDelays, latestRuns, proposedOffset, type DelayRun } from './delays';
+import type { Tunable } from '../system/tunable';
 
 export interface MeasuredDelay {
   /** Whole milliseconds, as the page's fields are typed. */

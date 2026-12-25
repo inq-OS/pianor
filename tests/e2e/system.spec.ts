@@ -33,8 +33,10 @@ test.describe('the System config page (ft_1_63)', () => {
     const late = tab.locator('input[data-tunable="input.midi.lateMs"]');
     await late.fill('5000');
     await late.dispatchEvent('change');
-    await expect(tab.locator('.status')).toContainText('not taken');
-    await expect(tab.getByText('Nothing typed.')).toBeVisible();
+    await expect(tab.locator('.status')).toContainText('Not taken');
+    await expect(late).toHaveValue('5000');
+    await expect(tab.locator('tr.refused')).toContainText('outside -200 to 400');
+    await expect(tab.getByText('Nothing typed.')).toBeInViewport();
     await late.fill('84');
     await late.dispatchEvent('change');
     await expect(tab.locator('#to-try')).toContainText('input.midi.lateMs');
@@ -80,7 +82,7 @@ test.describe('the System config page (ft_1_63)', () => {
     await page.goto('/system.html?device=virtual');
     await expect(page.locator('.status')).toContainText('changed values saved');
     await expect(page.locator('input[data-tunable]').first()).toBeHidden();
-    await page.locator('#value-filter').fill('sent twice');
+    await page.locator('#value-filter').fill('twice press');
     const double = page.locator('input[data-tunable="input.press.doubleMs"]');
     await expect(double).toBeVisible();
     await expect(page.locator('input[data-tunable]')).toHaveCount(1);
@@ -89,22 +91,39 @@ test.describe('the System config page (ft_1_63)', () => {
     await double.press('Tab');
     await expect(page.locator('#to-try')).toContainText('input.press.doubleMs');
     await expect(page.locator('input[data-tunable="input.press.bounceMs"]')).toBeFocused();
+    // typing on replaces the value
+    await page.keyboard.type('24');
+    await expect(page.locator('input[data-tunable="input.press.bounceMs"]')).toHaveValue('24');
     // a press sent twice must be told later than a bounce
     await expect(page.getByText('Not in order')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Try', exact: true })).toBeDisabled();
     await double.fill('90');
     await double.press('Enter');
     await expect(page.getByRole('button', { name: 'Try', exact: true })).toBeEnabled();
+    await double.press('Control+Enter');
+    await expect(page.locator('#trial')).toContainText('Trying 2 changes live');
     await page.locator('#value-filter').fill('');
     await page.locator('#only-changed').check();
-    await expect(page.locator('input[data-tunable]')).toHaveCount(1);
+    await expect(page.locator('input[data-tunable]')).toHaveCount(2);
   });
 
   test('ft_1_63.AC13 one press tries the delay the timing lab measured', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('pianor-admin/timing-runs', JSON.stringify({
-      schemaVersion: 1, runs: [{ kind: 'metronome', valueMs: 83.6, spreadMs: 4, found: 10, tried: 10, at: 1 }],
-    })));
     await page.goto('/system.html?device=virtual');
+    await expect(page.locator('.status')).toContainText('changed values saved');
+    // a result as the timing lab keeps it
+    await page.evaluate((record) => new Promise<void>((done, failed) => {
+      const opened = indexedDB.open('pianor', 1);
+      opened.onerror = () => failed(new Error('the save store did not open'));
+      opened.onsuccess = () => {
+        const write = opened.result.transaction('kv', 'readwrite');
+        write.objectStore('kv').put(record, 'pianor-admin/timing-runs');
+        write.oncomplete = () => {
+          opened.result.close();
+          done();
+        };
+      };
+    }), JSON.stringify({ schemaVersion: 1, runs: [{ kind: 'metronome', valueMs: 83.6, spreadMs: 4, found: 10, tried: 10, at: 1 }] }));
+    await page.reload();
     await expect(page.locator('.status')).toContainText('changed values saved');
     await openGroup(page, 'input');
     await page.getByRole('button', { name: 'Try 84 ms' }).click();

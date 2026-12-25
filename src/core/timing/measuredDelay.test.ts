@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DelayKind, DelayRun } from '../timing/delays';
+import type { DelayKind, DelayRun } from './delays';
 import { measuredDelay } from './measuredDelay';
-import { tunableById } from './tunables';
+import { tunableById } from '../system/tunables';
 
 const run = (kind: DelayKind, valueMs: number, at = 1): DelayRun => ({ kind, valueMs, spreadMs: 2, found: 20, tried: 20, at });
 const late = tunableById('input.midi.lateMs')!;

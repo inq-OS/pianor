@@ -1,4 +1,3 @@
-import { PRESS_RULES } from '../core/judge/pressRules';
 import { describe, expect, it } from 'vitest';
 import { TUNABLES } from '../core/system/tunables';
 import { sweepParameters } from './sweep';

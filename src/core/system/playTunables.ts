@@ -8,8 +8,7 @@
 import { BOAT_RULES } from '../boatround/voyage';
 import { EVENING_RULES } from '../band/evening';
 import { WISH_RULES } from '../band/wishes';
-import { COLD_RULES } from '../concepts/coldCheck';
-import { GAP_RULE, LEVEL_RISE } from '../concepts/studentLevel';
+import { COLD_RULES, GAP_RULE, LEVEL_RISE } from '../concepts';
 import { DEFAULT_EVALUATION_RULES } from '../curriculum/evaluate';
 import { EMBER_RULES } from '../ember/game';
 import { MADE_PAY } from '../exchange/answer';
@@ -170,15 +169,15 @@ export const PLAY_TUNABLES: readonly Tunable[] = [
     days: { feature: 'core_22', note: 'Cold check: days read back', unit: 'days', min: 3, max: 120, step: 1 },
   }, { context: ['LEVEL_RISE'] }),
   ...fieldsOf('levels', 'DEFAULT_EVALUATION_RULES', 'piece', DEFAULT_EVALUATION_RULES, {
-    lastPlays: { feature: 'core_12', note: 'A piece\'s level: latest plays looked at (the teacher may set it per piece)', unit: 'count', min: 1, max: 50, step: 1 },
+    lastPlays: { feature: 'core_12', note: 'A piece\'s level: latest plays looked at (the teacher may set it per piece)', unit: 'count', min: 3, max: 20, step: 1 },
     minPlays: { feature: 'core_12', note: 'Under this many plays a piece has no level', unit: 'count', min: 1, max: 20, step: 1 },
     trendDays: { feature: 'core_12', note: 'The trend to a deadline looks at this many practice days', unit: 'days', min: 2, max: 60, step: 1 },
     minPracticeDays: { feature: 'core_12', note: 'Under this many practice days there is no trend', unit: 'days', min: 2, max: 30, step: 1 },
     highPriorityFrom: { feature: 'core_12', note: 'Pieces from this priority on come first when they owe work', unit: 'count', min: 1, max: 10, step: 1 },
   }, { context: ['DEFAULT_TEMPO_WINDOWS'] }),
   ...fieldsOf('levels', 'DEFAULT_EVALUATION_RULES.retain', 'retain', DEFAULT_EVALUATION_RULES.retain, {
-    atLeast: { feature: 'core_12', note: 'A piece holds when at least this many of the latest plays reach its expected level...', unit: 'count', min: 1, max: 20, step: 1 },
-    belowAtMost: { feature: 'core_12', note: '...at most this many fall below it...', unit: 'count', min: 0, max: 20, step: 1 },
+    atLeast: { feature: 'core_12', note: 'A piece holds when at least this many of the latest plays reach its expected level...', unit: 'count', min: 1, max: 10, step: 1 },
+    belowAtMost: { feature: 'core_12', note: '...at most this many fall below it...', unit: 'count', min: 0, max: 9, step: 1 },
     byAtMost: { feature: 'core_12', note: '...and none by more than this', unit: 'points', min: 0, max: 100, step: 1 },
   }, { context: ['MEASURED_RULES'] }),
   ...fieldsOf('levels', 'DEFAULT_EVALUATION_RULES.medals', 'medals', DEFAULT_EVALUATION_RULES.medals, {
