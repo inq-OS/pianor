@@ -39,11 +39,11 @@ export const RHYTHM_TRAINER = {
   otherMeters: 0.5,
   /** With both hands, so many rounds that counted bring the next way the hands go together (rule 13). */
   nextWay: 2,
-  /** An old value holds while at least this share of its latest answers is right, and of how many; under it the next round is a level back (rule 9). */
-  holdsAt: 0.88,
+  /** An old value holds while at least this share of its latest answers is right, the rise's own share, and of how many; under it the next round is a level back (rule 9). */
+  holdsAt: 0.9,
   holdsOver: 50,
 };
-/** Fewer kept answers than this on an old value do not show that it holds (rule 9): it was last asked months ago. */
+/** `AX-3 provisional:` fewer kept answers than this on an old value do not show that it holds (rule 9): it was last asked months ago. */
 export const HOLDS_LEAST = 7;
 
 /** The tempi the strip offers. */

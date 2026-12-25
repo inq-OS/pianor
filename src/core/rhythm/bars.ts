@@ -3,7 +3,7 @@
  * parts of them put together anew, each with the level of the values ladder (core_22) that its hardest value needs. Pure.
  */
 import { meterName, PPQ, type Meter } from '../chart';
-import { itemOfThing, latestAnswers, levelsByThing, passesLevel, type Ladder } from '../concepts';
+import { itemOfThing, latestAnswers, LEVEL_RISE, levelsByThing, passesLevel, type Ladder } from '../concepts';
 import { cellIdOf, statedDemand, statedThings, type HandCell, type RhythmCell } from '../templates';
 import type { PracticeRecord } from '../trainer/noteBook';
 import { RHYTHM_METERS, type RhythmMeter } from './meters.ts';
@@ -143,11 +143,14 @@ export const metersAt = once((bars, level: number): readonly RhythmMeter[] => {
   });
 });
 
-/** Whether the values a level adds still hold: each right often enough in its latest answers, of which enough are kept. */
-const holds = (ladder: Ladder, record: PracticeRecord, level: number): boolean => thingsAt(ladder, level).flatMap((thing) => itemOfThing(thing) ?? []).every((item) => {
-  const { asked, right } = latestAnswers(record, item, RHYTHM_TRAINER.holdsOver);
+/**
+ * Whether the values a level adds still hold: each right often enough in its latest answers, of which enough are kept. The newest,
+ * as many as the rise reads, are enough: the longer row still has the misses made while the value was learned.
+ */
+const holds = (ladder: Ladder, record: PracticeRecord, level: number): boolean => thingsAt(ladder, level).flatMap((thing) => itemOfThing(thing) ?? []).every((item) => [LEVEL_RISE.newAnswers, RHYTHM_TRAINER.holdsOver].some((answers) => {
+  const { asked, right } = latestAnswers(record, item, answers);
   return asked >= HOLDS_LEAST && right >= RHYTHM_TRAINER.holdsAt * asked;
-});
+}));
 
 /**
  * The level a round is about (rule 9): the first above the student's level on the ladder (`from`) that the answers do not pass; at

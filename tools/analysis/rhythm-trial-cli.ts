@@ -44,13 +44,14 @@ const each = (cell: (row: (typeof trial.rows)['fading']) => string) => LEARNER_T
 process.stdout.write([
   '# The rhythm trainer, played by simulated players', '',
   `${questions.length} bars and ${longer.length} rhythms of two and four, ${both.length} for both hands and ${ofPieces.length} of ${pieces.length} pieces, each tapped in ${Object.keys(RIGHT_WAYS).length} likely right ways and ${Object.keys(WRONG_WAYS).length} likely wrong ones at ${TEMPI.join(', ')}.`, '',
-  findings.length === 0 ? 'No findings: every right way counted, no mistake did.' : `## ${findings.length} findings`, '',
+  args.includes('--learners-only') ? 'The ways of tapping were not run.' : findings.length === 0 ? 'No findings: every right way counted, no mistake did.' : `## ${findings.length} findings`, '',
   ...findings.slice(0, 200).map((f) => `- ${f.piece}: ${f.detail}`),
   `## ${options.learners} learners a theory of memory, ${options.rounds} rounds a day for ${options.days} days${options.away ? `, ${options.away} days away before the last two weeks` : ''}`, '',
   ...table(['', ...LEARNER_THEORIES.map((t) => THEORY_NAME[t])], [
     [`level asked / first one not known, of ${trial.levels}`, ...each((r) => `${r.asked.toFixed(1)} / ${r.due.toFixed(1)}`)],
     ['two or more too high / too low', ...each((r) => `${percent(r.farOver)} / ${percent(r.farUnder)}`)],
     ['levels known a week later', ...each((r) => r.known.toFixed(1))],
+    ['times sent back a level', ...each((r) => r.backs.toFixed(1))],
     ['sounds right, first week / last', ...each((r) => `${percent(r.rightFirst)} / ${percent(r.rightLast)}`)],
     ['rounds counted, last week', ...each((r) => percent(r.counted))],
   ]),

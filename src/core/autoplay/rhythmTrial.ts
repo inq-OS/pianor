@@ -33,6 +33,8 @@ export interface RhythmTrialRow {
   readonly farUnder: number;
   /** How many levels' values a learner still knows a week after the last round. */
   readonly known: number;
+  /** How often a learner was sent back to a lower level. */
+  readonly backs: number;
   /** Sounds met right at the first try, in the first week and the last. */
   readonly rightFirst: number;
   readonly rightLast: number;
@@ -81,14 +83,17 @@ export function trialRhythm(bars: readonly RhythmBar[], ladder: Ladder, options:
   const places = { RH: placesFor('RH', () => false), LH: placesFor('LH', () => false) };
   const live = (learner: Learner, born: number) => {
     const random = mulberry32(born * 104_729 + 7);
-    let record = emptyRecord(), last = 0, held = 0;
+    let record = emptyRecord(), last = 0, held = 0, backs = 0;
     const lived = Array.from({ length: days }, (_, practised) => {
       const day = practised + (practised >= days - LEVEL_DAYS ? away : 0);
       let asked = 0, of = 0, right = 0, counted = 0;
       for (let r = 0; r < rounds; r++) {
         // the profile's level on the ladder, never lowered
         held = riseLevel(ladder, record, held);
-        const level = last = levelToAsk(bars, ladder, record, held, last), round = new RhythmRound(bars, { level, hands: 'RH', bpm: RHYTHM_TRAINER.bpm, seed: `${born}/${day}/${r}`, places });
+        const level = levelToAsk(bars, ladder, record, held, last);
+        if (level < last) backs++;
+        last = level;
+        const round = new RhythmRound(bars, { level, hands: 'RH', bpm: RHYTHM_TRAINER.bpm, seed: `${born}/${day}/${r}`, places });
         asked = levels.indexOf(level) + 1;
         while (!round.over) {
           const { run, returned } = round, met = placesOf(run.question.chart);
@@ -105,13 +110,13 @@ export function trialRhythm(bars: readonly RhythmBar[], ladder: Ladder, options:
       const unknown = added.findIndex((items) => !items.every((item) => learner.knows(item, day)));
       return { asked, due: unknown < 0 ? levels.length : unknown + 1, right: right / of, counted: counted / rounds };
     });
-    return { lived, known: added.filter((items) => items.every((item) => learner.knows(item, days - 1 + away + WEEK))).length };
+    return { lived, backs, known: added.filter((items) => items.every((item) => learner.knows(item, days - 1 + away + WEEK))).length };
   };
   const rows = byTheory((theory): RhythmTrialRow => {
     const lives = Array.from({ length: options.learners }, (_, i) => live(new Learner(numbers, { theory, seed: seed + i }), seed + i));
     const last = lives.flatMap(({ lived }) => lived.slice(-LEVEL_DAYS)), over = (by: number) => mean(last.map((d) => ((d.asked - d.due) * Math.sign(by) >= Math.abs(by) ? 1 : 0)));
     return {
-      asked: mean(last.map((d) => d.asked)), due: mean(last.map((d) => d.due)), farOver: over(2), farUnder: over(-2), known: mean(lives.map((life) => life.known)),
+      asked: mean(last.map((d) => d.asked)), due: mean(last.map((d) => d.due)), farOver: over(2), farUnder: over(-2), known: mean(lives.map((life) => life.known)), backs: mean(lives.map((life) => life.backs)),
       rightFirst: mean(lives.flatMap(({ lived }) => lived.slice(0, WEEK).map((d) => d.right))), rightLast: mean(lives.flatMap(({ lived }) => lived.slice(-WEEK).map((d) => d.right))),
       counted: mean(lives.flatMap(({ lived }) => lived.slice(-WEEK).map((d) => d.counted))),
     };
