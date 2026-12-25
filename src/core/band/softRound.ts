@@ -35,7 +35,7 @@ function joined(id: string, parts: readonly { readonly chart: Chart; readonly dy
   });
   const notes = moved.flatMap((m) => m.notes), midis = notes.map((n) => n.midi);
   return chartSchema.parse({
-    ...first, id, chords: undefined, dynamicsBefore: undefined, slurs: undefined, phrases: [], notes,
+    ...first, id, chords: undefined, dynamicsBefore: undefined, directions: undefined, clefChanges: undefined, slurs: undefined, phrases: [], notes,
     rests: moved.flatMap((m) => m.rests), bars: moved.flatMap((m) => m.bars), range: { low: Math.min(...midis), high: Math.max(...midis) },
   });
 }

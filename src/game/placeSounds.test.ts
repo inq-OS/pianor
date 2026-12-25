@@ -4,7 +4,7 @@ import type { Phrase } from '../core/sound/sceneVoices';
 import type { SceneLook } from '../core/sky/sceneLook';
 import { PlaceSounds } from './placeSounds';
 
-const LOOK: SceneLook = { phase: 'day', season: null, weather: null, wind: 1, holidays: [] };
+const LOOK: SceneLook = { phase: 'day', season: null, weather: 'clear', wind: 1, holidays: [] };
 
 function setup(volume: 0 | 1 | 2 | 3 = 2) {
   const played: AmbienceSet[] = [];
