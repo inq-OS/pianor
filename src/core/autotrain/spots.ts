@@ -2,7 +2,7 @@ import type { Chart } from '../chart';
 import { sliceChart } from '../chart/section';
 import { buildSteps } from '../judge/steps';
 import type { PulseRun } from '../learn/pulse';
-import { measuredOutcomes, type RunStage, type Spot, type StepOutcome } from '../learn/spots';
+import { measuredOutcomes, type BarRead, type RunStage, type Spot, type StepOutcome } from '../learn/spots';
 import type { TempoRun, TempoStop } from './director';
 import type { TempoProgress } from './progress';
 import { lapSection, type PlayedBar } from './verdict';
@@ -19,10 +19,10 @@ export function tempoRunChart(piece: Chart, run: Pick<TempoRun, 'firstBar' | 'la
 }
 
 /** How `measuredOutcomes` reads each played bar of a run at the click's tempo: a bar not at tempo has every step off the beat (`playedBars`' count), a bar the director did not read none. */
-export function barReader(bars: readonly PlayedBar[]): (playedBar: number) => { slow: boolean } | null {
+export function barReader(bars: readonly PlayedBar[]): (playedBar: number) => BarRead | null {
   return (i) => {
     const bar = bars[i];
-    return bar ? { slow: bar.notes > 0 && bar.offNotes === bar.notes } : null;
+    return bar ? { slow: bar.notes > 0 && bar.offNotes === bar.notes, ...(bar.back ? { back: bar.back } : {}) } : null;
   };
 }
 

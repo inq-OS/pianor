@@ -79,7 +79,17 @@ describe('a bar clean, even and at tempo (ft_1_35 rule 4)', () => {
     // a wrong key before step 9 (bar 3), step 6 late (bar 2), bar 4 played a fifth slower than the click
     const events = played(chart, at(chart, 600, (i) => (i === 6 ? 150 : 0) + (i >= 12 ? (i - 11) * 150 : 0)), [9]);
     const bars = playedBars(chart, pulseRun(chart, events, null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2, 3], rules, null);
-    expect(bars.map((b) => [b.notes, b.wrongNotes, b.offNotes])).toEqual([[4, 0, 0], [4, 0, 2], [4, 1, 0], [4, 0, 4]]);
+    expect(bars.map((b) => [b.notes, b.wrongNotes, b.offNotes])).toEqual([[4, 0, 0], [4, 0, 1], [4, 1, 0], [4, 0, 4]]);
+  });
+
+  it('ft_1_35.AC6 counts a late note once when the next is back on the click, twice when that one is late too', () => {
+    const chart = quarters(3);
+    const read = (extra: (i: number) => number) => playedBars(chart, pulseRun(chart, played(chart, at(chart, 600, extra)), null, { fixedBpm: 100 }), 100 / 1.2, [0, 1, 2], rules, null);
+    expect(read((i) => (i === 6 ? 150 : 0)).map((b) => [b.offNotes, b.back])).toEqual([[0, undefined], [1, [7]], [0, undefined]]);
+    // over the bar line: the late note's bar has the mistake, the next bar none
+    expect(read((i) => (i === 7 ? 150 : 0)).map((b) => [b.offNotes, b.back])).toEqual([[0, undefined], [1, undefined], [0, [8]]]);
+    // late, then early by as much: neither stands on the click
+    expect(read((i) => (i === 5 ? 150 : i === 6 ? -150 : 0)).map((b) => b.offNotes)).toEqual([0, 2, 0]);
   });
 
   it('ft_1_35.AC6 counts one pause as the one step it held back, not as every step of its bar', () => {

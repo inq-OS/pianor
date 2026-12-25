@@ -1,6 +1,6 @@
 import { buildSteps } from '../judge/steps';
 import { chartSchema, sliceChart, unrollRepeats, type Chart } from '../chart';
-import type { PulseBar, PulseRun } from '../learn/pulse';
+import { PULSE_RULES, type PulseBar, type PulseNote, type PulseRun } from '../learn/pulse';
 import type { Medal } from '../learn/progress';
 import type { AutotrainRules } from './rules';
 
@@ -30,17 +30,42 @@ export interface PlayedBar {
   done: boolean;
   /**
    * The error rate of passes and the final pass (rules 5 and 9): the bar's steps played, those with a wrong key, those off the
-   * beat (out of Pulse's bronze band or a stop, or every step of a bar not at tempo), and whether a stop was made in it.
+   * beat (`offSteps`, or every step of a bar at another pace), and whether a stop was made in it.
    */
   notes: number;
   wrongNotes: number;
   offNotes: number;
   stopped: boolean;
+  /** The bar's steps back on the click after a late or early one (`offSteps`): right, no mistake of their own. */
+  back?: number[];
 }
 
 /** The bar's own pace is at tempo: no slower than `slowBy` below and no faster than `rushBy` above the pass tempo (rule 4). */
 const atTempo = (paceBpm: number | null, passBpm: number, rules: Pick<AutotrainRules, 'slowBy' | 'rushBy'>): boolean =>
   paceBpm === null || (paceBpm <= passBpm * (1 + rules.rushBy) + 1e-9 && paceBpm >= passBpm * (1 - rules.slowBy) - 1e-9);
+
+/**
+ * The notes off the beat, each mistake once (rule 9): out of Pulse's bronze band, or a stop. A run is judged by its gaps, so one
+ * note late with the next back on the click makes two gaps out, one too long and one too short; the second note stands where
+ * the click has it and is right: `back` holds those.
+ */
+export function offSteps(notes: readonly PulseNote[]): { off: Set<PulseNote>; back: Set<PulseNote> } {
+  const off = new Set<PulseNote>(), back = new Set<PulseNote>();
+  // how far a note stands from where the last one in time has it, in beats; staying late is a new place to count from
+  let away = 0;
+  for (const n of notes) {
+    if (n.band !== 'out') {
+      if (n.band === 'stop') off.add(n);
+      away = 0;
+      continue;
+    }
+    away += n.deviation!;
+    const returned = Math.abs(away) <= PULSE_RULES.bandBronze;
+    if (returned) away = 0;
+    (returned ? back : off).add(n);
+  }
+  return { off, back };
+}
 
 /** A bar's pace by its gaps in time alone, `bpm` the chart's first tempo mark; null with none. */
 function paceInTime(run: PulseRun, bar: number, bpm: number): number | null {
@@ -75,6 +100,7 @@ export function tallyOf(bars: readonly PlayedBar[]): RunTally {
 export function playedBars(chart: Chart, run: PulseRun, percent: number, writtenBar: readonly number[], rules: Pick<AutotrainRules, 'slowBy' | 'rushBy'>, awaitedBar: number | null): PlayedBar[] {
   const passBpm = (chart.tempoMap[0]!.bpm * percent) / 100;
   const last = run.notes.at(-1)?.bar ?? -1;
+  const { off, back } = offSteps(run.notes);
   const out: PlayedBar[] = [];
   for (let bar = 0; bar <= last; bar++) {
     const b = run.bars[bar] ?? null;
@@ -82,10 +108,12 @@ export function playedBars(chart: Chart, run: PulseRun, percent: number, written
     // a bar is off the beat as a whole when it was played at another pace, not when one pause made it long (rule 9)
     const inTime = paceInTime(run, bar, chart.tempoMap[0]!.bpm);
     const slow = !atTempo(b?.paceBpm ?? null, passBpm, rules) && inTime !== null && !atTempo(inTime, passBpm, rules);
+    const returned = slow ? [] : notes.filter((n) => back.has(n)).map((n) => n.step);
     out.push({
       bar: writtenBar[bar] ?? bar, verdict: b ? tempoVerdict(b, passBpm, rules) : null, medal: b?.medal ?? null, done: run.complete || awaitedBar === null || bar < awaitedBar,
       notes: notes.length, wrongNotes: run.wrongSteps.filter((w) => w.bar === bar).length,
-      offNotes: slow ? notes.length : notes.filter((n) => n.band === 'out' || n.band === 'stop').length, stopped: b?.stopped ?? false,
+      offNotes: slow ? notes.length : notes.filter((n) => off.has(n)).length, stopped: b?.stopped ?? false,
+      ...(returned.length > 0 ? { back: returned } : {}),
     });
   }
   return out;
