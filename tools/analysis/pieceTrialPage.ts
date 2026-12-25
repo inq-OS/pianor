@@ -35,7 +35,7 @@ const beyond = (setup: PieceTrialSetup) => (setup.habits?.givesUpAfter ? 'never'
 const daysOf = (setup: PieceTrialSetup, not: string) => (row: Pick<PieceTrialRow, 'days' | 'slowDays' | 'gaveUp'>) =>
   `${row.gaveUp >= 0.5 ? beyond(setup) : row.days} / ${row.slowDays >= setup.days && row.gaveUp >= 0.1 ? beyond(setup) : row.slowDays}${row.gaveUp > 0 ? ` (${percent(row.gaveUp)} ${not})` : ''}`;
 const crowdLine = (setup: PieceTrialSetup) =>
-  `${setup.learners} learners a theory of memory, ${setup.habits?.stepsADay ?? PIECE_TRIAL_RULES.stepsADay} steps of music a day, the middle learner reads ${percent(setup.firstSight)} of the piece right at first sight, at most ${setup.days} days, seed ${setup.seed}${setup.set.length > 0 ? `, with ${setup.set.join(' and ')}` : ''}${setup.habit ? `, with the habits ${setup.habit}` : ''}${setup.noteLoop === false ? ', with no loop of a note missed again' : ''}.`;
+  `${setup.learners} learners a theory of memory, ${setup.habits?.stepsADay ?? PIECE_TRIAL_RULES.stepsADay} steps of music a day, the middle learner reads ${percent(setup.firstSight)} of the piece right at first sight, at most ${setup.days} days, seed ${setup.seed}${setup.set.length > 0 ? `, with ${setup.set.join(' and ')}` : ''}${setup.habit ? `, with the habits ${setup.habit}` : ''}${setup.noteLoop === false ? ', with no loops of what will not come' : ''}.`;
 /** How the learners came to a stage: what was before it is passed by the gentlest gate, or left after the same number of days. */
 function comingTo(setup: PieceTrialSetup, before: string, came: readonly { readonly piece: string; readonly rows: Readonly<Record<LearnerTheory, Pick<PieceTrialRow, 'unready'>>> }[]): string {
   if (before === '') return '';

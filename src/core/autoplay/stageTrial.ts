@@ -65,9 +65,9 @@ export function playPulse(piece: Chart, student: PieceStudent, learn: Pick<Learn
 export const STAGE_ORDERS = ['turns', 'notes-first'] as const;
 export type StageOrder = (typeof STAGE_ORDERS)[number];
 
-/** Notes and Pulse of `piece` in one order, by the game's gates, from the first day: the day each was won, and how the piece goes after both. */
-export function playInOrder(piece: Chart, student: PieceStudent, order: StageOrder, days: number): StageJourney & { readonly notesOn: number | null } {
-  const notes = notesRuns(piece, student, GAME_GATE), pulse = pulseRuns(piece, student, notes.progress, GAME_GATE);
+/** Notes and Pulse of `piece` in one order, by the game's gates, from the first day: the day each was won, how the piece goes after both, and where each stands. `loops` off leaves out the loops of what will not come, to hold the game against itself. */
+export function playInOrder(piece: Chart, student: PieceStudent, order: StageOrder, days: number, loops = true): StageJourney & { readonly notesOn: number | null; readonly pulse: PulseProgress; readonly notes: LearnProgress } {
+  const notes = notesRuns(piece, student, GAME_GATE, loops), pulse = pulseRuns(piece, student, notes.progress, GAME_GATE, loops);
   let day = 0, notesOn: number | null = null;
   const pulseNow = (today: string) => notes.won() || (order === 'turns' && !pulse.won() && pulseDue(piece, { ...notes.progress(), pulse: pulse.progress() }, DEFAULT_LEARN_SETTINGS, today));
   const journey = playDays(notes.steps + pulse.steps, 0, days, student.options, {
@@ -87,7 +87,7 @@ export function playInOrder(piece: Chart, student: PieceStudent, order: StageOrd
       return run;
     },
   });
-  return { ...journey, notesOn };
+  return { ...journey, notesOn, pulse: pulse.progress(), notes: notes.progress() };
 }
 
 /** The Tempo stage from day `fromDay`: the director's runs (`autotrainJourney`), the learner taking each as fast as it is asked. */
@@ -137,7 +137,7 @@ export interface OrderTrialRow extends Pick<PieceTrialRow, 'days' | 'slowDays' |
 export function trialOrder(piece: Chart, order: StageOrder, options: PieceTrialOptions): ByTheory<OrderTrialRow> {
   const crowd = crowdOf(options, (theory, seed) => {
     const student = new PieceStudent(piece, { ...options, theory, seed, firstSight: options.firstSight ?? PIECE_TRIAL_RULES.firstSight });
-    const { wonOn, notesOn, runs, lastDay } = playInOrder(piece, student, order, options.days);
+    const { wonOn, notesOn, runs, lastDay } = playInOrder(piece, student, order, options.days, options.noteLoop);
     return { wonOn, notesOn, runs, nextDay: student.inTimeOn(lastDay + 1), weekLater: student.inTimeOn(lastDay + 7) };
   });
   return byTheory((theory) => {
